@@ -20,9 +20,12 @@ import type {
   InvitationSectionType,
 } from "./schema";
 
+import type { TemplateComponentOverrides } from "@/src/templates/types";
+
 export interface SectionRenderContext {
   document: InvitationDocumentV1;
   guestName?: string;
+  templateOverrides?: TemplateComponentOverrides;
 }
 
 export interface SectionDefinition<T extends InvitationSectionType = InvitationSectionType> {
@@ -53,13 +56,16 @@ export const COMPONENT_REGISTRY: ComponentRegistryMap = {
     description: "Profil kedua mempelai beserta nama orang tua dan tautan sosial.",
     defaultVisible: true,
     supportsGuestContext: false,
-    render: (section, { document }) => (
-      <Couple
-        sectionLabel={section.props.sectionLabel}
-        bride={document.couple.bride}
-        groom={document.couple.groom}
-      />
-    ),
+    render: (section, { document, templateOverrides }) => {
+      const CoupleComp = templateOverrides?.couple ?? Couple;
+      return (
+        <CoupleComp
+          sectionLabel={section.props.sectionLabel}
+          bride={document.couple.bride}
+          groom={document.couple.groom}
+        />
+      );
+    },
   },
   quote: {
     type: "quote",
@@ -76,6 +82,7 @@ export const COMPONENT_REGISTRY: ComponentRegistryMap = {
         lang={section.props.lang}
         backdropImage={section.props.backdropImage}
         backdropPosition={section.props.backdropPosition}
+        backdropStyle={section.props.backdropStyle}
       />
     ),
   },
@@ -85,14 +92,17 @@ export const COMPONENT_REGISTRY: ComponentRegistryMap = {
     description: "Tanggal, waktu, lokasi, tautan peta, dan opsi kalender.",
     defaultVisible: true,
     supportsGuestContext: true,
-    render: (section) => (
-      <EventDetails
-        sectionLabel={section.props.sectionLabel}
-        items={section.props.items}
-        enableGuestExtraEvents={section.props.enableGuestExtraEvents}
-        calendarHref={section.props.calendarHref}
-      />
-    ),
+    render: (section, { templateOverrides }) => {
+      const EventsComp = templateOverrides?.events ?? EventDetails;
+      return (
+        <EventsComp
+          sectionLabel={section.props.sectionLabel}
+          items={section.props.items}
+          enableGuestExtraEvents={section.props.enableGuestExtraEvents}
+          calendarHref={section.props.calendarHref}
+        />
+      );
+    },
   },
   countdown: {
     type: "countdown",
@@ -116,7 +126,11 @@ export const COMPONENT_REGISTRY: ComponentRegistryMap = {
     defaultVisible: true,
     supportsGuestContext: false,
     render: (section) => (
-      <ImageBreak image={section.props.image} caption={section.props.caption} />
+      <ImageBreak
+        image={section.props.image}
+        caption={section.props.caption}
+        mediaStyle={section.props.mediaStyle}
+      />
     ),
   },
   story: {
@@ -131,6 +145,7 @@ export const COMPONENT_REGISTRY: ComponentRegistryMap = {
         subtitle={section.props.subtitle}
         backdropImage={section.props.backdropImage}
         backdropPosition={section.props.backdropPosition}
+        backdropStyle={section.props.backdropStyle}
         items={section.props.items}
       />
     ),
@@ -141,12 +156,15 @@ export const COMPONENT_REGISTRY: ComponentRegistryMap = {
     description: "Kumpulan foto pasangan dengan lightbox interaktif.",
     defaultVisible: true,
     supportsGuestContext: false,
-    render: (section) => (
-      <Gallery
-        sectionLabel={section.props.sectionLabel}
-        items={section.props.items}
-      />
-    ),
+    render: (section, { templateOverrides }) => {
+      const GalleryComp = templateOverrides?.gallery ?? Gallery;
+      return (
+        <GalleryComp
+          sectionLabel={section.props.sectionLabel}
+          items={section.props.items}
+        />
+      );
+    },
   },
   rsvp: {
     type: "rsvp",
@@ -213,15 +231,18 @@ export const COMPONENT_REGISTRY: ComponentRegistryMap = {
     description: "Ucapan terima kasih, monogram, dan nama pasangan.",
     defaultVisible: true,
     supportsGuestContext: false,
-    render: (section, { document }) => (
-      <Closing
-        eyebrow={section.props.eyebrow}
-        message={section.props.message}
-        signatureHeading={section.props.signatureHeading}
-        familyNote={section.props.familyNote}
-        monogram={getCoupleMonogram(document.couple.bride, document.couple.groom)}
-      />
-    ),
+    render: (section, { document, templateOverrides }) => {
+      const ClosingComp = templateOverrides?.closing ?? Closing;
+      return (
+        <ClosingComp
+          eyebrow={section.props.eyebrow}
+          message={section.props.message}
+          signatureHeading={section.props.signatureHeading}
+          familyNote={section.props.familyNote}
+          monogram={getCoupleMonogram(document.couple.bride, document.couple.groom)}
+        />
+      );
+    },
   },
 };
 

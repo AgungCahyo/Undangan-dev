@@ -11,6 +11,9 @@ import { Flourish } from "@/src/components/ui/Flourish";
 import { WaxSeal } from "@/src/components/ui/WaxSeal";
 import { easeOut, fadeUp } from "@/src/lib/motion";
 
+import { buildMediaStyleCss } from "@/src/modules/invitations/styles";
+import type { MediaStyleData } from "@/src/modules/invitations/schema";
+
 interface OpeningPersonProps {
   name: string;
   displayName?: string;
@@ -25,6 +28,9 @@ interface OpeningProps {
     label: string;
     guestGreetingLabel?: string;
     openHint?: string;
+    mediaStyle?: MediaStyleData;
+    overlayColor?: string;
+    overlayOpacity?: number;
   };
   bride?: OpeningPersonProps;
   groom?: OpeningPersonProps;
@@ -57,6 +63,7 @@ export function Opening({
     guestGreetingLabel: "Kepada Yth. Bapak/Ibu/Saudara/i",
     openHint: "Ketuk segel untuk membuka",
   };
+  const { imgStyle: coverImgStyle } = buildMediaStyleCss(resolvedCover.mediaStyle);
   const bride = brideProp ?? invitation.couple.bride;
   const groom = groomProp ?? invitation.couple.groom;
   const monogram =
@@ -103,6 +110,7 @@ export function Opening({
             alt="Wedding cover"
             fill
             priority
+            style={coverImgStyle}
             className="object-cover object-center"
             sizes="100vw"
             placeholder={getBlurDataURL(resolvedCover.image) ? "blur" : "empty"}
@@ -110,7 +118,21 @@ export function Opening({
           />
         </motion.div>
 
-        <div className="absolute inset-0 bg-[var(--bg-primary)]/25" />
+        <div
+          className="absolute inset-0"
+          style={
+            resolvedCover.overlayOpacity !== undefined
+              ? {
+                  backgroundColor: resolvedCover.overlayColor ?? "var(--bg-primary)",
+                  opacity: resolvedCover.overlayOpacity,
+                }
+              : undefined
+          }
+          aria-hidden="true"
+        />
+        {resolvedCover.overlayOpacity === undefined && (
+          <div className="absolute inset-0 bg-[var(--bg-primary)]/25" />
+        )}
 
         {/* Atas ringan, bawah pekat: foto tetap hidup di tengah, teks terbaca di bawah */}
         <div className="absolute inset-0 bg-gradient-to-b from-[var(--bg-primary)]/50 via-transparent via-45% to-[var(--bg-primary)]/92" />

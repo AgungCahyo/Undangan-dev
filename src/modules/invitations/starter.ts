@@ -6,6 +6,7 @@ import {
   type StarterTemplateKey,
   type TemplateCatalogItem,
 } from "./templates-catalog";
+import { getTemplateDesignSystemById } from "@/src/templates/registry";
 
 export type { StarterTemplateKey, TemplateCatalogItem };
 export { TEMPLATE_CATALOG, TEMPLATE_KEYS, getTemplateCatalogItem };
@@ -65,6 +66,11 @@ export function buildStarterInvitationDocument(options: {
   const catalogEntry =
     getTemplateCatalogItem(options.starterKey) ?? TEMPLATE_CATALOG[0];
   const base = structuredClone(options.baseDocument ?? catalogEntry.document);
+  const designSystem = getTemplateDesignSystemById(catalogEntry.key);
+  base.template = {
+    id: designSystem.id,
+    version: designSystem.version,
+  };
 
   const brideShort = options.brideName?.trim() || base.couple.bride.shortName;
   const groomShort = options.groomName?.trim() || base.couple.groom.shortName;

@@ -12,7 +12,10 @@ import type {
 interface InvitationContentEditorsProps {
   draftDoc: InvitationDocumentV1;
   canEdit: boolean;
-  onUpdateDraft: (updater: (prev: InvitationDocumentV1) => InvitationDocumentV1) => void;
+  onUpdateDraft: (
+    updater: (prev: InvitationDocumentV1) => InvitationDocumentV1,
+    coalesceKey?: string
+  ) => void;
   onOpenMediaPicker: (currentUrl: string, onSelect: (url: string) => void) => void;
 }
 
@@ -27,35 +30,45 @@ export function InvitationContentEditors({
   const gallerySection = draftDoc.sections.find((s) => s.type === "gallery");
   const giftSection = draftDoc.sections.find((s) => s.type === "digital_gift");
 
-  const updateEventsItems = (nextItems: EventItemData[]) => {
+  const updateEventsItems = (nextItems: EventItemData[], coalesceKey?: string) => {
     if (!eventsSection) return;
-    onUpdateDraft((d) => ({
-      ...d,
-      sections: d.sections.map((s) =>
-        s.id === eventsSection.id && s.type === "events"
-          ? { ...s, props: { ...s.props, items: nextItems } }
-          : s
-      ),
-    }));
+    onUpdateDraft(
+      (d) => ({
+        ...d,
+        sections: d.sections.map((s) =>
+          s.id === eventsSection.id && s.type === "events"
+            ? { ...s, props: { ...s.props, items: nextItems } }
+            : s
+        ),
+      }),
+      coalesceKey
+    );
   };
 
-  const updateStoryItems = (nextItems: StoryItemData[], subtitle?: string) => {
+  const updateStoryItems = (
+    nextItems: StoryItemData[],
+    subtitle?: string,
+    coalesceKey?: string
+  ) => {
     if (!storySection) return;
-    onUpdateDraft((d) => ({
-      ...d,
-      sections: d.sections.map((s) =>
-        s.id === storySection.id && s.type === "story"
-          ? {
-              ...s,
-              props: {
-                ...s.props,
-                items: nextItems,
-                ...(subtitle !== undefined ? { subtitle } : {}),
-              },
-            }
-          : s
-      ),
-    }));
+    onUpdateDraft(
+      (d) => ({
+        ...d,
+        sections: d.sections.map((s) =>
+          s.id === storySection.id && s.type === "story"
+            ? {
+                ...s,
+                props: {
+                  ...s.props,
+                  items: nextItems,
+                  ...(subtitle !== undefined ? { subtitle } : {}),
+                },
+              }
+            : s
+        ),
+      }),
+      coalesceKey
+    );
   };
 
   const updateGalleryItems = (nextItems: GalleryItemData[]) => {

@@ -1,0 +1,63 @@
+import type { TemplateDesignSystem } from "../types";
+
+export const coastalNavyConfig: Omit<
+  TemplateDesignSystem,
+  "baseCss" | "responsiveCss"
+> = {
+  id: "coastal-navy",
+  version: "1.0.0",
+  namespace: "kn-tpl-coastal-navy",
+  displayName: "Coastal Navy",
+  archetype: "gala",
+  category: "minimal",
+  tagline: "Formal malam & elegan",
+  description:
+    "Sistem desain resepsi formal dengan tipografi Cinzel berwibawa, struktur ledger jadwal dengan panel aksen navy kontras tinggi, dan bingkai simetris tegas.",
+  typography: {
+    displayFontName: "Cinzel",
+    displayFontStack: 'var(--font-cinzel), Georgia, "Times New Roman", serif',
+    bodyFontName: "DM Sans",
+    bodyFontStack: "var(--font-dm-sans), system-ui, sans-serif",
+    accentFontStack: 'var(--font-cinzel), Georgia, "Times New Roman", serif',
+    headingTracking: "0.08em",
+    headingWeight: 500,
+    eyebrowTracking: "0.28em",
+    baseScale: "15px",
+  },
+  spacing: {
+    sectionY: "clamp(4.25rem, 9vw, 6.75rem)",
+    sectionYTablet: "4.25rem",
+    sectionYMobile: "3.25rem",
+    contentMax: "70rem",
+    proseMax: "42rem",
+    gutter: "clamp(1.25rem, 4vw, 2.5rem)",
+  },
+  appearance: {
+    defaultTheme: "navy",
+    radiusFrame: "0px",
+    radiusCard: "0px",
+    radiusButton: "0px",
+    borderHairline: "1px solid var(--border)",
+    surfaceTint:
+      "linear-gradient(180deg, rgba(28, 49, 78, 0.05) 0%, transparent 18%, transparent 82%, rgba(28, 49, 78, 0.05) 100%)",
+    shadowCard: "none",
+  },
+  motion: {
+    easing: "cubic-bezier(0.2, 0.7, 0.2, 1)",
+    durationBase: "0.65s",
+    durationFast: "0.3s",
+    personality: "poised",
+  },
+  decoration: {
+    motif: "gala-rule",
+    buttonStyle: "gala-bar",
+    dividerStyle: "accent-bar",
+    imageTreatment: "contrast(1.06) saturate(0.88)",
+  },
+  layout: {
+    coupleVariant: "gala",
+    galleryVariant: "gala",
+    eventsVariant: "gala",
+    closingVariant: "gala",
+  },
+};

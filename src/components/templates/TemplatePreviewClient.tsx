@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, Monitor, Smartphone, Tablet } from "lucide-react";
 import { DocumentRenderer } from "@/src/components/invitation/DocumentRenderer";
 import type { InvitationDocumentV1 } from "@/src/modules/invitations/schema";
+import { resolveTemplateDesignSystem } from "@/src/templates/registry";
 
 interface TemplatePreviewClientProps {
   slug: string;
@@ -20,6 +21,7 @@ export function TemplatePreviewClient({
   document,
 }: TemplatePreviewClientProps) {
   const [viewport, setViewport] = useState<"desktop" | "tablet" | "mobile">("desktop");
+  const designSystem = resolveTemplateDesignSystem(document);
 
   return (
     <div className="min-h-screen bg-[var(--bg-secondary)] text-[var(--text-primary)] flex flex-col">
@@ -39,7 +41,7 @@ export function TemplatePreviewClient({
                 {label}
               </p>
               <p className="font-body text-xs text-[var(--text-tertiary)] truncate hidden sm:block">
-                {tagline} · {document.theme.name}
+                {tagline} · {designSystem.typography.displayFontName} + {designSystem.typography.bodyFontName} · v{designSystem.version}
               </p>
             </div>
           </div>
@@ -104,6 +106,7 @@ export function TemplatePreviewClient({
             invitationSlug={slug}
             guestName="Tamu Kehormatan"
             photoBoothPlacement="outside"
+            previewViewport={viewport}
             applyDocumentTheme
           />
         </div>

@@ -847,11 +847,108 @@ alter table public.order_events enable row level security;
 alter table public.entitlements enable row level security;
 alter table public.audit_logs enable row level security;
 
--- Revoke direct anonymous access on sensitive tables (defense in depth)
-revoke all on public.guest_links from anon;
-revoke all on public.rsvp_guests from anon;
-revoke all on public.app_settings from anon, authenticated;
-revoke all on public.order_events from anon;
+-- ── 11.1) Explicit Schema, Table & Sequence Privileges ─────────────────────
+-- PostgreSQL evaluates GRANT privileges BEFORE RLS policies. Explicitly grant
+-- least-privilege access so fresh Supabase projects never hit 42501
+-- ("permission denied for table ...") even when default privileges are strict.
+grant usage on schema public to anon, authenticated, service_role;
+
+-- Reset broad privileges on all application tables before applying exact grants
+revoke all on
+  public.profiles,
+  public.workspaces,
+  public.workspace_members,
+  public.templates,
+  public.template_versions,
+  public.invitations,
+  public.invitation_revisions,
+  public.guest_categories,
+  public.invitation_events,
+  public.invitation_assets,
+  public.guest_links,
+  public.rsvp_guests,
+  public.wishes,
+  public.photobooth_photos,
+  public.rundown_items,
+  public.game_scores,
+  public.app_settings,
+  public.packages,
+  public.orders,
+  public.order_events,
+  public.entitlements,
+  public.audit_logs
+from anon, authenticated;
+
+-- Server-side service_role: full DML (bypasses RLS) + sequences
+grant select, insert, update, delete on
+  public.profiles,
+  public.workspaces,
+  public.workspace_members,
+  public.templates,
+  public.template_versions,
+  public.invitations,
+  public.invitation_revisions,
+  public.guest_categories,
+  public.invitation_events,
+  public.invitation_assets,
+  public.guest_links,
+  public.rsvp_guests,
+  public.wishes,
+  public.photobooth_photos,
+  public.rundown_items,
+  public.game_scores,
+  public.app_settings,
+  public.packages,
+  public.orders,
+  public.order_events,
+  public.entitlements,
+  public.audit_logs
+to service_role;
+
+grant usage, select on all sequences in schema public to service_role;
+
+-- Anonymous public reads only (further filtered by RLS policies below)
+grant select on
+  public.templates,
+  public.template_versions,
+  public.packages,
+  public.wishes,
+  public.photobooth_photos
+to anon;
+
+-- Authenticated users: least-privilege DML matching RLS policies & app code
+grant select, update on public.profiles to authenticated;
+grant select, update on public.workspaces to authenticated;
+grant select, insert, update, delete on public.workspace_members to authenticated;
+grant select, insert, update, delete on public.templates to authenticated;
+grant select, insert, update, delete on public.template_versions to authenticated;
+grant select, insert, update, delete on public.invitations to authenticated;
+grant select, insert on public.invitation_revisions to authenticated;
+grant select, insert, update, delete on public.guest_categories to authenticated;
+grant select, insert, update, delete on public.invitation_events to authenticated;
+grant select, insert, update, delete on public.invitation_assets to authenticated;
+grant select, insert, update, delete on public.guest_links to authenticated;
+grant select, delete on public.rsvp_guests to authenticated;
+grant select, update, delete on public.wishes to authenticated;
+grant select, update, delete on public.photobooth_photos to authenticated;
+grant select, insert, update, delete on public.rundown_items to authenticated;
+grant select on public.game_scores to authenticated;
+grant select, insert, update, delete on public.packages to authenticated;
+grant select, update on public.orders to authenticated;
+grant select on public.order_events to authenticated;
+grant select, insert, update, delete on public.entitlements to authenticated;
+grant select, insert on public.audit_logs to authenticated;
+
+-- Identity/serial sequences needed for authenticated inserts (e.g. guest_links,
+-- rundown_items, audit_logs); RLS still restricts every table write.
+grant usage, select on all sequences in schema public to authenticated;
+
+-- Keep future tables/sequences accessible to service_role
+alter default privileges in schema public
+  grant select, insert, update, delete on tables to service_role;
+alter default privileges in schema public
+  grant usage, select on sequences to service_role;
+
 
 -- ── 12) RLS Policies ────────────────────────────────────────────────────────
 

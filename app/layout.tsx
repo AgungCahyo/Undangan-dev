@@ -1,5 +1,12 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, DM_Sans } from "next/font/google";
+import {
+  Cinzel,
+  Cormorant_Garamond,
+  DM_Sans,
+  Lora,
+  Playfair_Display,
+  Plus_Jakarta_Sans,
+} from "next/font/google";
 import { ClientLayout } from "@/src/components/ClientLayout";
 import { BRAND_META_SUFFIX, BRAND_NAME } from "@/src/config/brand";
 import { defaultTheme, getThemeCss, getThemeInitScript } from "../src/data/theme";
@@ -17,6 +24,32 @@ const dmSans = DM_Sans({
   subsets: ["latin"],
   weight: ["400", "500"],
   variable: "--font-dm-sans",
+  display: "swap",
+});
+
+const playfair = Playfair_Display({
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  variable: "--font-playfair",
+  display: "swap",
+});
+
+const cinzel = Cinzel({
+  subsets: ["latin"],
+  variable: "--font-cinzel",
+  display: "swap",
+});
+
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-jakarta",
+  display: "swap",
+});
+
+const lora = Lora({
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  variable: "--font-lora",
   display: "swap",
 });
 
@@ -58,7 +91,7 @@ export default function RootLayout({
       lang="id"
       data-theme={defaultTheme}
       suppressHydrationWarning
-      className={`scroll-smooth ${cormorant.variable} ${dmSans.variable}`}
+      className={`scroll-smooth ${cormorant.variable} ${dmSans.variable} ${playfair.variable} ${cinzel.variable} ${jakarta.variable} ${lora.variable}`}
     >
       <head>
         <style dangerouslySetInnerHTML={{ __html: getThemeCss() }} />

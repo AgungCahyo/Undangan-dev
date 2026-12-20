@@ -96,6 +96,10 @@ export function InvitationWorkspaceClient({
   const [revertingRev, setRevertingRev] = useState<number | null>(null);
   const [autosaveState, setAutosaveState] = useState<AutosaveState>("idle");
   const [autosaveError, setAutosaveError] = useState<string | null>(null);
+  const [recoveredDraft, setRecoveredDraft] = useState<{
+    document: InvitationDocumentV1;
+    savedAt: string;
+  } | null>(null);
   const [feedback, setFeedback] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [showReadiness, setShowReadiness] = useState(initialTab === "publish");
 
@@ -108,8 +112,65 @@ export function InvitationWorkspaceClient({
   });
   const lifecycleLabel = getPublicationStatusLabel(lifecycleStatus);
 
+  const recoveryStorageKey = `kalanikah:draft-recovery:${invitation.id}`;
   const draftRevisionRef = useRef<string | null>(initialDetail.invitation.draftRevisionId ?? null);
+  const latestDocRef = useRef<InvitationDocumentV1>(initialDetail.draftDocument);
+  const dirtyVersionRef = useRef<number>(0);
+  const savedVersionRef = useRef<number>(0);
+  const inFlightSaveRef = useRef<boolean>(false);
+  const pendingSaveAfterFlightRef = useRef<boolean>(false);
   const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    latestDocRef.current = draftDoc;
+  }, [draftDoc]);
+
+  // Offer local unsaved draft recovery if newer than server updatedAt
+  useEffect(() => {
+    if (!canEdit) return;
+    let active = true;
+    try {
+      const raw = localStorage.getItem(recoveryStorageKey);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as { document?: unknown; savedAt?: string };
+      if (!parsed.document || !parsed.savedAt) return;
+      const serverTime = Date.parse(initialDetail.invitation.updatedAt || "");
+      const localTime = Date.parse(parsed.savedAt);
+      if (Number.isFinite(serverTime) && Number.isFinite(localTime) && localTime <= serverTime) {
+        localStorage.removeItem(recoveryStorageKey);
+        return;
+      }
+      const validated = validateInvitationDocument(parsed.document);
+      if (!validated.ok) {
+        localStorage.removeItem(recoveryStorageKey);
+        return;
+      }
+      if (JSON.stringify(validated.document) !== JSON.stringify(initialDetail.draftDocument)) {
+        const nextRecovered = { document: validated.document, savedAt: parsed.savedAt };
+        queueMicrotask(() => {
+          if (active) setRecoveredDraft(nextRecovered);
+        });
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+    return () => {
+      active = false;
+    };
+    // Only check once per invitation mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [invitation.id, canEdit]);
+
+  // Warn before closing tab with unsaved changes
+  useEffect(() => {
+    if (!dirty || !canEdit) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [dirty, canEdit]);
 
   useEffect(() => {
     return () => {
@@ -119,6 +180,26 @@ export function InvitationWorkspaceClient({
     };
   }, []);
 
+  const clearLocalRecovery = () => {
+    try {
+      localStorage.removeItem(recoveryStorageKey);
+    } catch {
+      // ignore
+    }
+    setRecoveredDraft(null);
+  };
+
+  const persistLocalRecovery = (docToStore: InvitationDocumentV1) => {
+    try {
+      localStorage.setItem(
+        recoveryStorageKey,
+        JSON.stringify({ document: docToStore, savedAt: new Date().toISOString() })
+      );
+    } catch {
+      // ignore quota / privacy mode errors
+    }
+  };
+
   const clearAutosaveTimer = () => {
     if (autosaveTimerRef.current) {
       clearTimeout(autosaveTimerRef.current);
@@ -126,83 +207,131 @@ export function InvitationWorkspaceClient({
     }
   };
 
-  const scheduleAutosave = (docToSave: InvitationDocumentV1) => {
+  const runAutosave = async () => {
+    if (!canEdit) return;
+    if (inFlightSaveRef.current) {
+      pendingSaveAfterFlightRef.current = true;
+      return;
+    }
+
+    const versionToSave = dirtyVersionRef.current;
+    const docSnapshot = latestDocRef.current;
+    const validated = validateInvitationDocument(docSnapshot);
+    if (!validated.ok) {
+      setAutosaveState("error");
+      setAutosaveError(validated.errors[0] ?? "Data dokumen belum valid.");
+      return;
+    }
+
+    inFlightSaveRef.current = true;
+    pendingSaveAfterFlightRef.current = false;
+    setAutosaveState("saving");
+    setAutosaveError(null);
+
+    try {
+      const res = await fetch(`/api/dashboard/invitations/${invitation.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          document: validated.document,
+          expectedDraftRevisionId: draftRevisionRef.current ?? undefined,
+          kind: "autosave",
+        }),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        draftRevisionId?: string;
+        updatedAt?: string;
+        error?: string;
+      };
+
+      if (res.status === 409) {
+        setAutosaveState("conflict");
+        setAutosaveError(
+          json.error || "Draft telah diubah di sesi lain. Muat ulang atau timpa untuk menyimpan."
+        );
+        return;
+      }
+
+      if (!res.ok || !json.ok || !json.draftRevisionId) {
+        throw new Error(json.error || "Gagal menyimpan otomatis.");
+      }
+
+      draftRevisionRef.current = json.draftRevisionId;
+      savedVersionRef.current = Math.max(savedVersionRef.current, versionToSave);
+
+      setDetail((prev) => ({
+        ...prev,
+        invitation: {
+          ...prev.invitation,
+          title: validated.document.meta.title,
+          draftRevisionId: json.draftRevisionId!,
+          updatedAt: json.updatedAt ?? prev.invitation.updatedAt,
+          hasUnpublishedChanges:
+            prev.invitation.publishedRevisionId !== null &&
+            prev.invitation.publishedRevisionId !== json.draftRevisionId,
+        },
+        draftDocument: validated.document,
+      }));
+
+      // Only clear dirty state if no newer edit happened while request was in flight
+      if (versionToSave >= dirtyVersionRef.current) {
+        setDirty(false);
+        setAutosaveState("saved");
+        setAutosaveError(null);
+        clearLocalRecovery();
+      } else {
+        setAutosaveState("pending");
+        pendingSaveAfterFlightRef.current = true;
+      }
+    } catch (err) {
+      setAutosaveState("error");
+      setAutosaveError(getErrorMessage(err, "Gagal menyimpan otomatis."));
+    } finally {
+      inFlightSaveRef.current = false;
+      if (pendingSaveAfterFlightRef.current) {
+        pendingSaveAfterFlightRef.current = false;
+        scheduleAutosave(latestDocRef.current, 600);
+      }
+    }
+  };
+
+  const scheduleAutosave = (docToSave: InvitationDocumentV1, delayMs = 2000) => {
     clearAutosaveTimer();
     if (!canEdit) return;
+    persistLocalRecovery(docToSave);
 
-    setAutosaveState("pending");
-    setAutosaveError(null);
+    setAutosaveState((prev) => (prev === "conflict" ? "conflict" : "pending"));
+    setAutosaveError((prev) => (prev && autosaveState === "conflict" ? prev : null));
 
     autosaveTimerRef.current = setTimeout(() => {
       autosaveTimerRef.current = null;
-      void (async () => {
-        const validated = validateInvitationDocument(docToSave);
-        if (!validated.ok) {
-          setAutosaveState("error");
-          setAutosaveError(validated.errors[0] ?? "Data dokumen belum valid.");
-          return;
-        }
-
-        setAutosaveState("saving");
-        try {
-          const res = await fetch(`/api/dashboard/invitations/${invitation.id}`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              document: validated.document,
-              expectedDraftRevisionId: draftRevisionRef.current ?? undefined,
-              kind: "autosave",
-            }),
-          });
-          const json = (await res.json().catch(() => ({}))) as {
-            ok?: boolean;
-            draftRevisionId?: string;
-            updatedAt?: string;
-            error?: string;
-          };
-          if (!res.ok || !json.ok || !json.draftRevisionId) {
-            throw new Error(json.error || "Gagal menyimpan otomatis.");
-          }
-
-          draftRevisionRef.current = json.draftRevisionId;
-          setDetail((prev) => ({
-            ...prev,
-            invitation: {
-              ...prev.invitation,
-              title: validated.document.meta.title,
-              draftRevisionId: json.draftRevisionId!,
-              updatedAt: json.updatedAt ?? prev.invitation.updatedAt,
-              hasUnpublishedChanges:
-                prev.invitation.publishedRevisionId !== null &&
-                prev.invitation.publishedRevisionId !== json.draftRevisionId,
-            },
-            draftDocument: validated.document,
-          }));
-          setDirty(false);
-          setAutosaveState("saved");
-          setAutosaveError(null);
-        } catch (err) {
-          setAutosaveState("error");
-          setAutosaveError(getErrorMessage(err, "Gagal menyimpan otomatis."));
-        }
-      })();
-    }, 2500);
+      void runAutosave();
+    }, delayMs);
   };
 
-  const updateDraft = (
-    updater: (prev: InvitationDocumentV1) => InvitationDocumentV1,
-    coalesceKey?: string
-  ) => {
-    const nextDoc = updater(structuredClone(draftDoc));
+  const commitDraft = (nextDoc: InvitationDocumentV1, coalesceKey?: string) => {
+    latestDocRef.current = nextDoc;
+    dirtyVersionRef.current += 1;
     setHistory((prev) => commitEditorHistory(prev, nextDoc, { coalesceKey }));
     setDirty(true);
     setFeedback(null);
     scheduleAutosave(nextDoc);
   };
 
+  const updateDraft = (
+    updater: (prev: InvitationDocumentV1) => InvitationDocumentV1,
+    coalesceKey?: string
+  ) => {
+    const nextDoc = updater(structuredClone(latestDocRef.current));
+    commitDraft(nextDoc, coalesceKey);
+  };
+
   const handleUndo = () => {
     if (!canEdit || !canUndo(history)) return;
     const nextHistory = undoEditorHistory(history);
+    latestDocRef.current = nextHistory.present;
+    dirtyVersionRef.current += 1;
     setHistory(nextHistory);
     setDirty(true);
     setFeedback(null);
@@ -212,23 +341,57 @@ export function InvitationWorkspaceClient({
   const handleRedo = () => {
     if (!canEdit || !canRedo(history)) return;
     const nextHistory = redoEditorHistory(history);
+    latestDocRef.current = nextHistory.present;
+    dirtyVersionRef.current += 1;
     setHistory(nextHistory);
     setDirty(true);
     setFeedback(null);
     scheduleAutosave(nextHistory.present);
   };
 
-  const handleSaveDraft = async (): Promise<boolean> => {
+  const handleReloadLatest = async () => {
+    clearAutosaveTimer();
+    setSaving(true);
+    try {
+      const detailRes = await fetch(`/api/dashboard/invitations/${invitation.id}`, {
+        cache: "no-store",
+      });
+      if (!detailRes.ok) throw new Error("Gagal memuat ulang draft terbaru.");
+      const refreshed = (await detailRes.json()) as DashboardInvitationDetail;
+      draftRevisionRef.current = refreshed.invitation.draftRevisionId ?? null;
+      latestDocRef.current = refreshed.draftDocument;
+      savedVersionRef.current = dirtyVersionRef.current;
+      setDetail(refreshed);
+      setHistory(resetEditorHistory(refreshed.draftDocument));
+      setDirty(false);
+      setAutosaveState("idle");
+      setAutosaveError(null);
+      clearLocalRecovery();
+      setFeedback({ kind: "ok", text: "Draft terbaru berhasil dimuat ulang." });
+    } catch (err) {
+      setFeedback({ kind: "err", text: getErrorMessage(err, "Gagal memuat ulang.") });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveDraft = async (forceOverwrite = false): Promise<boolean> => {
     if (!canEdit || saving) return false;
     clearAutosaveTimer();
 
-    const validated = validateInvitationDocument(draftDoc);
+    const docSnapshot = latestDocRef.current;
+    const versionToSave = dirtyVersionRef.current;
+    const validated = validateInvitationDocument(docSnapshot);
     if (!validated.ok) {
-      setFeedback({ kind: "err", text: validated.errors[0] ?? "Data dokumen belum valid." });
+      setAutosaveState("error");
+      const msg = validated.errors[0] ?? "Data dokumen belum valid.";
+      setAutosaveError(msg);
+      setFeedback({ kind: "err", text: msg });
       return false;
     }
 
     setSaving(true);
+    inFlightSaveRef.current = true;
     setAutosaveState("saving");
     setAutosaveError(null);
     setFeedback(null);
@@ -239,7 +402,9 @@ export function InvitationWorkspaceClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           document: validated.document,
-          expectedDraftRevisionId: draftRevisionRef.current ?? undefined,
+          expectedDraftRevisionId: forceOverwrite
+            ? undefined
+            : (draftRevisionRef.current ?? undefined),
           kind: "checkpoint",
         }),
       });
@@ -250,11 +415,22 @@ export function InvitationWorkspaceClient({
         updatedAt?: string;
         error?: string;
       };
+
+      if (res.status === 409 && !forceOverwrite) {
+        setAutosaveState("conflict");
+        const msg =
+          json.error || "Draft telah diubah di sesi lain. Pilih muat ulang atau simpan paksa.";
+        setAutosaveError(msg);
+        setFeedback({ kind: "err", text: msg });
+        return false;
+      }
+
       if (!res.ok || !json.ok || !json.draftRevisionId) {
         throw new Error(json.error || "Gagal menyimpan draft.");
       }
 
       draftRevisionRef.current = json.draftRevisionId;
+      savedVersionRef.current = Math.max(savedVersionRef.current, versionToSave);
 
       setDetail((prev) => ({
         ...prev,
@@ -278,9 +454,14 @@ export function InvitationWorkspaceClient({
           ...prev.revisions,
         ],
       }));
-      setHistory((prev) => ({ ...prev, present: validated.document }));
-      setDirty(false);
-      setAutosaveState("saved");
+      if (versionToSave >= dirtyVersionRef.current) {
+        setHistory((prev) => ({ ...prev, present: validated.document }));
+        setDirty(false);
+        setAutosaveState("saved");
+        clearLocalRecovery();
+      } else {
+        setAutosaveState("pending");
+      }
       setFeedback({
         kind: "ok",
         text: `Draft v${json.revisionNumber ?? ""} tersimpan. Versi publik belum berubah.`,
@@ -293,6 +474,7 @@ export function InvitationWorkspaceClient({
       setFeedback({ kind: "err", text: msg });
       return false;
     } finally {
+      inFlightSaveRef.current = false;
       setSaving(false);
     }
   };
@@ -597,6 +779,56 @@ export function InvitationWorkspaceClient({
           </div>
         )}
 
+        {recoveredDraft && canEdit && (
+          <div className="border-t border-amber-300 bg-amber-50 px-5 py-2.5 flex flex-wrap items-center justify-center gap-3 font-body text-xs text-amber-900">
+            <span>
+              Ditemukan perubahan lokal belum tersimpan dari{" "}
+              {new Date(recoveredDraft.savedAt).toLocaleString("id-ID")}.
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                commitDraft(recoveredDraft.document);
+                setRecoveredDraft(null);
+              }}
+              className="underline font-medium hover:text-amber-950"
+            >
+              Pulihkan
+            </button>
+            <button
+              type="button"
+              onClick={() => clearLocalRecovery()}
+              className="text-amber-700 hover:underline"
+            >
+              Buang
+            </button>
+          </div>
+        )}
+
+        {autosaveState === "conflict" && canEdit && (
+          <div className="border-t border-red-300 bg-red-50 px-5 py-2.5 flex flex-wrap items-center justify-center gap-3 font-body text-xs text-red-900">
+            <span>
+              {autosaveError || "Draft ini baru diubah dari tab/perangkat lain."}
+            </span>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void handleReloadLatest()}
+              className="underline font-medium"
+            >
+              Muat Ulang Versi Terbaru
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void handleSaveDraft(true)}
+              className="border border-red-700 bg-red-700 text-white px-2.5 py-1 text-[11px]"
+            >
+              Simpan Paksa (Timpa)
+            </button>
+          </div>
+        )}
+
         {feedback && (
           <div
             role={feedback.kind === "err" ? "alert" : "status"}
@@ -622,9 +854,13 @@ export function InvitationWorkspaceClient({
           undoCount={history.past.length}
           autosaveState={autosaveState}
           autosaveError={autosaveError}
+          dirty={dirty}
+          saving={saving}
           onUndo={handleUndo}
           onRedo={handleRedo}
+          onManualSave={() => void handleSaveDraft()}
           onUpdateDocument={updateDraft}
+          onCommitDocument={commitDraft}
           onOpenMediaPicker={(currentUrl, onSelect) =>
             setPickerState({
               currentUrl,

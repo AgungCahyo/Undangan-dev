@@ -30,10 +30,10 @@ function makeMinimalIvoryDocument(): InvitationDocumentV1 {
   const base = structuredClone(nadiaDimasDocument);
   base.meta.title = "Ardian & Clara Wedding";
   base.meta.description = "Undangan pernikahan Ardian Pratama & Clara Wijaya.";
+  base.template = { id: "minimal-ivory", version: "1.0.0" };
   base.theme = {
     name: "ivory",
     allowGuestThemeSwitch: false,
-    fonts: { display: "Cormorant Garamond", body: "DM Sans" },
   };
   base.cover = {
     label: "THE MARRIAGE OF",
@@ -75,10 +75,10 @@ function makeRoseTerracottaDocument(): InvitationDocumentV1 {
   const base = structuredClone(nadiaDimasDocument);
   base.meta.title = "Alya & Farhan Wedding";
   base.meta.description = "Undangan pernikahan Alya Kusuma & Farhan Maulana.";
+  base.template = { id: "rose-terracotta", version: "1.0.0" };
   base.theme = {
     name: "rose-gold",
     allowGuestThemeSwitch: false,
-    fonts: { display: "Cormorant Garamond", body: "DM Sans" },
   };
   base.cover = {
     label: "WALIMATUL URSY",
@@ -120,10 +120,10 @@ function makeCoastalNavyDocument(): InvitationDocumentV1 {
   const base = structuredClone(nadiaDimasDocument);
   base.meta.title = "Dina & Kevin Wedding";
   base.meta.description = "Undangan pernikahan Dina Kartika & Kevin Santoso.";
+  base.template = { id: "coastal-navy", version: "1.0.0" };
   base.theme = {
     name: "navy",
     allowGuestThemeSwitch: false,
-    fonts: { display: "Cormorant Garamond", body: "DM Sans" },
   };
   base.cover = {
     label: "SAVE THE DATE",
@@ -165,10 +165,10 @@ function makeClassicBurgundyDocument(): InvitationDocumentV1 {
   const base = structuredClone(agungTikaDocument);
   base.meta.title = "Ratri & Mahendra Wedding";
   base.meta.description = "Undangan pernikahan Ratri Puspita & Mahendra Wijaya.";
+  base.template = { id: "classic-burgundy", version: "1.0.0" };
   base.theme = {
     name: "burgundy",
     allowGuestThemeSwitch: false,
-    fonts: { display: "Cormorant Garamond", body: "DM Sans" },
   };
   base.cover = {
     label: "THE WEDDING OF",

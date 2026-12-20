@@ -8,6 +8,10 @@ import { parseInvitationDocument, type InvitationDocumentV1 } from "../schema";
  */
 export const nadiaDimasDocument: InvitationDocumentV1 = parseInvitationDocument({
   schemaVersion: 1,
+  template: {
+    id: "botanical-sage",
+    version: "1.0.0",
+  },
   meta: {
     title: "Nadia & Dimas Wedding",
     description: "Undangan pernikahan Nadia Putri Larasati dan Dimas Arya Pratama.",

@@ -6,6 +6,7 @@ import { SectionHeader } from "@/src/components/ui/SectionHeader";
 import { Ornament } from "@/src/components/ui/Ornament";
 import { SectionBackdrop } from "@/src/components/ui/SectionBackdrop";
 import { easeOut, fadeUp, lineReveal, viewportOnce } from "@/src/lib/motion";
+import type { MediaStyleData } from "@/src/modules/invitations/schema";
 
 export interface StorySectionItem {
   id?: string;
@@ -19,6 +20,7 @@ export interface StoryProps {
   subtitle?: string;
   backdropImage?: string;
   backdropPosition?: string;
+  backdropStyle?: MediaStyleData;
   items?: StorySectionItem[];
 }
 
@@ -27,12 +29,17 @@ export function Story({
   subtitle = "Jejak langkah perjalanan cinta yang membawa kami ke ikatan suci ini",
   backdropImage = invitation.storyImage.image,
   backdropPosition = "center 25%",
+  backdropStyle,
   items = invitation.story,
 }: StoryProps = {}) {
   return (
     <section id="story" className="relative section bg-[var(--bg-primary)] overflow-hidden">
       {backdropImage && (
-        <SectionBackdrop src={backdropImage} position={backdropPosition} />
+        <SectionBackdrop
+          src={backdropImage}
+          position={backdropPosition}
+          mediaStyle={backdropStyle}
+        />
       )}
       <div className="relative z-10 section-inner max-w-3xl">
         <SectionHeader

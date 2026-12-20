@@ -117,9 +117,134 @@ export const giftMethodSchema = z.object({
   accountHolder: z.string().trim().min(1).max(120),
 });
 
+const SAFE_COLOR_RE =
+  /^(#[0-9a-fA-F]{3,8}|rgba?\(\s*[\d.\s,/%]+\)|hsla?\(\s*[\d.\s,/%deg]+\)|transparent|inherit|currentColor|var\(--[a-zA-Z0-9_-]+\))$/;
+
+const SAFE_GRADIENT_RE =
+  /^(linear|radial)-gradient\(\s*[a-zA-Z0-9\s.,#%()/-]+\)$/;
+
+export const safeColorSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(64)
+  .refine((v) => SAFE_COLOR_RE.test(v), {
+    message: "Format warna tidak valid.",
+  });
+
+export const safeGradientSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(300)
+  .refine(
+    (v) =>
+      SAFE_GRADIENT_RE.test(v) &&
+      !/url\s*\(/i.test(v) &&
+      !/[;{}]/.test(v),
+    {
+      message: "Format gradien tidak valid.",
+    }
+  );
+
+export const safeObjectPositionSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(40)
+  .refine((v) => /^[a-zA-Z0-9%\s.-]+$/.test(v), {
+    message: "Posisi fokus gambar tidak valid.",
+  });
+
+export const mediaStyleSchema = z.object({
+  objectFit: z.enum(["cover", "contain", "fill"]).optional(),
+  objectPosition: safeObjectPositionSchema.optional(),
+  aspectRatio: z
+    .enum(["auto", "1/1", "4/5", "4/3", "16/10", "16/9", "21/9"])
+    .optional(),
+  borderRadius: z.number().min(0).max(64).optional(),
+  brightness: z.number().min(0.4).max(1.8).optional(),
+  contrast: z.number().min(0.4).max(1.8).optional(),
+  saturate: z.number().min(0).max(2).optional(),
+});
+
+export const fontFamilyTokenSchema = z.enum([
+  "default",
+  "display",
+  "body",
+  "playfair",
+  "cinzel",
+  "jakarta",
+  "lora",
+  "calligraphy",
+  "molani",
+  "maellen",
+  "serif",
+  "sans",
+  "mono",
+]);
+
+export const sectionStyleFieldsSchema = z.object({
+  // Typography
+  fontFamily: fontFamilyTokenSchema.optional(),
+  fontSize: z.number().min(10).max(96).optional(),
+  fontWeight: z.enum(["300", "400", "500", "600", "700"]).optional(),
+  lineHeight: z.number().min(0.9).max(2.6).optional(),
+  letterSpacing: z.number().min(-0.08).max(0.45).optional(),
+  textAlign: z.enum(["left", "center", "right", "justify"]).optional(),
+  textTransform: z.enum(["none", "uppercase", "lowercase", "capitalize"]).optional(),
+  textDecoration: z.enum(["none", "underline", "line-through"]).optional(),
+  textColor: safeColorSchema.optional(),
+  textShadow: z.enum(["none", "soft", "crisp", "glow"]).optional(),
+
+  // Colors & Appearance
+  backgroundColor: safeColorSchema.optional(),
+  backgroundGradient: safeGradientSchema.optional(),
+  backgroundImage: optionalSafeUrlSchema,
+  backgroundSize: z.enum(["cover", "contain", "auto"]).optional(),
+  backgroundPosition: safeObjectPositionSchema.optional(),
+  overlayColor: safeColorSchema.optional(),
+  overlayOpacity: z.number().min(0).max(0.95).optional(),
+  opacity: z.number().min(0.05).max(1).optional(),
+  borderWidth: z.number().min(0).max(16).optional(),
+  borderStyle: z.enum(["none", "solid", "dashed", "dotted", "double"]).optional(),
+  borderColor: safeColorSchema.optional(),
+  borderRadius: z.number().min(0).max(64).optional(),
+  shadow: z.enum(["none", "sm", "md", "lg"]).optional(),
+  filterBrightness: z.number().min(0.4).max(1.8).optional(),
+  filterContrast: z.number().min(0.4).max(1.8).optional(),
+  filterSaturate: z.number().min(0).max(2).optional(),
+  filterGrayscale: z.number().min(0).max(1).optional(),
+
+  // Layout & Spacing
+  contentWidth: z.enum(["narrow", "normal", "wide", "full"]).optional(),
+  minHeight: z.number().min(0).max(1000).optional(),
+  paddingTop: z.number().min(0).max(220).optional(),
+  paddingBottom: z.number().min(0).max(220).optional(),
+  paddingX: z.number().min(0).max(140).optional(),
+  marginTop: z.number().min(-60).max(180).optional(),
+  marginBottom: z.number().min(-60).max(180).optional(),
+  overflow: z.enum(["visible", "hidden", "auto"]).optional(),
+});
+
+export const responsiveOverridesSchema = z.object({
+  tablet: sectionStyleFieldsSchema.optional(),
+  mobile: sectionStyleFieldsSchema.optional(),
+  hiddenOn: z
+    .object({
+      desktop: z.boolean().optional(),
+      tablet: z.boolean().optional(),
+      mobile: z.boolean().optional(),
+    })
+    .optional(),
+});
+
 const sectionBase = {
   id: z.string().trim().min(1).max(64),
   visible: z.boolean().default(true),
+  locked: z.boolean().optional(),
+  style: sectionStyleFieldsSchema.optional(),
+  responsive: responsiveOverridesSchema.optional(),
 };
 
 export const coupleSectionSchema = z.object({
@@ -143,6 +268,7 @@ export const quoteSectionSchema = z.object({
     lang: z.string().trim().max(12).optional(),
     backdropImage: optionalSafeUrlSchema,
     backdropPosition: z.string().trim().max(40).optional(),
+    backdropStyle: mediaStyleSchema.optional(),
   }),
 });
 
@@ -173,6 +299,7 @@ export const imageBreakSectionSchema = z.object({
   props: z.object({
     image: safeUrlSchema,
     caption: z.string().trim().max(240).default(""),
+    mediaStyle: mediaStyleSchema.optional(),
   }),
 });
 
@@ -184,6 +311,7 @@ export const storySectionSchema = z.object({
     subtitle: z.string().trim().max(200).optional(),
     backdropImage: optionalSafeUrlSchema,
     backdropPosition: z.string().trim().max(40).optional(),
+    backdropStyle: mediaStyleSchema.optional(),
     items: z.array(storyItemSchema).min(1).max(12),
   }),
 });
@@ -268,9 +396,16 @@ export const invitationSectionSchema = z.discriminatedUnion("type", [
   closingSectionSchema,
 ]);
 
+export const templateRefSchema = z.object({
+  id: z.string().trim().min(1).max(64),
+  version: z.string().trim().min(1).max(24).default("1.0.0"),
+  variant: z.string().trim().max(40).optional(),
+});
+
 export const invitationDocumentV1Schema = z
   .object({
     schemaVersion: z.literal(INVITATION_SCHEMA_VERSION),
+    template: templateRefSchema.optional(),
     meta: z.object({
       title: z.string().trim().min(1).max(120),
       description: z.string().trim().min(1).max(300),
@@ -292,6 +427,9 @@ export const invitationDocumentV1Schema = z
         .trim()
         .max(100)
         .default("Ketuk segel untuk membuka"),
+      mediaStyle: mediaStyleSchema.optional(),
+      overlayColor: safeColorSchema.optional(),
+      overlayOpacity: z.number().min(0).max(0.95).optional(),
     }),
     couple: z.object({
       bride: personSchema,
@@ -338,6 +476,11 @@ export const invitationDocumentV1Schema = z
     });
   });
 
+export type TemplateRefData = z.infer<typeof templateRefSchema>;
+export type FontFamilyToken = z.infer<typeof fontFamilyTokenSchema>;
+export type MediaStyleData = z.infer<typeof mediaStyleSchema>;
+export type SectionStyleFields = z.infer<typeof sectionStyleFieldsSchema>;
+export type ResponsiveOverrides = z.infer<typeof responsiveOverridesSchema>;
 export type PersonData = z.infer<typeof personSchema>;
 export type EventItemData = z.infer<typeof eventItemSchema>;
 export type StoryItemData = z.infer<typeof storyItemSchema>;

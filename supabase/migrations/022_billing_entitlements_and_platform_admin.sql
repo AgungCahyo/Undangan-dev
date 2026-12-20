@@ -271,3 +271,25 @@ drop policy if exists "audit_logs_platform_admin_insert" on public.audit_logs;
 create policy "audit_logs_platform_admin_insert"
   on public.audit_logs for insert to authenticated
   with check (public.is_platform_admin());
+
+-- 7) Explicit table & sequence privileges (prevents 42501 permission denied)
+grant usage on schema public to anon, authenticated, service_role;
+
+grant select, insert, update, delete on
+  public.packages,
+  public.orders,
+  public.order_events,
+  public.entitlements,
+  public.audit_logs
+to service_role;
+
+grant usage, select on all sequences in schema public to service_role;
+
+grant select on public.packages to anon;
+grant select, insert, update, delete on public.packages to authenticated;
+grant select, update on public.orders to authenticated;
+grant select on public.order_events to authenticated;
+grant select, insert, update, delete on public.entitlements to authenticated;
+grant select, insert on public.audit_logs to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+

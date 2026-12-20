@@ -23,6 +23,8 @@ export interface PublicTemplateSummary {
   highlights: readonly string[];
   displayPair: string;
   displayDate: string;
+  fontPairing?: string;
+  designVersion?: string;
 }
 
 const CATEGORIES: Array<{ key: "all" | TemplateCategory; label: string }> = [
@@ -206,7 +208,12 @@ export function TemplatesGalleryClient({
                         {item.description}
                       </p>
                       <p className="font-body text-xs text-[var(--text-tertiary)]">
-                        {item.highlights.join(" · ")}
+                        {[
+                          item.fontPairing,
+                          ...item.highlights,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </p>
                     </div>
                   </div>

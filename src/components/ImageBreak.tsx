@@ -6,6 +6,9 @@ import { invitation } from "@/src/data/invitation";
 import { getBlurDataURL } from "@/src/data/blur-placeholders";
 import { easeOut, easeOutSlow, fadeUp, scaleIn, viewportOnce } from "@/src/lib/motion";
 
+import { buildMediaStyleCss } from "@/src/modules/invitations/styles";
+import type { MediaStyleData } from "@/src/modules/invitations/schema";
+
 /**
  * Quiet full-bleed image between text-heavy sections.
  * Photo first, caption as a single line of type — no plate, no frame.
@@ -13,13 +16,17 @@ import { easeOut, easeOutSlow, fadeUp, scaleIn, viewportOnce } from "@/src/lib/m
 export interface ImageBreakProps {
   image?: string;
   caption?: string;
+  mediaStyle?: MediaStyleData;
 }
 
 export function ImageBreak({
   image = invitation.breather.image,
   caption = invitation.breather.caption,
+  mediaStyle,
 }: ImageBreakProps = {}) {
   if (!image) return null;
+
+  const { imgStyle, containerStyle, hasAspectOverride } = buildMediaStyleCss(mediaStyle);
 
   return (
     <section className="bg-[var(--bg-primary)]">
@@ -29,12 +36,18 @@ export function ImageBreak({
         viewport={viewportOnce}
         variants={scaleIn}
         transition={easeOutSlow}
-        className="relative w-full aspect-[4/5] sm:aspect-[16/10] md:aspect-[21/9] max-h-[70vh] overflow-hidden bg-[var(--bg-secondary)]"
+        style={containerStyle}
+        className={`relative w-full overflow-hidden bg-[var(--bg-secondary)] ${
+          hasAspectOverride
+            ? "max-h-[85vh]"
+            : "aspect-[4/5] sm:aspect-[16/10] md:aspect-[21/9] max-h-[70vh]"
+        }`}
       >
         <Image
           src={image}
           alt={caption ?? ""}
           fill
+          style={imgStyle}
           className="object-cover object-top"
           sizes="100vw"
           placeholder={getBlurDataURL(image) ? "blur" : "empty"}

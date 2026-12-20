@@ -6,6 +6,8 @@ import { SectionBackdrop } from "@/src/components/ui/SectionBackdrop";
 import { Flourish } from "@/src/components/ui/Flourish";
 import { easeOut, fadeUp, viewportOnce } from "@/src/lib/motion";
 
+import type { MediaStyleData } from "@/src/modules/invitations/schema";
+
 export interface QuoteProps {
   text?: string;
   translation?: string;
@@ -14,6 +16,7 @@ export interface QuoteProps {
   lang?: string;
   backdropImage?: string;
   backdropPosition?: string;
+  backdropStyle?: MediaStyleData;
 }
 
 export function Quote({
@@ -24,11 +27,16 @@ export function Quote({
   lang = "ar",
   backdropImage = invitation.quoteImage.image,
   backdropPosition = "center 30%",
+  backdropStyle,
 }: QuoteProps = {}) {
   return (
     <section className="relative section bg-[var(--bg-secondary)] overflow-hidden">
       {backdropImage && (
-        <SectionBackdrop src={backdropImage} position={backdropPosition} />
+        <SectionBackdrop
+          src={backdropImage}
+          position={backdropPosition}
+          mediaStyle={backdropStyle}
+        />
       )}
       <div className="relative z-10 section-inner">
         <div className="max-w-[var(--prose-max)] mx-auto text-center py-6 md:py-10">

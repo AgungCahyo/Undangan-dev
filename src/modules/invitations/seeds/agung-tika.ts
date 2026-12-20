@@ -9,6 +9,10 @@ import { parseInvitationDocument, type InvitationDocumentV1 } from "../schema";
  */
 export const agungTikaDocument: InvitationDocumentV1 = parseInvitationDocument({
   schemaVersion: 1,
+  template: {
+    id: "editorial-gold",
+    version: "1.0.0",
+  },
   meta: {
     title: invitation.meta.title,
     description: invitation.meta.description,

@@ -1,6 +1,16 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import { useId, useMemo, type CSSProperties, type ReactNode } from "react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Copy,
+  Eye,
+  EyeOff,
+  Lock,
+  Trash2,
+  Unlock,
+} from "lucide-react";
 import { themes } from "@/src/data/theme";
 import { InvitationShell } from "./InvitationShell";
 import { InvitationRuntimeProvider } from "@/src/context/InvitationRuntimeContext";
@@ -12,6 +22,28 @@ import {
   validateInvitationDocument,
   type InvitationDocumentV1,
 } from "@/src/modules/invitations/schema";
+import {
+  buildDocumentSectionStylesheet,
+  isSectionHiddenOnViewport,
+  sectionHasOverlay,
+  type EditorViewport,
+} from "@/src/modules/invitations/styles";
+import {
+  getTemplateComponentOverrides,
+  resolveTemplateDesignSystem,
+} from "@/src/templates/registry";
+import { buildTemplateStylesheet } from "@/src/templates/types";
+
+export interface DocumentRendererQuickActions {
+  onMoveUp?: (sectionId: string) => void;
+  onMoveDown?: (sectionId: string) => void;
+  onToggleVisibility?: (sectionId: string) => void;
+  onToggleLock?: (sectionId: string) => void;
+  onDuplicate?: (sectionId: string) => void;
+  onDelete?: (sectionId: string) => void;
+  canEdit?: boolean;
+  canDelete?: boolean;
+}
 
 export interface DocumentRendererProps {
   /** Canonical invitation document (validated again at render boundary). */
@@ -31,34 +63,58 @@ export interface DocumentRendererProps {
   applyDocumentTheme?: boolean;
   /** Public live rendering vs interactive visual editor canvas. */
   mode?: "public" | "editor";
+  /** Active viewport when previewing responsive overrides in editor mode. */
+  previewViewport?: EditorViewport;
   /** Currently selected section ID in editor mode. */
   selectedSectionId?: string | null;
   /** Triggered when a user clicks a section inside editor mode. */
   onSelectSection?: (sectionId: string) => void;
+  /** Optional quick actions bar on selected section in editor mode. */
+  quickActions?: DocumentRendererQuickActions;
   /** Bypass wax-seal Opening immediately (used by Visual Editor body view). */
   skipOpening?: boolean;
+  /** Show hidden sections with a subtle indicator in editor mode. */
+  showHiddenSections?: boolean;
 }
+
+const LEGACY_BARE_FONT_DEFAULTS = new Set([
+  "Cormorant Garamond",
+  "DM Sans",
+]);
 
 function buildThemeStyle(doc: InvitationDocumentV1): CSSProperties {
   const palette = themes[doc.theme.name];
-  if (!palette) return {};
+  const style: Record<string, string> = {};
 
-  return {
-    "--background": palette.bgPrimary,
-    "--foreground": palette.textPrimary,
-    "--bg-primary": palette.bgPrimary,
-    "--bg-secondary": palette.bgSecondary,
-    "--bg-elevated": palette.bgElevated,
-    "--text-primary": palette.textPrimary,
-    "--text-secondary": palette.textSecondary,
-    "--text-tertiary": palette.textTertiary,
-    "--muted": palette.muted,
-    "--accent": palette.accent,
-    "--accent-muted": palette.accentMuted,
-    "--border": palette.border,
-    "--border-subtle": palette.borderSubtle,
-    "--overlay": palette.overlay,
-  } as CSSProperties;
+  if (palette) {
+    style["--background"] = palette.bgPrimary;
+    style["--foreground"] = palette.textPrimary;
+    style["--bg-primary"] = palette.bgPrimary;
+    style["--bg-secondary"] = palette.bgSecondary;
+    style["--bg-elevated"] = palette.bgElevated;
+    style["--text-primary"] = palette.textPrimary;
+    style["--text-secondary"] = palette.textSecondary;
+    style["--text-tertiary"] = palette.textTertiary;
+    style["--muted"] = palette.muted;
+    style["--accent"] = palette.accent;
+    style["--accent-muted"] = palette.accentMuted;
+    style["--border"] = palette.border;
+    style["--border-subtle"] = palette.borderSubtle;
+    style["--overlay"] = palette.overlay;
+  }
+
+  // Only override the template's independent font system when the user has
+  // explicitly customized a global font (skip legacy bare default strings).
+  if (doc.theme.fonts?.display && !LEGACY_BARE_FONT_DEFAULTS.has(doc.theme.fonts.display)) {
+    style["--font-display"] = doc.theme.fonts.display;
+    style["--kn-tpl-font-display"] = doc.theme.fonts.display;
+  }
+  if (doc.theme.fonts?.body && !LEGACY_BARE_FONT_DEFAULTS.has(doc.theme.fonts.body)) {
+    style["--font-body"] = doc.theme.fonts.body;
+    style["--kn-tpl-font-body"] = doc.theme.fonts.body;
+  }
+
+  return style as CSSProperties;
 }
 
 /**
@@ -75,13 +131,44 @@ export function DocumentRenderer({
   autoOpenCamera = false,
   applyDocumentTheme = true,
   mode = "public",
+  previewViewport = "desktop",
   selectedSectionId,
   onSelectSection,
+  quickActions,
   skipOpening = false,
+  showHiddenSections = true,
 }: DocumentRendererProps) {
+  const reactScopeId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const validated = validateInvitationDocument(rawDocument);
 
-  if (!validated.ok) {
+  const doc = validated.ok ? validated.document : null;
+  const isEditor = mode === "editor";
+
+  const activeTemplate = useMemo(() => {
+    if (!doc) return null;
+    return resolveTemplateDesignSystem(doc);
+  }, [doc]);
+
+  const templateStylesheet = useMemo(() => {
+    if (!activeTemplate) return "";
+    return buildTemplateStylesheet(activeTemplate, { mode, previewViewport });
+  }, [activeTemplate, mode, previewViewport]);
+
+  const templateOverrides = useMemo(() => {
+    if (!activeTemplate) return undefined;
+    return getTemplateComponentOverrides(activeTemplate.id);
+  }, [activeTemplate]);
+
+  const scopedStylesheet = useMemo(() => {
+    if (!doc) return "";
+    return buildDocumentSectionStylesheet(doc, {
+      scopeId: reactScopeId,
+      mode,
+      previewViewport,
+    });
+  }, [doc, reactScopeId, mode, previewViewport]);
+
+  if (!doc) {
     return (
       <section className="min-h-screen flex items-center justify-center bg-[var(--bg-primary)] px-6 py-16 text-center">
         <div className="max-w-md space-y-3">
@@ -96,9 +183,11 @@ export function DocumentRenderer({
     );
   }
 
-  const doc = validated.document;
-  const visibleSections = doc.sections.filter((section) => section.visible);
-  const isEditor = mode === "editor";
+  const renderedSections = isEditor
+    ? showHiddenSections
+      ? doc.sections
+      : doc.sections.filter((s) => !isSectionHiddenOnViewport(s, previewViewport))
+    : doc.sections.filter((s) => s.visible);
 
   return (
     <InvitationRuntimeProvider
@@ -111,11 +200,29 @@ export function DocumentRenderer({
       displayDate={doc.wedding.displayDate}
     >
       <div
+        data-inv-scope={reactScopeId}
         data-invitation-schema={doc.schemaVersion}
         data-invitation-theme={doc.theme.name}
+        data-kn-template={activeTemplate?.id}
+        data-kn-template-version={activeTemplate?.version}
+        data-inv-viewport={isEditor || previewViewport !== "desktop" ? previewViewport : undefined}
         style={applyDocumentTheme ? buildThemeStyle(doc) : undefined}
-        className="bg-[var(--bg-primary)] text-[var(--text-primary)] min-h-screen"
+        className={`${activeTemplate?.namespace ?? ""} bg-[var(--bg-primary)] text-[var(--text-primary)] min-h-screen`}
       >
+        {templateStylesheet && (
+          <style
+            data-kn-template-style={activeTemplate?.id}
+            data-kn-template-version={activeTemplate?.version}
+            dangerouslySetInnerHTML={{ __html: templateStylesheet }}
+          />
+        )}
+        {scopedStylesheet && (
+          <style
+            data-inv-override-style={reactScopeId}
+            dangerouslySetInnerHTML={{ __html: scopedStylesheet }}
+          />
+        )}
+
         <InvitationShell
           document={doc}
           guestName={guestName}
@@ -125,18 +232,33 @@ export function DocumentRenderer({
           disableFloatingChrome={isEditor}
         >
           {welcomeSection}
-          {visibleSections.map((section) => {
+          {renderedSections.map((section, idx) => {
             const isSelected = isEditor && selectedSectionId === section.id;
+            const isLocked = Boolean(section.locked);
+            const isHiddenNow = isSectionHiddenOnViewport(section, previewViewport);
+            const isGloballyHidden = !section.visible;
+            const hasOverlay = sectionHasOverlay(
+              section,
+              isEditor ? previewViewport : "desktop"
+            );
             const def = getSectionDefinition(section.type);
+            const isFirst = idx === 0;
+            const isLast = idx === renderedSections.length - 1;
+            const canEditActions = Boolean(isEditor && quickActions?.canEdit);
+
             return (
               <div
                 key={section.id}
                 data-section-id={section.id}
+                data-inv-sec={section.id}
                 data-section-type={section.type}
                 onClickCapture={
                   isEditor
                     ? (e) => {
                         const target = e.target as HTMLElement | null;
+                        if (target?.closest("[data-editor-quickbar]")) {
+                          return;
+                        }
                         if (target?.closest("a")) {
                           e.preventDefault();
                         }
@@ -144,28 +266,155 @@ export function DocumentRenderer({
                       }
                     : undefined
                 }
-                className={
+                className={`relative ${
                   isEditor
-                    ? `relative group cursor-pointer transition-shadow ${
+                    ? `group cursor-pointer transition-shadow ${
                         isSelected
-                          ? "ring-2 ring-[var(--accent)] ring-inset"
+                          ? "ring-2 ring-[var(--accent)] ring-inset z-[2]"
                           : "hover:ring-1 hover:ring-[var(--accent)]/60 hover:ring-inset"
-                      }`
-                    : undefined
-                }
+                      } ${isHiddenNow ? "opacity-45" : ""}`
+                    : ""
+                }`}
               >
+                {hasOverlay && (
+                  <div
+                    data-inv-overlay=""
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 z-0"
+                  />
+                )}
+
                 {isEditor && (
                   <div
-                    className={`pointer-events-none absolute top-2 left-2 z-20 px-2 py-0.5 font-body text-[10px] uppercase tracking-[0.14em] transition-opacity ${
-                      isSelected
-                        ? "opacity-100 bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                        : "opacity-0 group-hover:opacity-100 bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border)]"
+                    data-editor-quickbar=""
+                    className={`absolute top-2 left-2 right-2 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none transition-opacity ${
+                      isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-100"
                     }`}
                   >
-                    {def.label}
+                    <div className="inline-flex items-center gap-1.5 pointer-events-auto shadow-xs">
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 font-body text-[10px] uppercase tracking-[0.12em] ${
+                          isSelected
+                            ? "bg-[var(--text-primary)] text-[var(--bg-primary)]"
+                            : "bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border)]"
+                        }`}
+                      >
+                        {isLocked && <Lock size={10} aria-hidden="true" />}
+                        {def.label}
+                      </span>
+                      {isHiddenNow && (
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 font-body text-[10px] bg-amber-100 text-amber-900 border border-amber-300">
+                          <EyeOff size={10} aria-hidden="true" />
+                          {isGloballyHidden
+                            ? "Tersembunyi"
+                            : `Tersembunyi di ${previewViewport}`}
+                        </span>
+                      )}
+                    </div>
+
+                    {isSelected && canEditActions && quickActions && (
+                      <div
+                        className="inline-flex items-center bg-[var(--bg-elevated)] border border-[var(--border)] shadow-xs pointer-events-auto"
+                        role="toolbar"
+                        aria-label={`Aksi cepat ${def.label}`}
+                      >
+                        <button
+                          type="button"
+                          disabled={isFirst || isLocked}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            quickActions.onMoveUp?.(section.id);
+                          }}
+                          title="Geser ke atas"
+                          aria-label="Geser ke atas"
+                          className="p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] disabled:opacity-35"
+                        >
+                          <ArrowUp size={12} />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isLast || isLocked}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            quickActions.onMoveDown?.(section.id);
+                          }}
+                          title="Geser ke bawah"
+                          aria-label="Geser ke bawah"
+                          className="p-1.5 border-l border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] disabled:opacity-35"
+                        >
+                          <ArrowDown size={12} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            quickActions.onToggleVisibility?.(section.id);
+                          }}
+                          title={section.visible ? "Sembunyikan" : "Tampilkan"}
+                          aria-label={section.visible ? "Sembunyikan bagian" : "Tampilkan bagian"}
+                          className="p-1.5 border-l border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
+                        >
+                          {section.visible ? <Eye size={12} /> : <EyeOff size={12} />}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            quickActions.onToggleLock?.(section.id);
+                          }}
+                          title={isLocked ? "Buka kunci bagian" : "Kunci bagian"}
+                          aria-label={isLocked ? "Buka kunci bagian" : "Kunci bagian"}
+                          className={`p-1.5 border-l border-[var(--border-subtle)] hover:bg-[var(--bg-secondary)] ${
+                            isLocked
+                              ? "text-amber-700"
+                              : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                          }`}
+                        >
+                          {isLocked ? <Lock size={12} /> : <Unlock size={12} />}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            quickActions.onDuplicate?.(section.id);
+                          }}
+                          title="Duplikasi bagian (Ctrl/Cmd+D)"
+                          aria-label="Duplikasi bagian"
+                          className="p-1.5 border-l border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
+                        >
+                          <Copy size={12} />
+                        </button>
+                        {quickActions.canDelete !== false && (
+                          <button
+                            type="button"
+                            disabled={isLocked}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              quickActions.onDelete?.(section.id);
+                            }}
+                            title={isLocked ? "Buka kunci untuk menghapus" : "Hapus bagian"}
+                            aria-label="Hapus bagian"
+                            className="p-1.5 border-l border-[var(--border-subtle)] text-[var(--text-tertiary)] hover:text-red-700 hover:bg-red-50 disabled:opacity-35"
+                          >
+                            <Trash2 size={12} />
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
-                {renderRegisteredSection(section, { document: doc, guestName })}
+
+                {isEditor && isHiddenNow && (
+                  <div className="pointer-events-none absolute inset-0 border border-dashed border-amber-500/70 z-10" />
+                )}
+
+                <div data-inv-content="" className="relative z-[1]">
+                  {renderRegisteredSection(section, {
+                    document: doc,
+                    guestName,
+                    templateOverrides,
+                  })}
+                </div>
               </div>
             );
           })}

@@ -18,13 +18,17 @@ import {
   UserPlus,
   Users,
   CalendarCheck2,
+  BarChart3,
+  ListOrdered,
 } from "lucide-react";
 import { parseGuestLines } from "@/src/lib/guest-input";
 import { buildGuestSegment } from "@/src/lib/guest-token";
 import { getErrorMessage } from "@/src/lib/errors";
 import type { DashboardInvitationDetail } from "@/src/modules/invitations/supabase-repository";
+import { InvitationRundownTab } from "./InvitationRundownTab";
+import { InvitationAnalyticsTab } from "./InvitationAnalyticsTab";
 
-type OpsTab = "guests" | "rsvp" | "wishes" | "photos";
+type OpsTab = "guests" | "rsvp" | "wishes" | "photos" | "rundown" | "analytics";
 
 interface GuestRow {
   slug: string;
@@ -36,7 +40,10 @@ interface GuestRow {
   relation: string | null;
   personal_note: string | null;
   is_featured: boolean;
+  category: string | null;
+  side: "groom" | "bride" | null;
   access_token: string | null;
+  qr_token: string | null;
 }
 
 interface RsvpRow {
@@ -112,6 +119,8 @@ export function InvitationOperationsPanel({
   const [editingGuestSlug, setEditingGuestSlug] = useState<string | null>(null);
   const [editRelation, setEditRelation] = useState("");
   const [editNote, setEditNote] = useState("");
+  const [editCategory, setEditCategory] = useState("");
+  const [editSide, setEditSide] = useState<"" | "groom" | "bride">("");
   const [editFeatured, setEditFeatured] = useState(false);
   const [savingGuestEdit, setSavingGuestEdit] = useState(false);
   const [confirmDeleteGuest, setConfirmDeleteGuest] = useState<string | null>(null);
@@ -339,6 +348,8 @@ export function InvitationOperationsPanel({
     setEditingGuestSlug(guest.slug);
     setEditRelation(guest.relation ?? "");
     setEditNote(guest.personal_note ?? "");
+    setEditCategory(guest.category ?? "");
+    setEditSide(guest.side ?? "");
     setEditFeatured(guest.is_featured);
   };
 
@@ -353,6 +364,8 @@ export function InvitationOperationsPanel({
           slug,
           relation: editRelation.trim() || null,
           personal_note: editNote.trim() || null,
+          category: editCategory.trim() || null,
+          side: editSide || null,
           is_featured: editFeatured,
         }),
       });
@@ -366,6 +379,8 @@ export function InvitationOperationsPanel({
                 ...g,
                 relation: editRelation.trim() || null,
                 personal_note: editNote.trim() || null,
+                category: editCategory.trim() || null,
+                side: editSide || null,
                 is_featured: editFeatured,
               }
             : g
@@ -502,7 +517,8 @@ export function InvitationOperationsPanel({
     return guests.filter(
       (g) =>
         g.name.toLowerCase().includes(q) ||
-        (g.relation ?? "").toLowerCase().includes(q)
+        (g.relation ?? "").toLowerCase().includes(q) ||
+        (g.category ?? "").toLowerCase().includes(q)
     );
   }, [guests, guestSearch]);
 
@@ -568,6 +584,8 @@ export function InvitationOperationsPanel({
             ["rsvp", "Kehadiran (RSVP)", CalendarCheck2],
             ["wishes", "Ucapan & Doa", MessageSquareHeart],
             ["photos", "PhotoBooth & Wall", Camera],
+            ["rundown", "Rundown", ListOrdered],
+            ["analytics", "Analitik", BarChart3],
           ] as const
         ).map(([key, label, Icon]) => (
           <button
@@ -712,7 +730,14 @@ export function InvitationOperationsPanel({
                             {guest.views > 0
                               ? `${guest.views} kali dilihat`
                               : "Belum dibuka"}
+                            {guest.category ? ` · ${guest.category}` : ""}
+                            {guest.side === "groom"
+                              ? " · Pihak Pria"
+                              : guest.side === "bride"
+                                ? " · Pihak Wanita"
+                                : ""}
                             {guest.relation ? ` · ${guest.relation}` : ""}
+                            {guest.qr_token ? ` · QR ${guest.qr_token.slice(0, 6)}` : ""}
                             {guest.last_viewed_at
                               ? ` · Terakhir ${formatShortDate(guest.last_viewed_at)}`
                               : ""}
@@ -790,6 +815,31 @@ export function InvitationOperationsPanel({
 
                       {isEditing && canEdit && (
                         <div className="border-t border-[var(--border-subtle)] pt-3 grid gap-3 sm:grid-cols-2">
+                          <div>
+                            <label className="eyebrow block mb-1">Kategori Tamu</label>
+                            <input
+                              type="text"
+                              maxLength={60}
+                              value={editCategory}
+                              onChange={(e) => setEditCategory(e.target.value)}
+                              placeholder="Mis. VIP / Keluarga / Rekan Kerja"
+                              className="input-editorial"
+                            />
+                          </div>
+                          <div>
+                            <label className="eyebrow block mb-1">Pihak Keluarga</label>
+                            <select
+                              value={editSide}
+                              onChange={(e) =>
+                                setEditSide(e.target.value as "" | "groom" | "bride")
+                              }
+                              className="input-editorial"
+                            >
+                              <option value="">Belum ditentukan</option>
+                              <option value="groom">Pihak Pria</option>
+                              <option value="bride">Pihak Wanita</option>
+                            </select>
+                          </div>
                           <div>
                             <label className="eyebrow block mb-1">Relasi / Sapaan</label>
                             <input
@@ -1294,6 +1344,14 @@ export function InvitationOperationsPanel({
             )}
           </div>
         </section>
+      )}
+
+      {tab === "rundown" && (
+        <InvitationRundownTab invitationId={invitationId} canEdit={canEdit} />
+      )}
+
+      {tab === "analytics" && (
+        <InvitationAnalyticsTab invitationId={invitationId} />
       )}
     </div>
   );

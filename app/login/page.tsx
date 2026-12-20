@@ -4,10 +4,12 @@ import { getAuthenticatedUser } from "@/src/server/auth";
 import { safeRedirectPath } from "@/src/lib/safe-redirect";
 import { LoginFormClient } from "@/src/components/auth/LoginFormClient";
 
+import { BRAND_META_SUFFIX } from "@/src/config/brand";
+
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Masuk — PXLB Undangan Digital",
+  title: `Masuk — ${BRAND_META_SUFFIX}`,
   robots: { index: false, follow: false },
 };
 

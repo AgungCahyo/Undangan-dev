@@ -32,7 +32,9 @@ export function PlatformAdminClient({
   adminEmail,
 }: PlatformAdminClientProps) {
   const [overview, setOverview] = useState<PlatformAdminOverview>(initialOverview);
-  const [tab, setTab] = useState<"orders" | "packages" | "invitations" | "audit">("orders");
+  const [tab, setTab] = useState<
+    "orders" | "packages" | "invitations" | "workspaces" | "customers" | "entitlements" | "audit"
+  >("orders");
   const [search, setSearch] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>(() =>
@@ -231,7 +233,10 @@ export function PlatformAdminClient({
               [
                 ["orders", `Pesanan (${overview.orders.length})`],
                 ["packages", `Paket & Harga (${overview.packages.length})`],
-                ["invitations", `Tenant (${overview.invitations.length})`],
+                ["invitations", `Undangan (${overview.invitations.length})`],
+                ["workspaces", `Workspace (${overview.workspaces.length})`],
+                ["customers", `Pengguna (${overview.customers.length})`],
+                ["entitlements", `Hak Akses (${overview.entitlements.length})`],
                 ["audit", `Log Audit (${overview.auditLogs.length})`],
               ] as const
             ).map(([key, label]) => (
@@ -446,6 +451,123 @@ export function PlatformAdminClient({
                             Pulihkan Draft
                           </button>
                         )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </section>
+        )}
+
+        {tab === "workspaces" && (
+          <section className="border border-[var(--border)] bg-[var(--bg-elevated)] overflow-x-auto">
+            {overview.workspaces.length === 0 ? (
+              <p className="p-8 text-center font-body text-sm text-[var(--text-secondary)]">
+                Belum ada workspace terdaftar.
+              </p>
+            ) : (
+              <table className="w-full text-left font-body text-sm">
+                <thead className="border-b border-[var(--border-subtle)] text-xs text-[var(--text-tertiary)]">
+                  <tr>
+                    <th className="px-4 py-3 font-normal">Nama Workspace</th>
+                    <th className="px-4 py-3 font-normal">Slug</th>
+                    <th className="px-4 py-3 font-normal">Undangan</th>
+                    <th className="px-4 py-3 font-normal">Dibuat</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-subtle)]">
+                  {overview.workspaces.map((ws) => (
+                    <tr key={ws.id}>
+                      <td className="px-4 py-3 text-[var(--text-primary)]">{ws.name}</td>
+                      <td className="px-4 py-3 font-mono text-xs text-[var(--text-secondary)]">
+                        {ws.slug}
+                      </td>
+                      <td className="px-4 py-3 tabular-nums text-[var(--text-secondary)]">
+                        {ws.invitationCount}
+                      </td>
+                      <td className="px-4 py-3 text-xs tabular-nums text-[var(--text-tertiary)] whitespace-nowrap">
+                        {new Date(ws.createdAt).toLocaleDateString("id-ID")}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </section>
+        )}
+
+        {tab === "customers" && (
+          <section className="border border-[var(--border)] bg-[var(--bg-elevated)] overflow-x-auto">
+            {overview.customers.length === 0 ? (
+              <p className="p-8 text-center font-body text-sm text-[var(--text-secondary)]">
+                Belum ada profil pengguna terdaftar.
+              </p>
+            ) : (
+              <table className="w-full text-left font-body text-sm">
+                <thead className="border-b border-[var(--border-subtle)] text-xs text-[var(--text-tertiary)]">
+                  <tr>
+                    <th className="px-4 py-3 font-normal">Nama</th>
+                    <th className="px-4 py-3 font-normal">Peran Platform</th>
+                    <th className="px-4 py-3 font-normal">ID</th>
+                    <th className="px-4 py-3 font-normal">Bergabung</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-subtle)]">
+                  {overview.customers.map((c) => (
+                    <tr key={c.id}>
+                      <td className="px-4 py-3 text-[var(--text-primary)]">
+                        {c.fullName || "—"}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-[var(--text-secondary)]">
+                        {c.role}
+                      </td>
+                      <td className="px-4 py-3 font-mono text-xs text-[var(--text-tertiary)]">
+                        {c.id.slice(0, 8)}
+                      </td>
+                      <td className="px-4 py-3 text-xs tabular-nums text-[var(--text-tertiary)] whitespace-nowrap">
+                        {new Date(c.createdAt).toLocaleDateString("id-ID")}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </section>
+        )}
+
+        {tab === "entitlements" && (
+          <section className="border border-[var(--border)] bg-[var(--bg-elevated)] overflow-x-auto">
+            {overview.entitlements.length === 0 ? (
+              <p className="p-8 text-center font-body text-sm text-[var(--text-secondary)]">
+                Belum ada entitlement aktif tercatat.
+              </p>
+            ) : (
+              <table className="w-full text-left font-body text-sm">
+                <thead className="border-b border-[var(--border-subtle)] text-xs text-[var(--text-tertiary)]">
+                  <tr>
+                    <th className="px-4 py-3 font-normal">Paket</th>
+                    <th className="px-4 py-3 font-normal">Sumber</th>
+                    <th className="px-4 py-3 font-normal">Status</th>
+                    <th className="px-4 py-3 font-normal">Berlaku Hingga</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-subtle)]">
+                  {overview.entitlements.map((ent) => (
+                    <tr key={ent.id}>
+                      <td className="px-4 py-3 font-mono text-xs text-[var(--text-primary)]">
+                        {ent.packageCode}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-[var(--text-secondary)]">
+                        {ent.sourceType}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-[var(--text-secondary)]">
+                        {ent.isActive ? "Aktif" : "Nonaktif"}
+                      </td>
+                      <td className="px-4 py-3 text-xs tabular-nums text-[var(--text-tertiary)] whitespace-nowrap">
+                        {ent.expiresAt
+                          ? new Date(ent.expiresAt).toLocaleDateString("id-ID")
+                          : "Selamanya"}
                       </td>
                     </tr>
                   ))}

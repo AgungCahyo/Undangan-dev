@@ -243,7 +243,7 @@ export function DashboardClient({
                         required
                         value={title}
                         onChange={(e) => handleTitleChange(e.target.value)}
-                        placeholder="Mis. Rina &Bagas Wedding"
+                        placeholder="Mis. Rina & Bagas Wedding"
                         maxLength={120}
                         className="input-editorial"
                       />
@@ -360,7 +360,7 @@ export function DashboardClient({
                             {badge.label}
                           </span>
                           {inv.isLegacyRoot && (
-                            <span className="eyebrow">Root (/)</span>
+                            <span className="eyebrow">/agung-tika</span>
                           )}
                         </div>
                         <div>

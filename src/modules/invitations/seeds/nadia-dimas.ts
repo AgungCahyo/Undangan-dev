@@ -66,7 +66,7 @@ export const nadiaDimasDocument: InvitationDocumentV1 = parseInvitationDocument(
     src: "/audio/wedding.mp3",
   },
   maker: {
-    name: "PXLB Studio",
+    name: "KalaNikah",
   },
   sections: [
     {

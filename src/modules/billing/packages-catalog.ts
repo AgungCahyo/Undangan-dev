@@ -63,10 +63,6 @@ export const FULL_LEGACY_ENTITLEMENTS: EntitlementsMap = {
   customDomain: true,
 };
 
-/**
- * Canonical fallback catalog mirroring migration 022 seeds so UI & validation
- * stay consistent even before migration 022 is applied to a fresh database.
- */
 export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
   {
     id: "seed-free-draft",

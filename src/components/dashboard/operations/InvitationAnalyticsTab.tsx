@@ -1,0 +1,179 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { RefreshCw } from "lucide-react";
+import type { InvitationAnalyticsPayload } from "@/app/api/dashboard/invitations/[id]/analytics/route";
+import { getErrorMessage } from "@/src/lib/errors";
+
+interface InvitationAnalyticsTabProps {
+  invitationId: string;
+}
+
+export function InvitationAnalyticsTab({ invitationId }: InvitationAnalyticsTabProps) {
+  const [data, setData] = useState<InvitationAnalyticsPayload | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [refreshTick, setRefreshTick] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch(`/api/dashboard/invitations/${invitationId}/analytics`, {
+          cache: "no-store",
+        });
+        const json = (await res.json().catch(() => ({}))) as InvitationAnalyticsPayload & {
+          error?: string;
+        };
+        if (!active) return;
+        if (!res.ok) throw new Error(json.error || "Gagal memuat analitik undangan.");
+        setData(json);
+        setError(null);
+      } catch (err) {
+        if (!active) return;
+        setError(getErrorMessage(err, "Gagal memuat analitik undangan."));
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [invitationId, refreshTick]);
+
+  const handleRefresh = () => {
+    setLoading(true);
+    setRefreshTick((t) => t + 1);
+  };
+
+  if (loading && !data) {
+    return (
+      <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-10 text-center font-body text-sm text-[var(--text-secondary)]">
+        Memuat ringkasan analitik undangan...
+      </div>
+    );
+  }
+
+  if (error && !data) {
+    return (
+      <div
+        role="alert"
+        className="border border-red-200 bg-red-50 p-6 font-body text-sm text-red-700"
+      >
+        {error}
+      </div>
+    );
+  }
+
+  if (!data) return null;
+
+  return (
+    <section className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="eyebrow text-[var(--accent)]">Ringkasan Data Nyata</p>
+          <p className="font-body text-xs text-[var(--text-secondary)]">
+            Dihitung langsung dari tamu, RSVP, ucapan, foto, dan rundown milik undangan ini.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={handleRefresh}
+          disabled={loading}
+          className="btn-editorial inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 !w-auto !py-1.5 !px-3.5"
+        >
+          <RefreshCw size={12} className={loading ? "animate-spin" : ""} />
+          Muat Ulang
+        </button>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 border border-[var(--border)] bg-[var(--bg-elevated)] divide-y lg:divide-y-0 lg:divide-x divide-[var(--border-subtle)]">
+        <div className="p-5">
+          <p className="eyebrow text-[var(--text-tertiary)]">Tamu Dibuka</p>
+          <p className="font-display text-3xl tabular-nums text-[var(--text-primary)] mt-1">
+            {data.guests.opened}/{data.guests.total}
+          </p>
+          <p className="font-body text-xs text-[var(--text-tertiary)] tabular-nums mt-1">
+            {data.guests.openRatePct}% rasio buka · {data.guests.totalViews} tayangan
+          </p>
+        </div>
+        <div className="p-5">
+          <p className="eyebrow text-[var(--text-tertiary)]">Konfirmasi Hadir</p>
+          <p className="font-display text-3xl tabular-nums text-[var(--text-primary)] mt-1">
+            {data.rsvp.totalPax} pax
+          </p>
+          <p className="font-body text-xs text-[var(--text-tertiary)] tabular-nums mt-1">
+            {data.rsvp.attending} hadir · {data.rsvp.notAttending} berhalangan
+          </p>
+        </div>
+        <div className="p-5">
+          <p className="eyebrow text-[var(--text-tertiary)]">Ucapan & Doa</p>
+          <p className="font-display text-3xl tabular-nums text-[var(--text-primary)] mt-1">
+            {data.wishes.total}
+          </p>
+          <p className="font-body text-xs text-[var(--text-tertiary)] tabular-nums mt-1">
+            {data.wishes.approved} tampil · {data.wishes.hidden} tersembunyi · {data.wishes.pinned} disematkan
+          </p>
+        </div>
+        <div className="p-5">
+          <p className="eyebrow text-[var(--text-tertiary)]">PhotoBooth & Rundown</p>
+          <p className="font-display text-3xl tabular-nums text-[var(--text-primary)] mt-1">
+            {data.photos.total} foto
+          </p>
+          <p className="font-body text-xs text-[var(--text-tertiary)] tabular-nums mt-1">
+            {data.photos.approved} tayang · {data.rundown.available ? `${data.rundown.total} agenda` : "rundown belum dimigrasi"}
+          </p>
+        </div>
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-2">
+        <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4">
+          <p className="eyebrow text-[var(--accent)]">Sebaran Kategori Tamu</p>
+          {data.guests.byCategory.length === 0 ? (
+            <p className="font-body text-sm text-[var(--text-secondary)]">
+              Belum ada data tamu pada undangan ini.
+            </p>
+          ) : (
+            <ul className="divide-y divide-[var(--border-subtle)]">
+              {data.guests.byCategory.map((item) => (
+                <li
+                  key={item.label}
+                  className="py-2.5 flex items-center justify-between gap-4 font-body text-sm"
+                >
+                  <span className="text-[var(--text-primary)]">{item.label}</span>
+                  <span className="tabular-nums text-[var(--text-secondary)]">
+                    {item.count} tamu
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4">
+          <p className="eyebrow text-[var(--accent)]">Sebaran Pihak Keluarga</p>
+          <ul className="divide-y divide-[var(--border-subtle)] font-body text-sm">
+            <li className="py-2.5 flex items-center justify-between gap-4">
+              <span className="text-[var(--text-primary)]">Pihak Pria</span>
+              <span className="tabular-nums text-[var(--text-secondary)]">
+                {data.guests.bySide.groom} tamu
+              </span>
+            </li>
+            <li className="py-2.5 flex items-center justify-between gap-4">
+              <span className="text-[var(--text-primary)]">Pihak Wanita</span>
+              <span className="tabular-nums text-[var(--text-secondary)]">
+                {data.guests.bySide.bride} tamu
+              </span>
+            </li>
+            <li className="py-2.5 flex items-center justify-between gap-4">
+              <span className="text-[var(--text-primary)]">Belum ditentukan</span>
+              <span className="tabular-nums text-[var(--text-secondary)]">
+                {data.guests.bySide.unspecified} tamu
+              </span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  );
+}

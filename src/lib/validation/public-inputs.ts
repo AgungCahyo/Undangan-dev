@@ -42,6 +42,8 @@ export const guestLinkPatchSchema = z.object({
   relation: z.string().trim().max(120).nullable().optional(),
   personal_note: z.string().trim().max(500).nullable().optional(),
   is_featured: z.boolean().optional(),
+  category: z.string().trim().max(60).nullable().optional(),
+  side: z.enum(["groom", "bride"]).nullable().optional(),
 });
 
 export const guestViewSchema = z.object({

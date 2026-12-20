@@ -37,7 +37,7 @@ describe("billing entitlements", () => {
         {
           isActive: true,
           features: { customDomain: true, maxGuests: 9999 },
-          expiresAt: "2026-12-01T00:00:00Z", // expired
+          expiresAt: "2026-12-01T00:00:00Z",
         },
         {
           isActive: false,
@@ -151,7 +151,7 @@ describe("custom domains and currency formatting", () => {
   it("normalizes valid domains and rejects unsafe hostnames", () => {
     const ok = normalizeAndValidateCustomDomain("https://Nadia-Dimas.ID/undangan");
     expect(ok).toEqual({ ok: true, domain: "nadia-dimas.id" });
-    expect(buildDomainVerificationRecordName("nadia-dimas.id")).toBe("_pxlb-verify.nadia-dimas.id");
+    expect(buildDomainVerificationRecordName("nadia-dimas.id")).toBe("_undangan-verify.nadia-dimas.id");
 
     expect(normalizeAndValidateCustomDomain("localhost").ok).toBe(false);
     expect(normalizeAndValidateCustomDomain("127.0.0.1").ok).toBe(false);

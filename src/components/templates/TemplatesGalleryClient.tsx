@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Eye } from "lucide-react";
 import { themes } from "@/src/data/theme";
 import type { TemplateCategory, StarterTemplateKey } from "@/src/modules/invitations/templates-catalog";
+import { PublicHeader } from "@/src/components/public/PublicHeader";
 
 export interface PublicTemplateSummary {
   key: StarterTemplateKey;
@@ -42,37 +43,16 @@ export function TemplatesGalleryClient({
 
   return (
     <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)]">
-      <header className="border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
-        <div className="max-w-6xl mx-auto px-6 py-5 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="eyebrow">PXLB Studio</p>
-            <h1 className="font-display text-2xl sm:text-3xl font-light text-[var(--text-primary)]">
-              Koleksi Template Undangan
-            </h1>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <Link
-              href="/dashboard"
-              className="btn-editorial whitespace-nowrap shrink-0 !w-auto !py-2 !px-4"
-            >
-              Dashboard Saya
-            </Link>
-            <Link
-              href="/login"
-              className="btn-editorial-filled whitespace-nowrap shrink-0 !w-auto !py-2 !px-4"
-            >
-              Masuk / Daftar
-            </Link>
-          </div>
-        </div>
-      </header>
+      <PublicHeader active="templates" />
 
       <main className="max-w-6xl mx-auto px-6 py-10 space-y-10">
         <section className="max-w-2xl space-y-3">
           <p className="eyebrow text-[var(--accent)]">Siap Pakai & Dapat Disesuaikan</p>
+          <h1 className="font-display text-3xl sm:text-4xl font-light text-[var(--text-primary)]">
+            Koleksi Template Undangan
+          </h1>
           <p className="font-body text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
-            Pilih desain undangan digital yang sesuai dengan karakter acara Anda. Setiap template mendukung manajemen tamu pribadi, konfirmasi RSVP, buku ucapan, kalender acara, dan PhotoBooth interaktif.
+            Pilih desain undangan pernikahan digital yang sesuai dengan karakter acara Anda. Setiap template mendukung manajemen tamu pribadi, konfirmasi RSVP, buku ucapan, kalender acara, dan PhotoBooth interaktif.
           </p>
         </section>
 

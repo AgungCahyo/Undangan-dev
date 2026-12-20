@@ -5,10 +5,12 @@ import { getAuthenticatedUser } from "@/src/server/auth";
 import { getPlatformAdminOverview } from "@/src/modules/billing/supabase-billing";
 import { PlatformAdminClient } from "@/src/components/platform-admin/PlatformAdminClient";
 
+import { BRAND_META_SUFFIX } from "@/src/config/brand";
+
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Platform Admin — PXLB Undangan Digital",
+  title: `Platform Admin — ${BRAND_META_SUFFIX}`,
   robots: { index: false, follow: false },
 };
 

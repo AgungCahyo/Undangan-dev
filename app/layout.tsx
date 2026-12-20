@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Cormorant_Garamond, DM_Sans } from "next/font/google";
-import { invitation } from "@/src/data/invitation";
 import { ClientLayout } from "@/src/components/ClientLayout";
+import { BRAND_META_SUFFIX, BRAND_NAME } from "@/src/config/brand";
 import { defaultTheme, getThemeCss, getThemeInitScript } from "../src/data/theme";
 import "./globals.css";
 
@@ -20,34 +20,31 @@ const dmSans = DM_Sans({
   display: "swap",
 });
 
-const { meta, wedding, couple } = invitation;
-const pageTitle = `${meta.title} | ${wedding.displayDate}`;
+const defaultDescription =
+  "Platform undangan pernikahan digital untuk membuat, menyesuaikan secara visual, mengelola tamu, RSVP, ucapan, dan PhotoBooth dalam satu ruang kerja.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(meta.url),
-  title: pageTitle,
-  description: meta.description,
-  applicationName: "Wedding Invitation",
+  title: BRAND_META_SUFFIX,
+  description: defaultDescription,
+  applicationName: BRAND_NAME,
   keywords: [
-    "undangan pernikahan",
-    "wedding invitation",
-    "digital invitation",
-    `${couple.groom.name}`,
-    `${couple.bride.name}`,
+    "undangan pernikahan digital",
+    "website undangan pernikahan",
+    "template undangan pernikahan",
+    "RSVP pernikahan",
+    BRAND_NAME,
   ],
-  creator: meta.title,
   openGraph: {
     type: "website",
     locale: "id_ID",
-    url: meta.url,
-    siteName: meta.title,
-    title: pageTitle,
-    description: meta.description,
+    siteName: BRAND_NAME,
+    title: BRAND_META_SUFFIX,
+    description: defaultDescription,
   },
   twitter: {
     card: "summary_large_image",
-    title: pageTitle,
-    description: meta.description,
+    title: BRAND_META_SUFFIX,
+    description: defaultDescription,
   },
 };
 

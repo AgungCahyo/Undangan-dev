@@ -8,11 +8,12 @@ import {
 import { DashboardClient } from "@/src/components/dashboard/DashboardClient";
 
 import { getTemplateCatalogItem } from "@/src/modules/invitations/starter";
+import { BRAND_META_SUFFIX } from "@/src/config/brand";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Dashboard — PXLB Undangan Digital",
+  title: `Dashboard — ${BRAND_META_SUFFIX}`,
   robots: { index: false, follow: false },
 };
 

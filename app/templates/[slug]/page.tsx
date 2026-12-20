@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTemplateCatalogItem } from "@/src/modules/invitations/templates-catalog";
 import { TemplatePreviewClient } from "@/src/components/templates/TemplatePreviewClient";
+import { BRAND_NAME } from "@/src/config/brand";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!item) return { title: "Template Tidak Ditemukan" };
 
   return {
-    title: `Pratinjau ${item.label} — Template Undangan PXLB`,
+    title: `Pratinjau ${item.label} — Template Undangan ${BRAND_NAME}`,
     description: item.description,
   };
 }

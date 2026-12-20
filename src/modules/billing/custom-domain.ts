@@ -1,3 +1,5 @@
+import { DOMAIN_VERIFICATION_PREFIX } from "@/src/config/brand";
+
 const DOMAIN_LABEL_RE = /^(?!-)[a-z0-9-]{1,63}(?<!-)$/;
 const IPV4_RE = /^\d{1,3}(\.\d{1,3}){3}$/;
 
@@ -14,10 +16,6 @@ export type CustomDomainValidationResult =
   | { ok: true; domain: string }
   | { ok: false; error: string };
 
-/**
- * Normalizes and validates a customer-supplied custom hostname for `/i/[slug]` mapping.
- * Rejects protocols, paths, ports, IP literals, wildcards, and reserved hostnames.
- */
 export function normalizeAndValidateCustomDomain(raw: string): CustomDomainValidationResult {
   const cleaned = raw
     .trim()
@@ -55,5 +53,5 @@ export function normalizeAndValidateCustomDomain(raw: string): CustomDomainValid
 }
 
 export function buildDomainVerificationRecordName(domain: string): string {
-  return `_pxlb-verify.${domain}`;
+  return `${DOMAIN_VERIFICATION_PREFIX}.${domain}`;
 }

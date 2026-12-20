@@ -10,10 +10,12 @@ import {
 import { isBillingEnforcementEnabled } from "@/src/modules/billing/entitlements";
 import { BillingClient } from "@/src/components/dashboard/billing/BillingClient";
 
+import { BRAND_META_SUFFIX } from "@/src/config/brand";
+
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Paket & Tagihan — PXLB Undangan Digital",
+  title: `Paket & Tagihan — ${BRAND_META_SUFFIX}`,
   robots: { index: false, follow: false },
 };
 

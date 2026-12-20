@@ -24,7 +24,7 @@ function BoothInner() {
 
   return (
     <PhotoBoothModal
-      onClose={() => router.push("/")}
+      onClose={() => router.push("/agung-tika")}
       guestName={guestName || "-"}
     />
   );

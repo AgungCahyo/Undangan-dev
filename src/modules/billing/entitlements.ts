@@ -31,10 +31,6 @@ export function isBillingEnforcementEnabled(): boolean {
   return mode === "strict" || mode === "true" || mode === "1";
 }
 
-/**
- * Merges active, non-expired entitlement grants on top of FREE_DRAFT_ENTITLEMENTS.
- * Numeric limits take the highest granted quota; booleans OR together.
- */
 export function mergeEntitlements(
   records: readonly EntitlementRecordInput[],
   options?: { isLegacyRoot?: boolean; nowMs?: number }

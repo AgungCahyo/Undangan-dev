@@ -182,18 +182,18 @@ create index if not exists order_events_order_idx
 
 -- 4) Materialized workspace entitlements (derived exclusively from paid orders or platform overrides)
 create table if not exists public.entitlements (
-  id             uuid primary key default gen_random_uuid(),
-  workspace_id   uuid not null references public.workspaces (id) on delete cascade,
-  invitation_id  uuid references public.invitations (id) on delete cascade,
-  source_type    text not null check (source_type in ('order', 'override', 'legacy')),
+  id              uuid primary key default gen_random_uuid(),
+  workspace_id    uuid not null references public.workspaces (id) on delete cascade,
+  invitation_id   uuid references public.invitations (id) on delete cascade,
+  source_type     text not null check (source_type in ('order', 'override', 'legacy')),
   source_order_id uuid references public.orders (id) on delete set null,
-  package_code   text not null,
-  features       jsonb not null default '{}'::jsonb,
-  expires_at     timestamptz,
-  is_active      boolean not null default true,
-  granted_by     uuid references public.profiles (id) on delete set null,
-  created_at     timestamptz not null default now(),
-  updated_at     timestamptz not null default now()
+  package_code    text not null,
+  features        jsonb not null default '{}'::jsonb,
+  expires_at      timestamptz,
+  is_active       boolean not null default true,
+  granted_by      uuid references public.profiles (id) on delete set null,
+  created_at      timestamptz not null default now(),
+  updated_at      timestamptz not null default now()
 );
 
 create unique index if not exists entitlements_source_order_unique_idx
@@ -214,7 +214,6 @@ alter table public.orders enable row level security;
 alter table public.order_events enable row level security;
 alter table public.entitlements enable row level security;
 
--- Packages: public can view active packages; only platform_admin can manage
 drop policy if exists "packages_public_read_active" on public.packages;
 create policy "packages_public_read_active"
   on public.packages for select to anon, authenticated
@@ -226,8 +225,6 @@ create policy "packages_platform_admin_write"
   using (public.is_platform_admin())
   with check (public.is_platform_admin());
 
--- Orders: workspace members can read their own orders; owners/editors can create pending orders
--- ONLY platform_admin / service_role can transition orders to paid/refunded
 drop policy if exists "orders_member_select" on public.orders;
 create policy "orders_member_select"
   on public.orders for select to authenticated
@@ -249,13 +246,11 @@ create policy "orders_platform_admin_update"
   using (public.is_platform_admin())
   with check (public.is_platform_admin());
 
--- Order events: strictly platform_admin / service_role
 drop policy if exists "order_events_platform_admin_read" on public.order_events;
 create policy "order_events_platform_admin_read"
   on public.order_events for select to authenticated
   using (public.is_platform_admin());
 
--- Entitlements: workspace members read their own; only platform_admin / service_role write
 drop policy if exists "entitlements_member_select" on public.entitlements;
 create policy "entitlements_member_select"
   on public.entitlements for select to authenticated
@@ -267,7 +262,6 @@ create policy "entitlements_platform_admin_write"
   using (public.is_platform_admin())
   with check (public.is_platform_admin());
 
--- Audit logs: allow platform_admin read (table created in migration 016)
 drop policy if exists "audit_logs_platform_admin_read" on public.audit_logs;
 create policy "audit_logs_platform_admin_read"
   on public.audit_logs for select to authenticated

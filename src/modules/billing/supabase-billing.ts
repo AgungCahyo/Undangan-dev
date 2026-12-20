@@ -75,6 +75,21 @@ export interface PlatformInvitationRow {
   updatedAt: string;
 }
 
+export interface PlatformWorkspaceRow {
+  id: string;
+  name: string;
+  slug: string;
+  createdAt: string;
+  invitationCount: number;
+}
+
+export interface PlatformCustomerRow {
+  id: string;
+  fullName: string | null;
+  role: string;
+  createdAt: string;
+}
+
 export interface PlatformAdminOverview {
   schemaReady: boolean;
   stats: {
@@ -87,6 +102,9 @@ export interface PlatformAdminOverview {
   packages: PackageCatalogItem[];
   orders: OrderRecord[];
   invitations: PlatformInvitationRow[];
+  workspaces: PlatformWorkspaceRow[];
+  customers: PlatformCustomerRow[];
+  entitlements: EntitlementRowSummary[];
   auditLogs: AuditLogSummary[];
 }
 
@@ -182,7 +200,6 @@ async function appendAuditLog(
     .then(() => undefined, () => undefined);
 }
 
-/** Reads active packages from DB, falling back cleanly to DEFAULT_PACKAGES. */
 export async function listActivePackages(includeInactive = false): Promise<{
   packages: PackageCatalogItem[];
   fromDatabase: boolean;
@@ -215,7 +232,6 @@ export async function listActivePackages(includeInactive = false): Promise<{
   };
 }
 
-/** Computes effective entitlements for a workspace (and optional invitation). */
 export async function getWorkspaceEntitlements(
   supabase: SupabaseClient,
   workspaceId: string,
@@ -283,10 +299,6 @@ export async function listWorkspaceOrders(
   };
 }
 
-/**
- * Creates a pending order priced strictly from the server-side `packages` table.
- * Never accepts `amountIdr` or `status` from the client.
- */
 export async function createWorkspaceOrder(
   auth: AuthContext,
   input: {
@@ -296,7 +308,6 @@ export async function createWorkspaceOrder(
     paymentNote?: string;
   }
 ): Promise<BillingResult<OrderRecord>> {
-  // Verify caller is owner/editor of target workspace via RLS
   const { data: membership, error: memErr } = await auth.supabase
     .from("workspace_members")
     .select("role")
@@ -405,28 +416,23 @@ async function grantEntitlementForOrder(
       ? new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString()
       : null;
 
-  await db
-    .from("entitlements")
-    .upsert(
-      {
-        workspace_id: order.workspace_id,
-        invitation_id: order.invitation_id ?? null,
-        source_type: "order",
-        source_order_id: order.id,
-        package_code: order.package_code,
-        features: pkg?.entitlements ?? {},
-        expires_at: expiresAt,
-        is_active: true,
-        granted_by: actorUserId,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "source_order_id" }
-    );
+  await db.from("entitlements").upsert(
+    {
+      workspace_id: order.workspace_id,
+      invitation_id: order.invitation_id ?? null,
+      source_type: "order",
+      source_order_id: order.id,
+      package_code: order.package_code,
+      features: pkg?.entitlements ?? {},
+      expires_at: expiresAt,
+      is_active: true,
+      granted_by: actorUserId,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "source_order_id" }
+  );
 }
 
-/**
- * Processes a verified payment webhook event idempotently using `order_events.provider_event_id`.
- */
 export async function processVerifiedBillingWebhook(
   event: BillingWebhookEvent
 ): Promise<BillingResult<{ orderCode: string; status: string; duplicate: boolean }>> {
@@ -451,7 +457,6 @@ export async function processVerifiedBillingWebhook(
     return { ok: false, status: 404, error: "Pesanan tidak ditemukan." };
   }
 
-  // Insert append-only event first for idempotency check
   const { error: evErr } = await db.from("order_events").insert({
     order_id: order.id,
     provider: event.provider,
@@ -475,7 +480,6 @@ export async function processVerifiedBillingWebhook(
     return { ok: false, status: 500, error: "Gagal mencatat event pembayaran." };
   }
 
-  // Guard against underpayment on webhook settlement
   if (
     event.status === "paid" &&
     typeof event.amountIdr === "number" &&
@@ -554,11 +558,28 @@ export async function getPlatformAdminOverview(): Promise<BillingResult<Platform
 
   const billingReady = !ordErr || !isMissingRelationError(ordErr);
 
-  const { data: logsData } = await db
-    .from("audit_logs")
-    .select("id, actor_user_id, workspace_id, invitation_id, action, target_type, target_id, diff, created_at")
-    .order("created_at", { ascending: false })
-    .limit(50);
+  const [wsRes, profRes, entRes, logsRes] = await Promise.all([
+    db
+      .from("workspaces")
+      .select("id, name, slug, created_at")
+      .order("created_at", { ascending: false })
+      .limit(100),
+    db
+      .from("profiles")
+      .select("id, full_name, platform_role, created_at")
+      .order("created_at", { ascending: false })
+      .limit(100),
+    db
+      .from("entitlements")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(100),
+    db
+      .from("audit_logs")
+      .select("id, actor_user_id, workspace_id, invitation_id, action, target_type, target_id, diff, created_at")
+      .order("created_at", { ascending: false })
+      .limit(50),
+  ]);
 
   const invitations: PlatformInvitationRow[] = (invData ?? []).map((row) => ({
     id: String(row.id),
@@ -572,11 +593,40 @@ export async function getPlatformAdminOverview(): Promise<BillingResult<Platform
     updatedAt: String(row.updated_at),
   }));
 
+  const invCountByWorkspace = new Map<string, number>();
+  for (const inv of invitations) {
+    invCountByWorkspace.set(inv.workspaceId, (invCountByWorkspace.get(inv.workspaceId) ?? 0) + 1);
+  }
+
+  const workspaces: PlatformWorkspaceRow[] = wsRes.error
+    ? []
+    : (wsRes.data ?? []).map((row) => ({
+        id: String(row.id),
+        name: String(row.name ?? ""),
+        slug: String(row.slug ?? ""),
+        createdAt: String(row.created_at),
+        invitationCount: invCountByWorkspace.get(String(row.id)) ?? 0,
+      }));
+
+  const customers: PlatformCustomerRow[] = profRes.error
+    ? []
+    : (profRes.data ?? []).map((row) => ({
+        id: String(row.id),
+        fullName: row.full_name ? String(row.full_name) : null,
+        role: row.platform_role ? String(row.platform_role) : "user",
+        createdAt: String(row.created_at),
+      }));
+
+  const entitlements: EntitlementRowSummary[] =
+    entRes.error || isMissingRelationError(entRes.error)
+      ? []
+      : (entRes.data ?? []).map((row) => mapEntitlementRow(row as Record<string, unknown>));
+
   const orders: OrderRecord[] = billingReady
     ? (ordersData ?? []).map((row) => mapOrderRow(row as Record<string, unknown>))
     : [];
 
-  const auditLogs: AuditLogSummary[] = (logsData ?? []).map((row) => ({
+  const auditLogs: AuditLogSummary[] = (logsRes.data ?? []).map((row) => ({
     id: Number(row.id),
     actorUserId: row.actor_user_id ? String(row.actor_user_id) : null,
     workspaceId: row.workspace_id ? String(row.workspace_id) : null,
@@ -606,6 +656,9 @@ export async function getPlatformAdminOverview(): Promise<BillingResult<Platform
       packages: pkgRes.packages,
       orders,
       invitations,
+      workspaces,
+      customers,
+      entitlements,
       auditLogs,
     },
   };

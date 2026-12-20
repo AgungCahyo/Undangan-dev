@@ -23,9 +23,6 @@ function safeHexEqual(a: string, b: string): boolean {
   }
 }
 
-/**
- * Verifies an HMAC-SHA256 webhook signature calculated over the raw request body.
- */
 export function verifyWebhookHmacSignature(
   rawBody: string,
   signatureHeader: string | null,
@@ -36,10 +33,6 @@ export function verifyWebhookHmacSignature(
   return safeHexEqual(expected, signatureHeader);
 }
 
-/**
- * Verifies Midtrans SHA-512 notification signature:
- * SHA512(order_id + status_code + gross_amount + server_key)
- */
 export function verifyMidtransSignature(input: {
   orderId: string;
   statusCode: string;
@@ -53,10 +46,6 @@ export function verifyMidtransSignature(input: {
   return safeHexEqual(expected, input.signatureKey);
 }
 
-/**
- * Normalizes either our canonical webhook JSON payload or a Midtrans-shaped
- * notification payload into a single validated `BillingWebhookEvent`.
- */
 export function parseIncomingWebhookEvent(
   payload: unknown
 ): { ok: true; event: BillingWebhookEvent } | { ok: false; error: string } {

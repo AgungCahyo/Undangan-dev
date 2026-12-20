@@ -134,6 +134,8 @@ export async function PATCH(req: Request, { params }: RouteContext) {
   if (parsed.data.relation !== undefined) update.relation = parsed.data.relation || null;
   if (parsed.data.personal_note !== undefined) update.personal_note = parsed.data.personal_note || null;
   if (parsed.data.is_featured !== undefined) update.is_featured = parsed.data.is_featured;
+  if (parsed.data.category !== undefined) update.category = parsed.data.category || null;
+  if (parsed.data.side !== undefined) update.side = parsed.data.side || null;
   if (Object.keys(update).length === 0) return fail("Tidak ada perubahan.", 400);
 
   const { data, error } = await auth.ctx.supabase

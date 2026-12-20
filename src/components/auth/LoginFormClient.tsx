@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createBrowserSupabaseClient } from "@/src/lib/supabase/browser";
 import { getErrorMessage } from "@/src/lib/errors";
+import { BRAND_NAME } from "@/src/config/brand";
 
 interface LoginFormClientProps {
   nextPath: string;
@@ -80,7 +81,7 @@ export function LoginFormClient({
     <main className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex items-center justify-center px-6 py-16">
       <div className="w-full max-w-md border border-[var(--border)] bg-[var(--bg-elevated)] p-8 md:p-10 space-y-8">
         <header className="space-y-2 text-center">
-          <p className="eyebrow">PXLB Studio</p>
+          <p className="eyebrow">{BRAND_NAME}</p>
           <h1 className="font-display text-3xl font-light text-[var(--text-primary)]">
             {mode === "signup" ? "Buat Akun Undangan" : "Masuk ke Dashboard"}
           </h1>

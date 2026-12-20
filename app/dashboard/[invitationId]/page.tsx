@@ -5,10 +5,12 @@ import { UUID_RE } from "@/src/lib/validation/public-inputs";
 import { getUserInvitationDetail } from "@/src/modules/invitations/supabase-repository";
 import { InvitationWorkspaceClient } from "@/src/components/dashboard/InvitationWorkspaceClient";
 
+import { BRAND_NAME } from "@/src/config/brand";
+
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Editor Undangan — PXLB Studio",
+  title: `Kelola & Visual Studio — ${BRAND_NAME}`,
   robots: { index: false, follow: false },
 };
 

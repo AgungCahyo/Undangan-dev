@@ -14,6 +14,10 @@ import {
   ExternalLink,
   Users,
   ImagePlus,
+  CheckCircle2,
+  AlertCircle,
+  CreditCard,
+  X,
 } from "lucide-react";
 import { themeNames, type ThemeName } from "@/src/data/theme";
 import { DocumentRenderer } from "@/src/components/invitation/DocumentRenderer";
@@ -31,6 +35,11 @@ import {
   undoEditorHistory,
 } from "@/src/modules/editor/history";
 import type { DashboardInvitationDetail } from "@/src/modules/invitations/supabase-repository";
+import {
+  derivePublicationLifecycleStatus,
+  evaluatePublicationReadiness,
+  getPublicationStatusLabel,
+} from "@/src/modules/invitations/readiness";
 import { getErrorMessage } from "@/src/lib/errors";
 import { InvitationOperationsPanel } from "./operations/InvitationOperationsPanel";
 import { MediaLibraryPanel } from "./media/MediaLibraryPanel";
@@ -76,9 +85,16 @@ export function InvitationWorkspaceClient({ initialDetail }: InvitationWorkspace
   const [autosaveState, setAutosaveState] = useState<AutosaveState>("idle");
   const [autosaveError, setAutosaveError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const [showReadiness, setShowReadiness] = useState(false);
 
   const canEdit = detail.role === "owner" || detail.role === "editor";
   const { invitation } = detail;
+  const readiness = evaluatePublicationReadiness(draftDoc, invitation.slug);
+  const lifecycleStatus = derivePublicationLifecycleStatus({
+    dbStatus: invitation.status,
+    ready: readiness.ready,
+  });
+  const lifecycleLabel = getPublicationStatusLabel(lifecycleStatus);
 
   const draftRevisionRef = useRef<string | null>(initialDetail.invitation.draftRevisionId ?? null);
   const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -274,6 +290,15 @@ export function InvitationWorkspaceClient({ initialDetail }: InvitationWorkspace
     clearAutosaveTimer();
     setFeedback(null);
 
+    if (!readiness.ready) {
+      setShowReadiness(true);
+      setFeedback({
+        kind: "err",
+        text: `Lengkapi ${readiness.missingCount} item pada Checklist Kesiapan Publikasi sebelum menerbitkan undangan.`,
+      });
+      return;
+    }
+
     if (dirty || autosaveState === "pending") {
       const savedOk = await handleSaveDraft();
       if (!savedOk) return;
@@ -381,17 +406,38 @@ export function InvitationWorkspaceClient({ initialDetail }: InvitationWorkspace
                 <h1 className="font-display text-xl md:text-2xl truncate text-[var(--text-primary)]">
                   {draftDoc.meta.title}
                 </h1>
-                <span className="border border-[var(--border)] px-2 py-0.5 font-body text-[10px] uppercase tracking-[0.14em] text-[var(--text-secondary)]">
-                  {invitation.status === "published"
-                    ? dirty || invitation.hasUnpublishedChanges
-                      ? "Terbit · Ada Draft Baru"
-                      : "Terbit"
-                    : "Draft"}
+                <span className="border border-[var(--border)] px-2 py-0.5 font-body text-[10px] uppercase tracking-[0.14em] text-[var(--text-secondary)] whitespace-nowrap shrink-0">
+                  {lifecycleStatus === "published" && (dirty || invitation.hasUnpublishedChanges)
+                    ? `${lifecycleLabel} · Ada Draft Baru`
+                    : lifecycleLabel}
                 </span>
               </div>
-              <p className="font-body text-xs text-[var(--text-tertiary)] truncate">
-                /i/{invitation.slug}
-              </p>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                <p className="font-body text-xs text-[var(--text-tertiary)] truncate">
+                  /i/{invitation.slug}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setShowReadiness((prev) => !prev)}
+                  className={`inline-flex items-center gap-1 font-body text-xs whitespace-nowrap shrink-0 hover:underline ${
+                    readiness.ready ? "text-[var(--accent)]" : "text-amber-700"
+                  }`}
+                >
+                  {readiness.ready ? <CheckCircle2 size={12} /> : <AlertCircle size={12} />}
+                  <span className="tabular-nums">
+                    {readiness.ready
+                      ? "Cek Kesiapan (Lengkap)"
+                      : `Cek Kesiapan (${readiness.missingCount} belum)`}
+                  </span>
+                </button>
+                <Link
+                  href="/dashboard/billing"
+                  className="inline-flex items-center gap-1 font-body text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] whitespace-nowrap shrink-0 hover:underline"
+                >
+                  <CreditCard size={12} />
+                  Paket & Tagihan
+                </Link>
+              </div>
             </div>
           </div>
 
@@ -482,6 +528,62 @@ export function InvitationWorkspaceClient({ initialDetail }: InvitationWorkspace
             )}
           </div>
         </div>
+
+        {showReadiness && (
+          <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-5 py-4">
+            <div className="max-w-6xl mx-auto space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="eyebrow text-[var(--accent)]">Checklist Kesiapan Publikasi</p>
+                  <p className="font-body text-xs text-[var(--text-secondary)]">
+                    Status publikasi ({lifecycleLabel}) dikelola terpisah dari status paket & tagihan.
+                  </p>
+                </div>
+                <div className="flex items-center gap-3 shrink-0">
+                  <Link
+                    href="/dashboard/billing"
+                    className="font-body text-xs text-[var(--accent)] underline underline-offset-4 whitespace-nowrap"
+                  >
+                    Cek Entitlement Paket
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setShowReadiness(false)}
+                    aria-label="Tutup checklist kesiapan"
+                    className="p-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              </div>
+              <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {readiness.checks.map((item) => (
+                  <li
+                    key={item.key}
+                    className="flex items-start gap-2 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2"
+                  >
+                    {item.passed ? (
+                      <CheckCircle2
+                        size={14}
+                        className="mt-0.5 shrink-0 text-[var(--accent)]"
+                      />
+                    ) : (
+                      <AlertCircle size={14} className="mt-0.5 shrink-0 text-amber-700" />
+                    )}
+                    <div className="min-w-0">
+                      <p className="font-body text-xs text-[var(--text-primary)]">{item.label}</p>
+                      {!item.passed && item.hint && (
+                        <p className="font-body text-[11px] text-[var(--text-tertiary)] mt-0.5">
+                          {item.hint}
+                        </p>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
 
         {feedback && (
           <div

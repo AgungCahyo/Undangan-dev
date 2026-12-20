@@ -5,8 +5,10 @@ import {
   type PublicTemplateSummary,
 } from "@/src/components/templates/TemplatesGalleryClient";
 
+import { BRAND_NAME } from "@/src/config/brand";
+
 export const metadata: Metadata = {
-  title: "Koleksi Template Undangan Pernikahan — PXLB",
+  title: `Koleksi Template Undangan Pernikahan — ${BRAND_NAME}`,
   description:
     "Jelajahi koleksi template undangan pernikahan digital siap pakai dengan RSVP, ucapan, kalender acara, dan PhotoBooth.",
 };

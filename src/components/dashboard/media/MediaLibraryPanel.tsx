@@ -295,7 +295,7 @@ export function MediaLibraryPanel({
       </div>
 
       <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4">
-        <p className="eyebrow text-[var(--accent)]">Koleksi Foto Studio Bawaan</p>
+        <p className="eyebrow text-[var(--accent)]">Koleksi Foto Bawaan</p>
         <div className="grid gap-3 grid-cols-3 sm:grid-cols-5">
           {CURATED_STUDIO_MEDIA.map((item) => {
             const active = selectedUrl === item.url;

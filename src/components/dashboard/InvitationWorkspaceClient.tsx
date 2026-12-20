@@ -1,20 +1,41 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Eye, Pencil, Save, Send, RotateCcw, ExternalLink, Users, ImagePlus } from "lucide-react";
+import {
+  ArrowLeft,
+  Eye,
+  LayoutGrid,
+  Pencil,
+  Save,
+  Send,
+  RotateCcw,
+  ExternalLink,
+  Users,
+  ImagePlus,
+} from "lucide-react";
 import { themeNames, type ThemeName } from "@/src/data/theme";
 import { DocumentRenderer } from "@/src/components/invitation/DocumentRenderer";
 import {
   validateInvitationDocument,
   type InvitationDocumentV1,
 } from "@/src/modules/invitations/schema";
+import {
+  canRedo,
+  canUndo,
+  commitEditorHistory,
+  createEditorHistory,
+  redoEditorHistory,
+  resetEditorHistory,
+  undoEditorHistory,
+} from "@/src/modules/editor/history";
 import type { DashboardInvitationDetail } from "@/src/modules/invitations/supabase-repository";
 import { getErrorMessage } from "@/src/lib/errors";
 import { InvitationOperationsPanel } from "./operations/InvitationOperationsPanel";
 import { MediaLibraryPanel } from "./media/MediaLibraryPanel";
 import { InvitationContentEditors } from "./editor/InvitationContentEditors";
+import { VisualEditorStudio, type AutosaveState } from "./editor/VisualEditorStudio";
 
 interface InvitationWorkspaceClientProps {
   initialDetail: DashboardInvitationDetail;
@@ -38,8 +59,9 @@ const SECTION_LABELS: Record<string, string> = {
 export function InvitationWorkspaceClient({ initialDetail }: InvitationWorkspaceClientProps) {
   const router = useRouter();
   const [detail, setDetail] = useState<DashboardInvitationDetail>(initialDetail);
-  const [draftDoc, setDraftDoc] = useState<InvitationDocumentV1>(initialDetail.draftDocument);
-  const [viewMode, setViewMode] = useState<"edit" | "operations" | "preview">("edit");
+  const [history, setHistory] = useState(() => createEditorHistory(initialDetail.draftDocument));
+  const draftDoc = history.present;
+  const [viewMode, setViewMode] = useState<"visual" | "edit" | "operations" | "preview">("visual");
   const [activeTab, setActiveTab] = useState<
     "general" | "couple" | "sections" | "media" | "revisions"
   >("general");
@@ -51,19 +73,127 @@ export function InvitationWorkspaceClient({ initialDetail }: InvitationWorkspace
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [revertingRev, setRevertingRev] = useState<number | null>(null);
+  const [autosaveState, setAutosaveState] = useState<AutosaveState>("idle");
+  const [autosaveError, setAutosaveError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
   const canEdit = detail.role === "owner" || detail.role === "editor";
   const { invitation } = detail;
 
-  const updateDraft = (updater: (prev: InvitationDocumentV1) => InvitationDocumentV1) => {
-    setDraftDoc((prev) => updater(structuredClone(prev)));
+  const draftRevisionRef = useRef<string | null>(initialDetail.invitation.draftRevisionId ?? null);
+  const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (autosaveTimerRef.current) {
+        clearTimeout(autosaveTimerRef.current);
+      }
+    };
+  }, []);
+
+  const clearAutosaveTimer = () => {
+    if (autosaveTimerRef.current) {
+      clearTimeout(autosaveTimerRef.current);
+      autosaveTimerRef.current = null;
+    }
+  };
+
+  const scheduleAutosave = (docToSave: InvitationDocumentV1) => {
+    clearAutosaveTimer();
+    if (!canEdit) return;
+
+    setAutosaveState("pending");
+    setAutosaveError(null);
+
+    autosaveTimerRef.current = setTimeout(() => {
+      autosaveTimerRef.current = null;
+      void (async () => {
+        const validated = validateInvitationDocument(docToSave);
+        if (!validated.ok) {
+          setAutosaveState("error");
+          setAutosaveError(validated.errors[0] ?? "Data dokumen belum valid.");
+          return;
+        }
+
+        setAutosaveState("saving");
+        try {
+          const res = await fetch(`/api/dashboard/invitations/${invitation.id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              document: validated.document,
+              expectedDraftRevisionId: draftRevisionRef.current ?? undefined,
+              kind: "autosave",
+            }),
+          });
+          const json = (await res.json().catch(() => ({}))) as {
+            ok?: boolean;
+            draftRevisionId?: string;
+            updatedAt?: string;
+            error?: string;
+          };
+          if (!res.ok || !json.ok || !json.draftRevisionId) {
+            throw new Error(json.error || "Gagal menyimpan otomatis.");
+          }
+
+          draftRevisionRef.current = json.draftRevisionId;
+          setDetail((prev) => ({
+            ...prev,
+            invitation: {
+              ...prev.invitation,
+              title: validated.document.meta.title,
+              draftRevisionId: json.draftRevisionId!,
+              updatedAt: json.updatedAt ?? prev.invitation.updatedAt,
+              hasUnpublishedChanges:
+                prev.invitation.publishedRevisionId !== null &&
+                prev.invitation.publishedRevisionId !== json.draftRevisionId,
+            },
+            draftDocument: validated.document,
+          }));
+          setDirty(false);
+          setAutosaveState("saved");
+          setAutosaveError(null);
+        } catch (err) {
+          setAutosaveState("error");
+          setAutosaveError(getErrorMessage(err, "Gagal menyimpan otomatis."));
+        }
+      })();
+    }, 2500);
+  };
+
+  const updateDraft = (
+    updater: (prev: InvitationDocumentV1) => InvitationDocumentV1,
+    coalesceKey?: string
+  ) => {
+    const nextDoc = updater(structuredClone(draftDoc));
+    setHistory((prev) => commitEditorHistory(prev, nextDoc, { coalesceKey }));
     setDirty(true);
     setFeedback(null);
+    scheduleAutosave(nextDoc);
+  };
+
+  const handleUndo = () => {
+    if (!canEdit || !canUndo(history)) return;
+    const nextHistory = undoEditorHistory(history);
+    setHistory(nextHistory);
+    setDirty(true);
+    setFeedback(null);
+    scheduleAutosave(nextHistory.present);
+  };
+
+  const handleRedo = () => {
+    if (!canEdit || !canRedo(history)) return;
+    const nextHistory = redoEditorHistory(history);
+    setHistory(nextHistory);
+    setDirty(true);
+    setFeedback(null);
+    scheduleAutosave(nextHistory.present);
   };
 
   const handleSaveDraft = async (): Promise<boolean> => {
     if (!canEdit || saving) return false;
+    clearAutosaveTimer();
+
     const validated = validateInvitationDocument(draftDoc);
     if (!validated.ok) {
       setFeedback({ kind: "err", text: validated.errors[0] ?? "Data dokumen belum valid." });
@@ -71,6 +201,8 @@ export function InvitationWorkspaceClient({ initialDetail }: InvitationWorkspace
     }
 
     setSaving(true);
+    setAutosaveState("saving");
+    setAutosaveError(null);
     setFeedback(null);
 
     try {
@@ -79,7 +211,7 @@ export function InvitationWorkspaceClient({ initialDetail }: InvitationWorkspace
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           document: validated.document,
-          expectedDraftRevisionId: invitation.draftRevisionId ?? undefined,
+          expectedDraftRevisionId: draftRevisionRef.current ?? undefined,
           kind: "checkpoint",
         }),
       });
@@ -93,6 +225,8 @@ export function InvitationWorkspaceClient({ initialDetail }: InvitationWorkspace
       if (!res.ok || !json.ok || !json.draftRevisionId) {
         throw new Error(json.error || "Gagal menyimpan draft.");
       }
+
+      draftRevisionRef.current = json.draftRevisionId;
 
       setDetail((prev) => ({
         ...prev,
@@ -116,15 +250,19 @@ export function InvitationWorkspaceClient({ initialDetail }: InvitationWorkspace
           ...prev.revisions,
         ],
       }));
-      setDraftDoc(validated.document);
+      setHistory((prev) => ({ ...prev, present: validated.document }));
       setDirty(false);
+      setAutosaveState("saved");
       setFeedback({
         kind: "ok",
         text: `Draft v${json.revisionNumber ?? ""} tersimpan. Versi publik belum berubah.`,
       });
       return true;
     } catch (err) {
-      setFeedback({ kind: "err", text: getErrorMessage(err, "Gagal menyimpan draft.") });
+      const msg = getErrorMessage(err, "Gagal menyimpan draft.");
+      setAutosaveState("error");
+      setAutosaveError(msg);
+      setFeedback({ kind: "err", text: msg });
       return false;
     } finally {
       setSaving(false);
@@ -133,9 +271,10 @@ export function InvitationWorkspaceClient({ initialDetail }: InvitationWorkspace
 
   const handlePublish = async () => {
     if (!canEdit || publishing) return;
+    clearAutosaveTimer();
     setFeedback(null);
 
-    if (dirty) {
+    if (dirty || autosaveState === "pending") {
       const savedOk = await handleSaveDraft();
       if (!savedOk) return;
     }
@@ -157,6 +296,7 @@ export function InvitationWorkspaceClient({ initialDetail }: InvitationWorkspace
         throw new Error(json.error || "Gagal mempublikasikan undangan.");
       }
 
+      draftRevisionRef.current = json.publishedRevisionId;
       setDetail((prev) => ({
         ...prev,
         invitation: {
@@ -183,6 +323,7 @@ export function InvitationWorkspaceClient({ initialDetail }: InvitationWorkspace
 
   const handleRevert = async (revisionNumber: number) => {
     if (!canEdit || revertingRev !== null) return;
+    clearAutosaveTimer();
     setRevertingRev(revisionNumber);
     setFeedback(null);
 
@@ -202,9 +343,12 @@ export function InvitationWorkspaceClient({ initialDetail }: InvitationWorkspace
       });
       if (detailRes.ok) {
         const refreshed = (await detailRes.json()) as DashboardInvitationDetail;
+        draftRevisionRef.current = refreshed.invitation.draftRevisionId ?? null;
         setDetail(refreshed);
-        setDraftDoc(refreshed.draftDocument);
+        setHistory(resetEditorHistory(refreshed.draftDocument));
         setDirty(false);
+        setAutosaveState("idle");
+        setAutosaveError(null);
       }
       setFeedback({
         kind: "ok",
@@ -252,18 +396,30 @@ export function InvitationWorkspaceClient({ initialDetail }: InvitationWorkspace
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="inline-flex border border-[var(--border)]">
+            <div className="inline-flex border border-[var(--border)] overflow-x-auto max-w-full">
+              <button
+                type="button"
+                onClick={() => setViewMode("visual")}
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 px-3 py-2 font-body text-[11px] uppercase tracking-[0.15em] ${
+                  viewMode === "visual"
+                    ? "bg-[var(--text-primary)] text-[var(--bg-primary)]"
+                    : "text-[var(--text-secondary)]"
+                }`}
+              >
+                <LayoutGrid size={12} />
+                Visual Studio
+              </button>
               <button
                 type="button"
                 onClick={() => setViewMode("edit")}
-                className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 px-3 py-2 font-body text-[11px] uppercase tracking-[0.15em] ${
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 px-3 py-2 font-body text-[11px] uppercase tracking-[0.15em] border-l border-[var(--border)] ${
                   viewMode === "edit"
                     ? "bg-[var(--text-primary)] text-[var(--bg-primary)]"
                     : "text-[var(--text-secondary)]"
                 }`}
               >
                 <Pencil size={12} />
-                Editor
+                Form Cepat
               </button>
               <button
                 type="button"
@@ -341,7 +497,31 @@ export function InvitationWorkspaceClient({ initialDetail }: InvitationWorkspace
         )}
       </header>
 
-      {viewMode === "preview" ? (
+      {viewMode === "visual" ? (
+        <VisualEditorStudio
+          document={draftDoc}
+          invitationSlug={invitation.slug}
+          invitationId={invitation.id}
+          canEdit={canEdit}
+          canUndo={canUndo(history)}
+          canRedo={canRedo(history)}
+          undoCount={history.past.length}
+          autosaveState={autosaveState}
+          autosaveError={autosaveError}
+          onUndo={handleUndo}
+          onRedo={handleRedo}
+          onUpdateDocument={updateDraft}
+          onOpenMediaPicker={(currentUrl, onSelect) =>
+            setPickerState({
+              currentUrl,
+              onSelect: (url) => {
+                onSelect(url);
+                setPickerState(null);
+              },
+            })
+          }
+        />
+      ) : viewMode === "preview" ? (
         <div className="flex-1 bg-[var(--bg-secondary)]">
           <DocumentRenderer
             document={draftDoc}
@@ -547,48 +727,16 @@ export function InvitationWorkspaceClient({ initialDetail }: InvitationWorkspace
                 <div className="grid gap-3 sm:grid-cols-2">
                   {(
                     [
-                      [
-                        "photoBooth",
-                        "Aktifkan PhotoBooth Tamu",
-                        draftDoc.features.photoBooth,
-                        (checked: boolean) =>
-                          updateDraft((d) => ({
-                            ...d,
-                            features: { ...d.features, photoBooth: checked },
-                          })),
-                      ],
-                      [
-                        "floatingBar",
-                        "Tampilkan Bar Navigasi Bawah",
-                        draftDoc.features.floatingBar,
-                        (checked: boolean) =>
-                          updateDraft((d) => ({
-                            ...d,
-                            features: { ...d.features, floatingBar: checked },
-                          })),
-                      ],
-                      [
-                        "lyricsRail",
-                        "Tampilkan Lirik Musik Latar",
-                        draftDoc.features.lyricsRail,
-                        (checked: boolean) =>
-                          updateDraft((d) => ({
-                            ...d,
-                            features: { ...d.features, lyricsRail: checked },
-                          })),
-                      ],
+                      ["photoBooth", "Aktifkan PhotoBooth Tamu", draftDoc.features.photoBooth],
+                      ["floatingBar", "Tampilkan Bar Navigasi Bawah", draftDoc.features.floatingBar],
+                      ["lyricsRail", "Tampilkan Lirik Musik Latar", draftDoc.features.lyricsRail],
                       [
                         "themeSwitch",
                         "Izinkan Tamu Ganti Tema Warna",
                         draftDoc.theme.allowGuestThemeSwitch,
-                        (checked: boolean) =>
-                          updateDraft((d) => ({
-                            ...d,
-                            theme: { ...d.theme, allowGuestThemeSwitch: checked },
-                          })),
                       ],
                     ] as const
-                  ).map(([key, label, checked, onChange]) => (
+                  ).map(([key, label, checked]) => (
                     <label
                       key={key}
                       className="flex items-center justify-between gap-3 border border-[var(--border-subtle)] px-4 py-3 cursor-pointer"
@@ -598,7 +746,14 @@ export function InvitationWorkspaceClient({ initialDetail }: InvitationWorkspace
                         type="checkbox"
                         disabled={!canEdit}
                         checked={checked}
-                        onChange={(e) => onChange(e.target.checked)}
+                        onChange={(e) => {
+                          const nextVal = e.target.checked;
+                          updateDraft((d) =>
+                            key === "themeSwitch"
+                              ? { ...d, theme: { ...d.theme, allowGuestThemeSwitch: nextVal } }
+                              : { ...d, features: { ...d.features, [key]: nextVal } }
+                          );
+                        }}
                         className="h-4 w-4 accent-[var(--accent)]"
                       />
                     </label>

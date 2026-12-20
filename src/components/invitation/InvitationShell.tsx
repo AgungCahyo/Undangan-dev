@@ -22,6 +22,10 @@ interface InvitationShellProps {
   guestName?: string;
   /** Optional canonical invitation document to drive shell chrome and audio. */
   document?: InvitationDocumentV1;
+  /** When true, bypasses the wax-seal Opening screen immediately (Visual Editor canvas). */
+  skipOpening?: boolean;
+  /** When true, omits viewport-fixed floating chrome (LyricsRail / FloatingBar). */
+  disableFloatingChrome?: boolean;
 }
 
 export function InvitationShell({
@@ -30,14 +34,18 @@ export function InvitationShell({
   autoOpenCamera: autoOpenCameraProp = false,
   guestName,
   document: doc,
+  skipOpening = false,
+  disableFloatingChrome = false,
 }: InvitationShellProps) {
-  const [showOpening, setShowOpening] = useState(true);
+  const [showOpening, setShowOpening] = useState(!skipOpening);
   const [autoOpenCamera, setAutoOpenCamera] = useState(autoOpenCameraProp);
 
   const isGuestPage = photoBoothPlacement === "inside";
-  const showPhotoBooth = doc ? doc.features.photoBooth : true;
-  const showFloatingBar = doc ? doc.features.floatingBar : true;
-  const showLyricsRail = doc ? doc.features.lyricsRail && Boolean(doc.audio?.lyricsSrc) : true;
+  const showPhotoBooth = !disableFloatingChrome && (doc ? doc.features.photoBooth : true);
+  const showFloatingBar = !disableFloatingChrome && (doc ? doc.features.floatingBar : true);
+  const showLyricsRail =
+    !disableFloatingChrome &&
+    (doc ? doc.features.lyricsRail && Boolean(doc.audio?.lyricsSrc) : true);
   const hasGameSection = doc
     ? doc.sections.some((section) => section.visible && section.type === "catch_the_love")
     : true;
@@ -64,10 +72,12 @@ export function InvitationShell({
     </>
   );
 
+  const openingVisible = !skipOpening && showOpening;
+
   return (
     <MusicProvider audioSrc={audioSrc}>
       <AnimatePresence mode="wait">
-        {showOpening && (
+        {openingVisible && (
           <Opening
             key="opening"
             onEnter={() => setShowOpening(false)}
@@ -80,12 +90,12 @@ export function InvitationShell({
         )}
       </AnimatePresence>
 
-      {!showOpening && (
+      {!openingVisible && (
         <>
           <motion.main
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ duration: 0.8, ease: [0.25, 0.1, 0.25, 1] }}
+            transition={{ duration: skipOpening ? 0.2 : 0.8, ease: [0.25, 0.1, 0.25, 1] }}
           >
             {children}
             {isGuestPage && showPhotoBooth && (

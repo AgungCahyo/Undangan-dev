@@ -4,7 +4,10 @@ import type { CSSProperties, ReactNode } from "react";
 import { themes } from "@/src/data/theme";
 import { InvitationShell } from "./InvitationShell";
 import { InvitationRuntimeProvider } from "@/src/context/InvitationRuntimeContext";
-import { renderRegisteredSection } from "@/src/modules/invitations/registry";
+import {
+  getSectionDefinition,
+  renderRegisteredSection,
+} from "@/src/modules/invitations/registry";
 import {
   validateInvitationDocument,
   type InvitationDocumentV1,
@@ -26,6 +29,14 @@ export interface DocumentRendererProps {
    * Keep true for `/i/[slug]` and previews so each invitation stays visually isolated.
    */
   applyDocumentTheme?: boolean;
+  /** Public live rendering vs interactive visual editor canvas. */
+  mode?: "public" | "editor";
+  /** Currently selected section ID in editor mode. */
+  selectedSectionId?: string | null;
+  /** Triggered when a user clicks a section inside editor mode. */
+  onSelectSection?: (sectionId: string) => void;
+  /** Bypass wax-seal Opening immediately (used by Visual Editor body view). */
+  skipOpening?: boolean;
 }
 
 function buildThemeStyle(doc: InvitationDocumentV1): CSSProperties {
@@ -52,7 +63,7 @@ function buildThemeStyle(doc: InvitationDocumentV1): CSSProperties {
 
 /**
  * Shared renderer for any validated `InvitationDocumentV1`.
- * Used identically by templates, legacy invitations, drafts, and `/i/[slug]`.
+ * Used identically by templates, legacy invitations, drafts, `/i/[slug]`, and Visual Editor.
  */
 export function DocumentRenderer({
   document: rawDocument,
@@ -63,6 +74,10 @@ export function DocumentRenderer({
   photoBoothPlacement = "outside",
   autoOpenCamera = false,
   applyDocumentTheme = true,
+  mode = "public",
+  selectedSectionId,
+  onSelectSection,
+  skipOpening = false,
 }: DocumentRendererProps) {
   const validated = validateInvitationDocument(rawDocument);
 
@@ -83,6 +98,7 @@ export function DocumentRenderer({
 
   const doc = validated.document;
   const visibleSections = doc.sections.filter((section) => section.visible);
+  const isEditor = mode === "editor";
 
   return (
     <InvitationRuntimeProvider
@@ -105,13 +121,54 @@ export function DocumentRenderer({
           guestName={guestName}
           photoBoothPlacement={photoBoothPlacement}
           autoOpenCamera={autoOpenCamera}
+          skipOpening={skipOpening}
+          disableFloatingChrome={isEditor}
         >
           {welcomeSection}
-          {visibleSections.map((section) => (
-            <div key={section.id} data-section-id={section.id} data-section-type={section.type}>
-              {renderRegisteredSection(section, { document: doc, guestName })}
-            </div>
-          ))}
+          {visibleSections.map((section) => {
+            const isSelected = isEditor && selectedSectionId === section.id;
+            const def = getSectionDefinition(section.type);
+            return (
+              <div
+                key={section.id}
+                data-section-id={section.id}
+                data-section-type={section.type}
+                onClickCapture={
+                  isEditor
+                    ? (e) => {
+                        const target = e.target as HTMLElement | null;
+                        if (target?.closest("a")) {
+                          e.preventDefault();
+                        }
+                        onSelectSection?.(section.id);
+                      }
+                    : undefined
+                }
+                className={
+                  isEditor
+                    ? `relative group cursor-pointer transition-shadow ${
+                        isSelected
+                          ? "ring-2 ring-[var(--accent)] ring-inset"
+                          : "hover:ring-1 hover:ring-[var(--accent)]/60 hover:ring-inset"
+                      }`
+                    : undefined
+                }
+              >
+                {isEditor && (
+                  <div
+                    className={`pointer-events-none absolute top-2 left-2 z-20 px-2 py-0.5 font-body text-[10px] uppercase tracking-[0.14em] transition-opacity ${
+                      isSelected
+                        ? "opacity-100 bg-[var(--text-primary)] text-[var(--bg-primary)]"
+                        : "opacity-0 group-hover:opacity-100 bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border)]"
+                    }`}
+                  >
+                    {def.label}
+                  </div>
+                )}
+                {renderRegisteredSection(section, { document: doc, guestName })}
+              </div>
+            );
+          })}
         </InvitationShell>
       </div>
     </InvitationRuntimeProvider>

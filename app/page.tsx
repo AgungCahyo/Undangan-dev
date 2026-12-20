@@ -389,6 +389,67 @@ export default async function KalaNikahHomePage() {
           </div>
         </section>
 
+        {/* FAQ */}
+        <section
+          id="faq"
+          className="border-t border-[var(--border-subtle)] bg-[var(--bg-secondary)]"
+        >
+          <div className="max-w-4xl mx-auto px-6 py-16 md:py-20 space-y-8">
+            <div className="space-y-2 max-w-xl">
+              <p className="font-body text-xs tracking-[0.18em] uppercase text-[var(--accent)]">
+                Pertanyaan Umum
+              </p>
+              <h2 className="font-display text-3xl md:text-4xl font-light text-[var(--text-primary)]">
+                Hal yang sering ditanyakan sebelum mulai.
+              </h2>
+            </div>
+
+            <div className="divide-y divide-[var(--border)] border-y border-[var(--border)] bg-[var(--bg-elevated)]">
+              {[
+                {
+                  q: "Apakah saya harus langsung membayar untuk mencoba?",
+                  a: "Tidak. Anda dapat memilih template, membuat akun, menyusun draft lengkap di Visual Studio, dan mencoba pratinjau desktop maupun seluler secara gratis tanpa batas waktu.",
+                },
+                {
+                  q: "Apa bedanya perubahan Draft dan versi Publik?",
+                  a: "Setiap suntingan di Visual Studio tersimpan otomatis sebagai draft. Tautan publik (/i/slug) yang dibuka tamu tidak akan berubah sampai Anda memeriksa checklist kesiapan dan menekan tombol Publikasikan.",
+                },
+                {
+                  q: "Kapan fitur berbayar aktif setelah saya memesan paket?",
+                  a: "Status pesanan, pembayaran, dan hak akses tercatat terpisah. Fitur berbayar hanya diaktifkan setelah pembayaran benar-benar terverifikasi oleh sistem pembayaran atau administrator platform.",
+                },
+                {
+                  q: "Bagaimana cara mengirim undangan khusus untuk setiap tamu?",
+                  a: "Di menu Kelola Tamu, Anda dapat membuat tautan personal per tamu lengkap dengan nama, kategori, pihak keluarga, catatan pribadi, serta pesan WhatsApp siap kirim beserta kode QR unik.",
+                },
+                {
+                  q: "Apakah PhotoBooth dan PhotoWall wajib dipasang di laptop?",
+                  a: "Tidak. Tamu cukup membuka tautan atau memindai QR PhotoBooth langsung dari peramban ponsel. Foto yang Anda setujui di halaman moderasi dapat langsung tampil pada layar PhotoWall acara.",
+                },
+                {
+                  q: "Apakah saya bisa mengubah template setelah membuat undangan?",
+                  a: "Bisa. Anda dapat menyesuaikan tema warna, tipografi, urutan bagian, foto sampul, dan isi konten kapan saja melalui Visual Studio tanpa kehilangan daftar tamu maupun RSVP.",
+                },
+              ].map((item) => (
+                <details key={item.q} className="group">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-body text-sm sm:text-base font-medium text-[var(--text-primary)] hover:bg-[var(--bg-primary)]/60 transition-colors">
+                    <span>{item.q}</span>
+                    <span
+                      aria-hidden="true"
+                      className="font-body text-lg font-light text-[var(--text-tertiary)] shrink-0 transition-transform group-open:rotate-45"
+                    >
+                      +
+                    </span>
+                  </summary>
+                  <p className="px-5 pb-5 font-body text-sm text-[var(--text-secondary)] leading-relaxed max-w-[68ch]">
+                    {item.a}
+                  </p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
         {/* Closing CTA */}
         <section className="border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
           <div className="max-w-6xl mx-auto px-6 py-16 md:py-20 flex flex-col md:flex-row md:items-center justify-between gap-8">

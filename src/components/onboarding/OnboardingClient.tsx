@@ -3,9 +3,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Check } from "lucide-react";
 import { STARTER_TEMPLATES, type StarterTemplateKey } from "@/src/modules/invitations/starter";
+import { themes } from "@/src/data/theme";
 import { getErrorMessage } from "@/src/lib/errors";
 import { BRAND_NAME } from "@/src/config/brand";
+import { InlineFeedback } from "@/src/components/ui/primitives";
 
 interface OnboardingClientProps {
   initialFullName: string;
@@ -22,6 +25,13 @@ function slugifySuggestion(input: string): string {
     .replace(/^-+|-+$/g, "")
     .slice(0, 60);
 }
+
+const ONBOARDING_STEPS = [
+  { key: "account", label: "Akun", done: true },
+  { key: "profile", label: "Profil & Workspace", done: false },
+  { key: "template", label: "Template & Draft", done: false },
+  { key: "studio", label: "Visual Studio", done: false },
+];
 
 export function OnboardingClient({
   initialFullName,
@@ -90,26 +100,58 @@ export function OnboardingClient({
     }
   };
 
+  const profileDone = fullName.trim().length >= 2 && workspaceName.trim().length >= 2;
+  const previewSlug = invitationSlug.trim().toLowerCase() || "nama-pasangan";
+
   return (
-    <main className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] px-6 py-12 md:py-16">
+    <main className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] px-4 sm:px-6 py-10 md:py-14">
       <div className="max-w-3xl mx-auto space-y-8">
-        <header className="space-y-2 border-b border-[var(--border-subtle)] pb-6">
-          <p className="eyebrow text-[var(--accent)]">{BRAND_NAME} · Onboarding</p>
-          <h1 className="font-display text-3xl md:text-4xl font-light text-[var(--text-primary)]">
-            Siapkan Profil & Ruang Kerja Anda
-          </h1>
-          <p className="font-body text-sm text-[var(--text-secondary)]">
-            Masuk sebagai {userEmail}. Lengkapi identitas singkat dan buat undangan pertama Anda
-            tanpa kehilangan template pilihan.
-          </p>
+        <header className="space-y-4 border-b border-[var(--border-subtle)] pb-6">
+          <div className="space-y-2">
+            <p className="eyebrow text-[var(--accent)]">{BRAND_NAME} · Panduan Awal</p>
+            <h1 className="font-display text-3xl md:text-4xl font-light text-[var(--text-primary)]">
+              Siapkan Profil & Ruang Kerja Anda
+            </h1>
+            <p className="font-body text-sm text-[var(--text-secondary)]">
+              Masuk sebagai <span className="font-medium text-[var(--text-primary)]">{userEmail}</span>.
+              Lengkapi identitas singkat dan buat undangan pertama Anda — Anda dapat melewati
+              langkah undangan dan melanjutkannya kapan saja dari Dashboard.
+            </p>
+          </div>
+
+          <ol aria-label="Tahapan penyiapan akun" className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+            {ONBOARDING_STEPS.map((step, idx) => {
+              const completed =
+                step.done ||
+                (step.key === "profile" && profileDone) ||
+                (step.key === "template" && (!createFirst || invitationTitle.trim().length > 0));
+              return (
+                <li
+                  key={step.key}
+                  className={`border-t-2 pt-2 font-body text-xs flex items-center gap-1.5 ${
+                    completed
+                      ? "border-[var(--accent)] text-[var(--text-primary)]"
+                      : "border-[var(--border)] text-[var(--text-tertiary)]"
+                  }`}
+                >
+                  {completed ? (
+                    <Check size={13} aria-hidden="true" className="text-[var(--accent)] shrink-0" />
+                  ) : (
+                    <span className="tabular-nums shrink-0">{idx + 1}.</span>
+                  )}
+                  <span className="truncate">{step.label}</span>
+                </li>
+              );
+            })}
+          </ol>
         </header>
 
-        <form onSubmit={handleSubmit} className="space-y-8">
-          <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 md:p-8 space-y-5">
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 sm:p-7 space-y-5">
             <p className="eyebrow text-[var(--accent)]">01. Profil & Ruang Kerja</p>
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label htmlFor="onboard-fullname" className="eyebrow block mb-2">
+                <label htmlFor="onboard-fullname" className="eyebrow block mb-1.5">
                   Nama Lengkap
                 </label>
                 <input
@@ -120,12 +162,12 @@ export function OnboardingClient({
                   maxLength={100}
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  className="input-editorial"
+                  className="input-box"
                   disabled={loading}
                 />
               </div>
               <div>
-                <label htmlFor="onboard-workspace" className="eyebrow block mb-2">
+                <label htmlFor="onboard-workspace" className="eyebrow block mb-1.5">
                   Nama Ruang Kerja
                 </label>
                 <input
@@ -136,17 +178,20 @@ export function OnboardingClient({
                   maxLength={80}
                   value={workspaceName}
                   onChange={(e) => setWorkspaceName(e.target.value)}
-                  className="input-editorial"
+                  className="input-box"
                   disabled={loading}
                 />
+                <p className="mt-1 font-body text-[11px] text-[var(--text-tertiary)]">
+                  Dipakai untuk mengelompokkan undangan, tamu, dan paket Anda.
+                </p>
               </div>
             </div>
           </section>
 
-          <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 md:p-8 space-y-6">
+          <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 sm:p-7 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="eyebrow !mb-0 text-[var(--accent)]">02. Undangan Pertama</p>
-              <label className="inline-flex items-center gap-2 font-body text-xs text-[var(--text-secondary)] cursor-pointer">
+              <label className="inline-flex items-center gap-2 font-body text-xs text-[var(--text-secondary)] cursor-pointer min-h-[36px]">
                 <input
                   type="checkbox"
                   checked={createFirst}
@@ -160,34 +205,48 @@ export function OnboardingClient({
 
             {createFirst && (
               <>
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {STARTER_TEMPLATES.map((tpl) => {
-                    const active = starterKey === tpl.key;
-                    return (
-                      <button
-                        key={tpl.key}
-                        type="button"
-                        onClick={() => setStarterKey(tpl.key)}
-                        className={`text-left border p-3.5 transition-colors ${
-                          active
-                            ? "border-[var(--accent)] bg-[var(--bg-secondary)]"
-                            : "border-[var(--border-subtle)] hover:border-[var(--border)]"
-                        }`}
-                      >
-                        <p className="font-display text-lg text-[var(--text-primary)]">
-                          {tpl.label}
-                        </p>
-                        <p className="font-body text-xs text-[var(--text-tertiary)] capitalize mt-0.5">
-                          {tpl.category} · Tema {tpl.theme}
-                        </p>
-                      </button>
-                    );
-                  })}
+                <div className="space-y-2">
+                  <p className="font-body text-xs text-[var(--text-secondary)]">
+                    Pilih desain awal (seluruh warna, font, dan foto tetap bisa diubah nanti):
+                  </p>
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {STARTER_TEMPLATES.map((tpl) => {
+                      const active = starterKey === tpl.key;
+                      const palette = themes[tpl.theme];
+                      return (
+                        <button
+                          key={tpl.key}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => setStarterKey(tpl.key)}
+                          className={`text-left border p-3.5 transition-colors min-h-[68px] ${
+                            active
+                              ? "border-[var(--text-primary)] bg-[var(--bg-secondary)]"
+                              : "border-[var(--border-subtle)] bg-[var(--bg-primary)] hover:border-[var(--border)]"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="font-display text-lg text-[var(--text-primary)]">
+                              {tpl.label}
+                            </p>
+                            <span
+                              aria-hidden="true"
+                              className="h-3 w-3 border border-[var(--border)] shrink-0"
+                              style={{ backgroundColor: palette.accent }}
+                            />
+                          </div>
+                          <p className="font-body text-xs text-[var(--text-tertiary)] capitalize mt-0.5">
+                            {tpl.category} · {palette.label}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
-                <div className="grid gap-5 sm:grid-cols-2">
+                <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label htmlFor="onboard-title" className="eyebrow block mb-2">
+                    <label htmlFor="onboard-title" className="eyebrow block mb-1.5">
                       Judul Undangan
                     </label>
                     <input
@@ -198,13 +257,13 @@ export function OnboardingClient({
                       value={invitationTitle}
                       onChange={(e) => handleTitleChange(e.target.value)}
                       placeholder="Mis. Rina & Bagas Wedding"
-                      className="input-editorial"
+                      className="input-box"
                       disabled={loading}
                     />
                   </div>
                   <div>
-                    <label htmlFor="onboard-slug" className="eyebrow block mb-2">
-                      Tautan Publik (/i/slug)
+                    <label htmlFor="onboard-slug" className="eyebrow block mb-1.5">
+                      Tautan Publik
                     </label>
                     <input
                       id="onboard-slug"
@@ -217,13 +276,16 @@ export function OnboardingClient({
                         setInvitationSlug(e.target.value.toLowerCase());
                       }}
                       placeholder="rina-bagas"
-                      className="input-editorial font-mono text-sm"
+                      className="input-box font-mono text-sm"
                       disabled={loading}
                     />
+                    <p className="mt-1 font-mono text-[11px] text-[var(--text-tertiary)] truncate">
+                      Pratinjau: /i/{previewSlug}
+                    </p>
                   </div>
                   <div>
-                    <label htmlFor="onboard-bride" className="eyebrow block mb-2">
-                      Nama Panggilan Mempelai Wanita
+                    <label htmlFor="onboard-bride" className="eyebrow block mb-1.5">
+                      Panggilan Mempelai Wanita
                     </label>
                     <input
                       id="onboard-bride"
@@ -232,13 +294,13 @@ export function OnboardingClient({
                       value={brideName}
                       onChange={(e) => setBrideName(e.target.value)}
                       placeholder="Rina"
-                      className="input-editorial"
+                      className="input-box"
                       disabled={loading}
                     />
                   </div>
                   <div>
-                    <label htmlFor="onboard-groom" className="eyebrow block mb-2">
-                      Nama Panggilan Mempelai Pria
+                    <label htmlFor="onboard-groom" className="eyebrow block mb-1.5">
+                      Panggilan Mempelai Pria
                     </label>
                     <input
                       id="onboard-groom"
@@ -247,12 +309,12 @@ export function OnboardingClient({
                       value={groomName}
                       onChange={(e) => setGroomName(e.target.value)}
                       placeholder="Bagas"
-                      className="input-editorial"
+                      className="input-box"
                       disabled={loading}
                     />
                   </div>
                   <div>
-                    <label htmlFor="onboard-date" className="eyebrow block mb-2">
+                    <label htmlFor="onboard-date" className="eyebrow block mb-1.5">
                       Tanggal Acara Utama
                     </label>
                     <input
@@ -260,7 +322,7 @@ export function OnboardingClient({
                       type="date"
                       value={weddingDate}
                       onChange={(e) => setWeddingDate(e.target.value)}
-                      className="input-editorial"
+                      className="input-box"
                       disabled={loading}
                     />
                   </div>
@@ -269,26 +331,19 @@ export function OnboardingClient({
             )}
           </section>
 
-          {error && (
-            <p
-              role="alert"
-              className="text-xs font-body text-red-700 bg-red-50 border border-red-200 px-4 py-3"
-            >
-              {error}
-            </p>
-          )}
+          {error ? <InlineFeedback kind="error" message={error} onDismiss={() => setError(null)} /> : null}
 
-          <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-4 pt-2">
             <Link
               href="/dashboard"
-              className="font-body text-xs text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)]"
+              className="font-body text-xs text-center sm:text-left text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)] py-2"
             >
-              Lewati ke Dashboard
+              Lewati ke Dashboard (lanjutkan nanti)
             </Link>
             <button
               type="submit"
-              disabled={loading || fullName.trim().length < 2 || workspaceName.trim().length < 2}
-              className="btn-editorial-filled !w-auto !px-7"
+              disabled={loading || !profileDone}
+              className="btn-editorial-filled !w-full sm:!w-auto !px-7 min-h-[44px]"
             >
               {loading
                 ? "Menyiapkan..."

@@ -205,6 +205,94 @@ export default async function PricingPage() {
           ))}
         </section>
 
+        {/* Side-by-side comparison matrix */}
+        {plans.length > 0 && (
+          <section aria-label="Perbandingan fitur dan kuota paket" className="space-y-4">
+            <div className="space-y-1 border-b border-[var(--border-subtle)] pb-4">
+              <p className="eyebrow text-[var(--accent)]">Matriks Perbandingan</p>
+              <h2 className="font-display text-3xl text-[var(--text-primary)]">
+                Bandingkan Batas & Fitur Setiap Paket
+              </h2>
+            </div>
+
+            <div className="overflow-x-auto border border-[var(--border)] bg-[var(--bg-elevated)]">
+              <table className="w-full min-w-[600px] border-collapse font-body text-sm">
+                <thead>
+                  <tr className="border-b border-[var(--border)] bg-[var(--bg-secondary)]">
+                    <th scope="col" className="px-4 py-3 text-left font-medium text-[var(--text-primary)]">
+                      Fitur / Kuota
+                    </th>
+                    {plans.map((pkg) => (
+                      <th
+                        key={pkg.code}
+                        scope="col"
+                        className="px-4 py-3 text-right font-medium text-[var(--text-primary)] whitespace-nowrap"
+                      >
+                        {pkg.name}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-subtle)]">
+                  <tr>
+                    <th scope="row" className="px-4 py-3 text-left font-normal text-[var(--text-secondary)]">
+                      Undangan aktif
+                    </th>
+                    {plans.map((pkg) => (
+                      <td key={pkg.code} className="px-4 py-3 text-right tabular-nums text-[var(--text-primary)]">
+                        {pkg.entitlements.maxInvitations ?? 1}
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <th scope="row" className="px-4 py-3 text-left font-normal text-[var(--text-secondary)]">
+                      Kuota tamu terdaftar
+                    </th>
+                    {plans.map((pkg) => (
+                      <td key={pkg.code} className="px-4 py-3 text-right tabular-nums text-[var(--text-primary)]">
+                        {(pkg.entitlements.maxGuests ?? 25).toLocaleString("id-ID")}
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <th scope="row" className="px-4 py-3 text-left font-normal text-[var(--text-secondary)]">
+                      Penyimpanan media
+                    </th>
+                    {plans.map((pkg) => (
+                      <td key={pkg.code} className="px-4 py-3 text-right tabular-nums text-[var(--text-primary)]">
+                        {pkg.entitlements.maxStorageMb ?? 25} MB
+                      </td>
+                    ))}
+                  </tr>
+                  {FEATURE_ROWS.map((row) => (
+                    <tr key={row.key}>
+                      <th scope="row" className="px-4 py-3 text-left font-normal text-[var(--text-secondary)]">
+                        {row.label}
+                      </th>
+                      {plans.map((pkg) => {
+                        const enabled = Boolean(pkg.entitlements[row.key]);
+                        return (
+                          <td key={pkg.code} className="px-4 py-3 text-right whitespace-nowrap">
+                            <span
+                              className={
+                                enabled
+                                  ? "font-medium text-[var(--status-success)]"
+                                  : "text-[var(--text-tertiary)]"
+                              }
+                            >
+                              {enabled ? "Tersedia" : "Tidak termasuk"}
+                            </span>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
         {addons.length > 0 && (
           <section aria-label="Daftar add-on opsional" className="space-y-6">
             <div className="space-y-1 border-b border-[var(--border-subtle)] pb-4">

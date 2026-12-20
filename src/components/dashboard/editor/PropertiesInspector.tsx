@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, ImagePlus, Trash2 } from "lucide-react";
 import { themeNames, type ThemeName } from "@/src/data/theme";
 import { getSectionDefinition } from "@/src/modules/invitations/registry";
@@ -34,6 +35,10 @@ export function PropertiesInspector({
   onDeleteSection,
   onOpenMediaPicker,
 }: PropertiesInspectorProps) {
+  const [inspectorTab, setInspectorTab] = useState<
+    "content" | "appearance" | "layout" | "advanced"
+  >("content");
+
   const section = selectedSectionId
     ? doc.sections.find((s) => s.id === selectedSectionId) ?? null
     : null;
@@ -214,68 +219,207 @@ export function PropertiesInspector({
 
   return (
     <aside className="flex flex-col h-full border border-[var(--border)] bg-[var(--bg-elevated)]">
-      <div className="px-4 py-3 border-b border-[var(--border-subtle)] space-y-2">
+      <div className="px-4 py-3 border-b border-[var(--border-subtle)] space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <span className="eyebrow text-[var(--accent)] truncate">{def.label}</span>
           <span className="font-body text-[11px] tabular-nums text-[var(--text-tertiary)]">
-            #{index + 1}
+            #{index + 1} / {doc.sections.length}
           </span>
         </div>
 
-        {canEdit && (
-          <div className="flex flex-wrap items-center gap-1.5">
+        <div
+          role="tablist"
+          aria-label="Kategori properti bagian"
+          className="grid grid-cols-4 border border-[var(--border)] bg-[var(--bg-primary)]"
+        >
+          {(
+            [
+              ["content", "Konten"],
+              ["appearance", "Tampilan"],
+              ["layout", "Tata Letak"],
+              ["advanced", "Lanjutan"],
+            ] as const
+          ).map(([key, label], idx) => (
             <button
+              key={key}
               type="button"
-              disabled={index <= 0}
-              onClick={() => onMoveSection(section.id, -1)}
-              title="Naikkan"
-              className="border border-[var(--border-subtle)] px-2 py-1 font-body text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-40"
+              role="tab"
+              aria-selected={inspectorTab === key}
+              onClick={() => setInspectorTab(key)}
+              className={`py-1.5 px-1 text-[11px] font-body font-medium truncate transition-colors ${
+                idx > 0 ? "border-l border-[var(--border)]" : ""
+              } ${
+                inspectorTab === key
+                  ? "bg-[var(--text-primary)] text-[var(--bg-primary)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              }`}
             >
-              <ArrowUp size={12} />
+              {label}
             </button>
-            <button
-              type="button"
-              disabled={index >= doc.sections.length - 1}
-              onClick={() => onMoveSection(section.id, 1)}
-              title="Turunkan"
-              className="border border-[var(--border-subtle)] px-2 py-1 font-body text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-40"
-            >
-              <ArrowDown size={12} />
-            </button>
-            <button
-              type="button"
-              onClick={() => onToggleVisibility(section.id)}
-              className="inline-flex items-center gap-1 border border-[var(--border-subtle)] px-2.5 py-1 font-body text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            >
-              {section.visible ? <Eye size={12} /> : <EyeOff size={12} />}
-              {section.visible ? "Tampil" : "Tersembunyi"}
-            </button>
-            <button
-              type="button"
-              onClick={() => onDuplicateSection(section.id)}
-              title="Duplikasi"
-              className="border border-[var(--border-subtle)] px-2 py-1 font-body text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            >
-              <Copy size={12} />
-            </button>
-            {doc.sections.length > 1 && (
-              <button
-                type="button"
-                onClick={() => onDeleteSection(section.id)}
-                title="Hapus"
-                className="border border-[var(--border-subtle)] px-2 py-1 font-body text-xs text-[var(--text-tertiary)] hover:text-red-700"
-              >
-                <Trash2 size={12} />
-              </button>
-            )}
-          </div>
-        )}
+          ))}
+        </div>
       </div>
 
       <div className="p-4 space-y-4 overflow-y-auto flex-1">
-        <p className="font-body text-xs text-[var(--text-tertiary)]">{def.description}</p>
+        <p className="font-body text-xs text-[var(--text-tertiary)] leading-relaxed">
+          {def.description}
+        </p>
 
-        {section.type === "couple" && (
+        {inspectorTab === "appearance" && (
+          <div className="space-y-4 border-t border-[var(--border-subtle)] pt-4">
+            <div>
+              <label className="eyebrow block mb-1.5">Tema Warna Global</label>
+              <select
+                disabled={!canEdit}
+                value={doc.theme.name}
+                onChange={(e) =>
+                  onUpdateDocument(
+                    (d) => ({
+                      ...d,
+                      theme: { ...d.theme, name: e.target.value as ThemeName },
+                    }),
+                    "theme.name"
+                  )
+                }
+                className="input-box capitalize"
+              >
+                {themeNames.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1.5 font-body text-[11px] text-[var(--text-tertiary)]">
+                Tema warna diterapkan konsisten ke seluruh bagian undangan.
+              </p>
+            </div>
+            <div className="border-t border-[var(--border-subtle)] pt-4 flex items-center gap-3">
+              <div className="w-12 h-16 bg-[var(--bg-secondary)] border border-[var(--border-subtle)] overflow-hidden shrink-0">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={doc.cover.image}
+                  alt="Sampul undangan"
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-cover"
+                />
+              </div>
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <p className="eyebrow">Foto Sampul</p>
+                {canEdit && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenMediaPicker(doc.cover.image, (url) =>
+                        onUpdateDocument((d) => ({
+                          ...d,
+                          cover: { ...d.cover, image: url },
+                        }))
+                      )
+                    }
+                    className="btn-editorial-sm"
+                  >
+                    <ImagePlus size={12} aria-hidden="true" />
+                    Ganti Sampul
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {inspectorTab === "layout" && (
+          <div className="space-y-4 border-t border-[var(--border-subtle)] pt-4">
+            <div className="space-y-2">
+              <p className="eyebrow">Urutan Bagian</p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={!canEdit || index <= 0}
+                  onClick={() => onMoveSection(section.id, -1)}
+                  className="btn-editorial-sm justify-center"
+                >
+                  <ArrowUp size={13} aria-hidden="true" />
+                  Naikkan
+                </button>
+                <button
+                  type="button"
+                  disabled={!canEdit || index >= doc.sections.length - 1}
+                  onClick={() => onMoveSection(section.id, 1)}
+                  className="btn-editorial-sm justify-center"
+                >
+                  <ArrowDown size={13} aria-hidden="true" />
+                  Turunkan
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-2 border-t border-[var(--border-subtle)] pt-4">
+              <p className="eyebrow">Visibilitas & Duplikasi</p>
+              <div className="flex flex-col gap-2">
+                <button
+                  type="button"
+                  disabled={!canEdit}
+                  onClick={() => onToggleVisibility(section.id)}
+                  className="btn-editorial-sm justify-start"
+                >
+                  {section.visible ? (
+                    <Eye size={13} aria-hidden="true" />
+                  ) : (
+                    <EyeOff size={13} aria-hidden="true" />
+                  )}
+                  {section.visible ? "Sedang Tampil — Klik untuk Sembunyikan" : "Tersembunyi — Klik untuk Tampilkan"}
+                </button>
+                <button
+                  type="button"
+                  disabled={!canEdit}
+                  onClick={() => onDuplicateSection(section.id)}
+                  className="btn-editorial-sm justify-start"
+                >
+                  <Copy size={13} aria-hidden="true" />
+                  Duplikasi Bagian Ini
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {inspectorTab === "advanced" && (
+          <div className="space-y-4 border-t border-[var(--border-subtle)] pt-4">
+            <dl className="space-y-2 font-body text-xs">
+              <div className="flex justify-between gap-2">
+                <dt className="text-[var(--text-tertiary)]">Tipe Bagian</dt>
+                <dd className="font-mono text-[var(--text-primary)]">{section.type}</dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-[var(--text-tertiary)]">ID Bagian</dt>
+                <dd className="font-mono text-[var(--text-primary)] truncate max-w-[160px]">{section.id}</dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-[var(--text-tertiary)]">Posisi</dt>
+                <dd className="tabular-nums text-[var(--text-primary)]">#{index + 1} dari {doc.sections.length}</dd>
+              </div>
+            </dl>
+
+            {canEdit && doc.sections.length > 1 && (
+              <div className="border-t border-[var(--border-subtle)] pt-4 space-y-2">
+                <p className="eyebrow text-[var(--status-error)]">Tindakan Destruktif</p>
+                <p className="font-body text-xs text-[var(--text-tertiary)] leading-relaxed">
+                  Menghapus bagian ini dapat dibatalkan menggunakan tombol Urungkan selama sesi editor aktif.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => onDeleteSection(section.id)}
+                  className="btn-editorial-danger w-full"
+                >
+                  <Trash2 size={13} aria-hidden="true" />
+                  Hapus Bagian Ini
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {inspectorTab === "content" && section.type === "couple" && (
           <div className="space-y-4">
             <div>
               <label className="eyebrow block mb-1">Judul Bagian</label>
@@ -302,7 +446,7 @@ export function PropertiesInspector({
           </div>
         )}
 
-        {section.type === "quote" && (
+        {inspectorTab === "content" && section.type === "quote" && (
           <div className="space-y-4">
             <div>
               <label className="eyebrow block mb-1">Arah Teks</label>
@@ -419,7 +563,7 @@ export function PropertiesInspector({
           </div>
         )}
 
-        {section.type === "countdown" && (
+        {inspectorTab === "content" && section.type === "countdown" && (
           <div>
             <label className="eyebrow block mb-1">Pesan Saat Hari H Tiba</label>
             <input
@@ -441,7 +585,7 @@ export function PropertiesInspector({
           </div>
         )}
 
-        {section.type === "image_break" && (
+        {inspectorTab === "content" && section.type === "image_break" && (
           <div className="space-y-4">
             <div className="aspect-[4/3] bg-[var(--bg-secondary)] border border-[var(--border-subtle)] overflow-hidden">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -491,7 +635,7 @@ export function PropertiesInspector({
           </div>
         )}
 
-        {section.type === "events" && (
+        {inspectorTab === "content" && section.type === "events" && (
           <div className="space-y-4">
             <div>
               <label className="eyebrow block mb-1">Label Bagian Acara</label>
@@ -569,7 +713,7 @@ export function PropertiesInspector({
           </div>
         )}
 
-        {section.type === "story" && (
+        {inspectorTab === "content" && section.type === "story" && (
           <div className="space-y-4">
             <div>
               <label className="eyebrow block mb-1">Label Bagian</label>
@@ -612,7 +756,7 @@ export function PropertiesInspector({
           </div>
         )}
 
-        {section.type === "gallery" && (
+        {inspectorTab === "content" && section.type === "gallery" && (
           <div className="space-y-4">
             <div>
               <label className="eyebrow block mb-1">Label Galeri</label>
@@ -639,7 +783,7 @@ export function PropertiesInspector({
           </div>
         )}
 
-        {section.type === "rsvp" && (
+        {inspectorTab === "content" && section.type === "rsvp" && (
           <div className="space-y-4">
             <div>
               <label className="eyebrow block mb-1">Label RSVP</label>
@@ -682,7 +826,7 @@ export function PropertiesInspector({
           </div>
         )}
 
-        {section.type === "wishes" && (
+        {inspectorTab === "content" && section.type === "wishes" && (
           <div>
             <label className="eyebrow block mb-1">Label Ucapan</label>
             <input
@@ -704,7 +848,7 @@ export function PropertiesInspector({
           </div>
         )}
 
-        {section.type === "digital_gift" && (
+        {inspectorTab === "content" && section.type === "digital_gift" && (
           <div className="space-y-4">
             <div>
               <label className="eyebrow block mb-1">Label Bagian</label>
@@ -747,7 +891,7 @@ export function PropertiesInspector({
           </div>
         )}
 
-        {section.type === "closing" && (
+        {inspectorTab === "content" && section.type === "closing" && (
           <div className="space-y-4">
             <div>
               <label className="eyebrow block mb-1">Eyebrow Penutup</label>

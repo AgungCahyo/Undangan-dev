@@ -16,10 +16,13 @@ export const metadata: Metadata = {
 
 export default async function DashboardInvitationDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ invitationId: string }>;
+  searchParams: Promise<{ tab?: string }>;
 }) {
   const { invitationId } = await params;
+  const { tab } = await searchParams;
 
   if (!UUID_RE.test(invitationId)) {
     notFound();
@@ -44,5 +47,5 @@ export default async function DashboardInvitationDetailPage({
     notFound();
   }
 
-  return <InvitationWorkspaceClient initialDetail={detail.data} />;
+  return <InvitationWorkspaceClient initialDetail={detail.data} initialTab={tab} />;
 }

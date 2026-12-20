@@ -15,6 +15,13 @@ import {
   buildDomainVerificationRecordName,
   normalizeAndValidateCustomDomain,
 } from "@/src/modules/billing/custom-domain";
+import {
+  ConfirmDialog,
+  EmptyState,
+  InlineFeedback,
+  StatusText,
+  type StatusTone,
+} from "@/src/components/ui/primitives";
 
 interface BillingClientProps {
   workspaceId: string;
@@ -34,12 +41,12 @@ const ORDER_STATUS_LABELS: Record<OrderRecord["status"], string> = {
   refunded: "Dikembalikan",
 };
 
-const ORDER_STATUS_TONE: Record<OrderRecord["status"], string> = {
-  pending: "text-amber-800",
-  paid: "text-emerald-800",
-  expired: "text-[var(--text-tertiary)]",
-  failed: "text-red-700",
-  refunded: "text-[var(--text-secondary)]",
+const ORDER_STATUS_TONE: Record<OrderRecord["status"], StatusTone> = {
+  pending: "warning",
+  paid: "success",
+  expired: "neutral",
+  failed: "error",
+  refunded: "info",
 };
 
 function summarizeFeatures(pkg: PackageCatalogItem): string[] {
@@ -69,6 +76,7 @@ export function BillingClient({
 }: BillingClientProps) {
   const [orders, setOrders] = useState<OrderRecord[]>(initialOrders);
   const [creatingCode, setCreatingCode] = useState<string | null>(null);
+  const [confirmPkg, setConfirmPkg] = useState<PackageCatalogItem | null>(null);
   const [note, setNote] = useState("");
   const [domainDraft, setDomainDraft] = useState("");
   const [domainCheck, setDomainCheck] = useState<{ ok: boolean; text: string } | null>(null);
@@ -76,6 +84,7 @@ export function BillingClient({
 
   const plans = packages.filter((p) => p.kind === "plan");
   const addons = packages.filter((p) => p.kind === "addon");
+  const pendingOrders = orders.filter((o) => o.status === "pending");
 
   const handleOrder = async (pkg: PackageCatalogItem) => {
     if (pkg.priceIdr <= 0 || creatingCode) return;
@@ -153,27 +162,25 @@ export function BillingClient({
 
       <main className="max-w-6xl mx-auto px-6 py-10 space-y-12">
         {!schemaReady && (
-          <div className="border border-[var(--border)] bg-[var(--bg-secondary)] p-5 space-y-1">
-            <p className="font-body text-sm font-medium text-[var(--text-primary)]">
-              Mode Katalog Pratinjau
-            </p>
-            <p className="font-body text-xs text-[var(--text-secondary)]">
-              Jalankan migrasi database 022 untuk mengaktifkan pencatatan pesanan dan hak akses otomatis.
-            </p>
-          </div>
+          <InlineFeedback
+            kind="info"
+            message="Mode Katalog Pratinjau — jalankan migrasi database 022 untuk mengaktifkan pencatatan pesanan dan hak akses otomatis."
+          />
+        )}
+
+        {pendingOrders.length > 0 && (
+          <InlineFeedback
+            kind="warning"
+            message={`Anda memiliki ${pendingOrders.length} pesanan yang menunggu verifikasi pembayaran (${pendingOrders[0]!.orderCode}). Fitur berbayar belum diaktifkan hingga pembayaran dikonfirmasi oleh sistem atau administrator.`}
+          />
         )}
 
         {feedback && (
-          <div
-            role={feedback.kind === "err" ? "alert" : "status"}
-            className={`border px-4 py-3 font-body text-sm ${
-              feedback.kind === "err"
-                ? "border-red-200 bg-red-50 text-red-700"
-                : "border-[var(--border)] bg-[var(--bg-secondary)] text-[var(--accent)]"
-            }`}
-          >
-            {feedback.text}
-          </div>
+          <InlineFeedback
+            kind={feedback.kind === "err" ? "error" : "success"}
+            message={feedback.text}
+            onDismiss={() => setFeedback(null)}
+          />
         )}
 
         <section className="space-y-4">
@@ -286,7 +293,7 @@ export function BillingClient({
                   <button
                     type="button"
                     disabled={creatingCode !== null || !schemaReady}
-                    onClick={() => void handleOrder(pkg)}
+                    onClick={() => setConfirmPkg(pkg)}
                     className={
                       pkg.isFeatured
                         ? "btn-editorial-filled whitespace-nowrap"
@@ -323,8 +330,8 @@ export function BillingClient({
                   <button
                     type="button"
                     disabled={creatingCode !== null || !schemaReady}
-                    onClick={() => void handleOrder(addon)}
-                    className="btn-editorial !w-auto whitespace-nowrap shrink-0"
+                    onClick={() => setConfirmPkg(addon)}
+                    className="btn-editorial-sm shrink-0"
                   >
                     {creatingCode === addon.code ? "Memproses..." : "Tambah Add-on"}
                   </button>
@@ -338,21 +345,21 @@ export function BillingClient({
           <div className="space-y-4">
             <h2 className="font-display text-2xl text-[var(--text-primary)]">Riwayat Pesanan</h2>
             {orders.length === 0 ? (
-              <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-8 text-center">
-                <p className="font-body text-sm text-[var(--text-secondary)]">
-                  Belum ada pesanan di workspace ini. Pilih paket di atas untuk memulai.
-                </p>
-              </div>
+              <EmptyState
+                eyebrow="Riwayat Kosong"
+                title="Belum ada pesanan"
+                description="Pilih paket atau add-on di atas untuk membuat pesanan. Pesanan baru akan berstatus Menunggu Verifikasi hingga pembayaran terkonfirmasi."
+              />
             ) : (
               <div className="border border-[var(--border)] bg-[var(--bg-elevated)] overflow-x-auto">
                 <table className="w-full text-left font-body text-sm">
-                  <thead className="border-b border-[var(--border-subtle)] text-xs text-[var(--text-tertiary)]">
+                  <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
                     <tr>
-                      <th className="px-4 py-3 font-normal">Kode Pesanan</th>
-                      <th className="px-4 py-3 font-normal">Paket</th>
-                      <th className="px-4 py-3 font-normal text-right">Total</th>
-                      <th className="px-4 py-3 font-normal">Status</th>
-                      <th className="px-4 py-3 font-normal text-right">Tanggal</th>
+                      <th className="px-4 py-3 font-medium">Kode Pesanan</th>
+                      <th className="px-4 py-3 font-medium">Paket</th>
+                      <th className="px-4 py-3 font-medium text-right">Total</th>
+                      <th className="px-4 py-3 font-medium">Status Pembayaran</th>
+                      <th className="px-4 py-3 font-medium text-right">Tanggal</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--border-subtle)]">
@@ -367,8 +374,11 @@ export function BillingClient({
                         <td className="px-4 py-3 text-right tabular-nums text-[var(--text-primary)] whitespace-nowrap">
                           {formatIdr(order.finalAmountIdr)}
                         </td>
-                        <td className={`px-4 py-3 text-xs whitespace-nowrap ${ORDER_STATUS_TONE[order.status]}`}>
-                          {ORDER_STATUS_LABELS[order.status]}
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          <StatusText
+                            tone={ORDER_STATUS_TONE[order.status]}
+                            label={ORDER_STATUS_LABELS[order.status]}
+                          />
                         </td>
                         <td className="px-4 py-3 text-right text-xs tabular-nums text-[var(--text-tertiary)] whitespace-nowrap">
                           {new Date(order.createdAt).toLocaleDateString("id-ID")}
@@ -415,6 +425,27 @@ export function BillingClient({
           </aside>
         </section>
       </main>
+
+      <ConfirmDialog
+        open={confirmPkg !== null}
+        title={confirmPkg ? `Buat pesanan ${confirmPkg.name}?` : "Buat pesanan?"}
+        description={
+          confirmPkg
+            ? `Total tagihan: ${formatIdr(confirmPkg.priceIdr)} (${getBillingCycleLabel(
+                confirmPkg.billingCycle
+              )}). Pesanan akan tercatat dengan status Menunggu Verifikasi — hak akses fitur hanya aktif setelah pembayaran terverifikasi.`
+            : ""
+        }
+        confirmLabel="Ya, Buat Pesanan"
+        cancelLabel="Batal"
+        busy={confirmPkg !== null && creatingCode === confirmPkg.code}
+        onCancel={() => setConfirmPkg(null)}
+        onConfirm={() => {
+          const target = confirmPkg;
+          setConfirmPkg(null);
+          if (target) void handleOrder(target);
+        }}
+      />
     </div>
   );
 }

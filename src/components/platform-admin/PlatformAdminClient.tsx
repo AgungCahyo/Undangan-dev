@@ -13,6 +13,32 @@ import type {
   PlatformAdminOverview,
 } from "@/src/modules/billing/supabase-billing";
 import { getErrorMessage } from "@/src/lib/errors";
+import {
+  ConfirmDialog,
+  EmptyState,
+  InlineFeedback,
+  PaginationBar,
+  StatusText,
+  type StatusTone,
+} from "@/src/components/ui/primitives";
+
+const PAGE_SIZE = 15;
+
+const ORDER_TONE: Record<OrderRecord["status"], StatusTone> = {
+  pending: "warning",
+  paid: "success",
+  expired: "neutral",
+  failed: "error",
+  refunded: "info",
+};
+
+interface PendingConfirmAction {
+  title: string;
+  description: string;
+  confirmLabel: string;
+  destructive?: boolean;
+  run: () => Promise<void>;
+}
 
 interface PlatformAdminClientProps {
   initialOverview: PlatformAdminOverview;
@@ -36,7 +62,10 @@ export function PlatformAdminClient({
     "orders" | "packages" | "invitations" | "workspaces" | "customers" | "entitlements" | "audit"
   >("orders");
   const [search, setSearch] = useState("");
+  const [orderStatusFilter, setOrderStatusFilter] = useState<"all" | OrderRecord["status"]>("all");
+  const [page, setPage] = useState(1);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [confirmAction, setConfirmAction] = useState<PendingConfirmAction | null>(null);
   const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>(() =>
     Object.fromEntries(initialOverview.packages.map((p) => [p.code, String(p.priceIdr)]))
   );
@@ -135,43 +164,67 @@ export function PlatformAdminClient({
   };
 
   const query = search.trim().toLowerCase();
-  const filteredOrders = overview.orders.filter(
-    (o) =>
+  const filteredOrders = overview.orders.filter((o) => {
+    if (orderStatusFilter !== "all" && o.status !== orderStatusFilter) return false;
+    return (
       !query ||
       o.orderCode.toLowerCase().includes(query) ||
       o.packageName.toLowerCase().includes(query)
-  );
+    );
+  });
   const filteredInvitations = overview.invitations.filter(
     (i) => !query || i.slug.toLowerCase().includes(query) || i.title.toLowerCase().includes(query)
   );
 
+  const ordersTotalPages = Math.max(1, Math.ceil(filteredOrders.length / PAGE_SIZE));
+  const safeOrderPage = Math.min(page, ordersTotalPages);
+  const pagedOrders = filteredOrders.slice(
+    (safeOrderPage - 1) * PAGE_SIZE,
+    safeOrderPage * PAGE_SIZE
+  );
+
+  const invTotalPages = Math.max(1, Math.ceil(filteredInvitations.length / PAGE_SIZE));
+  const safeInvPage = Math.min(page, invTotalPages);
+  const pagedInvitations = filteredInvitations.slice(
+    (safeInvPage - 1) * PAGE_SIZE,
+    safeInvPage * PAGE_SIZE
+  );
+
   return (
     <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)]">
-      <header className="border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
-        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-6">
-          <div className="flex items-center gap-5 min-w-0">
+      {/* Visually distinct dark ink header separating platform administration from customer workspaces */}
+      <header className="border-b border-[var(--admin-bar-border)] bg-[var(--admin-bar-bg)] text-[var(--admin-bar-fg)]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-4 min-w-0">
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 font-body text-xs uppercase tracking-[0.14em] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 font-body text-xs text-[var(--admin-bar-muted)] hover:text-white transition-colors min-h-[36px]"
             >
-              <ArrowLeft size={14} strokeWidth={1.6} />
-              Dashboard
+              <ArrowLeft size={14} strokeWidth={1.6} aria-hidden="true" />
+              Workspace
             </Link>
-            <h1 className="font-display text-xl md:text-2xl truncate text-[var(--text-primary)]">
+            <span aria-hidden="true" className="text-white/20">
+              /
+            </span>
+            <h1 className="font-display text-xl md:text-2xl truncate text-white">
               Konsol Platform Admin
             </h1>
           </div>
-          <div className="flex items-center gap-4">
-            <span className="font-body text-xs text-[var(--text-tertiary)] hidden md:inline">
+          <div className="flex items-center gap-3">
+            <span className="font-body text-xs text-[var(--admin-bar-muted)] hidden md:inline">
               {adminEmail}
             </span>
             <button
               type="button"
               disabled={busyId === "refresh"}
               onClick={() => void refreshOverview()}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 border border-[var(--border)] px-3 py-1.5 font-body text-xs text-[var(--text-primary)]"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 border border-white/20 px-3 py-1.5 min-h-[36px] font-body text-xs text-white hover:border-white/50 disabled:opacity-50"
             >
-              <RefreshCw size={12} className={busyId === "refresh" ? "animate-spin" : ""} />
+              <RefreshCw
+                size={12}
+                aria-hidden="true"
+                className={busyId === "refresh" ? "animate-spin" : ""}
+              />
               Muat Ulang
             </button>
           </div>
@@ -180,24 +233,18 @@ export function PlatformAdminClient({
 
       <main className="max-w-7xl mx-auto px-6 py-8 space-y-8">
         {!overview.schemaReady && (
-          <div className="border border-[var(--border)] bg-[var(--bg-secondary)] p-5">
-            <p className="font-body text-sm text-[var(--text-secondary)]">
-              Skema billing (migrasi 022) belum dijalankan pada database. Data paket menampilkan katalog bawaan.
-            </p>
-          </div>
+          <InlineFeedback
+            kind="info"
+            message="Skema billing (migrasi 022) belum dijalankan pada database. Data paket menampilkan katalog bawaan."
+          />
         )}
 
         {feedback && (
-          <div
-            role={feedback.kind === "err" ? "alert" : "status"}
-            className={`border px-4 py-3 font-body text-sm ${
-              feedback.kind === "err"
-                ? "border-red-200 bg-red-50 text-red-700"
-                : "border-[var(--border)] bg-[var(--bg-secondary)] text-[var(--accent)]"
-            }`}
-          >
-            {feedback.text}
-          </div>
+          <InlineFeedback
+            kind={feedback.kind === "err" ? "error" : "success"}
+            message={feedback.text}
+            onDismiss={() => setFeedback(null)}
+          />
         )}
 
         <section className="grid grid-cols-2 lg:grid-cols-5 border border-[var(--border)] bg-[var(--bg-elevated)] divide-y lg:divide-y-0 lg:divide-x divide-[var(--border-subtle)]">
@@ -243,11 +290,14 @@ export function PlatformAdminClient({
               <button
                 key={key}
                 type="button"
-                onClick={() => setTab(key)}
-                className={`whitespace-nowrap shrink-0 px-4 py-2 font-body text-xs uppercase tracking-[0.14em] border ${
+                onClick={() => {
+                  setTab(key);
+                  setPage(1);
+                }}
+                className={`whitespace-nowrap shrink-0 px-3.5 py-2 min-h-[38px] font-body text-xs font-medium border transition-colors ${
                   tab === key
                     ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                    : "border-[var(--border-subtle)] text-[var(--text-secondary)]"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border)]"
                 }`}
               >
                 {label}
@@ -256,86 +306,150 @@ export function PlatformAdminClient({
           </nav>
 
           {(tab === "orders" || tab === "invitations") && (
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari kode pesanan, judul, atau slug..."
-              className="input-editorial w-full sm:w-72"
-            />
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+              {tab === "orders" && (
+                <select
+                  aria-label="Filter status pesanan"
+                  value={orderStatusFilter}
+                  onChange={(e) => {
+                    setOrderStatusFilter(e.target.value as "all" | OrderRecord["status"]);
+                    setPage(1);
+                  }}
+                  className="input-box !w-auto min-w-[140px]"
+                >
+                  <option value="all">Semua Status</option>
+                  <option value="pending">Menunggu</option>
+                  <option value="paid">Lunas</option>
+                  <option value="expired">Kedaluwarsa</option>
+                  <option value="refunded">Refund</option>
+                  <option value="failed">Gagal</option>
+                </select>
+              )}
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Cari kode pesanan, judul, atau slug..."
+                className="input-box flex-1 sm:w-64"
+              />
+            </div>
           )}
         </div>
 
         {tab === "orders" && (
-          <section className="border border-[var(--border)] bg-[var(--bg-elevated)] overflow-x-auto">
+          <section className="space-y-4">
             {filteredOrders.length === 0 ? (
-              <p className="p-8 text-center font-body text-sm text-[var(--text-secondary)]">
-                Belum ada pesanan yang cocok.
-              </p>
+              <EmptyState
+                eyebrow="Pesanan"
+                title="Belum ada pesanan yang cocok"
+                description="Ubah filter status atau kata kunci pencarian untuk melihat pesanan lain."
+              />
             ) : (
-              <table className="w-full text-left font-body text-sm">
-                <thead className="border-b border-[var(--border-subtle)] text-xs text-[var(--text-tertiary)]">
-                  <tr>
-                    <th className="px-4 py-3 font-normal">Kode</th>
-                    <th className="px-4 py-3 font-normal">Paket</th>
-                    <th className="px-4 py-3 font-normal text-right">Nominal</th>
-                    <th className="px-4 py-3 font-normal">Status</th>
-                    <th className="px-4 py-3 font-normal">Catatan</th>
-                    <th className="px-4 py-3 font-normal text-right">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--border-subtle)]">
-                  {filteredOrders.map((order) => (
-                    <tr key={order.id} className="hover:bg-[var(--bg-secondary)]/40">
-                      <td className="px-4 py-3 font-mono text-xs tabular-nums whitespace-nowrap">
-                        {order.orderCode}
-                      </td>
-                      <td className="px-4 py-3 whitespace-nowrap">{order.packageName}</td>
-                      <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">
-                        {formatIdr(order.finalAmountIdr)}
-                      </td>
-                      <td className="px-4 py-3 text-xs whitespace-nowrap">
-                        {ORDER_STATUS_LABELS[order.status]}
-                      </td>
-                      <td className="px-4 py-3 text-xs text-[var(--text-tertiary)] max-w-[200px] truncate">
-                        {order.paymentNote || "—"}
-                      </td>
-                      <td className="px-4 py-3 text-right whitespace-nowrap space-x-2">
-                        {order.status === "pending" && (
-                          <>
-                            <button
-                              type="button"
-                              disabled={busyId === order.id}
-                              onClick={() => void handleOrderAction(order.id, "mark_paid")}
-                              className="border border-emerald-700/40 px-2.5 py-1 text-xs text-emerald-800 hover:bg-emerald-50"
-                            >
-                              Verifikasi Lunas
-                            </button>
-                            <button
-                              type="button"
-                              disabled={busyId === order.id}
-                              onClick={() => void handleOrderAction(order.id, "mark_expired")}
-                              className="border border-[var(--border)] px-2.5 py-1 text-xs text-[var(--text-secondary)]"
-                            >
-                              Kedaluwarsa
-                            </button>
-                          </>
-                        )}
-                        {order.status === "paid" && (
-                          <button
-                            type="button"
-                            disabled={busyId === order.id}
-                            onClick={() => void handleOrderAction(order.id, "mark_refunded")}
-                            className="border border-red-200 px-2.5 py-1 text-xs text-red-700"
-                          >
-                            Refund
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <>
+                <div className="border border-[var(--border)] bg-[var(--bg-elevated)] overflow-x-auto">
+                  <table className="w-full text-left font-body text-sm">
+                    <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
+                      <tr>
+                        <th className="px-4 py-3 font-medium">Kode</th>
+                        <th className="px-4 py-3 font-medium">Paket</th>
+                        <th className="px-4 py-3 font-medium text-right">Nominal</th>
+                        <th className="px-4 py-3 font-medium">Status</th>
+                        <th className="px-4 py-3 font-medium">Catatan</th>
+                        <th className="px-4 py-3 font-medium text-right">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--border-subtle)]">
+                      {pagedOrders.map((order) => (
+                        <tr key={order.id} className="hover:bg-[var(--bg-secondary)]/40">
+                          <td className="px-4 py-3 font-mono text-xs tabular-nums whitespace-nowrap">
+                            {order.orderCode}
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap">{order.packageName}</td>
+                          <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">
+                            {formatIdr(order.finalAmountIdr)}
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            <StatusText
+                              tone={ORDER_TONE[order.status]}
+                              label={ORDER_STATUS_LABELS[order.status]}
+                            />
+                          </td>
+                          <td className="px-4 py-3 text-xs text-[var(--text-tertiary)] max-w-[200px] truncate">
+                            {order.paymentNote || "—"}
+                          </td>
+                          <td className="px-4 py-3 text-right whitespace-nowrap space-x-2">
+                            {order.status === "pending" && (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={busyId === order.id}
+                                  onClick={() =>
+                                    setConfirmAction({
+                                      title: `Verifikasi lunas ${order.orderCode}?`,
+                                      description: `Tindakan ini menandai pesanan ${order.packageName} sebesar ${formatIdr(order.finalAmountIdr)} sebagai Lunas dan langsung mengaktifkan hak akses ke workspace pelanggan.`,
+                                      confirmLabel: "Verifikasi Lunas",
+                                      run: () => handleOrderAction(order.id, "mark_paid"),
+                                    })
+                                  }
+                                  className="btn-editorial-sm !min-h-[32px] !py-1 !px-2.5 text-[var(--status-success)] border-[var(--status-success-border)]"
+                                >
+                                  Verifikasi Lunas
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={busyId === order.id}
+                                  onClick={() =>
+                                    setConfirmAction({
+                                      title: `Tandai kedaluwarsa ${order.orderCode}?`,
+                                      description:
+                                        "Pesanan akan ditutup sebagai kedaluwarsa tanpa mengaktifkan hak akses apa pun.",
+                                      confirmLabel: "Tandai Kedaluwarsa",
+                                      destructive: true,
+                                      run: () => handleOrderAction(order.id, "mark_expired"),
+                                    })
+                                  }
+                                  className="btn-editorial-sm !min-h-[32px] !py-1 !px-2.5"
+                                >
+                                  Kedaluwarsa
+                                </button>
+                              </>
+                            )}
+                            {order.status === "paid" && (
+                              <button
+                                type="button"
+                                disabled={busyId === order.id}
+                                onClick={() =>
+                                  setConfirmAction({
+                                    title: `Refund pesanan ${order.orderCode}?`,
+                                    description: `Pesanan ${order.packageName} (${formatIdr(order.finalAmountIdr)}) akan ditandai Refund dan dicatat pada log audit.`,
+                                    confirmLabel: "Ya, Tandai Refund",
+                                    destructive: true,
+                                    run: () => handleOrderAction(order.id, "mark_refunded"),
+                                  })
+                                }
+                                className="btn-editorial-danger !min-h-[32px] !py-1 !px-2.5"
+                              >
+                                Refund
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <PaginationBar
+                  page={safeOrderPage}
+                  totalPages={ordersTotalPages}
+                  totalItems={filteredOrders.length}
+                  pageSize={PAGE_SIZE}
+                  onPageChange={setPage}
+                  itemLabel="pesanan"
+                />
+              </>
             )}
           </section>
         )}
@@ -394,68 +508,121 @@ export function PlatformAdminClient({
         )}
 
         {tab === "invitations" && (
-          <section className="border border-[var(--border)] bg-[var(--bg-elevated)] overflow-x-auto">
+          <section className="space-y-4">
             {filteredInvitations.length === 0 ? (
-              <p className="p-8 text-center font-body text-sm text-[var(--text-secondary)]">
-                Tidak ada undangan ditemukan.
-              </p>
+              <EmptyState
+                eyebrow="Undangan"
+                title="Tidak ada undangan ditemukan"
+                description="Coba ubah kata kunci pencarian untuk menampilkan daftar undangan tenant lain."
+              />
             ) : (
-              <table className="w-full text-left font-body text-sm">
-                <thead className="border-b border-[var(--border-subtle)] text-xs text-[var(--text-tertiary)]">
-                  <tr>
-                    <th className="px-4 py-3 font-normal">Undangan</th>
-                    <th className="px-4 py-3 font-normal">Slug</th>
-                    <th className="px-4 py-3 font-normal">Status</th>
-                    <th className="px-4 py-3 font-normal text-right">Tindakan</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--border-subtle)]">
-                  {filteredInvitations.map((inv) => (
-                    <tr key={inv.id} className="hover:bg-[var(--bg-secondary)]/40">
-                      <td className="px-4 py-3 text-[var(--text-primary)]">
-                        {inv.title}
-                        {inv.isLegacyRoot && (
-                          <span className="text-xs text-[var(--text-tertiary)]"> · Root Produksi</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 font-mono text-xs text-[var(--text-secondary)] whitespace-nowrap">
-                        /i/{inv.slug}
-                      </td>
-                      <td className="px-4 py-3 text-xs capitalize whitespace-nowrap">{inv.status}</td>
-                      <td className="px-4 py-3 text-right whitespace-nowrap space-x-2">
-                        <button
-                          type="button"
-                          disabled={busyId === inv.id}
-                          onClick={() => void handleInvitationAction(inv.id, "grant_premium")}
-                          className="border border-[var(--border)] px-2.5 py-1 text-xs text-[var(--text-primary)]"
-                        >
-                          Beri Akses Premium
-                        </button>
-                        {!inv.isLegacyRoot && inv.status !== "suspended" && (
-                          <button
-                            type="button"
-                            disabled={busyId === inv.id}
-                            onClick={() => void handleInvitationAction(inv.id, "suspend")}
-                            className="border border-red-200 px-2.5 py-1 text-xs text-red-700"
-                          >
-                            Tangguhkan
-                          </button>
-                        )}
-                        {inv.status === "suspended" && (
-                          <button
-                            type="button"
-                            disabled={busyId === inv.id}
-                            onClick={() => void handleInvitationAction(inv.id, "restore_draft")}
-                            className="border border-[var(--border)] px-2.5 py-1 text-xs text-[var(--text-secondary)]"
-                          >
-                            Pulihkan Draft
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <>
+                <div className="border border-[var(--border)] bg-[var(--bg-elevated)] overflow-x-auto">
+                  <table className="w-full text-left font-body text-sm">
+                    <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
+                      <tr>
+                        <th className="px-4 py-3 font-medium">Undangan</th>
+                        <th className="px-4 py-3 font-medium">Slug</th>
+                        <th className="px-4 py-3 font-medium">Status</th>
+                        <th className="px-4 py-3 font-medium text-right">Tindakan</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--border-subtle)]">
+                      {pagedInvitations.map((inv) => (
+                        <tr key={inv.id} className="hover:bg-[var(--bg-secondary)]/40">
+                          <td className="px-4 py-3 text-[var(--text-primary)]">
+                            {inv.title}
+                            {inv.isLegacyRoot && (
+                              <span className="text-xs text-[var(--text-tertiary)]">
+                                {" "}
+                                · Root Produksi
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 font-mono text-xs text-[var(--text-secondary)] whitespace-nowrap">
+                            /i/{inv.slug}
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            <StatusText
+                              tone={
+                                inv.status === "published"
+                                  ? "success"
+                                  : inv.status === "suspended"
+                                    ? "error"
+                                    : "neutral"
+                              }
+                              label={inv.status}
+                              className="capitalize"
+                            />
+                          </td>
+                          <td className="px-4 py-3 text-right whitespace-nowrap space-x-2">
+                            <button
+                              type="button"
+                              disabled={busyId === inv.id}
+                              onClick={() =>
+                                setConfirmAction({
+                                  title: `Beri akses Premium ke "${inv.title}"?`,
+                                  description:
+                                    "Override administratif ini membuka fitur Premium tanpa pesanan berbayar dan akan dicatat di log audit.",
+                                  confirmLabel: "Beri Akses Premium",
+                                  run: () => handleInvitationAction(inv.id, "grant_premium"),
+                                })
+                              }
+                              className="btn-editorial-sm !min-h-[32px] !py-1 !px-2.5"
+                            >
+                              Beri Akses Premium
+                            </button>
+                            {!inv.isLegacyRoot && inv.status !== "suspended" && (
+                              <button
+                                type="button"
+                                disabled={busyId === inv.id}
+                                onClick={() =>
+                                  setConfirmAction({
+                                    title: `Tangguhkan "${inv.title}"?`,
+                                    description: `Tautan publik /i/${inv.slug} tidak lagi dapat diakses tamu hingga dipulihkan kembali ke Draft.`,
+                                    confirmLabel: "Tangguhkan Undangan",
+                                    destructive: true,
+                                    run: () => handleInvitationAction(inv.id, "suspend"),
+                                  })
+                                }
+                                className="btn-editorial-danger !min-h-[32px] !py-1 !px-2.5"
+                              >
+                                Tangguhkan
+                              </button>
+                            )}
+                            {inv.status === "suspended" && (
+                              <button
+                                type="button"
+                                disabled={busyId === inv.id}
+                                onClick={() =>
+                                  setConfirmAction({
+                                    title: `Pulihkan "${inv.title}" ke Draft?`,
+                                    description:
+                                      "Undangan dapat kembali disunting di workspace pemiliknya, namun belum otomatis tayang ke publik.",
+                                    confirmLabel: "Pulihkan Draft",
+                                    run: () => handleInvitationAction(inv.id, "restore_draft"),
+                                  })
+                                }
+                                className="btn-editorial-sm !min-h-[32px] !py-1 !px-2.5"
+                              >
+                                Pulihkan Draft
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <PaginationBar
+                  page={safeInvPage}
+                  totalPages={invTotalPages}
+                  totalItems={filteredInvitations.length}
+                  pageSize={PAGE_SIZE}
+                  onPageChange={setPage}
+                  itemLabel="undangan"
+                />
+              </>
             )}
           </section>
         )}
@@ -612,6 +779,21 @@ export function PlatformAdminClient({
           </section>
         )}
       </main>
+
+      <ConfirmDialog
+        open={confirmAction !== null}
+        title={confirmAction?.title ?? ""}
+        description={confirmAction?.description ?? ""}
+        confirmLabel={confirmAction?.confirmLabel ?? "Konfirmasi"}
+        destructive={confirmAction?.destructive}
+        busy={busyId !== null}
+        onCancel={() => setConfirmAction(null)}
+        onConfirm={() => {
+          const action = confirmAction;
+          setConfirmAction(null);
+          if (action) void action.run();
+        }}
+      />
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { getErrorMessage } from "@/src/lib/errors";
 import { BRAND_NAME } from "@/src/config/brand";
+import { InlineFeedback } from "@/src/components/ui/primitives";
 
 export function ForgotPasswordClient({ isConfigured }: { isConfigured: boolean }) {
   const [email, setEmail] = useState("");
@@ -34,7 +35,7 @@ export function ForgotPasswordClient({ isConfigured }: { isConfigured: boolean }
       }
       setNotice(
         json.message ??
-          "Jika email tersebut terdaftar, tautan pemulihan kata sandi telah dikirim."
+          "Jika email tersebut terdaftar, tautan pemulihan kata sandi telah dikirim. Periksa kotak masuk maupun folder spam Anda."
       );
     } catch (err) {
       setError(getErrorMessage(err, "Gagal mengirim tautan pemulihan kata sandi."));
@@ -44,10 +45,13 @@ export function ForgotPasswordClient({ isConfigured }: { isConfigured: boolean }
   };
 
   return (
-    <main className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex items-center justify-center px-6 py-16">
-      <div className="w-full max-w-md border border-[var(--border)] bg-[var(--bg-elevated)] p-8 md:p-10 space-y-8">
+    <main className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex items-center justify-center px-4 sm:px-6 py-12 sm:py-16">
+      <div className="w-full max-w-md border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-9 space-y-6">
         <header className="space-y-2 text-center">
-          <Link href="/" className="eyebrow inline-block text-[var(--accent)]">
+          <Link
+            href="/"
+            className="font-display text-2xl font-light text-[var(--text-primary)] hover:text-[var(--accent)] inline-block"
+          >
             {BRAND_NAME}
           </Link>
           <h1 className="font-display text-3xl font-light text-[var(--text-primary)]">
@@ -60,13 +64,14 @@ export function ForgotPasswordClient({ isConfigured }: { isConfigured: boolean }
         </header>
 
         {!isConfigured ? (
-          <div className="border border-[var(--border)] bg-[var(--bg-secondary)] p-4 text-sm font-body text-[var(--text-secondary)]">
-            Supabase belum dikonfigurasi pada environment aplikasi.
-          </div>
+          <InlineFeedback
+            kind="warning"
+            message="Supabase belum dikonfigurasi pada environment aplikasi ini."
+          />
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label htmlFor="forgot-email" className="eyebrow block mb-2">
+              <label htmlFor="forgot-email" className="eyebrow block mb-1.5">
                 Email Terdaftar
               </label>
               <input
@@ -77,33 +82,18 @@ export function ForgotPasswordClient({ isConfigured }: { isConfigured: boolean }
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="nama@email.com"
-                className="input-editorial"
+                className="input-box"
                 disabled={loading}
               />
             </div>
 
-            {error && (
-              <p
-                role="alert"
-                className="text-xs font-body text-red-700 bg-red-50 border border-red-200 px-3 py-2"
-              >
-                {error}
-              </p>
-            )}
-
-            {notice && (
-              <p
-                role="status"
-                className="text-xs font-body text-[var(--accent)] border border-[var(--border)] bg-[var(--bg-secondary)] px-3 py-2"
-              >
-                {notice}
-              </p>
-            )}
+            {error ? <InlineFeedback kind="error" message={error} onDismiss={() => setError(null)} /> : null}
+            {notice ? <InlineFeedback kind="success" message={notice} /> : null}
 
             <button
               type="submit"
               disabled={loading || !email.trim()}
-              className="btn-editorial-filled w-full"
+              className="btn-editorial-filled w-full min-h-[44px]"
             >
               {loading ? "Mengirim..." : "Kirim Tautan Reset"}
             </button>

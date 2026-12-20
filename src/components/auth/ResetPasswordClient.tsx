@@ -3,9 +3,11 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Eye, EyeOff } from "lucide-react";
 import { getErrorMessage } from "@/src/lib/errors";
 import { BRAND_NAME } from "@/src/config/brand";
 import { MIN_PASSWORD_LENGTH } from "@/src/lib/validation/auth-inputs";
+import { InlineFeedback } from "@/src/components/ui/primitives";
 
 interface ResetPasswordClientProps {
   hasSession: boolean;
@@ -20,10 +22,14 @@ export function ResetPasswordClient({
 }: ResetPasswordClientProps) {
   const router = useRouter();
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showConfirm, setShowConfirm] = useState(false);
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(initialError ?? null);
+
+  const confirmMismatch = confirmPassword.length > 0 && password !== confirmPassword;
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -62,10 +68,13 @@ export function ResetPasswordClient({
   };
 
   return (
-    <main className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex items-center justify-center px-6 py-16">
-      <div className="w-full max-w-md border border-[var(--border)] bg-[var(--bg-elevated)] p-8 md:p-10 space-y-8">
+    <main className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex items-center justify-center px-4 sm:px-6 py-12 sm:py-16">
+      <div className="w-full max-w-md border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-9 space-y-6">
         <header className="space-y-2 text-center">
-          <Link href="/" className="eyebrow inline-block text-[var(--accent)]">
+          <Link
+            href="/"
+            className="font-display text-2xl font-light text-[var(--text-primary)] hover:text-[var(--accent)] inline-block"
+          >
             {BRAND_NAME}
           </Link>
           <h1 className="font-display text-3xl font-light text-[var(--text-primary)]">
@@ -78,95 +87,114 @@ export function ResetPasswordClient({
         </header>
 
         {!isConfigured ? (
-          <div className="border border-[var(--border)] bg-[var(--bg-secondary)] p-4 text-sm font-body text-[var(--text-secondary)]">
-            Supabase belum dikonfigurasi pada environment aplikasi.
-          </div>
+          <InlineFeedback
+            kind="warning"
+            message="Supabase belum dikonfigurasi pada environment aplikasi ini."
+          />
         ) : done ? (
-          <div className="space-y-5 text-center">
-            <p
-              role="status"
-              className="text-sm font-body text-[var(--accent)] border border-[var(--border)] bg-[var(--bg-secondary)] px-4 py-3"
-            >
-              Kata sandi Anda berhasil diperbarui.
-            </p>
+          <div className="space-y-5">
+            <InlineFeedback kind="success" message="Kata sandi Anda berhasil diperbarui." />
             <button
               type="button"
               onClick={() => {
                 router.replace("/dashboard");
                 router.refresh();
               }}
-              className="btn-editorial-filled w-full"
+              className="btn-editorial-filled w-full min-h-[44px]"
             >
               Lanjut ke Dashboard
             </button>
           </div>
         ) : !hasSession ? (
           <div className="space-y-5">
-            <p
-              role="alert"
-              className="text-sm font-body text-red-700 bg-red-50 border border-red-200 px-4 py-3"
-            >
-              {error ??
-                "Tautan reset kata sandi tidak valid atau sudah kedaluwarsa. Silakan ajukan permintaan reset baru."}
-            </p>
+            <InlineFeedback
+              kind="error"
+              message={
+                error ??
+                "Tautan reset kata sandi tidak valid atau sudah kedaluwarsa. Silakan ajukan permintaan reset baru."
+              }
+            />
             <Link
               href="/forgot-password"
-              className="btn-editorial-filled inline-flex items-center justify-center w-full"
+              className="btn-editorial-filled inline-flex items-center justify-center w-full min-h-[44px]"
             >
               Minta Tautan Reset Baru
             </Link>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label htmlFor="reset-password" className="eyebrow block mb-2">
+              <label htmlFor="reset-password" className="eyebrow block mb-1.5">
                 Kata Sandi Baru
               </label>
-              <input
-                id="reset-password"
-                type="password"
-                required
-                minLength={MIN_PASSWORD_LENGTH}
-                autoComplete="new-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={`Minimal ${MIN_PASSWORD_LENGTH} karakter`}
-                className="input-editorial"
-                disabled={loading}
-              />
+              <div className="relative">
+                <input
+                  id="reset-password"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  minLength={MIN_PASSWORD_LENGTH}
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={`Minimal ${MIN_PASSWORD_LENGTH} karakter`}
+                  className="input-box pr-11"
+                  disabled={loading}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+                  className="absolute right-0 top-0 h-full px-3 flex items-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+                >
+                  {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+                </button>
+              </div>
             </div>
 
             <div>
-              <label htmlFor="reset-confirm" className="eyebrow block mb-2">
+              <label htmlFor="reset-confirm" className="eyebrow block mb-1.5">
                 Konfirmasi Kata Sandi Baru
               </label>
-              <input
-                id="reset-confirm"
-                type="password"
-                required
-                minLength={MIN_PASSWORD_LENGTH}
-                autoComplete="new-password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Ulangi kata sandi baru"
-                className="input-editorial"
-                disabled={loading}
-              />
+              <div className="relative">
+                <input
+                  id="reset-confirm"
+                  type={showConfirm ? "text" : "password"}
+                  required
+                  minLength={MIN_PASSWORD_LENGTH}
+                  autoComplete="new-password"
+                  aria-invalid={confirmMismatch}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Ulangi kata sandi baru"
+                  className="input-box pr-11"
+                  disabled={loading}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirm((v) => !v)}
+                  aria-label={
+                    showConfirm
+                      ? "Sembunyikan konfirmasi kata sandi"
+                      : "Tampilkan konfirmasi kata sandi"
+                  }
+                  className="absolute right-0 top-0 h-full px-3 flex items-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+                >
+                  {showConfirm ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+                </button>
+              </div>
+              {confirmMismatch ? (
+                <p className="mt-1 font-body text-xs text-[var(--status-error)]">
+                  Konfirmasi kata sandi belum cocok.
+                </p>
+              ) : null}
             </div>
 
-            {error && (
-              <p
-                role="alert"
-                className="text-xs font-body text-red-700 bg-red-50 border border-red-200 px-3 py-2"
-              >
-                {error}
-              </p>
-            )}
+            {error ? <InlineFeedback kind="error" message={error} onDismiss={() => setError(null)} /> : null}
 
             <button
               type="submit"
-              disabled={loading || !password || !confirmPassword}
-              className="btn-editorial-filled w-full"
+              disabled={loading || !password || !confirmPassword || confirmMismatch}
+              className="btn-editorial-filled w-full min-h-[44px]"
             >
               {loading ? "Menyimpan..." : "Simpan Kata Sandi Baru"}
             </button>

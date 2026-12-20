@@ -48,6 +48,7 @@ import { VisualEditorStudio, type AutosaveState } from "./editor/VisualEditorStu
 
 interface InvitationWorkspaceClientProps {
   initialDetail: DashboardInvitationDetail;
+  initialTab?: string;
 }
 
 const SECTION_LABELS: Record<string, string> = {
@@ -65,12 +66,23 @@ const SECTION_LABELS: Record<string, string> = {
   closing: "Penutup",
 };
 
-export function InvitationWorkspaceClient({ initialDetail }: InvitationWorkspaceClientProps) {
+export function InvitationWorkspaceClient({
+  initialDetail,
+  initialTab,
+}: InvitationWorkspaceClientProps) {
   const router = useRouter();
   const [detail, setDetail] = useState<DashboardInvitationDetail>(initialDetail);
   const [history, setHistory] = useState(() => createEditorHistory(initialDetail.draftDocument));
   const draftDoc = history.present;
-  const [viewMode, setViewMode] = useState<"visual" | "edit" | "operations" | "preview">("visual");
+  const [viewMode, setViewMode] = useState<"visual" | "edit" | "operations" | "preview">(
+    initialTab === "operations"
+      ? "operations"
+      : initialTab === "edit"
+        ? "edit"
+        : initialTab === "preview"
+          ? "preview"
+          : "visual"
+  );
   const [activeTab, setActiveTab] = useState<
     "general" | "couple" | "sections" | "media" | "revisions"
   >("general");
@@ -85,7 +97,7 @@ export function InvitationWorkspaceClient({ initialDetail }: InvitationWorkspace
   const [autosaveState, setAutosaveState] = useState<AutosaveState>("idle");
   const [autosaveError, setAutosaveError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
-  const [showReadiness, setShowReadiness] = useState(false);
+  const [showReadiness, setShowReadiness] = useState(initialTab === "publish");
 
   const canEdit = detail.role === "owner" || detail.role === "editor";
   const { invitation } = detail;

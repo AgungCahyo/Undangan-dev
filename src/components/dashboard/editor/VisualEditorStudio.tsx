@@ -138,73 +138,86 @@ export function VisualEditorStudio({
     }
   };
 
+  const autosaveTone =
+    autosaveState === "error"
+      ? "error"
+      : autosaveState === "saved"
+        ? "success"
+        : autosaveState === "pending"
+          ? "warning"
+          : "neutral";
+
   const autosaveLabel =
     autosaveState === "saving"
       ? "Menyimpan draft..."
       : autosaveState === "pending"
-        ? "Perubahan belum tersimpan"
+        ? "Belum tersimpan"
         : autosaveState === "saved"
-          ? "Draft tersimpan otomatis"
+          ? "Tersimpan otomatis"
           : autosaveState === "error"
-            ? autosaveError || "Gagal menyimpan otomatis"
+            ? autosaveError || "Gagal menyimpan"
             : "Siap disunting";
 
   return (
     <div className="flex flex-col flex-1 min-h-[calc(100vh-80px)] bg-[var(--bg-secondary)]">
-      <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
+      <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             disabled={!canEdit || !canUndo}
             onClick={onUndo}
             title="Urungkan (Ctrl/Cmd+Z)"
-            className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 border border-[var(--border)] px-2.5 py-1.5 font-body text-xs text-[var(--text-primary)] disabled:opacity-40"
+            aria-label="Urungkan perubahan terakhir"
+            className="btn-editorial-sm !px-2.5 min-h-[36px]"
           >
-            <Undo2 size={13} />
-            Urungkan
+            <Undo2 size={13} aria-hidden="true" />
+            <span className="hidden sm:inline">Urungkan</span>
           </button>
           <button
             type="button"
             disabled={!canEdit || !canRedo}
             onClick={onRedo}
             title="Ulangi (Ctrl/Cmd+Shift+Z)"
-            className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 border border-[var(--border)] px-2.5 py-1.5 font-body text-xs text-[var(--text-primary)] disabled:opacity-40"
+            aria-label="Ulangi perubahan"
+            className="btn-editorial-sm !px-2.5 min-h-[36px]"
           >
-            <Redo2 size={13} />
-            Ulangi
+            <Redo2 size={13} aria-hidden="true" />
+            <span className="hidden sm:inline">Ulangi</span>
           </button>
-          <span className="font-body text-xs tabular-nums text-[var(--text-tertiary)] pl-1 hidden sm:inline">
+          <span className="font-body text-xs tabular-nums text-[var(--text-tertiary)] pl-1 hidden md:inline">
             {undoCount} riwayat
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="inline-flex border border-[var(--border)]">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex border border-[var(--border)] bg-[var(--bg-primary)]" role="group" aria-label="Tampilan layar undangan">
             <button
               type="button"
+              aria-pressed={canvasScreen === "content"}
               onClick={() => setCanvasScreen("content")}
-              className={`whitespace-nowrap shrink-0 px-2.5 py-1.5 font-body text-xs ${
+              className={`whitespace-nowrap shrink-0 px-2.5 py-1.5 min-h-[34px] font-body text-xs transition-colors ${
                 canvasScreen === "content"
                   ? "bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                  : "text-[var(--text-secondary)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
               Isi Undangan
             </button>
             <button
               type="button"
+              aria-pressed={canvasScreen === "cover"}
               onClick={() => setCanvasScreen("cover")}
-              className={`whitespace-nowrap shrink-0 px-2.5 py-1.5 font-body text-xs border-l border-[var(--border)] ${
+              className={`whitespace-nowrap shrink-0 px-2.5 py-1.5 min-h-[34px] font-body text-xs border-l border-[var(--border)] transition-colors ${
                 canvasScreen === "cover"
                   ? "bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                  : "text-[var(--text-secondary)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
               Sampul
             </button>
           </div>
 
-          <div className="inline-flex border border-[var(--border)]">
+          <div className="hidden sm:inline-flex border border-[var(--border)] bg-[var(--bg-primary)]" role="group" aria-label="Ukuran layar kanvas">
             {(
               [
                 ["desktop", "Desktop", Monitor],
@@ -216,39 +229,48 @@ export function VisualEditorStudio({
                 key={key}
                 type="button"
                 aria-label={`Tampilan ${label}`}
+                aria-pressed={viewport === key}
                 onClick={() => setViewport(key)}
-                className={`inline-flex items-center gap-1 whitespace-nowrap shrink-0 px-2.5 py-1.5 font-body text-xs ${
+                className={`inline-flex items-center gap-1 whitespace-nowrap shrink-0 px-2.5 py-1.5 min-h-[34px] font-body text-xs transition-colors ${
                   idx > 0 ? "border-l border-[var(--border)]" : ""
                 } ${
                   viewport === key
                     ? "bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                    : "text-[var(--text-secondary)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
-                <Icon size={13} />
+                <Icon size={13} aria-hidden="true" />
                 <span className="hidden md:inline">{label}</span>
               </button>
             ))}
           </div>
         </div>
 
-        <p
-          className={`font-body text-xs ${
-            autosaveState === "error"
-              ? "text-red-700"
-              : autosaveState === "saved"
-                ? "text-emerald-800"
-                : "text-[var(--text-tertiary)]"
-          }`}
-        >
-          {autosaveLabel}
+        <p role="status" aria-live="polite" className="font-body text-xs">
+          <span
+            className={
+              autosaveTone === "error"
+                ? "font-medium text-[var(--status-error)]"
+                : autosaveTone === "success"
+                  ? "font-medium text-[var(--status-success)]"
+                  : autosaveTone === "warning"
+                    ? "font-medium text-[var(--status-warning)]"
+                    : "text-[var(--text-tertiary)]"
+            }
+          >
+            {autosaveLabel}
+          </span>
         </p>
       </div>
 
-      <div className="lg:hidden border-b border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-2 flex items-center gap-2">
+      <div
+        role="tablist"
+        aria-label="Panel editor seluler"
+        className="lg:hidden sticky top-0 z-20 border-b border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 grid grid-cols-3 gap-1.5"
+      >
         {(
           [
-            ["layers", "Lapisan"],
+            ["layers", "Struktur"],
             ["canvas", "Kanvas"],
             ["inspector", "Properti"],
           ] as const
@@ -256,11 +278,13 @@ export function VisualEditorStudio({
           <button
             key={key}
             type="button"
+            role="tab"
+            aria-selected={mobilePane === key}
             onClick={() => setMobilePane(key)}
-            className={`flex-1 py-1.5 font-body text-xs uppercase tracking-[0.14em] border ${
+            className={`min-h-[40px] py-1.5 font-body text-xs font-medium border transition-colors ${
               mobilePane === key
                 ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                : "border-[var(--border-subtle)] text-[var(--text-secondary)]"
+                : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
             }`}
           >
             {label}

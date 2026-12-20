@@ -167,7 +167,7 @@ function SortableLayerRow({
             {hasResponsiveOverrides && (
               <span
                 className="h-1.5 w-1.5 rounded-full bg-[var(--accent)] shrink-0"
-                title="Memiliki pengaturan responsif Tablet/Mobile"
+                title="Punya penyesuaian khusus untuk Tablet/HP"
               />
             )}
           </div>
@@ -229,8 +229,8 @@ function SortableLayerRow({
           <button
             type="button"
             onClick={onDuplicate}
-            title="Duplikasi bagian"
-            aria-label={`Duplikasi ${def.label}`}
+            title="Gandakan bagian"
+            aria-label={`Gandakan ${def.label}`}
             className="p-1 text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
           >
             <Copy size={11} />
@@ -382,7 +382,7 @@ export function LayersPanel({
                 : "text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)]"
             }`}
           >
-            Tersembunyi ({hiddenCount})
+            Disembunyikan ({hiddenCount})
           </button>
         </div>
       </div>
@@ -470,7 +470,7 @@ export function LayersPanel({
             className="btn-editorial-filled inline-flex items-center justify-center gap-1.5 !py-2 !text-[11px]"
           >
             {pickerOpen ? <X size={13} /> : <Plus size={13} />}
-            {pickerOpen ? "Tutup Katalog Bagian" : "Tambah Bagian Baru"}
+            {pickerOpen ? "Tutup Daftar Bagian" : "Tambah Bagian"}
           </button>
         </div>
       )}
@@ -482,7 +482,7 @@ export function LayersPanel({
           className="absolute inset-x-0 bottom-[56px] top-12 z-30 border-t border-[var(--border)] bg-[var(--bg-elevated)] overflow-y-auto p-3 space-y-3 shadow-md"
         >
           <div className="flex items-center justify-between">
-            <span className="eyebrow text-[var(--accent)]">Pilih Komponen</span>
+            <span className="eyebrow text-[var(--accent)]">Pilih Bagian</span>
             <button
               type="button"
               onClick={() => setPickerOpen(false)}

@@ -1648,25 +1648,24 @@ export function PropertiesInspector({
 
         {inspectorTab === "advanced" && (
           <div className="space-y-4">
+            <p className="font-body text-[11px] text-[var(--text-tertiary)] leading-relaxed">
+              Kelola keamanan bagian, gandakan untuk membuat versi serupa, atau kembalikan tampilan ke desain awal tanpa menghapus isi.
+            </p>
             <dl className="divide-y divide-[var(--border-subtle)] border border-[var(--border-subtle)] bg-[var(--bg-primary)] text-xs font-body">
               <div className="flex justify-between px-3 py-2 gap-2">
-                <dt className="text-[var(--text-tertiary)]">ID Bagian</dt>
-                <dd className="text-[var(--text-primary)] font-mono truncate">{section.id}</dd>
+                <dt className="text-[var(--text-tertiary)]">Jenis Bagian</dt>
+                <dd className="text-[var(--text-primary)]">{def.label}</dd>
               </div>
               <div className="flex justify-between px-3 py-2 gap-2">
-                <dt className="text-[var(--text-tertiary)]">Tipe</dt>
-                <dd className="text-[var(--text-primary)]">{section.type}</dd>
-              </div>
-              <div className="flex justify-between px-3 py-2 gap-2">
-                <dt className="text-[var(--text-tertiary)]">Posisi</dt>
+                <dt className="text-[var(--text-tertiary)]">Urutan</dt>
                 <dd className="text-[var(--text-primary)] tabular-nums">
                   {selectedIndex + 1} dari {doc.sections.length}
                 </dd>
               </div>
               <div className="flex justify-between px-3 py-2 gap-2">
-                <dt className="text-[var(--text-tertiary)]">Kustomisasi Gaya</dt>
+                <dt className="text-[var(--text-tertiary)]">Pengaturan Khusus</dt>
                 <dd className="text-[var(--text-primary)] tabular-nums">
-                  {overrideCount > 0 ? `${overrideCount} properti` : "Bawaan template"}
+                  {overrideCount > 0 ? `${overrideCount} penyesuaian` : "Sesuai desain awal"}
                 </dd>
               </div>
             </dl>
@@ -1689,7 +1688,7 @@ export function PropertiesInspector({
                   className="btn-editorial-sm w-full"
                 >
                   <RotateCcw size={13} />
-                  Reset Tampilan & Tata Letak
+                  Kembalikan ke Desain Awal
                 </button>
 
                 <button
@@ -1698,14 +1697,14 @@ export function PropertiesInspector({
                   className="btn-editorial-sm w-full"
                 >
                   <Copy size={13} />
-                  Duplikasi Bagian
+                  Gandakan Bagian
                 </button>
 
                 {doc.sections.length > 1 && (
                   confirmDeleteId === section.id ? (
                     <div className="border border-red-300 bg-red-50 p-3 space-y-2">
                       <p className="font-body text-xs text-red-900">
-                        Hapus bagian <strong>{def.label}</strong> dari draft?
+                        Hapus bagian <strong>{def.label}</strong> dari undangan?
                       </p>
                       <div className="flex gap-2">
                         <button

@@ -51,7 +51,7 @@ export function BreakpointSwitcherBar({
     <div className="space-y-2 border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-2.5">
       <div className="flex items-center justify-between gap-2">
         <span className="font-body text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--text-tertiary)]">
-          Mode Responsif
+          Ukuran Layar
         </span>
         {viewport !== "desktop" && currentCount > 0 && canEdit && (
           <button
@@ -60,7 +60,7 @@ export function BreakpointSwitcherBar({
             className="inline-flex items-center gap-1 font-body text-[10px] text-amber-800 hover:underline"
           >
             <RotateCcw size={10} />
-            Reset {viewport} ({currentCount})
+            Kembalikan ({viewport === "tablet" ? "Tablet" : "HP"}) · {currentCount}
           </button>
         )}
       </div>
@@ -69,7 +69,7 @@ export function BreakpointSwitcherBar({
           [
             ["desktop", "Desktop", Monitor, 0],
             ["tablet", "Tablet", Tablet, tabletCount],
-            ["mobile", "Mobile", Smartphone, mobileCount],
+            ["mobile", "HP", Smartphone, mobileCount],
           ] as const
         ).map(([key, label, Icon, count], idx) => (
           <button
@@ -92,7 +92,7 @@ export function BreakpointSwitcherBar({
                 className={`inline-block h-1.5 w-1.5 rounded-full ${
                   viewport === key ? "bg-amber-300" : "bg-[var(--accent)]"
                 }`}
-                title={`${count} override aktif`}
+                title={`${count} pengaturan khusus aktif`}
               />
             )}
           </button>
@@ -100,10 +100,10 @@ export function BreakpointSwitcherBar({
       </div>
       <p className="font-body text-[10px] text-[var(--text-tertiary)] leading-relaxed">
         {viewport === "desktop"
-          ? "Nilai dasar berlaku untuk semua ukuran layar kecuali ditimpa di Tablet/Mobile."
-          : `Perubahan di sini hanya berlaku pada layar ${
-              viewport === "tablet" ? "Tablet (≤1024px)" : "Mobile (≤640px)"
-            }. Nilai pudar diwarisi dari layar lebih besar.`}
+          ? "Pengaturan utama berlaku untuk semua layar kecuali disesuaikan khusus di Tablet atau HP."
+          : `Perubahan di sini hanya berlaku di layar ${
+              viewport === "tablet" ? "Tablet" : "HP"
+            }. Kolom kosong akan mengikuti pengaturan layar yang lebih besar.`}
       </p>
     </div>
   );
@@ -307,7 +307,7 @@ export function MediaStyleControlGroup({
       <div className="grid grid-cols-2 gap-2">
         <div>
           <label className="font-body text-[10px] uppercase tracking-[0.12em] text-[var(--text-tertiary)] block mb-1">
-            Mode Isi
+            Penyesuaian Foto
           </label>
           <select
             disabled={!canEdit}
@@ -317,16 +317,16 @@ export function MediaStyleControlGroup({
             }
             className="input-box !min-h-[32px] !py-1 !text-xs"
           >
-            <option value="cover">Cover (Penuh)</option>
-            <option value="contain">Contain (Utuh)</option>
-            <option value="fill">Fill (Regang)</option>
+            <option value="cover">Penuhi Bingkai</option>
+            <option value="contain">Tampilkan Utuh</option>
+            <option value="fill">Sesuaikan Lebar</option>
           </select>
         </div>
 
         {showAspectRatio && (
           <div>
             <label className="font-body text-[10px] uppercase tracking-[0.12em] text-[var(--text-tertiary)] block mb-1">
-              Rasio Aspek
+              Bentuk Foto
             </label>
             <select
               disabled={!canEdit}
@@ -337,12 +337,12 @@ export function MediaStyleControlGroup({
               className="input-box !min-h-[32px] !py-1 !text-xs"
             >
               <option value="auto">Otomatis</option>
-              <option value="1/1">1:1 (Persegi)</option>
-              <option value="4/5">4:5 (Potret)</option>
-              <option value="4/3">4:3 (Klasik)</option>
-              <option value="16/10">16:10 (Lebar)</option>
-              <option value="16/9">16:9 (Sinematik)</option>
-              <option value="21/9">21:9 (Panorama)</option>
+              <option value="1/1">Persegi (1:1)</option>
+              <option value="4/5">Tegak (4:5)</option>
+              <option value="4/3">Klasik (4:3)</option>
+              <option value="16/10">Lebar (16:10)</option>
+              <option value="16/9">Melebar (16:9)</option>
+              <option value="21/9">Panorama (21:9)</option>
             </select>
           </div>
         )}
@@ -388,7 +388,7 @@ export function MediaStyleControlGroup({
       <div className="grid grid-cols-2 gap-2">
         <div>
           <div className="flex justify-between font-body text-[10px] text-[var(--text-tertiary)] mb-1">
-            <span>Radius Sudut</span>
+            <span>Lengkungan Sudut</span>
             <span className="tabular-nums">{value?.borderRadius ?? 0}px</span>
           </div>
           <input
@@ -461,13 +461,13 @@ export function SectionAppearancePanel({
         onResetViewportOverrides={onResetViewportOverrides}
       />
 
-      {/* Tipografi */}
+      {/* Tulisan */}
       <div className="space-y-3 border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3">
-        <p className="eyebrow text-[var(--accent)]">Tipografi</p>
+        <p className="eyebrow text-[var(--accent)]">Tulisan</p>
 
         <div>
           <FieldLabel
-            label="Jenis Font"
+            label="Jenis Huruf"
             isOverridden={hasKey("fontFamily")}
             canEdit={canEdit}
             onReset={() => onClearStyleKey("fontFamily")}
@@ -494,7 +494,7 @@ export function SectionAppearancePanel({
         </div>
 
         <SliderField
-          label="Ukuran Teks"
+          label="Ukuran Tulisan"
           value={effective.fontSize}
           fallback={16}
           min={11}
@@ -526,16 +526,16 @@ export function SectionAppearancePanel({
               className="input-box !min-h-[32px] !py-1 !text-xs"
             >
               <option value="">Bawaan</option>
-              <option value="300">Tipis (300)</option>
-              <option value="400">Normal (400)</option>
-              <option value="500">Sedang (500)</option>
-              <option value="600">Tebal (600)</option>
-              <option value="700">Ekstra (700)</option>
+              <option value="300">Tipis</option>
+              <option value="400">Normal</option>
+              <option value="500">Sedang</option>
+              <option value="600">Tebal</option>
+              <option value="700">Sangat Tebal</option>
             </select>
           </div>
           <div>
             <FieldLabel
-              label="Transformasi"
+              label="Format Huruf"
               isOverridden={hasKey("textTransform")}
               canEdit={canEdit}
               onReset={() => onClearStyleKey("textTransform")}
@@ -553,8 +553,8 @@ export function SectionAppearancePanel({
             >
               <option value="">Bawaan</option>
               <option value="none">Normal</option>
-              <option value="uppercase">KAPITAL</option>
-              <option value="capitalize">Kapital Awal</option>
+              <option value="uppercase">HURUF BESAR</option>
+              <option value="capitalize">Awal Besar</option>
               <option value="lowercase">huruf kecil</option>
             </select>
           </div>
@@ -563,7 +563,7 @@ export function SectionAppearancePanel({
         <div className="grid grid-cols-2 gap-2">
           <div>
             <FieldLabel
-              label="Dekorasi"
+              label="Garis Tulisan"
               isOverridden={hasKey("textDecoration")}
               canEdit={canEdit}
               onReset={() => onClearStyleKey("textDecoration")}
@@ -587,7 +587,7 @@ export function SectionAppearancePanel({
           </div>
           <div>
             <FieldLabel
-              label="Bayangan Teks"
+              label="Bayangan Tulisan"
               isOverridden={hasKey("textShadow")}
               canEdit={canEdit}
               onReset={() => onClearStyleKey("textShadow")}
@@ -606,14 +606,14 @@ export function SectionAppearancePanel({
               <option value="none">Tidak Ada</option>
               <option value="soft">Halus</option>
               <option value="crisp">Tegas</option>
-              <option value="glow">Cahaya</option>
+              <option value="glow">Bercahaya</option>
             </select>
           </div>
         </div>
 
         <div>
           <FieldLabel
-            label="Perataan Teks"
+            label="Perataan"
             isOverridden={hasKey("textAlign")}
             canEdit={canEdit}
             onReset={() => onClearStyleKey("textAlign")}
@@ -654,7 +654,7 @@ export function SectionAppearancePanel({
         </div>
 
         <SliderField
-          label="Tinggi Baris"
+          label="Jarak Antarbaris"
           value={effective.lineHeight}
           fallback={1.6}
           min={1}
@@ -669,7 +669,7 @@ export function SectionAppearancePanel({
         />
 
         <SliderField
-          label="Jarak Huruf"
+          label="Jarak Antarhuruf"
           value={effective.letterSpacing}
           fallback={0}
           min={-0.05}
@@ -686,7 +686,7 @@ export function SectionAppearancePanel({
 
         <div>
           <FieldLabel
-            label="Warna Teks"
+            label="Warna Tulisan"
             isOverridden={hasKey("textColor")}
             canEdit={canEdit}
             onReset={() => onClearStyleKey("textColor")}
@@ -704,7 +704,7 @@ export function SectionAppearancePanel({
 
       {/* Warna & Latar Belakang */}
       <div className="space-y-3 border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3">
-        <p className="eyebrow text-[var(--accent)]">Latar Belakang & Overlay</p>
+        <p className="eyebrow text-[var(--accent)]">Latar Belakang</p>
 
         <div>
           <FieldLabel
@@ -845,7 +845,7 @@ export function SectionAppearancePanel({
         </div>
 
         <SliderField
-          label="Opasitas Overlay"
+          label="Kepekatan Lapisan"
           value={effective.overlayOpacity}
           fallback={0}
           min={0}
@@ -861,7 +861,7 @@ export function SectionAppearancePanel({
         {(effective.overlayOpacity ?? 0) > 0 && (
           <div>
             <FieldLabel
-              label="Warna Overlay"
+              label="Warna Lapisan"
               isOverridden={hasKey("overlayColor")}
               canEdit={canEdit}
               onReset={() => onClearStyleKey("overlayColor")}
@@ -881,9 +881,9 @@ export function SectionAppearancePanel({
         )}
       </div>
 
-      {/* Border, Bayangan & Efek */}
+      {/* Bingkai & Efek */}
       <div className="space-y-3 border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3">
-        <p className="eyebrow text-[var(--accent)]">Bingkai, Efek & Filter</p>
+        <p className="eyebrow text-[var(--accent)]">Bingkai &amp; Efek</p>
 
         <div className="grid grid-cols-2 gap-2">
           <div>
@@ -972,7 +972,7 @@ export function SectionAppearancePanel({
         )}
 
         <SliderField
-          label="Radius Sudut"
+          label="Lengkungan Sudut"
           value={effective.borderRadius}
           fallback={0}
           min={0}
@@ -1107,9 +1107,9 @@ export function SectionLayoutPanel({
         onResetViewportOverrides={onResetViewportOverrides}
       />
 
-      {/* Lebar & Dimensi */}
+      {/* Ukuran & Posisi */}
       <div className="space-y-3 border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3">
-        <p className="eyebrow text-[var(--accent)]">Dimensi & Kontainer</p>
+        <p className="eyebrow text-[var(--accent)]">Ukuran &amp; Posisi</p>
 
         <div>
           <FieldLabel
@@ -1129,10 +1129,10 @@ export function SectionLayoutPanel({
             className="input-box !min-h-[32px] !py-1 !text-xs"
           >
             <option value="">Bawaan</option>
-            <option value="narrow">Ramping (672px)</option>
-            <option value="normal">Normal (896px)</option>
-            <option value="wide">Lebar (1152px)</option>
-            <option value="full">Penuh (100%)</option>
+            <option value="narrow">Ramping</option>
+            <option value="normal">Normal</option>
+            <option value="wide">Lebar</option>
+            <option value="full">Penuh</option>
           </select>
         </div>
 
@@ -1154,7 +1154,7 @@ export function SectionLayoutPanel({
 
         <div>
           <FieldLabel
-            label="Overflow Konten"
+            label="Batas Tampilan Isi"
             isOverridden={hasKey("overflow")}
             canEdit={canEdit}
             onReset={() => onClearStyleKey("overflow")}
@@ -1170,19 +1170,19 @@ export function SectionLayoutPanel({
             className="input-box !min-h-[32px] !py-1 !text-xs"
           >
             <option value="">Bawaan</option>
-            <option value="visible">Terlihat (visible)</option>
-            <option value="hidden">Potong (hidden)</option>
-            <option value="auto">Gulir (auto)</option>
+            <option value="visible">Tampil Penuh</option>
+            <option value="hidden">Potong Rapi</option>
+            <option value="auto">Otomatis</option>
           </select>
         </div>
       </div>
 
-      {/* Spacing: Padding & Margin */}
+      {/* Jarak */}
       <div className="space-y-3 border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3">
-        <p className="eyebrow text-[var(--accent)]">Jarak Dalam & Luar</p>
+        <p className="eyebrow text-[var(--accent)]">Jarak</p>
 
         <SliderField
-          label="Padding Atas"
+          label="Jarak Dalam Atas"
           value={effective.paddingTop}
           fallback={80}
           min={0}
@@ -1197,7 +1197,7 @@ export function SectionLayoutPanel({
           onReset={() => onClearStyleKey("paddingTop")}
         />
         <SliderField
-          label="Padding Bawah"
+          label="Jarak Dalam Bawah"
           value={effective.paddingBottom}
           fallback={80}
           min={0}
@@ -1212,7 +1212,7 @@ export function SectionLayoutPanel({
           onReset={() => onClearStyleKey("paddingBottom")}
         />
         <SliderField
-          label="Padding Samping"
+          label="Jarak Dalam Samping"
           value={effective.paddingX}
           fallback={24}
           min={0}
@@ -1226,7 +1226,7 @@ export function SectionLayoutPanel({
         />
         <div className="border-t border-[var(--border-subtle)] pt-3 space-y-3">
           <SliderField
-            label="Margin Atas"
+            label="Jarak Luar Atas"
             value={effective.marginTop}
             fallback={0}
             min={-60}
@@ -1241,7 +1241,7 @@ export function SectionLayoutPanel({
             onReset={() => onClearStyleKey("marginTop")}
           />
           <SliderField
-            label="Margin Bawah"
+            label="Jarak Luar Bawah"
             value={effective.marginBottom}
             fallback={0}
             min={-60}
@@ -1260,12 +1260,12 @@ export function SectionLayoutPanel({
 
       {/* Visibilitas per Perangkat */}
       <div className="space-y-2 border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3">
-        <p className="eyebrow text-[var(--accent)]">Tampil di Perangkat</p>
+        <p className="eyebrow text-[var(--accent)]">Tampilkan di</p>
         {(
           [
-            ["desktop", "Desktop (>1024px)", Monitor],
-            ["tablet", "Tablet (641–1024px)", Tablet],
-            ["mobile", "Mobile (≤640px)", Smartphone],
+            ["desktop", "Desktop", Monitor],
+            ["tablet", "Tablet", Tablet],
+            ["mobile", "HP", Smartphone],
           ] as const
         ).map(([vp, label, Icon]) => {
           const hiddenOnVp = Boolean(section.responsive?.hiddenOn?.[vp]);
@@ -1325,7 +1325,7 @@ export function SectionLayoutPanel({
           onClick={onDuplicateSection}
           className="btn-editorial-sm w-full !text-[11px]"
         >
-          Duplikasi Bagian
+          Gandakan Bagian
         </button>
       </div>
     </div>

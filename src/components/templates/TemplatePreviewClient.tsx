@@ -41,7 +41,7 @@ export function TemplatePreviewClient({
                 {label}
               </p>
               <p className="font-body text-xs text-[var(--text-tertiary)] truncate hidden sm:block">
-                {tagline} · {designSystem.typography.displayFontName} + {designSystem.typography.bodyFontName} · v{designSystem.version}
+                {tagline} · {designSystem.typography.displayFontName} &amp; {designSystem.typography.bodyFontName}
               </p>
             </div>
           </div>

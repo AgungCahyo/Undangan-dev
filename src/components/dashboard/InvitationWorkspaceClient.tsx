@@ -530,7 +530,7 @@ export function InvitationWorkspaceClient({
       }));
       setFeedback({
         kind: "ok",
-        text: `Undangan berhasil dipublikasikan ke /i/${invitation.slug}.`,
+        text: "Undangan berhasil diterbitkan dan siap dibagikan kepada tamu.",
       });
       router.refresh();
     } catch (err) {
@@ -600,7 +600,7 @@ export function InvitationWorkspaceClient({
                   href="/dashboard/billing"
                   className="font-body text-xs text-[var(--accent)] underline underline-offset-4 whitespace-nowrap"
                 >
-                  Cek Entitlement Paket
+                  Lihat Paket Anda
                 </Link>
                 <button
                   type="button"
@@ -670,7 +670,7 @@ export function InvitationWorkspaceClient({
       {autosaveState === "conflict" && canEdit && (
         <div className="border-b border-red-300 bg-red-50 px-5 py-2 flex flex-wrap items-center justify-center gap-3 font-body text-xs text-red-900">
           <span>
-            {autosaveError || "Draft ini baru diubah dari tab/perangkat lain."}
+            Perubahan belum berhasil disimpan karena undangan sedang diperbarui dari perangkat atau tab lain.
           </span>
           <button
             type="button"
@@ -678,7 +678,7 @@ export function InvitationWorkspaceClient({
             onClick={() => void handleReloadLatest()}
             className="underline font-medium"
           >
-            Muat Ulang Versi Terbaru
+            Muat Versi Terbaru
           </button>
           <button
             type="button"
@@ -686,7 +686,7 @@ export function InvitationWorkspaceClient({
             onClick={() => void handleSaveDraft(true)}
             className="border border-red-700 bg-red-700 text-white px-2.5 py-1 text-[11px]"
           >
-            Simpan Paksa (Timpa)
+            Tetap Simpan Versi Ini
           </button>
         </div>
       )}
@@ -982,7 +982,7 @@ export function InvitationWorkspaceClient({
               </div>
 
               <div className="md:col-span-2">
-                <label className="eyebrow block mb-2">Deskripsi Singkat (SEO / Share Link)</label>
+                <label className="eyebrow block mb-2">Deskripsi Undangan</label>
                 <textarea
                   rows={2}
                   disabled={!canEdit}
@@ -1478,6 +1478,12 @@ export function InvitationWorkspaceClient({
               {detail.revisions.map((rev) => {
                 const isDraft = rev.id === invitation.draftRevisionId;
                 const isPublished = rev.id === invitation.publishedRevisionId;
+                const kindLabel =
+                  rev.kind === "published"
+                    ? "Terbit"
+                    : rev.kind === "checkpoint"
+                      ? "Tersimpan"
+                      : "Perubahan";
                 return (
                   <div
                     key={rev.id}
@@ -1486,17 +1492,17 @@ export function InvitationWorkspaceClient({
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-display text-lg text-[var(--text-primary)]">
-                          Revisi v{rev.revisionNumber}
+                          Versi {rev.revisionNumber}
                         </span>
-                        <span className="eyebrow">{rev.kind}</span>
+                        <span className="eyebrow">{kindLabel}</span>
                         {isDraft && (
                           <span className="border border-[var(--border)] px-2 py-0.5 text-[10px] font-body uppercase tracking-[0.14em]">
-                            Draft Aktif
+                            Sedang Diedit
                           </span>
                         )}
                         {isPublished && (
                           <span className="border border-emerald-700/40 bg-emerald-50 text-emerald-800 px-2 py-0.5 text-[10px] font-body uppercase tracking-[0.14em]">
-                            Versi Publik
+                            Versi Terbit
                           </span>
                         )}
                       </div>
@@ -1515,7 +1521,7 @@ export function InvitationWorkspaceClient({
                         <RotateCcw size={13} />
                         {revertingRev === rev.revisionNumber
                           ? "Memulihkan..."
-                          : "Pulihkan ke Draft"}
+                          : "Pulihkan Versi Ini"}
                       </button>
                     )}
                   </div>

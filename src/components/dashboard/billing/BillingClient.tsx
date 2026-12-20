@@ -12,7 +12,6 @@ import {
 import type { OrderRecord } from "@/src/modules/billing/supabase-billing";
 import { getErrorMessage } from "@/src/lib/errors";
 import {
-  buildDomainVerificationRecordName,
   normalizeAndValidateCustomDomain,
 } from "@/src/modules/billing/custom-domain";
 import {
@@ -55,13 +54,13 @@ function summarizeFeatures(pkg: PackageCatalogItem): string[] {
   if (typeof f.maxInvitations === "number") rows.push(`Hingga ${f.maxInvitations} undangan aktif`);
   if (typeof f.maxGuests === "number") rows.push(`Kuota ${f.maxGuests.toLocaleString("id-ID")} tamu`);
   if (typeof f.maxStorageMb === "number") rows.push(`Penyimpanan ${f.maxStorageMb} MB`);
-  if (f.canPublish) rows.push("Publikasi ke /i/slug");
-  if (f.photoBooth) rows.push("PhotoBooth tamu");
-  if (f.photoWall) rows.push("PhotoWall realtime venue");
-  if (f.whatsappBlast) rows.push("WhatsApp blast terjadwal");
-  if (f.removeBranding) rows.push("Hapus atribusi platform");
-  if (f.premiumTemplates) rows.push("Semua template premium");
-  if (f.customDomain) rows.push("Dukungan custom domain");
+  if (f.canPublish) rows.push("Terbitkan undangan dengan tautan pribadi");
+  if (f.photoBooth) rows.push("PhotoBooth untuk tamu");
+  if (f.photoWall) rows.push("Layar foto langsung di lokasi acara");
+  if (f.whatsappBlast) rows.push("Kirim undangan WhatsApp terjadwal");
+  if (f.removeBranding) rows.push("Tanpa label KalaNikah");
+  if (f.premiumTemplates) rows.push("Akses semua desain pilihan");
+  if (f.customDomain) rows.push("Tautan domain pribadi");
   return rows;
 }
 
@@ -131,7 +130,7 @@ export function BillingClient({
     }
     setDomainCheck({
       ok: true,
-      text: `Hostname valid: ${res.domain}. Siapkan TXT record ${buildDomainVerificationRecordName(res.domain)} saat aktivasi domain.`,
+      text: `Alamat domain siap dipakai: ${res.domain}. Tim kami akan membantu langkah verifikasi saat aktivasi.`,
     });
   };
 
@@ -164,14 +163,14 @@ export function BillingClient({
         {!schemaReady && (
           <InlineFeedback
             kind="info"
-            message="Mode Katalog Pratinjau — jalankan migrasi database 022 untuk mengaktifkan pencatatan pesanan dan hak akses otomatis."
+            message="Pemesanan paket sedang dalam mode pratinjau. Anda tetap dapat melihat pilihan paket yang tersedia."
           />
         )}
 
         {pendingOrders.length > 0 && (
           <InlineFeedback
             kind="warning"
-            message={`Anda memiliki ${pendingOrders.length} pesanan yang menunggu verifikasi pembayaran (${pendingOrders[0]!.orderCode}). Fitur berbayar belum diaktifkan hingga pembayaran dikonfirmasi oleh sistem atau administrator.`}
+            message={`Anda memiliki ${pendingOrders.length} pesanan yang menunggu konfirmasi pembayaran (${pendingOrders[0]!.orderCode}). Fitur paket akan langsung aktif setelah pembayaran terverifikasi.`}
           />
         )}
 
@@ -188,11 +187,11 @@ export function BillingClient({
             <div>
               <p className="eyebrow">{workspaceName}</p>
               <h2 className="font-display text-2xl text-[var(--text-primary)]">
-                Ringkasan Hak Akses Aktif
+                Paket &amp; Kuota Anda
               </h2>
             </div>
             <p className="font-body text-xs text-[var(--text-tertiary)]">
-              {enforcementEnabled ? "Penegakan kuota aktif" : "Mode transisi (pembatasan belum dikunci)"}
+              {enforcementEnabled ? "Berlaku sesuai paket aktif" : "Masa pengenalan — fitur utama tersedia"}
             </p>
           </div>
 
@@ -229,7 +228,7 @@ export function BillingClient({
             <div className="space-y-1">
               <h2 className="font-display text-2xl text-[var(--text-primary)]">Pilih Paket</h2>
               <p className="font-body text-sm text-[var(--text-secondary)]">
-                Harga dihitung di server dan hak akses terbuka otomatis setelah pembayaran terverifikasi.
+                Harga transparan dan seluruh fitur paket aktif otomatis setelah pembayaran terkonfirmasi.
               </p>
             </div>
             <div className="w-full sm:w-72">
@@ -395,11 +394,11 @@ export function BillingClient({
             <div className="flex items-center gap-2">
               <Globe size={15} className="text-[var(--accent)]" />
               <h3 className="font-display text-xl text-[var(--text-primary)]">
-                Cek Custom Domain
+                Periksa Domain Pribadi
               </h3>
             </div>
             <p className="font-body text-xs text-[var(--text-secondary)]">
-              Validasi hostname pribadi sebelum menghubungkannya ke paket Premium atau Add-on Custom Domain.
+              Cek apakah alamat domain pribadi Anda siap dipakai untuk undangan ini.
             </p>
             <form onSubmit={handleValidateDomain} className="space-y-3">
               <input

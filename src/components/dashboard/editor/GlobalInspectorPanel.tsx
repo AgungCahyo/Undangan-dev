@@ -38,6 +38,7 @@ export function GlobalInspectorPanel({
   embedded = false,
 }: GlobalInspectorPanelProps) {
   const [tab, setTab] = useState<GlobalTab>("cover");
+  const [switchedTemplateNotice, setSwitchedTemplateNotice] = useState<string | null>(null);
 
   const updateCoverMediaStyle = (patch: Partial<MediaStyleData>) => {
     onUpdateDocument(
@@ -191,7 +192,7 @@ export function GlobalInspectorPanel({
             <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
               <div className="flex items-center justify-between">
                 <label className="font-body text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--text-tertiary)]">
-                  Overlay Sampul
+                  Lapisan Warna Sampul
                 </label>
                 <span className="font-body text-[10px] tabular-nums text-[var(--text-secondary)]">
                   {doc.cover.overlayOpacity !== undefined
@@ -261,7 +262,7 @@ export function GlobalInspectorPanel({
             </div>
 
             <MediaStyleControlGroup
-              label="Crop & Fokus Foto Sampul"
+              label="Posisi & Bentuk Foto Sampul"
               value={doc.cover.mediaStyle}
               canEdit={canEdit}
               showAspectRatio={false}
@@ -282,15 +283,22 @@ export function GlobalInspectorPanel({
           <>
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <label className="eyebrow block">Sistem Desain Template</label>
-                <span className="font-body text-[10px] tabular-nums text-[var(--text-tertiary)]">
-                  v{activeTemplate.version}
+                <label className="eyebrow block">Desain Undangan</label>
+                <span className="font-body text-[10px] text-[var(--text-tertiary)] truncate">
+                  {activeTemplate.displayName}
                 </span>
               </div>
               <p className="font-body text-[11px] text-[var(--text-secondary)] leading-relaxed">
-                Ubah tata letak, tipografi, bingkai, dan gaya visual tanpa menghapus isi atau
-                pengaturan khusus Anda.
+                Ganti desain kapan saja. Nama mempelai, jadwal acara, dan foto tetap aman tersimpan.
               </p>
+              {switchedTemplateNotice && (
+                <p
+                  role="status"
+                  className="border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 font-body text-[11px] text-emerald-900"
+                >
+                  {switchedTemplateNotice}
+                </p>
+              )}
               <div className="grid grid-cols-1 gap-1.5">
                 {TEMPLATE_DESIGN_SYSTEM_LIST.map((tpl) => {
                   const isActive = activeTemplate.id === tpl.id;
@@ -301,14 +309,17 @@ export function GlobalInspectorPanel({
                       type="button"
                       disabled={!canEdit}
                       aria-pressed={isActive}
-                      onClick={() =>
+                      onClick={() => {
                         onUpdateDocument((d) =>
                           applyTemplateToDocument(d, tpl.id, {
                             syncThemePalette: true,
                             resetGlobalFonts: true,
                           })
-                        )
-                      }
+                        );
+                        setSwitchedTemplateNotice(
+                          `Desain diubah ke ${tpl.displayName}. Semua isi undangan Anda tetap aman.`
+                        );
+                      }}
                       className={`flex items-start justify-between gap-2.5 border px-2.5 py-2 text-left transition-colors ${
                         isActive
                           ? "border-[var(--text-primary)] bg-[var(--bg-secondary)]"
@@ -320,7 +331,7 @@ export function GlobalInspectorPanel({
                           {tpl.displayName}
                         </p>
                         <p className="font-body text-[10px] text-[var(--text-tertiary)] truncate">
-                          {tpl.typography.displayFontName} + {tpl.typography.bodyFontName}
+                          {tpl.tagline}
                         </p>
                       </div>
                       <span className="flex shrink-0 items-center -space-x-1 pt-0.5">
@@ -340,7 +351,7 @@ export function GlobalInspectorPanel({
             </div>
 
             <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
-              <label className="eyebrow block">Palet Warna Undangan</label>
+              <label className="eyebrow block">Warna Undangan</label>
               <div className="grid grid-cols-2 gap-1.5 max-h-60 overflow-y-auto pr-1">
                 {themeNames.map((name) => {
                   const p = themes[name];
@@ -386,10 +397,10 @@ export function GlobalInspectorPanel({
             </div>
 
             <div className="space-y-3 border-t border-[var(--border-subtle)] pt-3">
-              <p className="eyebrow text-[var(--accent)]">Tipografi Global</p>
+              <p className="eyebrow text-[var(--accent)]">Huruf Utama</p>
               <div>
                 <label className="font-body text-[10px] uppercase tracking-[0.12em] text-[var(--text-tertiary)] block mb-1">
-                  Font Judul / Display
+                  Huruf Judul
                 </label>
                 <select
                   disabled={!canEdit}
@@ -419,7 +430,7 @@ export function GlobalInspectorPanel({
               </div>
               <div>
                 <label className="font-body text-[10px] uppercase tracking-[0.12em] text-[var(--text-tertiary)] block mb-1">
-                  Font Isi / Paragraf
+                  Huruf Isi
                 </label>
                 <select
                   disabled={!canEdit}
@@ -458,7 +469,7 @@ export function GlobalInspectorPanel({
                   }
                   className="font-body text-[11px] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] underline"
                 >
-                  Kembalikan font bawaan tema
+                  Kembalikan huruf asli desain
                 </button>
               )}
             </div>
@@ -485,7 +496,10 @@ export function GlobalInspectorPanel({
             </div>
 
             <div>
-              <label className="eyebrow block mb-1">Deskripsi (SEO & Pratinjau Link)</label>
+              <label className="eyebrow block mb-1">Deskripsi Undangan</label>
+              <p className="font-body text-[10px] text-[var(--text-tertiary)] mb-1.5">
+                Muncul saat tautan dibagikan di WhatsApp atau media sosial.
+              </p>
               <textarea
                 rows={3}
                 disabled={!canEdit}
@@ -583,8 +597,8 @@ export function GlobalInspectorPanel({
             {(
               [
                 ["photoBooth", "PhotoBooth Tamu", doc.features.photoBooth],
-                ["floatingBar", "Bar Navigasi Melayang", doc.features.floatingBar],
-                ["lyricsRail", "Panel Lirik Musik", doc.features.lyricsRail],
+                ["floatingBar", "Tombol Menu Bawah", doc.features.floatingBar],
+                ["lyricsRail", "Tampilkan Lirik Musik", doc.features.lyricsRail],
                 [
                   "themeSwitch",
                   "Izinkan Tamu Ganti Tema",
@@ -618,7 +632,7 @@ export function GlobalInspectorPanel({
               <p className="eyebrow text-[var(--accent)]">Musik Latar (Opsional)</p>
               <div>
                 <label className="font-body text-[10px] uppercase tracking-[0.12em] text-[var(--text-tertiary)] block mb-1">
-                  URL Audio (MP3 / relatif)
+                  Tautan Musik Latar
                 </label>
                 <input
                   type="text"
@@ -643,7 +657,7 @@ export function GlobalInspectorPanel({
               {doc.audio?.src && (
                 <div>
                   <label className="font-body text-[10px] uppercase tracking-[0.12em] text-[var(--text-tertiary)] block mb-1">
-                    URL Lirik (LRC, opsional)
+                    Tautan Lirik (opsional)
                   </label>
                   <input
                     type="text"

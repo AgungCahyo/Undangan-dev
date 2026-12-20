@@ -520,16 +520,16 @@ export function VisualEditorStudio({
 
   const autosaveLabel =
     autosaveState === "saving"
-      ? "Menyimpan..."
+      ? "Menyimpan Perubahan..."
       : autosaveState === "pending"
-        ? "Belum tersimpan"
+        ? "Ada Perubahan"
         : autosaveState === "saved"
           ? "Tersimpan"
           : autosaveState === "conflict"
-            ? "Konflik revisi"
+            ? "Perlu Dimuat Ulang"
             : autosaveState === "error"
-              ? autosaveError || "Gagal simpan"
-              : "Siap disunting";
+              ? autosaveError || "Gagal Menyimpan"
+              : "Siap Diedit";
 
   const frameWidth =
     viewport === "mobile"
@@ -728,7 +728,7 @@ export function VisualEditorStudio({
               [
                 ["desktop", "Desktop", Monitor],
                 ["tablet", "Tablet", Tablet],
-                ["mobile", "Mobile", Smartphone],
+                ["mobile", "HP", Smartphone],
               ] as const
             ).map(([key, label, Icon], idx) => (
               <button
@@ -863,7 +863,7 @@ export function VisualEditorStudio({
             >
               <Save size={12} />
               <span className="hidden sm:inline">
-                {saving ? "Simpan..." : autosaveState === "error" ? "Ulang" : "Simpan"}
+                {saving ? "Menyimpan..." : autosaveState === "error" ? "Coba Lagi" : "Simpan"}
               </span>
             </button>
           )}
@@ -1264,11 +1264,11 @@ export function VisualEditorStudio({
             <strong className="text-[var(--text-primary)] font-medium">
               {selectedSection
                 ? getSectionDefinition(selectedSection.type).label
-                : "Sampul & Global"}
+                : "Sampul & Pengaturan"}
             </strong>
           </span>
           <span className="hidden 2xl:inline text-[10px] text-[var(--text-tertiary)] pl-2">
-            Space+Seret Geser · Ctrl/Cmd+Z Batal · Ctrl/Cmd+D Duplikasi · Ctrl/Cmd+S Simpan
+            Spasi+Seret Geser · Ctrl/Cmd+Z Batal · Ctrl/Cmd+D Gandakan · Ctrl/Cmd+S Simpan
           </span>
         </div>
 
@@ -1291,7 +1291,7 @@ export function VisualEditorStudio({
           >
             {showHidden ? <Eye size={11} /> : <EyeOff size={11} />}
             <span className="hidden lg:inline">
-              {showHidden ? "Tampil Semua" : "Mode Live"}
+              {showHidden ? "Tampil Semua" : "Lihat Hasil"}
             </span>
           </button>
 

@@ -567,7 +567,7 @@ export async function saveInvitationDraft(
     return {
       ok: false,
       status: 409,
-      error: "Draft telah diperbarui di tab atau sesi lain. Muat ulang sebelum menyimpan.",
+      error: "Perubahan belum berhasil disimpan karena undangan sedang diperbarui. Silakan muat ulang dan coba lagi.",
     };
   }
 
@@ -596,7 +596,7 @@ export async function saveInvitationDraft(
     .single();
 
   if (revErr || !createdRev) {
-    return { ok: false, status: 500, error: "Gagal menyimpan revisi draft." };
+    return { ok: false, status: 500, error: "Perubahan belum berhasil disimpan. Silakan coba lagi." };
   }
 
   const now = new Date().toISOString();
@@ -612,7 +612,7 @@ export async function saveInvitationDraft(
     .eq("id", invitationId);
 
   if (updErr) {
-    return { ok: false, status: 500, error: "Gagal memperbarui pointer draft undangan." };
+    return { ok: false, status: 500, error: "Perubahan belum berhasil disimpan. Silakan coba lagi." };
   }
 
   return {
@@ -639,7 +639,7 @@ export async function revertInvitationDraftToRevision(
     .maybeSingle();
 
   if (error || !target?.document) {
-    return { ok: false, status: 404, error: `Revisi v${revisionNumber} tidak ditemukan.` };
+    return { ok: false, status: 404, error: `Versi ${revisionNumber} tidak ditemukan.` };
   }
 
   return saveInvitationDraft(auth, invitationId, target.document, { kind: "checkpoint" });
@@ -695,7 +695,7 @@ export async function publishInvitationDraft(
     .single();
 
   if (pubRevErr || !pubRev) {
-    return { ok: false, status: 500, error: "Gagal membuat snapshot publikasi." };
+    return { ok: false, status: 500, error: "Gagal menerbitkan undangan. Silakan coba lagi." };
   }
 
   const now = new Date().toISOString();

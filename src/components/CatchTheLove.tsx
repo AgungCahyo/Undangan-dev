@@ -534,7 +534,7 @@ export function CatchTheLove({ guestName }: { guestName?: string } = {}) {
                 Belum ada skor. Jadilah yang pertama!
               </p>
             ) : (
-              <ol className="max-h-40 overflow-y-auto overscroll-contain border-y border-[var(--border)] [scrollbar-width:thin]">
+              <ol className="max-h-40 overflow-y-auto overscroll-contain border-y border-[var(--border)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {board.map((row, i) => {
                   const mine = myKey !== "" && row.name.toLowerCase() === myKey;
                   return (

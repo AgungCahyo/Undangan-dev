@@ -28,9 +28,9 @@ function slugifySuggestion(input: string): string {
 
 const ONBOARDING_STEPS = [
   { key: "account", label: "Akun", done: true },
-  { key: "profile", label: "Profil & Workspace", done: false },
-  { key: "template", label: "Template & Draft", done: false },
-  { key: "studio", label: "Visual Studio", done: false },
+  { key: "profile", label: "Profil Anda", done: false },
+  { key: "template", label: "Pilih Desain", done: false },
+  { key: "studio", label: "Mulai Edit", done: false },
 ];
 
 export function OnboardingClient({

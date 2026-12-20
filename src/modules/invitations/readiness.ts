@@ -44,13 +44,13 @@ export function evaluatePublicationReadiness(
   const checks: ReadinessCheckItem[] = [
     {
       key: "schema",
-      label: "Format dokumen undangan valid",
+      label: "Seluruh data undangan sudah lengkap",
       passed: schemaRes.ok,
       hint: schemaRes.ok ? undefined : schemaRes.errors[0],
     },
     {
       key: "slug",
-      label: "Alamat tautan (/i/slug) valid",
+      label: "Alamat tautan undangan sudah sesuai",
       passed: INVITATION_SLUG_RE.test(slug.trim().toLowerCase()),
       hint: "Gunakan huruf kecil, angka, dan tanda hubung (2–81 karakter).",
     },

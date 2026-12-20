@@ -368,7 +368,7 @@ export function DashboardClient({
                     </div>
                     <div>
                       <label htmlFor="create-slug" className="eyebrow block mb-1.5">
-                        Alamat Slug (/i/slug)
+                        Alamat Tautan Undangan
                       </label>
                       <input
                         id="create-slug"

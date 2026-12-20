@@ -7,6 +7,7 @@ import { SectionHeader } from "@/src/components/ui/SectionHeader";
 import { easeOut, fadeUp, viewportOnce } from "@/src/lib/motion";
 import { saveWish, fetchWishes } from "@/src/lib/wishes-service";
 import { getErrorMessage } from "@/src/lib/errors";
+import { useInvitationRuntime } from "@/src/context/InvitationRuntimeContext";
 
 interface Wish {
   id: number;
@@ -154,6 +155,7 @@ export function Wishes({
   guestName?: string;
   sectionLabel?: string;
 }) {
+  const { invitationSlug } = useInvitationRuntime();
   const [wishes, setWishes] = useState<Wish[]>([]);
   const [newWish, setNewWish] = useState("");
   const [newName, setNewName] = useState(guestName);
@@ -169,7 +171,7 @@ export function Wishes({
     const loadWishes = async () => {
       try {
         setIsFetching(true);
-        const result = await fetchWishes();
+        const result = await fetchWishes(invitationSlug);
         if (result.notConfigured) {
           setUnavailable(true);
         } else if (result.success) {
@@ -183,7 +185,7 @@ export function Wishes({
     };
 
     loadWishes();
-  }, []);
+  }, [invitationSlug]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -193,9 +195,9 @@ export function Wishes({
     setSubmitError(null);
 
     try {
-      const result = await saveWish(newName, newWish);
+      const result = await saveWish(newName, newWish, invitationSlug);
       if (result.success) {
-        const refreshed = await fetchWishes();
+        const refreshed = await fetchWishes(invitationSlug);
         if (refreshed.success) {
           setWishes(refreshed.data);
         }

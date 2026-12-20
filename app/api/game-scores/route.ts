@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { fail } from "@/src/server/http";
 import { serviceClient } from "@/src/server/db";
 import { enforceRateLimit } from "@/src/server/rate-limit";
+import { readInvitationSlugParam, resolveInvitationScope } from "@/src/server/invitation-scope";
 import { GAME } from "@/src/lib/catch-love";
 
 /**
@@ -33,13 +34,22 @@ const MAX_SCORE = MAX_RED * GAME.RED_POINTS;
 const cleanName = (v: unknown) =>
   typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, 40) : "";
 
-async function topScores(db: NonNullable<ReturnType<typeof serviceClient>>) {
-  const { data, error } = await db
+async function topScores(
+  db: NonNullable<ReturnType<typeof serviceClient>>,
+  invitationId: string | null
+) {
+  let query = db
     .from("game_scores")
     .select("name, score")
     .order("score", { ascending: false })
     .order("updated_at", { ascending: true })
     .limit(TOP_N);
+
+  if (invitationId) {
+    query = query.eq("invitation_id", invitationId);
+  }
+
+  const { data, error } = await query;
   if (error) throw error;
   return data ?? [];
 }
@@ -50,8 +60,16 @@ export async function GET(req: Request) {
 
   const db = serviceClient();
   if (!db) return fail("Leaderboard belum aktif.", 500);
+
+  const slug = readInvitationSlugParam(req);
+  const scope = await resolveInvitationScope(db, {
+    slug: slug || undefined,
+    requirePublished: Boolean(slug),
+  });
+  if (!scope.ok) return fail(scope.error, scope.status);
+
   try {
-    return NextResponse.json({ scores: await topScores(db) });
+    return NextResponse.json({ scores: await topScores(db, scope.invitationId) });
   } catch (e) {
     console.error("Error loading leaderboard:", e);
     return fail("Gagal memuat leaderboard.", 500);
@@ -65,7 +83,11 @@ export async function POST(req: Request) {
   const db = serviceClient();
   if (!db) return fail("Leaderboard belum aktif.", 500);
 
-  const body = (await req.json().catch(() => ({}))) as { name?: unknown; score?: unknown };
+  const body = (await req.json().catch(() => ({}))) as {
+    name?: unknown;
+    score?: unknown;
+    invitationSlug?: unknown;
+  };
   const name = cleanName(body.name);
   const score = Number(body.score);
   if (!name) return fail("Nama tidak valid.", 400);
@@ -73,29 +95,54 @@ export async function POST(req: Request) {
     return fail("Skor tidak valid.", 400);
   }
 
+  const rawSlug =
+    readInvitationSlugParam(req) ||
+    (typeof body.invitationSlug === "string" ? body.invitationSlug.trim() : "");
+  const scope = await resolveInvitationScope(db, {
+    slug: rawSlug || undefined,
+    requirePublished: Boolean(rawSlug),
+  });
+  if (!scope.ok) return fail(scope.error, scope.status);
+
   const nameKey = name.toLowerCase();
   try {
-    const { data: prev, error: readErr } = await db
+    let readQuery = db
       .from("game_scores")
       .select("score, plays")
-      .eq("name_key", nameKey)
-      .maybeSingle();
+      .eq("name_key", nameKey);
+    if (scope.invitationId) {
+      readQuery = readQuery.eq("invitation_id", scope.invitationId);
+    }
+    const { data: prev, error: readErr } = await readQuery.maybeSingle();
     if (readErr) throw readErr;
 
     const isNewBest = !prev || score > prev.score;
-    const { error: writeErr } = prev
-      ? await db
-          .from("game_scores")
-          .update({
-            name,
-            plays: prev.plays + 1,
-            ...(isNewBest ? { score, updated_at: new Date().toISOString() } : {}),
-          })
-          .eq("name_key", nameKey)
-      : await db.from("game_scores").insert({ name_key: nameKey, name, score });
+    let writeErr;
+    if (prev) {
+      let updQuery = db
+        .from("game_scores")
+        .update({
+          name,
+          plays: prev.plays + 1,
+          ...(isNewBest ? { score, updated_at: new Date().toISOString() } : {}),
+        })
+        .eq("name_key", nameKey);
+      if (scope.invitationId) {
+        updQuery = updQuery.eq("invitation_id", scope.invitationId);
+      }
+      ({ error: writeErr } = await updQuery);
+    } else {
+      const insertRow: Record<string, unknown> = { name_key: nameKey, name, score };
+      if (scope.invitationId) insertRow.invitation_id = scope.invitationId;
+      ({ error: writeErr } = await db.from("game_scores").insert(insertRow));
+    }
     if (writeErr) throw writeErr;
 
-    return NextResponse.json({ success: true, isNewBest, scores: await topScores(db) });
+    return NextResponse.json({
+      success: true,
+      isNewBest,
+      scores: await topScores(db, scope.invitationId),
+    });
   } catch (e) {
     console.error("Error saving score:", e);
     return fail("Gagal menyimpan skor. Silakan coba lagi.", 500);

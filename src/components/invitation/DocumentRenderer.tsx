@@ -3,6 +3,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { themes } from "@/src/data/theme";
 import { InvitationShell } from "./InvitationShell";
+import { InvitationRuntimeProvider } from "@/src/context/InvitationRuntimeContext";
 import { renderRegisteredSection } from "@/src/modules/invitations/registry";
 import {
   validateInvitationDocument,
@@ -12,6 +13,8 @@ import {
 export interface DocumentRendererProps {
   /** Canonical invitation document (validated again at render boundary). */
   document: InvitationDocumentV1 | unknown;
+  /** Published or preview invitation slug used to scope interactive APIs. */
+  invitationSlug?: string;
   guestName?: string;
   welcomeSection?: ReactNode;
   photoBoothPlacement?: "outside" | "inside";
@@ -51,6 +54,7 @@ function buildThemeStyle(doc: InvitationDocumentV1): CSSProperties {
  */
 export function DocumentRenderer({
   document: rawDocument,
+  invitationSlug,
   guestName,
   welcomeSection,
   photoBoothPlacement = "outside",
@@ -78,25 +82,27 @@ export function DocumentRenderer({
   const visibleSections = doc.sections.filter((section) => section.visible);
 
   return (
-    <div
-      data-invitation-schema={doc.schemaVersion}
-      data-invitation-theme={doc.theme.name}
-      style={applyDocumentTheme ? buildThemeStyle(doc) : undefined}
-      className="bg-[var(--bg-primary)] text-[var(--text-primary)] min-h-screen"
-    >
-      <InvitationShell
-        document={doc}
-        guestName={guestName}
-        photoBoothPlacement={photoBoothPlacement}
-        autoOpenCamera={autoOpenCamera}
+    <InvitationRuntimeProvider invitationSlug={invitationSlug}>
+      <div
+        data-invitation-schema={doc.schemaVersion}
+        data-invitation-theme={doc.theme.name}
+        style={applyDocumentTheme ? buildThemeStyle(doc) : undefined}
+        className="bg-[var(--bg-primary)] text-[var(--text-primary)] min-h-screen"
       >
-        {welcomeSection}
-        {visibleSections.map((section) => (
-          <div key={section.id} data-section-id={section.id} data-section-type={section.type}>
-            {renderRegisteredSection(section, { document: doc, guestName })}
-          </div>
-        ))}
-      </InvitationShell>
-    </div>
+        <InvitationShell
+          document={doc}
+          guestName={guestName}
+          photoBoothPlacement={photoBoothPlacement}
+          autoOpenCamera={autoOpenCamera}
+        >
+          {welcomeSection}
+          {visibleSections.map((section) => (
+            <div key={section.id} data-section-id={section.id} data-section-type={section.type}>
+              {renderRegisteredSection(section, { document: doc, guestName })}
+            </div>
+          ))}
+        </InvitationShell>
+      </div>
+    </InvitationRuntimeProvider>
   );
 }

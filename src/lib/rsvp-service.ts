@@ -12,10 +12,16 @@ const NOT_CONFIGURED_MESSAGE =
  * checks that any per-event answers belong to events this guest may see
  * (resolved from the invitation slug).
  */
-export async function saveRSVPResponse(data: RSVPFormData, guestSlug = "") {
-  const url = guestSlug
-    ? `/api/rsvp?guest=${encodeURIComponent(guestSlug)}`
-    : "/api/rsvp";
+export async function saveRSVPResponse(
+  data: RSVPFormData,
+  guestSlug = "",
+  invitationSlug = ""
+) {
+  const params = new URLSearchParams();
+  if (guestSlug) params.set("guest", guestSlug);
+  if (invitationSlug) params.set("invitation", invitationSlug);
+  const qs = params.toString();
+  const url = qs ? `/api/rsvp?${qs}` : "/api/rsvp";
 
   try {
     const res = await fetch(url, {

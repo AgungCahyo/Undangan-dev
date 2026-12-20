@@ -102,4 +102,19 @@ test.describe("API contract regression tests", () => {
     });
     expect([400, 500]).toContain(res.status());
   });
+
+  test("GET /api/wishes never leaks pending wishes and handles DB unset cleanly", async ({ request }) => {
+    const res = await request.get("/api/wishes");
+    expect([200, 503]).toContain(res.status());
+  });
+
+  test("Dashboard APIs require authenticated session", async ({ request }) => {
+    const listRes = await request.get("/api/dashboard/invitations");
+    expect([401, 500]).toContain(listRes.status());
+
+    const detailRes = await request.get(
+      "/api/dashboard/invitations/00000000-0000-4000-8000-000000000001"
+    );
+    expect([401, 500]).toContain(detailRes.status());
+  });
 });

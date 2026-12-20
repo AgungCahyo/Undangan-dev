@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { guard } from "@/src/server/admin-guard";
 import { fail, requireAffected, readJson } from "@/src/server/http";
 import { isModerationStatus } from "@/src/types/moderation";
+import { resolveInvitationScope } from "@/src/server/invitation-scope";
 
 const validId = (id: unknown): id is number | string =>
   (typeof id === "number" && Number.isFinite(id)) || (typeof id === "string" && id.length > 0);
@@ -18,10 +19,16 @@ const COLUMNS = "id, name, message, created_at, status, is_pinned";
 export async function GET(req: Request) {
   const g = await guard(req);
   if (!g.db) return g.res!;
-  const { data, error } = await g.db
+  const scope = await resolveInvitationScope(g.db);
+  if (!scope.ok) return fail(scope.error, scope.status);
+
+  let query = g.db
     .from("wishes")
     .select(COLUMNS)
     .order("created_at", { ascending: false });
+  if (scope.invitationId) query = query.eq("invitation_id", scope.invitationId);
+
+  const { data, error } = await query;
   if (error) return fail(error.message, 500);
   return NextResponse.json({ wishes: data ?? [] });
 }
@@ -50,7 +57,13 @@ export async function PATCH(req: Request) {
     return fail("Permintaan tidak valid.", 400);
   }
 
-  const { data, error } = await g.db.from("wishes").update(update).eq("id", body.id).select("id");
+  const scope = await resolveInvitationScope(g.db);
+  if (!scope.ok) return fail(scope.error, scope.status);
+
+  let updQuery = g.db.from("wishes").update(update).eq("id", body.id);
+  if (scope.invitationId) updQuery = updQuery.eq("invitation_id", scope.invitationId);
+
+  const { data, error } = await updQuery.select("id");
   if (error) return fail(error.message, 500);
   const notFound = requireAffected(data, "Ucapan tidak ditemukan.");
   if (notFound) return notFound;
@@ -63,7 +76,13 @@ export async function DELETE(req: Request) {
   const { id } = await readJson<{ id?: unknown }>(req);
   if (!validId(id)) return fail("Permintaan tidak valid.", 400);
 
-  const { data, error } = await g.db.from("wishes").delete().eq("id", id).select("id");
+  const scope = await resolveInvitationScope(g.db);
+  if (!scope.ok) return fail(scope.error, scope.status);
+
+  let delQuery = g.db.from("wishes").delete().eq("id", id);
+  if (scope.invitationId) delQuery = delQuery.eq("invitation_id", scope.invitationId);
+
+  const { data, error } = await delQuery.select("id");
   if (error) return fail(error.message, 500);
   const notFound = requireAffected(data, "Ucapan tidak ditemukan.");
   if (notFound) return notFound;

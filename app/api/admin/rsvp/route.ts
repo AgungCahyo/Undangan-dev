@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { guard } from "@/src/server/admin-guard";
 import { fail } from "@/src/server/http";
+import { resolveInvitationScope } from "@/src/server/invitation-scope";
 
 /**
  * Admin RSVP read operations — PIN-protected, service-role key (bypasses RLS).
@@ -12,14 +13,18 @@ const COLUMNS = "id, name, attendance, guest_count, message, event_responses, cr
 export async function GET(req: Request) {
   const g = await guard(req);
   if (!g.db) return g.res!;
+  const scope = await resolveInvitationScope(g.db);
+  if (!scope.ok) return fail(scope.error, scope.status);
 
   const { searchParams } = new URL(req.url);
   const statsOnly = searchParams.get("stats") === "true";
 
   if (statsOnly) {
-    const { data, error } = await g.db
+    let query = g.db
       .from("rsvp_guests")
       .select("attendance, guest_count");
+    if (scope.invitationId) query = query.eq("invitation_id", scope.invitationId);
+    const { data, error } = await query;
     if (error) return fail(error.message, 500);
 
     const stats = {
@@ -39,10 +44,12 @@ export async function GET(req: Request) {
     return NextResponse.json({ stats });
   }
 
-  const { data, error } = await g.db
+  let listQuery = g.db
     .from("rsvp_guests")
     .select(COLUMNS)
     .order("created_at", { ascending: false });
+  if (scope.invitationId) listQuery = listQuery.eq("invitation_id", scope.invitationId);
+  const { data, error } = await listQuery;
   if (error) return fail(error.message, 500);
   return NextResponse.json({ responses: data ?? [] });
 }

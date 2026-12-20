@@ -1,0 +1,812 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, Eye, Pencil, Save, Send, RotateCcw, ExternalLink } from "lucide-react";
+import { themeNames, type ThemeName } from "@/src/data/theme";
+import { DocumentRenderer } from "@/src/components/invitation/DocumentRenderer";
+import {
+  validateInvitationDocument,
+  type InvitationDocumentV1,
+} from "@/src/modules/invitations/schema";
+import type { DashboardInvitationDetail } from "@/src/modules/invitations/supabase-repository";
+import { getErrorMessage } from "@/src/lib/errors";
+
+interface InvitationWorkspaceClientProps {
+  initialDetail: DashboardInvitationDetail;
+}
+
+const SECTION_LABELS: Record<string, string> = {
+  couple: "Profil Mempelai",
+  quote: "Kutipan Pembuka",
+  events: "Detail Acara",
+  countdown: "Hitung Mundur",
+  image_break: "Jeda Foto",
+  story: "Kisah Kami",
+  gallery: "Galeri Foto",
+  rsvp: "Formulir RSVP",
+  wishes: "Ucapan & Doa",
+  catch_the_love: "Mini Game Catch the Love",
+  digital_gift: "Tanda Kasih",
+  closing: "Penutup",
+};
+
+export function InvitationWorkspaceClient({ initialDetail }: InvitationWorkspaceClientProps) {
+  const router = useRouter();
+  const [detail, setDetail] = useState<DashboardInvitationDetail>(initialDetail);
+  const [draftDoc, setDraftDoc] = useState<InvitationDocumentV1>(initialDetail.draftDocument);
+  const [viewMode, setViewMode] = useState<"edit" | "preview">("edit");
+  const [activeTab, setActiveTab] = useState<"general" | "couple" | "sections" | "revisions">("general");
+  const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [revertingRev, setRevertingRev] = useState<number | null>(null);
+  const [feedback, setFeedback] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+
+  const canEdit = detail.role === "owner" || detail.role === "editor";
+  const { invitation } = detail;
+
+  const updateDraft = (updater: (prev: InvitationDocumentV1) => InvitationDocumentV1) => {
+    setDraftDoc((prev) => updater(structuredClone(prev)));
+    setDirty(true);
+    setFeedback(null);
+  };
+
+  const handleSaveDraft = async (): Promise<boolean> => {
+    if (!canEdit || saving) return false;
+    const validated = validateInvitationDocument(draftDoc);
+    if (!validated.ok) {
+      setFeedback({ kind: "err", text: validated.errors[0] ?? "Data dokumen belum valid." });
+      return false;
+    }
+
+    setSaving(true);
+    setFeedback(null);
+
+    try {
+      const res = await fetch(`/api/dashboard/invitations/${invitation.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          document: validated.document,
+          expectedDraftRevisionId: invitation.draftRevisionId ?? undefined,
+          kind: "checkpoint",
+        }),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        draftRevisionId?: string;
+        revisionNumber?: number;
+        updatedAt?: string;
+        error?: string;
+      };
+      if (!res.ok || !json.ok || !json.draftRevisionId) {
+        throw new Error(json.error || "Gagal menyimpan draft.");
+      }
+
+      setDetail((prev) => ({
+        ...prev,
+        invitation: {
+          ...prev.invitation,
+          title: validated.document.meta.title,
+          draftRevisionId: json.draftRevisionId!,
+          updatedAt: json.updatedAt ?? prev.invitation.updatedAt,
+          hasUnpublishedChanges:
+            prev.invitation.publishedRevisionId !== null &&
+            prev.invitation.publishedRevisionId !== json.draftRevisionId,
+        },
+        draftDocument: validated.document,
+        revisions: [
+          {
+            id: json.draftRevisionId!,
+            revisionNumber: json.revisionNumber ?? prev.revisions.length + 1,
+            kind: "checkpoint",
+            createdAt: json.updatedAt ?? new Date().toISOString(),
+          },
+          ...prev.revisions,
+        ],
+      }));
+      setDraftDoc(validated.document);
+      setDirty(false);
+      setFeedback({
+        kind: "ok",
+        text: `Draft v${json.revisionNumber ?? ""} tersimpan. Versi publik belum berubah.`,
+      });
+      return true;
+    } catch (err) {
+      setFeedback({ kind: "err", text: getErrorMessage(err, "Gagal menyimpan draft.") });
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handlePublish = async () => {
+    if (!canEdit || publishing) return;
+    setFeedback(null);
+
+    if (dirty) {
+      const savedOk = await handleSaveDraft();
+      if (!savedOk) return;
+    }
+
+    setPublishing(true);
+    try {
+      const res = await fetch(`/api/dashboard/invitations/${invitation.id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "publish" }),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        publishedRevisionId?: string;
+        publishedAt?: string;
+        error?: string;
+      };
+      if (!res.ok || !json.ok || !json.publishedRevisionId) {
+        throw new Error(json.error || "Gagal mempublikasikan undangan.");
+      }
+
+      setDetail((prev) => ({
+        ...prev,
+        invitation: {
+          ...prev.invitation,
+          status: "published",
+          draftRevisionId: json.publishedRevisionId!,
+          publishedRevisionId: json.publishedRevisionId!,
+          publishedAt: json.publishedAt ?? new Date().toISOString(),
+          hasUnpublishedChanges: false,
+        },
+        publishedDocument: structuredClone(draftDoc),
+      }));
+      setFeedback({
+        kind: "ok",
+        text: `Undangan berhasil dipublikasikan ke /i/${invitation.slug}.`,
+      });
+      router.refresh();
+    } catch (err) {
+      setFeedback({ kind: "err", text: getErrorMessage(err, "Gagal mempublikasikan undangan.") });
+    } finally {
+      setPublishing(false);
+    }
+  };
+
+  const handleRevert = async (revisionNumber: number) => {
+    if (!canEdit || revertingRev !== null) return;
+    setRevertingRev(revisionNumber);
+    setFeedback(null);
+
+    try {
+      const res = await fetch(`/api/dashboard/invitations/${invitation.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ revertToRevisionNumber: revisionNumber }),
+      });
+      const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (!res.ok || !json.ok) {
+        throw new Error(json.error || "Gagal memulihkan revisi.");
+      }
+
+      const detailRes = await fetch(`/api/dashboard/invitations/${invitation.id}`, {
+        cache: "no-store",
+      });
+      if (detailRes.ok) {
+        const refreshed = (await detailRes.json()) as DashboardInvitationDetail;
+        setDetail(refreshed);
+        setDraftDoc(refreshed.draftDocument);
+        setDirty(false);
+      }
+      setFeedback({
+        kind: "ok",
+        text: `Draft dipulihkan dari revisi v${revisionNumber}.`,
+      });
+    } catch (err) {
+      setFeedback({ kind: "err", text: getErrorMessage(err, "Gagal memulihkan revisi.") });
+    } finally {
+      setRevertingRev(null);
+    }
+  };
+
+  const quoteSection = draftDoc.sections.find((s) => s.type === "quote");
+  const closingSection = draftDoc.sections.find((s) => s.type === "closing");
+
+  return (
+    <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col">
+      <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/95 backdrop-blur-sm">
+        <div className="max-w-6xl mx-auto px-5 py-4 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-4 min-w-0">
+            <Link
+              href="/dashboard"
+              className="inline-flex items-center gap-1.5 font-body text-xs uppercase tracking-[0.14em] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            >
+              <ArrowLeft size={14} strokeWidth={1.6} />
+              Dashboard
+            </Link>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="font-display text-xl md:text-2xl truncate text-[var(--text-primary)]">
+                  {draftDoc.meta.title}
+                </h1>
+                <span className="border border-[var(--border)] px-2 py-0.5 font-body text-[10px] uppercase tracking-[0.14em] text-[var(--text-secondary)]">
+                  {invitation.status === "published"
+                    ? dirty || invitation.hasUnpublishedChanges
+                      ? "Terbit · Ada Draft Baru"
+                      : "Terbit"
+                    : "Draft"}
+                </span>
+              </div>
+              <p className="font-body text-xs text-[var(--text-tertiary)] truncate">
+                /i/{invitation.slug}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="inline-flex border border-[var(--border)]">
+              <button
+                type="button"
+                onClick={() => setViewMode("edit")}
+                className={`inline-flex items-center gap-1.5 px-3 py-2 font-body text-[11px] uppercase tracking-[0.15em] ${
+                  viewMode === "edit"
+                    ? "bg-[var(--text-primary)] text-[var(--bg-primary)]"
+                    : "text-[var(--text-secondary)]"
+                }`}
+              >
+                <Pencil size={12} />
+                Editor
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("preview")}
+                className={`inline-flex items-center gap-1.5 px-3 py-2 font-body text-[11px] uppercase tracking-[0.15em] border-l border-[var(--border)] ${
+                  viewMode === "preview"
+                    ? "bg-[var(--text-primary)] text-[var(--bg-primary)]"
+                    : "text-[var(--text-secondary)]"
+                }`}
+              >
+                <Eye size={12} />
+                Pratinjau Draft
+              </button>
+            </div>
+
+            {canEdit && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => void handleSaveDraft()}
+                  disabled={saving || !dirty}
+                  className="btn-editorial inline-flex items-center gap-1.5 !w-auto !py-2 !px-4"
+                >
+                  <Save size={13} />
+                  {saving ? "Menyimpan..." : dirty ? "Simpan Draft" : "Tersimpan"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handlePublish()}
+                  disabled={publishing}
+                  className="btn-editorial-filled inline-flex items-center gap-1.5 !w-auto !py-2 !px-4"
+                >
+                  <Send size={13} />
+                  {publishing ? "Mempublikasikan..." : "Publikasikan"}
+                </button>
+              </>
+            )}
+
+            {invitation.status === "published" && (
+              <Link
+                href={`/i/${invitation.slug}`}
+                target="_blank"
+                className="inline-flex items-center gap-1 font-body text-xs text-[var(--accent)] px-2 py-2 hover:underline"
+              >
+                Lihat Publik
+                <ExternalLink size={12} />
+              </Link>
+            )}
+          </div>
+        </div>
+
+        {feedback && (
+          <div
+            role={feedback.kind === "err" ? "alert" : "status"}
+            className={`border-t px-5 py-2.5 text-center font-body text-xs ${
+              feedback.kind === "err"
+                ? "border-red-200 bg-red-50 text-red-700"
+                : "border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-[var(--accent)]"
+            }`}
+          >
+            {feedback.text}
+          </div>
+        )}
+      </header>
+
+      {viewMode === "preview" ? (
+        <div className="flex-1 bg-[var(--bg-secondary)]">
+          <DocumentRenderer
+            document={draftDoc}
+            invitationSlug={invitation.slug}
+            guestName="Tamu Undangan"
+            photoBoothPlacement="outside"
+            applyDocumentTheme
+          />
+        </div>
+      ) : (
+        <main className="max-w-5xl w-full mx-auto px-6 py-8 space-y-8">
+          <nav className="flex flex-wrap gap-2 border-b border-[var(--border-subtle)] pb-4">
+            {(
+              [
+                ["general", "Umum & Tema"],
+                ["couple", "Mempelai"],
+                ["sections", "Bagian & Konten"],
+                ["revisions", `Riwayat (${detail.revisions.length})`],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setActiveTab(key)}
+                className={`px-4 py-2 font-body text-xs uppercase tracking-[0.16em] border transition-colors ${
+                  activeTab === key
+                    ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
+                    : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border)]"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
+
+          {activeTab === "general" && (
+            <section className="grid gap-6 md:grid-cols-2 border border-[var(--border)] bg-[var(--bg-elevated)] p-6 md:p-8">
+              <div>
+                <label className="eyebrow block mb-2">Judul Undangan</label>
+                <input
+                  type="text"
+                  disabled={!canEdit}
+                  value={draftDoc.meta.title}
+                  onChange={(e) =>
+                    updateDraft((d) => ({
+                      ...d,
+                      meta: { ...d.meta, title: e.target.value },
+                    }))
+                  }
+                  className="input-editorial"
+                />
+              </div>
+
+              <div>
+                <label className="eyebrow block mb-2">Tema Warna</label>
+                <select
+                  disabled={!canEdit}
+                  value={draftDoc.theme.name}
+                  onChange={(e) =>
+                    updateDraft((d) => ({
+                      ...d,
+                      theme: { ...d.theme, name: e.target.value as ThemeName },
+                    }))
+                  }
+                  className="input-editorial capitalize"
+                >
+                  {themeNames.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="eyebrow block mb-2">Deskripsi Singkat (SEO / Share Link)</label>
+                <textarea
+                  rows={2}
+                  disabled={!canEdit}
+                  value={draftDoc.meta.description}
+                  onChange={(e) =>
+                    updateDraft((d) => ({
+                      ...d,
+                      meta: { ...d.meta, description: e.target.value },
+                    }))
+                  }
+                  className="input-editorial resize-none"
+                />
+              </div>
+
+              <div>
+                <label className="eyebrow block mb-2">Label Sampul</label>
+                <input
+                  type="text"
+                  disabled={!canEdit}
+                  value={draftDoc.cover.label}
+                  onChange={(e) =>
+                    updateDraft((d) => ({
+                      ...d,
+                      cover: { ...d.cover, label: e.target.value },
+                    }))
+                  }
+                  className="input-editorial"
+                />
+              </div>
+
+              <div>
+                <label className="eyebrow block mb-2">Petunjuk Pembuka Segel</label>
+                <input
+                  type="text"
+                  disabled={!canEdit}
+                  value={draftDoc.cover.openHint}
+                  onChange={(e) =>
+                    updateDraft((d) => ({
+                      ...d,
+                      cover: { ...d.cover, openHint: e.target.value },
+                    }))
+                  }
+                  className="input-editorial"
+                />
+              </div>
+
+              <div>
+                <label className="eyebrow block mb-2">Tanggal Utama (YYYY-MM-DD)</label>
+                <input
+                  type="date"
+                  disabled={!canEdit}
+                  value={draftDoc.wedding.date}
+                  onChange={(e) =>
+                    updateDraft((d) => ({
+                      ...d,
+                      wedding: { ...d.wedding, date: e.target.value },
+                    }))
+                  }
+                  className="input-editorial"
+                />
+              </div>
+
+              <div>
+                <label className="eyebrow block mb-2">Teks Tanggal Tampil</label>
+                <input
+                  type="text"
+                  disabled={!canEdit}
+                  value={draftDoc.wedding.displayDate}
+                  onChange={(e) =>
+                    updateDraft((d) => ({
+                      ...d,
+                      wedding: { ...d.wedding, displayDate: e.target.value },
+                    }))
+                  }
+                  className="input-editorial"
+                />
+              </div>
+            </section>
+          )}
+
+          {activeTab === "couple" && (
+            <section className="space-y-6">
+              <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6">
+                <label className="eyebrow block mb-2">Nama Pasangan Tampil (Sampul & Header)</label>
+                <input
+                  type="text"
+                  disabled={!canEdit}
+                  value={draftDoc.couple.displayPair}
+                  onChange={(e) =>
+                    updateDraft((d) => ({
+                      ...d,
+                      couple: { ...d.couple, displayPair: e.target.value },
+                    }))
+                  }
+                  className="input-editorial"
+                />
+              </div>
+
+              <div className="grid gap-6 md:grid-cols-2">
+                {(["bride", "groom"] as const).map((side) => {
+                  const person = draftDoc.couple[side];
+                  const heading = side === "bride" ? "Mempelai Wanita" : "Mempelai Pria";
+                  return (
+                    <div
+                      key={side}
+                      className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4"
+                    >
+                      <p className="eyebrow text-[var(--accent)]">{heading}</p>
+                      <div>
+                        <label className="eyebrow block mb-1">Nama Lengkap</label>
+                        <input
+                          type="text"
+                          disabled={!canEdit}
+                          value={person.fullName}
+                          onChange={(e) =>
+                            updateDraft((d) => ({
+                              ...d,
+                              couple: {
+                                ...d.couple,
+                                [side]: {
+                                  ...d.couple[side],
+                                  fullName: e.target.value,
+                                  name: e.target.value,
+                                },
+                              },
+                            }))
+                          }
+                          className="input-editorial"
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="eyebrow block mb-1">Nama Panggilan</label>
+                          <input
+                            type="text"
+                            disabled={!canEdit}
+                            value={person.shortName}
+                            onChange={(e) =>
+                              updateDraft((d) => ({
+                                ...d,
+                                couple: {
+                                  ...d.couple,
+                                  [side]: {
+                                    ...d.couple[side],
+                                    shortName: e.target.value,
+                                    displayName: e.target.value,
+                                  },
+                                },
+                              }))
+                            }
+                            className="input-editorial"
+                          />
+                        </div>
+                        <div>
+                          <label className="eyebrow block mb-1">Inisial Monogram</label>
+                          <input
+                            type="text"
+                            maxLength={2}
+                            disabled={!canEdit}
+                            value={person.monogramInitial}
+                            onChange={(e) =>
+                              updateDraft((d) => ({
+                                ...d,
+                                couple: {
+                                  ...d.couple,
+                                  [side]: {
+                                    ...d.couple[side],
+                                    monogramInitial: e.target.value.toUpperCase(),
+                                  },
+                                },
+                              }))
+                            }
+                            className="input-editorial uppercase"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="eyebrow block mb-1">Keterangan Orang Tua (1 baris per orang tua)</label>
+                        <textarea
+                          rows={2}
+                          disabled={!canEdit}
+                          value={person.parents.join("\n")}
+                          onChange={(e) => {
+                            const lines = e.target.value
+                              .split("\n")
+                              .map((s) => s.trim())
+                              .filter(Boolean);
+                            updateDraft((d) => ({
+                              ...d,
+                              couple: {
+                                ...d.couple,
+                                [side]: {
+                                  ...d.couple[side],
+                                  parents: lines.length > 0 ? lines : [person.parents[0] ?? ""],
+                                },
+                              },
+                            }));
+                          }}
+                          className="input-editorial resize-none"
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {activeTab === "sections" && (
+            <section className="space-y-6">
+              <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4">
+                <p className="eyebrow text-[var(--accent)]">Visibilitas Bagian Undangan</p>
+                <div className="divide-y divide-[var(--border-subtle)]">
+                  {draftDoc.sections.map((section, idx) => (
+                    <label
+                      key={section.id}
+                      className="flex items-center justify-between gap-4 py-3 cursor-pointer"
+                    >
+                      <div>
+                        <p className="font-body text-sm text-[var(--text-primary)]">
+                          {SECTION_LABELS[section.type] ?? section.type}
+                        </p>
+                        <p className="font-body text-xs text-[var(--text-tertiary)]">
+                          ID: {section.id}
+                        </p>
+                      </div>
+                      <input
+                        type="checkbox"
+                        disabled={!canEdit}
+                        checked={section.visible}
+                        onChange={(e) =>
+                          updateDraft((d) => {
+                            const nextSections = [...d.sections];
+                            nextSections[idx] = { ...nextSections[idx], visible: e.target.checked };
+                            return { ...d, sections: nextSections };
+                          })
+                        }
+                        className="h-4 w-4 accent-[var(--accent)]"
+                      />
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              {quoteSection && quoteSection.type === "quote" && (
+                <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4">
+                  <p className="eyebrow text-[var(--accent)]">Kutipan Pembuka</p>
+                  <div>
+                    <label className="eyebrow block mb-1">Teks Kutipan</label>
+                    <textarea
+                      rows={2}
+                      disabled={!canEdit}
+                      value={quoteSection.props.text}
+                      onChange={(e) =>
+                        updateDraft((d) => ({
+                          ...d,
+                          sections: d.sections.map((s) =>
+                            s.id === quoteSection.id && s.type === "quote"
+                              ? { ...s, props: { ...s.props, text: e.target.value } }
+                              : s
+                          ),
+                        }))
+                      }
+                      className="input-editorial resize-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="eyebrow block mb-1">Terjemahan / Makna</label>
+                    <textarea
+                      rows={2}
+                      disabled={!canEdit}
+                      value={quoteSection.props.translation}
+                      onChange={(e) =>
+                        updateDraft((d) => ({
+                          ...d,
+                          sections: d.sections.map((s) =>
+                            s.id === quoteSection.id && s.type === "quote"
+                              ? { ...s, props: { ...s.props, translation: e.target.value } }
+                              : s
+                          ),
+                        }))
+                      }
+                      className="input-editorial resize-none"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {closingSection && closingSection.type === "closing" && (
+                <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4">
+                  <p className="eyebrow text-[var(--accent)]">Bagian Penutup</p>
+                  <div>
+                    <label className="eyebrow block mb-1">Pesan Penutup</label>
+                    <textarea
+                      rows={3}
+                      disabled={!canEdit}
+                      value={closingSection.props.message}
+                      onChange={(e) =>
+                        updateDraft((d) => ({
+                          ...d,
+                          sections: d.sections.map((s) =>
+                            s.id === closingSection.id && s.type === "closing"
+                              ? { ...s, props: { ...s.props, message: e.target.value } }
+                              : s
+                          ),
+                        }))
+                      }
+                      className="input-editorial resize-none"
+                    />
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className="eyebrow block mb-1">Tanda Tangan Pasangan</label>
+                      <input
+                        type="text"
+                        disabled={!canEdit}
+                        value={closingSection.props.signatureHeading}
+                        onChange={(e) =>
+                          updateDraft((d) => ({
+                            ...d,
+                            sections: d.sections.map((s) =>
+                              s.id === closingSection.id && s.type === "closing"
+                                ? {
+                                    ...s,
+                                    props: { ...s.props, signatureHeading: e.target.value },
+                                  }
+                                : s
+                            ),
+                          }))
+                        }
+                        className="input-editorial"
+                      />
+                    </div>
+                    <div>
+                      <label className="eyebrow block mb-1">Catatan Keluarga</label>
+                      <input
+                        type="text"
+                        disabled={!canEdit}
+                        value={closingSection.props.familyNote}
+                        onChange={(e) =>
+                          updateDraft((d) => ({
+                            ...d,
+                            sections: d.sections.map((s) =>
+                              s.id === closingSection.id && s.type === "closing"
+                                ? { ...s, props: { ...s.props, familyNote: e.target.value } }
+                                : s
+                            ),
+                          }))
+                        }
+                        className="input-editorial"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
+
+          {activeTab === "revisions" && (
+            <section className="border border-[var(--border)] bg-[var(--bg-elevated)] divide-y divide-[var(--border-subtle)]">
+              {detail.revisions.map((rev) => {
+                const isDraft = rev.id === invitation.draftRevisionId;
+                const isPublished = rev.id === invitation.publishedRevisionId;
+                return (
+                  <div
+                    key={rev.id}
+                    className="p-5 flex flex-wrap items-center justify-between gap-4"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-display text-lg text-[var(--text-primary)]">
+                          Revisi v{rev.revisionNumber}
+                        </span>
+                        <span className="eyebrow">{rev.kind}</span>
+                        {isDraft && (
+                          <span className="border border-[var(--border)] px-2 py-0.5 text-[10px] font-body uppercase tracking-[0.14em]">
+                            Draft Aktif
+                          </span>
+                        )}
+                        {isPublished && (
+                          <span className="border border-emerald-700/40 bg-emerald-50 text-emerald-800 px-2 py-0.5 text-[10px] font-body uppercase tracking-[0.14em]">
+                            Versi Publik
+                          </span>
+                        )}
+                      </div>
+                      <p className="font-body text-xs text-[var(--text-tertiary)]">
+                        {new Date(rev.createdAt).toLocaleString("id-ID")}
+                      </p>
+                    </div>
+
+                    {canEdit && !isDraft && (
+                      <button
+                        type="button"
+                        disabled={revertingRev !== null}
+                        onClick={() => void handleRevert(rev.revisionNumber)}
+                        className="btn-editorial inline-flex items-center gap-1.5 !w-auto !py-2 !px-3.5"
+                      >
+                        <RotateCcw size={13} />
+                        {revertingRev === rev.revisionNumber
+                          ? "Memulihkan..."
+                          : "Pulihkan ke Draft"}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </section>
+          )}
+        </main>
+      )}
+    </div>
+  );
+}

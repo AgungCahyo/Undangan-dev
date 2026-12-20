@@ -3,6 +3,7 @@ import { fail, readJson } from "@/src/server/http";
 import { serviceClient } from "@/src/server/db";
 import { PHOTO_AUTO_APPROVE_KEY, readBoolSetting } from "@/src/server/app-settings";
 import { enforceRateLimit } from "@/src/server/rate-limit";
+import { resolveInvitationScope } from "@/src/server/invitation-scope";
 import { validatePhotoSubmissionPath } from "@/src/lib/validation/public-inputs";
 import { PHOTO_COLUMNS } from "@/src/types/photo";
 
@@ -69,6 +70,10 @@ export async function POST(req: Request) {
   };
   if (pathCheck.kind === "tenant") {
     insertRow.invitation_id = pathCheck.invitationId;
+  } else {
+    const scope = await resolveInvitationScope(db);
+    if (!scope.ok) return fail(scope.error, scope.status);
+    if (scope.invitationId) insertRow.invitation_id = scope.invitationId;
   }
 
   const { data, error } = await db

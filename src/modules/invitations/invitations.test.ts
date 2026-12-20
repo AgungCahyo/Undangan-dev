@@ -12,6 +12,12 @@ import {
 import { agungTikaDocument } from "./seeds/agung-tika";
 import { nadiaDimasDocument } from "./seeds/nadia-dimas";
 import { hasSectionDefinition, REGISTERED_SECTION_TYPES } from "./registry";
+import {
+  buildStarterInvitationDocument,
+  INVITATION_SLUG_RE,
+  STARTER_TEMPLATES,
+} from "./starter";
+import { safeRedirectPath } from "@/src/lib/safe-redirect";
 
 describe("InvitationDocumentV1 schema & seeds", () => {
   it("validates seeded Agung & Ayu document faithfully against legacy data", () => {
@@ -189,5 +195,42 @@ describe("InMemoryInvitationRepository (draft/published separation & versioning)
 
     doc.meta.title = "MUTATED EXTERNALLY";
     expect(repo.getPublishedDocument("nadia-dimas")?.meta.title).toBe("Nadia & Dimas Wedding");
+  });
+});
+
+describe("Starter templates & auth redirect safety", () => {
+  it("clones each starter into a valid independent InvitationDocumentV1", () => {
+    for (const tpl of STARTER_TEMPLATES) {
+      const built = buildStarterInvitationDocument({
+        starterKey: tpl.key,
+        title: "Rina & Bagas Wedding",
+        brideName: "Rina",
+        groomName: "Bagas",
+        weddingDate: "2027-06-20",
+      });
+      const res = validateInvitationDocument(built);
+      expect(res.ok).toBe(true);
+      expect(built.meta.title).toBe("Rina & Bagas Wedding");
+      expect(built.couple.displayPair).toBe("Rina & Bagas");
+      expect(built.couple.bride.monogramInitial).toBe("R");
+      expect(built.couple.groom.monogramInitial).toBe("B");
+      expect(built.wedding.date).toBe("2027-06-20");
+    }
+  });
+
+  it("enforces migration 016 slug constraints", () => {
+    expect(INVITATION_SLUG_RE.test("rina-bagas")).toBe(true);
+    expect(INVITATION_SLUG_RE.test("a")).toBe(false);
+    expect(INVITATION_SLUG_RE.test("-bad-slug")).toBe(false);
+    expect(INVITATION_SLUG_RE.test("Rina-Bagas")).toBe(false);
+  });
+
+  it("sanitizes post-login redirects to prevent open redirects", () => {
+    expect(safeRedirectPath("/dashboard")).toBe("/dashboard");
+    expect(safeRedirectPath("/dashboard/123?tab=couple")).toBe("/dashboard/123?tab=couple");
+    expect(safeRedirectPath("https://evil.example/phish")).toBe("/dashboard");
+    expect(safeRedirectPath("//evil.example")).toBe("/dashboard");
+    expect(safeRedirectPath("/\\evil.example")).toBe("/dashboard");
+    expect(safeRedirectPath(undefined)).toBe("/dashboard");
   });
 });

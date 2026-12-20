@@ -67,3 +67,16 @@ test.describe("DocumentRenderer (/i/[slug]) smoke tests", () => {
     expect(res?.status()).toBe(404);
   });
 });
+
+test.describe("Auth & Customer Dashboard guards", () => {
+  test("renders /login editorial sign-in page without errors", async ({ page }) => {
+    const res = await page.goto("/login");
+    expect(res?.status()).toBe(200);
+    await expect(page.getByRole("heading", { name: /Masuk ke Dashboard/i })).toBeVisible();
+  });
+
+  test("redirects unauthenticated /dashboard requests to /login", async ({ page }) => {
+    await page.goto("/dashboard");
+    await expect(page).toHaveURL(/\/login(\?|$)/);
+  });
+});

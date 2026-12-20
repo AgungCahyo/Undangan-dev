@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { serviceClient } from "@/src/server/db";
 import { enforceRateLimit } from "@/src/server/rate-limit";
 import { readGuestSlug } from "@/src/server/guest-access";
+import { readInvitationSlugParam, resolveInvitationScope } from "@/src/server/invitation-scope";
 
 /**
  * Returns only the public display personalization fields for a single guest
@@ -30,11 +31,24 @@ export async function GET(req: Request) {
     return NextResponse.json({ guest: null }, { headers: { "Cache-Control": "private, no-store" } });
   }
 
-  const { data, error } = await db
+  const invSlug = readInvitationSlugParam(req);
+  const scope = await resolveInvitationScope(db, {
+    slug: invSlug || undefined,
+    requirePublished: Boolean(invSlug),
+  });
+  if (!scope.ok) {
+    return NextResponse.json({ guest: null }, { headers: { "Cache-Control": "private, no-store" } });
+  }
+
+  let query = db
     .from("guest_links")
     .select("name, relation, personal_note, is_featured")
-    .eq("slug", slug)
-    .maybeSingle();
+    .eq("slug", slug);
+  if (scope.invitationId) {
+    query = query.eq("invitation_id", scope.invitationId);
+  }
+
+  const { data, error } = await query.maybeSingle();
 
   if (error || !data) {
     return NextResponse.json({ guest: null }, { headers: { "Cache-Control": "private, no-store" } });

@@ -12,6 +12,7 @@ import {
 import { sendWhatsApp, waConfig, waInfo } from "@/src/server/whatsapp";
 import { sleep } from "@/src/lib/sleep";
 import { getErrorMessage } from "@/src/lib/errors";
+import { resolveInvitationScope } from "@/src/server/invitation-scope";
 
 /**
  * Admin-only WhatsApp outbox for guest invitation links.
@@ -42,7 +43,12 @@ const baseUrl = () => process.env.NEXT_PUBLIC_SITE_URL || invitation.meta.url;
 export async function GET(req: Request) {
   const g = await guard(req);
   if (!g.db) return g.res!;
-  const { data, error } = await g.db.from("guest_links").select("*").order("created_at", { ascending: true });
+  const scope = await resolveInvitationScope(g.db);
+  if (!scope.ok) return fail(scope.error, scope.status);
+
+  let query = g.db.from("guest_links").select("*").order("created_at", { ascending: true });
+  if (scope.invitationId) query = query.eq("invitation_id", scope.invitationId);
+  const { data, error } = await query;
   if (error) {
     return fail(`${error.message} — pastikan migration 009–011 sudah dijalankan.`, 500);
   }
@@ -79,6 +85,9 @@ export async function PUT(req: Request) {
     return fail("Permintaan tidak valid.", 400);
   }
 
+  const scope = await resolveInvitationScope(g.db);
+  if (!scope.ok) return fail(scope.error, scope.status);
+
   const results: { slug: string; ok: boolean; error?: string }[] = [];
   for (const c of contacts) {
     if (typeof c.slug !== "string" || !c.slug) {
@@ -109,7 +118,9 @@ export async function PUT(req: Request) {
       patch.wa_message = c.wa_message.trim() || null;
     }
     if (Object.keys(patch).length === 0) continue;
-    const { data, error } = await g.db.from("guest_links").update(patch).eq("slug", c.slug).select("slug");
+    let updQuery = g.db.from("guest_links").update(patch).eq("slug", c.slug);
+    if (scope.invitationId) updQuery = updQuery.eq("invitation_id", scope.invitationId);
+    const { data, error } = await updQuery.select("slug");
     results.push(
       error ? { slug: c.slug, ok: false, error: error.message } : data?.length ? { slug: c.slug, ok: true } : { slug: c.slug, ok: false, error: "Tamu tidak ditemukan" }
     );
@@ -132,12 +143,17 @@ export async function POST(req: Request) {
   }
   const list = slugs as string[];
 
+  const scope = await resolveInvitationScope(g.db);
+  if (!scope.ok) return fail(scope.error, scope.status);
+
   if (body.action === "mark-sent" || body.action === "reset") {
     const patch =
       body.action === "mark-sent"
         ? { wa_status: "sent", wa_sent_at: new Date().toISOString(), wa_error: null }
         : { wa_status: "pending", wa_error: null };
-    const { data, error } = await g.db.from("guest_links").update(patch).in("slug", list).select("slug");
+    let markQuery = g.db.from("guest_links").update(patch).in("slug", list);
+    if (scope.invitationId) markQuery = markQuery.eq("invitation_id", scope.invitationId);
+    const { data, error } = await markQuery.select("slug");
     if (error) return fail(error.message, 500);
     return NextResponse.json({ updated: data?.length ?? 0 });
   }
@@ -159,13 +175,14 @@ export async function POST(req: Request) {
 
   // Atomic claim: only rows still pending/failed (or any non-sending with force) are taken.
   const eligible = body.force === true ? ["pending", "failed", "sent"] : ["pending", "failed"];
-  const { data: claimed, error: claimErr } = await g.db
+  let claimQuery = g.db
     .from("guest_links")
     .update({ wa_status: "sending", wa_error: null })
     .in("slug", list)
     .in("wa_status", eligible)
-    .not("phone", "is", null)
-    .select("*");
+    .not("phone", "is", null);
+  if (scope.invitationId) claimQuery = claimQuery.eq("invitation_id", scope.invitationId);
+  const { data: claimed, error: claimErr } = await claimQuery.select("*");
   if (claimErr) return fail(claimErr.message, 500);
 
   const rows = (claimed ?? []) as Row[];
@@ -222,7 +239,9 @@ export async function POST(req: Request) {
       const patch = res.ok
         ? { wa_status: "sent", wa_sent_at: new Date().toISOString(), wa_message_id: res.id, wa_error: null }
         : { wa_status: "failed", wa_error: res.error };
-      await g.db!.from("guest_links").update(patch).eq("slug", r.slug);
+      let updRow = g.db!.from("guest_links").update(patch).eq("slug", r.slug);
+      if (scope.invitationId) updRow = updRow.eq("invitation_id", scope.invitationId);
+      await updRow;
       results.push(res.ok ? { slug: r.slug, status: "sent" } : { slug: r.slug, status: "failed", error: res.error });
       // Gateway non-resmi: jeda acak supaya tidak terlihat seperti blast.
       const [lo, hi] = info.delayMs;
@@ -232,11 +251,13 @@ export async function POST(req: Request) {
   await Promise.all(Array.from({ length: Math.min(info.concurrency, rows.length) }, worker));
 
   if (notReached.length > 0) {
-    await g.db
+    let resetQuery = g.db
       .from("guest_links")
       .update({ wa_status: "pending" })
       .in("slug", notReached.map((r) => r.slug))
       .eq("wa_status", "sending");
+    if (scope.invitationId) resetQuery = resetQuery.eq("invitation_id", scope.invitationId);
+    await resetQuery;
     for (const r of notReached) results.push({ slug: r.slug, status: "skipped" });
   }
 

@@ -4,6 +4,7 @@ import { serviceClient } from "@/src/server/db";
 import { getRsvpEventIds } from "@/src/server/events";
 import { readGuestSlug, resolveGuestCategory } from "@/src/server/guest-access";
 import { enforceRateLimit } from "@/src/server/rate-limit";
+import { readInvitationSlugParam, resolveInvitationScope } from "@/src/server/invitation-scope";
 import { isAttendance, type Attendance } from "@/src/types/rsvp";
 
 /**
@@ -72,12 +73,19 @@ export async function POST(req: Request) {
     }
   }
 
+  const scope = await resolveInvitationScope(db, {
+    slug: readInvitationSlugParam(req) || undefined,
+    requirePublished: Boolean(readInvitationSlugParam(req)),
+  });
+  if (!scope.ok) return fail(scope.error, scope.status);
+
   const row: Record<string, unknown> = {
     name,
     attendance: body.attendance,
     guest_count: guestCount,
     message,
   };
+  if (scope.invitationId) row.invitation_id = scope.invitationId;
   if (eventResponses) row.event_responses = eventResponses;
 
   const { data, error } = await db.from("rsvp_guests").insert(row).select();

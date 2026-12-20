@@ -7,6 +7,7 @@ import {
   guestLinkCreateItemSchema,
   guestLinkPatchSchema,
 } from "@/src/lib/validation/public-inputs";
+import { resolveInvitationScope } from "@/src/server/invitation-scope";
 
 /**
  * Admin guest-link management, PIN-protected on the SERVER (service-role key
@@ -19,10 +20,16 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   const g = await guard(req);
   if (!g.db) return g.res!;
-  const { data, error } = await g.db
+  const scope = await resolveInvitationScope(g.db);
+  if (!scope.ok) return fail(scope.error, scope.status);
+
+  let query = g.db
     .from("guest_links")
     .select("*")
     .order("created_at", { ascending: false });
+  if (scope.invitationId) query = query.eq("invitation_id", scope.invitationId);
+
+  const { data, error } = await query;
   if (error) return fail(error.message, 500);
   return NextResponse.json({ links: data ?? [] });
 }
@@ -53,10 +60,17 @@ export async function POST(req: Request) {
     typedGuests.push(parsed.data);
   }
 
+  const scope = await resolveInvitationScope(g.db);
+  if (!scope.ok) return fail(scope.error, scope.status);
+
   const { error } = await g.db
     .from("guest_links")
     .upsert(
-      typedGuests.map((guest) => ({ slug: guest.slug, name: guest.name })),
+      typedGuests.map((guest) =>
+        scope.invitationId
+          ? { slug: guest.slug, name: guest.name, invitation_id: scope.invitationId }
+          : { slug: guest.slug, name: guest.name }
+      ),
       { onConflict: "slug", ignoreDuplicates: true }
     );
 
@@ -74,11 +88,13 @@ export async function DELETE(req: Request) {
     return fail("Permintaan tidak valid.", 400);
   }
 
-  const { data, error } = await g.db
-    .from("guest_links")
-    .delete()
-    .eq("slug", slug)
-    .select("id");
+  const scope = await resolveInvitationScope(g.db);
+  if (!scope.ok) return fail(scope.error, scope.status);
+
+  let delQuery = g.db.from("guest_links").delete().eq("slug", slug);
+  if (scope.invitationId) delQuery = delQuery.eq("invitation_id", scope.invitationId);
+
+  const { data, error } = await delQuery.select("id");
   if (error) return fail(error.message, 500);
   const notFound = requireAffected(data, "Link tamu tidak ditemukan.");
   if (notFound) return notFound;
@@ -118,11 +134,16 @@ export async function PUT(req: Request) {
   if (hasCategory) patch.category = body.category;
   if (hasSide) patch.side = body.side;
 
-  const { data, error } = await g.db
+  const scope = await resolveInvitationScope(g.db);
+  if (!scope.ok) return fail(scope.error, scope.status);
+
+  let putQuery = g.db
     .from("guest_links")
     .update(patch)
-    .in("slug", slugs as string[])
-    .select("id");
+    .in("slug", slugs as string[]);
+  if (scope.invitationId) putQuery = putQuery.eq("invitation_id", scope.invitationId);
+
+  const { data, error } = await putQuery.select("id");
   if (error) {
     return fail(
       `${error.message} — pastikan migration 009 dan 013 sudah dijalankan.`,
@@ -161,11 +182,16 @@ export async function PATCH(req: Request) {
     return fail("Tidak ada field yang diubah.", 400);
   }
 
-  const { data, error } = await g.db
+  const scope = await resolveInvitationScope(g.db);
+  if (!scope.ok) return fail(scope.error, scope.status);
+
+  let patchQuery = g.db
     .from("guest_links")
     .update(patch)
-    .eq("slug", slug)
-    .select("id");
+    .eq("slug", slug);
+  if (scope.invitationId) patchQuery = patchQuery.eq("invitation_id", scope.invitationId);
+
+  const { data, error } = await patchQuery.select("id");
   if (error) return fail(error.message, 500);
   const notFound = requireAffected(data, "Link tamu tidak ditemukan.");
   if (notFound) return notFound;

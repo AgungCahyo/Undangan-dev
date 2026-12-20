@@ -15,6 +15,7 @@ import {
   ATTENDANCE_OPTIONS,
 } from "@/src/types/rsvp";
 import { getErrorMessage } from "@/src/lib/errors";
+import { useInvitationRuntime } from "@/src/context/InvitationRuntimeContext";
 
 interface FormErrors {
   name?: string;
@@ -102,6 +103,7 @@ function RSVPInner({
   slug: string;
   extraEvents: ReturnType<typeof useGuestEvents>["extraEvents"];
 }) {
+  const { invitationSlug } = useInvitationRuntime();
   const rsvpEvents = extraEvents.filter((e) => e.rsvp);
   const [formData, setFormData] = useState<RSVPFormData>({
     ...initialRSVPForm,
@@ -155,7 +157,7 @@ function RSVPInner({
       const eventResponses = Object.fromEntries(
         Object.entries(formData.eventResponses).filter(([id]) => visibleIds.has(id))
       );
-      await saveRSVPResponse({ ...formData, eventResponses }, slug);
+      await saveRSVPResponse({ ...formData, eventResponses }, slug, invitationSlug ?? "");
       setSubmitted(true);
 
       setTimeout(() => {

@@ -1,0 +1,658 @@
+import "server-only";
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { AuthContext } from "@/src/server/auth";
+import { serviceClient } from "@/src/server/db";
+import { isMissingRelationError } from "@/src/server/invitation-scope";
+import {
+  validateInvitationDocument,
+  type InvitationDocumentV1,
+} from "./schema";
+import {
+  buildStarterInvitationDocument,
+  INVITATION_SLUG_RE,
+  type StarterTemplateKey,
+} from "./starter";
+
+export interface WorkspaceSummary {
+  id: string;
+  name: string;
+  slug: string;
+  role: string;
+}
+
+export interface DashboardInvitationSummary {
+  id: string;
+  workspaceId: string;
+  slug: string;
+  title: string;
+  status: "draft" | "published" | "archived" | "suspended";
+  isLegacyRoot: boolean;
+  primaryEventDate: string | null;
+  eventTimezone: string;
+  draftRevisionId: string | null;
+  publishedRevisionId: string | null;
+  publishedAt: string | null;
+  updatedAt: string;
+  hasUnpublishedChanges: boolean;
+}
+
+export interface RevisionSummary {
+  id: string;
+  revisionNumber: number;
+  kind: "autosave" | "checkpoint" | "published" | "template_fork";
+  createdAt: string;
+}
+
+export interface DashboardInvitationDetail {
+  invitation: DashboardInvitationSummary;
+  draftDocument: InvitationDocumentV1;
+  publishedDocument: InvitationDocumentV1 | null;
+  revisions: RevisionSummary[];
+  role: string;
+}
+
+export type RepoMutationResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; status: number; error: string; details?: string[] };
+
+/**
+ * Reads ONLY the published snapshot (`status = 'published'` + `published_revision_id`)
+ * for `/i/[slug]`. Uses serviceClient because migration 020 removes direct `anon`
+ * SELECT on `invitations`, while strictly guaranteeing drafts never leak publicly.
+ */
+export async function getPublishedInvitationDocumentFromDb(slug: string): Promise<{
+  id: string;
+  slug: string;
+  document: InvitationDocumentV1;
+} | null> {
+  const normalized = slug.trim().toLowerCase();
+  if (!INVITATION_SLUG_RE.test(normalized)) return null;
+
+  const db = serviceClient();
+  if (!db) return null;
+
+  const { data: inv, error: invErr } = await db
+    .from("invitations")
+    .select("id, slug, status, published_revision_id")
+    .eq("slug", normalized)
+    .eq("status", "published")
+    .maybeSingle();
+
+  if (invErr) {
+    if (!isMissingRelationError(invErr)) {
+      console.warn("Failed loading published invitation:", invErr.message);
+    }
+    return null;
+  }
+
+  if (!inv?.published_revision_id) return null;
+
+  const { data: rev, error: revErr } = await db
+    .from("invitation_revisions")
+    .select("document")
+    .eq("id", inv.published_revision_id)
+    .eq("invitation_id", inv.id)
+    .maybeSingle();
+
+  if (revErr || !rev?.document) return null;
+
+  const validated = validateInvitationDocument(rev.document);
+  if (!validated.ok) return null;
+
+  return {
+    id: inv.id as string,
+    slug: inv.slug as string,
+    document: validated.document,
+  };
+}
+
+/**
+ * Ensures the signed-in user has a `profiles` row and at least one personal workspace.
+ * Uses `serviceClient()` strictly after `auth.user` has been verified on the server,
+ * because migration 020 intentionally disallows direct client INSERT on `profiles`/`workspaces`.
+ */
+export async function ensurePersonalWorkspaceForUser(
+  auth: AuthContext
+): Promise<RepoMutationResult<WorkspaceSummary[]>> {
+  const { data: existingMembers, error: memErr } = await auth.supabase
+    .from("workspace_members")
+    .select("workspace_id, role")
+    .eq("user_id", auth.user.id);
+
+  if (memErr) {
+    if (isMissingRelationError(memErr)) {
+      return {
+        ok: false,
+        status: 503,
+        error: "Skema multi-tenant (migrasi 016–020) belum aktif di database.",
+      };
+    }
+    return { ok: false, status: 500, error: "Gagal memuat workspace pengguna." };
+  }
+
+  if (existingMembers && existingMembers.length > 0) {
+    const wsIds = existingMembers.map((m) => m.workspace_id as string);
+    const { data: workspaces, error: wsErr } = await auth.supabase
+      .from("workspaces")
+      .select("id, name, slug")
+      .in("id", wsIds);
+
+    if (wsErr) {
+      return { ok: false, status: 500, error: "Gagal memuat detail workspace." };
+    }
+
+    const roleById = new Map(existingMembers.map((m) => [m.workspace_id as string, m.role as string]));
+    return {
+      ok: true,
+      data: (workspaces ?? []).map((ws) => ({
+        id: ws.id as string,
+        name: ws.name as string,
+        slug: ws.slug as string,
+        role: roleById.get(ws.id as string) ?? "viewer",
+      })),
+    };
+  }
+
+  const adminDb = serviceClient();
+  if (!adminDb) {
+    return { ok: false, status: 503, error: "Konfigurasi server database belum lengkap." };
+  }
+
+  const emailName = auth.user.email?.split("@")[0]?.trim() || "Pengguna";
+  const displayName =
+    typeof auth.user.user_metadata?.full_name === "string" &&
+    auth.user.user_metadata.full_name.trim().length > 0
+      ? auth.user.user_metadata.full_name.trim().slice(0, 100)
+      : emailName.slice(0, 100);
+
+  const { data: existingProfile } = await adminDb
+    .from("profiles")
+    .select("id")
+    .eq("id", auth.user.id)
+    .maybeSingle();
+
+  if (!existingProfile) {
+    const { error: profErr } = await adminDb.from("profiles").insert({
+      id: auth.user.id,
+      full_name: displayName,
+      platform_role: "user",
+    });
+    if (profErr) {
+      return { ok: false, status: 500, error: "Gagal menyiapkan profil pengguna." };
+    }
+  }
+
+  const slugBase = `ws-${auth.user.id.replace(/[^a-z0-9]/gi, "").slice(0, 12).toLowerCase()}`;
+  const { data: createdWs, error: createWsErr } = await adminDb
+    .from("workspaces")
+    .insert({
+      owner_id: auth.user.id,
+      name: `${displayName} Workspace`,
+      slug: slugBase,
+    })
+    .select("id, name, slug")
+    .single();
+
+  if (createWsErr || !createdWs) {
+    return { ok: false, status: 500, error: "Gagal membuat workspace awal." };
+  }
+
+  const { error: memberErr } = await adminDb.from("workspace_members").insert({
+    workspace_id: createdWs.id,
+    user_id: auth.user.id,
+    role: "owner",
+  });
+
+  if (memberErr) {
+    return { ok: false, status: 500, error: "Gagal menetapkan keanggotaan workspace." };
+  }
+
+  return {
+    ok: true,
+    data: [
+      {
+        id: createdWs.id as string,
+        name: createdWs.name as string,
+        slug: createdWs.slug as string,
+        role: "owner",
+      },
+    ],
+  };
+}
+
+function mapInvitationRow(row: Record<string, unknown>): DashboardInvitationSummary {
+  const draftRev = (row.draft_revision_id as string | null) ?? null;
+  const pubRev = (row.published_revision_id as string | null) ?? null;
+  return {
+    id: row.id as string,
+    workspaceId: row.workspace_id as string,
+    slug: row.slug as string,
+    title: row.title as string,
+    status: row.status as DashboardInvitationSummary["status"],
+    isLegacyRoot: Boolean(row.is_legacy_root),
+    primaryEventDate: (row.primary_event_date as string | null) ?? null,
+    eventTimezone: (row.event_timezone as string) || "Asia/Jakarta",
+    draftRevisionId: draftRev,
+    publishedRevisionId: pubRev,
+    publishedAt: (row.published_at as string | null) ?? null,
+    updatedAt: row.updated_at as string,
+    hasUnpublishedChanges: Boolean(draftRev && pubRev && draftRev !== pubRev),
+  };
+}
+
+/** Lists invitations visible to the current signed-in user via RLS. */
+export async function listUserInvitations(
+  supabase: SupabaseClient
+): Promise<RepoMutationResult<DashboardInvitationSummary[]>> {
+  const { data, error } = await supabase
+    .from("invitations")
+    .select(
+      "id, workspace_id, slug, title, status, is_legacy_root, primary_event_date, event_timezone, draft_revision_id, published_revision_id, published_at, updated_at"
+    )
+    .order("updated_at", { ascending: false });
+
+  if (error) {
+    if (isMissingRelationError(error)) {
+      return {
+        ok: false,
+        status: 503,
+        error: "Skema multi-tenant (migrasi 016–020) belum aktif di database.",
+      };
+    }
+    return { ok: false, status: 500, error: "Gagal memuat daftar undangan." };
+  }
+
+  return {
+    ok: true,
+    data: (data ?? []).map((row) => mapInvitationRow(row as Record<string, unknown>)),
+  };
+}
+
+async function fetchRevisionDocument(
+  supabase: SupabaseClient,
+  invitationId: string,
+  revisionId: string | null
+): Promise<InvitationDocumentV1 | null> {
+  if (!revisionId) return null;
+  const { data, error } = await supabase
+    .from("invitation_revisions")
+    .select("document")
+    .eq("id", revisionId)
+    .eq("invitation_id", invitationId)
+    .maybeSingle();
+
+  if (error || !data?.document) return null;
+  const validated = validateInvitationDocument(data.document);
+  return validated.ok ? validated.document : null;
+}
+
+/** Loads invitation detail, current draft document, published snapshot, and revision list via RLS. */
+export async function getUserInvitationDetail(
+  auth: AuthContext,
+  invitationId: string,
+  role: string
+): Promise<RepoMutationResult<DashboardInvitationDetail>> {
+  const { data: inv, error: invErr } = await auth.supabase
+    .from("invitations")
+    .select(
+      "id, workspace_id, slug, title, status, is_legacy_root, primary_event_date, event_timezone, draft_revision_id, published_revision_id, published_at, updated_at"
+    )
+    .eq("id", invitationId)
+    .maybeSingle();
+
+  if (invErr || !inv) {
+    return { ok: false, status: 404, error: "Undangan tidak ditemukan." };
+  }
+
+  const summary = mapInvitationRow(inv as Record<string, unknown>);
+
+  const { data: revs, error: revsErr } = await auth.supabase
+    .from("invitation_revisions")
+    .select("id, revision_number, kind, created_at")
+    .eq("invitation_id", invitationId)
+    .order("revision_number", { ascending: false })
+    .limit(25);
+
+  if (revsErr) {
+    return { ok: false, status: 500, error: "Gagal memuat riwayat revisi undangan." };
+  }
+
+  const draftRevId = summary.draftRevisionId ?? (revs?.[0]?.id as string | undefined) ?? null;
+  const [draftDoc, publishedDoc] = await Promise.all([
+    fetchRevisionDocument(auth.supabase, invitationId, draftRevId),
+    fetchRevisionDocument(auth.supabase, invitationId, summary.publishedRevisionId),
+  ]);
+
+  if (!draftDoc) {
+    return {
+      ok: false,
+      status: 500,
+      error: "Dokumen draft undangan tidak tersedia atau tidak valid.",
+    };
+  }
+
+  return {
+    ok: true,
+    data: {
+      invitation: summary,
+      draftDocument: draftDoc,
+      publishedDocument: publishedDoc,
+      revisions: (revs ?? []).map((r) => ({
+        id: r.id as string,
+        revisionNumber: r.revision_number as number,
+        kind: r.kind as RevisionSummary["kind"],
+        createdAt: r.created_at as string,
+      })),
+      role,
+    },
+  };
+}
+
+/** Creates a brand-new draft invitation from a starter template in the user's workspace. */
+export async function createWorkspaceInvitation(
+  auth: AuthContext,
+  input: {
+    workspaceId: string;
+    slug: string;
+    title: string;
+    starterKey: StarterTemplateKey;
+    brideName?: string;
+    groomName?: string;
+    weddingDate?: string;
+  }
+): Promise<RepoMutationResult<DashboardInvitationSummary>> {
+  const slug = input.slug.trim().toLowerCase();
+  if (!INVITATION_SLUG_RE.test(slug)) {
+    return {
+      ok: false,
+      status: 400,
+      error: "Slug harus 2–81 karakter (huruf kecil, angka, dan tanda hubung).",
+    };
+  }
+
+  const { data: membership } = await auth.supabase
+    .from("workspace_members")
+    .select("role")
+    .eq("workspace_id", input.workspaceId)
+    .eq("user_id", auth.user.id)
+    .maybeSingle();
+
+  if (!membership || !["owner", "editor"].includes(membership.role as string)) {
+    return { ok: false, status: 403, error: "Anda tidak memiliki izin membuat undangan di workspace ini." };
+  }
+
+  const doc = buildStarterInvitationDocument({
+    starterKey: input.starterKey,
+    title: input.title,
+    brideName: input.brideName,
+    groomName: input.groomName,
+    weddingDate: input.weddingDate,
+  });
+
+  const { data: inv, error: invErr } = await auth.supabase
+    .from("invitations")
+    .insert({
+      workspace_id: input.workspaceId,
+      slug,
+      status: "draft",
+      is_legacy_root: false,
+      title: doc.meta.title,
+      event_timezone: doc.wedding.timezone,
+      primary_event_date: doc.wedding.date,
+    })
+    .select(
+      "id, workspace_id, slug, title, status, is_legacy_root, primary_event_date, event_timezone, draft_revision_id, published_revision_id, published_at, updated_at"
+    )
+    .single();
+
+  if (invErr || !inv) {
+    if (invErr?.code === "23505") {
+      return { ok: false, status: 409, error: `Slug "${slug}" sudah digunakan.` };
+    }
+    return { ok: false, status: 500, error: "Gagal membuat undangan baru." };
+  }
+
+  const { data: rev, error: revErr } = await auth.supabase
+    .from("invitation_revisions")
+    .insert({
+      invitation_id: inv.id,
+      revision_number: 1,
+      schema_version: doc.schemaVersion,
+      document: doc,
+      kind: "template_fork",
+      created_by: auth.user.id,
+    })
+    .select("id")
+    .single();
+
+  if (revErr || !rev) {
+    return { ok: false, status: 500, error: "Gagal menyimpan revisi awal undangan." };
+  }
+
+  const { data: updatedInv, error: updErr } = await auth.supabase
+    .from("invitations")
+    .update({ draft_revision_id: rev.id, updated_at: new Date().toISOString() })
+    .eq("id", inv.id)
+    .select(
+      "id, workspace_id, slug, title, status, is_legacy_root, primary_event_date, event_timezone, draft_revision_id, published_revision_id, published_at, updated_at"
+    )
+    .single();
+
+  if (updErr || !updatedInv) {
+    return { ok: false, status: 500, error: "Gagal menautkan revisi draft awal." };
+  }
+
+  return { ok: true, data: mapInvitationRow(updatedInv as Record<string, unknown>) };
+}
+
+/**
+ * Saves an immutable draft revision and advances ONLY `draft_revision_id`.
+ * Never mutates `published_revision_id` or `status`.
+ */
+export async function saveInvitationDraft(
+  auth: AuthContext,
+  invitationId: string,
+  rawDocument: unknown,
+  options?: { expectedDraftRevisionId?: string; kind?: "autosave" | "checkpoint" }
+): Promise<RepoMutationResult<{ draftRevisionId: string; revisionNumber: number; updatedAt: string }>> {
+  const validated = validateInvitationDocument(rawDocument);
+  if (!validated.ok) {
+    return {
+      ok: false,
+      status: 400,
+      error: validated.errors[0] ?? "Dokumen undangan tidak valid.",
+      details: validated.errors,
+    };
+  }
+
+  const { data: inv, error: invErr } = await auth.supabase
+    .from("invitations")
+    .select("id, workspace_id, draft_revision_id")
+    .eq("id", invitationId)
+    .maybeSingle();
+
+  if (invErr || !inv) {
+    return { ok: false, status: 404, error: "Undangan tidak ditemukan." };
+  }
+
+  if (
+    options?.expectedDraftRevisionId &&
+    inv.draft_revision_id &&
+    inv.draft_revision_id !== options.expectedDraftRevisionId
+  ) {
+    return {
+      ok: false,
+      status: 409,
+      error: "Draft telah diperbarui di tab atau sesi lain. Muat ulang sebelum menyimpan.",
+    };
+  }
+
+  const { data: latestRev } = await auth.supabase
+    .from("invitation_revisions")
+    .select("revision_number")
+    .eq("invitation_id", invitationId)
+    .order("revision_number", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const nextNumber = ((latestRev?.revision_number as number | undefined) ?? 0) + 1;
+  const doc = validated.document;
+
+  const { data: createdRev, error: revErr } = await auth.supabase
+    .from("invitation_revisions")
+    .insert({
+      invitation_id: invitationId,
+      revision_number: nextNumber,
+      schema_version: doc.schemaVersion,
+      document: doc,
+      kind: options?.kind ?? "checkpoint",
+      created_by: auth.user.id,
+    })
+    .select("id, revision_number")
+    .single();
+
+  if (revErr || !createdRev) {
+    return { ok: false, status: 500, error: "Gagal menyimpan revisi draft." };
+  }
+
+  const now = new Date().toISOString();
+  const { error: updErr } = await auth.supabase
+    .from("invitations")
+    .update({
+      draft_revision_id: createdRev.id,
+      title: doc.meta.title,
+      event_timezone: doc.wedding.timezone,
+      primary_event_date: doc.wedding.date,
+      updated_at: now,
+    })
+    .eq("id", invitationId);
+
+  if (updErr) {
+    return { ok: false, status: 500, error: "Gagal memperbarui pointer draft undangan." };
+  }
+
+  return {
+    ok: true,
+    data: {
+      draftRevisionId: createdRev.id as string,
+      revisionNumber: createdRev.revision_number as number,
+      updatedAt: now,
+    },
+  };
+}
+
+/** Reverts draft pointer by creating a new checkpoint revision from a historical revision. */
+export async function revertInvitationDraftToRevision(
+  auth: AuthContext,
+  invitationId: string,
+  revisionNumber: number
+): Promise<RepoMutationResult<{ draftRevisionId: string; revisionNumber: number; updatedAt: string }>> {
+  const { data: target, error } = await auth.supabase
+    .from("invitation_revisions")
+    .select("document")
+    .eq("invitation_id", invitationId)
+    .eq("revision_number", revisionNumber)
+    .maybeSingle();
+
+  if (error || !target?.document) {
+    return { ok: false, status: 404, error: `Revisi v${revisionNumber} tidak ditemukan.` };
+  }
+
+  return saveInvitationDraft(auth, invitationId, target.document, { kind: "checkpoint" });
+}
+
+/**
+ * Explicitly promotes the validated current draft into an immutable `"published"` snapshot
+ * and updates `status = 'published'` + `published_revision_id`.
+ */
+export async function publishInvitationDraft(
+  auth: AuthContext,
+  invitationId: string
+): Promise<RepoMutationResult<{ slug: string; publishedRevisionId: string; publishedAt: string }>> {
+  const { data: inv, error: invErr } = await auth.supabase
+    .from("invitations")
+    .select("id, workspace_id, slug, draft_revision_id")
+    .eq("id", invitationId)
+    .maybeSingle();
+
+  if (invErr || !inv || !inv.draft_revision_id) {
+    return { ok: false, status: 404, error: "Draft undangan belum tersedia untuk dipublikasikan." };
+  }
+
+  const draftDoc = await fetchRevisionDocument(
+    auth.supabase,
+    invitationId,
+    inv.draft_revision_id as string
+  );
+  if (!draftDoc) {
+    return { ok: false, status: 400, error: "Dokumen draft tidak valid untuk dipublikasikan." };
+  }
+
+  const { data: latestRev } = await auth.supabase
+    .from("invitation_revisions")
+    .select("revision_number")
+    .eq("invitation_id", invitationId)
+    .order("revision_number", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const nextNumber = ((latestRev?.revision_number as number | undefined) ?? 0) + 1;
+  const { data: pubRev, error: pubRevErr } = await auth.supabase
+    .from("invitation_revisions")
+    .insert({
+      invitation_id: invitationId,
+      revision_number: nextNumber,
+      schema_version: draftDoc.schemaVersion,
+      document: draftDoc,
+      kind: "published",
+      created_by: auth.user.id,
+    })
+    .select("id")
+    .single();
+
+  if (pubRevErr || !pubRev) {
+    return { ok: false, status: 500, error: "Gagal membuat snapshot publikasi." };
+  }
+
+  const now = new Date().toISOString();
+  const { error: updErr } = await auth.supabase
+    .from("invitations")
+    .update({
+      status: "published",
+      draft_revision_id: pubRev.id,
+      published_revision_id: pubRev.id,
+      published_at: now,
+      updated_at: now,
+    })
+    .eq("id", invitationId);
+
+  if (updErr) {
+    return { ok: false, status: 500, error: "Gagal memperbarui status publikasi undangan." };
+  }
+
+  const adminDb = serviceClient();
+  if (adminDb) {
+    await adminDb
+      .from("audit_logs")
+      .insert({
+        actor_user_id: auth.user.id,
+        workspace_id: inv.workspace_id,
+        invitation_id: invitationId,
+        action: "invitation.published",
+        target_type: "invitation",
+        target_id: invitationId,
+        diff: { slug: inv.slug, revision_id: pubRev.id, revision_number: nextNumber },
+      })
+      .then(() => undefined, () => undefined);
+  }
+
+  return {
+    ok: true,
+    data: {
+      slug: inv.slug as string,
+      publishedRevisionId: pubRev.id as string,
+      publishedAt: now,
+    },
+  };
+}

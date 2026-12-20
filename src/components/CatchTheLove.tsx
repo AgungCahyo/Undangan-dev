@@ -11,6 +11,7 @@ import { PAUSE_AUTOSCROLL_EVENT } from "@/src/lib/floating-bar";
 import { CATCH_LOVE_BEST_KEY, CATCH_LOVE_NAME_KEY } from "@/src/constants/storage-keys";
 import { getErrorMessage } from "@/src/lib/errors";
 import { GAME, basketTop, createGame, stepGame, type GameState } from "@/src/lib/catch-love";
+import { useInvitationRuntime } from "@/src/context/InvitationRuntimeContext";
 
 const BEST_KEY = CATCH_LOVE_BEST_KEY;
 const NAME_KEY = CATCH_LOVE_NAME_KEY;
@@ -171,6 +172,7 @@ function draw(ctx: CanvasRenderingContext2D, g: GameState, pal: Palette, dpr: nu
 }
 
 export function CatchTheLove({ guestName }: { guestName?: string } = {}) {
+  const { invitationSlug } = useInvitationRuntime();
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const gameRef = useRef<GameState>(createGame());
@@ -194,13 +196,13 @@ export function CatchTheLove({ guestName }: { guestName?: string } = {}) {
   const [saveError, setSaveError] = useState("");
 
   const loadBoard = useCallback(() => {
-    fetchLeaderboard()
+    fetchLeaderboard(invitationSlug)
       .then((rows) => {
         setBoard(rows);
         setBoardError(false);
       })
       .catch(() => setBoardError(true));
-  }, []);
+  }, [invitationSlug]);
 
   useEffect(() => {
     loadBoard();
@@ -223,7 +225,7 @@ export function CatchTheLove({ guestName }: { guestName?: string } = {}) {
     setSaveState("saving");
     setSaveError("");
     try {
-      const res = await submitScore(clean, finalScore);
+      const res = await submitScore(clean, finalScore, invitationSlug);
       setBoard(res.scores);
       setSaveState("saved");
       try {
@@ -235,7 +237,7 @@ export function CatchTheLove({ guestName }: { guestName?: string } = {}) {
       setSaveState("error");
       setSaveError(getErrorMessage(e, "Gagal menyimpan skor."));
     }
-  }, []);
+  }, [invitationSlug]);
 
   // Skor tertinggi dari perangkat ini.
   useEffect(() => {

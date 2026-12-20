@@ -16,12 +16,16 @@ const NOT_CONFIGURED_MESSAGE =
  * Save wish through POST /api/wishes so length validation, rate limiting,
  * and initial moderation status are enforced on the server.
  */
-export async function saveWish(name: string, message: string) {
+export async function saveWish(name: string, message: string, invitationSlug?: string) {
   try {
     const res = await fetch("/api/wishes", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: name.trim(), message: message.trim() }),
+      body: JSON.stringify({
+        name: name.trim(),
+        message: message.trim(),
+        ...(invitationSlug ? { invitationSlug } : {}),
+      }),
     });
 
     const payload = (await res.json().catch(() => ({}))) as {
@@ -42,32 +46,36 @@ export async function saveWish(name: string, message: string) {
 }
 
 /**
- * Fetch only approved wishes — this is what guests see on the public
- * invitation page. Pinned wishes (usually from parents/close family) sort
- * first so they surface above the general wall regardless of when they
- * were submitted.
+ * Fetch only approved wishes via GET /api/wishes — scoped by invitationSlug
+ * when viewing a dynamic multi-tenant route (`/i/[slug]`).
  */
-export async function fetchWishes() {
-  if (!supabase || !isSupabaseConfigured) {
+export async function fetchWishes(invitationSlug?: string) {
+  if (!isSupabaseConfigured) {
     return { success: false, data: [], notConfigured: true as const };
   }
 
   try {
-    const { data, error } = await supabase
-      .from("wishes")
-      .select("*")
-      .eq("status", "approved")
-      .order("is_pinned", { ascending: false })
-      .order("created_at", { ascending: false });
+    const url = invitationSlug
+      ? `/api/wishes?invitation=${encodeURIComponent(invitationSlug)}`
+      : "/api/wishes";
+    const res = await fetch(url, { cache: "no-store" });
+    const payload = (await res.json().catch(() => ({}))) as {
+      success?: boolean;
+      wishes?: WishRecord[];
+      error?: string;
+    };
 
-    if (error) {
-      console.error("Error fetching wishes:", error);
-      throw new Error(error.message);
+    if (res.status === 503) {
+      return { success: false, data: [], notConfigured: true as const };
+    }
+
+    if (!res.ok || !payload.success) {
+      throw new Error(payload.error || "Gagal memuat ucapan.");
     }
 
     return {
       success: true,
-      data: ((data ?? []) as WishRecord[]).map((wish) => ({
+      data: (payload.wishes ?? []).map((wish) => ({
         id: wish.id,
         name: wish.name,
         message: wish.message,

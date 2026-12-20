@@ -3,18 +3,25 @@ export interface LeaderboardEntry {
   score: number;
 }
 
-export async function fetchLeaderboard(): Promise<LeaderboardEntry[]> {
-  const res = await fetch("/api/game-scores", { cache: "no-store" });
+export async function fetchLeaderboard(invitationSlug?: string): Promise<LeaderboardEntry[]> {
+  const url = invitationSlug
+    ? `/api/game-scores?invitation=${encodeURIComponent(invitationSlug)}`
+    : "/api/game-scores";
+  const res = await fetch(url, { cache: "no-store" });
   if (!res.ok) throw new Error("Gagal memuat leaderboard.");
   const json = (await res.json()) as { scores: LeaderboardEntry[] };
   return json.scores;
 }
 
-export async function submitScore(name: string, score: number) {
+export async function submitScore(name: string, score: number, invitationSlug?: string) {
   const res = await fetch("/api/game-scores", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ name, score }),
+    body: JSON.stringify({
+      name,
+      score,
+      ...(invitationSlug ? { invitationSlug } : {}),
+    }),
   });
   const json = (await res.json().catch(() => ({}))) as {
     error?: string;

@@ -109,12 +109,47 @@ test.describe("API contract regression tests", () => {
   });
 
   test("Dashboard APIs require authenticated session", async ({ request }) => {
-    const listRes = await request.get("/api/dashboard/invitations");
-    expect([401, 500]).toContain(listRes.status());
+    const base = "/api/dashboard/invitations/00000000-0000-4000-8000-000000000001";
+    const endpoints = [
+      "/api/dashboard/invitations",
+      base,
+      `${base}/guests`,
+      `${base}/rsvp`,
+      `${base}/wishes`,
+      `${base}/photos`,
+      `${base}/media`,
+    ];
+    for (const ep of endpoints) {
+      const res = await request.get(ep);
+      expect([401, 500], `Unexpected status for ${ep}`).toContain(res.status());
+    }
+  });
 
-    const detailRes = await request.get(
-      "/api/dashboard/invitations/00000000-0000-4000-8000-000000000001"
-    );
-    expect([401, 500]).toContain(detailRes.status());
+  test("GET /i/nadia-dimas/calendar.ics returns tenant iCalendar events", async ({ request }) => {
+    const res = await request.get("/i/nadia-dimas/calendar.ics");
+    expect(res.status()).toBe(200);
+    expect(res.headers()["content-type"]).toContain("text/calendar");
+    const body = await res.text();
+    expect(body).toContain("BEGIN:VCALENDAR");
+    expect(body).toContain("BEGIN:VEVENT");
+    expect(body).toContain("Nadia & Dimas");
+    expect(body).toContain("END:VCALENDAR");
+
+    const missing = await request.get("/i/does-not-exist/calendar.ics");
+    expect(missing.status()).toBe(404);
+  });
+
+  test("GET /i/nadia-dimas/opengraph-image renders dynamic PNG card and 404s on missing slug", async ({ request }) => {
+    const res = await request.get("/i/nadia-dimas/opengraph-image");
+    expect(res.status()).toBe(200);
+    expect(res.headers()["content-type"]).toContain("image/png");
+
+    const missing = await request.get("/i/does-not-exist/opengraph-image");
+    expect(missing.status()).toBe(404);
+  });
+
+  test("GET /api/photobooth/photos returns 200 or 503 cleanly when DB is unconfigured", async ({ request }) => {
+    const res = await request.get("/api/photobooth/photos?invitation=nadia-dimas");
+    expect([200, 503]).toContain(res.status());
   });
 });

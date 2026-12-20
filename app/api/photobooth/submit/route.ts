@@ -3,7 +3,7 @@ import { fail, readJson } from "@/src/server/http";
 import { serviceClient } from "@/src/server/db";
 import { PHOTO_AUTO_APPROVE_KEY, readBoolSetting } from "@/src/server/app-settings";
 import { enforceRateLimit } from "@/src/server/rate-limit";
-import { resolveInvitationScope } from "@/src/server/invitation-scope";
+import { readInvitationSlugParam, resolveInvitationScope } from "@/src/server/invitation-scope";
 import { validatePhotoSubmissionPath } from "@/src/lib/validation/public-inputs";
 import { PHOTO_COLUMNS } from "@/src/types/photo";
 
@@ -34,6 +34,7 @@ export async function POST(req: Request) {
     id?: unknown;
     guest_name?: unknown;
     storage_path?: unknown;
+    invitationSlug?: unknown;
   }>(req);
 
   const pathCheck = validatePhotoSubmissionPath(body.id, body.storage_path);
@@ -61,6 +62,10 @@ export async function POST(req: Request) {
   // Admin can switch on auto-approve; any read problem falls back to manual review.
   const autoApprove = (await readBoolSetting(db, PHOTO_AUTO_APPROVE_KEY)).value;
 
+  const rawSlug =
+    readInvitationSlugParam(req) ||
+    (typeof body.invitationSlug === "string" ? body.invitationSlug.trim() : "");
+
   const insertRow: Record<string, unknown> = {
     id: pathCheck.id,
     guest_name,
@@ -71,7 +76,10 @@ export async function POST(req: Request) {
   if (pathCheck.kind === "tenant") {
     insertRow.invitation_id = pathCheck.invitationId;
   } else {
-    const scope = await resolveInvitationScope(db);
+    const scope = await resolveInvitationScope(db, {
+      slug: rawSlug || undefined,
+      requirePublished: Boolean(rawSlug),
+    });
     if (!scope.ok) return fail(scope.error, scope.status);
     if (scope.invitationId) insertRow.invitation_id = scope.invitationId;
   }

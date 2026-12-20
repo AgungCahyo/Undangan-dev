@@ -20,12 +20,28 @@ const FOLLOW_HOLD_MS = 8000; // pause the auto-follow after the guest scrolls by
 const IDLE_MS = 3000; // hide cursor + controls on the venue screen
 
 const { wedding, maker } = invitation;
-const NAMES = `${brideNickname} & ${groomFirstName}`;
 
 const byNewest = (a: PhotoRecord, b: PhotoRecord) =>
   b.created_at.localeCompare(a.created_at);
 
-export function PhotoWall() {
+export interface PhotoWallProps {
+  invitationSlug?: string;
+  invitationId?: string;
+  brideShortName?: string;
+  groomShortName?: string;
+  displayDate?: string;
+  specialCredit?: string;
+}
+
+export function PhotoWall({
+  invitationSlug,
+  invitationId,
+  brideShortName = brideNickname,
+  groomShortName = groomFirstName,
+  displayDate = wedding.displayDate,
+  specialCredit = "Sachi Portrait · Novel Rumah Jahit",
+}: PhotoWallProps = {}) {
+  const coupleDisplay = `${brideShortName} & ${groomShortName}`;
   const [photos, setPhotos] = useState<PhotoRecord[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [spotId, setSpotId] = useState<string | null>(null);
@@ -43,14 +59,14 @@ export function PhotoWall() {
 
   const reconcile = useCallback(async () => {
     try {
-      const fresh = await fetchApprovedPhotos();
+      const fresh = await fetchApprovedPhotos(120, invitationSlug);
       setPhotos(fresh);
     } catch (err) {
       console.error("Photo wall fetch failed:", err);
     } finally {
       setLoaded(true);
     }
-  }, []);
+  }, [invitationSlug]);
 
   useEffect(() => {
     if (!isSupabaseConfigured) return;
@@ -58,6 +74,7 @@ export function PhotoWall() {
     const poll = setInterval(() => void reconcile(), POLL_MS);
 
     const unsubscribe = subscribePhotos({
+      invitationId,
       onUpsert: (photo, isNew) => {
         setPhotos((prev) =>
           [photo, ...prev.filter((p) => p.id !== photo.id)].sort(byNewest),
@@ -75,7 +92,7 @@ export function PhotoWall() {
       clearInterval(poll);
       unsubscribe();
     };
-  }, [reconcile]);
+  }, [reconcile, invitationId]);
 
   /* ------------------------------- spotlight ------------------------------- */
 
@@ -222,7 +239,7 @@ export function PhotoWall() {
             />
           </div>
           <span className="block font-maellen text-5xl lg:text-7xl text-[var(--accent)] mb-5">
-            {NAMES}
+            {coupleDisplay}
           </span>
           Every moment matters.
           <span className="block mt-4 text-sm not-italic tracking-[0.2em] uppercase opacity-50">
@@ -240,11 +257,11 @@ export function PhotoWall() {
               </p>
 
               <h1 className="font-maellen text-[clamp(3.2rem,5.4vw,8rem)] leading-[1.02] mt-[2vh] text-[var(--text-primary)]">
-                {brideNickname}
+                {brideShortName}
                 <span className="block text-[0.55em] leading-none text-[var(--accent)] my-[0.5vh]">
                   &amp;
                 </span>
-                {groomFirstName}
+                {groomShortName}
               </h1>
 
               <div className="mt-[3vh] flex items-center gap-4 justify-center lg:justify-start">
@@ -255,7 +272,7 @@ export function PhotoWall() {
               <p
                 className={`${EYEBROW} mt-[2.6vh] text-[var(--text-secondary)]`}
               >
-                {wedding.displayDate}
+                {displayDate}
               </p>
             </div>
 
@@ -474,20 +491,16 @@ export function PhotoWall() {
                 </AnimatePresence>
               </div>
             </div>
-            {/* Special thanks — a quiet credit pinned under the grid */}
-            <footer className="shrink-0 mt-[2.4vh] pt-[2.2vh] border-t border-[var(--accent)]/25 flex flex-wrap items-baseline justify-center lg:justify-start gap-x-[1.4vw] gap-y-1">
-              <span className={`${EYEBROW} text-[var(--text-tertiary)]`}>
-                Special Thanks
-              </span>
-              <span className="font-display italic text-[clamp(1rem,1.25vw,1.8rem)] text-[var(--text-secondary)]">
-                Sachi Portrait
-                <span
-                  aria-hidden
-                  className="mx-[0.8vw] inline-block w-1 h-1 rotate-45 bg-[var(--accent)] align-middle"
-                />
-                Novel Rumah Jahit
-              </span>
-            </footer>
+            {!invitationSlug && specialCredit && (
+              <footer className="shrink-0 mt-[2.4vh] pt-[2.2vh] border-t border-[var(--accent)]/25 flex flex-wrap items-baseline justify-center lg:justify-start gap-x-[1.4vw] gap-y-1">
+                <span className={`${EYEBROW} text-[var(--text-tertiary)]`}>
+                  Special Thanks
+                </span>
+                <span className="font-display italic text-[clamp(1rem,1.25vw,1.8rem)] text-[var(--text-secondary)]">
+                  {specialCredit}
+                </span>
+              </footer>
+            )}
           </section>
         </div>
       )}

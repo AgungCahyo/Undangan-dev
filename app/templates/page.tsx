@@ -1,0 +1,30 @@
+import type { Metadata } from "next";
+import { TEMPLATE_CATALOG } from "@/src/modules/invitations/templates-catalog";
+import {
+  TemplatesGalleryClient,
+  type PublicTemplateSummary,
+} from "@/src/components/templates/TemplatesGalleryClient";
+
+export const metadata: Metadata = {
+  title: "Koleksi Template Undangan Pernikahan — PXLB",
+  description:
+    "Jelajahi koleksi template undangan pernikahan digital siap pakai dengan RSVP, ucapan, kalender acara, dan PhotoBooth.",
+};
+
+export default function TemplatesPage() {
+  const items: PublicTemplateSummary[] = TEMPLATE_CATALOG.map((item) => ({
+    key: item.key,
+    slug: item.slug,
+    label: item.label,
+    tagline: item.tagline,
+    description: item.description,
+    category: item.category,
+    theme: item.theme,
+    previewImage: item.previewImage,
+    highlights: item.highlights,
+    displayPair: item.document.couple.displayPair,
+    displayDate: item.document.wedding.displayDate,
+  }));
+
+  return <TemplatesGalleryClient items={items} />;
+}

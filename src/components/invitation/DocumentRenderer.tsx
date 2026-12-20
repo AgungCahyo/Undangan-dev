@@ -15,6 +15,8 @@ export interface DocumentRendererProps {
   document: InvitationDocumentV1 | unknown;
   /** Published or preview invitation slug used to scope interactive APIs. */
   invitationSlug?: string;
+  /** Optional database UUID used to scope tenant Realtime and Storage paths. */
+  invitationId?: string;
   guestName?: string;
   welcomeSection?: ReactNode;
   photoBoothPlacement?: "outside" | "inside";
@@ -55,6 +57,7 @@ function buildThemeStyle(doc: InvitationDocumentV1): CSSProperties {
 export function DocumentRenderer({
   document: rawDocument,
   invitationSlug,
+  invitationId,
   guestName,
   welcomeSection,
   photoBoothPlacement = "outside",
@@ -82,7 +85,15 @@ export function DocumentRenderer({
   const visibleSections = doc.sections.filter((section) => section.visible);
 
   return (
-    <InvitationRuntimeProvider invitationSlug={invitationSlug}>
+    <InvitationRuntimeProvider
+      invitationSlug={invitationSlug}
+      invitationId={invitationId}
+      metaTitle={doc.meta.title}
+      coupleNames={doc.couple.displayPair}
+      brideShortName={doc.couple.bride.shortName}
+      groomShortName={doc.couple.groom.shortName}
+      displayDate={doc.wedding.displayDate}
+    >
       <div
         data-invitation-schema={doc.schemaVersion}
         data-invitation-theme={doc.theme.name}

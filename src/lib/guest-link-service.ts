@@ -51,13 +51,15 @@ export async function fetchGuestLinks() {
  * check whether this guest has a personalized touch (relation note,
  * featured status) to render in the Opening section.
  */
-export async function fetchGuestLinkBySlug(slug: string) {
+export async function fetchGuestLinkBySlug(slug: string, invitationSlug?: string) {
   if (!slug) {
     return { success: false as const, data: null };
   }
 
   try {
-    const res = await fetch(`/api/guest-profile?guest=${encodeURIComponent(slug)}`, {
+    const params = new URLSearchParams({ guest: slug });
+    if (invitationSlug) params.set("invitation", invitationSlug);
+    const res = await fetch(`/api/guest-profile?${params.toString()}`, {
       cache: "no-store",
     });
     if (!res.ok) {

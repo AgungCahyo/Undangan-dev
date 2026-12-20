@@ -382,12 +382,44 @@ export async function createWorkspaceInvitation(
     return { ok: false, status: 403, error: "Anda tidak memiliki izin membuat undangan di workspace ini." };
   }
 
+  // Prefer live versioned template row when migration 021 is applied & seeded;
+  // fall back cleanly to built-in curated catalog otherwise.
+  let templateId: string | null = null;
+  let templateVersionId: string | null = null;
+  let baseDocument: InvitationDocumentV1 | undefined;
+
+  const { data: tplRow, error: tplErr } = await auth.supabase
+    .from("templates")
+    .select("id, active_version_id")
+    .eq("slug", input.starterKey)
+    .eq("status", "published")
+    .maybeSingle();
+
+  if (!tplErr && tplRow?.id && tplRow.active_version_id) {
+    const { data: verRow } = await auth.supabase
+      .from("template_versions")
+      .select("document")
+      .eq("id", tplRow.active_version_id)
+      .eq("template_id", tplRow.id)
+      .maybeSingle();
+
+    const parsedTplDoc = verRow?.document
+      ? validateInvitationDocument(verRow.document)
+      : null;
+    if (parsedTplDoc?.ok) {
+      templateId = tplRow.id as string;
+      templateVersionId = tplRow.active_version_id as string;
+      baseDocument = parsedTplDoc.document;
+    }
+  }
+
   const doc = buildStarterInvitationDocument({
     starterKey: input.starterKey,
     title: input.title,
     brideName: input.brideName,
     groomName: input.groomName,
     weddingDate: input.weddingDate,
+    baseDocument,
   });
 
   const { data: inv, error: invErr } = await auth.supabase
@@ -400,6 +432,8 @@ export async function createWorkspaceInvitation(
       title: doc.meta.title,
       event_timezone: doc.wedding.timezone,
       primary_event_date: doc.wedding.date,
+      template_id: templateId,
+      template_version_id: templateVersionId,
     })
     .select(
       "id, workspace_id, slug, title, status, is_legacy_root, primary_event_date, event_timezone, draft_revision_id, published_revision_id, published_at, updated_at"

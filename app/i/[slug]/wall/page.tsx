@@ -1,0 +1,43 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { resolvePublishedInvitationBySlug } from "@/src/modules/invitations/public-loader";
+import { PhotoWall } from "@/src/components/photobooth/PhotoWall";
+
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const resolved = await resolvePublishedInvitationBySlug(slug);
+  if (!resolved) return { title: "Photo Wall Tidak Ditemukan" };
+  return {
+    title: `Photo Wall — ${resolved.document.couple.displayPair}`,
+    robots: { index: false, follow: false },
+  };
+}
+
+export default async function TenantPhotoWallPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const resolved = await resolvePublishedInvitationBySlug(slug);
+  if (!resolved) {
+    notFound();
+  }
+
+  const { document: doc } = resolved;
+  return (
+    <PhotoWall
+      invitationSlug={resolved.slug}
+      invitationId={resolved.id ?? undefined}
+      brideShortName={doc.couple.bride.shortName}
+      groomShortName={doc.couple.groom.shortName}
+      displayDate={doc.wedding.displayDate}
+    />
+  );
+}

@@ -149,6 +149,74 @@ export function buildICSContent(events: CalendarEvent | CalendarEvent[]): string
   return lines.join("\r\n");
 }
 
+interface DocumentEventLike {
+  couple: { displayPair: string; groom: { name: string }; bride: { name: string } };
+  wedding: { date: string };
+  sections: Array<{
+    type: string;
+    visible: boolean;
+    props: unknown;
+  }>;
+}
+
+/**
+ * Generates iCalendar events dynamically from a canonical `InvitationDocumentV1`
+ * so `/i/[slug]/calendar.ics` never relies on static Agung & Ayu data.
+ */
+export function getDocumentCalendarEvents(doc: DocumentEventLike): CalendarEvent[] {
+  const result: CalendarEvent[] = [];
+
+  for (const section of doc.sections) {
+    if (section.type !== "events" || !section.visible) continue;
+    const props = section.props as {
+      items?: Array<{
+        title: string;
+        dateISO: string;
+        times: Array<{ label: string; value: string }>;
+        venue: string;
+        address: string;
+        mapsUrl: string;
+      }>;
+    };
+
+    for (const item of props.items ?? []) {
+      const timeSummary = item.times.map((t) => `${t.label}: ${t.value}`).join("\n");
+      const allClockTimes = item.times
+        .flatMap((t) => t.value.match(/\d{1,2}:\d{2}/g) ?? []);
+      const timeRange =
+        allClockTimes.length >= 2
+          ? `${allClockTimes[0]} – ${allClockTimes[allClockTimes.length - 1]}`
+          : allClockTimes.length === 1
+            ? allClockTimes[0]
+            : "09:00 – 12:00";
+
+      result.push(
+        buildCalendarEvent({
+          title: `${item.title} — ${doc.couple.displayPair}`,
+          description: `${item.title} ${doc.couple.groom.name} & ${doc.couple.bride.name}.\n${timeSummary}\nLokasi: ${item.venue}, ${item.address}\nPeta: ${item.mapsUrl}`,
+          location: `${item.venue}, ${item.address}`,
+          dateISO: item.dateISO || doc.wedding.date,
+          timeRange,
+        })
+      );
+    }
+  }
+
+  if (result.length === 0) {
+    result.push(
+      buildCalendarEvent({
+        title: `Pernikahan ${doc.couple.displayPair}`,
+        description: `Pernikahan ${doc.couple.groom.name} & ${doc.couple.bride.name}.`,
+        location: "",
+        dateISO: doc.wedding.date,
+        timeRange: "09:00 – 12:00",
+      })
+    );
+  }
+
+  return result;
+}
+
 /** Triggers a browser download of the event as an .ics file. Client-side only. */
 export function downloadICSFile(event: CalendarEvent, filename: string): void {
   if (typeof window === "undefined") return;

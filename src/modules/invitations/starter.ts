@@ -1,30 +1,31 @@
-import { agungTikaDocument } from "./seeds/agung-tika";
-import { nadiaDimasDocument } from "./seeds/nadia-dimas";
 import { parseInvitationDocument, type InvitationDocumentV1 } from "./schema";
+import {
+  TEMPLATE_CATALOG,
+  TEMPLATE_KEYS,
+  getTemplateCatalogItem,
+  type StarterTemplateKey,
+  type TemplateCatalogItem,
+} from "./templates-catalog";
 
-export type StarterTemplateKey = "editorial-gold" | "botanical-sage";
+export type { StarterTemplateKey, TemplateCatalogItem };
+export { TEMPLATE_CATALOG, TEMPLATE_KEYS, getTemplateCatalogItem };
 
-export interface StarterTemplateInfo {
-  key: StarterTemplateKey;
-  label: string;
-  description: string;
-  theme: InvitationDocumentV1["theme"]["name"];
-}
+export type StarterTemplateInfo = Pick<
+  TemplateCatalogItem,
+  "key" | "label" | "description" | "theme" | "tagline" | "category" | "previewImage"
+>;
 
-export const STARTER_TEMPLATES: readonly StarterTemplateInfo[] = [
-  {
-    key: "botanical-sage",
-    label: "Botanical Sage",
-    description: "Palet hijau lembut yang tenang, ideal untuk konsep garden & intimate wedding.",
-    theme: "sage",
-  },
-  {
-    key: "editorial-gold",
-    label: "Editorial Gold",
-    description: "Palet klasik hangat bernuansa emas dengan ritme tipografi editorial lengkap.",
-    theme: "gold",
-  },
-] as const;
+export const STARTER_TEMPLATES: readonly StarterTemplateInfo[] = TEMPLATE_CATALOG.map(
+  ({ key, label, description, theme, tagline, category, previewImage }) => ({
+    key,
+    label,
+    description,
+    theme,
+    tagline,
+    category,
+    previewImage,
+  })
+);
 
 export const INVITATION_SLUG_RE = /^[a-z0-9][a-z0-9-]{1,80}$/;
 
@@ -33,8 +34,24 @@ function initialOf(name: string, fallback: string): string {
   return clean ? clean.charAt(0).toUpperCase() : fallback;
 }
 
+function formatIndonesianDisplayDate(dateISO: string): string {
+  const parsed = new Date(`${dateISO}T12:00:00+07:00`);
+  if (Number.isNaN(parsed.getTime())) return dateISO;
+  return parsed.toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+function formatIndonesianDayName(dateISO: string): string {
+  const parsed = new Date(`${dateISO}T12:00:00+07:00`);
+  if (Number.isNaN(parsed.getTime())) return "";
+  return parsed.toLocaleDateString("id-ID", { weekday: "long" });
+}
+
 /**
- * Forks one of the verified starter documents into an independent client
+ * Forks one of the curated templates into an independent client
  * `InvitationDocumentV1` validated strictly against the canonical schema.
  */
 export function buildStarterInvitationDocument(options: {
@@ -43,11 +60,11 @@ export function buildStarterInvitationDocument(options: {
   brideName?: string;
   groomName?: string;
   weddingDate?: string;
+  baseDocument?: InvitationDocumentV1;
 }): InvitationDocumentV1 {
-  const base =
-    options.starterKey === "editorial-gold"
-      ? structuredClone(agungTikaDocument)
-      : structuredClone(nadiaDimasDocument);
+  const catalogEntry =
+    getTemplateCatalogItem(options.starterKey) ?? TEMPLATE_CATALOG[0];
+  const base = structuredClone(options.baseDocument ?? catalogEntry.document);
 
   const brideShort = options.brideName?.trim() || base.couple.bride.shortName;
   const groomShort = options.groomName?.trim() || base.couple.groom.shortName;
@@ -61,17 +78,30 @@ export function buildStarterInvitationDocument(options: {
   base.couple.bride.fullName = brideShort;
   base.couple.bride.displayName = brideShort;
   base.couple.bride.shortName = brideShort;
-  base.couple.bride.monogramInitial = initialOf(brideShort, base.couple.bride.monogramInitial);
+  base.couple.bride.monogramInitial = initialOf(
+    brideShort,
+    base.couple.bride.monogramInitial
+  );
 
   base.couple.groom.name = groomShort;
   base.couple.groom.fullName = groomShort;
   base.couple.groom.displayName = groomShort;
   base.couple.groom.shortName = groomShort;
-  base.couple.groom.monogramInitial = initialOf(groomShort, base.couple.groom.monogramInitial);
+  base.couple.groom.monogramInitial = initialOf(
+    groomShort,
+    base.couple.groom.monogramInitial
+  );
   base.couple.displayPair = displayPair;
 
-  if (options.weddingDate && /^\d{4}-\d{2}-\d{2}$/.test(options.weddingDate)) {
-    base.wedding.date = options.weddingDate;
+  const hasValidDate = Boolean(
+    options.weddingDate && /^\d{4}-\d{2}-\d{2}$/.test(options.weddingDate)
+  );
+  const customDate = hasValidDate ? options.weddingDate! : base.wedding.date;
+  const customDayName = hasValidDate ? formatIndonesianDayName(customDate) : "";
+
+  if (hasValidDate) {
+    base.wedding.date = customDate;
+    base.wedding.displayDate = formatIndonesianDisplayDate(customDate);
   }
 
   base.sections = base.sections.map((section) => {
@@ -91,15 +121,23 @@ export function buildStarterInvitationDocument(options: {
           ...section.props,
           enableGuestExtraEvents: false,
           calendarHref: undefined,
+          items: hasValidDate
+            ? section.props.items.map((item) => ({
+                ...item,
+                dateISO: customDate,
+                dayName: customDayName || item.dayName,
+              }))
+            : section.props.items,
         },
       };
     }
     if (section.type === "rsvp") {
       return {
-        ...section.props ? section : section,
+        ...section,
         props: {
           ...section.props,
           enableGuestExtraEvents: false,
+          mainEventDayName: customDayName || section.props.mainEventDayName,
         },
       };
     }

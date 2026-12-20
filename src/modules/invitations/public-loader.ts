@@ -1,0 +1,33 @@
+import "server-only";
+
+import { invitationRepository } from "./repository";
+import { getPublishedInvitationDocumentFromDb } from "./supabase-repository";
+import type { InvitationDocumentV1 } from "./schema";
+
+export interface ResolvedPublishedInvitation {
+  id: string | null;
+  slug: string;
+  document: InvitationDocumentV1;
+}
+
+/**
+ * Resolves a published invitation by slug:
+ * 1) Checks Supabase (`status = 'published'` + `published_revision_id`) first.
+ * 2) Falls back to verified local demo seeds (`agung-tika`, `nadia-dimas`).
+ * Drafts and unknown slugs always resolve to `null`.
+ */
+export async function resolvePublishedInvitationBySlug(
+  slug: string
+): Promise<ResolvedPublishedInvitation | null> {
+  const fromDb = await getPublishedInvitationDocumentFromDb(slug);
+  if (fromDb) return fromDb;
+
+  const seeded = invitationRepository.getPublishedDocument(slug);
+  if (!seeded) return null;
+
+  return {
+    id: null,
+    slug: slug.trim().toLowerCase(),
+    document: seeded,
+  };
+}

@@ -1,0 +1,291 @@
+import { agungTikaDocument } from "./seeds/agung-tika";
+import { nadiaDimasDocument } from "./seeds/nadia-dimas";
+import { parseInvitationDocument, type InvitationDocumentV1 } from "./schema";
+import type { ThemeName } from "@/src/data/theme";
+
+export type StarterTemplateKey =
+  | "botanical-sage"
+  | "editorial-gold"
+  | "minimal-ivory"
+  | "rose-terracotta"
+  | "coastal-navy"
+  | "classic-burgundy";
+
+export type TemplateCategory = "editorial" | "botanical" | "minimal" | "classic";
+
+export interface TemplateCatalogItem {
+  key: StarterTemplateKey;
+  slug: StarterTemplateKey;
+  label: string;
+  tagline: string;
+  description: string;
+  category: TemplateCategory;
+  theme: ThemeName;
+  previewImage: string;
+  highlights: readonly string[];
+  document: InvitationDocumentV1;
+}
+
+function makeMinimalIvoryDocument(): InvitationDocumentV1 {
+  const base = structuredClone(nadiaDimasDocument);
+  base.meta.title = "Ardian & Clara Wedding";
+  base.meta.description = "Undangan pernikahan Ardian Pratama & Clara Wijaya.";
+  base.theme = {
+    name: "ivory",
+    allowGuestThemeSwitch: false,
+    fonts: { display: "Cormorant Garamond", body: "DM Sans" },
+  };
+  base.cover = {
+    label: "THE MARRIAGE OF",
+    image: "/images/gallery-2.jpg",
+    guestGreetingLabel: "Kepada Yth.",
+    openHint: "Buka undangan",
+  };
+  base.couple = {
+    bride: {
+      ...base.couple.bride,
+      name: "Clara Wijaya",
+      fullName: "Clara Wijaya",
+      displayName: "Clara Wijaya",
+      shortName: "Clara",
+      monogramInitial: "C",
+      parents: ["Bp. Surya Wijaya", "Ibu Maya Putri"],
+    },
+    groom: {
+      ...base.couple.groom,
+      name: "Ardian Pratama",
+      fullName: "Ardian Pratama",
+      displayName: "Ardian Pratama",
+      shortName: "Ardian",
+      monogramInitial: "A",
+      parents: ["Bp. Teguh Pratama", "Ibu Rini Hartono"],
+    },
+    displayPair: "Clara & Ardian",
+  };
+  base.wedding = {
+    date: "2027-04-18",
+    displayDate: "18 April 2027",
+    timezone: "Asia/Jakarta",
+  };
+  base.features = { photoBooth: true, floatingBar: true, lyricsRail: false };
+  return parseInvitationDocument(base);
+}
+
+function makeRoseTerracottaDocument(): InvitationDocumentV1 {
+  const base = structuredClone(nadiaDimasDocument);
+  base.meta.title = "Alya & Farhan Wedding";
+  base.meta.description = "Undangan pernikahan Alya Kusuma & Farhan Maulana.";
+  base.theme = {
+    name: "rose-gold",
+    allowGuestThemeSwitch: false,
+    fonts: { display: "Cormorant Garamond", body: "DM Sans" },
+  };
+  base.cover = {
+    label: "WALIMATUL URSY",
+    image: "/images/gallery-3.jpg",
+    guestGreetingLabel: "Kepada Yth.",
+    openHint: "Ketuk segel untuk membuka",
+  };
+  base.couple = {
+    bride: {
+      ...base.couple.bride,
+      name: "Alya Kusuma",
+      fullName: "Alya Kusuma Putri",
+      displayName: "Alya Kusuma",
+      shortName: "Alya",
+      monogramInitial: "A",
+      parents: ["Bp. Ridwan Kusuma", "Ibu Sari Dewi"],
+    },
+    groom: {
+      ...base.couple.groom,
+      name: "Farhan Maulana",
+      fullName: "Farhan Maulana Hakim",
+      displayName: "Farhan Maulana",
+      shortName: "Farhan",
+      monogramInitial: "F",
+      parents: ["Bp. Yusuf Hakim", "Ibu Nurhaliza"],
+    },
+    displayPair: "Alya & Farhan",
+  };
+  base.wedding = {
+    date: "2027-05-22",
+    displayDate: "22 Mei 2027",
+    timezone: "Asia/Jakarta",
+  };
+  base.features = { photoBooth: true, floatingBar: true, lyricsRail: false };
+  return parseInvitationDocument(base);
+}
+
+function makeCoastalNavyDocument(): InvitationDocumentV1 {
+  const base = structuredClone(nadiaDimasDocument);
+  base.meta.title = "Dina & Kevin Wedding";
+  base.meta.description = "Undangan pernikahan Dina Kartika & Kevin Santoso.";
+  base.theme = {
+    name: "navy",
+    allowGuestThemeSwitch: false,
+    fonts: { display: "Cormorant Garamond", body: "DM Sans" },
+  };
+  base.cover = {
+    label: "SAVE THE DATE",
+    image: "/images/gallery-4.jpg",
+    guestGreetingLabel: "Dear",
+    openHint: "Tap to open invitation",
+  };
+  base.couple = {
+    bride: {
+      ...base.couple.bride,
+      name: "Dina Kartika",
+      fullName: "Dina Kartika",
+      displayName: "Dina Kartika",
+      shortName: "Dina",
+      monogramInitial: "D",
+      parents: ["Bp. Agus Kartika", "Ibu Linda Susanti"],
+    },
+    groom: {
+      ...base.couple.groom,
+      name: "Kevin Santoso",
+      fullName: "Kevin Santoso",
+      displayName: "Kevin Santoso",
+      shortName: "Kevin",
+      monogramInitial: "K",
+      parents: ["Bp. Daniel Santoso", "Ibu Grace Tan"],
+    },
+    displayPair: "Dina & Kevin",
+  };
+  base.wedding = {
+    date: "2027-07-10",
+    displayDate: "10 Juli 2027",
+    timezone: "Asia/Makassar",
+  };
+  base.features = { photoBooth: true, floatingBar: true, lyricsRail: false };
+  return parseInvitationDocument(base);
+}
+
+function makeClassicBurgundyDocument(): InvitationDocumentV1 {
+  const base = structuredClone(agungTikaDocument);
+  base.meta.title = "Ratri & Mahendra Wedding";
+  base.meta.description = "Undangan pernikahan Ratri Puspita & Mahendra Wijaya.";
+  base.theme = {
+    name: "burgundy",
+    allowGuestThemeSwitch: false,
+    fonts: { display: "Cormorant Garamond", body: "DM Sans" },
+  };
+  base.cover = {
+    label: "THE WEDDING OF",
+    image: "/images/gallery-5.jpg",
+    guestGreetingLabel: "Kepada Yth. Bapak/Ibu/Saudara/i",
+    openHint: "Ketuk segel untuk membuka",
+  };
+  base.couple = {
+    bride: {
+      ...base.couple.bride,
+      name: "Ratri Puspita",
+      fullName: "Ratri Puspita Sari",
+      displayName: "Ratri Puspita",
+      shortName: "Ratri",
+      monogramInitial: "R",
+      parents: ["Bp. Widodo", "Ibu Sulastri"],
+    },
+    groom: {
+      ...base.couple.groom,
+      name: "Mahendra Wijaya",
+      fullName: "Mahendra Wijaya Kusuma",
+      displayName: "Mahendra Wijaya",
+      shortName: "Mahendra",
+      monogramInitial: "M",
+      parents: ["Bp. Dharma Wijaya", "Ibu Endang"],
+    },
+    displayPair: "Ratri & Mahendra",
+  };
+  base.wedding = {
+    date: "2027-08-29",
+    displayDate: "29 Agustus 2027",
+    timezone: "Asia/Jakarta",
+  };
+  return parseInvitationDocument(base);
+}
+
+export const TEMPLATE_CATALOG: readonly TemplateCatalogItem[] = [
+  {
+    key: "botanical-sage",
+    slug: "botanical-sage",
+    label: "Botanical Sage",
+    tagline: "Alami, intim & tenang",
+    description: "Palet hijau lembut dengan susunan section ringkas untuk konsep garden atau intimate wedding.",
+    category: "botanical",
+    theme: "sage",
+    previewImage: "/images/gallery-0.jpg",
+    highlights: ["Tema Sage", "Susunan Ringkas", "RSVP & Galeri"],
+    document: nadiaDimasDocument,
+  },
+  {
+    key: "editorial-gold",
+    slug: "editorial-gold",
+    label: "Editorial Gold",
+    tagline: "Klasik hangat & lengkap",
+    description: "Desain editorial penuh dengan kutipan pembuka, kisah cinta, countdown, RSVP, ucapan, dan tanda kasih.",
+    category: "editorial",
+    theme: "gold",
+    previewImage: "/images/opening.jpg",
+    highlights: ["Tema Gold", "12 Bagian Lengkap", "PhotoBooth & Tanda Kasih"],
+    document: agungTikaDocument,
+  },
+  {
+    key: "minimal-ivory",
+    slug: "minimal-ivory",
+    label: "Minimal Ivory",
+    tagline: "Bersih & modern kontemporer",
+    description: "Nuansa gading hangat dengan tipografi tegas dan jarak antarbagian yang lapang.",
+    category: "minimal",
+    theme: "ivory",
+    previewImage: "/images/gallery-2.jpg",
+    highlights: ["Tema Ivory", "Tipografi Lapang", "RSVP & Ucapan"],
+    document: makeMinimalIvoryDocument(),
+  },
+  {
+    key: "rose-terracotta",
+    slug: "rose-terracotta",
+    label: "Rose Gold",
+    tagline: "Romantis bernuansa hangat",
+    description: "Aksen tembaga mawar yang lembut untuk resepsi indoor maupun akad nikah bernuansa hangat.",
+    category: "editorial",
+    theme: "rose-gold",
+    previewImage: "/images/gallery-3.jpg",
+    highlights: ["Tema Rose Gold", "PhotoBooth Aktif", "Musik Latar"],
+    document: makeRoseTerracottaDocument(),
+  },
+  {
+    key: "coastal-navy",
+    slug: "coastal-navy",
+    label: "Coastal Navy",
+    tagline: "Formal malam & elegan",
+    description: "Kombinasi biru laut dalam dan kertas pucat yang cocok untuk resepsi malam atau pesta formal.",
+    category: "minimal",
+    theme: "navy",
+    previewImage: "/images/gallery-4.jpg",
+    highlights: ["Tema Navy", "Acara & Peta", "PhotoBooth Aktif"],
+    document: makeCoastalNavyDocument(),
+  },
+  {
+    key: "classic-burgundy",
+    slug: "classic-burgundy",
+    label: "Classic Burgundy",
+    tagline: "Mewah & seremonial adat",
+    description: "Nuansa merah anggur berwibawa dengan kelengkapan bagian untuk resepsi keluarga besar.",
+    category: "classic",
+    theme: "burgundy",
+    previewImage: "/images/gallery-5.jpg",
+    highlights: ["Tema Burgundy", "12 Bagian Lengkap", "Rekening Tanda Kasih"],
+    document: makeClassicBurgundyDocument(),
+  },
+] as const;
+
+export const TEMPLATE_KEYS = TEMPLATE_CATALOG.map((t) => t.key) as [
+  StarterTemplateKey,
+  ...StarterTemplateKey[],
+];
+
+export function getTemplateCatalogItem(slug: string): TemplateCatalogItem | null {
+  const normalized = slug.trim().toLowerCase();
+  return TEMPLATE_CATALOG.find((t) => t.slug === normalized) ?? null;
+}

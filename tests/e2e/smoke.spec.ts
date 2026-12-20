@@ -66,6 +66,27 @@ test.describe("DocumentRenderer (/i/[slug]) smoke tests", () => {
     const res = await page.goto("/i/does-not-exist-slug");
     expect(res?.status()).toBe(404);
   });
+
+  test("renders tenant personalized guest route (/i/nadia-dimas/[guest])", async ({ page }) => {
+    const res = await page.goto("/i/nadia-dimas/Budi%20Santoso");
+    expect(res?.status()).toBe(200);
+    await expect(page.getByText("Budi Santoso")).toBeVisible();
+    await expect(page.getByText(/Nadia & Dimas/i).first()).toBeVisible();
+  });
+
+  test("renders tenant photobooth (/i/nadia-dimas/booth) and noindex photowall (/i/nadia-dimas/wall)", async ({ page }) => {
+    const boothRes = await page.goto("/i/nadia-dimas/booth?name=Budi");
+    expect(boothRes?.status()).toBe(200);
+    await expect(page.locator("body")).toBeVisible();
+
+    const wallRes = await page.goto("/i/nadia-dimas/wall");
+    expect(wallRes?.status()).toBe(200);
+    const robots = await page.locator('meta[name="robots"]').getAttribute("content");
+    expect(robots ?? "").toContain("noindex");
+
+    const missingWall = await page.goto("/i/does-not-exist/wall");
+    expect(missingWall?.status()).toBe(404);
+  });
 });
 
 test.describe("Auth & Customer Dashboard guards", () => {
@@ -78,5 +99,22 @@ test.describe("Auth & Customer Dashboard guards", () => {
   test("redirects unauthenticated /dashboard requests to /login", async ({ page }) => {
     await page.goto("/dashboard");
     await expect(page).toHaveURL(/\/login(\?|$)/);
+  });
+});
+
+test.describe("Public Template Gallery (/templates)", () => {
+  test("lists curated templates on /templates and renders /templates/[slug]", async ({ page }) => {
+    const res = await page.goto("/templates");
+    expect(res?.status()).toBe(200);
+    await expect(page.getByRole("heading", { name: /Koleksi Template Undangan/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Minimal Ivory/i })).toBeVisible();
+
+    const previewRes = await page.goto("/templates/minimal-ivory");
+    expect(previewRes?.status()).toBe(200);
+    await expect(page.getByText(/Clara Wijaya/i)).toBeVisible();
+    await expect(page.getByRole("link", { name: /Gunakan Template Ini/i })).toBeVisible();
+
+    const missing = await page.goto("/templates/does-not-exist");
+    expect(missing?.status()).toBe(404);
   });
 });

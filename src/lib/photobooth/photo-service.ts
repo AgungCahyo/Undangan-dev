@@ -2,13 +2,11 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase, isSupabaseConfigured } from "@/src/lib/supabase";
 import { adminFetch } from "@/src/lib/admin-fetch";
 import type { PhotoRecord, PhotoSettings, PhotoStatus } from "@/src/types/photo";
-import { PHOTO_COLUMNS } from "@/src/types/photo";
 
 export type { PhotoRecord, PhotoSettings } from "@/src/types/photo";
 
 export const PHOTO_BUCKET = "photobooth";
 
-const COLUMNS = PHOTO_COLUMNS;
 const NOT_CONFIGURED = "Fitur kirim foto belum aktif. Silakan hubungi pengelola undangan.";
 
 /** Public URL. With `downloadName` the browser saves the file instead of opening it. */
@@ -41,11 +39,17 @@ export function photoFileName(photo: PhotoRecord): string {
  * Callers must have the guest's explicit consent — the DB also rejects
  * rows without `consent = true`.
  */
-export async function uploadPhoto(blob: Blob, guestName: string): Promise<PhotoRecord> {
+export async function uploadPhoto(
+  blob: Blob,
+  guestName: string,
+  options?: { invitationSlug?: string; invitationId?: string }
+): Promise<PhotoRecord> {
   if (!supabase || !isSupabaseConfigured) throw new Error(NOT_CONFIGURED);
 
   const id = crypto.randomUUID();
-  const storage_path = `${id}.jpg`;
+  const storage_path = options?.invitationId
+    ? `invitations/${options.invitationId}/photos/${id}.jpg`
+    : `${id}.jpg`;
 
   const up = await supabase.storage
     .from(PHOTO_BUCKET)
@@ -60,7 +64,12 @@ export async function uploadPhoto(blob: Blob, guestName: string): Promise<PhotoR
     method: "POST",
     cache: "no-store",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ id, guest_name, storage_path }),
+    body: JSON.stringify({
+      id,
+      guest_name,
+      storage_path,
+      ...(options?.invitationSlug ? { invitationSlug: options.invitationSlug } : {}),
+    }),
   });
   const json = (await res.json().catch(() => ({}))) as { photo?: PhotoRecord; error?: string };
   if (!res.ok || !json.photo) {
@@ -71,17 +80,22 @@ export async function uploadPhoto(blob: Blob, guestName: string): Promise<PhotoR
   return json.photo;
 }
 
-/** Approved photos, newest first — what the event screen shows. */
-export async function fetchApprovedPhotos(limit = 120): Promise<PhotoRecord[]> {
-  if (!supabase) return [];
-  const { data, error } = await supabase
-    .from("photobooth_photos")
-    .select(COLUMNS)
-    .eq("status", "approved")
-    .order("created_at", { ascending: false })
-    .limit(limit);
-  if (error) throw new Error(error.message);
-  return (data ?? []) as PhotoRecord[];
+/** Approved photos, newest first — what the event screen shows (tenant-scoped via API). */
+export async function fetchApprovedPhotos(
+  limit = 120,
+  invitationSlug?: string
+): Promise<PhotoRecord[]> {
+  if (!isSupabaseConfigured) return [];
+  const url = invitationSlug
+    ? `/api/photobooth/photos?invitation=${encodeURIComponent(invitationSlug)}`
+    : "/api/photobooth/photos";
+  const res = await fetch(url, { cache: "no-store" });
+  if (res.status === 503) return [];
+  if (!res.ok) {
+    throw new Error("Gagal memuat foto.");
+  }
+  const json = (await res.json()) as { photos?: PhotoRecord[] };
+  return (json.photos ?? []).slice(0, limit);
 }
 
 /**
@@ -91,32 +105,38 @@ export async function fetchApprovedPhotos(limit = 120): Promise<PhotoRecord[]> {
 export function subscribePhotos(handlers: {
   onUpsert: (photo: PhotoRecord, isNew: boolean) => void;
   onRemove: (id: string) => void;
+  invitationId?: string;
 }): () => void {
   if (!supabase) return () => {};
   const client = supabase;
 
-  const channel: RealtimeChannel = client
-    .channel("photobooth-wall")
-    .on(
-      "postgres_changes",
-      { event: "*", schema: "public", table: "photobooth_photos" },
-      (payload) => {
-        if (payload.eventType === "DELETE") {
-          const id = (payload.old as { id?: string }).id;
-          if (id) handlers.onRemove(id);
-          return;
-        }
-        const photo = payload.new as PhotoRecord;
-        if (photo.status === "approved") {
-          const wasApproved =
-            payload.eventType === "UPDATE" &&
-            (payload.old as PhotoRecord | undefined)?.status === "approved";
-          handlers.onUpsert(photo, !wasApproved);
-        } else {
-          handlers.onRemove(photo.id);
-        }
+  const filterConfig = handlers.invitationId
+    ? {
+        event: "*" as const,
+        schema: "public",
+        table: "photobooth_photos",
+        filter: `invitation_id=eq.${handlers.invitationId}`,
       }
-    )
+    : { event: "*" as const, schema: "public", table: "photobooth_photos" };
+
+  const channel: RealtimeChannel = client
+    .channel(`photobooth-wall:${handlers.invitationId ?? "root"}`)
+    .on("postgres_changes", filterConfig, (payload) => {
+      if (payload.eventType === "DELETE") {
+        const id = (payload.old as { id?: string }).id;
+        if (id) handlers.onRemove(id);
+        return;
+      }
+      const photo = payload.new as PhotoRecord;
+      if (photo.status === "approved") {
+        const wasApproved =
+          payload.eventType === "UPDATE" &&
+          (payload.old as PhotoRecord | undefined)?.status === "approved";
+        handlers.onUpsert(photo, !wasApproved);
+      } else {
+        handlers.onRemove(photo.id);
+      }
+    })
     .subscribe();
 
   return () => {

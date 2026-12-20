@@ -7,6 +7,8 @@ import {
 } from "@/src/modules/invitations/supabase-repository";
 import { DashboardClient } from "@/src/components/dashboard/DashboardClient";
 
+import { getTemplateCatalogItem } from "@/src/modules/invitations/starter";
+
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
@@ -14,10 +16,20 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function DashboardPage() {
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ template?: string }>;
+}) {
+  const { template } = await searchParams;
+  const matchedTemplate = template ? getTemplateCatalogItem(template) : null;
+  const nextPath = matchedTemplate
+    ? `/dashboard?template=${encodeURIComponent(matchedTemplate.slug)}`
+    : "/dashboard";
+
   const auth = await getAuthenticatedUser();
   if (!auth) {
-    redirect("/login?next=/dashboard");
+    redirect(`/login?next=${encodeURIComponent(nextPath)}`);
   }
 
   const wsRes = await ensurePersonalWorkspaceForUser(auth);
@@ -49,6 +61,7 @@ export default async function DashboardPage() {
       userEmail={auth.user.email ?? ""}
       workspaces={wsRes.data}
       initialInvitations={invRes.data}
+      initialTemplateKey={matchedTemplate?.key}
     />
   );
 }

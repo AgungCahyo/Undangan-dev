@@ -29,13 +29,25 @@ function safeDecode(value: string): string {
   }
 }
 
-export async function renderInvitationOg(guestParam?: string) {
+export interface InvitationOgOptions {
+  brideShort?: string;
+  groomShort?: string;
+  displayDate?: string;
+  themeName?: keyof typeof themes;
+}
+
+export async function renderInvitationOg(
+  guestParam?: string,
+  options?: InvitationOgOptions
+) {
   const guestName = guestParam ? safeDecode(guestParam).trim() : "";
   const showGuest = Boolean(guestName && guestName.toLowerCase() !== "tamu");
-  const theme = themes[defaultTheme];
+  const theme =
+    themes[options?.themeName && options.themeName in themes ? options.themeName : defaultTheme];
 
-  const brideShort = brideNickname;
-  const groomShort = groomFirstName;
+  const brideShort = options?.brideShort?.trim() || brideNickname;
+  const groomShort = options?.groomShort?.trim() || groomFirstName;
+  const displayDate = options?.displayDate?.trim() || invitation.wedding.displayDate;
 
   const [maellenFont, bodyFont] = await Promise.all([
     loadFont("Maellen-e9j06.otf"),
@@ -166,7 +178,7 @@ export async function renderInvitationOg(guestParam?: string) {
             fontFamily: bodyFamily,
           }}
         >
-          {invitation.wedding.displayDate}
+          {displayDate}
         </div>
 
         {showGuest ? (

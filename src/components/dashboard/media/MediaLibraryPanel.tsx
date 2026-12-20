@@ -1,0 +1,334 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Check, ImagePlus, Trash2, Upload, X } from "lucide-react";
+import { CURATED_STUDIO_MEDIA } from "@/src/lib/validation/media";
+import { getErrorMessage } from "@/src/lib/errors";
+
+export interface UploadedMediaAsset {
+  id: string;
+  storagePath: string;
+  mimeType: string;
+  byteSize: number;
+  altText: string;
+  createdAt: string;
+  publicUrl: string;
+}
+
+interface MediaLibraryPanelProps {
+  invitationId: string;
+  canEdit: boolean;
+  onSelectUrl?: (url: string) => void;
+  selectedUrl?: string;
+  onClose?: () => void;
+}
+
+function formatKb(bytes: number): string {
+  if (!bytes) return "0 KB";
+  return bytes >= 1024 * 1024
+    ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+    : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
+export function MediaLibraryPanel({
+  invitationId,
+  canEdit,
+  onSelectUrl,
+  selectedUrl,
+  onClose,
+}: MediaLibraryPanelProps) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [assets, setAssets] = useState<UploadedMediaAsset[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [uploading, setUploading] = useState(false);
+  const [altText, setAltText] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch(`/api/dashboard/invitations/${invitationId}/media`, {
+          cache: "no-store",
+        });
+        const json = (await res.json().catch(() => ({}))) as {
+          assets?: UploadedMediaAsset[];
+          error?: string;
+        };
+        if (!active) return;
+        if (!res.ok) throw new Error(json.error || "Gagal memuat media.");
+        setAssets(json.assets ?? []);
+      } catch (err) {
+        if (!active) return;
+        setError(getErrorMessage(err, "Gagal memuat perpustakaan media."));
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [invitationId]);
+
+  const handleUpload = async (file: File | undefined) => {
+    if (!file || !canEdit || uploading) return;
+    setUploading(true);
+    setError(null);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      if (altText.trim()) form.append("altText", altText.trim());
+
+      const res = await fetch(`/api/dashboard/invitations/${invitationId}/media`, {
+        method: "POST",
+        body: form,
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        asset?: UploadedMediaAsset;
+        error?: string;
+      };
+      if (!res.ok || !json.asset) {
+        throw new Error(json.error || "Gagal mengunggah foto.");
+      }
+
+      setAssets((prev) => [json.asset!, ...prev]);
+      setAltText("");
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      if (onSelectUrl && json.asset.publicUrl) {
+        onSelectUrl(json.asset.publicUrl);
+      }
+    } catch (err) {
+      setError(getErrorMessage(err, "Gagal mengunggah gambar."));
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleDeleteAsset = async (assetId: string) => {
+    if (!canEdit) return;
+    setError(null);
+    try {
+      const res = await fetch(`/api/dashboard/invitations/${invitationId}/media`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ assetId }),
+      });
+      const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (!res.ok || !json.ok) throw new Error(json.error || "Gagal menghapus media.");
+      setAssets((prev) => prev.filter((a) => a.id !== assetId));
+      setConfirmDeleteId(null);
+    } catch (err) {
+      setError(getErrorMessage(err, "Gagal menghapus media."));
+    }
+  };
+
+  const handleCopyOrPick = async (url: string) => {
+    if (onSelectUrl) {
+      onSelectUrl(url);
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedUrl(url);
+      setTimeout(() => setCopiedUrl((c) => (c === url ? null : c)), 2000);
+    } catch {
+      setError(`Salin manual: ${url}`);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="eyebrow text-[var(--accent)]">
+              {onSelectUrl ? "Pilih atau Unggah Foto" : "Perpustakaan Media Undangan"}
+            </p>
+            <p className="font-body text-xs text-[var(--text-tertiary)] mt-0.5">
+              Format JPEG, PNG, atau WEBP maksimal 5 MB.
+            </p>
+          </div>
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Tutup pemilih media"
+              className="border border-[var(--border-subtle)] p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            >
+              <X size={15} />
+            </button>
+          )}
+        </div>
+
+        {canEdit && (
+          <div className="grid gap-3 sm:grid-cols-[1fr_auto] items-end pt-1">
+            <div>
+              <label className="eyebrow block mb-1">Keterangan Foto (Opsional)</label>
+              <input
+                type="text"
+                value={altText}
+                onChange={(e) => setAltText(e.target.value)}
+                placeholder="Mis. Foto Prewedding Utama"
+                maxLength={120}
+                className="input-editorial"
+              />
+            </div>
+            <div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(e) => void handleUpload(e.target.files?.[0])}
+                className="sr-only"
+              />
+              <button
+                type="button"
+                disabled={uploading}
+                onClick={() => fileInputRef.current?.click()}
+                className="btn-editorial-filled inline-flex items-center gap-2 whitespace-nowrap shrink-0 !w-auto !py-2.5 !px-4"
+              >
+                <Upload size={14} />
+                {uploading ? "Mengunggah..." : "Unggah Foto"}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {error && (
+          <p role="alert" className="font-body text-xs text-red-700 border border-red-200 bg-red-50 px-3 py-2">
+            {error}
+          </p>
+        )}
+      </div>
+
+      <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <p className="eyebrow text-[var(--accent)]">Foto Unggahan Anda</p>
+          <span className="font-body text-xs tabular-nums text-[var(--text-tertiary)]">
+            {assets.length} berkas
+          </span>
+        </div>
+
+        {loading ? (
+          <p className="py-6 text-center font-body text-sm text-[var(--text-tertiary)]">
+            Memuat galeri media...
+          </p>
+        ) : assets.length === 0 ? (
+          <p className="py-6 text-center font-body text-sm text-[var(--text-secondary)]">
+            Belum ada foto yang diunggah untuk undangan ini. Anda dapat mengunggah foto baru atau memilih aset studio di bawah.
+          </p>
+        ) : (
+          <div className="grid gap-4 grid-cols-2 sm:grid-cols-3 md:grid-cols-4">
+            {assets.map((asset) => {
+              const isSelected = selectedUrl === asset.publicUrl;
+              return (
+                <div
+                  key={asset.id}
+                  className={`border bg-[var(--bg-primary)] flex flex-col ${
+                    isSelected ? "border-[var(--accent)]" : "border-[var(--border-subtle)]"
+                  }`}
+                >
+                  <div className="aspect-square bg-[var(--bg-secondary)] overflow-hidden flex items-center justify-center">
+                    {asset.publicUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={asset.publicUrl}
+                        alt={asset.altText || "Media undangan"}
+                        referrerPolicy="no-referrer"
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <ImagePlus size={18} className="text-[var(--text-tertiary)]" />
+                    )}
+                  </div>
+                  <div className="p-2.5 space-y-2">
+                    <p className="font-body text-xs text-[var(--text-primary)] truncate">
+                      {asset.altText || "Foto undangan"}
+                    </p>
+                    <p className="font-body text-[11px] tabular-nums text-[var(--text-tertiary)]">
+                      {formatKb(asset.byteSize)}
+                    </p>
+                    <div className="flex items-center justify-between gap-1.5 pt-1">
+                      <button
+                        type="button"
+                        disabled={!asset.publicUrl}
+                        onClick={() => void handleCopyOrPick(asset.publicUrl)}
+                        className="flex-1 whitespace-nowrap shrink-0 border border-[var(--border)] px-2 py-1 font-body text-[11px] text-[var(--text-primary)] hover:border-[var(--text-primary)]"
+                      >
+                        {onSelectUrl
+                          ? isSelected
+                            ? "Terpilih"
+                            : "Pilih"
+                          : copiedUrl === asset.publicUrl
+                            ? "Tersalin"
+                            : "Salin URL"}
+                      </button>
+                      {canEdit && (
+                        confirmDeleteId === asset.id ? (
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteAsset(asset.id)}
+                            className="whitespace-nowrap shrink-0 border border-red-600 bg-red-600 px-2 py-1 font-body text-[11px] text-white"
+                          >
+                            Hapus
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(asset.id)}
+                            aria-label="Hapus media"
+                            className="whitespace-nowrap shrink-0 border border-[var(--border-subtle)] p-1 text-[var(--text-tertiary)] hover:text-red-700"
+                          >
+                            <Trash2 size={12} />
+                          </button>
+                        )
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4">
+        <p className="eyebrow text-[var(--accent)]">Koleksi Foto Studio Bawaan</p>
+        <div className="grid gap-3 grid-cols-3 sm:grid-cols-5">
+          {CURATED_STUDIO_MEDIA.map((item) => {
+            const active = selectedUrl === item.url;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => void handleCopyOrPick(item.url)}
+                className={`group border text-left transition-colors ${
+                  active
+                    ? "border-[var(--accent)] bg-[var(--bg-secondary)]"
+                    : "border-[var(--border-subtle)] hover:border-[var(--border)]"
+                }`}
+              >
+                <div className="aspect-square overflow-hidden bg-[var(--bg-secondary)]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={item.url}
+                    alt={item.label}
+                    className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  />
+                </div>
+                <div className="p-2 flex items-center justify-between gap-1">
+                  <span className="font-body text-[11px] text-[var(--text-secondary)] truncate">
+                    {item.label}
+                  </span>
+                  {copiedUrl === item.url && <Check size={11} className="text-emerald-700 shrink-0" />}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}

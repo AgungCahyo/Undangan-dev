@@ -16,6 +16,7 @@ interface DashboardClientProps {
   workspaces: WorkspaceSummary[];
   initialInvitations: DashboardInvitationSummary[];
   schemaError?: string;
+  initialTemplateKey?: StarterTemplateKey;
 }
 
 function slugifySuggestion(input: string): string {
@@ -50,11 +51,16 @@ export function DashboardClient({
   workspaces,
   initialInvitations,
   schemaError,
+  initialTemplateKey,
 }: DashboardClientProps) {
   const router = useRouter();
   const [invitations, setInvitations] = useState<DashboardInvitationSummary[]>(initialInvitations);
-  const [showCreate, setShowCreate] = useState(initialInvitations.length === 0 && !schemaError);
-  const [starterKey, setStarterKey] = useState<StarterTemplateKey>("botanical-sage");
+  const [showCreate, setShowCreate] = useState(
+    Boolean(initialTemplateKey) || (initialInvitations.length === 0 && !schemaError)
+  );
+  const [starterKey, setStarterKey] = useState<StarterTemplateKey>(
+    initialTemplateKey ?? "botanical-sage"
+  );
   const [brideName, setBrideName] = useState("");
   const [groomName, setGroomName] = useState("");
   const [title, setTitle] = useState("");
@@ -164,14 +170,22 @@ export function DashboardClient({
                   Perubahan pada editor tersimpan sebagai draft hingga Anda menekan Publikasikan.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setShowCreate((prev) => !prev)}
-                className="btn-editorial-filled inline-flex items-center gap-2 !w-auto"
-              >
-                <Plus size={15} strokeWidth={1.8} />
-                {showCreate ? "Tutup Form" : "Buat Undangan"}
-              </button>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Link
+                  href="/templates"
+                  className="btn-editorial whitespace-nowrap shrink-0 !w-auto"
+                >
+                  Lihat Galeri Template
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setShowCreate((prev) => !prev)}
+                  className="btn-editorial-filled inline-flex items-center gap-2 whitespace-nowrap shrink-0 !w-auto"
+                >
+                  <Plus size={15} strokeWidth={1.8} />
+                  {showCreate ? "Tutup Form" : "Buat Undangan"}
+                </button>
+              </div>
             </div>
 
             {showCreate && (
@@ -182,7 +196,7 @@ export function DashboardClient({
                 </div>
 
                 <form onSubmit={handleCreate} className="space-y-6">
-                  <div className="grid gap-4 md:grid-cols-2">
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {STARTER_TEMPLATES.map((tpl) => {
                       const active = starterKey === tpl.key;
                       return (
@@ -200,7 +214,9 @@ export function DashboardClient({
                             <span className="font-display text-lg text-[var(--text-primary)]">
                               {tpl.label}
                             </span>
-                            <span className="eyebrow">{tpl.theme}</span>
+                            <span className="font-body text-[11px] uppercase tracking-[0.12em] text-[var(--text-tertiary)]">
+                              {tpl.theme}
+                            </span>
                           </div>
                           <p className="font-body text-xs text-[var(--text-secondary)] leading-relaxed">
                             {tpl.description}

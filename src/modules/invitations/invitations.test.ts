@@ -14,10 +14,14 @@ import { nadiaDimasDocument } from "./seeds/nadia-dimas";
 import { hasSectionDefinition, REGISTERED_SECTION_TYPES } from "./registry";
 import {
   buildStarterInvitationDocument,
+  getTemplateCatalogItem,
   INVITATION_SLUG_RE,
   STARTER_TEMPLATES,
+  TEMPLATE_CATALOG,
 } from "./starter";
 import { safeRedirectPath } from "@/src/lib/safe-redirect";
+import { buildICSContent, getDocumentCalendarEvents } from "@/src/lib/calendar";
+import { detectImageMimeFromBytes } from "@/src/lib/validation/media";
 
 describe("InvitationDocumentV1 schema & seeds", () => {
   it("validates seeded Agung & Ayu document faithfully against legacy data", () => {
@@ -232,5 +236,66 @@ describe("Starter templates & auth redirect safety", () => {
     expect(safeRedirectPath("//evil.example")).toBe("/dashboard");
     expect(safeRedirectPath("/\\evil.example")).toBe("/dashboard");
     expect(safeRedirectPath(undefined)).toBe("/dashboard");
+  });
+
+  it("generates tenant-scoped iCalendar VEVENTs from any InvitationDocumentV1", () => {
+    const events = getDocumentCalendarEvents(nadiaDimasDocument);
+    expect(events.length).toBe(1);
+    expect(events[0]?.title).toContain("Nadia & Dimas");
+    expect(events[0]?.location).toContain("Gedung Serbaguna Taman Anggrek");
+
+    const ics = buildICSContent(events);
+    expect(ics).toContain("BEGIN:VCALENDAR");
+    expect(ics).toContain("BEGIN:VEVENT");
+    expect(ics).toContain("SUMMARY:Pemberkatan & Resepsi — Nadia & Dimas");
+    expect(ics).toContain("END:VCALENDAR");
+
+    const noVisibleEvents = {
+      ...nadiaDimasDocument,
+      sections: nadiaDimasDocument.sections.map((s) =>
+        s.type === "events" ? { ...s, visible: false } : s
+      ),
+    };
+    const fallbackEvents = getDocumentCalendarEvents(noVisibleEvents);
+    expect(fallbackEvents.length).toBe(1);
+    expect(fallbackEvents[0]?.title).toBe("Pernikahan Nadia & Dimas");
+  });
+
+  it("validates all 6 curated templates and synchronizes wedding date on fork", () => {
+    expect(TEMPLATE_CATALOG.length).toBe(6);
+    expect(getTemplateCatalogItem("minimal-ivory")?.theme).toBe("ivory");
+    expect(getTemplateCatalogItem("unknown-template")).toBeNull();
+
+    for (const tpl of TEMPLATE_CATALOG) {
+      expect(validateInvitationDocument(tpl.document).ok).toBe(true);
+    }
+
+    const forked = buildStarterInvitationDocument({
+      starterKey: "coastal-navy",
+      title: "Sari & Yoga",
+      brideName: "Sari",
+      groomName: "Yoga",
+      weddingDate: "2027-10-10",
+    });
+    expect(validateInvitationDocument(forked).ok).toBe(true);
+    expect(forked.theme.name).toBe("navy");
+    expect(forked.wedding.date).toBe("2027-10-10");
+    expect(forked.wedding.displayDate).toContain("2027");
+    const eventsSec = forked.sections.find((s) => s.type === "events");
+    if (eventsSec?.type === "events") {
+      expect(eventsSec.props.items[0]?.dateISO).toBe("2027-10-10");
+    }
+  });
+
+  it("verifies uploaded media image magic bytes and rejects non-image payloads", () => {
+    const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+    const webp = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]);
+    const svgText = new TextEncoder().encode("<svg onload=alert(1)></svg>");
+
+    expect(detectImageMimeFromBytes(jpeg)).toBe("image/jpeg");
+    expect(detectImageMimeFromBytes(png)).toBe("image/png");
+    expect(detectImageMimeFromBytes(webp)).toBe("image/webp");
+    expect(detectImageMimeFromBytes(svgText)).toBeNull();
   });
 });

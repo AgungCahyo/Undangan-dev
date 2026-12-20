@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { invitationRepository } from "@/src/modules/invitations/repository";
-import { getPublishedInvitationDocumentFromDb } from "@/src/modules/invitations/supabase-repository";
+import { resolvePublishedInvitationBySlug } from "@/src/modules/invitations/public-loader";
 import { DocumentInvitationView } from "@/src/components/invitation/DocumentInvitationView";
 
 export const dynamic = "force-dynamic";
@@ -10,23 +9,18 @@ interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
-async function resolvePublishedDocument(slug: string) {
-  const fromDb = await getPublishedInvitationDocumentFromDb(slug);
-  if (fromDb) return fromDb.document;
-  return invitationRepository.getPublishedDocument(slug);
-}
-
 /**
  * Dynamic published invitation route (`/i/[slug]`).
  * Strictly serves ONLY `publishedDocument` — unpublished drafts return 404.
  */
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const doc = await resolvePublishedDocument(slug);
-  if (!doc) {
+  const resolved = await resolvePublishedInvitationBySlug(slug);
+  if (!resolved) {
     return { title: "Undangan Tidak Ditemukan" };
   }
 
+  const { document: doc } = resolved;
   return {
     title: doc.meta.title,
     description: doc.meta.description,
@@ -40,11 +34,17 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function PublishedInvitationPage({ params }: PageProps) {
   const { slug } = await params;
-  const doc = await resolvePublishedDocument(slug);
+  const resolved = await resolvePublishedInvitationBySlug(slug);
 
-  if (!doc) {
+  if (!resolved) {
     notFound();
   }
 
-  return <DocumentInvitationView document={doc} invitationSlug={slug} />;
+  return (
+    <DocumentInvitationView
+      document={resolved.document}
+      invitationSlug={resolved.slug}
+      invitationId={resolved.id ?? undefined}
+    />
+  );
 }

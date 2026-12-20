@@ -4,7 +4,7 @@ import { fail, readJson } from "@/src/server/http";
 import { requireUser } from "@/src/server/auth";
 import { enforceRateLimit } from "@/src/server/rate-limit";
 import { UUID_RE } from "@/src/lib/validation/public-inputs";
-import { INVITATION_SLUG_RE } from "@/src/modules/invitations/starter";
+import { INVITATION_SLUG_RE, TEMPLATE_KEYS } from "@/src/modules/invitations/starter";
 import {
   createWorkspaceInvitation,
   ensurePersonalWorkspaceForUser,
@@ -27,7 +27,7 @@ const createInvitationSchema = z.object({
     .toLowerCase()
     .regex(INVITATION_SLUG_RE, "Slug harus 2–81 karakter (huruf kecil, angka, tanda hubung)."),
   title: z.string().trim().min(1, "Judul undangan wajib diisi.").max(120),
-  starterKey: z.enum(["editorial-gold", "botanical-sage"]).default("botanical-sage"),
+  starterKey: z.enum(TEMPLATE_KEYS).default("botanical-sage"),
   brideName: z.string().trim().max(40).optional(),
   groomName: z.string().trim().max(40).optional(),
   weddingDate: z

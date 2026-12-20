@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Eye, Pencil, Save, Send, RotateCcw, ExternalLink } from "lucide-react";
+import { ArrowLeft, Eye, Pencil, Save, Send, RotateCcw, ExternalLink, Users, ImagePlus } from "lucide-react";
 import { themeNames, type ThemeName } from "@/src/data/theme";
 import { DocumentRenderer } from "@/src/components/invitation/DocumentRenderer";
 import {
@@ -12,6 +12,9 @@ import {
 } from "@/src/modules/invitations/schema";
 import type { DashboardInvitationDetail } from "@/src/modules/invitations/supabase-repository";
 import { getErrorMessage } from "@/src/lib/errors";
+import { InvitationOperationsPanel } from "./operations/InvitationOperationsPanel";
+import { MediaLibraryPanel } from "./media/MediaLibraryPanel";
+import { InvitationContentEditors } from "./editor/InvitationContentEditors";
 
 interface InvitationWorkspaceClientProps {
   initialDetail: DashboardInvitationDetail;
@@ -36,8 +39,14 @@ export function InvitationWorkspaceClient({ initialDetail }: InvitationWorkspace
   const router = useRouter();
   const [detail, setDetail] = useState<DashboardInvitationDetail>(initialDetail);
   const [draftDoc, setDraftDoc] = useState<InvitationDocumentV1>(initialDetail.draftDocument);
-  const [viewMode, setViewMode] = useState<"edit" | "preview">("edit");
-  const [activeTab, setActiveTab] = useState<"general" | "couple" | "sections" | "revisions">("general");
+  const [viewMode, setViewMode] = useState<"edit" | "operations" | "preview">("edit");
+  const [activeTab, setActiveTab] = useState<
+    "general" | "couple" | "sections" | "media" | "revisions"
+  >("general");
+  const [pickerState, setPickerState] = useState<{
+    currentUrl: string;
+    onSelect: (url: string) => void;
+  } | null>(null);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
@@ -247,7 +256,7 @@ export function InvitationWorkspaceClient({ initialDetail }: InvitationWorkspace
               <button
                 type="button"
                 onClick={() => setViewMode("edit")}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 font-body text-[11px] uppercase tracking-[0.15em] ${
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 px-3 py-2 font-body text-[11px] uppercase tracking-[0.15em] ${
                   viewMode === "edit"
                     ? "bg-[var(--text-primary)] text-[var(--bg-primary)]"
                     : "text-[var(--text-secondary)]"
@@ -258,8 +267,20 @@ export function InvitationWorkspaceClient({ initialDetail }: InvitationWorkspace
               </button>
               <button
                 type="button"
+                onClick={() => setViewMode("operations")}
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 px-3 py-2 font-body text-[11px] uppercase tracking-[0.15em] border-l border-[var(--border)] ${
+                  viewMode === "operations"
+                    ? "bg-[var(--text-primary)] text-[var(--bg-primary)]"
+                    : "text-[var(--text-secondary)]"
+                }`}
+              >
+                <Users size={12} />
+                Operasional
+              </button>
+              <button
+                type="button"
                 onClick={() => setViewMode("preview")}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 font-body text-[11px] uppercase tracking-[0.15em] border-l border-[var(--border)] ${
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 px-3 py-2 font-body text-[11px] uppercase tracking-[0.15em] border-l border-[var(--border)] ${
                   viewMode === "preview"
                     ? "bg-[var(--text-primary)] text-[var(--bg-primary)]"
                     : "text-[var(--text-secondary)]"
@@ -325,19 +346,29 @@ export function InvitationWorkspaceClient({ initialDetail }: InvitationWorkspace
           <DocumentRenderer
             document={draftDoc}
             invitationSlug={invitation.slug}
+            invitationId={invitation.id}
             guestName="Tamu Undangan"
             photoBoothPlacement="outside"
             applyDocumentTheme
           />
         </div>
+      ) : viewMode === "operations" ? (
+        <main className="max-w-5xl w-full mx-auto px-6 py-8">
+          <InvitationOperationsPanel
+            invitationId={invitation.id}
+            invitationSlug={invitation.slug}
+            role={detail.role}
+          />
+        </main>
       ) : (
         <main className="max-w-5xl w-full mx-auto px-6 py-8 space-y-8">
-          <nav className="flex flex-wrap gap-2 border-b border-[var(--border-subtle)] pb-4">
+          <nav className="flex items-center gap-2 overflow-x-auto border-b border-[var(--border-subtle)] pb-4">
             {(
               [
-                ["general", "Umum & Tema"],
+                ["general", "Umum & Fitur"],
                 ["couple", "Mempelai"],
-                ["sections", "Bagian & Konten"],
+                ["sections", "Acara & Konten"],
+                ["media", "Media & Foto"],
                 ["revisions", `Riwayat (${detail.revisions.length})`],
               ] as const
             ).map(([key, label]) => (
@@ -345,7 +376,7 @@ export function InvitationWorkspaceClient({ initialDetail }: InvitationWorkspace
                 key={key}
                 type="button"
                 onClick={() => setActiveTab(key)}
-                className={`px-4 py-2 font-body text-xs uppercase tracking-[0.16em] border transition-colors ${
+                className={`whitespace-nowrap shrink-0 px-4 py-2 font-body text-xs uppercase tracking-[0.16em] border transition-colors ${
                   activeTab === key
                     ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
                     : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border)]"
@@ -474,6 +505,106 @@ export function InvitationWorkspaceClient({ initialDetail }: InvitationWorkspace
                   className="input-editorial"
                 />
               </div>
+
+              <div className="md:col-span-2 border-t border-[var(--border-subtle)] pt-5 flex flex-wrap items-center gap-4">
+                <div className="w-20 h-24 bg-[var(--bg-secondary)] shrink-0 overflow-hidden border border-[var(--border-subtle)]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={draftDoc.cover.image}
+                    alt="Foto sampul"
+                    referrerPolicy="no-referrer"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+                <div className="space-y-2 flex-1 min-w-[200px]">
+                  <p className="eyebrow">Foto Sampul Pembuka</p>
+                  <p className="font-body text-xs text-[var(--text-tertiary)] truncate">
+                    {draftDoc.cover.image}
+                  </p>
+                  {canEdit && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPickerState({
+                          currentUrl: draftDoc.cover.image,
+                          onSelect: (url) => {
+                            updateDraft((d) => ({ ...d, cover: { ...d.cover, image: url } }));
+                            setPickerState(null);
+                          },
+                        })
+                      }
+                      className="btn-editorial inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 !w-auto !py-1.5 !px-3.5"
+                    >
+                      <ImagePlus size={13} />
+                      Pilih / Unggah Sampul
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="md:col-span-2 border-t border-[var(--border-subtle)] pt-5 space-y-3">
+                <p className="eyebrow text-[var(--accent)]">Pengaturan Fitur Undangan</p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {(
+                    [
+                      [
+                        "photoBooth",
+                        "Aktifkan PhotoBooth Tamu",
+                        draftDoc.features.photoBooth,
+                        (checked: boolean) =>
+                          updateDraft((d) => ({
+                            ...d,
+                            features: { ...d.features, photoBooth: checked },
+                          })),
+                      ],
+                      [
+                        "floatingBar",
+                        "Tampilkan Bar Navigasi Bawah",
+                        draftDoc.features.floatingBar,
+                        (checked: boolean) =>
+                          updateDraft((d) => ({
+                            ...d,
+                            features: { ...d.features, floatingBar: checked },
+                          })),
+                      ],
+                      [
+                        "lyricsRail",
+                        "Tampilkan Lirik Musik Latar",
+                        draftDoc.features.lyricsRail,
+                        (checked: boolean) =>
+                          updateDraft((d) => ({
+                            ...d,
+                            features: { ...d.features, lyricsRail: checked },
+                          })),
+                      ],
+                      [
+                        "themeSwitch",
+                        "Izinkan Tamu Ganti Tema Warna",
+                        draftDoc.theme.allowGuestThemeSwitch,
+                        (checked: boolean) =>
+                          updateDraft((d) => ({
+                            ...d,
+                            theme: { ...d.theme, allowGuestThemeSwitch: checked },
+                          })),
+                      ],
+                    ] as const
+                  ).map(([key, label, checked, onChange]) => (
+                    <label
+                      key={key}
+                      className="flex items-center justify-between gap-3 border border-[var(--border-subtle)] px-4 py-3 cursor-pointer"
+                    >
+                      <span className="font-body text-sm text-[var(--text-primary)]">{label}</span>
+                      <input
+                        type="checkbox"
+                        disabled={!canEdit}
+                        checked={checked}
+                        onChange={(e) => onChange(e.target.checked)}
+                        className="h-4 w-4 accent-[var(--accent)]"
+                      />
+                    </label>
+                  ))}
+                </div>
+              </div>
             </section>
           )}
 
@@ -597,6 +728,44 @@ export function InvitationWorkspaceClient({ initialDetail }: InvitationWorkspace
                           }}
                           className="input-editorial resize-none"
                         />
+                      </div>
+                      <div className="pt-2 border-t border-[var(--border-subtle)] flex items-center gap-3.5">
+                        <div className="w-14 h-16 bg-[var(--bg-secondary)] shrink-0 overflow-hidden border border-[var(--border-subtle)]">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={person.photo}
+                            alt={person.displayName}
+                            referrerPolicy="no-referrer"
+                            className="h-full w-full object-cover"
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1 space-y-1.5">
+                          <p className="eyebrow">Foto Potret</p>
+                          {canEdit && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPickerState({
+                                  currentUrl: person.photo,
+                                  onSelect: (url) => {
+                                    updateDraft((d) => ({
+                                      ...d,
+                                      couple: {
+                                        ...d.couple,
+                                        [side]: { ...d.couple[side], photo: url },
+                                      },
+                                    }));
+                                    setPickerState(null);
+                                  },
+                                })
+                              }
+                              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 border border-[var(--border)] px-3 py-1.5 font-body text-xs text-[var(--text-primary)] hover:border-[var(--text-primary)]"
+                            >
+                              <ImagePlus size={12} />
+                              Ganti Foto
+                            </button>
+                          )}
+                        </div>
                       </div>
                     </div>
                   );
@@ -752,7 +921,26 @@ export function InvitationWorkspaceClient({ initialDetail }: InvitationWorkspace
                   </div>
                 </div>
               )}
+
+              <InvitationContentEditors
+                draftDoc={draftDoc}
+                canEdit={canEdit}
+                onUpdateDraft={updateDraft}
+                onOpenMediaPicker={(currentUrl, onSelect) =>
+                  setPickerState({
+                    currentUrl,
+                    onSelect: (url) => {
+                      onSelect(url);
+                      setPickerState(null);
+                    },
+                  })
+                }
+              />
             </section>
+          )}
+
+          {activeTab === "media" && (
+            <MediaLibraryPanel invitationId={invitation.id} canEdit={canEdit} />
           )}
 
           {activeTab === "revisions" && (
@@ -806,6 +994,25 @@ export function InvitationWorkspaceClient({ initialDetail }: InvitationWorkspace
             </section>
           )}
         </main>
+      )}
+
+      {pickerState && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Pemilih Media Undangan"
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs overflow-y-auto p-4 sm:p-8"
+        >
+          <div className="max-w-3xl mx-auto bg-[var(--bg-primary)] border border-[var(--border)] p-5 sm:p-6">
+            <MediaLibraryPanel
+              invitationId={invitation.id}
+              canEdit={canEdit}
+              selectedUrl={pickerState.currentUrl}
+              onSelectUrl={pickerState.onSelect}
+              onClose={() => setPickerState(null)}
+            />
+          </div>
+        </div>
       )}
     </div>
   );

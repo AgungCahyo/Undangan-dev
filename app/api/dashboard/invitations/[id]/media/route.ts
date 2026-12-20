@@ -1,0 +1,196 @@
+import { randomUUID } from "node:crypto";
+import { NextResponse } from "next/server";
+import { fail, readJson, requireAffected } from "@/src/server/http";
+import { requireWorkspaceRole } from "@/src/server/auth";
+import { enforceRateLimit } from "@/src/server/rate-limit";
+import { UUID_RE } from "@/src/lib/validation/public-inputs";
+import {
+  CURATED_STUDIO_MEDIA,
+  detectImageMimeFromBytes,
+  extensionForImageMime,
+  MAX_MEDIA_BYTES,
+} from "@/src/lib/validation/media";
+
+export const dynamic = "force-dynamic";
+
+const BUCKET = "invitation-media";
+
+const UPLOAD_RATE_RULE = {
+  bucket: "dashboard-media-upload",
+  limit: 40,
+  windowMs: 60 * 60 * 1000,
+};
+
+type RouteContext = { params: Promise<{ id: string }> };
+
+function publicMediaUrl(storagePath: string): string {
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
+  if (!base) return "";
+  return `${base}/storage/v1/object/public/${BUCKET}/${storagePath}`;
+}
+
+export async function GET(_req: Request, { params }: RouteContext) {
+  const { id } = await params;
+  if (!UUID_RE.test(id)) return fail("ID undangan tidak valid.", 400);
+
+  const auth = await requireWorkspaceRole(id, ["owner", "editor", "moderator", "viewer"]);
+  if (auth.res || !auth.ctx) return auth.res;
+
+  const { data, error } = await auth.ctx.supabase
+    .from("invitation_assets")
+    .select("id, storage_path, mime_type, byte_size, alt_text, created_at")
+    .eq("invitation_id", id)
+    .order("created_at", { ascending: false })
+    .limit(100);
+
+  if (error) {
+    return fail("Gagal memuat perpustakaan media.", 500);
+  }
+
+  const assets = (data ?? []).map((row) => ({
+    id: row.id as string,
+    storagePath: row.storage_path as string,
+    mimeType: row.mime_type as string,
+    byteSize: Number(row.byte_size ?? 0),
+    altText: (row.alt_text as string) || "",
+    createdAt: row.created_at as string,
+    publicUrl: publicMediaUrl(row.storage_path as string),
+  }));
+
+  return NextResponse.json(
+    {
+      assets,
+      presets: CURATED_STUDIO_MEDIA,
+    },
+    { headers: { "Cache-Control": "private, no-store" } }
+  );
+}
+
+export async function POST(req: Request, { params }: RouteContext) {
+  const limited = enforceRateLimit(req, UPLOAD_RATE_RULE);
+  if (limited) return limited;
+
+  const { id } = await params;
+  if (!UUID_RE.test(id)) return fail("ID undangan tidak valid.", 400);
+
+  const auth = await requireWorkspaceRole(id, ["owner", "editor"]);
+  if (auth.res || !auth.ctx) return auth.res;
+
+  const form = await req.formData().catch(() => null);
+  if (!form) return fail("Payload multipart/form-data tidak valid.", 400);
+
+  const file = form.get("file");
+  const rawAlt = form.get("altText");
+  const altText =
+    typeof rawAlt === "string" ? rawAlt.replace(/\s+/g, " ").trim().slice(0, 160) : "";
+
+  if (!(file instanceof File)) {
+    return fail("Berkas gambar wajib dilampirkan.", 400);
+  }
+  if (file.size <= 0 || file.size > MAX_MEDIA_BYTES) {
+    return fail("Ukuran gambar harus di antara 1 byte hingga 5 MB.", 400);
+  }
+
+  const buffer = Buffer.from(await file.arrayBuffer());
+  const detectedMime = detectImageMimeFromBytes(buffer);
+  if (!detectedMime) {
+    return fail("Format berkas harus berupa gambar JPEG, PNG, atau WEBP yang valid.", 400);
+  }
+
+  const { data: invRow, error: invErr } = await auth.ctx.supabase
+    .from("invitations")
+    .select("workspace_id")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (invErr || !invRow?.workspace_id) {
+    return fail("Undangan tidak ditemukan.", 404);
+  }
+
+  const ext = extensionForImageMime(detectedMime);
+  const storagePath = `invitations/${id}/media/${randomUUID()}.${ext}`;
+
+  const { error: uploadErr } = await auth.ctx.supabase.storage
+    .from(BUCKET)
+    .upload(storagePath, buffer, {
+      contentType: detectedMime,
+      upsert: false,
+      cacheControl: "31536000",
+    });
+
+  if (uploadErr) {
+    const msg = uploadErr.message?.toLowerCase() ?? "";
+    if (msg.includes("bucket") && msg.includes("not found")) {
+      return fail(
+        "Bucket storage 'invitation-media' belum aktif. Jalankan migrasi 021 terlebih dahulu.",
+        503
+      );
+    }
+    return fail("Gagal mengunggah gambar ke storage.", 500);
+  }
+
+  const { data: assetRow, error: assetErr } = await auth.ctx.supabase
+    .from("invitation_assets")
+    .insert({
+      workspace_id: invRow.workspace_id,
+      invitation_id: id,
+      storage_path: storagePath,
+      mime_type: detectedMime,
+      byte_size: buffer.length,
+      alt_text: altText,
+      created_by: auth.ctx.user.id,
+    })
+    .select("id, storage_path, mime_type, byte_size, alt_text, created_at")
+    .single();
+
+  if (assetErr || !assetRow) {
+    await auth.ctx.supabase.storage.from(BUCKET).remove([storagePath]).catch(() => undefined);
+    return fail("Gagal mencatat metadata media.", 500);
+  }
+
+  return NextResponse.json(
+    {
+      asset: {
+        id: assetRow.id as string,
+        storagePath: assetRow.storage_path as string,
+        mimeType: assetRow.mime_type as string,
+        byteSize: Number(assetRow.byte_size ?? buffer.length),
+        altText: (assetRow.alt_text as string) || "",
+        createdAt: assetRow.created_at as string,
+        publicUrl: publicMediaUrl(assetRow.storage_path as string),
+      },
+    },
+    { status: 201 }
+  );
+}
+
+export async function DELETE(req: Request, { params }: RouteContext) {
+  const { id } = await params;
+  if (!UUID_RE.test(id)) return fail("ID undangan tidak valid.", 400);
+
+  const auth = await requireWorkspaceRole(id, ["owner", "editor"]);
+  if (auth.res || !auth.ctx) return auth.res;
+
+  const { assetId } = await readJson<{ assetId?: unknown }>(req);
+  if (typeof assetId !== "string" || !UUID_RE.test(assetId)) {
+    return fail("ID media tidak valid.", 400);
+  }
+
+  const { data, error } = await auth.ctx.supabase
+    .from("invitation_assets")
+    .delete()
+    .eq("invitation_id", id)
+    .eq("id", assetId)
+    .select("storage_path");
+
+  if (error) return fail("Gagal menghapus media.", 500);
+  const notFound = requireAffected(data, "Media tidak ditemukan.");
+  if (notFound) return notFound;
+
+  const storagePath = (data?.[0] as { storage_path?: string } | undefined)?.storage_path;
+  if (storagePath && storagePath.startsWith(`invitations/${id}/`)) {
+    await auth.ctx.supabase.storage.from(BUCKET).remove([storagePath]).catch(() => undefined);
+  }
+
+  return NextResponse.json({ ok: true });
+}

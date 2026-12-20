@@ -30,9 +30,10 @@ import {
 import { PHOTOBOOTH_LAST_SEND_KEY } from "@/src/constants/storage-keys";
 import { sleep } from "@/src/lib/sleep";
 import { getErrorMessage } from "@/src/lib/errors";
+import { useInvitationRuntime } from "@/src/context/InvitationRuntimeContext";
 
 const { wedding } = invitation;
-const FRAME_INFO: FrameInfo = {
+const DEFAULT_FRAME_INFO: FrameInfo = {
   names: `${brideNickname} & ${groomFirstName}`,
   date: wedding.displayDate,
 };
@@ -86,10 +87,31 @@ type SendState = "idle" | "sending" | "sent" | "failed";
 export function PhotoBoothModal({
   onClose,
   guestName = "-",
+  coupleNames,
+  displayDate,
+  metaTitle,
+  invitationSlug,
+  invitationId,
 }: {
   onClose: () => void;
   guestName?: string;
+  coupleNames?: string;
+  displayDate?: string;
+  metaTitle?: string;
+  invitationSlug?: string;
+  invitationId?: string;
 }) {
+  const runtime = useInvitationRuntime();
+  const activeSlug = invitationSlug ?? runtime.invitationSlug;
+  const activeInvitationId = invitationId ?? runtime.invitationId;
+  const frameInfo = useMemo<FrameInfo>(
+    () => ({
+      names: coupleNames ?? runtime.coupleNames ?? DEFAULT_FRAME_INFO.names,
+      date: displayDate ?? runtime.displayDate ?? DEFAULT_FRAME_INFO.date,
+    }),
+    [coupleNames, displayDate, runtime.coupleNames, runtime.displayDate]
+  );
+  const shareTitle = metaTitle ?? runtime.metaTitle ?? invitation.meta.title;
   const { videoRef, status, facing, canSwitch, switchCamera, retry } = useCamera();
 
   const [frameId, setFrameId] = useState(WEDDING_FRAMES[1].id);
@@ -179,14 +201,14 @@ export function PhotoBoothModal({
       const ctx = canvas.getContext("2d");
       if (!ctx || cancelled) return;
       ctx.clearRect(0, 0, PREVIEW_W, PREVIEW_H);
-      frame.draw(ctx, PREVIEW_W, PREVIEW_H, readFrameTheme(), FRAME_INFO);
+      frame.draw(ctx, PREVIEW_W, PREVIEW_H, readFrameTheme(), frameInfo);
     };
     draw();
     void ensureFonts().then(draw); // redraw once fonts are ready
     return () => {
       cancelled = true;
     };
-  }, [frame]);
+  }, [frame, frameInfo]);
 
   // Live graded preview: camera frame (or picked photo) → same filter pipeline.
   // Runs outside React (refs + canvas only), once per *new* camera frame, and
@@ -290,7 +312,7 @@ export function PhotoBoothModal({
         filter,
         frame,
         theme: readFrameTheme(),
-        info: FRAME_INFO,
+        info: frameInfo,
       });
       const blob = await canvasToBlob(canvas);
       if (!aliveRef.current) return;
@@ -307,7 +329,7 @@ export function PhotoBoothModal({
     }
   };
 
-  const fileName = () => `photobooth-${FRAME_INFO.names.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}-${Date.now()}.jpg`;
+  const fileName = () => `photobooth-${frameInfo.names.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}-${Date.now()}.jpg`;
 
   const download = () => {
     if (!result) return;
@@ -324,8 +346,8 @@ export function PhotoBoothModal({
     const file = new File([result.blob], fileName(), { type: "image/jpeg" });
     const data = {
       files: [file],
-      title: invitation.meta.title,
-      text: `Bersama ${FRAME_INFO.names} — ${FRAME_INFO.date}`,
+      title: shareTitle,
+      text: `Bersama ${frameInfo.names} — ${frameInfo.date}`,
     };
     try {
       if (navigator.canShare && !navigator.canShare({ files: [file] })) {
@@ -361,7 +383,10 @@ export function PhotoBoothModal({
     setSendState("sending");
     setError(null);
     try {
-      const saved = await uploadPhoto(result.blob, nameInput.trim().slice(0, NAME_MAX) || "-");
+      const saved = await uploadPhoto(result.blob, nameInput.trim().slice(0, NAME_MAX) || "-", {
+        invitationSlug: activeSlug,
+        invitationId: activeInvitationId,
+      });
       sessionStorage.setItem(SEND_COOLDOWN_KEY, String(Date.now()));
       if (aliveRef.current) {
         setWaitMs(SEND_COOLDOWN_MS);

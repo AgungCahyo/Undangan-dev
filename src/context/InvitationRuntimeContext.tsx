@@ -2,21 +2,40 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 
-interface InvitationRuntimeValue {
+export interface InvitationRuntimeValue {
   invitationSlug?: string;
+  invitationId?: string;
+  metaTitle?: string;
+  coupleNames?: string;
+  brideShortName?: string;
+  groomShortName?: string;
+  displayDate?: string;
 }
 
 const InvitationRuntimeContext = createContext<InvitationRuntimeValue>({});
 
 export function InvitationRuntimeProvider({
   invitationSlug,
+  invitationId,
+  metaTitle,
+  coupleNames,
+  brideShortName,
+  groomShortName,
+  displayDate,
   children,
-}: {
-  invitationSlug?: string;
-  children: ReactNode;
-}) {
+}: InvitationRuntimeValue & { children: ReactNode }) {
   return (
-    <InvitationRuntimeContext.Provider value={{ invitationSlug }}>
+    <InvitationRuntimeContext.Provider
+      value={{
+        invitationSlug,
+        invitationId,
+        metaTitle,
+        coupleNames,
+        brideShortName,
+        groomShortName,
+        displayDate,
+      }}
+    >
       {children}
     </InvitationRuntimeContext.Provider>
   );

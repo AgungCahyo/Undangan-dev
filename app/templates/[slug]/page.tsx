@@ -1,0 +1,38 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { getTemplateCatalogItem } from "@/src/modules/invitations/templates-catalog";
+import { TemplatePreviewClient } from "@/src/components/templates/TemplatePreviewClient";
+
+export const dynamic = "force-dynamic";
+
+interface PageProps {
+  params: Promise<{ slug: string }>;
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const item = getTemplateCatalogItem(slug);
+  if (!item) return { title: "Template Tidak Ditemukan" };
+
+  return {
+    title: `Pratinjau ${item.label} — Template Undangan PXLB`,
+    description: item.description,
+  };
+}
+
+export default async function TemplatePreviewPage({ params }: PageProps) {
+  const { slug } = await params;
+  const item = getTemplateCatalogItem(slug);
+  if (!item) {
+    notFound();
+  }
+
+  return (
+    <TemplatePreviewClient
+      slug={item.slug}
+      label={item.label}
+      tagline={item.tagline}
+      document={item.document}
+    />
+  );
+}

@@ -7,6 +7,7 @@ import { SectionHeader } from "@/src/components/ui/SectionHeader";
 import { easeOut, fadeUp, viewportOnce } from "@/src/lib/motion";
 import { splitEventDate } from "@/src/lib/event-date";
 import { useGuestEvents } from "@/src/hooks/useGuestEvents";
+import { useInvitationRuntime } from "@/src/context/InvitationRuntimeContext";
 
 interface EventBlockProps {
   title: string;
@@ -125,7 +126,10 @@ export function EventDetails({
   enableGuestExtraEvents = true,
   calendarHref,
 }: EventDetailsProps = {}) {
+  const { invitationSlug } = useInvitationRuntime();
   const { akad, reception } = invitation.events;
+  const resolvedCalendarHref =
+    calendarHref ?? (invitationSlug ? `/i/${encodeURIComponent(invitationSlug)}/calendar.ics` : undefined);
   const resolvedItems: EventDetailsItem[] = items ?? [
     {
       id: "main",
@@ -166,7 +170,7 @@ export function EventDetails({
 
         {enableGuestExtraEvents ? (
           <EventDetailsGuestExtras />
-        ) : calendarHref ? (
+        ) : resolvedCalendarHref ? (
           <motion.div
             initial="hidden"
             whileInView="visible"
@@ -175,7 +179,7 @@ export function EventDetails({
             transition={easeOut}
             className="mt-14 md:mt-16 text-center"
           >
-            <a href={calendarHref} className="btn-editorial">
+            <a href={resolvedCalendarHref} className="btn-editorial">
               Tambah ke Kalender
             </a>
           </motion.div>

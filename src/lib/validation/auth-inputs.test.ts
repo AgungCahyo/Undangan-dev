@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildPublicOrigin,
   forgotPasswordInputSchema,
   loginInputSchema,
   mapSupabaseAuthError,
@@ -145,5 +146,32 @@ describe("isSameOriginRequest", () => {
       headers: { host: "app.kalanikah.id" },
     });
     expect(isSameOriginRequest(noOrigin)).toBe(true);
+  });
+});
+
+describe("buildPublicOrigin", () => {
+  it("prefers x-forwarded-host, then Host, and never emits 0.0.0.0", () => {
+    const proxied = new Request("http://0.0.0.0:3000/auth/callback", {
+      headers: {
+        "x-forwarded-host": "ais-dev.example.run.app",
+        "x-forwarded-proto": "https",
+        host: "0.0.0.0:3000",
+      },
+    });
+    expect(buildPublicOrigin(proxied)).toBe("https://ais-dev.example.run.app");
+
+    const viaHost = new Request("http://0.0.0.0:3000/auth/callback", {
+      headers: {
+        host: "preview.kalanikah.id",
+      },
+    });
+    expect(buildPublicOrigin(viaHost)).toBe("https://preview.kalanikah.id");
+
+    const fallback = new Request("http://0.0.0.0:3000/auth/callback", {
+      headers: {
+        host: "0.0.0.0:3000",
+      },
+    });
+    expect(buildPublicOrigin(fallback)).toBe("http://localhost:3000");
   });
 });

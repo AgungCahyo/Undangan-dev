@@ -147,15 +147,43 @@ export function mapSupabaseAuthError(
 }
 
 export function buildPublicOrigin(req: Request): string {
-  const envUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
   const forwardedHost = req.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
   const forwardedProto = req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
-  if (forwardedHost) {
-    return `${forwardedProto || "https"}://${forwardedHost}`;
+  const isBindAllHost = (h: string) => /^0\.0\.0\.0(:\d+)?$/.test(h.toLowerCase());
+  const inferProto = (h: string) =>
+    /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(h) ? "http" : "https";
+
+  if (forwardedHost && !isBindAllHost(forwardedHost)) {
+    const proto = forwardedProto === "http" || forwardedProto === "https"
+      ? forwardedProto
+      : inferProto(forwardedHost);
+    return `${proto}://${forwardedHost}`;
   }
+
+  const host = req.headers.get("host")?.split(",")[0]?.trim();
+  if (host && !isBindAllHost(host)) {
+    const proto = forwardedProto === "http" || forwardedProto === "https"
+      ? forwardedProto
+      : inferProto(host);
+    return `${proto}://${host}`;
+  }
+
+  const envUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (envUrl) {
+    try {
+      return new URL(envUrl).origin;
+    } catch {
+      // Ignore malformed env URL and continue to fallback
+    }
+  }
+
   try {
-    return new URL(req.url).origin;
+    const parsed = new URL(req.url);
+    if (isBindAllHost(parsed.host)) {
+      parsed.hostname = "localhost";
+    }
+    return parsed.origin;
   } catch {
-    return envUrl ? envUrl.replace(/\/+$/, "") : "http://localhost:3000";
+    return "http://localhost:3000";
   }
 }

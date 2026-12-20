@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createServerSupabaseClient } from "@/src/lib/supabase/server";
 import { safeRedirectPath } from "@/src/lib/safe-redirect";
+import { buildPublicOrigin } from "@/src/lib/validation/auth-inputs";
 import { ensurePersonalWorkspaceForUser } from "@/src/modules/invitations/supabase-repository";
 
 export const dynamic = "force-dynamic";
@@ -10,6 +11,7 @@ const ALLOWED_OTP_TYPES = new Set<EmailOtpType>(["signup", "email", "recovery", 
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
+  const publicOrigin = buildPublicOrigin(req);
   const code = url.searchParams.get("code");
   const tokenHash = url.searchParams.get("token_hash");
   const rawType = url.searchParams.get("type") as EmailOtpType | null;
@@ -20,7 +22,7 @@ export async function GET(req: Request) {
 
   const supabase = await createServerSupabaseClient();
   if (!supabase) {
-    return NextResponse.redirect(new URL("/login?error=auth_callback_failed", url.origin));
+    return NextResponse.redirect(new URL("/login?error=auth_callback_failed", publicOrigin));
   }
 
   let verified = false;
@@ -41,7 +43,7 @@ export async function GET(req: Request) {
       rawType === "recovery" || nextPath.startsWith("/reset-password")
         ? "/reset-password?error=invalid_or_expired"
         : "/login?error=auth_callback_failed";
-    return NextResponse.redirect(new URL(errorTarget, url.origin));
+    return NextResponse.redirect(new URL(errorTarget, publicOrigin));
   }
 
   if (rawType !== "recovery" && !nextPath.startsWith("/reset-password")) {
@@ -51,5 +53,5 @@ export async function GET(req: Request) {
     }
   }
 
-  return NextResponse.redirect(new URL(nextPath, url.origin));
+  return NextResponse.redirect(new URL(nextPath, publicOrigin));
 }

@@ -1,0 +1,295 @@
+@import "tailwindcss";
+
+/* ── Custom local fonts ── */
+@font-face {
+  font-family: "SymphonieCalligraphy";
+  src: url("/SymphonieCalligraphyDEMO-Regular.otf") format("opentype");
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Molani';
+  src: url('/Mollani-Regular.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Maellen';
+  src: url('/Maellen-e9j06.otf') format('opentype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ── Design tokens ── */ 
+:root {
+  --font-display: var(--font-cormorant), Georgia, "Times New Roman", serif;
+  --font-body: var(--font-dm-sans), system-ui, sans-serif;
+  --font-calligraphy: "SymphonieCalligraphy", cursive;
+  --font-molani: "Molani", cursive;
+  --font-maellen: "Maellen", cursive;
+
+  --background: #faf8f3;
+  --foreground: #2b2520;
+  --bg-primary: var(--background);
+  --bg-secondary: #f3f0eb;
+  --bg-elevated: #ffffff;
+  --text-primary: var(--foreground);
+  --text-secondary: #5a524a;
+  --text-tertiary: #8b7f76;
+  --muted: #ebe6df;
+  --accent: #b89a72;
+  --accent-muted: #d4c4b0;
+  --border: #e3ddd5;
+  --border-subtle: #ece8e2;
+  --overlay: #1a1512;
+
+  --section-y: clamp(4rem, 10vw, 7rem);
+  --content-max: 72rem;
+  --prose-max: 42rem;
+
+  --ease-out: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --duration-base: 0.8s;
+  --duration-fast: 0.4s;
+}
+
+@theme inline {
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-family: var(--font-body);
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  transition: background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.022'/%3E%3C/svg%3E");
+}
+
+@layer base {
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background-color: var(--accent-muted);
+    color: var(--text-primary);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-body {
+    font-family: var(--font-body);
+  }
+
+  .font-calligraphy {
+    font-family: var(--font-calligraphy);
+    font-weight: normal;
+  }
+
+  .font-molani {
+    font-family: var(--font-molani);
+    font-weight: normal;
+  }
+
+  .font-maellen {
+    font-family: var(--font-maellen);
+    font-weight: normal;
+  }
+
+  .eyebrow {
+    font-family: var(--font-body);
+    font-size: 0.625rem;
+    font-weight: 500;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+  }
+
+  @media (min-width: 768px) {
+    .eyebrow {
+      font-size: 0.6875rem;
+    }
+  }
+
+  .display-heading {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    color: var(--text-primary);
+  }
+
+  .prose-editorial {
+    max-width: var(--prose-max);
+    color: var(--text-secondary);
+    line-height: 1.75;
+  }
+
+  .section {
+    padding-block: var(--section-y);
+  }
+
+  .section-inner {
+    width: 100%;
+    max-width: var(--content-max);
+    margin-inline: auto;
+    padding-inline: clamp(1.25rem, 4vw, 2.5rem);
+  }
+
+  .section-divider {
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--border) 20%,
+      var(--border) 80%,
+      transparent
+    );
+  }
+
+  .input-editorial {
+    width: 100%;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    padding-block: 0.875rem;
+    font-family: var(--font-body);
+    font-size: 0.9375rem;
+    color: var(--text-primary);
+    transition: border-color var(--duration-fast) var(--ease-out);
+  }
+
+  .input-editorial::placeholder {
+    color: var(--text-tertiary);
+  }
+
+  .input-editorial:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .btn-editorial {
+    font-family: var(--font-body);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--text-primary);
+    border-bottom: 1px solid var(--text-primary);
+    padding-bottom: 0.25rem;
+    transition: color var(--duration-fast) var(--ease-out),
+      border-color var(--duration-fast) var(--ease-out);
+  }
+
+  .btn-editorial:hover:not(:disabled) {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .btn-editorial:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .btn-editorial-filled {
+    display: block;
+    width: 100%;
+    padding: 1rem 1.5rem;
+    font-family: var(--font-body);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--text-primary);
+    border: 1px solid var(--text-primary);
+    transition: background-color var(--duration-fast) var(--ease-out),
+      color var(--duration-fast) var(--ease-out);
+  }
+
+  .btn-editorial-filled:hover:not(:disabled) {
+    background-color: var(--text-primary);
+    color: var(--bg-primary);
+  }
+
+  .btn-editorial-filled:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+/* Accessibility — respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Print — only the rundown preview sheet goes to paper. */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm 16mm;
+  }
+
+  body {
+    background: #fff !important;
+    background-image: none !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .rundown-print-area,
+  .rundown-print-area * {
+    visibility: visible !important;
+  }
+
+  .rundown-print-area {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: #fff !important;
+    /* Preview zoom is for reading only; the PDF always uses 100%. */
+    zoom: 1 !important;
+    transform: none !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

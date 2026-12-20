@@ -1,0 +1,248 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { Couple } from "@/src/components/Couple";
+import { Quote } from "@/src/components/Quote";
+import { EventDetails } from "@/src/components/EventDetails";
+import { Countdown } from "@/src/components/Countdown";
+import { ImageBreak } from "@/src/components/ImageBreak";
+import { Story } from "@/src/components/Story";
+import { Gallery } from "@/src/components/Gallery";
+import { RSVP } from "@/src/components/RSVP";
+import { Wishes } from "@/src/components/Wishes";
+import { CatchTheLove } from "@/src/components/CatchTheLove";
+import { DigitalGift } from "@/src/components/DigitalGift";
+import { Closing } from "@/src/components/Closing";
+import { getCoupleMonogram, getPersonShortName } from "./derive";
+import type {
+  InvitationDocumentV1,
+  InvitationSection,
+  InvitationSectionType,
+} from "./schema";
+
+export interface SectionRenderContext {
+  document: InvitationDocumentV1;
+  guestName?: string;
+}
+
+export interface SectionDefinition<T extends InvitationSectionType = InvitationSectionType> {
+  type: T;
+  label: string;
+  description: string;
+  defaultVisible: boolean;
+  supportsGuestContext: boolean;
+  render: (
+    section: Extract<InvitationSection, { type: T }>,
+    context: SectionRenderContext
+  ) => ReactNode;
+}
+
+type ComponentRegistryMap = {
+  [K in InvitationSectionType]: SectionDefinition<K>;
+};
+
+/**
+ * Shared Component Registry binding each canonical `InvitationDocumentV1` section
+ * type to its props-driven React component and metadata.
+ * Reused identically by templates, `/i/[slug]`, and future visual editor canvases.
+ */
+export const COMPONENT_REGISTRY: ComponentRegistryMap = {
+  couple: {
+    type: "couple",
+    label: "Mempelai",
+    description: "Profil kedua mempelai beserta nama orang tua dan tautan sosial.",
+    defaultVisible: true,
+    supportsGuestContext: false,
+    render: (section, { document }) => (
+      <Couple
+        sectionLabel={section.props.sectionLabel}
+        bride={document.couple.bride}
+        groom={document.couple.groom}
+      />
+    ),
+  },
+  quote: {
+    type: "quote",
+    label: "Kutipan",
+    description: "Ayat atau kutipan pembuka dengan terjemahan dan sumber.",
+    defaultVisible: true,
+    supportsGuestContext: false,
+    render: (section) => (
+      <Quote
+        text={section.props.text}
+        translation={section.props.translation}
+        reference={section.props.reference}
+        dir={section.props.dir}
+        lang={section.props.lang}
+        backdropImage={section.props.backdropImage}
+        backdropPosition={section.props.backdropPosition}
+      />
+    ),
+  },
+  events: {
+    type: "events",
+    label: "Detail Acara",
+    description: "Tanggal, waktu, lokasi, tautan peta, dan opsi kalender.",
+    defaultVisible: true,
+    supportsGuestContext: true,
+    render: (section) => (
+      <EventDetails
+        sectionLabel={section.props.sectionLabel}
+        items={section.props.items}
+        enableGuestExtraEvents={section.props.enableGuestExtraEvents}
+        calendarHref={section.props.calendarHref}
+      />
+    ),
+  },
+  countdown: {
+    type: "countdown",
+    label: "Hitung Mundur",
+    description: "Penghitung waktu otomatis menuju hari pernikahan sesuai zona waktu.",
+    defaultVisible: true,
+    supportsGuestContext: false,
+    render: (section, { document }) => (
+      <Countdown
+        dateISO={document.wedding.date}
+        displayDate={document.wedding.displayDate}
+        timezone={document.wedding.timezone}
+        pastMessage={section.props.pastMessage}
+      />
+    ),
+  },
+  image_break: {
+    type: "image_break",
+    label: "Jeda Foto",
+    description: "Foto layar penuh sebagai jeda visual antar bagian.",
+    defaultVisible: true,
+    supportsGuestContext: false,
+    render: (section) => (
+      <ImageBreak image={section.props.image} caption={section.props.caption} />
+    ),
+  },
+  story: {
+    type: "story",
+    label: "Kisah Kami",
+    description: "Linimasa perjalanan hubungan pasangan.",
+    defaultVisible: true,
+    supportsGuestContext: false,
+    render: (section) => (
+      <Story
+        sectionLabel={section.props.sectionLabel}
+        subtitle={section.props.subtitle}
+        backdropImage={section.props.backdropImage}
+        backdropPosition={section.props.backdropPosition}
+        items={section.props.items}
+      />
+    ),
+  },
+  gallery: {
+    type: "gallery",
+    label: "Galeri",
+    description: "Kumpulan foto pasangan dengan lightbox interaktif.",
+    defaultVisible: true,
+    supportsGuestContext: false,
+    render: (section) => (
+      <Gallery
+        sectionLabel={section.props.sectionLabel}
+        items={section.props.items}
+      />
+    ),
+  },
+  rsvp: {
+    type: "rsvp",
+    label: "RSVP",
+    description: "Formulir konfirmasi kehadiran tamu.",
+    defaultVisible: true,
+    supportsGuestContext: true,
+    render: (section, { document, guestName }) => (
+      <RSVP
+        guestName={guestName}
+        sectionLabel={section.props.sectionLabel}
+        subtitle={section.props.deadlineNote}
+        mainEventTitle={section.props.mainEventTitle}
+        mainEventDateISO={document.wedding.date}
+        mainEventDayName={section.props.mainEventDayName}
+        enableGuestExtraEvents={section.props.enableGuestExtraEvents}
+      />
+    ),
+  },
+  wishes: {
+    type: "wishes",
+    label: "Ucapan & Doa",
+    description: "Dinding ucapan dan formulir kirim doa dari tamu.",
+    defaultVisible: true,
+    supportsGuestContext: true,
+    render: (section, { guestName }) => (
+      <Wishes
+        guestName={guestName}
+        sectionLabel={section.props.sectionLabel}
+      />
+    ),
+  },
+  catch_the_love: {
+    type: "catch_the_love",
+    label: "Catch the Love",
+    description: "Permainan mini interaktif untuk tamu undangan.",
+    defaultVisible: true,
+    supportsGuestContext: true,
+    render: (_section, { guestName }) => {
+      const normalized = guestName && guestName !== "Tamu" ? guestName : undefined;
+      return <CatchTheLove guestName={normalized} />;
+    },
+  },
+  digital_gift: {
+    type: "digital_gift",
+    label: "Tanda Kasih",
+    description: "Informasi rekening bank dan e-wallet yang dapat disalin.",
+    defaultVisible: true,
+    supportsGuestContext: false,
+    render: (section, { document }) => (
+      <DigitalGift
+        sectionLabel={section.props.sectionLabel}
+        note={section.props.note}
+        revealedSubtitle={section.props.revealedSubtitle}
+        brideLabel={getPersonShortName(document.couple.bride)}
+        groomLabel={getPersonShortName(document.couple.groom)}
+        methods={section.props.methods}
+      />
+    ),
+  },
+  closing: {
+    type: "closing",
+    label: "Penutup",
+    description: "Ucapan terima kasih, monogram, dan nama pasangan.",
+    defaultVisible: true,
+    supportsGuestContext: false,
+    render: (section, { document }) => (
+      <Closing
+        eyebrow={section.props.eyebrow}
+        message={section.props.message}
+        signatureHeading={section.props.signatureHeading}
+        familyNote={section.props.familyNote}
+        monogram={getCoupleMonogram(document.couple.bride, document.couple.groom)}
+      />
+    ),
+  },
+};
+
+export const REGISTERED_SECTION_TYPES = Object.keys(
+  COMPONENT_REGISTRY
+) as InvitationSectionType[];
+
+export function hasSectionDefinition(type: string): type is InvitationSectionType {
+  return Object.prototype.hasOwnProperty.call(COMPONENT_REGISTRY, type);
+}
+
+export function getSectionDefinition<T extends InvitationSectionType>(
+  type: T
+): SectionDefinition<T> {
+  return COMPONENT_REGISTRY[type];
+}
+
+export function renderRegisteredSection(
+  section: InvitationSection,
+  context: SectionRenderContext
+): ReactNode {
+  const definition = COMPONENT_REGISTRY[section.type] as SectionDefinition<typeof section.type>;
+  return definition.render(section, context);
+}

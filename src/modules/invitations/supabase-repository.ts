@@ -173,36 +173,85 @@ export async function ensurePersonalWorkspaceForUser(
     .maybeSingle();
 
   if (!existingProfile) {
-    const { error: profErr } = await adminDb.from("profiles").insert({
-      id: auth.user.id,
-      full_name: displayName,
-      platform_role: "user",
-    });
+    const { error: profErr } = await adminDb.from("profiles").upsert(
+      {
+        id: auth.user.id,
+        full_name: displayName,
+        platform_role: "user",
+      },
+      { onConflict: "id", ignoreDuplicates: true }
+    );
     if (profErr) {
       return { ok: false, status: 500, error: "Gagal menyiapkan profil pengguna." };
     }
   }
 
   const slugBase = `ws-${auth.user.id.replace(/[^a-z0-9]/gi, "").slice(0, 12).toLowerCase()}`;
-  const { data: createdWs, error: createWsErr } = await adminDb
-    .from("workspaces")
-    .insert({
-      owner_id: auth.user.id,
-      name: `${displayName} Workspace`,
-      slug: slugBase,
-    })
-    .select("id, name, slug")
-    .single();
 
-  if (createWsErr || !createdWs) {
-    return { ok: false, status: 500, error: "Gagal membuat workspace awal." };
+  // Recover cleanly if a previous attempt created the workspace before inserting membership.
+  let workspaceRow: { id: string; name: string; slug: string } | null = null;
+
+  const { data: existingWs } = await adminDb
+    .from("workspaces")
+    .select("id, name, slug, owner_id")
+    .or(`owner_id.eq.${auth.user.id},slug.eq.${slugBase}`)
+    .limit(1)
+    .maybeSingle();
+
+  if (existingWs && existingWs.owner_id === auth.user.id) {
+    workspaceRow = {
+      id: existingWs.id as string,
+      name: existingWs.name as string,
+      slug: existingWs.slug as string,
+    };
+  } else {
+    const { data: createdWs, error: createWsErr } = await adminDb
+      .from("workspaces")
+      .insert({
+        owner_id: auth.user.id,
+        name: `${displayName} Workspace`,
+        slug: slugBase,
+      })
+      .select("id, name, slug")
+      .single();
+
+    if (createWsErr || !createdWs) {
+      // Handle concurrent insert race cleanly by re-reading the owner's workspace.
+      if (createWsErr?.code === "23505") {
+        const { data: racedWs } = await adminDb
+          .from("workspaces")
+          .select("id, name, slug")
+          .eq("owner_id", auth.user.id)
+          .limit(1)
+          .maybeSingle();
+        if (racedWs) {
+          workspaceRow = {
+            id: racedWs.id as string,
+            name: racedWs.name as string,
+            slug: racedWs.slug as string,
+          };
+        }
+      }
+      if (!workspaceRow) {
+        return { ok: false, status: 500, error: "Gagal membuat workspace awal." };
+      }
+    } else {
+      workspaceRow = {
+        id: createdWs.id as string,
+        name: createdWs.name as string,
+        slug: createdWs.slug as string,
+      };
+    }
   }
 
-  const { error: memberErr } = await adminDb.from("workspace_members").insert({
-    workspace_id: createdWs.id,
-    user_id: auth.user.id,
-    role: "owner",
-  });
+  const { error: memberErr } = await adminDb.from("workspace_members").upsert(
+    {
+      workspace_id: workspaceRow.id,
+      user_id: auth.user.id,
+      role: "owner",
+    },
+    { onConflict: "workspace_id,user_id", ignoreDuplicates: true }
+  );
 
   if (memberErr) {
     return { ok: false, status: 500, error: "Gagal menetapkan keanggotaan workspace." };
@@ -212,9 +261,9 @@ export async function ensurePersonalWorkspaceForUser(
     ok: true,
     data: [
       {
-        id: createdWs.id as string,
-        name: createdWs.name as string,
-        slug: createdWs.slug as string,
+        id: workspaceRow.id,
+        name: workspaceRow.name,
+        slug: workspaceRow.slug,
         role: "owner",
       },
     ],

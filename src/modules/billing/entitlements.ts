@@ -1,0 +1,135 @@
+import {
+  FREE_DRAFT_ENTITLEMENTS,
+  FULL_LEGACY_ENTITLEMENTS,
+  partialEntitlementsSchema,
+  type EntitlementsMap,
+  type PartialEntitlementsMap,
+} from "./packages-catalog";
+
+export interface EntitlementRecordInput {
+  isActive: boolean;
+  expiresAt?: string | null;
+  features: unknown;
+}
+
+export type BooleanEntitlementKey = {
+  [K in keyof EntitlementsMap]: EntitlementsMap[K] extends boolean ? K : never;
+}[keyof EntitlementsMap];
+
+export interface EntitlementDecision {
+  allowed: boolean;
+  reason?: string;
+}
+
+/**
+ * When `BILLING_ENFORCEMENT=strict`, unentitled workspaces are blocked from
+ * publishing or exceeding plan limits. Defaults to `false` (advisory mode)
+ * until a live payment gateway and migration 022 are active.
+ */
+export function isBillingEnforcementEnabled(): boolean {
+  const mode = (process.env.BILLING_ENFORCEMENT ?? "").trim().toLowerCase();
+  return mode === "strict" || mode === "true" || mode === "1";
+}
+
+/**
+ * Merges active, non-expired entitlement grants on top of FREE_DRAFT_ENTITLEMENTS.
+ * Numeric limits take the highest granted quota; booleans OR together.
+ */
+export function mergeEntitlements(
+  records: readonly EntitlementRecordInput[],
+  options?: { isLegacyRoot?: boolean; nowMs?: number }
+): EntitlementsMap {
+  if (options?.isLegacyRoot) {
+    return { ...FULL_LEGACY_ENTITLEMENTS };
+  }
+
+  const nowMs = options?.nowMs ?? Date.now();
+  const effective: EntitlementsMap = { ...FREE_DRAFT_ENTITLEMENTS };
+
+  for (const record of records) {
+    if (!record.isActive) continue;
+    if (record.expiresAt) {
+      const exp = Date.parse(record.expiresAt);
+      if (!Number.isNaN(exp) && exp <= nowMs) continue;
+    }
+
+    const parsed = partialEntitlementsSchema.safeParse(record.features);
+    if (!parsed.success) continue;
+    const f: PartialEntitlementsMap = parsed.data;
+
+    if (typeof f.maxInvitations === "number") {
+      effective.maxInvitations = Math.max(effective.maxInvitations, f.maxInvitations);
+    }
+    if (typeof f.maxGuests === "number") {
+      effective.maxGuests = Math.max(effective.maxGuests, f.maxGuests);
+    }
+    if (typeof f.maxStorageMb === "number") {
+      effective.maxStorageMb = Math.max(effective.maxStorageMb, f.maxStorageMb);
+    }
+    if (f.canPublish) effective.canPublish = true;
+    if (f.photoBooth) effective.photoBooth = true;
+    if (f.photoWall) effective.photoWall = true;
+    if (f.whatsappBlast) effective.whatsappBlast = true;
+    if (f.removeBranding) effective.removeBranding = true;
+    if (f.premiumTemplates) effective.premiumTemplates = true;
+    if (f.customDomain) effective.customDomain = true;
+  }
+
+  return effective;
+}
+
+export function checkCanPublish(
+  entitlements: EntitlementsMap,
+  enforced = isBillingEnforcementEnabled()
+): EntitlementDecision {
+  if (!enforced || entitlements.canPublish) return { allowed: true };
+  return {
+    allowed: false,
+    reason:
+      "Paket aktif Anda hanya mendukung mode draft. Tingkatkan ke paket Standard atau Premium untuk mempublikasikan undangan.",
+  };
+}
+
+export function checkCanCreateInvitation(
+  entitlements: EntitlementsMap,
+  currentInvitationCount: number,
+  enforced = isBillingEnforcementEnabled()
+): EntitlementDecision {
+  if (!enforced || currentInvitationCount < entitlements.maxInvitations) {
+    return { allowed: true };
+  }
+  return {
+    allowed: false,
+    reason: `Batas undangan tercapai (${entitlements.maxInvitations}). Tingkatkan paket untuk membuat undangan tambahan.`,
+  };
+}
+
+export function checkCanAddGuests(
+  entitlements: EntitlementsMap,
+  currentGuestCount: number,
+  addingCount = 1,
+  enforced = isBillingEnforcementEnabled()
+): EntitlementDecision {
+  if (!enforced || currentGuestCount + addingCount <= entitlements.maxGuests) {
+    return { allowed: true };
+  }
+  return {
+    allowed: false,
+    reason: `Kuota tamu terlampaui (maksimal ${entitlements.maxGuests} tamu untuk paket aktif).`,
+  };
+}
+
+export function checkCanUseFeature(
+  entitlements: EntitlementsMap,
+  feature: BooleanEntitlementKey,
+  label: string,
+  enforced = isBillingEnforcementEnabled()
+): EntitlementDecision {
+  if (!enforced || entitlements[feature]) {
+    return { allowed: true };
+  }
+  return {
+    allowed: false,
+    reason: `Fitur ${label} belum termasuk dalam paket aktif Anda.`,
+  };
+}

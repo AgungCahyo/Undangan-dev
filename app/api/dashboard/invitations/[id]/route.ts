@@ -10,6 +10,11 @@ import {
   revertInvitationDraftToRevision,
   saveInvitationDraft,
 } from "@/src/modules/invitations/supabase-repository";
+import { getWorkspaceEntitlements } from "@/src/modules/billing/supabase-billing";
+import {
+  checkCanPublish,
+  isBillingEnforcementEnabled,
+} from "@/src/modules/billing/entitlements";
 
 export const dynamic = "force-dynamic";
 
@@ -86,6 +91,21 @@ export async function POST(req: Request, { params }: RouteContext) {
   const parsed = postSchema.safeParse(await readJson<unknown>(req));
   if (!parsed.success) {
     return fail("Aksi publikasi tidak valid.", 400);
+  }
+
+  if (isBillingEnforcementEnabled()) {
+    const { data: invMeta } = await auth.ctx.supabase
+      .from("invitations")
+      .select("is_legacy_root")
+      .eq("id", id)
+      .maybeSingle();
+    const entRes = await getWorkspaceEntitlements(auth.ctx.supabase, auth.workspaceId, {
+      isLegacyRoot: Boolean(invMeta?.is_legacy_root),
+    });
+    const gate = checkCanPublish(entRes.effective, true);
+    if (!gate.allowed) {
+      return fail(gate.reason ?? "Paket aktif belum mendukung publikasi undangan.", 402);
+    }
   }
 
   const res = await publishInvitationDraft(auth.ctx, id);

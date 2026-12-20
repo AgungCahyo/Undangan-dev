@@ -1,0 +1,167 @@
+import crypto from "node:crypto";
+import { describe, expect, it } from "vitest";
+import {
+  checkCanAddGuests,
+  checkCanCreateInvitation,
+  checkCanPublish,
+  checkCanUseFeature,
+  mergeEntitlements,
+} from "./entitlements";
+import {
+  parseIncomingWebhookEvent,
+  verifyMidtransSignature,
+  verifyWebhookHmacSignature,
+} from "./webhook";
+import {
+  buildDomainVerificationRecordName,
+  normalizeAndValidateCustomDomain,
+} from "./custom-domain";
+import { DEFAULT_PACKAGES, formatIdr } from "./packages-catalog";
+
+describe("billing entitlements", () => {
+  it("defaults to free draft and merges plan + addon grants without counting expired rows", () => {
+    const now = Date.parse("2026-12-20T00:00:00Z");
+
+    const free = mergeEntitlements([], { nowMs: now });
+    expect(free.canPublish).toBe(false);
+    expect(free.maxInvitations).toBe(1);
+    expect(free.maxGuests).toBe(25);
+
+    const standard = DEFAULT_PACKAGES.find((p) => p.code === "standard")!;
+    const addonWall = DEFAULT_PACKAGES.find((p) => p.code === "addon-photobooth-wall")!;
+
+    const merged = mergeEntitlements(
+      [
+        { isActive: true, features: standard.entitlements, expiresAt: null },
+        { isActive: true, features: addonWall.entitlements, expiresAt: null },
+        {
+          isActive: true,
+          features: { customDomain: true, maxGuests: 9999 },
+          expiresAt: "2026-12-01T00:00:00Z", // expired
+        },
+        {
+          isActive: false,
+          features: { whatsappBlast: true },
+        },
+      ],
+      { nowMs: now }
+    );
+
+    expect(merged.canPublish).toBe(true);
+    expect(merged.photoBooth).toBe(true);
+    expect(merged.photoWall).toBe(true);
+    expect(merged.maxStorageMb).toBe(500);
+    expect(merged.maxGuests).toBe(300);
+    expect(merged.customDomain).toBe(false);
+    expect(merged.whatsappBlast).toBe(false);
+
+    const legacy = mergeEntitlements([], { isLegacyRoot: true });
+    expect(legacy.canPublish).toBe(true);
+    expect(legacy.customDomain).toBe(true);
+    expect(legacy.premiumTemplates).toBe(true);
+  });
+
+  it("enforces quotas strictly when enabled and allows advisory mode when disabled", () => {
+    const free = mergeEntitlements([]);
+
+    expect(checkCanPublish(free, false).allowed).toBe(true);
+    expect(checkCanPublish(free, true).allowed).toBe(false);
+
+    expect(checkCanCreateInvitation(free, 1, false).allowed).toBe(true);
+    expect(checkCanCreateInvitation(free, 1, true).allowed).toBe(false);
+    expect(checkCanCreateInvitation(free, 0, true).allowed).toBe(true);
+
+    expect(checkCanAddGuests(free, 20, 5, true).allowed).toBe(true);
+    expect(checkCanAddGuests(free, 20, 6, true).allowed).toBe(false);
+
+    expect(checkCanUseFeature(free, "photoWall", "PhotoWall", true).allowed).toBe(false);
+  });
+});
+
+describe("billing webhooks", () => {
+  it("verifies HMAC-SHA256 webhook signatures securely", () => {
+    const secret = "test-webhook-secret-key";
+    const body = JSON.stringify({ eventId: "evt-1", orderCode: "ORD-1", status: "paid" });
+    const sig = crypto.createHmac("sha256", secret).update(body, "utf8").digest("hex");
+
+    expect(verifyWebhookHmacSignature(body, sig, secret)).toBe(true);
+    expect(verifyWebhookHmacSignature(body, `sha256=${sig}`, secret)).toBe(true);
+    expect(verifyWebhookHmacSignature(`${body} `, sig, secret)).toBe(false);
+    expect(verifyWebhookHmacSignature(body, sig, "wrong-secret")).toBe(false);
+    expect(verifyWebhookHmacSignature(body, null, secret)).toBe(false);
+  });
+
+  it("verifies Midtrans SHA-512 notification signatures", () => {
+    const serverKey = "SB-Mid-server-test";
+    const sig = crypto
+      .createHash("sha512")
+      .update("ORD-261220-AB12200149000.00" + serverKey, "utf8")
+      .digest("hex");
+
+    expect(
+      verifyMidtransSignature({
+        orderId: "ORD-261220-AB12",
+        statusCode: "200",
+        grossAmount: "149000.00",
+        signatureKey: sig,
+        serverKey,
+      })
+    ).toBe(true);
+
+    expect(
+      verifyMidtransSignature({
+        orderId: "ORD-261220-AB12",
+        statusCode: "200",
+        grossAmount: "1000.00",
+        signatureKey: sig,
+        serverKey,
+      })
+    ).toBe(false);
+  });
+
+  it("normalizes canonical and Midtrans webhook payloads and rejects malformed bodies", () => {
+    const canonical = parseIncomingWebhookEvent({
+      eventId: "ev-10",
+      provider: "webhook",
+      orderCode: "ORD-261220-1234",
+      status: "paid",
+      amountIdr: 299000,
+    });
+    expect(canonical.ok).toBe(true);
+    if (canonical.ok) expect(canonical.event.status).toBe("paid");
+
+    const midtrans = parseIncomingWebhookEvent({
+      order_id: "ORD-261220-9999",
+      transaction_id: "tx-abc",
+      transaction_status: "settlement",
+      gross_amount: "149000.00",
+    });
+    expect(midtrans.ok).toBe(true);
+    if (midtrans.ok) {
+      expect(midtrans.event.provider).toBe("midtrans");
+      expect(midtrans.event.status).toBe("paid");
+      expect(midtrans.event.amountIdr).toBe(149000);
+    }
+
+    expect(parseIncomingWebhookEvent({ random: true }).ok).toBe(false);
+  });
+});
+
+describe("custom domains and currency formatting", () => {
+  it("normalizes valid domains and rejects unsafe hostnames", () => {
+    const ok = normalizeAndValidateCustomDomain("https://Nadia-Dimas.ID/undangan");
+    expect(ok).toEqual({ ok: true, domain: "nadia-dimas.id" });
+    expect(buildDomainVerificationRecordName("nadia-dimas.id")).toBe("_pxlb-verify.nadia-dimas.id");
+
+    expect(normalizeAndValidateCustomDomain("localhost").ok).toBe(false);
+    expect(normalizeAndValidateCustomDomain("127.0.0.1").ok).toBe(false);
+    expect(normalizeAndValidateCustomDomain("*.example.id").ok).toBe(false);
+    expect(normalizeAndValidateCustomDomain("nadia-dimas.id:3000").ok).toBe(false);
+    expect(normalizeAndValidateCustomDomain("singlelabel").ok).toBe(false);
+  });
+
+  it("formats IDR amounts cleanly", () => {
+    expect(formatIdr(0)).toBe("Gratis");
+    expect(formatIdr(149000)).toContain("149.000");
+  });
+});

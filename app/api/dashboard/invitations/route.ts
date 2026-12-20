@@ -10,6 +10,11 @@ import {
   ensurePersonalWorkspaceForUser,
   listUserInvitations,
 } from "@/src/modules/invitations/supabase-repository";
+import { getWorkspaceEntitlements } from "@/src/modules/billing/supabase-billing";
+import {
+  checkCanCreateInvitation,
+  isBillingEnforcementEnabled,
+} from "@/src/modules/billing/entitlements";
 
 export const dynamic = "force-dynamic";
 
@@ -78,6 +83,21 @@ export async function POST(req: Request) {
 
   if (!targetWorkspaceId) {
     return fail("Workspace aktif tidak ditemukan.", 400);
+  }
+
+  if (isBillingEnforcementEnabled()) {
+    const [entRes, invListRes] = await Promise.all([
+      getWorkspaceEntitlements(auth.ctx.supabase, targetWorkspaceId),
+      listUserInvitations(auth.ctx.supabase),
+    ]);
+    const wsCount = invListRes.ok
+      ? invListRes.data.filter((i) => i.workspaceId === targetWorkspaceId && i.status !== "archived")
+          .length
+      : 0;
+    const gate = checkCanCreateInvitation(entRes.effective, wsCount, true);
+    if (!gate.allowed) {
+      return fail(gate.reason ?? "Batas undangan paket aktif tercapai.", 402);
+    }
   }
 
   const created = await createWorkspaceInvitation(auth.ctx, {

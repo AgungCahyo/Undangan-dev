@@ -1,0 +1,49 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { getAuthenticatedUser } from "@/src/server/auth";
+import { ensurePersonalWorkspaceForUser } from "@/src/modules/invitations/supabase-repository";
+import {
+  getWorkspaceEntitlements,
+  listActivePackages,
+  listWorkspaceOrders,
+} from "@/src/modules/billing/supabase-billing";
+import { isBillingEnforcementEnabled } from "@/src/modules/billing/entitlements";
+import { BillingClient } from "@/src/components/dashboard/billing/BillingClient";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Paket & Tagihan — PXLB Undangan Digital",
+  robots: { index: false, follow: false },
+};
+
+export default async function DashboardBillingPage() {
+  const auth = await getAuthenticatedUser();
+  if (!auth) {
+    redirect("/login?next=%2Fdashboard%2Fbilling");
+  }
+
+  const wsRes = await ensurePersonalWorkspaceForUser(auth);
+  if (!wsRes.ok || wsRes.data.length === 0) {
+    redirect("/dashboard");
+  }
+
+  const activeWs = wsRes.data[0]!;
+  const [packagesRes, entitlementsRes, ordersRes] = await Promise.all([
+    listActivePackages(false),
+    getWorkspaceEntitlements(auth.supabase, activeWs.id),
+    listWorkspaceOrders(auth.supabase, activeWs.id),
+  ]);
+
+  return (
+    <BillingClient
+      workspaceId={activeWs.id}
+      workspaceName={activeWs.name}
+      schemaReady={entitlementsRes.schemaReady && ordersRes.schemaReady && packagesRes.fromDatabase}
+      enforcementEnabled={isBillingEnforcementEnabled()}
+      packages={packagesRes.packages}
+      entitlements={entitlementsRes.effective}
+      initialOrders={ordersRes.orders}
+    />
+  );
+}

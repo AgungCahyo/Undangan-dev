@@ -1,0 +1,102 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { fail, readJson } from "@/src/server/http";
+import { requireUser } from "@/src/server/auth";
+import { enforceRateLimit } from "@/src/server/rate-limit";
+import { UUID_RE } from "@/src/lib/validation/public-inputs";
+import { ensurePersonalWorkspaceForUser } from "@/src/modules/invitations/supabase-repository";
+import {
+  createWorkspaceOrder,
+  getWorkspaceEntitlements,
+  listActivePackages,
+  listWorkspaceOrders,
+} from "@/src/modules/billing/supabase-billing";
+import { isBillingEnforcementEnabled } from "@/src/modules/billing/entitlements";
+
+export const dynamic = "force-dynamic";
+
+const CREATE_ORDER_RATE = {
+  bucket: "dashboard-create-order",
+  limit: 20,
+  windowMs: 60 * 60 * 1000,
+};
+
+const createOrderSchema = z.object({
+  workspaceId: z.string().regex(UUID_RE, "Workspace ID tidak valid.").optional(),
+  packageCode: z.string().trim().min(1).max(60),
+  invitationId: z.string().regex(UUID_RE).nullable().optional(),
+  paymentNote: z.string().trim().max(300).optional(),
+});
+
+export async function GET(req: Request) {
+  const auth = await requireUser();
+  if (auth.res || !auth.ctx) return auth.res;
+
+  const wsRes = await ensurePersonalWorkspaceForUser(auth.ctx);
+  if (!wsRes.ok) return fail(wsRes.error, wsRes.status);
+
+  const requestedWs = new URL(req.url).searchParams.get("workspaceId");
+  const targetWs =
+    wsRes.data.find((w) => w.id === requestedWs) ?? wsRes.data[0] ?? null;
+
+  if (!targetWs) {
+    return fail("Workspace aktif tidak ditemukan.", 404);
+  }
+
+  const [packagesRes, entitlementsRes, ordersRes] = await Promise.all([
+    listActivePackages(false),
+    getWorkspaceEntitlements(auth.ctx.supabase, targetWs.id),
+    listWorkspaceOrders(auth.ctx.supabase, targetWs.id),
+  ]);
+
+  return NextResponse.json(
+    {
+      workspace: targetWs,
+      enforcementEnabled: isBillingEnforcementEnabled(),
+      schemaReady: entitlementsRes.schemaReady && ordersRes.schemaReady,
+      packages: packagesRes.packages,
+      entitlements: entitlementsRes.effective,
+      grants: entitlementsRes.grants,
+      orders: ordersRes.orders,
+    },
+    { headers: { "Cache-Control": "private, no-store" } }
+  );
+}
+
+export async function POST(req: Request) {
+  const limited = enforceRateLimit(req, CREATE_ORDER_RATE);
+  if (limited) return limited;
+
+  const auth = await requireUser();
+  if (auth.res || !auth.ctx) return auth.res;
+
+  const parsed = createOrderSchema.safeParse(await readJson<unknown>(req));
+  if (!parsed.success) {
+    return fail(parsed.error.issues[0]?.message ?? "Data pesanan tidak valid.", 400);
+  }
+
+  const wsRes = await ensurePersonalWorkspaceForUser(auth.ctx);
+  if (!wsRes.ok) return fail(wsRes.error, wsRes.status);
+
+  const targetWsId =
+    parsed.data.workspaceId ??
+    wsRes.data.find((w) => w.role === "owner" || w.role === "editor")?.id ??
+    wsRes.data[0]?.id;
+
+  if (!targetWsId) {
+    return fail("Workspace aktif tidak ditemukan.", 400);
+  }
+
+  const result = await createWorkspaceOrder(auth.ctx, {
+    workspaceId: targetWsId,
+    packageCode: parsed.data.packageCode,
+    invitationId: parsed.data.invitationId ?? null,
+    paymentNote: parsed.data.paymentNote,
+  });
+
+  if (!result.ok) {
+    return fail(result.error, result.status);
+  }
+
+  return NextResponse.json({ ok: true, order: result.data }, { status: 201 });
+}

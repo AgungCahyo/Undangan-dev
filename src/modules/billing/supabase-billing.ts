@@ -1,0 +1,796 @@
+import "server-only";
+
+import crypto from "node:crypto";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { AuthContext } from "@/src/server/auth";
+import { serviceClient } from "@/src/server/db";
+import { isMissingRelationError } from "@/src/server/invitation-scope";
+import {
+  DEFAULT_PACKAGES,
+  partialEntitlementsSchema,
+  type BillingCycle,
+  type EntitlementsMap,
+  type OrderStatus,
+  type PackageCatalogItem,
+  type PackageKind,
+  type PartialEntitlementsMap,
+  type PaymentProvider,
+} from "./packages-catalog";
+import { mergeEntitlements } from "./entitlements";
+import type { BillingWebhookEvent } from "./webhook";
+
+export interface OrderRecord {
+  id: string;
+  orderCode: string;
+  workspaceId: string;
+  invitationId: string | null;
+  packageId: string;
+  packageCode: string;
+  packageName: string;
+  amountIdr: number;
+  discountIdr: number;
+  finalAmountIdr: number;
+  status: OrderStatus;
+  paymentProvider: PaymentProvider;
+  providerRef: string | null;
+  paymentNote: string | null;
+  paidAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface EntitlementRowSummary {
+  id: string;
+  workspaceId: string;
+  invitationId: string | null;
+  sourceType: "order" | "override" | "legacy";
+  packageCode: string;
+  features: PartialEntitlementsMap;
+  expiresAt: string | null;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface AuditLogSummary {
+  id: number;
+  actorUserId: string | null;
+  workspaceId: string | null;
+  invitationId: string | null;
+  action: string;
+  targetType: string;
+  targetId: string;
+  diff: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface PlatformInvitationRow {
+  id: string;
+  workspaceId: string;
+  slug: string;
+  title: string;
+  status: "draft" | "published" | "archived" | "suspended";
+  isLegacyRoot: boolean;
+  customDomain: string | null;
+  customDomainVerifiedAt: string | null;
+  updatedAt: string;
+}
+
+export interface PlatformAdminOverview {
+  schemaReady: boolean;
+  stats: {
+    totalInvitations: number;
+    publishedInvitations: number;
+    totalOrders: number;
+    paidRevenueIdr: number;
+    pendingOrders: number;
+  };
+  packages: PackageCatalogItem[];
+  orders: OrderRecord[];
+  invitations: PlatformInvitationRow[];
+  auditLogs: AuditLogSummary[];
+}
+
+export type BillingResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; status: number; error: string };
+
+function mapPackageRow(row: Record<string, unknown>): PackageCatalogItem {
+  const parsedEnt = partialEntitlementsSchema.safeParse(row.entitlements);
+  return {
+    id: String(row.id),
+    code: String(row.code),
+    name: String(row.name),
+    tagline: String(row.tagline ?? ""),
+    kind: (row.kind === "addon" ? "addon" : "plan") as PackageKind,
+    priceIdr: Number(row.price_idr ?? 0),
+    billingCycle: (row.billing_cycle === "annual" ? "annual" : "one_time") as BillingCycle,
+    entitlements: parsedEnt.success ? parsedEnt.data : {},
+    isActive: Boolean(row.is_active),
+    isFeatured: Boolean(row.is_featured),
+    sortOrder: Number(row.sort_order ?? 0),
+  };
+}
+
+function mapOrderRow(row: Record<string, unknown>): OrderRecord {
+  return {
+    id: String(row.id),
+    orderCode: String(row.order_code),
+    workspaceId: String(row.workspace_id),
+    invitationId: row.invitation_id ? String(row.invitation_id) : null,
+    packageId: String(row.package_id),
+    packageCode: String(row.package_code),
+    packageName: String(row.package_name),
+    amountIdr: Number(row.amount_idr ?? 0),
+    discountIdr: Number(row.discount_idr ?? 0),
+    finalAmountIdr: Number(row.final_amount_idr ?? 0),
+    status: (String(row.status) as OrderStatus) || "pending",
+    paymentProvider: (String(row.payment_provider) as PaymentProvider) || "manual",
+    providerRef: row.provider_ref ? String(row.provider_ref) : null,
+    paymentNote: row.payment_note ? String(row.payment_note) : null,
+    paidAt: row.paid_at ? String(row.paid_at) : null,
+    createdAt: String(row.created_at),
+    updatedAt: String(row.updated_at),
+  };
+}
+
+function mapEntitlementRow(row: Record<string, unknown>): EntitlementRowSummary {
+  const parsed = partialEntitlementsSchema.safeParse(row.features);
+  return {
+    id: String(row.id),
+    workspaceId: String(row.workspace_id),
+    invitationId: row.invitation_id ? String(row.invitation_id) : null,
+    sourceType: (row.source_type === "override" || row.source_type === "legacy"
+      ? row.source_type
+      : "order") as "order" | "override" | "legacy",
+    packageCode: String(row.package_code),
+    features: parsed.success ? parsed.data : {},
+    expiresAt: row.expires_at ? String(row.expires_at) : null,
+    isActive: Boolean(row.is_active),
+    createdAt: String(row.created_at),
+  };
+}
+
+function generateOrderCode(): string {
+  const stamp = new Date().toISOString().slice(2, 10).replace(/-/g, "");
+  const rand = crypto.randomBytes(3).toString("hex").toUpperCase();
+  return `ORD-${stamp}-${rand}`;
+}
+
+async function appendAuditLog(
+  db: SupabaseClient,
+  entry: {
+    actorUserId: string | null;
+    workspaceId?: string | null;
+    invitationId?: string | null;
+    action: string;
+    targetType: string;
+    targetId: string;
+    diff?: Record<string, unknown>;
+  }
+) {
+  await db
+    .from("audit_logs")
+    .insert({
+      actor_user_id: entry.actorUserId,
+      workspace_id: entry.workspaceId ?? null,
+      invitation_id: entry.invitationId ?? null,
+      action: entry.action,
+      target_type: entry.targetType,
+      target_id: entry.targetId,
+      diff: entry.diff ?? {},
+    })
+    .then(() => undefined, () => undefined);
+}
+
+/** Reads active packages from DB, falling back cleanly to DEFAULT_PACKAGES. */
+export async function listActivePackages(includeInactive = false): Promise<{
+  packages: PackageCatalogItem[];
+  fromDatabase: boolean;
+}> {
+  const db = serviceClient();
+  if (!db) {
+    return { packages: [...DEFAULT_PACKAGES], fromDatabase: false };
+  }
+
+  let query = db.from("packages").select("*").order("sort_order", { ascending: true });
+  if (!includeInactive) {
+    query = query.eq("is_active", true);
+  }
+  const { data, error } = await query;
+
+  if (error) {
+    if (!isMissingRelationError(error)) {
+      console.warn("Failed loading packages:", error.message);
+    }
+    return { packages: [...DEFAULT_PACKAGES], fromDatabase: false };
+  }
+
+  if (!data || data.length === 0) {
+    return { packages: [...DEFAULT_PACKAGES], fromDatabase: true };
+  }
+
+  return {
+    packages: data.map((row) => mapPackageRow(row as Record<string, unknown>)),
+    fromDatabase: true,
+  };
+}
+
+/** Computes effective entitlements for a workspace (and optional invitation). */
+export async function getWorkspaceEntitlements(
+  supabase: SupabaseClient,
+  workspaceId: string,
+  options?: { isLegacyRoot?: boolean }
+): Promise<{
+  effective: EntitlementsMap;
+  grants: EntitlementRowSummary[];
+  schemaReady: boolean;
+}> {
+  if (options?.isLegacyRoot) {
+    return {
+      effective: mergeEntitlements([], { isLegacyRoot: true }),
+      grants: [],
+      schemaReady: true,
+    };
+  }
+
+  const { data, error } = await supabase
+    .from("entitlements")
+    .select("*")
+    .eq("workspace_id", workspaceId)
+    .eq("is_active", true)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    return {
+      effective: mergeEntitlements([]),
+      grants: [],
+      schemaReady: !isMissingRelationError(error),
+    };
+  }
+
+  const grants = (data ?? []).map((row) => mapEntitlementRow(row as Record<string, unknown>));
+  return {
+    effective: mergeEntitlements(
+      grants.map((g) => ({
+        isActive: g.isActive,
+        expiresAt: g.expiresAt,
+        features: g.features,
+      }))
+    ),
+    grants,
+    schemaReady: true,
+  };
+}
+
+export async function listWorkspaceOrders(
+  supabase: SupabaseClient,
+  workspaceId: string
+): Promise<{ orders: OrderRecord[]; schemaReady: boolean }> {
+  const { data, error } = await supabase
+    .from("orders")
+    .select("*")
+    .eq("workspace_id", workspaceId)
+    .order("created_at", { ascending: false })
+    .limit(50);
+
+  if (error) {
+    return { orders: [], schemaReady: !isMissingRelationError(error) };
+  }
+
+  return {
+    orders: (data ?? []).map((row) => mapOrderRow(row as Record<string, unknown>)),
+    schemaReady: true,
+  };
+}
+
+/**
+ * Creates a pending order priced strictly from the server-side `packages` table.
+ * Never accepts `amountIdr` or `status` from the client.
+ */
+export async function createWorkspaceOrder(
+  auth: AuthContext,
+  input: {
+    workspaceId: string;
+    packageCode: string;
+    invitationId?: string | null;
+    paymentNote?: string;
+  }
+): Promise<BillingResult<OrderRecord>> {
+  // Verify caller is owner/editor of target workspace via RLS
+  const { data: membership, error: memErr } = await auth.supabase
+    .from("workspace_members")
+    .select("role")
+    .eq("workspace_id", input.workspaceId)
+    .eq("user_id", auth.user.id)
+    .maybeSingle();
+
+  if (memErr || !membership || !["owner", "editor"].includes(String(membership.role))) {
+    return { ok: false, status: 403, error: "Anda tidak memiliki izin membuat pesanan di workspace ini." };
+  }
+
+  const db = serviceClient();
+  if (!db) {
+    return { ok: false, status: 503, error: "Layanan database billing belum dikonfigurasi." };
+  }
+
+  const { data: pkg, error: pkgErr } = await db
+    .from("packages")
+    .select("*")
+    .eq("code", input.packageCode)
+    .eq("is_active", true)
+    .maybeSingle();
+
+  if (pkgErr) {
+    if (isMissingRelationError(pkgErr)) {
+      return {
+        ok: false,
+        status: 503,
+        error: "Skema billing belum tersedia. Jalankan migrasi 022 terlebih dahulu.",
+      };
+    }
+    return { ok: false, status: 500, error: "Gagal membaca katalog paket." };
+  }
+
+  if (!pkg) {
+    return { ok: false, status: 404, error: "Paket tidak ditemukan atau sedang tidak aktif." };
+  }
+
+  const priceIdr = Number(pkg.price_idr ?? 0);
+  if (priceIdr <= 0) {
+    return { ok: false, status: 400, error: "Paket gratis tidak memerlukan pesanan pembayaran." };
+  }
+
+  if (input.invitationId) {
+    const { data: inv } = await db
+      .from("invitations")
+      .select("id, workspace_id")
+      .eq("id", input.invitationId)
+      .maybeSingle();
+    if (!inv || inv.workspace_id !== input.workspaceId) {
+      return { ok: false, status: 400, error: "Undangan tidak sesuai dengan workspace aktif." };
+    }
+  }
+
+  const orderCode = generateOrderCode();
+  const { data: created, error: insErr } = await db
+    .from("orders")
+    .insert({
+      order_code: orderCode,
+      workspace_id: input.workspaceId,
+      invitation_id: input.invitationId ?? null,
+      package_id: pkg.id,
+      package_code: pkg.code,
+      package_name: pkg.name,
+      amount_idr: priceIdr,
+      discount_idr: 0,
+      final_amount_idr: priceIdr,
+      status: "pending",
+      payment_provider: "manual",
+      payment_note: input.paymentNote?.trim().slice(0, 300) || null,
+      created_by: auth.user.id,
+    })
+    .select("*")
+    .single();
+
+  if (insErr || !created) {
+    return { ok: false, status: 500, error: "Gagal membuat pesanan pembayaran." };
+  }
+
+  await appendAuditLog(db, {
+    actorUserId: auth.user.id,
+    workspaceId: input.workspaceId,
+    invitationId: input.invitationId ?? null,
+    action: "order.created",
+    targetType: "order",
+    targetId: String(created.id),
+    diff: { orderCode, packageCode: pkg.code, finalAmountIdr: priceIdr },
+  });
+
+  return { ok: true, data: mapOrderRow(created as Record<string, unknown>) };
+}
+
+async function grantEntitlementForOrder(
+  db: SupabaseClient,
+  order: Record<string, unknown>,
+  actorUserId: string | null
+) {
+  const { data: pkg } = await db
+    .from("packages")
+    .select("entitlements, billing_cycle")
+    .eq("id", order.package_id)
+    .maybeSingle();
+
+  const expiresAt =
+    pkg?.billing_cycle === "annual"
+      ? new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString()
+      : null;
+
+  await db
+    .from("entitlements")
+    .upsert(
+      {
+        workspace_id: order.workspace_id,
+        invitation_id: order.invitation_id ?? null,
+        source_type: "order",
+        source_order_id: order.id,
+        package_code: order.package_code,
+        features: pkg?.entitlements ?? {},
+        expires_at: expiresAt,
+        is_active: true,
+        granted_by: actorUserId,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "source_order_id" }
+    );
+}
+
+/**
+ * Processes a verified payment webhook event idempotently using `order_events.provider_event_id`.
+ */
+export async function processVerifiedBillingWebhook(
+  event: BillingWebhookEvent
+): Promise<BillingResult<{ orderCode: string; status: string; duplicate: boolean }>> {
+  const db = serviceClient();
+  if (!db) {
+    return { ok: false, status: 503, error: "Database server belum dikonfigurasi." };
+  }
+
+  const { data: order, error: orderErr } = await db
+    .from("orders")
+    .select("*")
+    .eq("order_code", event.orderCode)
+    .maybeSingle();
+
+  if (orderErr) {
+    if (isMissingRelationError(orderErr)) {
+      return { ok: false, status: 503, error: "Skema billing belum tersedia." };
+    }
+    return { ok: false, status: 500, error: "Gagal mencari pesanan." };
+  }
+  if (!order) {
+    return { ok: false, status: 404, error: "Pesanan tidak ditemukan." };
+  }
+
+  // Insert append-only event first for idempotency check
+  const { error: evErr } = await db.from("order_events").insert({
+    order_id: order.id,
+    provider: event.provider,
+    provider_event_id: event.eventId,
+    event_type: event.status,
+    payload: {
+      orderCode: event.orderCode,
+      status: event.status,
+      providerRef: event.providerRef ?? null,
+      amountIdr: event.amountIdr ?? null,
+    },
+  });
+
+  if (evErr) {
+    if (evErr.code === "23505") {
+      return {
+        ok: true,
+        data: { orderCode: event.orderCode, status: String(order.status), duplicate: true },
+      };
+    }
+    return { ok: false, status: 500, error: "Gagal mencatat event pembayaran." };
+  }
+
+  // Guard against underpayment on webhook settlement
+  if (
+    event.status === "paid" &&
+    typeof event.amountIdr === "number" &&
+    event.amountIdr < Number(order.final_amount_idr ?? 0)
+  ) {
+    await appendAuditLog(db, {
+      actorUserId: null,
+      workspaceId: String(order.workspace_id),
+      action: "order.amount_mismatch",
+      targetType: "order",
+      targetId: String(order.id),
+      diff: { expected: order.final_amount_idr, received: event.amountIdr, eventId: event.eventId },
+    });
+    return { ok: false, status: 400, error: "Nominal pembayaran tidak sesuai tagihan." };
+  }
+
+  const nowIso = new Date().toISOString();
+  await db
+    .from("orders")
+    .update({
+      status: event.status,
+      payment_provider: event.provider,
+      provider_ref: event.providerRef ?? order.provider_ref ?? null,
+      paid_at: event.status === "paid" ? order.paid_at ?? nowIso : order.paid_at,
+      updated_at: nowIso,
+    })
+    .eq("id", order.id);
+
+  if (event.status === "paid") {
+    await grantEntitlementForOrder(db, order as Record<string, unknown>, null);
+  } else if (event.status === "refunded") {
+    await db
+      .from("entitlements")
+      .update({ is_active: false, updated_at: nowIso })
+      .eq("source_order_id", order.id);
+  }
+
+  await appendAuditLog(db, {
+    actorUserId: null,
+    workspaceId: String(order.workspace_id),
+    invitationId: order.invitation_id ? String(order.invitation_id) : null,
+    action: `order.webhook_${event.status}`,
+    targetType: "order",
+    targetId: String(order.id),
+    diff: { eventId: event.eventId, provider: event.provider },
+  });
+
+  return {
+    ok: true,
+    data: { orderCode: event.orderCode, status: event.status, duplicate: false },
+  };
+}
+
+export async function getPlatformAdminOverview(): Promise<BillingResult<PlatformAdminOverview>> {
+  const db = serviceClient();
+  if (!db) {
+    return { ok: false, status: 503, error: "Konfigurasi service role server belum tersedia." };
+  }
+
+  const pkgRes = await listActivePackages(true);
+  const { data: invData, error: invErr } = await db
+    .from("invitations")
+    .select("id, workspace_id, slug, title, status, is_legacy_root, custom_domain, updated_at")
+    .order("updated_at", { ascending: false })
+    .limit(100);
+
+  if (invErr && !isMissingRelationError(invErr)) {
+    return { ok: false, status: 500, error: "Gagal memuat daftar undangan." };
+  }
+
+  const { data: ordersData, error: ordErr } = await db
+    .from("orders")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(100);
+
+  const billingReady = !ordErr || !isMissingRelationError(ordErr);
+
+  const { data: logsData } = await db
+    .from("audit_logs")
+    .select("id, actor_user_id, workspace_id, invitation_id, action, target_type, target_id, diff, created_at")
+    .order("created_at", { ascending: false })
+    .limit(50);
+
+  const invitations: PlatformInvitationRow[] = (invData ?? []).map((row) => ({
+    id: String(row.id),
+    workspaceId: String(row.workspace_id),
+    slug: String(row.slug),
+    title: String(row.title),
+    status: row.status as PlatformInvitationRow["status"],
+    isLegacyRoot: Boolean(row.is_legacy_root),
+    customDomain: row.custom_domain ? String(row.custom_domain) : null,
+    customDomainVerifiedAt: null,
+    updatedAt: String(row.updated_at),
+  }));
+
+  const orders: OrderRecord[] = billingReady
+    ? (ordersData ?? []).map((row) => mapOrderRow(row as Record<string, unknown>))
+    : [];
+
+  const auditLogs: AuditLogSummary[] = (logsData ?? []).map((row) => ({
+    id: Number(row.id),
+    actorUserId: row.actor_user_id ? String(row.actor_user_id) : null,
+    workspaceId: row.workspace_id ? String(row.workspace_id) : null,
+    invitationId: row.invitation_id ? String(row.invitation_id) : null,
+    action: String(row.action),
+    targetType: String(row.target_type),
+    targetId: String(row.target_id),
+    diff: (row.diff && typeof row.diff === "object" ? row.diff : {}) as Record<string, unknown>,
+    createdAt: String(row.created_at),
+  }));
+
+  const paidRevenueIdr = orders
+    .filter((o) => o.status === "paid")
+    .reduce((sum, o) => sum + o.finalAmountIdr, 0);
+
+  return {
+    ok: true,
+    data: {
+      schemaReady: billingReady && pkgRes.fromDatabase,
+      stats: {
+        totalInvitations: invitations.length,
+        publishedInvitations: invitations.filter((i) => i.status === "published").length,
+        totalOrders: orders.length,
+        paidRevenueIdr,
+        pendingOrders: orders.filter((o) => o.status === "pending").length,
+      },
+      packages: pkgRes.packages,
+      orders,
+      invitations,
+      auditLogs,
+    },
+  };
+}
+
+export async function platformAdminTransitionOrder(
+  actorUserId: string,
+  orderId: string,
+  action: "mark_paid" | "mark_refunded" | "mark_expired",
+  note?: string
+): Promise<BillingResult<OrderRecord>> {
+  const db = serviceClient();
+  if (!db) return { ok: false, status: 503, error: "Database server belum dikonfigurasi." };
+
+  const { data: order, error } = await db
+    .from("orders")
+    .select("*")
+    .eq("id", orderId)
+    .maybeSingle();
+
+  if (error || !order) {
+    return { ok: false, status: 404, error: "Pesanan tidak ditemukan." };
+  }
+
+  const nextStatus: OrderStatus =
+    action === "mark_paid" ? "paid" : action === "mark_refunded" ? "refunded" : "expired";
+  const nowIso = new Date().toISOString();
+
+  const { data: updated, error: updErr } = await db
+    .from("orders")
+    .update({
+      status: nextStatus,
+      paid_at: nextStatus === "paid" ? order.paid_at ?? nowIso : order.paid_at,
+      verified_by: actorUserId,
+      payment_note: note?.trim().slice(0, 300) || order.payment_note || null,
+      updated_at: nowIso,
+    })
+    .eq("id", orderId)
+    .select("*")
+    .single();
+
+  if (updErr || !updated) {
+    return { ok: false, status: 500, error: "Gagal memperbarui status pesanan." };
+  }
+
+  if (nextStatus === "paid") {
+    await grantEntitlementForOrder(db, updated as Record<string, unknown>, actorUserId);
+  } else if (nextStatus === "refunded") {
+    await db
+      .from("entitlements")
+      .update({ is_active: false, updated_at: nowIso })
+      .eq("source_order_id", orderId);
+  }
+
+  await appendAuditLog(db, {
+    actorUserId,
+    workspaceId: String(updated.workspace_id),
+    invitationId: updated.invitation_id ? String(updated.invitation_id) : null,
+    action: `platform_admin.order_${nextStatus}`,
+    targetType: "order",
+    targetId: orderId,
+    diff: { from: order.status, to: nextStatus, note: note ?? null },
+  });
+
+  return { ok: true, data: mapOrderRow(updated as Record<string, unknown>) };
+}
+
+export async function platformAdminUpdatePackage(
+  actorUserId: string,
+  code: string,
+  patch: { name?: string; priceIdr?: number; isActive?: boolean; tagline?: string }
+): Promise<BillingResult<PackageCatalogItem>> {
+  const db = serviceClient();
+  if (!db) return { ok: false, status: 503, error: "Database server belum dikonfigurasi." };
+
+  const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
+  if (typeof patch.name === "string") updates.name = patch.name.trim();
+  if (typeof patch.tagline === "string") updates.tagline = patch.tagline.trim();
+  if (typeof patch.priceIdr === "number") updates.price_idr = Math.round(patch.priceIdr);
+  if (typeof patch.isActive === "boolean") updates.is_active = patch.isActive;
+
+  const { data: updated, error } = await db
+    .from("packages")
+    .update(updates)
+    .eq("code", code)
+    .select("*")
+    .single();
+
+  if (error || !updated) {
+    return { ok: false, status: 404, error: "Paket tidak ditemukan atau skema belum siap." };
+  }
+
+  await appendAuditLog(db, {
+    actorUserId,
+    action: "platform_admin.package_updated",
+    targetType: "package",
+    targetId: code,
+    diff: updates,
+  });
+
+  return { ok: true, data: mapPackageRow(updated as Record<string, unknown>) };
+}
+
+export async function platformAdminManageInvitation(
+  actorUserId: string,
+  invitationId: string,
+  action: "suspend" | "restore_draft" | "grant_premium"
+): Promise<BillingResult<{ id: string; status: string }>> {
+  const db = serviceClient();
+  if (!db) return { ok: false, status: 503, error: "Database server belum dikonfigurasi." };
+
+  const { data: inv, error } = await db
+    .from("invitations")
+    .select("id, workspace_id, status, is_legacy_root")
+    .eq("id", invitationId)
+    .maybeSingle();
+
+  if (error || !inv) {
+    return { ok: false, status: 404, error: "Undangan tidak ditemukan." };
+  }
+
+  if (inv.is_legacy_root && action === "suspend") {
+    return { ok: false, status: 400, error: "Undangan utama produksi tidak dapat ditangguhkan." };
+  }
+
+  if (action === "grant_premium") {
+    const { data: premPkg } = await db
+      .from("packages")
+      .select("code, entitlements")
+      .eq("code", "premium")
+      .maybeSingle();
+
+    await db.from("entitlements").insert({
+      workspace_id: inv.workspace_id,
+      invitation_id: inv.id,
+      source_type: "override",
+      package_code: premPkg?.code ?? "premium",
+      features: premPkg?.entitlements ?? {
+        maxInvitations: 3,
+        maxGuests: 1500,
+        maxStorageMb: 1000,
+        canPublish: true,
+        photoBooth: true,
+        photoWall: true,
+        whatsappBlast: true,
+        removeBranding: true,
+        premiumTemplates: true,
+        customDomain: true,
+      },
+      is_active: true,
+      granted_by: actorUserId,
+    });
+
+    await appendAuditLog(db, {
+      actorUserId,
+      workspaceId: String(inv.workspace_id),
+      invitationId,
+      action: "platform_admin.entitlement_override",
+      targetType: "invitation",
+      targetId: invitationId,
+      diff: { packageCode: "premium" },
+    });
+
+    return { ok: true, data: { id: invitationId, status: String(inv.status) } };
+  }
+
+  const nextStatus = action === "suspend" ? "suspended" : "draft";
+  const { error: updErr } = await db
+    .from("invitations")
+    .update({ status: nextStatus, updated_at: new Date().toISOString() })
+    .eq("id", invitationId);
+
+  if (updErr) {
+    return { ok: false, status: 500, error: "Gagal memperbarui status undangan." };
+  }
+
+  await appendAuditLog(db, {
+    actorUserId,
+    workspaceId: String(inv.workspace_id),
+    invitationId,
+    action: `platform_admin.invitation_${nextStatus}`,
+    targetType: "invitation",
+    targetId: invitationId,
+    diff: { from: inv.status, to: nextStatus },
+  });
+
+  return { ok: true, data: { id: invitationId, status: nextStatus } };
+}

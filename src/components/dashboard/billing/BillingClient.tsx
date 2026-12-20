@@ -1,0 +1,420 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, Check, Globe } from "lucide-react";
+import {
+  formatIdr,
+  getBillingCycleLabel,
+  type EntitlementsMap,
+  type PackageCatalogItem,
+} from "@/src/modules/billing/packages-catalog";
+import type { OrderRecord } from "@/src/modules/billing/supabase-billing";
+import { getErrorMessage } from "@/src/lib/errors";
+import {
+  buildDomainVerificationRecordName,
+  normalizeAndValidateCustomDomain,
+} from "@/src/modules/billing/custom-domain";
+
+interface BillingClientProps {
+  workspaceId: string;
+  workspaceName: string;
+  schemaReady: boolean;
+  enforcementEnabled: boolean;
+  packages: PackageCatalogItem[];
+  entitlements: EntitlementsMap;
+  initialOrders: OrderRecord[];
+}
+
+const ORDER_STATUS_LABELS: Record<OrderRecord["status"], string> = {
+  pending: "Menunggu Verifikasi",
+  paid: "Lunas",
+  expired: "Kedaluwarsa",
+  failed: "Gagal",
+  refunded: "Dikembalikan",
+};
+
+const ORDER_STATUS_TONE: Record<OrderRecord["status"], string> = {
+  pending: "text-amber-800",
+  paid: "text-emerald-800",
+  expired: "text-[var(--text-tertiary)]",
+  failed: "text-red-700",
+  refunded: "text-[var(--text-secondary)]",
+};
+
+function summarizeFeatures(pkg: PackageCatalogItem): string[] {
+  const f = pkg.entitlements;
+  const rows: string[] = [];
+  if (typeof f.maxInvitations === "number") rows.push(`Hingga ${f.maxInvitations} undangan aktif`);
+  if (typeof f.maxGuests === "number") rows.push(`Kuota ${f.maxGuests.toLocaleString("id-ID")} tamu`);
+  if (typeof f.maxStorageMb === "number") rows.push(`Penyimpanan ${f.maxStorageMb} MB`);
+  if (f.canPublish) rows.push("Publikasi ke /i/slug");
+  if (f.photoBooth) rows.push("PhotoBooth tamu");
+  if (f.photoWall) rows.push("PhotoWall realtime venue");
+  if (f.whatsappBlast) rows.push("WhatsApp blast terjadwal");
+  if (f.removeBranding) rows.push("Hapus atribusi platform");
+  if (f.premiumTemplates) rows.push("Semua template premium");
+  if (f.customDomain) rows.push("Dukungan custom domain");
+  return rows;
+}
+
+export function BillingClient({
+  workspaceId,
+  workspaceName,
+  schemaReady,
+  enforcementEnabled,
+  packages,
+  entitlements,
+  initialOrders,
+}: BillingClientProps) {
+  const [orders, setOrders] = useState<OrderRecord[]>(initialOrders);
+  const [creatingCode, setCreatingCode] = useState<string | null>(null);
+  const [note, setNote] = useState("");
+  const [domainDraft, setDomainDraft] = useState("");
+  const [domainCheck, setDomainCheck] = useState<{ ok: boolean; text: string } | null>(null);
+  const [feedback, setFeedback] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+
+  const plans = packages.filter((p) => p.kind === "plan");
+  const addons = packages.filter((p) => p.kind === "addon");
+
+  const handleOrder = async (pkg: PackageCatalogItem) => {
+    if (pkg.priceIdr <= 0 || creatingCode) return;
+    setCreatingCode(pkg.code);
+    setFeedback(null);
+
+    try {
+      const res = await fetch("/api/dashboard/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          workspaceId,
+          packageCode: pkg.code,
+          paymentNote: note.trim() || undefined,
+        }),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        order?: OrderRecord;
+        error?: string;
+      };
+      if (!res.ok || !json.ok || !json.order) {
+        throw new Error(json.error || "Gagal membuat pesanan.");
+      }
+      setOrders((prev) => [json.order!, ...prev]);
+      setNote("");
+      setFeedback({
+        kind: "ok",
+        text: `Pesanan ${json.order.orderCode} berhasil dibuat (${formatIdr(json.order.finalAmountIdr)}). Menunggu verifikasi pembayaran.`,
+      });
+    } catch (err) {
+      setFeedback({ kind: "err", text: getErrorMessage(err, "Gagal membuat pesanan.") });
+    } finally {
+      setCreatingCode(null);
+    }
+  };
+
+  const handleValidateDomain = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const res = normalizeAndValidateCustomDomain(domainDraft);
+    if (!res.ok) {
+      setDomainCheck({ ok: false, text: res.error });
+      return;
+    }
+    setDomainCheck({
+      ok: true,
+      text: `Hostname valid: ${res.domain}. Siapkan TXT record ${buildDomainVerificationRecordName(res.domain)} saat aktivasi domain.`,
+    });
+  };
+
+  return (
+    <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)]">
+      <header className="border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
+        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between gap-6">
+          <div className="flex items-center gap-5 min-w-0">
+            <Link
+              href="/dashboard"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 font-body text-xs uppercase tracking-[0.14em] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            >
+              <ArrowLeft size={14} strokeWidth={1.6} />
+              Dashboard
+            </Link>
+            <h1 className="font-display text-xl md:text-2xl truncate text-[var(--text-primary)]">
+              Paket & Tagihan
+            </h1>
+          </div>
+          <Link
+            href="/templates"
+            className="whitespace-nowrap shrink-0 font-body text-xs uppercase tracking-[0.14em] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline"
+          >
+            Galeri Template
+          </Link>
+        </div>
+      </header>
+
+      <main className="max-w-6xl mx-auto px-6 py-10 space-y-12">
+        {!schemaReady && (
+          <div className="border border-[var(--border)] bg-[var(--bg-secondary)] p-5 space-y-1">
+            <p className="font-body text-sm font-medium text-[var(--text-primary)]">
+              Mode Katalog Pratinjau
+            </p>
+            <p className="font-body text-xs text-[var(--text-secondary)]">
+              Jalankan migrasi database 022 untuk mengaktifkan pencatatan pesanan dan hak akses otomatis.
+            </p>
+          </div>
+        )}
+
+        {feedback && (
+          <div
+            role={feedback.kind === "err" ? "alert" : "status"}
+            className={`border px-4 py-3 font-body text-sm ${
+              feedback.kind === "err"
+                ? "border-red-200 bg-red-50 text-red-700"
+                : "border-[var(--border)] bg-[var(--bg-secondary)] text-[var(--accent)]"
+            }`}
+          >
+            {feedback.text}
+          </div>
+        )}
+
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
+            <div>
+              <p className="eyebrow">{workspaceName}</p>
+              <h2 className="font-display text-2xl text-[var(--text-primary)]">
+                Ringkasan Hak Akses Aktif
+              </h2>
+            </div>
+            <p className="font-body text-xs text-[var(--text-tertiary)]">
+              {enforcementEnabled ? "Penegakan kuota aktif" : "Mode transisi (pembatasan belum dikunci)"}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 md:grid-cols-4 border border-[var(--border)] bg-[var(--bg-elevated)] divide-y md:divide-y-0 md:divide-x divide-[var(--border-subtle)]">
+            <div className="p-5 space-y-1">
+              <p className="font-body text-xs text-[var(--text-tertiary)]">Batas Undangan</p>
+              <p className="font-display text-3xl tabular-nums text-[var(--text-primary)]">
+                {entitlements.maxInvitations}
+              </p>
+            </div>
+            <div className="p-5 space-y-1">
+              <p className="font-body text-xs text-[var(--text-tertiary)]">Kuota Tamu</p>
+              <p className="font-display text-3xl tabular-nums text-[var(--text-primary)]">
+                {entitlements.maxGuests.toLocaleString("id-ID")}
+              </p>
+            </div>
+            <div className="p-5 space-y-1">
+              <p className="font-body text-xs text-[var(--text-tertiary)]">Penyimpanan Media</p>
+              <p className="font-display text-3xl tabular-nums text-[var(--text-primary)]">
+                {entitlements.maxStorageMb} MB
+              </p>
+            </div>
+            <div className="p-5 space-y-1">
+              <p className="font-body text-xs text-[var(--text-tertiary)]">Publikasi Live</p>
+              <p className="font-display text-2xl text-[var(--text-primary)] pt-1">
+                {entitlements.canPublish ? "Aktif" : "Mode Draft"}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section className="space-y-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="space-y-1">
+              <h2 className="font-display text-2xl text-[var(--text-primary)]">Pilih Paket</h2>
+              <p className="font-body text-sm text-[var(--text-secondary)]">
+                Harga dihitung di server dan hak akses terbuka otomatis setelah pembayaran terverifikasi.
+              </p>
+            </div>
+            <div className="w-full sm:w-72">
+              <label className="eyebrow block mb-1">Catatan Pembayaran (Opsional)</label>
+              <input
+                type="text"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="Nama pengirim / referensi transfer"
+                className="input-editorial"
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-5 md:grid-cols-3">
+            {plans.map((pkg) => (
+              <article
+                key={pkg.code}
+                className={`border p-6 flex flex-col justify-between gap-6 ${
+                  pkg.isFeatured
+                    ? "border-[var(--text-primary)] bg-[var(--bg-elevated)]"
+                    : "border-[var(--border)] bg-[var(--bg-primary)]"
+                }`}
+              >
+                <div className="space-y-4">
+                  <div className="space-y-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <h3 className="font-display text-2xl text-[var(--text-primary)]">
+                        {pkg.name}
+                      </h3>
+                      {pkg.isFeatured && (
+                        <span className="font-body text-xs text-[var(--accent)]">Populer</span>
+                      )}
+                    </div>
+                    <p className="font-body text-sm text-[var(--text-secondary)]">{pkg.tagline}</p>
+                  </div>
+
+                  <div className="border-y border-[var(--border-subtle)] py-4">
+                    <p className="font-display text-3xl tabular-nums text-[var(--text-primary)]">
+                      {formatIdr(pkg.priceIdr)}
+                    </p>
+                    <p className="font-body text-xs text-[var(--text-tertiary)] mt-1">
+                      {pkg.priceIdr > 0 ? getBillingCycleLabel(pkg.billingCycle) : "Tanpa biaya"}
+                    </p>
+                  </div>
+
+                  <ul className="space-y-2">
+                    {summarizeFeatures(pkg).map((item) => (
+                      <li
+                        key={item}
+                        className="flex items-start gap-2 font-body text-sm text-[var(--text-secondary)]"
+                      >
+                        <Check size={14} className="mt-1 shrink-0 text-[var(--accent)]" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                {pkg.priceIdr > 0 ? (
+                  <button
+                    type="button"
+                    disabled={creatingCode !== null || !schemaReady}
+                    onClick={() => void handleOrder(pkg)}
+                    className={
+                      pkg.isFeatured
+                        ? "btn-editorial-filled whitespace-nowrap"
+                        : "btn-editorial whitespace-nowrap"
+                    }
+                  >
+                    {creatingCode === pkg.code ? "Membuat Pesanan..." : `Pesan ${pkg.name}`}
+                  </button>
+                ) : (
+                  <p className="font-body text-xs text-[var(--text-tertiary)] py-2">
+                    Paket bawaan saat akun dibuat
+                  </p>
+                )}
+              </article>
+            ))}
+          </div>
+
+          {addons.length > 0 && (
+            <div className="grid gap-5 md:grid-cols-2 pt-2">
+              {addons.map((addon) => (
+                <div
+                  key={addon.code}
+                  className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 flex flex-wrap items-center justify-between gap-4"
+                >
+                  <div className="space-y-1 max-w-md">
+                    <h3 className="font-display text-xl text-[var(--text-primary)]">
+                      {addon.name}
+                    </h3>
+                    <p className="font-body text-sm text-[var(--text-secondary)]">{addon.tagline}</p>
+                    <p className="font-body text-xs tabular-nums text-[var(--text-tertiary)]">
+                      {formatIdr(addon.priceIdr)} · {getBillingCycleLabel(addon.billingCycle)}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={creatingCode !== null || !schemaReady}
+                    onClick={() => void handleOrder(addon)}
+                    className="btn-editorial !w-auto whitespace-nowrap shrink-0"
+                  >
+                    {creatingCode === addon.code ? "Memproses..." : "Tambah Add-on"}
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="space-y-4">
+            <h2 className="font-display text-2xl text-[var(--text-primary)]">Riwayat Pesanan</h2>
+            {orders.length === 0 ? (
+              <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-8 text-center">
+                <p className="font-body text-sm text-[var(--text-secondary)]">
+                  Belum ada pesanan di workspace ini. Pilih paket di atas untuk memulai.
+                </p>
+              </div>
+            ) : (
+              <div className="border border-[var(--border)] bg-[var(--bg-elevated)] overflow-x-auto">
+                <table className="w-full text-left font-body text-sm">
+                  <thead className="border-b border-[var(--border-subtle)] text-xs text-[var(--text-tertiary)]">
+                    <tr>
+                      <th className="px-4 py-3 font-normal">Kode Pesanan</th>
+                      <th className="px-4 py-3 font-normal">Paket</th>
+                      <th className="px-4 py-3 font-normal text-right">Total</th>
+                      <th className="px-4 py-3 font-normal">Status</th>
+                      <th className="px-4 py-3 font-normal text-right">Tanggal</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border-subtle)]">
+                    {orders.map((order) => (
+                      <tr key={order.id} className="hover:bg-[var(--bg-secondary)]/50">
+                        <td className="px-4 py-3 font-mono text-xs tabular-nums text-[var(--text-primary)] whitespace-nowrap">
+                          {order.orderCode}
+                        </td>
+                        <td className="px-4 py-3 text-[var(--text-primary)] whitespace-nowrap">
+                          {order.packageName}
+                        </td>
+                        <td className="px-4 py-3 text-right tabular-nums text-[var(--text-primary)] whitespace-nowrap">
+                          {formatIdr(order.finalAmountIdr)}
+                        </td>
+                        <td className={`px-4 py-3 text-xs whitespace-nowrap ${ORDER_STATUS_TONE[order.status]}`}>
+                          {ORDER_STATUS_LABELS[order.status]}
+                        </td>
+                        <td className="px-4 py-3 text-right text-xs tabular-nums text-[var(--text-tertiary)] whitespace-nowrap">
+                          {new Date(order.createdAt).toLocaleDateString("id-ID")}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          <aside className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4 h-fit">
+            <div className="flex items-center gap-2">
+              <Globe size={15} className="text-[var(--accent)]" />
+              <h3 className="font-display text-xl text-[var(--text-primary)]">
+                Cek Custom Domain
+              </h3>
+            </div>
+            <p className="font-body text-xs text-[var(--text-secondary)]">
+              Validasi hostname pribadi sebelum menghubungkannya ke paket Premium atau Add-on Custom Domain.
+            </p>
+            <form onSubmit={handleValidateDomain} className="space-y-3">
+              <input
+                type="text"
+                value={domainDraft}
+                onChange={(e) => setDomainDraft(e.target.value)}
+                placeholder="mis. nadia-dimas.id"
+                className="input-editorial"
+              />
+              <button type="submit" className="btn-editorial whitespace-nowrap">
+                Periksa Format Domain
+              </button>
+            </form>
+            {domainCheck && (
+              <p
+                className={`font-body text-xs ${
+                  domainCheck.ok ? "text-emerald-800" : "text-red-700"
+                }`}
+              >
+                {domainCheck.text}
+              </p>
+            )}
+          </aside>
+        </section>
+      </main>
+    </div>
+  );
+}

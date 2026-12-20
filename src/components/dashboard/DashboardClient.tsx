@@ -172,6 +172,12 @@ export function DashboardClient({
               </div>
               <div className="flex flex-wrap items-center gap-2.5">
                 <Link
+                  href="/dashboard/billing"
+                  className="btn-editorial whitespace-nowrap shrink-0 !w-auto"
+                >
+                  Paket & Tagihan
+                </Link>
+                <Link
                   href="/templates"
                   className="btn-editorial whitespace-nowrap shrink-0 !w-auto"
                 >

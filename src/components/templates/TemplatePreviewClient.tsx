@@ -103,10 +103,10 @@ export function TemplatePreviewClient({
         >
           <DocumentRenderer
             document={document}
-            invitationSlug={slug}
             guestName="Tamu Kehormatan"
             photoBoothPlacement="outside"
             previewViewport={viewport}
+            isPreview
             applyDocumentTheme
           />
         </div>

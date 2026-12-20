@@ -155,41 +155,60 @@ export function Wishes({
   guestName?: string;
   sectionLabel?: string;
 }) {
-  const { invitationSlug } = useInvitationRuntime();
+  const { invitationSlug, isPreview } = useInvitationRuntime();
   const [wishes, setWishes] = useState<Wish[]>([]);
   const [newWish, setNewWish] = useState("");
   const [newName, setNewName] = useState(guestName);
   const [isLoading, setIsLoading] = useState(false);
-  const [isFetching, setIsFetching] = useState(true);
+  const [isFetching, setIsFetching] = useState(!isPreview);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
 
   const pinnedWishes = wishes.filter((w) => w.isPinned);
   const regularWishes = wishes.filter((w) => !w.isPinned);
+  const effectiveIsFetching = !isPreview && isFetching;
   useEffect(() => {
+    if (isPreview) return;
+
+    let cancelled = false;
     const loadWishes = async () => {
       try {
         setIsFetching(true);
         const result = await fetchWishes(invitationSlug);
-        if (result.notConfigured) {
+        if (cancelled) return;
+        if ("notConfigured" in result && result.notConfigured) {
           setUnavailable(true);
+        } else if ("notFound" in result && result.notFound) {
+          setWishes([]);
         } else if (result.success) {
           setWishes(result.data);
         }
       } catch (error) {
-        console.error("Error loading wishes:", error);
+        if (!cancelled) {
+          console.error("Error loading wishes:", error);
+        }
       } finally {
-        setIsFetching(false);
+        if (!cancelled) {
+          setIsFetching(false);
+        }
       }
     };
 
-    loadWishes();
-  }, [invitationSlug]);
+    void loadWishes();
+    return () => {
+      cancelled = true;
+    };
+  }, [invitationSlug, isPreview]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!newName.trim() || !newWish.trim() || isLoading) return;
+
+    if (isPreview) {
+      setSubmitError("Mode pratinjau — ucapan tidak disimpan.");
+      return;
+    }
 
     setIsLoading(true);
     setSubmitError(null);
@@ -300,7 +319,7 @@ export function Wishes({
           </motion.form>
         )}
 
-        {!isFetching && pinnedWishes.length > 0 && (
+        {!effectiveIsFetching && pinnedWishes.length > 0 && (
           <div className="mb-10 md:mb-12">
             {pinnedWishes.length === 1 ? (
               // Single pinned wish — spotlight card, no carousel chrome needed.
@@ -366,7 +385,7 @@ export function Wishes({
           </div>
         )}
 
-        {isFetching ? (
+        {effectiveIsFetching ? (
           <p className="text-center text-[var(--text-tertiary)] text-sm font-body py-12">
             Memuat ucapan...
           </p>

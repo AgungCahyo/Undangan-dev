@@ -69,6 +69,10 @@ export async function fetchWishes(invitationSlug?: string) {
       return { success: false, data: [], notConfigured: true as const };
     }
 
+    if (res.status === 404) {
+      return { success: false, data: [], notFound: true as const };
+    }
+
     if (!res.ok || !payload.success) {
       throw new Error(payload.error || "Gagal memuat ucapan.");
     }

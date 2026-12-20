@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ImagePlus, Palette, Settings2, SlidersHorizontal, Sparkles } from "lucide-react";
+import { ImagePlus, Palette, PanelRightClose, Settings2, SlidersHorizontal, Sparkles } from "lucide-react";
 import { themeNames, themes, type ThemeName } from "@/src/data/theme";
 import {
   GLOBAL_BODY_FONT_PRESETS,
@@ -23,6 +23,8 @@ interface GlobalInspectorPanelProps {
     coalesceKey?: string
   ) => void;
   onOpenMediaPicker: (currentUrl: string, onSelect: (url: string) => void) => void;
+  onCollapse?: () => void;
+  embedded?: boolean;
 }
 
 type GlobalTab = "cover" | "theme" | "general" | "features";
@@ -32,6 +34,8 @@ export function GlobalInspectorPanel({
   canEdit,
   onUpdateDocument,
   onOpenMediaPicker,
+  onCollapse,
+  embedded = false,
 }: GlobalInspectorPanelProps) {
   const [tab, setTab] = useState<GlobalTab>("cover");
 
@@ -49,15 +53,30 @@ export function GlobalInspectorPanel({
   };
 
   return (
-    <aside className="flex flex-col h-full border border-[var(--border)] bg-[var(--bg-elevated)]">
-      <div className="px-4 py-3 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2">
+    <aside
+      className={`flex flex-col h-full min-h-0 overflow-hidden bg-[var(--bg-elevated)] ${
+        embedded ? "" : "border border-[var(--border)]"
+      }`}
+    >
+      <div className="shrink-0 px-3.5 h-10 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <SlidersHorizontal size={13} className="text-[var(--accent)] shrink-0" />
-          <span className="eyebrow truncate">Pengaturan Global & Sampul</span>
+          <span className="eyebrow truncate">Global & Sampul</span>
         </div>
+        {onCollapse && (
+          <button
+            type="button"
+            onClick={onCollapse}
+            title="Ciutkan panel Properti"
+            aria-label="Ciutkan panel Properti"
+            className="p-1 shrink-0 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
+          >
+            <PanelRightClose size={14} />
+          </button>
+        )}
       </div>
 
-      <div className="grid grid-cols-4 border-b border-[var(--border-subtle)]">
+      <div className="shrink-0 grid grid-cols-4 border-b border-[var(--border-subtle)]">
         {(
           [
             ["cover", "Sampul", ImagePlus],
@@ -70,7 +89,7 @@ export function GlobalInspectorPanel({
             key={key}
             type="button"
             onClick={() => setTab(key)}
-            className={`flex flex-col items-center justify-center gap-1 py-2.5 font-body text-[10px] transition-colors ${
+            className={`flex flex-col items-center justify-center gap-1 py-2 font-body text-[10px] transition-colors ${
               idx > 0 ? "border-l border-[var(--border-subtle)]" : ""
             } ${
               tab === key
@@ -84,7 +103,7 @@ export function GlobalInspectorPanel({
         ))}
       </div>
 
-      <div className="p-4 space-y-4 overflow-y-auto flex-1">
+      <div className="p-3.5 space-y-4 overflow-y-auto flex-1 min-h-0">
         {tab === "cover" && (
           <>
             <div>

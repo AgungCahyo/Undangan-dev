@@ -583,265 +583,275 @@ export function InvitationWorkspaceClient({
   const quoteSection = draftDoc.sections.find((s) => s.type === "quote");
   const closingSection = draftDoc.sections.find((s) => s.type === "closing");
 
-  return (
-    <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col">
-      <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/95 backdrop-blur-sm">
-        <div className="max-w-6xl mx-auto px-5 py-4 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-4 min-w-0">
-            <Link
-              href="/dashboard"
-              className="inline-flex items-center gap-1.5 font-body text-xs uppercase tracking-[0.14em] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            >
-              <ArrowLeft size={14} strokeWidth={1.6} />
-              Dashboard
-            </Link>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="font-display text-xl md:text-2xl truncate text-[var(--text-primary)]">
-                  {draftDoc.meta.title}
-                </h1>
-                <span className="border border-[var(--border)] px-2 py-0.5 font-body text-[10px] uppercase tracking-[0.14em] text-[var(--text-secondary)] whitespace-nowrap shrink-0">
-                  {lifecycleStatus === "published" && (dirty || invitation.hasUnpublishedChanges)
-                    ? `${lifecycleLabel} · Ada Draft Baru`
-                    : lifecycleLabel}
-                </span>
-              </div>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-                <p className="font-body text-xs text-[var(--text-tertiary)] truncate">
-                  /i/{invitation.slug}
+  const workspaceBanners = (
+    <>
+      {showReadiness && (
+        <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-5 py-4">
+          <div className="max-w-6xl mx-auto space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="eyebrow text-[var(--accent)]">Checklist Kesiapan Publikasi</p>
+                <p className="font-body text-xs text-[var(--text-secondary)]">
+                  Status publikasi ({lifecycleLabel}) dikelola terpisah dari status paket & tagihan.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => setShowReadiness((prev) => !prev)}
-                  className={`inline-flex items-center gap-1 font-body text-xs whitespace-nowrap shrink-0 hover:underline ${
-                    readiness.ready ? "text-[var(--accent)]" : "text-amber-700"
-                  }`}
-                >
-                  {readiness.ready ? <CheckCircle2 size={12} /> : <AlertCircle size={12} />}
-                  <span className="tabular-nums">
-                    {readiness.ready
-                      ? "Cek Kesiapan (Lengkap)"
-                      : `Cek Kesiapan (${readiness.missingCount} belum)`}
-                  </span>
-                </button>
+              </div>
+              <div className="flex items-center gap-3 shrink-0">
                 <Link
                   href="/dashboard/billing"
-                  className="inline-flex items-center gap-1 font-body text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] whitespace-nowrap shrink-0 hover:underline"
+                  className="font-body text-xs text-[var(--accent)] underline underline-offset-4 whitespace-nowrap"
                 >
-                  <CreditCard size={12} />
-                  Paket & Tagihan
+                  Cek Entitlement Paket
                 </Link>
+                <button
+                  type="button"
+                  onClick={() => setShowReadiness(false)}
+                  aria-label="Tutup checklist kesiapan"
+                  className="p-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                >
+                  <X size={14} />
+                </button>
               </div>
             </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="inline-flex border border-[var(--border)] overflow-x-auto max-w-full">
-              <button
-                type="button"
-                onClick={() => setViewMode("visual")}
-                className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 px-3 py-2 font-body text-[11px] uppercase tracking-[0.15em] ${
-                  viewMode === "visual"
-                    ? "bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                    : "text-[var(--text-secondary)]"
-                }`}
-              >
-                <LayoutGrid size={12} />
-                Visual Studio
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("edit")}
-                className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 px-3 py-2 font-body text-[11px] uppercase tracking-[0.15em] border-l border-[var(--border)] ${
-                  viewMode === "edit"
-                    ? "bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                    : "text-[var(--text-secondary)]"
-                }`}
-              >
-                <Pencil size={12} />
-                Form Cepat
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("operations")}
-                className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 px-3 py-2 font-body text-[11px] uppercase tracking-[0.15em] border-l border-[var(--border)] ${
-                  viewMode === "operations"
-                    ? "bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                    : "text-[var(--text-secondary)]"
-                }`}
-              >
-                <Users size={12} />
-                Operasional
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("preview")}
-                className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 px-3 py-2 font-body text-[11px] uppercase tracking-[0.15em] border-l border-[var(--border)] ${
-                  viewMode === "preview"
-                    ? "bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                    : "text-[var(--text-secondary)]"
-                }`}
-              >
-                <Eye size={12} />
-                Pratinjau Draft
-              </button>
-            </div>
-
-            {canEdit && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => void handleSaveDraft()}
-                  disabled={saving || !dirty}
-                  className="btn-editorial inline-flex items-center gap-1.5 !w-auto !py-2 !px-4"
+            <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {readiness.checks.map((item) => (
+                <li
+                  key={item.key}
+                  className="flex items-start gap-2 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2"
                 >
-                  <Save size={13} />
-                  {saving ? "Menyimpan..." : dirty ? "Simpan Draft" : "Tersimpan"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handlePublish()}
-                  disabled={publishing}
-                  className="btn-editorial-filled inline-flex items-center gap-1.5 !w-auto !py-2 !px-4"
-                >
-                  <Send size={13} />
-                  {publishing ? "Mempublikasikan..." : "Publikasikan"}
-                </button>
-              </>
-            )}
-
-            {invitation.status === "published" && (
-              <Link
-                href={`/i/${invitation.slug}`}
-                target="_blank"
-                className="inline-flex items-center gap-1 font-body text-xs text-[var(--accent)] px-2 py-2 hover:underline"
-              >
-                Lihat Publik
-                <ExternalLink size={12} />
-              </Link>
-            )}
+                  {item.passed ? (
+                    <CheckCircle2
+                      size={14}
+                      className="mt-0.5 shrink-0 text-[var(--accent)]"
+                    />
+                  ) : (
+                    <AlertCircle size={14} className="mt-0.5 shrink-0 text-amber-700" />
+                  )}
+                  <div className="min-w-0">
+                    <p className="font-body text-xs text-[var(--text-primary)]">{item.label}</p>
+                    {!item.passed && item.hint && (
+                      <p className="font-body text-[11px] text-[var(--text-tertiary)] mt-0.5">
+                        {item.hint}
+                      </p>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
+      )}
 
-        {showReadiness && (
-          <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-5 py-4">
-            <div className="max-w-6xl mx-auto space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="eyebrow text-[var(--accent)]">Checklist Kesiapan Publikasi</p>
-                  <p className="font-body text-xs text-[var(--text-secondary)]">
-                    Status publikasi ({lifecycleLabel}) dikelola terpisah dari status paket & tagihan.
-                  </p>
+      {recoveredDraft && canEdit && (
+        <div className="border-b border-amber-300 bg-amber-50 px-5 py-2 flex flex-wrap items-center justify-center gap-3 font-body text-xs text-amber-900">
+          <span>
+            Ditemukan perubahan lokal belum tersimpan dari{" "}
+            {new Date(recoveredDraft.savedAt).toLocaleString("id-ID")}.
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              commitDraft(recoveredDraft.document);
+              setRecoveredDraft(null);
+            }}
+            className="underline font-medium hover:text-amber-950"
+          >
+            Pulihkan
+          </button>
+          <button
+            type="button"
+            onClick={() => clearLocalRecovery()}
+            className="text-amber-700 hover:underline"
+          >
+            Buang
+          </button>
+        </div>
+      )}
+
+      {autosaveState === "conflict" && canEdit && (
+        <div className="border-b border-red-300 bg-red-50 px-5 py-2 flex flex-wrap items-center justify-center gap-3 font-body text-xs text-red-900">
+          <span>
+            {autosaveError || "Draft ini baru diubah dari tab/perangkat lain."}
+          </span>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => void handleReloadLatest()}
+            className="underline font-medium"
+          >
+            Muat Ulang Versi Terbaru
+          </button>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => void handleSaveDraft(true)}
+            className="border border-red-700 bg-red-700 text-white px-2.5 py-1 text-[11px]"
+          >
+            Simpan Paksa (Timpa)
+          </button>
+        </div>
+      )}
+
+      {feedback && (
+        <div
+          role={feedback.kind === "err" ? "alert" : "status"}
+          className={`border-b px-5 py-2 text-center font-body text-xs ${
+            feedback.kind === "err"
+              ? "border-red-200 bg-red-50 text-red-700"
+              : "border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-[var(--accent)]"
+          }`}
+        >
+          {feedback.text}
+        </div>
+      )}
+    </>
+  );
+
+  return (
+    <div
+      className={
+        viewMode === "visual"
+          ? "h-[100dvh] overflow-hidden bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col"
+          : "min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col"
+      }
+    >
+      {viewMode !== "visual" && (
+        <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/95 backdrop-blur-sm">
+          <div className="max-w-6xl mx-auto px-5 py-4 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-4 min-w-0">
+              <Link
+                href="/dashboard"
+                className="inline-flex items-center gap-1.5 font-body text-xs uppercase tracking-[0.14em] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              >
+                <ArrowLeft size={14} strokeWidth={1.6} />
+                Dashboard
+              </Link>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="font-display text-xl md:text-2xl truncate text-[var(--text-primary)]">
+                    {draftDoc.meta.title}
+                  </h1>
+                  <span className="border border-[var(--border)] px-2 py-0.5 font-body text-[10px] uppercase tracking-[0.14em] text-[var(--text-secondary)] whitespace-nowrap shrink-0">
+                    {lifecycleStatus === "published" && (dirty || invitation.hasUnpublishedChanges)
+                      ? `${lifecycleLabel} · Ada Draft Baru`
+                      : lifecycleLabel}
+                  </span>
                 </div>
-                <div className="flex items-center gap-3 shrink-0">
-                  <Link
-                    href="/dashboard/billing"
-                    className="font-body text-xs text-[var(--accent)] underline underline-offset-4 whitespace-nowrap"
-                  >
-                    Cek Entitlement Paket
-                  </Link>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                  <p className="font-body text-xs text-[var(--text-tertiary)] truncate">
+                    /i/{invitation.slug}
+                  </p>
                   <button
                     type="button"
-                    onClick={() => setShowReadiness(false)}
-                    aria-label="Tutup checklist kesiapan"
-                    className="p-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    onClick={() => setShowReadiness((prev) => !prev)}
+                    className={`inline-flex items-center gap-1 font-body text-xs whitespace-nowrap shrink-0 hover:underline ${
+                      readiness.ready ? "text-[var(--accent)]" : "text-amber-700"
+                    }`}
                   >
-                    <X size={14} />
+                    {readiness.ready ? <CheckCircle2 size={12} /> : <AlertCircle size={12} />}
+                    <span className="tabular-nums">
+                      {readiness.ready
+                        ? "Cek Kesiapan (Lengkap)"
+                        : `Cek Kesiapan (${readiness.missingCount} belum)`}
+                    </span>
                   </button>
+                  <Link
+                    href="/dashboard/billing"
+                    className="inline-flex items-center gap-1 font-body text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] whitespace-nowrap shrink-0 hover:underline"
+                  >
+                    <CreditCard size={12} />
+                    Paket & Tagihan
+                  </Link>
                 </div>
               </div>
-              <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                {readiness.checks.map((item) => (
-                  <li
-                    key={item.key}
-                    className="flex items-start gap-2 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2"
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="inline-flex border border-[var(--border)] overflow-x-auto max-w-full">
+                <button
+                  type="button"
+                  onClick={() => setViewMode("visual")}
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 px-3 py-2 font-body text-[11px] uppercase tracking-[0.15em] text-[var(--text-secondary)]"
+                >
+                  <LayoutGrid size={12} />
+                  Visual Studio
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("edit")}
+                  className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 px-3 py-2 font-body text-[11px] uppercase tracking-[0.15em] border-l border-[var(--border)] ${
+                    viewMode === "edit"
+                      ? "bg-[var(--text-primary)] text-[var(--bg-primary)]"
+                      : "text-[var(--text-secondary)]"
+                  }`}
+                >
+                  <Pencil size={12} />
+                  Form Cepat
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("operations")}
+                  className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 px-3 py-2 font-body text-[11px] uppercase tracking-[0.15em] border-l border-[var(--border)] ${
+                    viewMode === "operations"
+                      ? "bg-[var(--text-primary)] text-[var(--bg-primary)]"
+                      : "text-[var(--text-secondary)]"
+                  }`}
+                >
+                  <Users size={12} />
+                  Operasional
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("preview")}
+                  className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 px-3 py-2 font-body text-[11px] uppercase tracking-[0.15em] border-l border-[var(--border)] ${
+                    viewMode === "preview"
+                      ? "bg-[var(--text-primary)] text-[var(--bg-primary)]"
+                      : "text-[var(--text-secondary)]"
+                  }`}
+                >
+                  <Eye size={12} />
+                  Pratinjau Draft
+                </button>
+              </div>
+
+              {canEdit && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => void handleSaveDraft()}
+                    disabled={saving || !dirty}
+                    className="btn-editorial inline-flex items-center gap-1.5 !w-auto !py-2 !px-4"
                   >
-                    {item.passed ? (
-                      <CheckCircle2
-                        size={14}
-                        className="mt-0.5 shrink-0 text-[var(--accent)]"
-                      />
-                    ) : (
-                      <AlertCircle size={14} className="mt-0.5 shrink-0 text-amber-700" />
-                    )}
-                    <div className="min-w-0">
-                      <p className="font-body text-xs text-[var(--text-primary)]">{item.label}</p>
-                      {!item.passed && item.hint && (
-                        <p className="font-body text-[11px] text-[var(--text-tertiary)] mt-0.5">
-                          {item.hint}
-                        </p>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ul>
+                    <Save size={13} />
+                    {saving ? "Menyimpan..." : dirty ? "Simpan Draft" : "Tersimpan"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handlePublish()}
+                    disabled={publishing}
+                    className="btn-editorial-filled inline-flex items-center gap-1.5 !w-auto !py-2 !px-4"
+                  >
+                    <Send size={13} />
+                    {publishing ? "Mempublikasikan..." : "Publikasikan"}
+                  </button>
+                </>
+              )}
+
+              {invitation.status === "published" && (
+                <Link
+                  href={`/i/${invitation.slug}`}
+                  target="_blank"
+                  className="inline-flex items-center gap-1 font-body text-xs text-[var(--accent)] px-2 py-2 hover:underline"
+                >
+                  Lihat Publik
+                  <ExternalLink size={12} />
+                </Link>
+              )}
             </div>
           </div>
-        )}
 
-        {recoveredDraft && canEdit && (
-          <div className="border-t border-amber-300 bg-amber-50 px-5 py-2.5 flex flex-wrap items-center justify-center gap-3 font-body text-xs text-amber-900">
-            <span>
-              Ditemukan perubahan lokal belum tersimpan dari{" "}
-              {new Date(recoveredDraft.savedAt).toLocaleString("id-ID")}.
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                commitDraft(recoveredDraft.document);
-                setRecoveredDraft(null);
-              }}
-              className="underline font-medium hover:text-amber-950"
-            >
-              Pulihkan
-            </button>
-            <button
-              type="button"
-              onClick={() => clearLocalRecovery()}
-              className="text-amber-700 hover:underline"
-            >
-              Buang
-            </button>
-          </div>
-        )}
-
-        {autosaveState === "conflict" && canEdit && (
-          <div className="border-t border-red-300 bg-red-50 px-5 py-2.5 flex flex-wrap items-center justify-center gap-3 font-body text-xs text-red-900">
-            <span>
-              {autosaveError || "Draft ini baru diubah dari tab/perangkat lain."}
-            </span>
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => void handleReloadLatest()}
-              className="underline font-medium"
-            >
-              Muat Ulang Versi Terbaru
-            </button>
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => void handleSaveDraft(true)}
-              className="border border-red-700 bg-red-700 text-white px-2.5 py-1 text-[11px]"
-            >
-              Simpan Paksa (Timpa)
-            </button>
-          </div>
-        )}
-
-        {feedback && (
-          <div
-            role={feedback.kind === "err" ? "alert" : "status"}
-            className={`border-t px-5 py-2.5 text-center font-body text-xs ${
-              feedback.kind === "err"
-                ? "border-red-200 bg-red-50 text-red-700"
-                : "border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-[var(--accent)]"
-            }`}
-          >
-            {feedback.text}
-          </div>
-        )}
-      </header>
+          {workspaceBanners}
+        </header>
+      )}
 
       {viewMode === "visual" ? (
         <VisualEditorStudio
@@ -856,6 +866,21 @@ export function InvitationWorkspaceClient({
           autosaveError={autosaveError}
           dirty={dirty}
           saving={saving}
+          workspaceChrome={{
+            title: draftDoc.meta.title,
+            slug: invitation.slug,
+            lifecycleLabel,
+            hasUnpublishedChanges: invitation.hasUnpublishedChanges,
+            isPublished: lifecycleStatus === "published",
+            readinessReady: readiness.ready,
+            readinessMissingCount: readiness.missingCount,
+            showReadiness,
+            publishing,
+            onToggleReadiness: () => setShowReadiness((prev) => !prev),
+            onOpenViewMode: (mode) => setViewMode(mode),
+            onPublish: () => void handlePublish(),
+          }}
+          banners={workspaceBanners}
           onUndo={handleUndo}
           onRedo={handleRedo}
           onManualSave={() => void handleSaveDraft()}

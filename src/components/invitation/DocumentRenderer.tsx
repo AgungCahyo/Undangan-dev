@@ -75,6 +75,8 @@ export interface DocumentRendererProps {
   skipOpening?: boolean;
   /** Show hidden sections with a subtle indicator in editor mode. */
   showHiddenSections?: boolean;
+  /** Render in preview mode without calling live guest APIs (e.g. template previews). */
+  isPreview?: boolean;
 }
 
 const LEGACY_BARE_FONT_DEFAULTS = new Set([
@@ -137,6 +139,7 @@ export function DocumentRenderer({
   quickActions,
   skipOpening = false,
   showHiddenSections = true,
+  isPreview = false,
 }: DocumentRendererProps) {
   const reactScopeId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const validated = validateInvitationDocument(rawDocument);
@@ -198,6 +201,7 @@ export function DocumentRenderer({
       brideShortName={doc.couple.bride.shortName}
       groomShortName={doc.couple.groom.shortName}
       displayDate={doc.wedding.displayDate}
+      isPreview={isPreview || isEditor}
     >
       <div
         data-inv-scope={reactScopeId}

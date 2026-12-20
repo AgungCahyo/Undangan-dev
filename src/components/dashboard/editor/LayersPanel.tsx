@@ -26,6 +26,7 @@ import {
   GripVertical,
   Layers,
   Lock,
+  PanelLeftClose,
   Plus,
   Search,
   Trash2,
@@ -54,6 +55,8 @@ interface LayersPanelProps {
   onDuplicate: (sectionId: string) => void;
   onDelete: (sectionId: string) => void;
   onAddSection: (type: InvitationSectionType) => void;
+  onCollapse?: () => void;
+  embedded?: boolean;
 }
 
 const SECTION_CATEGORIES: ReadonlyArray<{
@@ -262,6 +265,8 @@ export function LayersPanel({
   onDuplicate,
   onDelete,
   onAddSection,
+  onCollapse,
+  embedded = false,
 }: LayersPanelProps) {
   const [query, setQuery] = useState("");
   const [filterMode, setFilterMode] = useState<"all" | "hidden">("all");
@@ -302,19 +307,36 @@ export function LayersPanel({
   };
 
   return (
-    <aside className="flex flex-col h-full border border-[var(--border)] bg-[var(--bg-elevated)] relative">
-      <div className="px-3.5 py-3 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Layers size={13} className="text-[var(--accent)]" />
-          <span className="eyebrow">Struktur Bagian</span>
+    <aside
+      className={`flex flex-col h-full min-h-0 overflow-hidden bg-[var(--bg-elevated)] relative ${
+        embedded ? "" : "border border-[var(--border)]"
+      }`}
+    >
+      <div className="shrink-0 px-3.5 h-10 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <Layers size={13} className="text-[var(--accent)] shrink-0" />
+          <span className="eyebrow truncate">Struktur</span>
         </div>
-        <span className="font-body text-[11px] tabular-nums text-[var(--text-tertiary)]">
-          {sections.length}/30
-        </span>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <span className="font-body text-[11px] tabular-nums text-[var(--text-tertiary)]">
+            {sections.length}/30
+          </span>
+          {onCollapse && (
+            <button
+              type="button"
+              onClick={onCollapse}
+              title="Ciutkan panel Struktur"
+              aria-label="Ciutkan panel Struktur"
+              className="p-1 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
+            >
+              <PanelLeftClose size={14} />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Search & Filter */}
-      <div className="px-3 pt-2.5 pb-2 border-b border-[var(--border-subtle)] space-y-2 bg-[var(--bg-primary)]">
+      <div className="shrink-0 px-3 pt-2.5 pb-2 border-b border-[var(--border-subtle)] space-y-2 bg-[var(--bg-primary)]">
         <div className="relative">
           <Search
             size={12}
@@ -365,7 +387,7 @@ export function LayersPanel({
         </div>
       </div>
 
-      <div className="p-2.5 space-y-2 overflow-y-auto flex-1">
+      <div className="p-2.5 space-y-2 overflow-y-auto flex-1 min-h-0">
         <button
           type="button"
           onClick={() => onSelectSection(null)}
@@ -440,7 +462,7 @@ export function LayersPanel({
 
       {/* Add Section Picker */}
       {canEdit && (
-        <div className="p-3 border-t border-[var(--border-subtle)] bg-[var(--bg-primary)]">
+        <div className="shrink-0 p-3 border-t border-[var(--border-subtle)] bg-[var(--bg-primary)]">
           <button
             type="button"
             disabled={sections.length >= 30}

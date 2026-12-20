@@ -10,6 +10,8 @@ export interface InvitationRuntimeValue {
   brideShortName?: string;
   groomShortName?: string;
   displayDate?: string;
+  /** True for template previews and Visual Studio editor canvas (skips live API calls). */
+  isPreview?: boolean;
 }
 
 const InvitationRuntimeContext = createContext<InvitationRuntimeValue>({});
@@ -22,6 +24,7 @@ export function InvitationRuntimeProvider({
   brideShortName,
   groomShortName,
   displayDate,
+  isPreview,
   children,
 }: InvitationRuntimeValue & { children: ReactNode }) {
   return (
@@ -34,6 +37,7 @@ export function InvitationRuntimeProvider({
         brideShortName,
         groomShortName,
         displayDate,
+        isPreview,
       }}
     >
       {children}

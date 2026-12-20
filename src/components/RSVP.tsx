@@ -103,7 +103,7 @@ function RSVPInner({
   slug: string;
   extraEvents: ReturnType<typeof useGuestEvents>["extraEvents"];
 }) {
-  const { invitationSlug } = useInvitationRuntime();
+  const { invitationSlug, isPreview } = useInvitationRuntime();
   const rsvpEvents = extraEvents.filter((e) => e.rsvp);
   const [formData, setFormData] = useState<RSVPFormData>({
     ...initialRSVPForm,
@@ -147,6 +147,11 @@ function RSVPInner({
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!validateForm()) return;
+
+    if (isPreview) {
+      setSubmitError("Mode pratinjau — konfirmasi tidak disimpan.");
+      return;
+    }
 
     setIsLoading(true);
     setSubmitError(null);

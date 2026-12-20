@@ -172,7 +172,7 @@ function draw(ctx: CanvasRenderingContext2D, g: GameState, pal: Palette, dpr: nu
 }
 
 export function CatchTheLove({ guestName }: { guestName?: string } = {}) {
-  const { invitationSlug } = useInvitationRuntime();
+  const { invitationSlug, isPreview } = useInvitationRuntime();
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const gameRef = useRef<GameState>(createGame());
@@ -196,13 +196,14 @@ export function CatchTheLove({ guestName }: { guestName?: string } = {}) {
   const [saveError, setSaveError] = useState("");
 
   const loadBoard = useCallback(() => {
+    if (isPreview) return;
     fetchLeaderboard(invitationSlug)
       .then((rows) => {
         setBoard(rows);
         setBoardError(false);
       })
       .catch(() => setBoardError(true));
-  }, [invitationSlug]);
+  }, [invitationSlug, isPreview]);
 
   useEffect(() => {
     loadBoard();
@@ -222,6 +223,11 @@ export function CatchTheLove({ guestName }: { guestName?: string } = {}) {
   const save = useCallback(async (name: string, finalScore: number) => {
     const clean = name.trim();
     if (!clean || finalScore <= 0) return;
+    if (isPreview) {
+      setSaveState("error");
+      setSaveError("Mode pratinjau — skor tidak disimpan.");
+      return;
+    }
     setSaveState("saving");
     setSaveError("");
     try {
@@ -237,7 +243,7 @@ export function CatchTheLove({ guestName }: { guestName?: string } = {}) {
       setSaveState("error");
       setSaveError(getErrorMessage(e, "Gagal menyimpan skor."));
     }
-  }, [invitationSlug]);
+  }, [invitationSlug, isPreview]);
 
   // Skor tertinggi dari perangkat ini.
   useEffect(() => {

@@ -7,6 +7,7 @@ import {
   Copy,
   ImagePlus,
   Lock,
+  PanelRightClose,
   Plus,
   RotateCcw,
   SlidersHorizontal,
@@ -65,6 +66,8 @@ interface PropertiesInspectorProps {
   onDuplicateSection: (sectionId: string) => void;
   onDeleteSection: (sectionId: string) => void;
   onOpenMediaPicker: (currentUrl: string, onSelect: (url: string) => void) => void;
+  onCollapse?: () => void;
+  embedded?: boolean;
 }
 
 type InspectorTab = "content" | "appearance" | "layout" | "advanced";
@@ -87,6 +90,8 @@ export function PropertiesInspector({
   onDuplicateSection,
   onDeleteSection,
   onOpenMediaPicker,
+  onCollapse,
+  embedded = false,
 }: PropertiesInspectorProps) {
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>("content");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -103,6 +108,8 @@ export function PropertiesInspector({
         canEdit={canEdit}
         onUpdateDocument={onUpdateDocument}
         onOpenMediaPicker={onOpenMediaPicker}
+        onCollapse={onCollapse}
+        embedded={embedded}
       />
     );
   }
@@ -1515,30 +1522,47 @@ export function PropertiesInspector({
   };
 
   return (
-    <aside className="flex flex-col h-full border border-[var(--border)] bg-[var(--bg-elevated)]">
-      <div className="px-4 py-3 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2">
+    <aside
+      className={`flex flex-col h-full min-h-0 overflow-hidden bg-[var(--bg-elevated)] ${
+        embedded ? "" : "border border-[var(--border)]"
+      }`}
+    >
+      <div className="shrink-0 px-3.5 h-10 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <SlidersHorizontal size={13} className="text-[var(--accent)] shrink-0" />
           <span className="eyebrow truncate">{def.label}</span>
         </div>
-        {canEdit && (
-          <button
-            type="button"
-            onClick={() => onToggleLock(section.id)}
-            title={isLocked ? "Buka kunci bagian" : "Kunci bagian agar aman"}
-            className={`inline-flex items-center gap-1 border px-1.5 py-0.5 font-body text-[10px] transition-colors ${
-              isLocked
-                ? "border-amber-400 bg-amber-50 text-amber-800"
-                : "border-[var(--border-subtle)] text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
-            }`}
-          >
-            {isLocked ? <Lock size={10} /> : <Unlock size={10} />}
-            {isLocked ? "Terkunci" : "Kunci"}
-          </button>
-        )}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {canEdit && (
+            <button
+              type="button"
+              onClick={() => onToggleLock(section.id)}
+              title={isLocked ? "Buka kunci bagian" : "Kunci bagian agar aman"}
+              className={`inline-flex items-center gap-1 border px-1.5 py-0.5 font-body text-[10px] transition-colors ${
+                isLocked
+                  ? "border-amber-400 bg-amber-50 text-amber-800"
+                  : "border-[var(--border-subtle)] text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              {isLocked ? <Lock size={10} /> : <Unlock size={10} />}
+              {isLocked ? "Terkunci" : "Kunci"}
+            </button>
+          )}
+          {onCollapse && (
+            <button
+              type="button"
+              onClick={onCollapse}
+              title="Ciutkan panel Properti"
+              aria-label="Ciutkan panel Properti"
+              className="p-1 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
+            >
+              <PanelRightClose size={14} />
+            </button>
+          )}
+        </div>
       </div>
 
-      <div className="grid grid-cols-4 border-b border-[var(--border-subtle)]">
+      <div className="shrink-0 grid grid-cols-4 border-b border-[var(--border-subtle)]">
         {(
           [
             ["content", "Konten"],
@@ -1551,7 +1575,7 @@ export function PropertiesInspector({
             key={key}
             type="button"
             onClick={() => setInspectorTab(key)}
-            className={`py-2.5 font-body text-[10px] uppercase tracking-[0.06em] transition-colors ${
+            className={`py-2 font-body text-[10px] uppercase tracking-[0.06em] transition-colors ${
               idx > 0 ? "border-l border-[var(--border-subtle)]" : ""
             } ${
               inspectorTab === key
@@ -1564,7 +1588,7 @@ export function PropertiesInspector({
         ))}
       </div>
 
-      <div className="p-3.5 space-y-4 overflow-y-auto flex-1">
+      <div className="p-3.5 space-y-4 overflow-y-auto flex-1 min-h-0">
         {isLocked && canEdit && (
           <div className="border border-amber-300 bg-amber-50 px-3 py-2 font-body text-[11px] text-amber-900 flex items-center justify-between gap-2">
             <span>Bagian ini sedang dikunci.</span>

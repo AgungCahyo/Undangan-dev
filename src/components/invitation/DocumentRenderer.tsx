@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  memo,
   useId,
   useMemo,
   useState,
@@ -174,7 +175,7 @@ function buildThemeStyle(doc: InvitationDocumentV1): CSSProperties {
  * Shared renderer for any validated `InvitationDocumentV1`.
  * Used identically by templates, legacy invitations, drafts, `/i/[slug]`, and Visual Editor.
  */
-export function DocumentRenderer({
+function DocumentRendererInner({
   document: rawDocument,
   invitationSlug,
   invitationId,
@@ -209,7 +210,10 @@ export function DocumentRenderer({
     sectionId: string;
     height: number;
   } | null>(null);
-  const validated = validateInvitationDocument(rawDocument);
+  const validated = useMemo(
+    () => validateInvitationDocument(rawDocument),
+    [rawDocument]
+  );
 
   const doc = validated.ok ? validated.document : null;
   const resolvedRenderMode = resolveInvitationRenderMode({
@@ -604,3 +608,5 @@ export function DocumentRenderer({
     </InvitationRuntimeProvider>
   );
 }
+
+export const DocumentRenderer = memo(DocumentRendererInner);

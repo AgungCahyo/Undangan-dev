@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -267,25 +268,43 @@ export function MusicProvider({
     setAutoplayBlockedSrc(null);
   }, []);
 
+  const contextValue = useMemo<MusicContextValue>(
+    () => ({
+      hasAudio: Boolean(normalizedSrc),
+      isPlaying: isEditorMode ? false : isPlaying,
+      autoplayBlocked,
+      dismissAutoplayPrompt,
+      toggleMusic,
+      startMusic,
+      seekTo,
+      volume,
+      setLiveVolume,
+      trackTitle,
+      artist,
+      playerStyle,
+      playerPosition,
+      audioRef,
+    }),
+    [
+      normalizedSrc,
+      isEditorMode,
+      isPlaying,
+      autoplayBlocked,
+      dismissAutoplayPrompt,
+      toggleMusic,
+      startMusic,
+      seekTo,
+      volume,
+      setLiveVolume,
+      trackTitle,
+      artist,
+      playerStyle,
+      playerPosition,
+    ]
+  );
+
   return (
-    <MusicContext.Provider
-      value={{
-        hasAudio: Boolean(normalizedSrc),
-        isPlaying: isEditorMode ? false : isPlaying,
-        autoplayBlocked,
-        dismissAutoplayPrompt,
-        toggleMusic,
-        startMusic,
-        seekTo,
-        volume,
-        setLiveVolume,
-        trackTitle,
-        artist,
-        playerStyle,
-        playerPosition,
-        audioRef,
-      }}
-    >
+    <MusicContext.Provider value={contextValue}>
       {activeSrc ? (
         <audio
           ref={audioRef}

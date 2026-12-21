@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useDeferredValue, useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -39,6 +39,7 @@ import type { InvitationDocumentV1 } from "@/src/modules/invitations/schema";
 import type { PublicationReadinessResult } from "@/src/modules/invitations/readiness";
 import type { PremiumFeatureConflict } from "@/src/modules/billing/premium-features";
 import { stopAllActiveAudio } from "@/src/lib/audio-coordinator";
+import { resolvePreviewImageUrl } from "@/src/lib/image-optimization";
 import type { AutosaveState } from "@/src/components/dashboard/editor/VisualEditorStudio";
 import { BuilderStepForms } from "./BuilderStepForms";
 import { BuilderPhotosStep } from "./BuilderPhotosStep";
@@ -145,6 +146,7 @@ export function InvitationBuilder({
   const [photoEditorTarget, setPhotoEditorTarget] = useState<PhotoEditorTarget | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
 
+  const deferredPreviewDoc = useDeferredValue(doc);
   const activeTemplate = resolveTemplateDesignSystem(doc);
 
   useEffect(() => {
@@ -412,8 +414,10 @@ export function InvitationBuilder({
                       {catalog?.previewImage ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
-                          src={catalog.previewImage}
+                          src={resolvePreviewImageUrl(catalog.previewImage, 640)}
                           alt={`Pratinjau template ${tpl.displayName}`}
+                          loading="lazy"
+                          decoding="async"
                           referrerPolicy="no-referrer"
                           className="h-full w-full object-cover object-[50%_22%]"
                         />
@@ -610,7 +614,7 @@ export function InvitationBuilder({
                 <div className="relative isolate h-[calc(100dvh-160px)] min-h-[500px] max-h-[760px] w-[390px] overflow-y-auto overflow-x-clip border border-[var(--border)] bg-[var(--bg-primary)] shadow-sm">
                   <DocumentRenderer
                     key={`side-${contentPreviewScreen}`}
-                    document={doc}
+                    document={deferredPreviewDoc}
                     invitationSlug={invitationSlug}
                     invitationId={invitationId}
                     guestName="Tamu Undangan"

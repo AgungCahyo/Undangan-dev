@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { CalendarPlus, ExternalLink, MapPin } from "lucide-react";
 import { invitation } from "@/src/data/invitation";
 import { splitEventDate } from "@/src/lib/event-date";
@@ -12,6 +13,7 @@ import type {
   TemplateQuoteProps,
 } from "@/src/templates/shared/contracts";
 import {
+  shouldUseUnoptimizedImage,
   useCountdownTimer,
   useResolvedCouple,
   useResolvedEvents,
@@ -45,13 +47,14 @@ export function BotanicalCouple(props: TemplateCoupleProps) {
               className="border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6 sm:p-7 flex flex-col items-center text-center"
             >
               <div className="relative w-[min(11rem,68vw)] sm:w-52 aspect-[3/4] mb-6 overflow-hidden rounded-t-full rounded-b-xl border border-[var(--accent)]/35 bg-[var(--bg-secondary)]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <Image
                   src={person.photo}
                   alt={person.displayName}
-                  referrerPolicy="no-referrer"
+                  fill
+                  sizes="(max-width: 640px) 70vw, 220px"
+                  unoptimized={shouldUseUnoptimizedImage(person.photo)}
                   style={person.mediaCss.imgStyle}
-                  className="h-full w-full object-cover"
+                  className="object-cover"
                 />
               </div>
 
@@ -114,13 +117,14 @@ export function BotanicalQuote({
     >
       {backdropImage && (
         <div aria-hidden="true" className="absolute inset-0 opacity-15 pointer-events-none">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <Image
             src={backdropImage}
             alt=""
-            referrerPolicy="no-referrer"
+            fill
+            sizes="100vw"
+            unoptimized={shouldUseUnoptimizedImage(backdropImage)}
             style={mediaCss.imgStyle}
-            className="h-full w-full object-cover"
+            className="object-cover"
           />
         </div>
       )}
@@ -318,13 +322,14 @@ export function BotanicalImageBreak({
             style={mediaCss.containerStyle}
             className="relative w-full aspect-[4/3] sm:aspect-[16/9] overflow-hidden rounded-[18px] bg-[var(--bg-secondary)]"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <Image
               src={image}
               alt={caption ?? "Foto prewedding"}
-              referrerPolicy="no-referrer"
+              fill
+              sizes="(max-width: 1024px) 95vw, 1024px"
+              unoptimized={shouldUseUnoptimizedImage(image)}
               style={mediaCss.imgStyle}
-              className="h-full w-full object-cover"
+              className="object-cover"
             />
           </div>
           {caption && (

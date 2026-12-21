@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useMemo, type ReactNode } from "react";
 
 export type InvitationRenderMode = "editor" | "preview" | "published";
 
@@ -47,21 +47,32 @@ export function InvitationRuntimeProvider({
   children,
 }: InvitationRuntimeValue & { children: ReactNode }) {
   const resolvedRenderMode = resolveInvitationRenderMode({ renderMode, isPreview });
+  const value = useMemo<InvitationRuntimeValue>(
+    () => ({
+      invitationSlug,
+      invitationId,
+      metaTitle,
+      coupleNames,
+      brideShortName,
+      groomShortName,
+      displayDate,
+      renderMode: resolvedRenderMode,
+      isPreview: resolvedRenderMode !== "published",
+    }),
+    [
+      invitationSlug,
+      invitationId,
+      metaTitle,
+      coupleNames,
+      brideShortName,
+      groomShortName,
+      displayDate,
+      resolvedRenderMode,
+    ]
+  );
 
   return (
-    <InvitationRuntimeContext.Provider
-      value={{
-        invitationSlug,
-        invitationId,
-        metaTitle,
-        coupleNames,
-        brideShortName,
-        groomShortName,
-        displayDate,
-        renderMode: resolvedRenderMode,
-        isPreview: resolvedRenderMode !== "published",
-      }}
-    >
+    <InvitationRuntimeContext.Provider value={value}>
       {children}
     </InvitationRuntimeContext.Provider>
   );

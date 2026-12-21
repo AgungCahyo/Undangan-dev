@@ -35,11 +35,11 @@ export function canRedo<T>(state: EditorHistoryState<T>): boolean {
 export function commitEditorHistory<T>(
   state: EditorHistoryState<T>,
   nextPresent: T,
-  options?: { coalesceKey?: string; now?: number }
+  options?: { coalesceKey?: string; now?: number; skipClone?: boolean }
 ): EditorHistoryState<T> {
   const now = options?.now ?? Date.now();
   const key = options?.coalesceKey ?? null;
-  const clonedNext = structuredClone(nextPresent);
+  const clonedNext = options?.skipClone ? nextPresent : structuredClone(nextPresent);
 
   const shouldCoalesce =
     Boolean(key) &&

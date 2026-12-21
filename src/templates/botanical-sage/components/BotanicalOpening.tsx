@@ -1,7 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import type { TemplateOpeningProps } from "@/src/templates/shared/contracts";
-import { useResolvedOpening } from "@/src/templates/shared/hooks";
+import { shouldUseUnoptimizedImage, useResolvedOpening } from "@/src/templates/shared/hooks";
 import { BotanicalCornerStem, BotanicalSprig } from "./BotanicalMotifs";
 
 export function BotanicalOpening(props: TemplateOpeningProps) {
@@ -47,13 +48,15 @@ export function BotanicalOpening(props: TemplateOpeningProps) {
             : "w-[min(8.25rem,36vw)] sm:w-[min(16rem,72vw)] aspect-[3/4] rounded-t-full rounded-b-2xl"
         }`}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <Image
           src={resolvedCover.image}
           alt="Sampul botanical pernikahan"
-          referrerPolicy="no-referrer"
+          fill
+          priority
+          sizes="(max-width: 640px) 40vw, 320px"
+          unoptimized={shouldUseUnoptimizedImage(resolvedCover.image)}
           style={mediaCss.imgStyle}
-          className="h-full w-full object-cover"
+          className="object-cover"
         />
         <div
           aria-hidden="true"

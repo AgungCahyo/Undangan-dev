@@ -14,6 +14,7 @@ import type {
   InvitationDocumentV1,
 } from "@/src/modules/invitations/schema";
 import { resolveTemplateDesignSystem } from "@/src/templates/registry";
+import { resolvePreviewImageUrl } from "@/src/lib/image-optimization";
 import type { PhotoEditorTarget } from "./PhotoEditorModal";
 import { getPhotoAdjustmentSummary } from "./builder-helpers";
 
@@ -107,8 +108,10 @@ export function BuilderPhotosStep({
             <div className="aspect-[4/5] overflow-hidden bg-[var(--muted)] border border-[var(--border-subtle)]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={doc.cover.image}
+                src={resolvePreviewImageUrl(doc.cover.image, 640)}
                 alt="Foto sampul pembuka"
+                loading="lazy"
+                decoding="async"
                 referrerPolicy="no-referrer"
                 style={{
                   objectFit: "cover",
@@ -174,8 +177,10 @@ export function BuilderPhotosStep({
                 <div className="aspect-[4/5] overflow-hidden bg-[var(--muted)] border border-[var(--border-subtle)]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={person.photo}
+                    src={resolvePreviewImageUrl(person.photo, 640)}
                     alt={title}
+                    loading="lazy"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     style={{
                       objectFit: "cover",
@@ -256,8 +261,10 @@ export function BuilderPhotosStep({
                   <div className="aspect-[16/9] overflow-hidden bg-[var(--muted)] border border-[var(--border-subtle)]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={sec.props.image}
+                      src={resolvePreviewImageUrl(sec.props.image, 640)}
                       alt={sec.props.caption || `Banner #${idx + 1}`}
+                      loading="lazy"
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       style={{
                         objectFit: "cover",
@@ -458,8 +465,10 @@ export function BuilderPhotosStep({
                   <div className="aspect-square overflow-hidden bg-[var(--muted)] border border-[var(--border-subtle)]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={item.src}
+                      src={resolvePreviewImageUrl(item.src, 640)}
                       alt={item.alt || `Foto Galeri #${idx + 1}`}
+                      loading="lazy"
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       style={{
                         objectFit: "cover",

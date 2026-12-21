@@ -32,6 +32,12 @@ import {
   type MusicPlayerPresetId,
 } from "@/src/modules/invitations/music-library";
 import type { InvitationDocumentV1 } from "@/src/modules/invitations/schema";
+import {
+  fetchMediaLibraryCached,
+  getCachedMediaLibrary,
+  prependCachedAudioAsset,
+  type CachedMediaAsset,
+} from "@/src/lib/media-library-cache";
 import { formatIndonesianDisplayDate } from "./builder-helpers";
 
 interface UploadedAudioAsset {
@@ -177,7 +183,9 @@ export function BuilderPersonalizationStep({
   const [musicSourceTab, setMusicSourceTab] = useState<"library" | "upload">(() =>
     doc.audio?.sourceType === "custom" ? "upload" : "library"
   );
-  const [audioAssets, setAudioAssets] = useState<UploadedAudioAsset[]>([]);
+  const [audioAssets, setAudioAssets] = useState<UploadedAudioAsset[]>(
+    () => getCachedMediaLibrary(invitationId)?.audioAssets ?? []
+  );
   const [loadingAssets, setLoadingAssets] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -210,15 +218,13 @@ export function BuilderPersonalizationStep({
   useEffect(() => {
     let mounted = true;
     const loadAudio = async () => {
-      setLoadingAssets(true);
+      if (!getCachedMediaLibrary(invitationId)) {
+        setLoadingAssets(true);
+      }
       try {
-        const res = await fetch(`/api/dashboard/invitations/${invitationId}/media`, {
-          cache: "no-store",
-        });
-        if (!res.ok) return;
-        const json = (await res.json()) as { audioAssets?: UploadedAudioAsset[] };
-        if (mounted && Array.isArray(json.audioAssets)) {
-          setAudioAssets(json.audioAssets);
+        const data = await fetchMediaLibraryCached(invitationId);
+        if (mounted) {
+          setAudioAssets(data.audioAssets);
         }
       } catch {
         // Silent fallback in offline/e2e preview
@@ -392,12 +398,13 @@ export function BuilderPersonalizationStep({
       });
       const json = (await res.json()) as {
         error?: string;
-        asset?: UploadedAudioAsset;
+        asset?: CachedMediaAsset;
       };
       if (!res.ok || !json.asset) {
         setUploadError(json.error || "Gagal mengunggah audio. Pastikan format MP3 atau M4A.");
         return;
       }
+      prependCachedAudioAsset(invitationId, json.asset);
       setAudioAssets((prev) => [json.asset!, ...prev]);
       selectCustomAudio(json.asset);
       setMusicSourceTab("upload");

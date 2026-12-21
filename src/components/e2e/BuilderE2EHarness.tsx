@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Eye, FileText, LayoutGrid, X } from "lucide-react";
 import { DocumentRenderer } from "@/src/components/invitation/DocumentRenderer";
+import { resolvePreviewImageUrl } from "@/src/lib/image-optimization";
 import { InvitationBuilder } from "@/src/components/dashboard/builder/InvitationBuilder";
 import { VisualEditorStudio } from "@/src/components/dashboard/editor/VisualEditorStudio";
 import { stopAllActiveAudio } from "@/src/lib/audio-coordinator";
@@ -40,17 +41,31 @@ export function BuilderE2EHarness({
   } | null>(null);
 
   const doc = history.present;
-  const readiness = evaluatePublicationReadiness(doc, "nadia-dimas");
+  const readiness = useMemo(
+    () => evaluatePublicationReadiness(doc, "nadia-dimas"),
+    [doc]
+  );
 
-  const commit = (nextDoc: InvitationDocumentV1, coalesceKey?: string) => {
-    setHistory((prev) => commitEditorHistory(prev, nextDoc, { coalesceKey }));
+  const commit = (
+    nextDoc: InvitationDocumentV1,
+    coalesceKey?: string,
+    skipClone = false
+  ) => {
+    setHistory((prev) =>
+      commitEditorHistory(prev, nextDoc, { coalesceKey, skipClone })
+    );
   };
 
   const update = (
     updater: (prev: InvitationDocumentV1) => InvitationDocumentV1,
     coalesceKey?: string
   ) => {
-    commit(updater(structuredClone(history.present)), coalesceKey);
+    setHistory((prev) =>
+      commitEditorHistory(prev, updater(structuredClone(prev.present)), {
+        coalesceKey,
+        skipClone: true,
+      })
+    );
   };
 
   const openMode = (nextMode: "builder" | "visual" | "preview" | "operations") => {
@@ -256,7 +271,13 @@ export function BuilderE2EHarness({
                       : "border-[var(--border-subtle)] hover:border-[var(--border)]"
                   }`}
                 >
-                  <img src={src} alt={src} className="w-full h-full object-cover" />
+                  <img
+                    src={resolvePreviewImageUrl(src, 384)}
+                    alt={src}
+                    loading="lazy"
+                    decoding="async"
+                    className="w-full h-full object-cover"
+                  />
                 </button>
               ))}
             </div>

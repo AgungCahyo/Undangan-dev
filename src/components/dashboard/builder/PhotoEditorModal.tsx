@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import type { MediaStyleData } from "@/src/modules/invitations/schema";
 import { getErrorMessage } from "@/src/lib/errors";
+import { resolvePreviewImageUrl } from "@/src/lib/image-optimization";
+import { prependCachedImageAsset, type CachedMediaAsset } from "@/src/lib/media-library-cache";
 
 export type RecommendedAspect = "1/1" | "4/5" | "4/3" | "16/10" | "16/9";
 
@@ -135,6 +137,9 @@ export function PhotoEditorModal({
     width: number;
     height: number;
   } | null>(null);
+  const livePosRef = useRef<{ x: number; y: number }>({ x: initialPos.x, y: initialPos.y });
+  const dragRafRef = useRef<number | null>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -142,7 +147,13 @@ export function PhotoEditorModal({
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      if (dragRafRef.current !== null) {
+        cancelAnimationFrame(dragRafRef.current);
+        dragRafRef.current = null;
+      }
+    };
   }, [onClose]);
 
   const previewAspectCss = (
@@ -171,13 +182,28 @@ export function PhotoEditorModal({
     const sensitivity = 100 / Math.max(1, scale * 0.9);
     const dxPct = ((e.clientX - start.clientX) / start.width) * sensitivity;
     const dyPct = ((e.clientY - start.clientY) / start.height) * sensitivity;
-    setPosX(clampNumber(Math.round(start.startX - dxPct), 0, 100));
-    setPosY(clampNumber(Math.round(start.startY - dyPct), 0, 100));
+    const nextX = clampNumber(Math.round(start.startX - dxPct), 0, 100);
+    const nextY = clampNumber(Math.round(start.startY - dyPct), 0, 100);
+    livePosRef.current = { x: nextX, y: nextY };
+    if (dragRafRef.current === null) {
+      dragRafRef.current = requestAnimationFrame(() => {
+        dragRafRef.current = null;
+        if (imgRef.current) {
+          imgRef.current.style.objectPosition = `${livePosRef.current.x}% ${livePosRef.current.y}%`;
+        }
+      });
+    }
   };
 
   const handlePointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (dragStartRef.current) {
       dragStartRef.current = null;
+      if (dragRafRef.current !== null) {
+        cancelAnimationFrame(dragRafRef.current);
+        dragRafRef.current = null;
+      }
+      setPosX(livePosRef.current.x);
+      setPosY(livePosRef.current.y);
       setDragging(false);
       try {
         e.currentTarget.releasePointerCapture(e.pointerId);
@@ -200,14 +226,16 @@ export function PhotoEditorModal({
         body: form,
       });
       const json = (await res.json().catch(() => ({}))) as {
-        asset?: { publicUrl: string };
+        asset?: CachedMediaAsset;
         error?: string;
       };
       if (!res.ok || !json.asset?.publicUrl) {
         throw new Error(json.error || "Gagal mengunggah foto baru.");
       }
+      prependCachedImageAsset(invitationId, json.asset);
       setUrl(json.asset.publicUrl);
       setImgFailed(false);
+      livePosRef.current = { x: 50, y: 50 };
       setPosX(50);
       setPosY(50);
       setScale(1);
@@ -246,6 +274,7 @@ export function PhotoEditorModal({
 
   const isRotated = rotate !== 0;
   const effectiveTransform = `scale(${scale})${rotate !== 0 ? ` rotate(${rotate}deg)` : ""}`;
+  const previewSrc = resolvePreviewImageUrl(url, 828, 75);
 
   return (
     <div
@@ -308,9 +337,11 @@ export function PhotoEditorModal({
                   ) : (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
-                      src={url}
+                      ref={imgRef}
+                      src={previewSrc}
                       alt={target.label}
                       draggable={false}
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       onError={() => setImgFailed(true)}
                       style={{
@@ -318,6 +349,7 @@ export function PhotoEditorModal({
                         objectPosition: `${posX}% ${posY}%`,
                         transform: effectiveTransform,
                         transformOrigin: "center",
+                        willChange: dragging ? "transform, object-position" : undefined,
                       }}
                       className="h-full w-full pointer-events-none select-none transition-[filter] duration-150"
                     />

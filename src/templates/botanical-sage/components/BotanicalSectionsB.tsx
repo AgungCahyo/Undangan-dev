@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import Image from "next/image";
 import { Check, ChevronLeft, ChevronRight, Copy, Gift, Pin } from "lucide-react";
 import { invitation } from "@/src/data/invitation";
 import { formatEventDate } from "@/src/lib/event-date";
@@ -17,6 +17,7 @@ import type {
 import {
   formatWishDate,
   resolveGalleryAspectClass,
+  shouldUseUnoptimizedImage,
   TemplateGalleryLightbox,
   useAutoScrollingWishTrack,
   useDigitalGiftController,
@@ -142,7 +143,7 @@ export function BotanicalGallery(props: TemplateGalleryProps) {
                   style={mediaCss.containerStyle}
                   className={`group relative overflow-hidden bg-[var(--bg-secondary)] border border-[var(--accent)]/25 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] w-full ${
                     layoutVariant === "masonry"
-                      ? "break-inside-avoid rounded-[20px] block"
+                      ? `break-inside-avoid rounded-[20px] block ${resolveGalleryAspectClass(item.aspect, "aspect-[4/5]")}`
                       : isHeroItem
                         ? "sm:col-span-2 aspect-[16/10] rounded-[20px]"
                         : `${resolveGalleryAspectClass(item.aspect, "aspect-square")} ${
@@ -150,13 +151,18 @@ export function BotanicalGallery(props: TemplateGalleryProps) {
                           }`
                   }`}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <Image
                     src={item.src}
                     alt={item.alt}
-                    referrerPolicy="no-referrer"
+                    fill
+                    sizes={
+                      isHeroItem
+                        ? "(max-width: 640px) 92vw, 66vw"
+                        : "(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 32vw"
+                    }
+                    unoptimized={shouldUseUnoptimizedImage(item.src)}
                     style={mediaCss.imgStyle}
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                    className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                   />
                 </button>
               );

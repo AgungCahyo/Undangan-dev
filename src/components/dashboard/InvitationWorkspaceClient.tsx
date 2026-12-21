@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -129,8 +129,14 @@ export function InvitationWorkspaceClient({
 
   const canEdit = detail.role === "owner" || detail.role === "editor";
   const { invitation } = detail;
-  const readiness = evaluatePublicationReadiness(draftDoc, invitation.slug);
-  const premiumEval = evaluatePremiumPublishConflicts(draftDoc, detail.entitlements);
+  const readiness = useMemo(
+    () => evaluatePublicationReadiness(draftDoc, invitation.slug),
+    [draftDoc, invitation.slug]
+  );
+  const premiumEval = useMemo(
+    () => evaluatePremiumPublishConflicts(draftDoc, detail.entitlements),
+    [draftDoc, detail.entitlements]
+  );
   const lifecycleStatus = derivePublicationLifecycleStatus({
     dbStatus: invitation.status,
     ready: readiness.ready,
@@ -145,6 +151,8 @@ export function InvitationWorkspaceClient({
   const inFlightSaveRef = useRef<boolean>(false);
   const pendingSaveAfterFlightRef = useRef<boolean>(false);
   const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const recoveryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingRecoveryDocRef = useRef<InvitationDocumentV1 | null>(null);
   const isConflictRef = useRef<boolean>(false);
 
   useEffect(() => {
@@ -191,33 +199,63 @@ export function InvitationWorkspaceClient({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [invitation.id, canEdit]);
 
-  // Warn before closing tab with unsaved changes
+  // Warn before closing tab with unsaved changes and flush pending local recovery
   useEffect(() => {
     if (!dirty || !canEdit) return;
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (pendingRecoveryDocRef.current) {
+        try {
+          localStorage.setItem(
+            recoveryStorageKey,
+            JSON.stringify({
+              document: pendingRecoveryDocRef.current,
+              savedAt: new Date().toISOString(),
+            })
+          );
+          pendingRecoveryDocRef.current = null;
+        } catch {
+          // ignore
+        }
+      }
       e.preventDefault();
       e.returnValue = "";
     };
     window.addEventListener("beforeunload", handleBeforeUnload);
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
-  }, [dirty, canEdit]);
-
-  useEffect(() => {
-    stopAllActiveAudio();
-    return () => {
-      stopAllActiveAudio();
-    };
-  }, [viewMode]);
+  }, [dirty, canEdit, recoveryStorageKey]);
 
   useEffect(() => {
     return () => {
       if (autosaveTimerRef.current) {
         clearTimeout(autosaveTimerRef.current);
       }
+      if (recoveryTimerRef.current) {
+        clearTimeout(recoveryTimerRef.current);
+        recoveryTimerRef.current = null;
+      }
+      if (pendingRecoveryDocRef.current) {
+        try {
+          localStorage.setItem(
+            recoveryStorageKey,
+            JSON.stringify({
+              document: pendingRecoveryDocRef.current,
+              savedAt: new Date().toISOString(),
+            })
+          );
+          pendingRecoveryDocRef.current = null;
+        } catch {
+          // ignore
+        }
+      }
     };
-  }, []);
+  }, [recoveryStorageKey]);
 
   const clearLocalRecovery = () => {
+    if (recoveryTimerRef.current) {
+      clearTimeout(recoveryTimerRef.current);
+      recoveryTimerRef.current = null;
+    }
+    pendingRecoveryDocRef.current = null;
     try {
       localStorage.removeItem(recoveryStorageKey);
     } catch {
@@ -227,14 +265,24 @@ export function InvitationWorkspaceClient({
   };
 
   const persistLocalRecovery = (docToStore: InvitationDocumentV1) => {
-    try {
-      localStorage.setItem(
-        recoveryStorageKey,
-        JSON.stringify({ document: docToStore, savedAt: new Date().toISOString() })
-      );
-    } catch {
-      // ignore quota / privacy mode errors
+    pendingRecoveryDocRef.current = docToStore;
+    if (recoveryTimerRef.current) {
+      clearTimeout(recoveryTimerRef.current);
     }
+    recoveryTimerRef.current = setTimeout(() => {
+      recoveryTimerRef.current = null;
+      const snapshot = pendingRecoveryDocRef.current;
+      pendingRecoveryDocRef.current = null;
+      if (!snapshot) return;
+      try {
+        localStorage.setItem(
+          recoveryStorageKey,
+          JSON.stringify({ document: snapshot, savedAt: new Date().toISOString() })
+        );
+      } catch {
+        // ignore quota / privacy mode errors
+      }
+    }, 300);
   };
 
   const clearAutosaveTimer = () => {
@@ -347,10 +395,16 @@ export function InvitationWorkspaceClient({
     }, delayMs);
   };
 
-  const commitDraft = (nextDoc: InvitationDocumentV1, coalesceKey?: string) => {
+  const commitDraft = (
+    nextDoc: InvitationDocumentV1,
+    coalesceKey?: string,
+    skipClone = false
+  ) => {
     latestDocRef.current = nextDoc;
     dirtyVersionRef.current += 1;
-    setHistory((prev) => commitEditorHistory(prev, nextDoc, { coalesceKey }));
+    setHistory((prev) =>
+      commitEditorHistory(prev, nextDoc, { coalesceKey, skipClone })
+    );
     setDirty(true);
     setFeedback(null);
     scheduleAutosave(nextDoc);
@@ -361,7 +415,7 @@ export function InvitationWorkspaceClient({
     coalesceKey?: string
   ) => {
     const nextDoc = updater(structuredClone(latestDocRef.current));
-    commitDraft(nextDoc, coalesceKey);
+    commitDraft(nextDoc, coalesceKey, true);
   };
 
   const handleUndo = () => {

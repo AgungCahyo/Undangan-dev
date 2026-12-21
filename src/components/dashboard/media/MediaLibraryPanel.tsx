@@ -4,6 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { Check, ImagePlus, Trash2, Upload, X } from "lucide-react";
 import { CURATED_STUDIO_MEDIA } from "@/src/lib/validation/media";
 import { getErrorMessage } from "@/src/lib/errors";
+import { resolvePreviewImageUrl } from "@/src/lib/image-optimization";
+import {
+  fetchMediaLibraryCached,
+  getCachedMediaLibrary,
+  prependCachedImageAsset,
+  removeCachedMediaAsset,
+} from "@/src/lib/media-library-cache";
 
 export interface UploadedMediaAsset {
   id: string;
@@ -38,8 +45,12 @@ export function MediaLibraryPanel({
   onClose,
 }: MediaLibraryPanelProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [assets, setAssets] = useState<UploadedMediaAsset[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [assets, setAssets] = useState<UploadedMediaAsset[]>(
+    () => getCachedMediaLibrary(invitationId)?.assets ?? []
+  );
+  const [loading, setLoading] = useState(
+    () => !getCachedMediaLibrary(invitationId)
+  );
   const [uploading, setUploading] = useState(false);
   const [altText, setAltText] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -50,16 +61,9 @@ export function MediaLibraryPanel({
     let active = true;
     (async () => {
       try {
-        const res = await fetch(`/api/dashboard/invitations/${invitationId}/media`, {
-          cache: "no-store",
-        });
-        const json = (await res.json().catch(() => ({}))) as {
-          assets?: UploadedMediaAsset[];
-          error?: string;
-        };
+        const data = await fetchMediaLibraryCached(invitationId);
         if (!active) return;
-        if (!res.ok) throw new Error(json.error || "Gagal memuat media.");
-        setAssets(json.assets ?? []);
+        setAssets(data.assets);
       } catch (err) {
         if (!active) return;
         setError(getErrorMessage(err, "Gagal memuat perpustakaan media."));
@@ -93,6 +97,7 @@ export function MediaLibraryPanel({
         throw new Error(json.error || "Gagal mengunggah foto.");
       }
 
+      prependCachedImageAsset(invitationId, json.asset);
       setAssets((prev) => [json.asset!, ...prev]);
       setAltText("");
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -117,6 +122,7 @@ export function MediaLibraryPanel({
       });
       const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (!res.ok || !json.ok) throw new Error(json.error || "Gagal menghapus media.");
+      removeCachedMediaAsset(invitationId, assetId);
       setAssets((prev) => prev.filter((a) => a.id !== assetId));
       setConfirmDeleteId(null);
     } catch (err) {
@@ -234,8 +240,10 @@ export function MediaLibraryPanel({
                     {asset.publicUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
-                        src={asset.publicUrl}
+                        src={resolvePreviewImageUrl(asset.publicUrl, 384)}
                         alt={asset.altText || "Media undangan"}
+                        loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         className="h-full w-full object-cover"
                       />
@@ -313,8 +321,10 @@ export function MediaLibraryPanel({
                 <div className="aspect-square overflow-hidden bg-[var(--bg-secondary)]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={item.url}
+                    src={resolvePreviewImageUrl(item.url, 384)}
                     alt={item.label}
+                    loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                 </div>

@@ -25,12 +25,13 @@ import type {
 } from "@/src/modules/reseller/supabase-reseller";
 import { StatusText } from "@/src/components/ui/primitives";
 import { WhiteLabelSettingsPanel } from "./WhiteLabelSettingsPanel";
+import { ResellerCreditsPanel } from "./ResellerCreditsPanel";
 
 interface BusinessDashboardClientProps {
   initialData: ResellerOverviewData;
 }
 
-type DashboardTab = "customers" | "orders" | "invitations" | "whitelabel" | "profile";
+type DashboardTab = "customers" | "orders" | "invitations" | "credits" | "whitelabel" | "profile";
 
 const ORDER_STATUS_LABELS: Record<ResellerOrderStatus, string> = {
   draft_order: "Pesanan Belum Lunas",
@@ -108,8 +109,8 @@ export function BusinessDashboardClient({ initialData }: BusinessDashboardClient
   // Order form & filter state
   const [ordCustomerId, setOrdCustomerId] = useState(initialData.customers[0]?.id ?? "");
   const [ordInvitationId, setOrdInvitationId] = useState("");
-  const [ordSellPrice, setOrdSellPrice] = useState("350000");
-  const [ordPlatformCost, setOrdPlatformCost] = useState("0");
+  const [ordSellPrice, setOrdSellPrice] = useState("49000");
+  const [ordPlatformCost, setOrdPlatformCost] = useState("25000");
   const [ordNotes, setOrdNotes] = useState("");
   const [ordSaving, setOrdSaving] = useState(false);
   const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
@@ -647,6 +648,7 @@ export function BusinessDashboardClient({ initialData }: BusinessDashboardClient
             { key: "customers", label: `Pelanggan (${data.customers.length})` },
             { key: "orders", label: `Pesanan & Margin (${data.orders.length})` },
             { key: "invitations", label: `Undangan & Share Link (${data.invitations.length})` },
+            { key: "credits", label: "Kredit Prabayar" },
             { key: "whitelabel", label: "Domain & Branding" },
             { key: "profile", label: "Profil Bisnis" },
           ] as const
@@ -1566,6 +1568,15 @@ export function BusinessDashboardClient({ initialData }: BusinessDashboardClient
             </div>
           </div>
         </div>
+      ) : null}
+
+      {/* TAB: Kredit Prabayar */}
+      {activeTab === "credits" ? (
+        <ResellerCreditsPanel
+          workspaceId={data.workspace.id}
+          invitations={data.invitations}
+          onPublished={refreshOverview}
+        />
       ) : null}
 
       {/* TAB: Domain & Branding */}

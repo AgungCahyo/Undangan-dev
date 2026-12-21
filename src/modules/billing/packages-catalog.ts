@@ -206,6 +206,22 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
     sortOrder: 50,
     priceVersion: 1,
   },
+  {
+    id: "seed-renewal-12m",
+    code: "renewal-12m",
+    name: "Perpanjangan 12 Bulan",
+    tagline: "Perpanjang masa aktif publikasi undangan selama 12 bulan tambahan.",
+    kind: "addon",
+    priceIdr: 29000,
+    billingCycle: "annual",
+    entitlements: {
+      canPublish: true,
+    },
+    isActive: true,
+    isFeatured: false,
+    sortOrder: 60,
+    priceVersion: 2,
+  },
 ];
 
 export const PUBLICATION_DURATION_MONTHS = 12;

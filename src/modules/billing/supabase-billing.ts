@@ -17,6 +17,10 @@ import {
   type PaymentProvider,
 } from "./packages-catalog";
 import { canTransitionOrderStatus, mergeEntitlements } from "./entitlements";
+import {
+  computeRenewalWindow,
+  evaluatePublicationLifecycle,
+} from "./publication-lifecycle";
 import type { BillingWebhookEvent } from "./webhook";
 
 export interface OrderRecord {
@@ -632,6 +636,9 @@ export async function processVerifiedBillingWebhook(
 
   if (event.status === "paid") {
     await grantEntitlementForOrder(db, order as Record<string, unknown>, null);
+    if (String(order.package_code) === "renewal-12m" && order.invitation_id) {
+      await applyRenewalForPaidOrder(db, order as Record<string, unknown>, null);
+    }
   } else if (event.status === "refunded") {
     await db
       .from("entitlements")
@@ -979,4 +986,200 @@ export async function platformAdminManageInvitation(
   });
 
   return { ok: true, data: { id: invitationId, status: nextStatus } };
+}
+
+async function applyRenewalForPaidOrder(
+  db: SupabaseClient,
+  order: Record<string, unknown>,
+  actorUserId: string | null
+) {
+  const invitationId = order.invitation_id ? String(order.invitation_id) : null;
+  const workspaceId = String(order.workspace_id);
+  const orderId = String(order.id);
+  if (!invitationId) return;
+
+  const { data: inv, error: invErr } = await db
+    .from("invitations")
+    .select("id, workspace_id, status, expires_at, renewal_count")
+    .eq("id", invitationId)
+    .eq("workspace_id", workspaceId)
+    .maybeSingle();
+
+  if (invErr || !inv) return;
+
+  const window = computeRenewalWindow(
+    inv.expires_at ? String(inv.expires_at) : null,
+    new Date()
+  );
+
+  // Idempotency guard via unique index `inv_pub_periods_source_order_uniq`
+  const { error: periodErr } = await db.from("invitation_publication_periods").insert({
+    invitation_id: invitationId,
+    workspace_id: workspaceId,
+    period_type: "renewal",
+    source_order_id: orderId,
+    starts_at: window.startsAt,
+    ends_at: window.endsAt,
+    grace_ends_at: window.graceEndsAt,
+    created_by: actorUserId,
+  });
+
+  if (periodErr && periodErr.code === "23505") {
+    return;
+  }
+
+  const nextStatus = inv.status === "archived" ? "published" : String(inv.status);
+  const nextRenewalCount = Number(inv.renewal_count ?? 0) + 1;
+
+  await db
+    .from("invitations")
+    .update({
+      status: nextStatus,
+      expires_at: window.endsAt,
+      grace_ends_at: window.graceEndsAt,
+      archived_at: null,
+      renewal_count: nextRenewalCount,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", invitationId)
+    .eq("workspace_id", workspaceId);
+
+  await appendAuditLog(db, {
+    actorUserId,
+    workspaceId,
+    invitationId,
+    action: "invitation.renewed",
+    targetType: "invitation",
+    targetId: invitationId,
+    diff: {
+      orderId,
+      startsAt: window.startsAt,
+      endsAt: window.endsAt,
+      graceEndsAt: window.graceEndsAt,
+      renewalCount: nextRenewalCount,
+    },
+  });
+}
+
+export interface LifecycleScanItem {
+  id: string;
+  slug: string;
+  workspaceId: string;
+  state: string;
+  expiresAt: string | null;
+  graceEndsAt: string | null;
+  archived: boolean;
+}
+
+/**
+ * Dry-run-by-default scan for OD-04 lifecycle transitions (grace period & archive).
+ * Strictly skips `is_legacy_root` invitations and never deletes invitation data.
+ */
+export async function runPublicationLifecycleScan(options: {
+  dryRun?: boolean;
+  actorUserId?: string | null;
+}): Promise<
+  BillingResult<{
+    dryRun: boolean;
+    scanned: number;
+    graceCount: number;
+    archiveEligibleCount: number;
+    archivedCount: number;
+    items: LifecycleScanItem[];
+  }>
+> {
+  const dryRun = options.dryRun !== false;
+  const db = serviceClient();
+  if (!db) {
+    return { ok: false, status: 503, error: "Konfigurasi service role server belum tersedia." };
+  }
+
+  const { data, error } = await db
+    .from("invitations")
+    .select("id, slug, workspace_id, status, is_legacy_root, expires_at, grace_ends_at")
+    .eq("status", "published")
+    .not("expires_at", "is", null)
+    .limit(500);
+
+  if (error) {
+    return { ok: false, status: 500, error: "Gagal memindai masa aktif undangan." };
+  }
+
+  const nowMs = Date.now();
+  const nowIso = new Date(nowMs).toISOString();
+  const items: LifecycleScanItem[] = [];
+  let graceCount = 0;
+  let archiveEligibleCount = 0;
+  let archivedCount = 0;
+
+  for (const row of data ?? []) {
+    const evalRes = evaluatePublicationLifecycle({
+      status: String(row.status),
+      isLegacyRoot: Boolean(row.is_legacy_root),
+      expiresAt: row.expires_at ? String(row.expires_at) : null,
+      graceEndsAt: row.grace_ends_at ? String(row.grace_ends_at) : null,
+      nowMs,
+    });
+
+    if (evalRes.state === "grace_period") {
+      graceCount += 1;
+      items.push({
+        id: String(row.id),
+        slug: String(row.slug),
+        workspaceId: String(row.workspace_id),
+        state: evalRes.state,
+        expiresAt: row.expires_at ? String(row.expires_at) : null,
+        graceEndsAt: evalRes.graceEndsAtIso,
+        archived: false,
+      });
+    } else if (evalRes.shouldArchive && !row.is_legacy_root) {
+      archiveEligibleCount += 1;
+      let archived = false;
+      if (!dryRun) {
+        const { error: archErr } = await db
+          .from("invitations")
+          .update({
+            status: "archived",
+            archived_at: nowIso,
+            updated_at: nowIso,
+          })
+          .eq("id", row.id)
+          .eq("status", "published");
+        if (!archErr) {
+          archived = true;
+          archivedCount += 1;
+          await appendAuditLog(db, {
+            actorUserId: options.actorUserId ?? null,
+            workspaceId: String(row.workspace_id),
+            invitationId: String(row.id),
+            action: "invitation.auto_archived",
+            targetType: "invitation",
+            targetId: String(row.id),
+            diff: { expiresAt: row.expires_at, graceEndsAt: evalRes.graceEndsAtIso },
+          });
+        }
+      }
+      items.push({
+        id: String(row.id),
+        slug: String(row.slug),
+        workspaceId: String(row.workspace_id),
+        state: evalRes.state,
+        expiresAt: row.expires_at ? String(row.expires_at) : null,
+        graceEndsAt: evalRes.graceEndsAtIso,
+        archived,
+      });
+    }
+  }
+
+  return {
+    ok: true,
+    data: {
+      dryRun,
+      scanned: (data ?? []).length,
+      graceCount,
+      archiveEligibleCount,
+      archivedCount,
+      items,
+    },
+  };
 }

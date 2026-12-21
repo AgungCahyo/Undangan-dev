@@ -22,6 +22,10 @@ import {
 } from "@/src/modules/billing/supabase-billing";
 import { applyEntitlementsForPublicRender } from "@/src/modules/billing/premium-features";
 import type { EntitlementsMap } from "@/src/modules/billing/packages-catalog";
+import {
+  evaluatePublicationLifecycle,
+  isPublicationExpiryEnforced,
+} from "@/src/modules/billing/publication-lifecycle";
 
 export interface WorkspaceSummary {
   id: string;
@@ -86,7 +90,7 @@ export async function getPublishedInvitationDocumentFromDb(slug: string): Promis
 
   const { data: inv, error: invErr } = await db
     .from("invitations")
-    .select("id, workspace_id, is_legacy_root, slug, status, published_revision_id")
+    .select("id, workspace_id, is_legacy_root, slug, status, published_revision_id, expires_at, grace_ends_at")
     .eq("slug", normalized)
     .eq("status", "published")
     .maybeSingle();
@@ -99,6 +103,16 @@ export async function getPublishedInvitationDocumentFromDb(slug: string): Promis
   }
 
   if (!inv?.published_revision_id) return null;
+
+  if (isPublicationExpiryEnforced()) {
+    const lifecycle = evaluatePublicationLifecycle({
+      status: String(inv.status),
+      isLegacyRoot: Boolean(inv.is_legacy_root),
+      expiresAt: inv.expires_at ? String(inv.expires_at) : null,
+      graceEndsAt: inv.grace_ends_at ? String(inv.grace_ends_at) : null,
+    });
+    if (!lifecycle.isPubliclyAccessible) return null;
+  }
 
   const { data: rev, error: revErr } = await db
     .from("invitation_revisions")

@@ -403,6 +403,41 @@ export function MediaStyleControlGroup({
         </div>
         <div>
           <div className="flex justify-between font-body text-[10px] text-[var(--text-tertiary)] mb-1">
+            <span>Perbesaran Foto</span>
+            <span className="tabular-nums">{Math.round((value?.scale ?? 1) * 100)}%</span>
+          </div>
+          <input
+            type="range"
+            disabled={!canEdit}
+            min={0.6}
+            max={2}
+            step={0.05}
+            value={value?.scale ?? 1}
+            onChange={(e) => onChange({ scale: Number(e.target.value) })}
+            className="w-full accent-[var(--accent)]"
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <div>
+          <div className="flex justify-between font-body text-[10px] text-[var(--text-tertiary)] mb-1">
+            <span>Transparansi</span>
+            <span className="tabular-nums">{Math.round((value?.opacity ?? 1) * 100)}%</span>
+          </div>
+          <input
+            type="range"
+            disabled={!canEdit}
+            min={0.1}
+            max={1}
+            step={0.05}
+            value={value?.opacity ?? 1}
+            onChange={(e) => onChange({ opacity: Number(e.target.value) })}
+            className="w-full accent-[var(--accent)]"
+          />
+        </div>
+        <div>
+          <div className="flex justify-between font-body text-[10px] text-[var(--text-tertiary)] mb-1">
             <span>Kecerahan</span>
             <span className="tabular-nums">{value?.brightness ?? 1}</span>
           </div>
@@ -417,6 +452,73 @@ export function MediaStyleControlGroup({
             className="w-full accent-[var(--accent)]"
           />
         </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <div>
+          <div className="flex justify-between font-body text-[10px] text-[var(--text-tertiary)] mb-1">
+            <span>Kontras</span>
+            <span className="tabular-nums">{value?.contrast ?? 1}</span>
+          </div>
+          <input
+            type="range"
+            disabled={!canEdit}
+            min={0.5}
+            max={1.6}
+            step={0.05}
+            value={value?.contrast ?? 1}
+            onChange={(e) => onChange({ contrast: Number(e.target.value) })}
+            className="w-full accent-[var(--accent)]"
+          />
+        </div>
+        <div>
+          <div className="flex justify-between font-body text-[10px] text-[var(--text-tertiary)] mb-1">
+            <span>Kejenuhan Warna</span>
+            <span className="tabular-nums">{value?.saturate ?? 1}</span>
+          </div>
+          <input
+            type="range"
+            disabled={!canEdit}
+            min={0}
+            max={2}
+            step={0.05}
+            value={value?.saturate ?? 1}
+            onChange={(e) => onChange({ saturate: Number(e.target.value) })}
+            className="w-full accent-[var(--accent)]"
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2 items-end">
+        <div>
+          <div className="flex justify-between font-body text-[10px] text-[var(--text-tertiary)] mb-1">
+            <span>Bingkai Foto</span>
+            <span className="tabular-nums">{value?.borderWidth ?? 0}px</span>
+          </div>
+          <input
+            type="range"
+            disabled={!canEdit}
+            min={0}
+            max={12}
+            step={1}
+            value={value?.borderWidth ?? 0}
+            onChange={(e) => onChange({ borderWidth: Number(e.target.value) })}
+            className="w-full accent-[var(--accent)]"
+          />
+        </div>
+        {(value?.borderWidth ?? 0) > 0 && (
+          <div>
+            <label className="font-body text-[10px] uppercase tracking-[0.12em] text-[var(--text-tertiary)] block mb-1">
+              Warna Bingkai
+            </label>
+            <ColorInput
+              value={value?.borderColor}
+              placeholder="#e2ddd4"
+              disabled={!canEdit}
+              onChange={(next) => onChange({ borderColor: next })}
+            />
+          </div>
+        )}
       </div>
     </div>
   );
@@ -684,6 +786,22 @@ export function SectionAppearancePanel({
           onReset={() => onClearStyleKey("letterSpacing")}
         />
 
+        <SliderField
+          label="Lebar Baris Teks"
+          value={effective.textMaxWidth}
+          fallback={640}
+          min={220}
+          max={1100}
+          step={20}
+          unit="px"
+          isOverridden={hasKey("textMaxWidth")}
+          canEdit={canEdit}
+          onChange={(v) =>
+            onUpdateStyle({ textMaxWidth: v }, `sec:${section.id}:${viewport}:textMaxWidth`)
+          }
+          onReset={() => onClearStyleKey("textMaxWidth")}
+        />
+
         <div>
           <FieldLabel
             label="Warna Tulisan"
@@ -841,6 +959,56 @@ export function SectionAppearancePanel({
               <ImagePlus size={12} />
               {effective.backgroundImage ? "Ganti Gambar Latar" : "Pilih Gambar Latar"}
             </button>
+          )}
+          {effective.backgroundImage && (
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <div>
+                <FieldLabel
+                  label="Ukuran Latar"
+                  isOverridden={hasKey("backgroundSize")}
+                  canEdit={canEdit}
+                  onReset={() => onClearStyleKey("backgroundSize")}
+                />
+                <select
+                  disabled={!canEdit}
+                  value={effective.backgroundSize ?? "cover"}
+                  onChange={(e) =>
+                    onUpdateStyle({
+                      backgroundSize: e.target.value as SectionStyleFields["backgroundSize"],
+                    })
+                  }
+                  className="input-box !min-h-[32px] !py-1 !text-xs"
+                >
+                  <option value="cover">Penuhi Area</option>
+                  <option value="contain">Tampilkan Utuh</option>
+                  <option value="auto">Ukuran Asli</option>
+                </select>
+              </div>
+              <div>
+                <FieldLabel
+                  label="Posisi Latar"
+                  isOverridden={hasKey("backgroundPosition")}
+                  canEdit={canEdit}
+                  onReset={() => onClearStyleKey("backgroundPosition")}
+                />
+                <select
+                  disabled={!canEdit}
+                  value={effective.backgroundPosition ?? "center"}
+                  onChange={(e) =>
+                    onUpdateStyle({
+                      backgroundPosition: e.target.value || undefined,
+                    })
+                  }
+                  className="input-box !min-h-[32px] !py-1 !text-xs"
+                >
+                  <option value="center">Tengah</option>
+                  <option value="top">Atas</option>
+                  <option value="bottom">Bawah</option>
+                  <option value="left">Kiri</option>
+                  <option value="right">Kanan</option>
+                </select>
+              </div>
+            </div>
           )}
         </div>
 
@@ -1151,6 +1319,87 @@ export function SectionLayoutPanel({
           }
           onReset={() => onClearStyleKey("minHeight")}
         />
+
+        <SliderField
+          label="Tinggi Maksimum"
+          value={effective.maxHeight}
+          fallback={1200}
+          min={120}
+          max={1600}
+          step={20}
+          unit="px"
+          isOverridden={hasKey("maxHeight")}
+          canEdit={canEdit}
+          onChange={(v) =>
+            onUpdateStyle({ maxHeight: v }, `sec:${section.id}:${viewport}:maxHeight`)
+          }
+          onReset={() => onClearStyleKey("maxHeight")}
+        />
+
+        <SliderField
+          label="Jarak Antarkonten"
+          value={effective.contentGap}
+          fallback={24}
+          min={0}
+          max={96}
+          step={4}
+          unit="px"
+          isOverridden={hasKey("contentGap")}
+          canEdit={canEdit}
+          onChange={(v) =>
+            onUpdateStyle({ contentGap: v }, `sec:${section.id}:${viewport}:contentGap`)
+          }
+          onReset={() => onClearStyleKey("contentGap")}
+        />
+
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <FieldLabel
+              label="Perataan Blok"
+              isOverridden={hasKey("contentAlign")}
+              canEdit={canEdit}
+              onReset={() => onClearStyleKey("contentAlign")}
+            />
+            <select
+              disabled={!canEdit}
+              value={effective.contentAlign ?? ""}
+              onChange={(e) =>
+                onUpdateStyle({
+                  contentAlign: (e.target.value || undefined) as SectionStyleFields["contentAlign"],
+                })
+              }
+              className="input-box !min-h-[32px] !py-1 !text-xs"
+            >
+              <option value="">Bawaan</option>
+              <option value="start">Kiri</option>
+              <option value="center">Tengah</option>
+              <option value="end">Kanan</option>
+            </select>
+          </div>
+          <div>
+            <FieldLabel
+              label="Posisi Vertikal"
+              isOverridden={hasKey("verticalAlign")}
+              canEdit={canEdit}
+              onReset={() => onClearStyleKey("verticalAlign")}
+            />
+            <select
+              disabled={!canEdit}
+              value={effective.verticalAlign ?? ""}
+              onChange={(e) =>
+                onUpdateStyle({
+                  verticalAlign: (e.target.value || undefined) as SectionStyleFields["verticalAlign"],
+                })
+              }
+              className="input-box !min-h-[32px] !py-1 !text-xs"
+            >
+              <option value="">Bawaan</option>
+              <option value="start">Atas</option>
+              <option value="center">Tengah</option>
+              <option value="end">Bawah</option>
+            </select>
+          </div>
+        </div>
 
         <div>
           <FieldLabel

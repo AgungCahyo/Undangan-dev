@@ -16,19 +16,26 @@ import {
 } from "lucide-react";
 import { getSectionDefinition } from "@/src/modules/invitations/registry";
 import type {
+  CoupleLayoutVariant,
+  CustomElementNode,
   EventItemData,
+  EventsLayoutVariant,
   GalleryItemData,
+  GalleryLayoutVariant,
   GiftMethodData,
   InvitationDocumentV1,
   InvitationSection,
   MediaStyleData,
   SectionStyleFields,
   StoryItemData,
+  StoryLayoutVariant,
 } from "@/src/modules/invitations/schema";
+import { updateCustomElement } from "@/src/modules/editor/document-ops";
 import {
   getStyleOverrideKeys,
   type EditorViewport,
 } from "@/src/modules/invitations/styles";
+import { CustomSectionInspector } from "./CustomSectionInspector";
 import { GlobalInspectorPanel } from "./GlobalInspectorPanel";
 import {
   MediaStyleControlGroup,
@@ -39,9 +46,25 @@ import {
 interface PropertiesInspectorProps {
   document: InvitationDocumentV1;
   selectedSectionId: string | null;
+  selectedElementId?: string | null;
+  selectedElementIds?: string[];
   viewport: EditorViewport;
   canEdit: boolean;
   onChangeViewport: (vp: EditorViewport) => void;
+  onSelectElement?: (sectionId: string, elementId: string | null) => void;
+  onAddCustomElement?: (
+    sectionId: string,
+    kind: CustomElementNode["kind"],
+    parentGroupId?: string
+  ) => void;
+  onDuplicateCustomElement?: (sectionId: string, elementId: string) => void;
+  onDeleteCustomElement?: (sectionId: string, elementId: string) => void;
+  onMoveCustomElement?: (sectionId: string, elementId: string, delta: -1 | 1) => void;
+  onGroupCustomElements?: (sectionId: string, elementIds: string[]) => void;
+  onUngroupCustomElement?: (sectionId: string, groupId: string) => void;
+  onSaveComposition?: (sectionId: string, name: string) => boolean;
+  onInsertComposition?: (compositionId: string) => void;
+  onDeleteComposition?: (compositionId: string) => void;
   onUpdateDocument: (
     updater: (prev: InvitationDocumentV1) => InvitationDocumentV1,
     coalesceKey?: string
@@ -75,9 +98,21 @@ type InspectorTab = "content" | "appearance" | "layout" | "advanced";
 export function PropertiesInspector({
   document: doc,
   selectedSectionId,
+  selectedElementId = null,
+  selectedElementIds = [],
   viewport,
   canEdit,
   onChangeViewport,
+  onSelectElement,
+  onAddCustomElement,
+  onDuplicateCustomElement,
+  onDeleteCustomElement,
+  onMoveCustomElement,
+  onGroupCustomElements,
+  onUngroupCustomElement,
+  onSaveComposition,
+  onInsertComposition,
+  onDeleteComposition,
   onUpdateDocument,
   onUpdateSectionStyle,
   onClearSectionStyleKey,
@@ -156,6 +191,28 @@ export function PropertiesInspector({
                 }
                 className="input-box !text-xs"
               />
+            </div>
+
+            <div>
+              <label className="eyebrow block mb-1">Variasi Tata Letak</label>
+              <select
+                disabled={!effectiveCanEdit}
+                value={section.props.layoutVariant ?? "side-by-side"}
+                onChange={(e) =>
+                  updateSelectedSection<typeof section>((s) => ({
+                    ...s,
+                    props: {
+                      ...s.props,
+                      layoutVariant: e.target.value as CoupleLayoutVariant,
+                    },
+                  }))
+                }
+                className="input-box !text-xs"
+              >
+                <option value="side-by-side">Berdampingan</option>
+                <option value="portrait">Bingkai Potret</option>
+                <option value="editorial">Editorial Klasik</option>
+              </select>
             </div>
 
             {(["bride", "groom"] as const).map((side) => {
@@ -336,6 +393,46 @@ export function PropertiesInspector({
                       </button>
                     )}
                   </div>
+                  <details className="border-t border-[var(--border-subtle)] pt-2">
+                    <summary className="cursor-pointer font-body text-[11px] font-medium text-[var(--accent)]">
+                      Crop, Rasio & Bingkai Foto
+                    </summary>
+                    <div className="pt-2">
+                      <MediaStyleControlGroup
+                        label={`Atur Foto ${side === "bride" ? "Wanita" : "Pria"}`}
+                        value={person.mediaStyle}
+                        canEdit={effectiveCanEdit}
+                        showAspectRatio
+                        onChange={(patch: Partial<MediaStyleData>) =>
+                          onUpdateDocument(
+                            (d) => ({
+                              ...d,
+                              couple: {
+                                ...d.couple,
+                                [side]: {
+                                  ...d.couple[side],
+                                  mediaStyle: {
+                                    ...(d.couple[side].mediaStyle ?? {}),
+                                    ...patch,
+                                  },
+                                },
+                              },
+                            }),
+                            `couple:${side}:mediaStyle`
+                          )
+                        }
+                        onReset={() =>
+                          onUpdateDocument((d) => ({
+                            ...d,
+                            couple: {
+                              ...d.couple,
+                              [side]: { ...d.couple[side], mediaStyle: undefined },
+                            },
+                          }))
+                        }
+                      />
+                    </div>
+                  </details>
                 </div>
               );
             })}
@@ -670,6 +767,28 @@ export function PropertiesInspector({
               />
             </div>
 
+            <div>
+              <label className="eyebrow block mb-1">Variasi Tata Letak</label>
+              <select
+                disabled={!effectiveCanEdit}
+                value={section.props.layoutVariant ?? "cards"}
+                onChange={(e) =>
+                  updateSelectedSection<typeof section>((s) => ({
+                    ...s,
+                    props: {
+                      ...s.props,
+                      layoutVariant: e.target.value as EventsLayoutVariant,
+                    },
+                  }))
+                }
+                className="input-box !text-xs"
+              >
+                <option value="cards">Kartu Sejajar</option>
+                <option value="timeline">Alur Waktu</option>
+                <option value="minimal">Ringkas Bersih</option>
+              </select>
+            </div>
+
             {section.props.items.map((item, idx) => (
               <div
                 key={item.id}
@@ -865,6 +984,27 @@ export function PropertiesInspector({
               />
             </div>
             <div>
+              <label className="eyebrow block mb-1">Variasi Tata Letak</label>
+              <select
+                disabled={!effectiveCanEdit}
+                value={section.props.layoutVariant ?? "timeline"}
+                onChange={(e) =>
+                  updateSelectedSection<typeof section>((s) => ({
+                    ...s,
+                    props: {
+                      ...s.props,
+                      layoutVariant: e.target.value as StoryLayoutVariant,
+                    },
+                  }))
+                }
+                className="input-box !text-xs"
+              >
+                <option value="timeline">Linimasa Vertikal</option>
+                <option value="stacked">Kartu Bertumpuk</option>
+                <option value="alternating">Kanan-Kiri Bergantian</option>
+              </select>
+            </div>
+            <div>
               <label className="eyebrow block mb-1">Subjudul</label>
               <input
                 type="text"
@@ -1015,97 +1155,142 @@ export function PropertiesInspector({
               />
             </div>
 
+            <div>
+              <label className="eyebrow block mb-1">Variasi Tata Letak</label>
+              <select
+                disabled={!effectiveCanEdit}
+                value={section.props.layoutVariant ?? "grid"}
+                onChange={(e) =>
+                  updateSelectedSection<typeof section>((s) => ({
+                    ...s,
+                    props: {
+                      ...s.props,
+                      layoutVariant: e.target.value as GalleryLayoutVariant,
+                    },
+                  }))
+                }
+                className="input-box !text-xs"
+              >
+                <option value="grid">Grid Rapi</option>
+                <option value="masonry">Mozaik Dinamis</option>
+                <option value="carousel">Geser Horisontal</option>
+              </select>
+            </div>
+
             <div className="space-y-2">
               {section.props.items.map((photo, idx) => (
                 <div
                   key={String(photo.id)}
-                  className="flex items-start gap-2 border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-2"
+                  className="border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-2 space-y-2"
                 >
-                  <button
-                    type="button"
-                    disabled={!effectiveCanEdit}
-                    onClick={() =>
-                      onOpenMediaPicker(photo.src, (url) => updatePhoto(idx, { src: url }))
-                    }
-                    title="Ganti foto"
-                    className="h-14 w-14 shrink-0 overflow-hidden border border-[var(--border)] bg-[var(--bg-secondary)]"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={photo.src}
-                      alt={photo.alt}
-                      referrerPolicy="no-referrer"
-                      className="h-full w-full object-cover"
-                    />
-                  </button>
-                  <div className="flex-1 min-w-0 space-y-1">
-                    <input
-                      type="text"
+                  <div className="flex items-start gap-2">
+                    <button
+                      type="button"
                       disabled={!effectiveCanEdit}
-                      value={photo.alt}
-                      placeholder="Keterangan foto"
-                      onChange={(e) =>
-                        updatePhoto(idx, { alt: e.target.value }, `gal:${photo.id}:alt`)
+                      onClick={() =>
+                        onOpenMediaPicker(photo.src, (url) => updatePhoto(idx, { src: url }))
                       }
-                      className="input-box !min-h-[28px] !py-0.5 !text-[11px]"
-                    />
-                    <div className="flex items-center justify-between gap-1">
-                      <select
+                      title="Ganti foto"
+                      className="h-14 w-14 shrink-0 overflow-hidden border border-[var(--border)] bg-[var(--bg-secondary)]"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={photo.src}
+                        alt={photo.alt}
+                        referrerPolicy="no-referrer"
+                        className="h-full w-full object-cover"
+                      />
+                    </button>
+                    <div className="flex-1 min-w-0 space-y-1">
+                      <input
+                        type="text"
                         disabled={!effectiveCanEdit}
-                        value={photo.aspect}
+                        value={photo.alt}
+                        placeholder="Keterangan foto"
                         onChange={(e) =>
-                          updatePhoto(idx, {
-                            aspect: e.target.value as GalleryItemData["aspect"],
-                          })
+                          updatePhoto(idx, { alt: e.target.value }, `gal:${photo.id}:alt`)
                         }
-                        className="border border-[var(--border)] bg-[var(--bg-elevated)] px-1.5 py-0.5 font-body text-[10px]"
-                      >
-                        <option value="tall">Potret</option>
-                        <option value="square">Persegi</option>
-                        <option value="wide">Lebar</option>
-                      </select>
-                      {effectiveCanEdit && (
-                        <div className="flex items-center gap-0.5">
-                          <button
-                            type="button"
-                            disabled={idx === 0}
-                            onClick={() => movePhoto(idx, -1)}
-                            aria-label="Geser ke atas"
-                            className="p-0.5 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] disabled:opacity-30"
-                          >
-                            <ArrowUp size={11} />
-                          </button>
-                          <button
-                            type="button"
-                            disabled={idx === section.props.items.length - 1}
-                            onClick={() => movePhoto(idx, 1)}
-                            aria-label="Geser ke bawah"
-                            className="p-0.5 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] disabled:opacity-30"
-                          >
-                            <ArrowDown size={11} />
-                          </button>
-                          {section.props.items.length > 1 && (
+                        className="input-box !min-h-[28px] !py-0.5 !text-[11px]"
+                      />
+                      <div className="flex items-center justify-between gap-1">
+                        <select
+                          disabled={!effectiveCanEdit}
+                          value={photo.aspect}
+                          onChange={(e) =>
+                            updatePhoto(idx, {
+                              aspect: e.target.value as GalleryItemData["aspect"],
+                            })
+                          }
+                          className="border border-[var(--border)] bg-[var(--bg-elevated)] px-1.5 py-0.5 font-body text-[10px]"
+                        >
+                          <option value="tall">Potret</option>
+                          <option value="square">Persegi</option>
+                          <option value="wide">Lebar</option>
+                        </select>
+                        {effectiveCanEdit && (
+                          <div className="flex items-center gap-0.5">
                             <button
                               type="button"
-                              onClick={() =>
-                                updateSelectedSection<typeof section>((s) => ({
-                                  ...s,
-                                  props: {
-                                    ...s.props,
-                                    items: s.props.items.filter((_, i) => i !== idx),
-                                  },
-                                }))
-                              }
-                              aria-label="Hapus foto"
-                              className="p-0.5 text-[var(--text-tertiary)] hover:text-red-700"
+                              disabled={idx === 0}
+                              onClick={() => movePhoto(idx, -1)}
+                              aria-label="Geser ke atas"
+                              className="p-0.5 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] disabled:opacity-30"
                             >
-                              <Trash2 size={11} />
+                              <ArrowUp size={11} />
                             </button>
-                          )}
-                        </div>
-                      )}
+                            <button
+                              type="button"
+                              disabled={idx === section.props.items.length - 1}
+                              onClick={() => movePhoto(idx, 1)}
+                              aria-label="Geser ke bawah"
+                              className="p-0.5 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] disabled:opacity-30"
+                            >
+                              <ArrowDown size={11} />
+                            </button>
+                            {section.props.items.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateSelectedSection<typeof section>((s) => ({
+                                    ...s,
+                                    props: {
+                                      ...s.props,
+                                      items: s.props.items.filter((_, i) => i !== idx),
+                                    },
+                                  }))
+                                }
+                                aria-label="Hapus foto"
+                                className="p-0.5 text-[var(--text-tertiary)] hover:text-red-700"
+                              >
+                                <Trash2 size={11} />
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </div>
+                  <details className="border-t border-[var(--border-subtle)] pt-1.5">
+                    <summary className="cursor-pointer font-body text-[10px] text-[var(--accent)]">
+                      Crop, Rasio & Bingkai Foto
+                    </summary>
+                    <div className="pt-2">
+                      <MediaStyleControlGroup
+                        label={`Atur Foto #${idx + 1}`}
+                        value={photo.mediaStyle}
+                        canEdit={effectiveCanEdit}
+                        showAspectRatio
+                        onChange={(patch: Partial<MediaStyleData>) =>
+                          updatePhoto(
+                            idx,
+                            { mediaStyle: { ...(photo.mediaStyle ?? {}), ...patch } },
+                            `gal:${photo.id}:mediaStyle`
+                          )
+                        }
+                        onReset={() => updatePhoto(idx, { mediaStyle: undefined })}
+                      />
+                    </div>
+                  </details>
                 </div>
               ))}
             </div>
@@ -1517,6 +1702,55 @@ export function PropertiesInspector({
               />
             </div>
           </div>
+        );
+
+      case "custom":
+        return (
+          <CustomSectionInspector
+            section={section}
+            selectedElementId={selectedElementId}
+            selectedElementIds={selectedElementIds}
+            savedCompositions={doc.savedCompositions ?? []}
+            canEdit={effectiveCanEdit}
+            onUpdateSection={(updater, coalesceKey) =>
+              updateSelectedSection(updater, coalesceKey)
+            }
+            onSelectElement={(elementId) => onSelectElement?.(section.id, elementId)}
+            onAddElement={(kind, parentGroupId) =>
+              onAddCustomElement?.(section.id, kind, parentGroupId)
+            }
+            onUpdateElement={(elementId, updater, coalesceKey) =>
+              onUpdateDocument(
+                (prev) => updateCustomElement(prev, section.id, elementId, updater),
+                coalesceKey
+              )
+            }
+            onMoveElement={(elementId, delta) =>
+              onMoveCustomElement?.(section.id, elementId, delta)
+            }
+            onDuplicateElement={(elementId) =>
+              onDuplicateCustomElement?.(section.id, elementId)
+            }
+            onDeleteElement={(elementId) =>
+              onDeleteCustomElement?.(section.id, elementId)
+            }
+            onGroupSelected={(elementIds) =>
+              onGroupCustomElements?.(section.id, elementIds)
+            }
+            onUngroupElement={(groupId) =>
+              onUngroupCustomElement?.(section.id, groupId)
+            }
+            onSaveComposition={(name) =>
+              onSaveComposition ? onSaveComposition(section.id, name) : false
+            }
+            onInsertComposition={(compositionId) =>
+              onInsertComposition?.(compositionId)
+            }
+            onDeleteComposition={(compositionId) =>
+              onDeleteComposition?.(compositionId)
+            }
+            onOpenMediaPicker={onOpenMediaPicker}
+          />
         );
     }
   };

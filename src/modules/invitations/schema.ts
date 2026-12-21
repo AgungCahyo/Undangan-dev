@@ -67,6 +67,7 @@ export const personSchema = z.object({
   parentLabel: z.string().trim().min(1).max(60),
   parents: z.array(z.string().trim().min(1).max(120)).min(1).max(4),
   photo: safeUrlSchema,
+  mediaStyle: z.lazy(() => mediaStyleSchema).optional(),
   socialLinks: z
     .object({
       instagram: optionalSafeUrlSchema,
@@ -106,6 +107,7 @@ export const galleryItemSchema = z.object({
   src: safeUrlSchema,
   alt: z.string().trim().min(1).max(160),
   aspect: z.enum(["tall", "square", "wide"]).default("square"),
+  mediaStyle: z.lazy(() => mediaStyleSchema).optional(),
 });
 
 export const giftMethodSchema = z.object({
@@ -162,6 +164,10 @@ export const mediaStyleSchema = z.object({
   aspectRatio: z
     .enum(["auto", "1/1", "4/5", "4/3", "16/10", "16/9", "21/9"])
     .optional(),
+  scale: z.number().min(0.5).max(2.2).optional(),
+  opacity: z.number().min(0.05).max(1).optional(),
+  borderWidth: z.number().min(0).max(16).optional(),
+  borderColor: safeColorSchema.optional(),
   borderRadius: z.number().min(0).max(64).optional(),
   brightness: z.number().min(0.4).max(1.8).optional(),
   contrast: z.number().min(0.4).max(1.8).optional(),
@@ -218,7 +224,12 @@ export const sectionStyleFieldsSchema = z.object({
 
   // Layout & Spacing
   contentWidth: z.enum(["narrow", "normal", "wide", "full"]).optional(),
-  minHeight: z.number().min(0).max(1000).optional(),
+  textMaxWidth: z.number().min(180).max(1200).optional(),
+  contentGap: z.number().min(0).max(96).optional(),
+  contentAlign: z.enum(["start", "center", "end"]).optional(),
+  verticalAlign: z.enum(["start", "center", "end"]).optional(),
+  minHeight: z.number().min(0).max(1200).optional(),
+  maxHeight: z.number().min(60).max(1600).optional(),
   paddingTop: z.number().min(0).max(220).optional(),
   paddingBottom: z.number().min(0).max(220).optional(),
   paddingX: z.number().min(0).max(140).optional(),
@@ -247,12 +258,18 @@ const sectionBase = {
   responsive: responsiveOverridesSchema.optional(),
 };
 
+export const coupleLayoutVariantSchema = z.enum(["side-by-side", "portrait", "editorial"]);
+export const galleryLayoutVariantSchema = z.enum(["grid", "masonry", "carousel"]);
+export const eventsLayoutVariantSchema = z.enum(["cards", "timeline", "minimal"]);
+export const storyLayoutVariantSchema = z.enum(["timeline", "stacked", "alternating"]);
+
 export const coupleSectionSchema = z.object({
   ...sectionBase,
   type: z.literal("couple"),
   props: z
     .object({
       sectionLabel: z.string().trim().min(1).max(60).default("Couple"),
+      layoutVariant: coupleLayoutVariantSchema.optional(),
     })
     .default({ sectionLabel: "Couple" }),
 });
@@ -277,6 +294,7 @@ export const eventsSectionSchema = z.object({
   type: z.literal("events"),
   props: z.object({
     sectionLabel: z.string().trim().min(1).max(60).default("Acara"),
+    layoutVariant: eventsLayoutVariantSchema.optional(),
     items: z.array(eventItemSchema).min(1).max(6),
     enableGuestExtraEvents: z.boolean().default(false),
     calendarHref: optionalSafeUrlSchema,
@@ -309,6 +327,7 @@ export const storySectionSchema = z.object({
   props: z.object({
     sectionLabel: z.string().trim().min(1).max(60).default("Kisah Kami"),
     subtitle: z.string().trim().max(200).optional(),
+    layoutVariant: storyLayoutVariantSchema.optional(),
     backdropImage: optionalSafeUrlSchema,
     backdropPosition: z.string().trim().max(40).optional(),
     backdropStyle: mediaStyleSchema.optional(),
@@ -321,6 +340,7 @@ export const gallerySectionSchema = z.object({
   type: z.literal("gallery"),
   props: z.object({
     sectionLabel: z.string().trim().min(1).max(60).default("Galeri"),
+    layoutVariant: galleryLayoutVariantSchema.optional(),
     items: z.array(galleryItemSchema).min(1).max(24),
   }),
 });
@@ -381,6 +401,177 @@ export const closingSectionSchema = z.object({
   }),
 });
 
+export const customElementCommonStyleSchema = z.object({
+  fontFamily: fontFamilyTokenSchema.optional(),
+  fontSize: z.number().min(10).max(96).optional(),
+  fontWeight: z.enum(["300", "400", "500", "600", "700"]).optional(),
+  lineHeight: z.number().min(0.9).max(2.6).optional(),
+  letterSpacing: z.number().min(-0.08).max(0.45).optional(),
+  textAlign: z.enum(["left", "center", "right", "justify"]).optional(),
+  textTransform: z.enum(["none", "uppercase", "lowercase", "capitalize"]).optional(),
+  textDecoration: z.enum(["none", "underline", "line-through"]).optional(),
+  textColor: safeColorSchema.optional(),
+  textShadow: z.enum(["none", "soft", "crisp", "glow"]).optional(),
+  backgroundColor: safeColorSchema.optional(),
+  backgroundGradient: safeGradientSchema.optional(),
+  borderWidth: z.number().min(0).max(16).optional(),
+  borderStyle: z.enum(["none", "solid", "dashed", "dotted", "double"]).optional(),
+  borderColor: safeColorSchema.optional(),
+  borderRadius: z.number().min(0).max(999).optional(),
+  shadow: z.enum(["none", "sm", "md", "lg"]).optional(),
+  opacity: z.number().min(0.05).max(1).optional(),
+  widthPct: z.number().min(10).max(100).optional(),
+  maxWidth: z.number().min(40).max(1200).optional(),
+  minHeight: z.number().min(0).max(900).optional(),
+  paddingX: z.number().min(0).max(120).optional(),
+  paddingY: z.number().min(0).max(120).optional(),
+  alignSelf: z.enum(["auto", "start", "center", "end", "stretch"]).optional(),
+});
+
+const customElementMeta = {
+  id: z.string().trim().min(1).max(64),
+  label: z.string().trim().max(60).optional(),
+  visible: z.boolean().default(true),
+  locked: z.boolean().optional(),
+  style: customElementCommonStyleSchema.optional(),
+};
+
+export const customTextElementSchema = z.object({
+  ...customElementMeta,
+  kind: z.literal("text"),
+  text: z.string().max(1200).default("Tulis teks Anda di sini"),
+  role: z.enum(["heading", "subheading", "body", "eyebrow"]).default("body"),
+});
+
+export const customImageElementSchema = z.object({
+  ...customElementMeta,
+  kind: z.literal("image"),
+  src: safeUrlSchema,
+  alt: z.string().trim().max(160).default("Foto"),
+  mediaStyle: mediaStyleSchema.optional(),
+});
+
+export const customButtonElementSchema = z.object({
+  ...customElementMeta,
+  kind: z.literal("button"),
+  text: z.string().trim().min(1).max(80).default("Buka Tautan"),
+  href: safeUrlSchema,
+  variant: z.enum(["solid", "outline", "ghost"]).default("outline"),
+  openInNewTab: z.boolean().default(true),
+});
+
+export const customDividerElementSchema = z.object({
+  ...customElementMeta,
+  kind: z.literal("divider"),
+  dividerStyle: z.enum(["solid", "dashed", "dotted", "double", "gradient"]).default("solid"),
+  thickness: z.number().min(1).max(12).default(1),
+  widthPct: z.number().min(10).max(100).default(50),
+  color: safeColorSchema.optional(),
+});
+
+export const customShapeElementSchema = z.object({
+  ...customElementMeta,
+  kind: z.literal("shape"),
+  shape: z.enum(["rectangle", "rounded", "pill", "circle", "arch"]).default("rounded"),
+  widthPx: z.number().min(24).max(700).default(160),
+  heightPx: z.number().min(24).max(700).default(80),
+  caption: z.string().trim().max(160).optional(),
+});
+
+export const customIconNameSchema = z.enum([
+  "heart",
+  "sparkles",
+  "rings",
+  "calendar",
+  "map-pin",
+  "camera",
+  "music",
+  "gift",
+  "flower",
+  "star",
+]);
+
+export const customIconElementSchema = z.object({
+  ...customElementMeta,
+  kind: z.literal("icon"),
+  icon: customIconNameSchema.default("heart"),
+  sizePx: z.number().min(12).max(120).default(28),
+  strokeWidth: z.number().min(1).max(3).default(1.6),
+  color: safeColorSchema.optional(),
+});
+
+export const customOrnamentKindSchema = z.enum([
+  "flourish",
+  "botanical",
+  "crest",
+  "corners",
+  "diamond-line",
+]);
+
+export const customOrnamentElementSchema = z.object({
+  ...customElementMeta,
+  kind: z.literal("ornament"),
+  ornament: customOrnamentKindSchema.default("flourish"),
+  widthPx: z.number().min(40).max(480).default(160),
+  color: safeColorSchema.optional(),
+});
+
+export const customLeafElementSchema = z.discriminatedUnion("kind", [
+  customTextElementSchema,
+  customImageElementSchema,
+  customButtonElementSchema,
+  customDividerElementSchema,
+  customShapeElementSchema,
+  customIconElementSchema,
+  customOrnamentElementSchema,
+]);
+
+export const customGroupElementSchema = z.object({
+  ...customElementMeta,
+  kind: z.literal("group"),
+  direction: z.enum(["column", "row"]).default("column"),
+  wrap: z.boolean().default(true),
+  gap: z.number().min(0).max(64).default(12),
+  alignItems: z.enum(["start", "center", "end", "stretch"]).default("center"),
+  justifyContent: z.enum(["start", "center", "end", "between"]).default("center"),
+  children: z.array(customLeafElementSchema).max(20).default([]),
+});
+
+export const customElementSchema = z.discriminatedUnion("kind", [
+  customTextElementSchema,
+  customImageElementSchema,
+  customButtonElementSchema,
+  customDividerElementSchema,
+  customShapeElementSchema,
+  customIconElementSchema,
+  customOrnamentElementSchema,
+  customGroupElementSchema,
+]);
+
+export const customSectionSchema = z.object({
+  ...sectionBase,
+  type: z.literal("custom"),
+  props: z.object({
+    sectionLabel: z.string().trim().min(1).max(60).default("Bagian Kustom"),
+    layoutMode: z.enum(["stack", "row", "grid"]).default("stack"),
+    columns: z.number().int().min(1).max(4).default(2),
+    gap: z.number().min(0).max(64).default(16),
+    alignItems: z.enum(["start", "center", "end", "stretch"]).default("center"),
+    elements: z.array(customElementSchema).max(40).default([]),
+  }),
+});
+
+export const savedCompositionSchema = z.object({
+  id: z.string().trim().min(1).max(64),
+  name: z.string().trim().min(1).max(80),
+  layoutMode: z.enum(["stack", "row", "grid"]).default("stack"),
+  columns: z.number().int().min(1).max(4).default(2),
+  gap: z.number().min(0).max(64).default(16),
+  alignItems: z.enum(["start", "center", "end", "stretch"]).default("center"),
+  elements: z.array(customElementSchema).max(40).default([]),
+  style: sectionStyleFieldsSchema.optional(),
+});
+
 export const invitationSectionSchema = z.discriminatedUnion("type", [
   coupleSectionSchema,
   quoteSectionSchema,
@@ -394,6 +585,7 @@ export const invitationSectionSchema = z.discriminatedUnion("type", [
   catchTheLoveSectionSchema,
   digitalGiftSectionSchema,
   closingSectionSchema,
+  customSectionSchema,
 ]);
 
 export const templateRefSchema = z.object({
@@ -461,6 +653,7 @@ export const invitationDocumentV1Schema = z
       })
       .optional(),
     sections: z.array(invitationSectionSchema).min(1).max(30),
+    savedCompositions: z.array(savedCompositionSchema).max(20).optional(),
   })
   .superRefine((doc, ctx) => {
     const seenIds = new Set<string>();
@@ -481,6 +674,18 @@ export type FontFamilyToken = z.infer<typeof fontFamilyTokenSchema>;
 export type MediaStyleData = z.infer<typeof mediaStyleSchema>;
 export type SectionStyleFields = z.infer<typeof sectionStyleFieldsSchema>;
 export type ResponsiveOverrides = z.infer<typeof responsiveOverridesSchema>;
+export type CoupleLayoutVariant = z.infer<typeof coupleLayoutVariantSchema>;
+export type GalleryLayoutVariant = z.infer<typeof galleryLayoutVariantSchema>;
+export type EventsLayoutVariant = z.infer<typeof eventsLayoutVariantSchema>;
+export type StoryLayoutVariant = z.infer<typeof storyLayoutVariantSchema>;
+export type CustomElementCommonStyle = z.infer<typeof customElementCommonStyleSchema>;
+export type CustomIconName = z.infer<typeof customIconNameSchema>;
+export type CustomOrnamentKind = z.infer<typeof customOrnamentKindSchema>;
+export type CustomLeafElement = z.infer<typeof customLeafElementSchema>;
+export type CustomGroupElement = z.infer<typeof customGroupElementSchema>;
+export type CustomElementNode = z.infer<typeof customElementSchema>;
+export type CustomSectionData = z.infer<typeof customSectionSchema>;
+export type SavedCompositionData = z.infer<typeof savedCompositionSchema>;
 export type PersonData = z.infer<typeof personSchema>;
 export type EventItemData = z.infer<typeof eventItemSchema>;
 export type StoryItemData = z.infer<typeof storyItemSchema>;

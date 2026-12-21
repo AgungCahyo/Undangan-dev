@@ -9,10 +9,13 @@ import { getBlurDataURL } from "@/src/data/blur-placeholders";
 import { SectionHeader } from "@/src/components/ui/SectionHeader";
 import {
   Gallery,
+  GalleryCarouselView,
+  resolveGalleryAspectClass,
   type GalleryProps,
   type GallerySectionItem,
 } from "@/src/components/Gallery";
 import { easeOut, fadeUp, scaleIn, viewportOnce } from "@/src/lib/motion";
+import { buildMediaStyleCss } from "@/src/modules/invitations/styles";
 import type { TemplateArchetype } from "../types";
 
 function useGalleryLightbox(items?: GallerySectionItem[]) {
@@ -133,7 +136,54 @@ function LightboxModal({
   );
 }
 
-function BotanicalGallery({ sectionLabel = "Galeri", items }: GalleryProps) {
+function SharedMasonryGrid({
+  gallery,
+  onSelect,
+  dataKnRole,
+}: {
+  gallery: GallerySectionItem[];
+  onSelect: (idx: number) => void;
+  dataKnRole?: string;
+}) {
+  return (
+    <div className="columns-2 md:columns-3 gap-4 md:gap-6 space-y-4 md:space-y-6">
+      {gallery.map((photo, index) => {
+        const mediaCss = buildMediaStyleCss(photo.mediaStyle);
+        return (
+          <motion.button
+            key={photo.id}
+            type="button"
+            data-kn-role={dataKnRole}
+            initial="hidden"
+            whileInView="visible"
+            viewport={viewportOnce}
+            variants={fadeUp}
+            transition={{ ...easeOut, delay: index * 0.05 }}
+            onClick={() => onSelect(index)}
+            aria-label={`Buka ${photo.alt}`}
+            className={`relative block w-full break-inside-avoid overflow-hidden bg-[var(--muted)] cursor-pointer ${
+              mediaCss.hasAspectOverride ? "" : resolveGalleryAspectClass(photo.aspect)
+            }`}
+            style={mediaCss.containerStyle}
+          >
+            <Image
+              src={photo.src}
+              alt={photo.alt}
+              fill
+              className="object-cover object-top transition-transform duration-700"
+              style={mediaCss.imgStyle}
+              sizes="(max-width: 768px) 50vw, 33vw"
+              placeholder={getBlurDataURL(photo.src) ? "blur" : "empty"}
+              blurDataURL={getBlurDataURL(photo.src)}
+            />
+          </motion.button>
+        );
+      })}
+    </div>
+  );
+}
+
+function BotanicalGallery({ sectionLabel = "Galeri", layoutVariant, items }: GalleryProps) {
   const lb = useGalleryLightbox(items);
   return (
     <section id="gallery" className="section bg-[var(--bg-secondary)]">
@@ -141,38 +191,57 @@ function BotanicalGallery({ sectionLabel = "Galeri", items }: GalleryProps) {
         <div className="text-center mb-10 md:mb-14 space-y-2">
           <p className="eyebrow">{sectionLabel}</p>
         </div>
-        <div
-          data-kn-role="botanical-gallery-grid"
-          className="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-6 items-end"
-        >
-          {lb.gallery.map((photo, index) => (
-            <motion.button
-              key={photo.id}
-              type="button"
-              data-kn-role="botanical-photo"
-              initial="hidden"
-              whileInView="visible"
-              viewport={viewportOnce}
-              variants={fadeUp}
-              transition={{ ...easeOut, delay: index * 0.06 }}
-              onClick={() => lb.setSelectedIndex(index)}
-              aria-label={`Buka ${photo.alt}`}
-              className={`relative overflow-hidden bg-[var(--muted)] w-full cursor-pointer ${
-                index === 0 ? "aspect-[3/4] col-span-2 md:col-span-1" : "aspect-[4/5]"
-              }`}
-            >
-              <Image
-                src={photo.src}
-                alt={photo.alt}
-                fill
-                className="object-cover object-top transition-transform duration-700"
-                sizes="(max-width: 768px) 50vw, 33vw"
-                placeholder={getBlurDataURL(photo.src) ? "blur" : "empty"}
-                blurDataURL={getBlurDataURL(photo.src)}
-              />
-            </motion.button>
-          ))}
-        </div>
+        {layoutVariant === "carousel" ? (
+          <GalleryCarouselView gallery={lb.gallery} onOpenLightbox={lb.setSelectedIndex} />
+        ) : layoutVariant === "masonry" ? (
+          <SharedMasonryGrid
+            gallery={lb.gallery}
+            onSelect={lb.setSelectedIndex}
+            dataKnRole="botanical-photo"
+          />
+        ) : (
+          <div
+            data-kn-role="botanical-gallery-grid"
+            className="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-6 items-end"
+          >
+            {lb.gallery.map((photo, index) => {
+              const mediaCss = buildMediaStyleCss(photo.mediaStyle);
+              return (
+                <motion.button
+                  key={photo.id}
+                  type="button"
+                  data-kn-role="botanical-photo"
+                  initial="hidden"
+                  whileInView="visible"
+                  viewport={viewportOnce}
+                  variants={fadeUp}
+                  transition={{ ...easeOut, delay: index * 0.06 }}
+                  onClick={() => lb.setSelectedIndex(index)}
+                  aria-label={`Buka ${photo.alt}`}
+                  className={`relative overflow-hidden bg-[var(--muted)] w-full cursor-pointer ${
+                    mediaCss.hasAspectOverride
+                      ? ""
+                      : index === 0 && layoutVariant !== "grid"
+                        ? "aspect-[3/4] col-span-2 md:col-span-1"
+                        : "aspect-[4/5]"
+                  }`}
+                  style={mediaCss.containerStyle}
+                >
+                  <Image
+                    src={photo.src}
+                    alt={photo.alt}
+                    fill
+                    className="object-cover object-top transition-transform duration-700"
+                    style={mediaCss.imgStyle}
+                    sizes="(max-width: 768px) 50vw, 33vw"
+                    placeholder={getBlurDataURL(photo.src) ? "blur" : "empty"}
+                    blurDataURL={getBlurDataURL(photo.src)}
+                  />
+                </motion.button>
+              );
+            })}
+          </div>
+        )}
         <LightboxModal
           gallery={lb.gallery}
           selectedIndex={lb.selectedIndex}
@@ -185,7 +254,7 @@ function BotanicalGallery({ sectionLabel = "Galeri", items }: GalleryProps) {
   );
 }
 
-function ModernGallery({ sectionLabel = "Galeri", items }: GalleryProps) {
+function ModernGallery({ sectionLabel = "Galeri", layoutVariant, items }: GalleryProps) {
   const lb = useGalleryLightbox(items);
   return (
     <section id="gallery" className="section bg-[var(--bg-primary)]">
@@ -199,43 +268,58 @@ function ModernGallery({ sectionLabel = "Galeri", items }: GalleryProps) {
             {String(lb.gallery.length).padStart(2, "0")} FOTO
           </span>
         </div>
-        <div
-          data-kn-role="modern-gallery-grid"
-          className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4"
-        >
-          {lb.gallery.map((photo, index) => (
-            <motion.button
-              key={photo.id}
-              type="button"
-              initial="hidden"
-              whileInView="visible"
-              viewport={viewportOnce}
-              variants={fadeUp}
-              transition={{ duration: 0.4, delay: index * 0.04 }}
-              onClick={() => lb.setSelectedIndex(index)}
-              aria-label={`Buka ${photo.alt}`}
-              className="group flex flex-col text-left cursor-pointer"
-            >
-              <div className="relative aspect-square w-full overflow-hidden bg-[var(--muted)] border border-[var(--border-subtle)]">
-                <Image
-                  src={photo.src}
-                  alt={photo.alt}
-                  fill
-                  className="object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
-                  sizes="(max-width: 768px) 50vw, 33vw"
-                  placeholder={getBlurDataURL(photo.src) ? "blur" : "empty"}
-                  blurDataURL={getBlurDataURL(photo.src)}
-                />
-              </div>
-              <span
-                data-kn-role="modern-index"
-                className="mt-2 text-[11px] text-[var(--text-tertiary)] tabular-nums"
-              >
-                {String(index + 1).padStart(2, "0")}
-              </span>
-            </motion.button>
-          ))}
-        </div>
+        {layoutVariant === "carousel" ? (
+          <GalleryCarouselView gallery={lb.gallery} onOpenLightbox={lb.setSelectedIndex} />
+        ) : layoutVariant === "masonry" ? (
+          <SharedMasonryGrid gallery={lb.gallery} onSelect={lb.setSelectedIndex} />
+        ) : (
+          <div
+            data-kn-role="modern-gallery-grid"
+            className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4"
+          >
+            {lb.gallery.map((photo, index) => {
+              const mediaCss = buildMediaStyleCss(photo.mediaStyle);
+              return (
+                <motion.button
+                  key={photo.id}
+                  type="button"
+                  initial="hidden"
+                  whileInView="visible"
+                  viewport={viewportOnce}
+                  variants={fadeUp}
+                  transition={{ duration: 0.4, delay: index * 0.04 }}
+                  onClick={() => lb.setSelectedIndex(index)}
+                  aria-label={`Buka ${photo.alt}`}
+                  className="group flex flex-col text-left cursor-pointer"
+                >
+                  <div
+                    className={`relative ${
+                      mediaCss.hasAspectOverride ? "" : "aspect-square"
+                    } w-full overflow-hidden bg-[var(--muted)] border border-[var(--border-subtle)]`}
+                    style={mediaCss.containerStyle}
+                  >
+                    <Image
+                      src={photo.src}
+                      alt={photo.alt}
+                      fill
+                      className="object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
+                      style={mediaCss.imgStyle}
+                      sizes="(max-width: 768px) 50vw, 33vw"
+                      placeholder={getBlurDataURL(photo.src) ? "blur" : "empty"}
+                      blurDataURL={getBlurDataURL(photo.src)}
+                    />
+                  </div>
+                  <span
+                    data-kn-role="modern-index"
+                    className="mt-2 text-[11px] text-[var(--text-tertiary)] tabular-nums"
+                  >
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                </motion.button>
+              );
+            })}
+          </div>
+        )}
         <LightboxModal
           gallery={lb.gallery}
           selectedIndex={lb.selectedIndex}
@@ -248,50 +332,74 @@ function ModernGallery({ sectionLabel = "Galeri", items }: GalleryProps) {
   );
 }
 
-function RomanticGallery({ sectionLabel = "Galeri", items }: GalleryProps) {
+function RomanticGallery({ sectionLabel = "Galeri", layoutVariant, items }: GalleryProps) {
   const lb = useGalleryLightbox(items);
   return (
     <section id="gallery" className="section bg-[var(--bg-secondary)]">
       <div className="section-inner">
         <SectionHeader label={sectionLabel} />
-        <div
-          data-kn-role="romantic-gallery-grid"
-          className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 max-w-4xl mx-auto"
-        >
-          {lb.gallery.map((photo, index) => (
-            <motion.button
-              key={photo.id}
-              type="button"
-              data-kn-role="romantic-photo"
-              initial="hidden"
-              whileInView="visible"
-              viewport={viewportOnce}
-              variants={fadeUp}
-              transition={{ ...easeOut, delay: index * 0.06 }}
-              onClick={() => lb.setSelectedIndex(index)}
-              aria-label={`Buka ${photo.alt}`}
-              className={`group text-left cursor-pointer ${
-                index % 3 === 0 ? "md:col-span-2" : ""
-              }`}
-            >
-              <div
-                className={`relative w-full overflow-hidden rounded-[6px] bg-[var(--muted)] ${
-                  index % 3 === 0 ? "aspect-[16/9]" : "aspect-[4/5]"
-                }`}
-              >
-                <Image
-                  src={photo.src}
-                  alt={photo.alt}
-                  fill
-                  className="object-cover object-top transition-transform duration-700 group-hover:scale-[1.03]"
-                  sizes={index % 3 === 0 ? "(max-width: 768px) 100vw, 80vw" : "45vw"}
-                  placeholder={getBlurDataURL(photo.src) ? "blur" : "empty"}
-                  blurDataURL={getBlurDataURL(photo.src)}
-                />
-              </div>
-            </motion.button>
-          ))}
-        </div>
+        {layoutVariant === "carousel" ? (
+          <GalleryCarouselView gallery={lb.gallery} onOpenLightbox={lb.setSelectedIndex} />
+        ) : layoutVariant === "masonry" ? (
+          <SharedMasonryGrid
+            gallery={lb.gallery}
+            onSelect={lb.setSelectedIndex}
+            dataKnRole="romantic-photo"
+          />
+        ) : (
+          <div
+            data-kn-role="romantic-gallery-grid"
+            className={
+              layoutVariant === "grid"
+                ? "grid grid-cols-2 md:grid-cols-3 gap-5 md:gap-6 max-w-5xl mx-auto"
+                : "grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 max-w-4xl mx-auto"
+            }
+          >
+            {lb.gallery.map((photo, index) => {
+              const mediaCss = buildMediaStyleCss(photo.mediaStyle);
+              const isHeroSpan = layoutVariant !== "grid" && index % 3 === 0;
+              return (
+                <motion.button
+                  key={photo.id}
+                  type="button"
+                  data-kn-role="romantic-photo"
+                  initial="hidden"
+                  whileInView="visible"
+                  viewport={viewportOnce}
+                  variants={fadeUp}
+                  transition={{ ...easeOut, delay: index * 0.06 }}
+                  onClick={() => lb.setSelectedIndex(index)}
+                  aria-label={`Buka ${photo.alt}`}
+                  className={`group text-left cursor-pointer ${
+                    isHeroSpan ? "md:col-span-2" : ""
+                  }`}
+                >
+                  <div
+                    className={`relative w-full overflow-hidden rounded-[6px] bg-[var(--muted)] ${
+                      mediaCss.hasAspectOverride
+                        ? ""
+                        : isHeroSpan
+                          ? "aspect-[16/9]"
+                          : "aspect-[4/5]"
+                    }`}
+                    style={mediaCss.containerStyle}
+                  >
+                    <Image
+                      src={photo.src}
+                      alt={photo.alt}
+                      fill
+                      className="object-cover object-top transition-transform duration-700 group-hover:scale-[1.03]"
+                      style={mediaCss.imgStyle}
+                      sizes={isHeroSpan ? "(max-width: 768px) 100vw, 80vw" : "45vw"}
+                      placeholder={getBlurDataURL(photo.src) ? "blur" : "empty"}
+                      blurDataURL={getBlurDataURL(photo.src)}
+                    />
+                  </div>
+                </motion.button>
+              );
+            })}
+          </div>
+        )}
         <LightboxModal
           gallery={lb.gallery}
           selectedIndex={lb.selectedIndex}
@@ -304,7 +412,7 @@ function RomanticGallery({ sectionLabel = "Galeri", items }: GalleryProps) {
   );
 }
 
-function GalaGallery({ sectionLabel = "Galeri", items }: GalleryProps) {
+function GalaGallery({ sectionLabel = "Galeri", layoutVariant, items }: GalleryProps) {
   const lb = useGalleryLightbox(items);
   return (
     <section id="gallery" className="section bg-[var(--bg-secondary)]">
@@ -313,44 +421,63 @@ function GalaGallery({ sectionLabel = "Galeri", items }: GalleryProps) {
           <p className="eyebrow">{sectionLabel}</p>
           <span className="block w-16 h-px bg-[var(--accent)] mx-auto" aria-hidden="true" />
         </div>
-        <div
-          data-kn-role="gala-gallery-grid"
-          className="grid grid-cols-1 md:grid-cols-2 gap-6"
-        >
-          {lb.gallery.map((photo, index) => (
-            <motion.button
-              key={photo.id}
-              type="button"
-              data-kn-role="gala-card"
-              initial="hidden"
-              whileInView="visible"
-              viewport={viewportOnce}
-              variants={fadeUp}
-              transition={{ duration: 0.6, delay: index * 0.05 }}
-              onClick={() => lb.setSelectedIndex(index)}
-              aria-label={`Buka ${photo.alt}`}
-              className="group flex flex-col text-left cursor-pointer overflow-hidden"
-            >
-              <div className="relative aspect-[4/3] w-full bg-[var(--muted)] overflow-hidden">
-                <Image
-                  src={photo.src}
-                  alt={photo.alt}
-                  fill
-                  className="object-cover object-top transition-transform duration-700 group-hover:scale-[1.03]"
-                  sizes="(max-width: 768px) 100vw, 50vw"
-                  placeholder={getBlurDataURL(photo.src) ? "blur" : "empty"}
-                  blurDataURL={getBlurDataURL(photo.src)}
-                />
-              </div>
-              <div className="px-4 py-3 border-t border-[var(--border)] flex items-center justify-between gap-2">
-                <span className="text-xs text-[var(--text-secondary)] truncate">{photo.alt}</span>
-                <span className="eyebrow tabular-nums shrink-0">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-              </div>
-            </motion.button>
-          ))}
-        </div>
+        {layoutVariant === "carousel" ? (
+          <GalleryCarouselView gallery={lb.gallery} onOpenLightbox={lb.setSelectedIndex} />
+        ) : layoutVariant === "masonry" ? (
+          <SharedMasonryGrid
+            gallery={lb.gallery}
+            onSelect={lb.setSelectedIndex}
+            dataKnRole="gala-card"
+          />
+        ) : (
+          <div
+            data-kn-role="gala-gallery-grid"
+            className="grid grid-cols-1 md:grid-cols-2 gap-6"
+          >
+            {lb.gallery.map((photo, index) => {
+              const mediaCss = buildMediaStyleCss(photo.mediaStyle);
+              return (
+                <motion.button
+                  key={photo.id}
+                  type="button"
+                  data-kn-role="gala-card"
+                  initial="hidden"
+                  whileInView="visible"
+                  viewport={viewportOnce}
+                  variants={fadeUp}
+                  transition={{ duration: 0.6, delay: index * 0.05 }}
+                  onClick={() => lb.setSelectedIndex(index)}
+                  aria-label={`Buka ${photo.alt}`}
+                  className="group flex flex-col text-left cursor-pointer overflow-hidden"
+                >
+                  <div
+                    className={`relative ${
+                      mediaCss.hasAspectOverride ? "" : "aspect-[4/3]"
+                    } w-full bg-[var(--muted)] overflow-hidden`}
+                    style={mediaCss.containerStyle}
+                  >
+                    <Image
+                      src={photo.src}
+                      alt={photo.alt}
+                      fill
+                      className="object-cover object-top transition-transform duration-700 group-hover:scale-[1.03]"
+                      style={mediaCss.imgStyle}
+                      sizes="(max-width: 768px) 100vw, 50vw"
+                      placeholder={getBlurDataURL(photo.src) ? "blur" : "empty"}
+                      blurDataURL={getBlurDataURL(photo.src)}
+                    />
+                  </div>
+                  <div className="px-4 py-3 border-t border-[var(--border)] flex items-center justify-between gap-2 w-full">
+                    <span className="text-xs text-[var(--text-secondary)] truncate">{photo.alt}</span>
+                    <span className="eyebrow tabular-nums shrink-0">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                  </div>
+                </motion.button>
+              );
+            })}
+          </div>
+        )}
         <LightboxModal
           gallery={lb.gallery}
           selectedIndex={lb.selectedIndex}
@@ -363,7 +490,7 @@ function GalaGallery({ sectionLabel = "Galeri", items }: GalleryProps) {
   );
 }
 
-function LuxuryGallery({ sectionLabel = "Galeri", items }: GalleryProps) {
+function LuxuryGallery({ sectionLabel = "Galeri", layoutVariant, items }: GalleryProps) {
   const lb = useGalleryLightbox(items);
   return (
     <section id="gallery" className="section bg-[var(--bg-secondary)]">
@@ -372,43 +499,62 @@ function LuxuryGallery({ sectionLabel = "Galeri", items }: GalleryProps) {
           <p className="eyebrow">{sectionLabel}</p>
           <span className="block w-24 section-divider mx-auto" aria-hidden="true" />
         </div>
-        <div
-          data-kn-role="luxury-gallery-grid"
-          className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8"
-        >
-          {lb.gallery.map((photo, index) => (
-            <motion.button
-              key={photo.id}
-              type="button"
-              data-kn-role="luxury-double-frame"
-              initial="hidden"
-              whileInView="visible"
-              viewport={viewportOnce}
-              variants={fadeUp}
-              transition={{ ...easeOut, delay: index * 0.06 }}
-              onClick={() => lb.setSelectedIndex(index)}
-              aria-label={`Buka ${photo.alt}`}
-              className="group block w-full cursor-pointer text-left"
-            >
-              <div
-                data-kn-role="luxury-double-inner"
-                className="p-2 bg-[var(--bg-elevated)]"
-              >
-                <div className="relative aspect-[4/5] w-full overflow-hidden bg-[var(--muted)]">
-                  <Image
-                    src={photo.src}
-                    alt={photo.alt}
-                    fill
-                    className="object-cover object-top transition-transform duration-700 group-hover:scale-[1.03]"
-                    sizes="(max-width: 768px) 100vw, 33vw"
-                    placeholder={getBlurDataURL(photo.src) ? "blur" : "empty"}
-                    blurDataURL={getBlurDataURL(photo.src)}
-                  />
-                </div>
-              </div>
-            </motion.button>
-          ))}
-        </div>
+        {layoutVariant === "carousel" ? (
+          <GalleryCarouselView gallery={lb.gallery} onOpenLightbox={lb.setSelectedIndex} />
+        ) : layoutVariant === "masonry" ? (
+          <SharedMasonryGrid
+            gallery={lb.gallery}
+            onSelect={lb.setSelectedIndex}
+            dataKnRole="luxury-double-frame"
+          />
+        ) : (
+          <div
+            data-kn-role="luxury-gallery-grid"
+            className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8"
+          >
+            {lb.gallery.map((photo, index) => {
+              const mediaCss = buildMediaStyleCss(photo.mediaStyle);
+              return (
+                <motion.button
+                  key={photo.id}
+                  type="button"
+                  data-kn-role="luxury-double-frame"
+                  initial="hidden"
+                  whileInView="visible"
+                  viewport={viewportOnce}
+                  variants={fadeUp}
+                  transition={{ ...easeOut, delay: index * 0.06 }}
+                  onClick={() => lb.setSelectedIndex(index)}
+                  aria-label={`Buka ${photo.alt}`}
+                  className="group block w-full cursor-pointer text-left"
+                >
+                  <div
+                    data-kn-role="luxury-double-inner"
+                    className="p-2 bg-[var(--bg-elevated)]"
+                  >
+                    <div
+                      className={`relative ${
+                        mediaCss.hasAspectOverride ? "" : "aspect-[4/5]"
+                      } w-full overflow-hidden bg-[var(--muted)]`}
+                      style={mediaCss.containerStyle}
+                    >
+                      <Image
+                        src={photo.src}
+                        alt={photo.alt}
+                        fill
+                        className="object-cover object-top transition-transform duration-700 group-hover:scale-[1.03]"
+                        style={mediaCss.imgStyle}
+                        sizes="(max-width: 768px) 100vw, 33vw"
+                        placeholder={getBlurDataURL(photo.src) ? "blur" : "empty"}
+                        blurDataURL={getBlurDataURL(photo.src)}
+                      />
+                    </div>
+                  </div>
+                </motion.button>
+              );
+            })}
+          </div>
+        )}
         <LightboxModal
           gallery={lb.gallery}
           selectedIndex={lb.selectedIndex}

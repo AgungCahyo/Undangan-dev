@@ -165,14 +165,14 @@ export const GRADIENT_PRESETS: ReadonlyArray<{ label: string; value: string }> =
   },
 ];
 
-const TEXT_SHADOW_MAP: Record<NonNullable<SectionStyleFields["textShadow"]>, string> = {
+export const TEXT_SHADOW_MAP: Record<NonNullable<SectionStyleFields["textShadow"]>, string> = {
   none: "none",
   soft: "0 1px 6px rgba(0, 0, 0, 0.18)",
   crisp: "0 2px 4px rgba(0, 0, 0, 0.45)",
   glow: "0 0 14px rgba(255, 255, 255, 0.65)",
 };
 
-const BOX_SHADOW_MAP: Record<NonNullable<SectionStyleFields["shadow"]>, string> = {
+export const BOX_SHADOW_MAP: Record<NonNullable<SectionStyleFields["shadow"]>, string> = {
   none: "none",
   sm: "0 2px 8px rgba(0, 0, 0, 0.06)",
   md: "0 10px 28px rgba(0, 0, 0, 0.10)",
@@ -283,6 +283,13 @@ export function buildMediaStyleCss(mediaStyle?: MediaStyleData): {
   if (mediaStyle.objectFit) imgStyle.objectFit = mediaStyle.objectFit;
   if (mediaStyle.objectPosition) imgStyle.objectPosition = mediaStyle.objectPosition;
   if (filterParts.length > 0) imgStyle.filter = filterParts.join(" ");
+  if (mediaStyle.scale !== undefined && mediaStyle.scale !== 1) {
+    imgStyle.transform = `scale(${mediaStyle.scale})`;
+    imgStyle.transformOrigin = "center";
+  }
+  if (mediaStyle.opacity !== undefined && mediaStyle.opacity < 1) {
+    imgStyle.opacity = mediaStyle.opacity;
+  }
 
   const containerStyle: CSSProperties = {};
   const hasAspectOverride = Boolean(
@@ -294,6 +301,15 @@ export function buildMediaStyleCss(mediaStyle?: MediaStyleData): {
   if (mediaStyle.borderRadius !== undefined && mediaStyle.borderRadius > 0) {
     containerStyle.borderRadius = `${mediaStyle.borderRadius}px`;
     containerStyle.overflow = "hidden";
+  }
+  if (mediaStyle.scale !== undefined && mediaStyle.scale > 1) {
+    containerStyle.overflow = "hidden";
+  }
+  if (mediaStyle.borderWidth !== undefined && mediaStyle.borderWidth > 0) {
+    const safeBorderColor =
+      (mediaStyle.borderColor ? sanitizeColorForCss(mediaStyle.borderColor) : null) ??
+      "var(--border)";
+    containerStyle.border = `${mediaStyle.borderWidth}px solid ${safeBorderColor}`;
   }
 
   return { imgStyle, containerStyle, hasAspectOverride };
@@ -311,7 +327,7 @@ function sanitizeSafeUrlForCss(url: string): string | null {
   return trimmed;
 }
 
-function sanitizeColorForCss(value: string): string | null {
+export function sanitizeColorForCss(value: string): string | null {
   const trimmed = value.trim();
   if (
     /^(#[0-9a-fA-F]{3,8}|rgba?\(\s*[\d.\s,/%]+\)|hsla?\(\s*[\d.\s,/%deg]+\)|transparent|inherit|currentColor|var\(--[a-zA-Z0-9_-]+\))$/.test(
@@ -323,7 +339,7 @@ function sanitizeColorForCss(value: string): string | null {
   return null;
 }
 
-function sanitizeGradientForCss(value: string): string | null {
+export function sanitizeGradientForCss(value: string): string | null {
   const trimmed = value.trim();
   if (
     /^(linear|radial)-gradient\(\s*[a-zA-Z0-9\s.,#%()/-]+\)$/.test(trimmed) &&
@@ -343,6 +359,10 @@ function buildStyleRuleBlocks(
   const rootDecls: string[] = [];
   const sectionResetDecls: string[] = [];
   const typographyDecls: string[] = [];
+  const bodySizeDecls: string[] = [];
+  const headingSizeDecls: string[] = [];
+  const subheadingSizeDecls: string[] = [];
+  const proseWidthDecls: string[] = [];
   const contentDecls: string[] = [];
   const overlayDecls: string[] = [];
 
@@ -423,6 +443,25 @@ function buildStyleRuleBlocks(
   // Layout & Spacing
   if (style.minHeight !== undefined) {
     rootDecls.push(`min-height: ${style.minHeight}px`);
+    rootDecls.push("display: flex");
+    rootDecls.push("flex-direction: column");
+  }
+  if (style.maxHeight !== undefined) {
+    rootDecls.push(`max-height: ${style.maxHeight}px`);
+    if (!style.overflow) {
+      rootDecls.push("overflow: auto");
+    }
+  }
+  if (style.verticalAlign !== undefined) {
+    const alignMap = { start: "flex-start", center: "center", end: "flex-end" } as const;
+    if (style.minHeight === undefined) {
+      rootDecls.push("display: flex");
+      rootDecls.push("flex-direction: column");
+    }
+    rootDecls.push(`justify-content: ${alignMap[style.verticalAlign]}`);
+    rules.push(
+      `${selector} > [data-inv-content] { width: 100%; display: flex; flex-direction: column; justify-content: ${alignMap[style.verticalAlign]}; flex: 1 1 auto; }`
+    );
   }
   if (style.marginTop !== undefined) {
     rootDecls.push(`margin-top: ${style.marginTop}px`);
@@ -447,6 +486,19 @@ function buildStyleRuleBlocks(
   if (style.contentWidth !== undefined) {
     contentDecls.push(`max-width: ${CONTENT_WIDTH_MAP[style.contentWidth]} !important`);
   }
+  if (style.contentGap !== undefined) {
+    contentDecls.push(`gap: ${style.contentGap}px !important`);
+    contentDecls.push(`row-gap: ${style.contentGap}px !important`);
+  }
+  if (style.contentAlign !== undefined) {
+    const alignItemsMap = { start: "flex-start", center: "center", end: "flex-end" } as const;
+    const textAlignMap = { start: "left", center: "center", end: "right" } as const;
+    contentDecls.push(`align-items: ${alignItemsMap[style.contentAlign]}`);
+    contentDecls.push(`justify-items: ${style.contentAlign}`);
+    if (style.textAlign === undefined) {
+      rootDecls.push(`text-align: ${textAlignMap[style.contentAlign]}`);
+    }
+  }
 
   // Overlay layer
   if (style.overlayOpacity !== undefined) {
@@ -456,7 +508,7 @@ function buildStyleRuleBlocks(
     overlayDecls.push(`opacity: ${style.overlayOpacity}`);
   }
 
-  // Typography
+  // Typography (preserve heading-to-body ratio when overriding fontSize)
   const ff = resolveFontFamilyCss(style.fontFamily);
   if (ff) {
     rootDecls.push(`font-family: ${ff}`);
@@ -464,7 +516,9 @@ function buildStyleRuleBlocks(
   }
   if (style.fontSize !== undefined) {
     rootDecls.push(`font-size: ${style.fontSize}px`);
-    typographyDecls.push(`font-size: ${style.fontSize}px`);
+    bodySizeDecls.push(`font-size: ${style.fontSize}px`);
+    headingSizeDecls.push(`font-size: ${Math.max(style.fontSize, Math.round(style.fontSize * 1.85))}px`);
+    subheadingSizeDecls.push(`font-size: ${Math.max(style.fontSize, Math.round(style.fontSize * 1.3))}px`);
   }
   if (style.fontWeight !== undefined) {
     rootDecls.push(`font-weight: ${style.fontWeight}`);
@@ -500,6 +554,17 @@ function buildStyleRuleBlocks(
   }
   if (style.textShadow !== undefined) {
     rootDecls.push(`text-shadow: ${TEXT_SHADOW_MAP[style.textShadow]}`);
+    typographyDecls.push(`text-shadow: ${TEXT_SHADOW_MAP[style.textShadow]}`);
+  }
+  if (style.textMaxWidth !== undefined) {
+    proseWidthDecls.push(`max-width: ${style.textMaxWidth}px`);
+    if (style.textAlign === "left") {
+      proseWidthDecls.push("margin-left: 0; margin-right: auto");
+    } else if (style.textAlign === "right") {
+      proseWidthDecls.push("margin-left: auto; margin-right: 0");
+    } else {
+      proseWidthDecls.push("margin-left: auto; margin-right: auto");
+    }
   }
 
   if (rootDecls.length > 0) {
@@ -515,7 +580,25 @@ function buildStyleRuleBlocks(
   }
   if (typographyDecls.length > 0) {
     rules.push(
-      `${selector} > [data-inv-content] h1, ${selector} > [data-inv-content] h2, ${selector} > [data-inv-content] h3, ${selector} > [data-inv-content] p, ${selector} > [data-inv-content] blockquote { ${typographyDecls.join("; ")}; }`
+      `${selector} > [data-inv-content] h1, ${selector} > [data-inv-content] h2, ${selector} > [data-inv-content] h3, ${selector} > [data-inv-content] .display-heading, ${selector} > [data-inv-content] .eyebrow, ${selector} > [data-inv-content] .prose-editorial, ${selector} > [data-inv-content] p, ${selector} > [data-inv-content] blockquote { ${typographyDecls.join("; ")}; }`
+    );
+  }
+  if (bodySizeDecls.length > 0) {
+    rules.push(
+      `${selector} > [data-inv-content] p:not(.eyebrow), ${selector} > [data-inv-content] .prose-editorial, ${selector} > [data-inv-content] blockquote, ${selector} > [data-inv-content] li { ${bodySizeDecls.join("; ")}; }`
+    );
+  }
+  if (headingSizeDecls.length > 0) {
+    rules.push(
+      `${selector} > [data-inv-content] h1, ${selector} > [data-inv-content] h2, ${selector} > [data-inv-content] .display-heading { ${headingSizeDecls.join("; ")}; }`
+    );
+  }
+  if (subheadingSizeDecls.length > 0) {
+    rules.push(`${selector} > [data-inv-content] h3 { ${subheadingSizeDecls.join("; ")}; }`);
+  }
+  if (proseWidthDecls.length > 0) {
+    rules.push(
+      `${selector} > [data-inv-content] .prose-editorial, ${selector} > [data-inv-content] blockquote, ${selector} > [data-inv-content] p:not(.eyebrow) { ${proseWidthDecls.join("; ")}; }`
     );
   }
   if (overlayDecls.length > 0) {

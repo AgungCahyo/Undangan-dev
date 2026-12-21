@@ -2,12 +2,14 @@
 
 import { Fragment } from "react";
 import { motion } from "motion/react";
+import { MapPin } from "lucide-react";
 import { invitation } from "@/src/data/invitation";
 import { SectionHeader } from "@/src/components/ui/SectionHeader";
 import { easeOut, fadeUp, viewportOnce } from "@/src/lib/motion";
 import { splitEventDate } from "@/src/lib/event-date";
 import { useGuestEvents } from "@/src/hooks/useGuestEvents";
 import { useInvitationRuntime } from "@/src/context/InvitationRuntimeContext";
+import type { EventsLayoutVariant } from "@/src/modules/invitations/schema";
 
 interface EventBlockProps {
   title: string;
@@ -17,10 +19,20 @@ interface EventBlockProps {
   venue: string;
   address: string;
   mapsUrl: string;
+  asCard?: boolean;
 }
 
 /** Satu acara: judul, tanggal, jam, tempat, peta. Dipakai sama untuk semua acara. */
-function EventBlock({ title, dateISO, dayName, times, venue, address, mapsUrl }: EventBlockProps) {
+function EventBlock({
+  title,
+  dateISO,
+  dayName,
+  times,
+  venue,
+  address,
+  mapsUrl,
+  asCard = false,
+}: EventBlockProps) {
   const { day, month, year } = splitEventDate(dateISO);
 
   return (
@@ -30,7 +42,11 @@ function EventBlock({ title, dateISO, dayName, times, venue, address, mapsUrl }:
       viewport={viewportOnce}
       variants={fadeUp}
       transition={easeOut}
-      className="text-center"
+      className={
+        asCard
+          ? "text-center border border-[var(--border)] bg-[var(--bg-elevated)] p-7 md:p-9"
+          : "text-center"
+      }
     >
       <p className="eyebrow mb-5">{title}</p>
       <p className="eyebrow mb-3 text-[var(--text-secondary)]">{dayName}</p>
@@ -79,9 +95,120 @@ export interface EventDetailsItem {
 
 export interface EventDetailsProps {
   sectionLabel?: string;
+  layoutVariant?: EventsLayoutVariant;
   items?: EventDetailsItem[];
   enableGuestExtraEvents?: boolean;
   calendarHref?: string;
+}
+
+export function SharedEventsTimelineView({ items }: { items: EventDetailsItem[] }) {
+  return (
+    <div className="relative pl-6 md:pl-8 border-l border-[var(--border)] space-y-10 max-w-2xl mx-auto text-left">
+      {items.map((item) => {
+        const { day, month, year } = splitEventDate(item.dateISO);
+        return (
+          <motion.article
+            key={item.id}
+            initial="hidden"
+            whileInView="visible"
+            viewport={viewportOnce}
+            variants={fadeUp}
+            transition={easeOut}
+            className="relative border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6 space-y-3"
+          >
+            <span
+              className="absolute -left-[31px] md:-left-[39px] top-7 h-3 w-3 rounded-full bg-[var(--accent)] ring-4 ring-[var(--bg-primary)]"
+              aria-hidden="true"
+            />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="eyebrow text-[var(--accent)]">{item.title}</p>
+              <span className="text-xs text-[var(--text-tertiary)] tabular-nums">
+                {item.dayName}, {String(day).padStart(2, "0")} {month} {year}
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-[var(--text-primary)]">
+              {item.times.map((t) => (
+                <span key={t.label} className="tabular-nums">
+                  <strong className="font-medium">{t.label}:</strong> {t.value}
+                </span>
+              ))}
+            </div>
+            <div className="pt-1 space-y-1">
+              <p className="font-display text-xl text-[var(--text-primary)]">{item.venue}</p>
+              <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{item.address}</p>
+            </div>
+            <div className="pt-2">
+              <a
+                href={item.mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-editorial inline-flex items-center gap-1.5"
+              >
+                <MapPin size={13} aria-hidden="true" />
+                Peta Lokasi
+              </a>
+            </div>
+          </motion.article>
+        );
+      })}
+    </div>
+  );
+}
+
+export function SharedEventsMinimalView({ items }: { items: EventDetailsItem[] }) {
+  return (
+    <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)] max-w-4xl mx-auto">
+      {items.map((item) => {
+        const { day, month, year } = splitEventDate(item.dateISO);
+        return (
+          <motion.article
+            key={item.id}
+            initial="hidden"
+            whileInView="visible"
+            viewport={viewportOnce}
+            variants={fadeUp}
+            transition={easeOut}
+            className="py-6 grid grid-cols-1 md:grid-cols-[150px_1fr_auto] gap-5 items-center text-left"
+          >
+            <div>
+              <p className="text-[11px] uppercase tracking-[0.16em] text-[var(--text-tertiary)]">
+                {item.dayName}
+              </p>
+              <p className="font-display text-4xl text-[var(--text-primary)] leading-none tabular-nums mt-1">
+                {String(day).padStart(2, "0")}
+              </p>
+              <p className="text-xs text-[var(--text-secondary)] mt-1">
+                {month} {year}
+              </p>
+            </div>
+            <div className="space-y-1.5">
+              <p className="eyebrow">{item.title}</p>
+              <p className="font-display text-xl text-[var(--text-primary)]">{item.venue}</p>
+              <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-[var(--text-secondary)] tabular-nums">
+                {item.times.map((t) => (
+                  <span key={t.label}>
+                    {t.label}: {t.value}
+                  </span>
+                ))}
+              </div>
+              <p className="text-xs text-[var(--text-tertiary)]">{item.address}</p>
+            </div>
+            <div className="shrink-0">
+              <a
+                href={item.mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-editorial inline-flex items-center gap-1.5"
+              >
+                <MapPin size={13} aria-hidden="true" />
+                Peta Lokasi
+              </a>
+            </div>
+          </motion.article>
+        );
+      })}
+    </div>
+  );
 }
 
 function EventDetailsGuestExtras() {
@@ -122,6 +249,7 @@ function EventDetailsGuestExtras() {
 
 export function EventDetails({
   sectionLabel = "Acara",
+  layoutVariant,
   items,
   enableGuestExtraEvents = true,
   calendarHref,
@@ -148,25 +276,47 @@ export function EventDetails({
 
   return (
     <section id="events" className="section bg-[var(--bg-primary)]">
-      <div className="section-inner max-w-2xl">
+      <div className={`section-inner ${layoutVariant === "minimal" ? "max-w-4xl" : "max-w-2xl"}`}>
         <SectionHeader label={sectionLabel} />
 
-        {resolvedItems.map((item, idx) => (
-          <Fragment key={item.id}>
-            {idx > 0 && (
-              <span aria-hidden="true" className="block w-px h-14 md:h-20 bg-[var(--border)] mx-auto my-12 md:my-16" />
-            )}
-            <EventBlock
-              title={item.title}
-              dateISO={item.dateISO}
-              dayName={item.dayName}
-              times={item.times}
-              venue={item.venue}
-              address={item.address}
-              mapsUrl={item.mapsUrl}
-            />
-          </Fragment>
-        ))}
+        {layoutVariant === "timeline" ? (
+          <SharedEventsTimelineView items={resolvedItems} />
+        ) : layoutVariant === "minimal" ? (
+          <SharedEventsMinimalView items={resolvedItems} />
+        ) : layoutVariant === "cards" ? (
+          <div className={`grid gap-6 ${resolvedItems.length > 1 ? "md:grid-cols-2 max-w-4xl mx-auto" : ""}`}>
+            {resolvedItems.map((item) => (
+              <EventBlock
+                key={item.id}
+                title={item.title}
+                dateISO={item.dateISO}
+                dayName={item.dayName}
+                times={item.times}
+                venue={item.venue}
+                address={item.address}
+                mapsUrl={item.mapsUrl}
+                asCard
+              />
+            ))}
+          </div>
+        ) : (
+          resolvedItems.map((item, idx) => (
+            <Fragment key={item.id}>
+              {idx > 0 && (
+                <span aria-hidden="true" className="block w-px h-14 md:h-20 bg-[var(--border)] mx-auto my-12 md:my-16" />
+              )}
+              <EventBlock
+                title={item.title}
+                dateISO={item.dateISO}
+                dayName={item.dayName}
+                times={item.times}
+                venue={item.venue}
+                address={item.address}
+                mapsUrl={item.mapsUrl}
+              />
+            </Fragment>
+          ))
+        )}
 
         {enableGuestExtraEvents ? (
           <EventDetailsGuestExtras />

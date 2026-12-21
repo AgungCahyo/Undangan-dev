@@ -6,19 +6,24 @@ import {
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
 import {
   AlertCircle,
   AlertTriangle,
+  ArrowDown,
   ArrowLeft,
+  ArrowUp,
   CheckCircle2,
+  Copy,
   ExternalLink,
   Eye,
   EyeOff,
   Hand,
   Layers,
+  Lock,
   Maximize2,
   Minus,
   Monitor,
@@ -27,28 +32,44 @@ import {
   Pencil,
   Plus,
   Redo2,
+  RotateCcw,
   Save,
   Send,
   SlidersHorizontal,
   Smartphone,
   Tablet,
+  Trash2,
   Undo2,
+  Ungroup,
+  Unlock,
   Users,
 } from "lucide-react";
 import { DocumentRenderer } from "@/src/components/invitation/DocumentRenderer";
 import { getSectionDefinition } from "@/src/modules/invitations/registry";
 import {
+  addCustomElement,
   addDocumentSection,
+  addSavedCompositionSection,
   clearSectionResponsiveOverrides,
   clearSectionStyleKey,
+  createDefaultCustomElement,
+  deleteCustomElement,
   deleteDocumentSection,
+  deleteSavedCompositionPreset,
+  duplicateCustomElement,
   duplicateDocumentSection,
+  findCustomElement,
   getNextSelectedIdAfterDelete,
+  groupCustomElements,
+  moveCustomElement,
   moveDocumentSectionByOffset,
   reorderDocumentSections,
   resetDocumentSectionStyle,
+  saveCustomCompositionPreset,
   toggleDocumentSectionLock,
   toggleDocumentSectionVisibility,
+  ungroupCustomElement,
+  updateCustomElement,
   updateSectionHiddenOn,
   updateSectionStyle,
 } from "@/src/modules/editor/document-ops";
@@ -57,6 +78,7 @@ import {
   type EditorViewport,
 } from "@/src/modules/invitations/styles";
 import type {
+  CustomElementNode,
   InvitationDocumentV1,
   InvitationSectionType,
   SectionStyleFields,
@@ -140,7 +162,7 @@ export function VisualEditorStudio({
   onRedo,
   onManualSave,
   onUpdateDocument,
-  onCommitDocument,
+  onCommitDocument: _onCommitDocument,
   onOpenMediaPicker,
 }: VisualEditorStudioProps) {
   const breakpoint = useStudioBreakpoint();
@@ -158,6 +180,15 @@ export function VisualEditorStudio({
   const [rawSelectedSectionId, setSelectedSectionId] = useState<string | null>(
     doc.sections[0]?.id ?? null
   );
+  const [rawSelectedElementId, setSelectedElementId] = useState<string | null>(null);
+  const [rawSelectedElementIds, setSelectedElementIds] = useState<string[]>([]);
+  const [contextMenu, setContextMenu] = useState<{
+    kind: "section" | "element";
+    x: number;
+    y: number;
+    sectionId: string;
+    elementId?: string;
+  } | null>(null);
   const [viewport, setViewport] = useState<EditorViewport>("desktop");
   const [canvasScreen, setCanvasScreen] = useState<"content" | "cover">("content");
   const [overlayDrawer, setOverlayDrawer] = useState<OverlayDrawer>("none");
@@ -215,8 +246,35 @@ export function VisualEditorStudio({
     ? doc.sections.find((s) => s.id === selectedSectionId)
     : undefined;
 
+  const selectedElementId =
+    selectedSection && selectedSection.type === "custom" && rawSelectedElementId
+      ? findCustomElement(selectedSection, rawSelectedElementId)
+        ? rawSelectedElementId
+        : null
+      : null;
+
+  const selectedElementIds =
+    selectedSection && selectedSection.type === "custom"
+      ? rawSelectedElementIds.filter((id) =>
+          Boolean(findCustomElement(selectedSection, id))
+        )
+      : [];
+
+  useEffect(() => {
+    if (!contextMenu) return;
+    const close = () => setContextMenu(null);
+    window.addEventListener("pointerdown", close);
+    window.addEventListener("scroll", close, true);
+    return () => {
+      window.removeEventListener("pointerdown", close);
+      window.removeEventListener("scroll", close, true);
+    };
+  }, [contextMenu]);
+
   const selectAndScroll = (sectionId: string | null) => {
     setSelectedSectionId(sectionId);
+    setSelectedElementId(null);
+    setSelectedElementIds([]);
     if (sectionId) {
       setCanvasScreen("content");
       requestAnimationFrame(() => {
@@ -232,51 +290,68 @@ export function VisualEditorStudio({
     }
   };
 
-  // Synchronous add/duplicate eliminates React batched-updater stale closure bugs
+  // All mutations run through functional onUpdateDocument updaters (fresh latestDocRef)
   const handleAddSection = (type: InvitationSectionType) => {
-    const res = addDocumentSection(doc, type, selectedSectionId ?? undefined);
-    if (!res.createdId) return;
-    onCommitDocument(res.document);
-    setTimeout(() => selectAndScroll(res.createdId), 40);
+    let createdId: string | null = null;
+    onUpdateDocument((prev) => {
+      const res = addDocumentSection(prev, type, selectedSectionId ?? undefined);
+      createdId = res.createdId;
+      return res.document;
+    });
+    if (createdId) {
+      const nextId = createdId;
+      setTimeout(() => selectAndScroll(nextId), 40);
+    }
   };
 
   const handleDuplicate = (sectionId: string) => {
-    const res = duplicateDocumentSection(doc, sectionId);
-    if (!res.createdId) return;
-    onCommitDocument(res.document);
-    setTimeout(() => selectAndScroll(res.createdId), 40);
+    let createdId: string | null = null;
+    onUpdateDocument((prev) => {
+      const res = duplicateDocumentSection(prev, sectionId);
+      createdId = res.createdId;
+      return res.document;
+    });
+    if (createdId) {
+      const nextId = createdId;
+      setTimeout(() => selectAndScroll(nextId), 40);
+    }
   };
 
   const handleDelete = (sectionId: string) => {
-    const target = doc.sections.find((s) => s.id === sectionId);
-    if (!target || target.locked || doc.sections.length <= 1) return;
-    const nextSelected =
-      selectedSectionId === sectionId
-        ? getNextSelectedIdAfterDelete(doc.sections, sectionId)
-        : selectedSectionId;
-    const nextDoc = deleteDocumentSection(doc, sectionId, { respectLock: true });
-    onCommitDocument(nextDoc);
-    setSelectedSectionId(nextSelected);
+    let nextSelected: string | null | undefined;
+    onUpdateDocument((prev) => {
+      const target = prev.sections.find((s) => s.id === sectionId);
+      if (!target || target.locked || prev.sections.length <= 1) return prev;
+      if (selectedSectionId === sectionId) {
+        nextSelected = getNextSelectedIdAfterDelete(prev.sections, sectionId);
+      }
+      return deleteDocumentSection(prev, sectionId, { respectLock: true });
+    });
+    if (nextSelected !== undefined) {
+      setSelectedSectionId(nextSelected);
+      setSelectedElementId(null);
+      setSelectedElementIds([]);
+    }
   };
 
   const handleMoveSection = (sectionId: string, delta: -1 | 1) => {
-    onCommitDocument(
-      moveDocumentSectionByOffset(doc, sectionId, delta, { respectLock: true })
+    onUpdateDocument((prev) =>
+      moveDocumentSectionByOffset(prev, sectionId, delta, { respectLock: true })
     );
   };
 
   const handleReorder = (activeId: string, overId: string) => {
-    onCommitDocument(
-      reorderDocumentSections(doc, activeId, overId, { respectLock: true })
+    onUpdateDocument((prev) =>
+      reorderDocumentSections(prev, activeId, overId, { respectLock: true })
     );
   };
 
   const handleToggleVisibility = (sectionId: string) => {
-    onCommitDocument(toggleDocumentSectionVisibility(doc, sectionId));
+    onUpdateDocument((prev) => toggleDocumentSectionVisibility(prev, sectionId));
   };
 
   const handleToggleLock = (sectionId: string) => {
-    onCommitDocument(toggleDocumentSectionLock(doc, sectionId));
+    onUpdateDocument((prev) => toggleDocumentSectionLock(prev, sectionId));
   };
 
   const handleUpdateSectionStyle = (
@@ -303,11 +378,11 @@ export function VisualEditorStudio({
     sectionId: string,
     vp: "tablet" | "mobile"
   ) => {
-    onCommitDocument(clearSectionResponsiveOverrides(doc, sectionId, vp));
+    onUpdateDocument((prev) => clearSectionResponsiveOverrides(prev, sectionId, vp));
   };
 
   const handleResetSectionStyle = (sectionId: string) => {
-    onCommitDocument(resetDocumentSectionStyle(doc, sectionId));
+    onUpdateDocument((prev) => resetDocumentSectionStyle(prev, sectionId));
   };
 
   const handleToggleHiddenOn = (
@@ -315,7 +390,215 @@ export function VisualEditorStudio({
     vp: EditorViewport,
     hidden: boolean
   ) => {
-    onCommitDocument(updateSectionHiddenOn(doc, sectionId, vp, hidden));
+    onUpdateDocument((prev) => updateSectionHiddenOn(prev, sectionId, vp, hidden));
+  };
+
+  // Custom Section Element & Saved Composition Handlers
+  const handleSelectElement = (
+    sectionId: string,
+    elementId: string | null,
+    additive = false
+  ) => {
+    if (isPanMode) return;
+    setSelectedSectionId(sectionId);
+    setCanvasScreen("content");
+
+    if (!elementId) {
+      setSelectedElementId(null);
+      setSelectedElementIds([]);
+      return;
+    }
+
+    if (additive) {
+      setSelectedElementIds((prev) => {
+        const base =
+          prev.length > 0
+            ? prev
+            : rawSelectedElementId && rawSelectedElementId !== elementId
+              ? [rawSelectedElementId]
+              : [];
+        return base.includes(elementId)
+          ? base.filter((id) => id !== elementId)
+          : [...base, elementId];
+      });
+    } else {
+      setSelectedElementIds([elementId]);
+    }
+    setSelectedElementId(elementId);
+    if (isMobile) setOverlayDrawer("inspector");
+  };
+
+  const handleUpdateCustomText = (
+    sectionId: string,
+    elementId: string,
+    nextText: string
+  ) => {
+    onUpdateDocument(
+      (prev) =>
+        updateCustomElement(prev, sectionId, elementId, (curr) =>
+          curr.kind === "text" ? { ...curr, text: nextText } : curr
+        ),
+      `el:${elementId}:inline`
+    );
+  };
+
+  const handleAddCustomElement = (
+    sectionId: string,
+    kind: CustomElementNode["kind"],
+    parentGroupId?: string
+  ) => {
+    let createdId: string | null = null;
+    const newEl = createDefaultCustomElement(kind);
+    onUpdateDocument((prev) => {
+      const res = addCustomElement(prev, sectionId, newEl, {
+        parentGroupId,
+        afterElementId:
+          !parentGroupId && selectedSectionId === sectionId
+            ? selectedElementId ?? undefined
+            : undefined,
+      });
+      createdId = res.createdId;
+      return res.document;
+    });
+    if (createdId) {
+      setSelectedSectionId(sectionId);
+      setSelectedElementId(createdId);
+      setSelectedElementIds([createdId]);
+    }
+  };
+
+  const handleDuplicateCustomElement = (sectionId: string, elementId: string) => {
+    let createdId: string | null = null;
+    onUpdateDocument((prev) => {
+      const res = duplicateCustomElement(prev, sectionId, elementId);
+      createdId = res.createdId;
+      return res.document;
+    });
+    if (createdId) {
+      setSelectedElementId(createdId);
+      setSelectedElementIds([createdId]);
+    }
+  };
+
+  const handleDeleteCustomElement = (sectionId: string, elementId: string) => {
+    onUpdateDocument((prev) =>
+      deleteCustomElement(prev, sectionId, elementId, { respectLock: true })
+    );
+    if (selectedElementId === elementId) {
+      setSelectedElementId(null);
+    }
+    setSelectedElementIds((prev) => prev.filter((id) => id !== elementId));
+  };
+
+  const handleMoveCustomElement = (
+    sectionId: string,
+    elementId: string,
+    delta: -1 | 1
+  ) => {
+    onUpdateDocument((prev) =>
+      moveCustomElement(prev, sectionId, elementId, delta, { respectLock: true })
+    );
+  };
+
+  const handleToggleElementVisibility = (sectionId: string, elementId: string) => {
+    onUpdateDocument((prev) =>
+      updateCustomElement(prev, sectionId, elementId, (curr) => ({
+        ...curr,
+        visible: curr.visible === false ? true : false,
+      }))
+    );
+  };
+
+  const handleToggleElementLock = (sectionId: string, elementId: string) => {
+    onUpdateDocument((prev) =>
+      updateCustomElement(prev, sectionId, elementId, (curr) => ({
+        ...curr,
+        locked: !curr.locked,
+      }))
+    );
+  };
+
+  const handleGroupCustomElements = (sectionId: string, elementIds: string[]) => {
+    let groupId: string | null = null;
+    onUpdateDocument((prev) => {
+      const res = groupCustomElements(prev, sectionId, elementIds);
+      groupId = res.groupId;
+      return res.document;
+    });
+    if (groupId) {
+      setSelectedElementId(groupId);
+      setSelectedElementIds([groupId]);
+    }
+  };
+
+  const handleUngroupCustomElement = (sectionId: string, groupId: string) => {
+    onUpdateDocument((prev) => ungroupCustomElement(prev, sectionId, groupId));
+    if (selectedElementId === groupId) {
+      setSelectedElementId(null);
+      setSelectedElementIds([]);
+    }
+  };
+
+  const handleSaveComposition = (sectionId: string, name: string): boolean => {
+    let savedOk = false;
+    onUpdateDocument((prev) => {
+      const res = saveCustomCompositionPreset(prev, sectionId, name);
+      savedOk = Boolean(res.compositionId);
+      return res.document;
+    });
+    return savedOk;
+  };
+
+  const handleInsertComposition = (compositionId: string) => {
+    let createdId: string | null = null;
+    onUpdateDocument((prev) => {
+      const res = addSavedCompositionSection(
+        prev,
+        compositionId,
+        selectedSectionId ?? undefined
+      );
+      createdId = res.createdId;
+      return res.document;
+    });
+    if (createdId) {
+      const nextId = createdId;
+      setTimeout(() => selectAndScroll(nextId), 40);
+    }
+  };
+
+  const handleDeleteComposition = (compositionId: string) => {
+    onUpdateDocument((prev) => deleteSavedCompositionPreset(prev, compositionId));
+  };
+
+  const openSectionContextMenu = (e: ReactMouseEvent, sectionId: string) => {
+    if (!canEdit || isPanMode) return;
+    setSelectedSectionId(sectionId);
+    setSelectedElementId(null);
+    setSelectedElementIds([]);
+    setContextMenu({
+      kind: "section",
+      x: Math.min(e.clientX, window.innerWidth - 230),
+      y: Math.min(e.clientY, window.innerHeight - 300),
+      sectionId,
+    });
+  };
+
+  const openElementContextMenu = (
+    e: ReactMouseEvent,
+    sectionId: string,
+    elementId: string
+  ) => {
+    if (!canEdit || isPanMode) return;
+    setSelectedSectionId(sectionId);
+    setSelectedElementId(elementId);
+    setSelectedElementIds([elementId]);
+    setContextMenu({
+      kind: "element",
+      x: Math.min(e.clientX, window.innerWidth - 230),
+      y: Math.min(e.clientY, window.innerHeight - 280),
+      sectionId,
+      elementId,
+    });
   };
 
   const handleFitZoom = () => {
@@ -469,14 +752,23 @@ export function VisualEditorStudio({
       }
       if (mod && e.key.toLowerCase() === "d" && canEdit && selectedSectionId) {
         e.preventDefault();
-        handleDuplicate(selectedSectionId);
+        if (selectedSection?.type === "custom" && selectedElementId) {
+          handleDuplicateCustomElement(selectedSectionId, selectedElementId);
+        } else {
+          handleDuplicate(selectedSectionId);
+        }
         return;
       }
       if (e.key === "Escape") {
-        if (overlayDrawer !== "none") {
+        if (contextMenu) {
+          setContextMenu(null);
+        } else if (overlayDrawer !== "none") {
           setOverlayDrawer("none");
         } else if (panToolActive) {
           setPanToolActive(false);
+        } else if (selectedElementId) {
+          setSelectedElementId(null);
+          setSelectedElementIds([]);
         } else {
           setSelectedSectionId(null);
         }
@@ -486,11 +778,20 @@ export function VisualEditorStudio({
         (e.key === "Delete" || e.key === "Backspace") &&
         canEdit &&
         selectedSection &&
-        !selectedSection.locked &&
-        doc.sections.length > 1
+        !selectedSection.locked
       ) {
-        e.preventDefault();
-        handleDelete(selectedSection.id);
+        if (selectedSection.type === "custom" && selectedElementId) {
+          const match = findCustomElement(selectedSection, selectedElementId);
+          if (match && !match.node.locked) {
+            e.preventDefault();
+            handleDeleteCustomElement(selectedSection.id, selectedElementId);
+            return;
+          }
+        }
+        if (doc.sections.length > 1) {
+          e.preventDefault();
+          handleDelete(selectedSection.id);
+        }
       }
     };
 
@@ -543,6 +844,9 @@ export function VisualEditorStudio({
       embedded
       sections={doc.sections}
       selectedSectionId={selectedSectionId}
+      selectedElementId={selectedElementId}
+      selectedElementIds={selectedElementIds}
+      savedCompositions={doc.savedCompositions ?? []}
       canEdit={canEdit}
       onCollapse={() => {
         if (isDesktop) setLeftCollapsed(true);
@@ -552,6 +856,9 @@ export function VisualEditorStudio({
         selectAndScroll(id);
         if (!isDesktop) setOverlayDrawer("none");
       }}
+      onSelectElement={(sectionId, elementId, additive) =>
+        handleSelectElement(sectionId, elementId, additive)
+      }
       onReorder={handleReorder}
       onMoveByOffset={handleMoveSection}
       onToggleVisibility={handleToggleVisibility}
@@ -559,6 +866,14 @@ export function VisualEditorStudio({
       onDuplicate={handleDuplicate}
       onDelete={handleDelete}
       onAddSection={handleAddSection}
+      onMoveElement={handleMoveCustomElement}
+      onToggleElementVisibility={handleToggleElementVisibility}
+      onToggleElementLock={handleToggleElementLock}
+      onDuplicateElement={handleDuplicateCustomElement}
+      onDeleteElement={handleDeleteCustomElement}
+      onGroupElements={handleGroupCustomElements}
+      onUngroupElement={handleUngroupCustomElement}
+      onInsertSavedComposition={handleInsertComposition}
     />
   );
 
@@ -567,6 +882,8 @@ export function VisualEditorStudio({
       embedded
       document={doc}
       selectedSectionId={selectedSectionId}
+      selectedElementId={selectedElementId}
+      selectedElementIds={selectedElementIds}
       viewport={viewport}
       canEdit={canEdit}
       onCollapse={() => {
@@ -574,6 +891,18 @@ export function VisualEditorStudio({
         else setOverlayDrawer("none");
       }}
       onChangeViewport={setViewport}
+      onSelectElement={(sectionId, elementId) =>
+        handleSelectElement(sectionId, elementId, false)
+      }
+      onAddCustomElement={handleAddCustomElement}
+      onDuplicateCustomElement={handleDuplicateCustomElement}
+      onDeleteCustomElement={handleDeleteCustomElement}
+      onMoveCustomElement={handleMoveCustomElement}
+      onGroupCustomElements={handleGroupCustomElements}
+      onUngroupCustomElement={handleUngroupCustomElement}
+      onSaveComposition={handleSaveComposition}
+      onInsertComposition={handleInsertComposition}
+      onDeleteComposition={handleDeleteComposition}
       onUpdateDocument={onUpdateDocument}
       onUpdateSectionStyle={handleUpdateSectionStyle}
       onClearSectionStyleKey={handleClearSectionStyleKey}
@@ -1120,11 +1449,27 @@ export function VisualEditorStudio({
                     showHiddenSections={showHidden}
                     skipOpening={canvasScreen === "content"}
                     selectedSectionId={selectedSectionId}
+                    selectedElementId={selectedElementId}
+                    selectedElementIds={selectedElementIds}
                     onSelectSection={(id) => {
                       if (isPanMode) return;
                       setSelectedSectionId(id);
+                      setSelectedElementId(null);
+                      setSelectedElementIds([]);
                       if (isMobile) setOverlayDrawer("inspector");
                     }}
+                    onSelectElement={handleSelectElement}
+                    onUpdateCustomText={handleUpdateCustomText}
+                    onContextMenuSection={openSectionContextMenu}
+                    onContextMenuElement={openElementContextMenu}
+                    onResizeSectionMinHeight={(sectionId, nextMinHeight, commit) =>
+                      handleUpdateSectionStyle(
+                        sectionId,
+                        { minHeight: nextMinHeight },
+                        viewport,
+                        commit ? undefined : `sec:${sectionId}:resizeH`
+                      )
+                    }
                     quickActions={{
                       canEdit,
                       canDelete: doc.sections.length > 1,
@@ -1398,6 +1743,212 @@ export function VisualEditorStudio({
           );
         })}
       </nav>
+
+      {/* Canvas Floating Context Menu */}
+      {contextMenu &&
+        (() => {
+          const ctxSection = doc.sections.find((s) => s.id === contextMenu.sectionId);
+          if (!ctxSection) return null;
+          const ctxIndex = doc.sections.findIndex((s) => s.id === ctxSection.id);
+
+          if (contextMenu.kind === "element" && contextMenu.elementId && ctxSection.type === "custom") {
+            const match = findCustomElement(ctxSection, contextMenu.elementId);
+            if (!match) return null;
+            const el = match.node;
+            return (
+              <div
+                role="menu"
+                onPointerDown={(e) => e.stopPropagation()}
+                style={{ left: contextMenu.x, top: contextMenu.y }}
+                className="fixed z-50 w-52 border border-[var(--border)] bg-[var(--bg-elevated)] shadow-xl py-1 font-body text-xs text-[var(--text-primary)]"
+              >
+                <p className="px-3 py-1 text-[10px] uppercase tracking-[0.12em] text-[var(--text-tertiary)] border-b border-[var(--border-subtle)] truncate">
+                  {el.label || "Elemen Kustom"}
+                </p>
+                <button
+                  type="button"
+                  disabled={Boolean(el.locked)}
+                  onClick={() => {
+                    handleMoveCustomElement(ctxSection.id, el.id, -1);
+                    setContextMenu(null);
+                  }}
+                  className="w-full px-3 py-1.5 text-left flex items-center gap-2 hover:bg-[var(--bg-secondary)] disabled:opacity-40"
+                >
+                  <ArrowUp size={12} />
+                  Geser ke Atas
+                </button>
+                <button
+                  type="button"
+                  disabled={Boolean(el.locked)}
+                  onClick={() => {
+                    handleMoveCustomElement(ctxSection.id, el.id, 1);
+                    setContextMenu(null);
+                  }}
+                  className="w-full px-3 py-1.5 text-left flex items-center gap-2 hover:bg-[var(--bg-secondary)] disabled:opacity-40"
+                >
+                  <ArrowDown size={12} />
+                  Geser ke Bawah
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleToggleElementVisibility(ctxSection.id, el.id);
+                    setContextMenu(null);
+                  }}
+                  className="w-full px-3 py-1.5 text-left flex items-center gap-2 hover:bg-[var(--bg-secondary)]"
+                >
+                  {el.visible === false ? <Eye size={12} /> : <EyeOff size={12} />}
+                  {el.visible === false ? "Tampilkan Elemen" : "Sembunyikan Elemen"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleToggleElementLock(ctxSection.id, el.id);
+                    setContextMenu(null);
+                  }}
+                  className="w-full px-3 py-1.5 text-left flex items-center gap-2 hover:bg-[var(--bg-secondary)]"
+                >
+                  {el.locked ? <Unlock size={12} /> : <Lock size={12} />}
+                  {el.locked ? "Buka Kunci Elemen" : "Kunci Elemen"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleDuplicateCustomElement(ctxSection.id, el.id);
+                    setContextMenu(null);
+                  }}
+                  className="w-full px-3 py-1.5 text-left flex items-center gap-2 hover:bg-[var(--bg-secondary)]"
+                >
+                  <Copy size={12} />
+                  Gandakan Elemen
+                </button>
+                {el.kind === "group" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleUngroupCustomElement(ctxSection.id, el.id);
+                      setContextMenu(null);
+                    }}
+                    className="w-full px-3 py-1.5 text-left flex items-center gap-2 text-[var(--accent)] hover:bg-[var(--bg-secondary)]"
+                  >
+                    <Ungroup size={12} />
+                    Pisahkan Grup
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={Boolean(el.locked)}
+                  onClick={() => {
+                    handleDeleteCustomElement(ctxSection.id, el.id);
+                    setContextMenu(null);
+                  }}
+                  className="w-full px-3 py-1.5 text-left flex items-center gap-2 text-red-700 hover:bg-red-50 disabled:opacity-40 border-t border-[var(--border-subtle)]"
+                >
+                  <Trash2 size={12} />
+                  Hapus Elemen
+                </button>
+              </div>
+            );
+          }
+
+          const def = getSectionDefinition(ctxSection.type);
+          const secLocked = Boolean(ctxSection.locked);
+          return (
+            <div
+              role="menu"
+              onPointerDown={(e) => e.stopPropagation()}
+              style={{ left: contextMenu.x, top: contextMenu.y }}
+              className="fixed z-50 w-56 border border-[var(--border)] bg-[var(--bg-elevated)] shadow-xl py-1 font-body text-xs text-[var(--text-primary)]"
+            >
+              <p className="px-3 py-1 text-[10px] uppercase tracking-[0.12em] text-[var(--text-tertiary)] border-b border-[var(--border-subtle)] truncate">
+                {def.label}
+              </p>
+              <button
+                type="button"
+                disabled={secLocked || ctxIndex <= 0}
+                onClick={() => {
+                  handleMoveSection(ctxSection.id, -1);
+                  setContextMenu(null);
+                }}
+                className="w-full px-3 py-1.5 text-left flex items-center gap-2 hover:bg-[var(--bg-secondary)] disabled:opacity-40"
+              >
+                <ArrowUp size={12} />
+                Geser ke Atas
+              </button>
+              <button
+                type="button"
+                disabled={secLocked || ctxIndex >= doc.sections.length - 1}
+                onClick={() => {
+                  handleMoveSection(ctxSection.id, 1);
+                  setContextMenu(null);
+                }}
+                className="w-full px-3 py-1.5 text-left flex items-center gap-2 hover:bg-[var(--bg-secondary)] disabled:opacity-40"
+              >
+                <ArrowDown size={12} />
+                Geser ke Bawah
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  handleToggleVisibility(ctxSection.id);
+                  setContextMenu(null);
+                }}
+                className="w-full px-3 py-1.5 text-left flex items-center gap-2 hover:bg-[var(--bg-secondary)]"
+              >
+                {ctxSection.visible ? <EyeOff size={12} /> : <Eye size={12} />}
+                {ctxSection.visible ? "Sembunyikan Bagian" : "Tampilkan Bagian"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  handleToggleLock(ctxSection.id);
+                  setContextMenu(null);
+                }}
+                className="w-full px-3 py-1.5 text-left flex items-center gap-2 hover:bg-[var(--bg-secondary)]"
+              >
+                {secLocked ? <Unlock size={12} /> : <Lock size={12} />}
+                {secLocked ? "Buka Kunci Bagian" : "Kunci Bagian"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  handleDuplicate(ctxSection.id);
+                  setContextMenu(null);
+                }}
+                className="w-full px-3 py-1.5 text-left flex items-center gap-2 hover:bg-[var(--bg-secondary)]"
+              >
+                <Copy size={12} />
+                Gandakan Bagian
+              </button>
+              <button
+                type="button"
+                disabled={secLocked}
+                onClick={() => {
+                  handleResetSectionStyle(ctxSection.id);
+                  setContextMenu(null);
+                }}
+                className="w-full px-3 py-1.5 text-left flex items-center gap-2 hover:bg-[var(--bg-secondary)] disabled:opacity-40"
+              >
+                <RotateCcw size={12} />
+                Kembalikan Desain Awal
+              </button>
+              {doc.sections.length > 1 && (
+                <button
+                  type="button"
+                  disabled={secLocked}
+                  onClick={() => {
+                    handleDelete(ctxSection.id);
+                    setContextMenu(null);
+                  }}
+                  className="w-full px-3 py-1.5 text-left flex items-center gap-2 text-red-700 hover:bg-red-50 disabled:opacity-40 border-t border-[var(--border-subtle)]"
+                >
+                  <Trash2 size={12} />
+                  Hapus Bagian Ini
+                </button>
+              )}
+            </div>
+          );
+        })()}
     </div>
   );
 }

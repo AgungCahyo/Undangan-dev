@@ -64,6 +64,7 @@ const SECTION_LABELS: Record<string, string> = {
   catch_the_love: "Mini Game Catch the Love",
   digital_gift: "Tanda Kasih",
   closing: "Penutup",
+  custom: "Bagian Kustom",
 };
 
 export function InvitationWorkspaceClient({
@@ -120,6 +121,11 @@ export function InvitationWorkspaceClient({
   const inFlightSaveRef = useRef<boolean>(false);
   const pendingSaveAfterFlightRef = useRef<boolean>(false);
   const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isConflictRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    isConflictRef.current = autosaveState === "conflict";
+  }, [autosaveState]);
 
   useEffect(() => {
     latestDocRef.current = draftDoc;
@@ -302,7 +308,7 @@ export function InvitationWorkspaceClient({
     persistLocalRecovery(docToSave);
 
     setAutosaveState((prev) => (prev === "conflict" ? "conflict" : "pending"));
-    setAutosaveError((prev) => (prev && autosaveState === "conflict" ? prev : null));
+    setAutosaveError((prev) => (isConflictRef.current ? prev : null));
 
     autosaveTimerRef.current = setTimeout(() => {
       autosaveTimerRef.current = null;

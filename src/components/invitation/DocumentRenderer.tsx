@@ -1,6 +1,13 @@
 "use client";
 
-import { useId, useMemo, type CSSProperties, type ReactNode } from "react";
+import {
+  useId,
+  useMemo,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -69,6 +76,36 @@ export interface DocumentRendererProps {
   selectedSectionId?: string | null;
   /** Triggered when a user clicks a section inside editor mode. */
   onSelectSection?: (sectionId: string) => void;
+  /** Selected element ID inside a custom section in editor mode. */
+  selectedElementId?: string | null;
+  /** Multi-selected element IDs inside a custom section in editor mode. */
+  selectedElementIds?: string[];
+  /** Triggered when a user selects an element inside a custom section. */
+  onSelectElement?: (
+    sectionId: string,
+    elementId: string,
+    additive: boolean
+  ) => void;
+  /** Triggered when a user finishes inline text editing on a custom text element. */
+  onUpdateCustomText?: (
+    sectionId: string,
+    elementId: string,
+    nextText: string
+  ) => void;
+  /** Triggered on right-click of a section in editor mode. */
+  onContextMenuSection?: (e: MouseEvent, sectionId: string) => void;
+  /** Triggered on right-click of a custom element in editor mode. */
+  onContextMenuElement?: (
+    e: MouseEvent,
+    sectionId: string,
+    elementId: string
+  ) => void;
+  /** Triggered when dragging the bottom resize handle to adjust minHeight. */
+  onResizeSectionMinHeight?: (
+    sectionId: string,
+    nextMinHeight: number,
+    commit?: boolean
+  ) => void;
   /** Optional quick actions bar on selected section in editor mode. */
   quickActions?: DocumentRendererQuickActions;
   /** Bypass wax-seal Opening immediately (used by Visual Editor body view). */
@@ -136,12 +173,23 @@ export function DocumentRenderer({
   previewViewport = "desktop",
   selectedSectionId,
   onSelectSection,
+  selectedElementId,
+  selectedElementIds,
+  onSelectElement,
+  onUpdateCustomText,
+  onContextMenuSection,
+  onContextMenuElement,
+  onResizeSectionMinHeight,
   quickActions,
   skipOpening = false,
   showHiddenSections = true,
   isPreview = false,
 }: DocumentRendererProps) {
   const reactScopeId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const [resizingHeightPx, setResizingHeightPx] = useState<{
+    sectionId: string;
+    height: number;
+  } | null>(null);
   const validated = validateInvitationDocument(rawDocument);
 
   const doc = validated.ok ? validated.document : null;
@@ -260,13 +308,31 @@ export function DocumentRenderer({
                   isEditor
                     ? (e) => {
                         const target = e.target as HTMLElement | null;
-                        if (target?.closest("[data-editor-quickbar]")) {
+                        if (
+                          target?.closest("[data-editor-quickbar]") ||
+                          target?.closest("[data-editor-resize-handle]")
+                        ) {
                           return;
                         }
                         if (target?.closest("a")) {
                           e.preventDefault();
                         }
+                        if (target?.closest("[data-custom-element-id]")) {
+                          return;
+                        }
                         onSelectSection?.(section.id);
+                      }
+                    : undefined
+                }
+                onContextMenu={
+                  isEditor && onContextMenuSection
+                    ? (e) => {
+                        const target = e.target as HTMLElement | null;
+                        if (target?.closest("[data-custom-element-id]")) {
+                          return;
+                        }
+                        e.preventDefault();
+                        onContextMenuSection(e, section.id);
                       }
                     : undefined
                 }
@@ -417,8 +483,80 @@ export function DocumentRenderer({
                     document: doc,
                     guestName,
                     templateOverrides,
+                    editorCanvas: isEditor
+                      ? {
+                          isEditor: true,
+                          selectedElementId:
+                            selectedSectionId === section.id ? selectedElementId : null,
+                          selectedElementIds:
+                            selectedSectionId === section.id ? selectedElementIds : [],
+                          onSelectElement,
+                          onUpdateTextElement: onUpdateCustomText,
+                          onElementContextMenu: onContextMenuElement,
+                        }
+                      : undefined,
                   })}
                 </div>
+
+                {isSelected &&
+                  canEditActions &&
+                  !isLocked &&
+                  onResizeSectionMinHeight && (
+                    <div
+                      data-editor-resize-handle=""
+                      role="separator"
+                      aria-orientation="horizontal"
+                      aria-label={`Ubah tinggi minimum ${def.label}`}
+                      onClick={(e) => e.stopPropagation()}
+                      onPointerDown={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const sectionEl = e.currentTarget.closest(
+                          "[data-section-id]"
+                        ) as HTMLElement | null;
+                        const startHeight = sectionEl
+                          ? Math.round(sectionEl.getBoundingClientRect().height)
+                          : 240;
+                        const startY = e.clientY;
+                        let latestHeight = Math.max(32, Math.min(960, startHeight));
+                        setResizingHeightPx({
+                          sectionId: section.id,
+                          height: latestHeight,
+                        });
+
+                        const handleMove = (ev: PointerEvent) => {
+                          const delta = ev.clientY - startY;
+                          latestHeight = Math.max(
+                            32,
+                            Math.min(960, Math.round(startHeight + delta))
+                          );
+                          setResizingHeightPx({
+                            sectionId: section.id,
+                            height: latestHeight,
+                          });
+                          onResizeSectionMinHeight(section.id, latestHeight, false);
+                        };
+
+                        const handleUp = () => {
+                          window.removeEventListener("pointermove", handleMove);
+                          window.removeEventListener("pointerup", handleUp);
+                          setResizingHeightPx(null);
+                          onResizeSectionMinHeight(section.id, latestHeight, true);
+                        };
+
+                        window.addEventListener("pointermove", handleMove);
+                        window.addEventListener("pointerup", handleUp);
+                      }}
+                      className="absolute bottom-0 left-0 right-0 h-3 z-20 cursor-ns-resize flex items-center justify-center group/resize"
+                    >
+                      <span className="h-1 w-14 bg-[var(--accent)] opacity-75 group-hover/resize:opacity-100 group-hover/resize:w-20 transition-all shadow-xs" />
+                      {resizingHeightPx?.sectionId === section.id && (
+                        <span className="absolute -top-6 px-2 py-0.5 bg-[var(--text-primary)] text-[var(--bg-primary)] font-body text-[10px]">
+                          Tinggi min: {resizingHeightPx.height}px
+                        </span>
+                      )}
+                    </div>
+                  )}
               </div>
             );
           })}

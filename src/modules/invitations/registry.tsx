@@ -13,6 +13,10 @@ import { Wishes } from "@/src/components/Wishes";
 import { CatchTheLove } from "@/src/components/CatchTheLove";
 import { DigitalGift } from "@/src/components/DigitalGift";
 import { Closing } from "@/src/components/Closing";
+import {
+  CustomSection,
+  type CustomSectionEditorProps,
+} from "@/src/components/CustomSection";
 import { getCoupleMonogram, getPersonShortName } from "./derive";
 import type {
   InvitationDocumentV1,
@@ -26,6 +30,7 @@ export interface SectionRenderContext {
   document: InvitationDocumentV1;
   guestName?: string;
   templateOverrides?: TemplateComponentOverrides;
+  editorCanvas?: CustomSectionEditorProps;
 }
 
 export interface SectionDefinition<T extends InvitationSectionType = InvitationSectionType> {
@@ -61,6 +66,7 @@ export const COMPONENT_REGISTRY: ComponentRegistryMap = {
       return (
         <CoupleComp
           sectionLabel={section.props.sectionLabel}
+          layoutVariant={section.props.layoutVariant}
           bride={document.couple.bride}
           groom={document.couple.groom}
         />
@@ -97,6 +103,7 @@ export const COMPONENT_REGISTRY: ComponentRegistryMap = {
       return (
         <EventsComp
           sectionLabel={section.props.sectionLabel}
+          layoutVariant={section.props.layoutVariant}
           items={section.props.items}
           enableGuestExtraEvents={section.props.enableGuestExtraEvents}
           calendarHref={section.props.calendarHref}
@@ -142,6 +149,7 @@ export const COMPONENT_REGISTRY: ComponentRegistryMap = {
     render: (section) => (
       <Story
         sectionLabel={section.props.sectionLabel}
+        layoutVariant={section.props.layoutVariant}
         subtitle={section.props.subtitle}
         backdropImage={section.props.backdropImage}
         backdropPosition={section.props.backdropPosition}
@@ -161,6 +169,7 @@ export const COMPONENT_REGISTRY: ComponentRegistryMap = {
       return (
         <GalleryComp
           sectionLabel={section.props.sectionLabel}
+          layoutVariant={section.props.layoutVariant}
           items={section.props.items}
         />
       );
@@ -243,6 +252,26 @@ export const COMPONENT_REGISTRY: ComponentRegistryMap = {
         />
       );
     },
+  },
+  custom: {
+    type: "custom",
+    label: "Bagian Kustom",
+    description:
+      "Kanvas bebas untuk menyusun teks, foto, tombol, garis, bentuk, ikon, dan ornamen.",
+    defaultVisible: true,
+    supportsGuestContext: false,
+    render: (section, { editorCanvas }) => (
+      <CustomSection
+        sectionId={section.id}
+        sectionLabel={section.props.sectionLabel}
+        layoutMode={section.props.layoutMode}
+        columns={section.props.columns}
+        gap={section.props.gap}
+        alignItems={section.props.alignItems}
+        elements={section.props.elements}
+        editorProps={editorCanvas}
+      />
+    ),
   },
 };
 

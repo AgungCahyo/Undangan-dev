@@ -11,18 +11,30 @@ import {
   undoEditorHistory,
 } from "./history";
 import {
+  addCustomElement,
   addDocumentSection,
+  addSavedCompositionSection,
   clearSectionResponsiveOverrides,
   clearSectionStyleKey,
+  createDefaultCustomElement,
+  deleteCustomElement,
   deleteDocumentSection,
+  deleteSavedCompositionPreset,
+  duplicateCustomElement,
   duplicateDocumentSection,
+  findCustomElement,
   getNextSelectedIdAfterDelete,
   getSectionDisplaySubtitle,
+  groupCustomElements,
+  moveCustomElement,
   moveDocumentSectionByOffset,
   reorderDocumentSections,
   resetDocumentSectionStyle,
+  saveCustomCompositionPreset,
   toggleDocumentSectionLock,
   toggleDocumentSectionVisibility,
+  ungroupCustomElement,
+  updateCustomElement,
   updateSectionHiddenOn,
   updateSectionStyle,
 } from "./document-ops";
@@ -55,6 +67,7 @@ const ALL_SECTION_TYPES: readonly InvitationSectionType[] = [
   "catch_the_love",
   "digital_gift",
   "closing",
+  "custom",
 ];
 
 function makeTestDoc() {
@@ -301,7 +314,7 @@ describe("section styling, responsive overrides, and stylesheet builder", () => 
     expect(validateInvitationDocument(badGradDoc).ok).toBe(false);
   });
 
-  it("builds media CSS properties cleanly for crop, focal point, aspect ratio, and filters", () => {
+  it("builds media CSS properties cleanly for crop, focal point, aspect ratio, scale, opacity, border, and filters", () => {
     const css = buildMediaStyleCss({
       objectFit: "contain",
       objectPosition: "30% 70%",
@@ -309,13 +322,121 @@ describe("section styling, responsive overrides, and stylesheet builder", () => 
       borderRadius: 16,
       brightness: 1.1,
       contrast: 1.05,
+      scale: 1.25,
+      opacity: 0.85,
+      borderWidth: 2,
+      borderColor: "#8c6d46",
     });
     expect(css.hasAspectOverride).toBe(true);
     expect(css.imgStyle.objectFit).toBe("contain");
     expect(css.imgStyle.objectPosition).toBe("30% 70%");
     expect(css.imgStyle.filter).toBe("brightness(1.1) contrast(1.05)");
+    expect(css.imgStyle.transform).toBe("scale(1.25)");
+    expect(css.imgStyle.opacity).toBe(0.85);
     expect(css.containerStyle.aspectRatio).toBe("16 / 9");
     expect(css.containerStyle.borderRadius).toBe("16px");
+    expect(css.containerStyle.border).toBe("2px solid #8c6d46");
+  });
+
+  it("emits proportional font sizes, textMaxWidth, maxHeight, contentGap, and flex alignment rules", () => {
+    const baseDoc = makeTestDoc();
+    const secId = baseDoc.sections[0]!.id;
+    const doc = updateSectionStyle(
+      baseDoc,
+      secId,
+      {
+        fontSize: 16,
+        textMaxWidth: 540,
+        maxHeight: 900,
+        contentGap: 24,
+        contentAlign: "center",
+        verticalAlign: "end",
+      },
+      "desktop"
+    );
+
+    const css = buildDocumentSectionStylesheet(doc, {
+      scopeId: "scale-scope",
+      mode: "public",
+    });
+    expect(css).toContain("font-size: 16px");
+    expect(css).toContain("font-size: 30px");
+    expect(css).toContain("max-width: 540px");
+    expect(css).toContain("max-height: 900px");
+    expect(css).toContain("gap: 24px");
+    expect(css).toContain("align-items: center");
+    expect(css).toContain("justify-content: flex-end");
   });
 });
+
+describe("custom sections, element studio, grouping, and saved compositions", () => {
+  it("creates, updates, reorders, groups, ungroups, and saves reusable compositions", () => {
+    const baseDoc = makeTestDoc();
+    const addedSec = addDocumentSection(baseDoc, "custom");
+    expect(addedSec.createdId).toBeTruthy();
+    const secId = addedSec.createdId!;
+
+    let doc = addedSec.document;
+    const btnEl = createDefaultCustomElement("button");
+    const ornEl = createDefaultCustomElement("ornament");
+    const iconEl = createDefaultCustomElement("icon");
+
+    const addBtn = addCustomElement(doc, secId, btnEl);
+    expect(addBtn.createdId).toBe(btnEl.id);
+    doc = addBtn.document;
+
+    const addOrn = addCustomElement(doc, secId, ornEl);
+    doc = addOrn.document;
+
+    const addIcon = addCustomElement(doc, secId, iconEl);
+    doc = addIcon.document;
+
+    doc = updateCustomElement(doc, secId, btnEl.id, (el) =>
+      el.kind === "button" ? { ...el, text: "Buka Peta", locked: false } : el
+    );
+    const customSec = doc.sections.find((s) => s.id === secId);
+    expect(customSec?.type).toBe("custom");
+    if (customSec?.type === "custom") {
+      expect(findCustomElement(customSec, btnEl.id)?.node.kind).toBe("button");
+    }
+
+    // Group two leaf elements into a 1-level group
+    const grouped = groupCustomElements(doc, secId, [btnEl.id, ornEl.id], "Aksi & Ornamen");
+    expect(grouped.groupId).toBeTruthy();
+    doc = grouped.document;
+    expect(validateInvitationDocument(doc).ok).toBe(true);
+
+    // Duplicate & move custom element cleanly
+    const dupedEl = duplicateCustomElement(doc, secId, iconEl.id);
+    expect(dupedEl.createdId).toBeTruthy();
+    doc = moveCustomElement(dupedEl.document, secId, dupedEl.createdId!, -1);
+    doc = deleteCustomElement(doc, secId, dupedEl.createdId!);
+
+    // Ungroup back into root list
+    doc = ungroupCustomElement(doc, secId, grouped.groupId!);
+    const afterUngroup = doc.sections.find((s) => s.id === secId);
+    if (afterUngroup?.type === "custom") {
+      expect(afterUngroup.props.elements.some((e) => e.id === btnEl.id)).toBe(true);
+      expect(afterUngroup.props.elements.some((e) => e.id === ornEl.id)).toBe(true);
+    }
+
+    // Save reusable composition, insert it as a new section, and delete preset
+    const savedComp = saveCustomCompositionPreset(doc, secId, "Banner Dekoratif");
+    expect(savedComp.compositionId).toBeTruthy();
+    doc = savedComp.document;
+    expect(doc.savedCompositions?.length).toBe(1);
+
+    const insertedComp = addSavedCompositionSection(doc, savedComp.compositionId!, secId);
+    expect(insertedComp.createdId).toBeTruthy();
+    expect(insertedComp.document.sections.length).toBe(doc.sections.length + 1);
+    expect(validateInvitationDocument(insertedComp.document).ok).toBe(true);
+
+    const deletedComp = deleteSavedCompositionPreset(
+      insertedComp.document,
+      savedComp.compositionId!
+    );
+    expect(deletedComp.savedCompositions).toBeUndefined();
+  });
+});
+
 

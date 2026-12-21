@@ -111,11 +111,12 @@ describe("derive helpers & component registry", () => {
     expect(getPersonShortName(nadiaDimasDocument.couple.bride)).toBe("Nadia");
   });
 
-  it("registers every section type used in both seeded documents", () => {
-    expect(REGISTERED_SECTION_TYPES.length).toBe(12);
+  it("registers every section type used in both seeded documents plus custom section", () => {
+    expect(REGISTERED_SECTION_TYPES.length).toBe(13);
     for (const sec of [...agungTikaDocument.sections, ...nadiaDimasDocument.sections]) {
       expect(hasSectionDefinition(sec.type)).toBe(true);
     }
+    expect(hasSectionDefinition("custom")).toBe(true);
     expect(hasSectionDefinition("non_existent_widget")).toBe(false);
   });
 

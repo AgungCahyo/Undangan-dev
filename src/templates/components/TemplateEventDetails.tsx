@@ -6,6 +6,8 @@ import { invitation } from "@/src/data/invitation";
 import { SectionHeader } from "@/src/components/ui/SectionHeader";
 import {
   EventDetails,
+  SharedEventsMinimalView,
+  SharedEventsTimelineView,
   type EventDetailsItem,
   type EventDetailsProps,
 } from "@/src/components/EventDetails";
@@ -116,6 +118,11 @@ function BotanicalEvents(props: EventDetailsProps) {
         <div className="text-center mb-12 space-y-2">
           <p className="eyebrow">{sectionLabel}</p>
         </div>
+        {props.layoutVariant === "timeline" ? (
+          <SharedEventsTimelineView items={resolvedItems} />
+        ) : props.layoutVariant === "minimal" ? (
+          <SharedEventsMinimalView items={resolvedItems} />
+        ) : (
         <div
           data-kn-role="botanical-events-grid"
           className={`grid gap-6 ${resolvedItems.length > 1 ? "md:grid-cols-2" : "max-w-xl mx-auto"}`}
@@ -172,6 +179,7 @@ function BotanicalEvents(props: EventDetailsProps) {
             );
           })}
         </div>
+        )}
         <GuestExtrasBar
           enableGuestExtraEvents={enableGuestExtraEvents}
           fallbackCalendarHref={resolvedCalendarHref}
@@ -196,6 +204,35 @@ function ModernEvents(props: EventDetailsProps) {
             {String(resolvedItems.length).padStart(2, "0")} AGENDA
           </span>
         </div>
+        {props.layoutVariant === "timeline" ? (
+          <SharedEventsTimelineView items={resolvedItems} />
+        ) : props.layoutVariant === "cards" ? (
+          <div className={`grid gap-6 ${resolvedItems.length > 1 ? "md:grid-cols-2" : ""}`}>
+            {resolvedItems.map((item) => {
+              const { day, month, year } = splitEventDate(item.dateISO);
+              return (
+                <article key={item.id} data-kn-role="modern-card" className="p-6 text-left space-y-4">
+                  <div className="flex items-baseline justify-between gap-2 border-b border-[var(--border-subtle)] pb-2">
+                    <p className="eyebrow">{item.title}</p>
+                    <span className="text-xs text-[var(--text-tertiary)] tabular-nums">
+                      {item.dayName}, {String(day).padStart(2, "0")} {month} {year}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-4 text-sm text-[var(--text-secondary)]">
+                    {item.times.map((t) => (
+                      <span key={t.label}>{t.label}: {t.value}</span>
+                    ))}
+                  </div>
+                  <p className="font-display text-xl text-[var(--text-primary)]">{item.venue}</p>
+                  <p className="text-xs text-[var(--text-secondary)]">{item.address}</p>
+                  <a href={item.mapsUrl} target="_blank" rel="noopener noreferrer" className="btn-editorial">
+                    Peta Lokasi
+                  </a>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
         <div>
           {resolvedItems.map((item) => {
             const { day, month, year } = splitEventDate(item.dateISO);
@@ -251,6 +288,7 @@ function ModernEvents(props: EventDetailsProps) {
             );
           })}
         </div>
+        )}
         <GuestExtrasBar
           enableGuestExtraEvents={enableGuestExtraEvents}
           fallbackCalendarHref={resolvedCalendarHref}
@@ -267,6 +305,11 @@ function RomanticEvents(props: EventDetailsProps) {
     <section id="events" className="section bg-[var(--bg-primary)]">
       <div className="section-inner max-w-3xl">
         <SectionHeader label={sectionLabel} />
+        {props.layoutVariant === "timeline" ? (
+          <SharedEventsTimelineView items={resolvedItems} />
+        ) : props.layoutVariant === "minimal" ? (
+          <SharedEventsMinimalView items={resolvedItems} />
+        ) : (
         <div className="space-y-8">
           {resolvedItems.map((item) => {
             const { day, month, year } = splitEventDate(item.dateISO);
@@ -314,6 +357,7 @@ function RomanticEvents(props: EventDetailsProps) {
             );
           })}
         </div>
+        )}
         <GuestExtrasBar
           enableGuestExtraEvents={enableGuestExtraEvents}
           fallbackCalendarHref={resolvedCalendarHref}
@@ -333,6 +377,11 @@ function GalaEvents(props: EventDetailsProps) {
           <p className="eyebrow">{sectionLabel}</p>
           <span className="block w-16 h-px bg-[var(--accent)] mx-auto" aria-hidden="true" />
         </div>
+        {props.layoutVariant === "timeline" ? (
+          <SharedEventsTimelineView items={resolvedItems} />
+        ) : props.layoutVariant === "minimal" ? (
+          <SharedEventsMinimalView items={resolvedItems} />
+        ) : (
         <div className="space-y-6">
           {resolvedItems.map((item) => {
             const { day, month, year } = splitEventDate(item.dateISO);
@@ -401,6 +450,7 @@ function GalaEvents(props: EventDetailsProps) {
             );
           })}
         </div>
+        )}
         <GuestExtrasBar
           enableGuestExtraEvents={enableGuestExtraEvents}
           fallbackCalendarHref={resolvedCalendarHref}
@@ -420,6 +470,11 @@ function LuxuryEvents(props: EventDetailsProps) {
           <p className="eyebrow">{sectionLabel}</p>
           <span className="block w-24 section-divider mx-auto" aria-hidden="true" />
         </div>
+        {props.layoutVariant === "timeline" ? (
+          <SharedEventsTimelineView items={resolvedItems} />
+        ) : props.layoutVariant === "minimal" ? (
+          <SharedEventsMinimalView items={resolvedItems} />
+        ) : (
         <div className="space-y-8">
           {resolvedItems.map((item) => {
             const { day, month, year } = splitEventDate(item.dateISO);
@@ -477,6 +532,7 @@ function LuxuryEvents(props: EventDetailsProps) {
             );
           })}
         </div>
+        )}
         <GuestExtrasBar
           enableGuestExtraEvents={enableGuestExtraEvents}
           fallbackCalendarHref={resolvedCalendarHref}

@@ -20,9 +20,12 @@ import { CSS } from "@dnd-kit/utilities";
 import {
   ArrowDown,
   ArrowUp,
+  ChevronDown,
+  ChevronRight,
   Copy,
   Eye,
   EyeOff,
+  FolderPlus,
   GripVertical,
   Layers,
   Lock,
@@ -30,6 +33,7 @@ import {
   Plus,
   Search,
   Trash2,
+  Ungroup,
   Unlock,
   X,
 } from "lucide-react";
@@ -38,16 +42,23 @@ import {
   REGISTERED_SECTION_TYPES,
 } from "@/src/modules/invitations/registry";
 import { getSectionDisplaySubtitle } from "@/src/modules/editor/document-ops";
+import { getCustomElementDisplayName } from "./CustomSectionInspector";
 import type {
+  CustomElementNode,
   InvitationSection,
   InvitationSectionType,
+  SavedCompositionData,
 } from "@/src/modules/invitations/schema";
 
 interface LayersPanelProps {
   sections: readonly InvitationSection[];
   selectedSectionId: string | null;
+  selectedElementId?: string | null;
+  selectedElementIds?: string[];
+  savedCompositions?: readonly SavedCompositionData[];
   canEdit: boolean;
   onSelectSection: (sectionId: string | null) => void;
+  onSelectElement?: (sectionId: string, elementId: string, additive: boolean) => void;
   onReorder: (activeId: string, overId: string) => void;
   onMoveByOffset: (sectionId: string, delta: -1 | 1) => void;
   onToggleVisibility: (sectionId: string) => void;
@@ -55,6 +66,14 @@ interface LayersPanelProps {
   onDuplicate: (sectionId: string) => void;
   onDelete: (sectionId: string) => void;
   onAddSection: (type: InvitationSectionType) => void;
+  onMoveElement?: (sectionId: string, elementId: string, delta: -1 | 1) => void;
+  onToggleElementVisibility?: (sectionId: string, elementId: string) => void;
+  onToggleElementLock?: (sectionId: string, elementId: string) => void;
+  onDuplicateElement?: (sectionId: string, elementId: string) => void;
+  onDeleteElement?: (sectionId: string, elementId: string) => void;
+  onGroupElements?: (sectionId: string, elementIds: string[]) => void;
+  onUngroupElement?: (sectionId: string, groupId: string) => void;
+  onInsertSavedComposition?: (compositionId: string) => void;
   onCollapse?: () => void;
   embedded?: boolean;
 }
@@ -66,6 +85,7 @@ const SECTION_CATEGORIES: ReadonlyArray<{
   { label: "Konten Utama", types: ["couple", "quote", "events", "countdown", "closing"] },
   { label: "Visual & Cerita", types: ["image_break", "story", "gallery"] },
   { label: "Interaksi & Tamu", types: ["rsvp", "wishes", "digital_gift", "catch_the_love"] },
+  { label: "Kreasi & Dekorasi", types: ["custom"] },
 ];
 
 function SortableLayerRow({
@@ -76,6 +96,8 @@ function SortableLayerRow({
   canEdit,
   canDelete,
   dragDisabled,
+  selectedElementId,
+  selectedElementIds,
   onSelect,
   onMoveUp,
   onMoveDown,
@@ -83,6 +105,14 @@ function SortableLayerRow({
   onToggleLock,
   onDuplicate,
   onDelete,
+  onSelectElement,
+  onMoveElement,
+  onToggleElementVisibility,
+  onToggleElementLock,
+  onDuplicateElement,
+  onDeleteElement,
+  onGroupElements,
+  onUngroupElement,
 }: {
   section: InvitationSection;
   isSelected: boolean;
@@ -91,6 +121,8 @@ function SortableLayerRow({
   canEdit: boolean;
   canDelete: boolean;
   dragDisabled: boolean;
+  selectedElementId?: string | null;
+  selectedElementIds?: string[];
   onSelect: () => void;
   onMoveUp: () => void;
   onMoveDown: () => void;
@@ -98,10 +130,29 @@ function SortableLayerRow({
   onToggleLock: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
+  onSelectElement?: (elementId: string, additive: boolean) => void;
+  onMoveElement?: (elementId: string, delta: -1 | 1) => void;
+  onToggleElementVisibility?: (elementId: string) => void;
+  onToggleElementLock?: (elementId: string) => void;
+  onDuplicateElement?: (elementId: string) => void;
+  onDeleteElement?: (elementId: string) => void;
+  onGroupElements?: (elementIds: string[]) => void;
+  onUngroupElement?: (groupId: string) => void;
 }) {
+  const [elementsExpanded, setElementsExpanded] = useState(true);
   const isLocked = Boolean(section.locked);
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: section.id, disabled: !canEdit || isLocked || dragDisabled });
+
+  const customElements: readonly CustomElementNode[] =
+    section.type === "custom" ? section.props.elements : [];
+  const selectedElSet = new Set(isSelected ? selectedElementIds ?? [] : []);
+  if (isSelected && selectedElementId) selectedElSet.add(selectedElementId);
+  const groupableIds = isSelected
+    ? Array.from(selectedElSet).filter((id) =>
+        customElements.some((el) => el.id === id && el.kind !== "group")
+      )
+    : [];
 
   const def = getSectionDefinition(section.type);
   const subtitle = getSectionDisplaySubtitle(section);
@@ -249,6 +300,204 @@ function SortableLayerRow({
           )}
         </div>
       )}
+
+      {section.type === "custom" && customElements.length > 0 && (
+        <div className="border-t border-[var(--border-subtle)] pt-1.5 mt-0.5 space-y-1">
+          <div className="flex items-center justify-between gap-1">
+            <button
+              type="button"
+              onClick={() => setElementsExpanded((v) => !v)}
+              className="inline-flex items-center gap-1 font-body text-[10px] text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+            >
+              {elementsExpanded ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
+              <span>Elemen ({customElements.length})</span>
+            </button>
+            {canEdit && !isLocked && groupableIds.length >= 2 && onGroupElements && (
+              <button
+                type="button"
+                onClick={() => onGroupElements(groupableIds)}
+                className="inline-flex items-center gap-0.5 bg-[var(--accent)] text-white px-1.5 py-0.5 font-body text-[9px]"
+              >
+                <FolderPlus size={9} />
+                Grup ({groupableIds.length})
+              </button>
+            )}
+          </div>
+
+          {elementsExpanded && (
+            <div className="space-y-1 pl-2 border-l border-[var(--border-subtle)]">
+              {customElements.map((el) => {
+                const isElPrimary = isSelected && selectedElementId === el.id;
+                const isElSelected = selectedElSet.has(el.id);
+                const elLocked = Boolean(el.locked);
+                return (
+                  <div key={el.id} className="space-y-1">
+                    <div
+                      className={`flex items-center gap-1 px-1.5 py-1 border text-[11px] ${
+                        isElPrimary
+                          ? "border-[var(--accent)] bg-[var(--bg-elevated)]"
+                          : isElSelected
+                            ? "border-[var(--accent)]/60 border-dashed bg-[var(--bg-primary)]"
+                            : "border-transparent hover:border-[var(--border-subtle)]"
+                      }`}
+                    >
+                      {canEdit && !isLocked && el.kind !== "group" && (
+                        <input
+                          type="checkbox"
+                          checked={isElSelected}
+                          aria-label={`Pilih ${getCustomElementDisplayName(el)}`}
+                          onChange={() => onSelectElement?.(el.id, true)}
+                          className="h-3 w-3 accent-[var(--accent)] shrink-0"
+                        />
+                      )}
+                      <button
+                        type="button"
+                        onClick={(e) =>
+                          onSelectElement?.(el.id, e.metaKey || e.ctrlKey || e.shiftKey)
+                        }
+                        className={`flex-1 min-w-0 text-left font-body text-[11px] truncate ${
+                          el.visible === false
+                            ? "text-[var(--text-tertiary)] line-through"
+                            : "text-[var(--text-primary)]"
+                        }`}
+                      >
+                        {getCustomElementDisplayName(el)}
+                      </button>
+                      {canEdit && !isLocked && (
+                        <div className="flex items-center gap-0.5 shrink-0">
+                          {el.kind === "group" && onUngroupElement && (
+                            <button
+                              type="button"
+                              onClick={() => onUngroupElement(el.id)}
+                              title="Pisahkan grup"
+                              className="p-0.5 text-[var(--accent)] hover:opacity-80"
+                            >
+                              <Ungroup size={10} />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            disabled={elLocked}
+                            onClick={() => onMoveElement?.(el.id, -1)}
+                            title="Naik"
+                            className="p-0.5 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] disabled:opacity-30"
+                          >
+                            <ArrowUp size={10} />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={elLocked}
+                            onClick={() => onMoveElement?.(el.id, 1)}
+                            title="Turun"
+                            className="p-0.5 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] disabled:opacity-30"
+                          >
+                            <ArrowDown size={10} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onToggleElementVisibility?.(el.id)}
+                            title={el.visible === false ? "Tampilkan" : "Sembunyikan"}
+                            className="p-0.5 text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+                          >
+                            {el.visible === false ? <EyeOff size={10} /> : <Eye size={10} />}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onToggleElementLock?.(el.id)}
+                            title={elLocked ? "Buka kunci" : "Kunci"}
+                            className={`p-0.5 ${
+                              elLocked
+                                ? "text-amber-700"
+                                : "text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+                            }`}
+                          >
+                            {elLocked ? <Lock size={10} /> : <Unlock size={10} />}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onDuplicateElement?.(el.id)}
+                            title="Gandakan"
+                            className="p-0.5 text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+                          >
+                            <Copy size={10} />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={elLocked}
+                            onClick={() => onDeleteElement?.(el.id)}
+                            title="Hapus"
+                            className="p-0.5 text-[var(--text-tertiary)] hover:text-red-700 disabled:opacity-30"
+                          >
+                            <Trash2 size={10} />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    {el.kind === "group" && el.children.length > 0 && (
+                      <div className="space-y-0.5 pl-3 border-l border-dashed border-[var(--border)]">
+                        {el.children.map((child) => {
+                          const isChildSel = isSelected && selectedElementId === child.id;
+                          return (
+                            <div
+                              key={child.id}
+                              className={`flex items-center justify-between gap-1 px-1.5 py-0.5 border ${
+                                isChildSel
+                                  ? "border-[var(--accent)] bg-[var(--bg-elevated)]"
+                                  : "border-transparent hover:border-[var(--border-subtle)]"
+                              }`}
+                            >
+                              <button
+                                type="button"
+                                onClick={(e) =>
+                                  onSelectElement?.(
+                                    child.id,
+                                    e.metaKey || e.ctrlKey || e.shiftKey
+                                  )
+                                }
+                                className={`flex-1 min-w-0 text-left font-body text-[10px] truncate ${
+                                  child.visible === false
+                                    ? "text-[var(--text-tertiary)] line-through"
+                                    : "text-[var(--text-secondary)]"
+                                }`}
+                              >
+                                {getCustomElementDisplayName(child)}
+                              </button>
+                              {canEdit && !isLocked && (
+                                <div className="flex items-center gap-0.5 shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => onToggleElementVisibility?.(child.id)}
+                                    className="p-0.5 text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+                                  >
+                                    {child.visible === false ? (
+                                      <EyeOff size={9} />
+                                    ) : (
+                                      <Eye size={9} />
+                                    )}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={Boolean(child.locked)}
+                                    onClick={() => onDeleteElement?.(child.id)}
+                                    className="p-0.5 text-[var(--text-tertiary)] hover:text-red-700 disabled:opacity-30"
+                                  >
+                                    <Trash2 size={9} />
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -256,8 +505,12 @@ function SortableLayerRow({
 export function LayersPanel({
   sections,
   selectedSectionId,
+  selectedElementId,
+  selectedElementIds,
+  savedCompositions,
   canEdit,
   onSelectSection,
+  onSelectElement,
   onReorder,
   onMoveByOffset,
   onToggleVisibility,
@@ -265,6 +518,14 @@ export function LayersPanel({
   onDuplicate,
   onDelete,
   onAddSection,
+  onMoveElement,
+  onToggleElementVisibility,
+  onToggleElementLock,
+  onDuplicateElement,
+  onDeleteElement,
+  onGroupElements,
+  onUngroupElement,
+  onInsertSavedComposition,
   onCollapse,
   embedded = false,
 }: LayersPanelProps) {
@@ -444,6 +705,8 @@ export function LayersPanel({
                       canEdit={canEdit}
                       canDelete={sections.length > 1}
                       dragDisabled={isFiltering}
+                      selectedElementId={selectedElementId}
+                      selectedElementIds={selectedElementIds}
                       onSelect={() => onSelectSection(section.id)}
                       onMoveUp={() => onMoveByOffset(section.id, -1)}
                       onMoveDown={() => onMoveByOffset(section.id, 1)}
@@ -451,6 +714,30 @@ export function LayersPanel({
                       onToggleLock={() => onToggleLock(section.id)}
                       onDuplicate={() => onDuplicate(section.id)}
                       onDelete={() => onDelete(section.id)}
+                      onSelectElement={(elementId, additive) =>
+                        onSelectElement?.(section.id, elementId, additive)
+                      }
+                      onMoveElement={(elementId, delta) =>
+                        onMoveElement?.(section.id, elementId, delta)
+                      }
+                      onToggleElementVisibility={(elementId) =>
+                        onToggleElementVisibility?.(section.id, elementId)
+                      }
+                      onToggleElementLock={(elementId) =>
+                        onToggleElementLock?.(section.id, elementId)
+                      }
+                      onDuplicateElement={(elementId) =>
+                        onDuplicateElement?.(section.id, elementId)
+                      }
+                      onDeleteElement={(elementId) =>
+                        onDeleteElement?.(section.id, elementId)
+                      }
+                      onGroupElements={(elementIds) =>
+                        onGroupElements?.(section.id, elementIds)
+                      }
+                      onUngroupElement={(groupId) =>
+                        onUngroupElement?.(section.id, groupId)
+                      }
                     />
                   );
                 })}
@@ -524,6 +811,34 @@ export function LayersPanel({
               </div>
             </div>
           ))}
+
+          {savedCompositions && savedCompositions.length > 0 && onInsertSavedComposition && (
+            <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-2">
+              <p className="font-body text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--accent)]">
+                Komposisi Tersimpan
+              </p>
+              <div className="space-y-1">
+                {savedCompositions.map((comp) => (
+                  <button
+                    key={comp.id}
+                    type="button"
+                    onClick={() => {
+                      onInsertSavedComposition(comp.id);
+                      setPickerOpen(false);
+                    }}
+                    className="w-full text-left border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-2 hover:border-[var(--accent)] transition-colors"
+                  >
+                    <p className="font-body text-xs font-medium text-[var(--text-primary)]">
+                      {comp.name}
+                    </p>
+                    <p className="font-body text-[10px] text-[var(--text-tertiary)]">
+                      Bagian Kustom ({comp.elements.length} elemen)
+                    </p>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </aside>

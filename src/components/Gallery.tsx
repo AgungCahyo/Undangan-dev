@@ -8,6 +8,8 @@ import { invitation } from "@/src/data/invitation";
 import { getBlurDataURL } from "@/src/data/blur-placeholders";
 import { SectionHeader } from "@/src/components/ui/SectionHeader";
 import { easeOut, fadeUp, scaleIn, viewportOnce } from "@/src/lib/motion";
+import { buildMediaStyleCss } from "@/src/modules/invitations/styles";
+import type { GalleryLayoutVariant, MediaStyleData } from "@/src/modules/invitations/schema";
 
 const layoutClasses = [
   "col-span-2 row-span-2 md:col-span-7 md:row-span-2 aspect-[3/4] md:aspect-auto md:min-h-[420px]",
@@ -23,15 +25,122 @@ export interface GallerySectionItem {
   src: string;
   alt: string;
   aspect?: "tall" | "square" | "wide";
+  mediaStyle?: MediaStyleData;
 }
 
 export interface GalleryProps {
   sectionLabel?: string;
+  layoutVariant?: GalleryLayoutVariant;
   items?: GallerySectionItem[];
+}
+
+export function resolveGalleryAspectClass(aspect?: "tall" | "square" | "wide"): string {
+  if (aspect === "tall") return "aspect-[3/4]";
+  if (aspect === "wide") return "aspect-[16/10]";
+  return "aspect-square";
+}
+
+export function GalleryCarouselView({
+  gallery,
+  onOpenLightbox,
+}: {
+  gallery: GallerySectionItem[];
+  onOpenLightbox: (index: number) => void;
+}) {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const safeIndex = gallery.length > 0 ? Math.min(activeIndex, gallery.length - 1) : 0;
+  const activePhoto = gallery[safeIndex];
+  if (!activePhoto) return null;
+  const mediaCss = buildMediaStyleCss(activePhoto.mediaStyle);
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-4">
+      <div className="relative">
+        <button
+          type="button"
+          onClick={() => onOpenLightbox(safeIndex)}
+          aria-label={`Buka ${activePhoto.alt}`}
+          className={`relative block w-full overflow-hidden bg-[var(--muted)] border border-[var(--border-subtle)] cursor-pointer ${
+            mediaCss.hasAspectOverride ? "" : "aspect-[4/3] md:aspect-[16/10]"
+          }`}
+          style={mediaCss.containerStyle}
+        >
+          <Image
+            src={activePhoto.src}
+            alt={activePhoto.alt}
+            fill
+            className="object-cover object-top"
+            style={mediaCss.imgStyle}
+            sizes="(max-width: 768px) 100vw, 80vw"
+            placeholder={getBlurDataURL(activePhoto.src) ? "blur" : "empty"}
+            blurDataURL={getBlurDataURL(activePhoto.src)}
+          />
+        </button>
+
+        {gallery.length > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={() =>
+                setActiveIndex((prev) => (prev <= 0 ? gallery.length - 1 : prev - 1))
+              }
+              aria-label="Slide foto sebelumnya"
+              className="absolute left-3 top-1/2 -translate-y-1/2 h-9 w-9 flex items-center justify-center bg-[var(--bg-elevated)]/90 border border-[var(--border)] text-[var(--text-primary)] hover:border-[var(--accent)]"
+            >
+              <ChevronLeft size={18} />
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setActiveIndex((prev) => (prev >= gallery.length - 1 ? 0 : prev + 1))
+              }
+              aria-label="Slide foto berikutnya"
+              className="absolute right-3 top-1/2 -translate-y-1/2 h-9 w-9 flex items-center justify-center bg-[var(--bg-elevated)]/90 border border-[var(--border)] text-[var(--text-primary)] hover:border-[var(--accent)]"
+            >
+              <ChevronRight size={18} />
+            </button>
+          </>
+        )}
+      </div>
+
+      {gallery.length > 1 && (
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-1.5 overflow-x-auto py-1">
+            {gallery.map((photo, idx) => (
+              <button
+                key={photo.id}
+                type="button"
+                onClick={() => setActiveIndex(idx)}
+                aria-label={`Pilih foto ${idx + 1}`}
+                aria-current={idx === safeIndex}
+                className={`relative h-12 w-14 shrink-0 overflow-hidden border transition-all ${
+                  idx === safeIndex
+                    ? "border-[var(--accent)] ring-1 ring-[var(--accent)] opacity-100"
+                    : "border-[var(--border)] opacity-60 hover:opacity-100"
+                }`}
+              >
+                <Image
+                  src={photo.src}
+                  alt={photo.alt}
+                  fill
+                  className="object-cover"
+                  sizes="60px"
+                />
+              </button>
+            ))}
+          </div>
+          <span className="eyebrow tabular-nums shrink-0">
+            {safeIndex + 1} / {gallery.length}
+          </span>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function Gallery({
   sectionLabel = "Galeri",
+  layoutVariant,
   items,
 }: GalleryProps = {}) {
   const gallery: GallerySectionItem[] = items ?? invitation.gallery;
@@ -73,37 +182,82 @@ export function Gallery({
       <div className="section-inner">
         <SectionHeader label={sectionLabel} />
 
-        <div className="grid grid-cols-2 md:grid-cols-12 gap-4 md:gap-6 auto-rows-min">
-          {gallery.map((photo, index) => (
-            <motion.button
-              key={photo.id}
-              type="button"
-              initial="hidden"
-              whileInView="visible"
-              viewport={viewportOnce}
-              variants={fadeUp}
-              transition={{ ...easeOut, delay: index * 0.07 }}
-              onClick={() => setSelectedIndex(index)}
-              className={`relative overflow-hidden bg-[var(--muted)] group cursor-pointer ${layoutClasses[index % layoutClasses.length]}`}
-              aria-label={`Open ${photo.alt}`}
-            >
-              <Image
-                src={photo.src}
-                alt={photo.alt}
-                fill
-                className="object-cover object-top transition-transform duration-[900ms] ease-out group-hover:scale-[1.04]"
-                sizes={
-                  index === 0
-                    ? "(max-width: 768px) 100vw, 50vw"
-                    : "(max-width: 768px) 50vw, 25vw"
-                }
-                placeholder={getBlurDataURL(photo.src) ? "blur" : "empty"}
-                blurDataURL={getBlurDataURL(photo.src)}
-              />
-              <div className="absolute inset-0 bg-[var(--foreground)]/0 group-hover:bg-[var(--foreground)]/8 transition-colors duration-500" />
-            </motion.button>
-          ))}
-        </div>
+        {layoutVariant === "carousel" ? (
+          <GalleryCarouselView gallery={gallery} onOpenLightbox={setSelectedIndex} />
+        ) : layoutVariant === "masonry" ? (
+          <div className="columns-2 md:columns-3 gap-4 md:gap-6 space-y-4 md:space-y-6">
+            {gallery.map((photo, index) => {
+              const mediaCss = buildMediaStyleCss(photo.mediaStyle);
+              return (
+                <motion.button
+                  key={photo.id}
+                  type="button"
+                  initial="hidden"
+                  whileInView="visible"
+                  viewport={viewportOnce}
+                  variants={fadeUp}
+                  transition={{ ...easeOut, delay: index * 0.05 }}
+                  onClick={() => setSelectedIndex(index)}
+                  className={`relative block w-full break-inside-avoid overflow-hidden bg-[var(--muted)] group cursor-pointer ${
+                    mediaCss.hasAspectOverride ? "" : resolveGalleryAspectClass(photo.aspect)
+                  }`}
+                  style={mediaCss.containerStyle}
+                  aria-label={`Open ${photo.alt}`}
+                >
+                  <Image
+                    src={photo.src}
+                    alt={photo.alt}
+                    fill
+                    className="object-cover object-top transition-transform duration-[900ms] ease-out group-hover:scale-[1.04]"
+                    style={mediaCss.imgStyle}
+                    sizes="(max-width: 768px) 50vw, 33vw"
+                    placeholder={getBlurDataURL(photo.src) ? "blur" : "empty"}
+                    blurDataURL={getBlurDataURL(photo.src)}
+                  />
+                </motion.button>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 md:grid-cols-12 gap-4 md:gap-6 auto-rows-min">
+            {gallery.map((photo, index) => {
+              const mediaCss = buildMediaStyleCss(photo.mediaStyle);
+              return (
+                <motion.button
+                  key={photo.id}
+                  type="button"
+                  initial="hidden"
+                  whileInView="visible"
+                  viewport={viewportOnce}
+                  variants={fadeUp}
+                  transition={{ ...easeOut, delay: index * 0.07 }}
+                  onClick={() => setSelectedIndex(index)}
+                  className={`relative overflow-hidden bg-[var(--muted)] group cursor-pointer ${
+                    layoutClasses[index % layoutClasses.length]
+                  }`}
+                  style={mediaCss.containerStyle}
+                  aria-label={`Open ${photo.alt}`}
+                >
+                  <Image
+                    src={photo.src}
+                    alt={photo.alt}
+                    fill
+                    className="object-cover object-top transition-transform duration-[900ms] ease-out group-hover:scale-[1.04]"
+                    style={mediaCss.imgStyle}
+                    sizes={
+                      index === 0
+                        ? "(max-width: 768px) 100vw, 50vw"
+                        : "(max-width: 768px) 50vw, 25vw"
+                    }
+                    placeholder={getBlurDataURL(photo.src) ? "blur" : "empty"}
+                    blurDataURL={getBlurDataURL(photo.src)}
+                  />
+                  <div className="absolute inset-0 bg-[var(--foreground)]/0 group-hover:bg-[var(--foreground)]/8 transition-colors duration-500" />
+                </motion.button>
+              );
+            })}
+          </div>
+        )}
 
         <AnimatePresence>
           {selectedIndex !== null && (

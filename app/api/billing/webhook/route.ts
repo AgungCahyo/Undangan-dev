@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { fail } from "@/src/server/http";
 import { enforceRateLimit } from "@/src/server/rate-limit";
 import {
+  isMidtransWebhookPayload,
   parseIncomingWebhookEvent,
   verifyMidtransSignature,
   verifyWebhookHmacSignature,
@@ -20,8 +21,10 @@ export async function POST(req: Request) {
   const limited = enforceRateLimit(req, WEBHOOK_RATE_RULE);
   if (limited) return limited;
 
-  const secret = (process.env.PAYMENT_WEBHOOK_SECRET ?? "").trim();
-  if (!secret) {
+  const midtransServerKey = (process.env.MIDTRANS_SERVER_KEY ?? "").trim();
+  const hmacSecret = (process.env.PAYMENT_WEBHOOK_SECRET ?? "").trim();
+
+  if (!midtransServerKey && !hmacSecret) {
     return fail("Webhook pembayaran belum dikonfigurasi di server.", 503);
   }
 
@@ -43,33 +46,39 @@ export async function POST(req: Request) {
     req.headers.get("x-webhook-signature") ?? req.headers.get("x-signature-256");
 
   let verified = false;
+  let verifiedSource: "hmac" | "midtrans" | null = null;
+
   if (hmacHeader) {
-    verified = verifyWebhookHmacSignature(rawBody, hmacHeader, secret);
-  } else if (payload && typeof payload === "object") {
-    const obj = payload as Record<string, unknown>;
-    if (
-      typeof obj.order_id === "string" &&
-      typeof obj.status_code === "string" &&
-      typeof obj.gross_amount === "string" &&
-      typeof obj.signature_key === "string"
-    ) {
-      verified = verifyMidtransSignature({
-        orderId: obj.order_id,
-        statusCode: obj.status_code,
-        grossAmount: obj.gross_amount,
-        signatureKey: obj.signature_key,
-        serverKey: secret,
-      });
+    if (!hmacSecret) {
+      return fail("Secret webhook pembayaran belum dikonfigurasi di server.", 503);
     }
+    verified = verifyWebhookHmacSignature(rawBody, hmacHeader, hmacSecret);
+    if (verified) verifiedSource = "hmac";
+  } else if (isMidtransWebhookPayload(payload)) {
+    if (!midtransServerKey) {
+      return fail("Kunci server Midtrans belum dikonfigurasi di server.", 503);
+    }
+    verified = verifyMidtransSignature({
+      orderId: payload.order_id,
+      statusCode: payload.status_code,
+      grossAmount: payload.gross_amount,
+      signatureKey: payload.signature_key,
+      serverKey: midtransServerKey,
+    });
+    if (verified) verifiedSource = "midtrans";
   }
 
-  if (!verified) {
+  if (!verified || !verifiedSource) {
     return fail("Signature webhook tidak valid.", 401);
   }
 
   const parsed = parseIncomingWebhookEvent(payload);
   if (!parsed.ok) {
     return fail(parsed.error, 400);
+  }
+
+  if (verifiedSource === "midtrans" && parsed.event.provider !== "midtrans") {
+    return fail("Sumber notifikasi Midtrans tidak sesuai format payload.", 400);
   }
 
   const result = await processVerifiedBillingWebhook(parsed.event);

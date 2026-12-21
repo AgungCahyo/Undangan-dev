@@ -22,6 +22,12 @@ import {
   evaluatePublicationLifecycle,
 } from "./publication-lifecycle";
 import type { BillingWebhookEvent } from "./webhook";
+import {
+  createMidtransSnapTransaction,
+  getMidtransConfig,
+  isValidMidtransRedirectUrl,
+  type MidtransEnvironment,
+} from "./midtrans";
 
 export interface OrderRecord {
   id: string;
@@ -41,6 +47,9 @@ export interface OrderRecord {
   paidAt: string | null;
   createdAt: string;
   updatedAt: string;
+  snapToken?: string | null;
+  snapRedirectUrl?: string | null;
+  paymentEnvironment?: MidtransEnvironment | null;
 }
 
 export interface EntitlementRowSummary {
@@ -135,7 +144,33 @@ function mapPackageRow(row: Record<string, unknown>): PackageCatalogItem {
   };
 }
 
+function extractMidtransMetadata(metadata: unknown): {
+  snapToken: string | null;
+  snapRedirectUrl: string | null;
+  paymentEnvironment: MidtransEnvironment | null;
+} {
+  if (!metadata || typeof metadata !== "object") {
+    return { snapToken: null, snapRedirectUrl: null, paymentEnvironment: null };
+  }
+  const midtrans = (metadata as Record<string, unknown>).midtrans;
+  if (!midtrans || typeof midtrans !== "object") {
+    return { snapToken: null, snapRedirectUrl: null, paymentEnvironment: null };
+  }
+  const m = midtrans as Record<string, unknown>;
+  const rawRedirect = typeof m.redirectUrl === "string" ? m.redirectUrl : null;
+  const safeRedirect =
+    rawRedirect && isValidMidtransRedirectUrl(rawRedirect) ? rawRedirect : null;
+  const env =
+    m.environment === "production" || m.environment === "sandbox" ? m.environment : null;
+  return {
+    snapToken: typeof m.snapToken === "string" && m.snapToken ? m.snapToken : null,
+    snapRedirectUrl: safeRedirect,
+    paymentEnvironment: env,
+  };
+}
+
 function mapOrderRow(row: Record<string, unknown>): OrderRecord {
+  const snapMeta = extractMidtransMetadata(row.metadata);
   return {
     id: String(row.id),
     orderCode: String(row.order_code),
@@ -154,6 +189,9 @@ function mapOrderRow(row: Record<string, unknown>): OrderRecord {
     paidAt: row.paid_at ? String(row.paid_at) : null,
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
+    snapToken: snapMeta.snapToken,
+    snapRedirectUrl: snapMeta.snapRedirectUrl,
+    paymentEnvironment: snapMeta.paymentEnvironment,
   };
 }
 
@@ -504,6 +542,180 @@ async function grantEntitlementForOrder(
   );
 }
 
+export async function createOrGetOrderSnapToken(
+  auth: AuthContext,
+  orderId: string,
+  options?: { finishUrl?: string | null }
+): Promise<
+  BillingResult<{
+    order: OrderRecord;
+    snapToken: string;
+    redirectUrl: string;
+    environment: MidtransEnvironment;
+    reused: boolean;
+  }>
+> {
+  const config = getMidtransConfig();
+  if (!config) {
+    return {
+      ok: false,
+      status: 503,
+      error: "Pembayaran otomatis Midtrans belum dikonfigurasi di server.",
+    };
+  }
+
+  const db = serviceClient();
+  if (!db) {
+    return { ok: false, status: 503, error: "Layanan database billing belum dikonfigurasi." };
+  }
+
+  const { data: order, error: orderErr } = await db
+    .from("orders")
+    .select("*")
+    .eq("id", orderId)
+    .maybeSingle();
+
+  if (orderErr) {
+    if (isMissingRelationError(orderErr)) {
+      return { ok: false, status: 503, error: "Skema billing belum tersedia." };
+    }
+    return { ok: false, status: 500, error: "Gagal membaca data pesanan." };
+  }
+  if (!order) {
+    return { ok: false, status: 404, error: "Pesanan tidak ditemukan." };
+  }
+
+  const { data: membership, error: memErr } = await auth.supabase
+    .from("workspace_members")
+    .select("role")
+    .eq("workspace_id", String(order.workspace_id))
+    .eq("user_id", auth.user.id)
+    .maybeSingle();
+
+  if (memErr || !membership || !["owner", "editor"].includes(String(membership.role))) {
+    return {
+      ok: false,
+      status: 403,
+      error: "Anda tidak memiliki izin membayar pesanan di workspace ini.",
+    };
+  }
+
+  const currentStatus = String(order.status) as OrderStatus;
+  if (currentStatus !== "pending") {
+    return {
+      ok: false,
+      status: 409,
+      error: `Pesanan ini berstatus "${currentStatus}" dan tidak dapat dibayar ulang.`,
+    };
+  }
+
+  const existingSnap = extractMidtransMetadata(order.metadata);
+  if (
+    existingSnap.snapToken &&
+    existingSnap.snapRedirectUrl &&
+    existingSnap.paymentEnvironment === config.environment
+  ) {
+    return {
+      ok: true,
+      data: {
+        order: mapOrderRow(order as Record<string, unknown>),
+        snapToken: existingSnap.snapToken,
+        redirectUrl: existingSnap.snapRedirectUrl,
+        environment: config.environment,
+        reused: true,
+      },
+    };
+  }
+
+  const amountIdr = Number(order.final_amount_idr ?? 0);
+  if (amountIdr <= 0) {
+    return { ok: false, status: 400, error: "Pesanan gratis tidak memerlukan pembayaran Midtrans." };
+  }
+
+  const snapRes = await createMidtransSnapTransaction(
+    {
+      orderCode: String(order.order_code),
+      grossAmountIdr: amountIdr,
+      packageCode: String(order.package_code),
+      packageName: String(order.package_name),
+      customerEmail: auth.user.email ?? null,
+      customerName:
+        typeof auth.user.user_metadata?.full_name === "string"
+          ? auth.user.user_metadata.full_name
+          : null,
+      finishUrl: options?.finishUrl ?? null,
+    },
+    config
+  );
+
+  if (!snapRes.ok) {
+    return { ok: false, status: snapRes.status, error: snapRes.error };
+  }
+
+  const existingMeta =
+    order.metadata && typeof order.metadata === "object"
+      ? (order.metadata as Record<string, unknown>)
+      : {};
+  const nowIso = new Date().toISOString();
+  const nextMeta = {
+    ...existingMeta,
+    midtrans: {
+      snapToken: snapRes.token,
+      redirectUrl: snapRes.redirectUrl,
+      environment: snapRes.environment,
+      createdAt: nowIso,
+    },
+  };
+
+  const { data: updated, error: updErr } = await db
+    .from("orders")
+    .update({
+      payment_provider: "midtrans",
+      metadata: nextMeta,
+      updated_at: nowIso,
+    })
+    .eq("id", order.id)
+    .eq("status", "pending")
+    .select("*")
+    .maybeSingle();
+
+  if (updErr) {
+    return { ok: false, status: 500, error: "Gagal menyimpan sesi pembayaran Midtrans." };
+  }
+
+  await appendAuditLog(db, {
+    actorUserId: auth.user.id,
+    workspaceId: String(order.workspace_id),
+    invitationId: order.invitation_id ? String(order.invitation_id) : null,
+    action: "order.snap_created",
+    targetType: "order",
+    targetId: String(order.id),
+    diff: {
+      orderCode: String(order.order_code),
+      environment: snapRes.environment,
+      amountIdr,
+    },
+  });
+
+  const finalOrderRow = (updated ?? {
+    ...order,
+    payment_provider: "midtrans",
+    metadata: nextMeta,
+    updated_at: nowIso,
+  }) as Record<string, unknown>;
+
+  return {
+    ok: true,
+    data: {
+      order: mapOrderRow(finalOrderRow),
+      snapToken: snapRes.token,
+      redirectUrl: snapRes.redirectUrl,
+      environment: snapRes.environment,
+      reused: false,
+    },
+  };
+}
+
 export async function processVerifiedBillingWebhook(
   event: BillingWebhookEvent
 ): Promise<BillingResult<{ orderCode: string; status: string; duplicate: boolean }>> {
@@ -529,6 +741,108 @@ export async function processVerifiedBillingWebhook(
   }
 
   const currentStatus = String(order.status) as OrderStatus;
+  const eventPayload = {
+    orderCode: event.orderCode,
+    status: event.status,
+    providerRef: event.providerRef ?? null,
+    amountIdr: event.amountIdr ?? null,
+    fraudStatus: event.fraudStatus ?? null,
+    paymentType: event.paymentType ?? null,
+    statusCode: event.statusCode ?? null,
+    rawTxStatus: event.rawTxStatus ?? null,
+  };
+
+  // Acknowledge non-destructive pending notifications (including credit card capture/challenge)
+  // without regressing paid orders or granting entitlements prematurely.
+  if (event.status === "pending") {
+    const { error: evErr } = await db.from("order_events").insert({
+      order_id: order.id,
+      provider: event.provider,
+      provider_event_id: event.eventId,
+      event_type: event.rawTxStatus ? `pending:${event.rawTxStatus}` : "pending",
+      payload: eventPayload,
+    });
+    if (evErr) {
+      if (evErr.code === "23505") {
+        return {
+          ok: true,
+          data: { orderCode: event.orderCode, status: currentStatus, duplicate: true },
+        };
+      }
+      return { ok: false, status: 500, error: "Gagal mencatat event pembayaran." };
+    }
+
+    if (currentStatus === "pending" && event.providerRef && !order.provider_ref) {
+      await db
+        .from("orders")
+        .update({
+          payment_provider: event.provider,
+          provider_ref: event.providerRef,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", order.id)
+        .eq("status", "pending");
+    }
+
+    await appendAuditLog(db, {
+      actorUserId: null,
+      workspaceId: String(order.workspace_id),
+      invitationId: order.invitation_id ? String(order.invitation_id) : null,
+      action: "order.webhook_pending",
+      targetType: "order",
+      targetId: String(order.id),
+      diff: {
+        eventId: event.eventId,
+        provider: event.provider,
+        fraudStatus: event.fraudStatus ?? null,
+        rawTxStatus: event.rawTxStatus ?? null,
+      },
+    });
+
+    return {
+      ok: true,
+      data: { orderCode: event.orderCode, status: currentStatus, duplicate: false },
+    };
+  }
+
+  // Record partial_refund for manual finance review without blindly revoking full entitlements.
+  if (event.status === "partial_refund") {
+    const { error: evErr } = await db.from("order_events").insert({
+      order_id: order.id,
+      provider: event.provider,
+      provider_event_id: event.eventId,
+      event_type: "partial_refund",
+      payload: eventPayload,
+    });
+    if (evErr) {
+      if (evErr.code === "23505") {
+        return {
+          ok: true,
+          data: { orderCode: event.orderCode, status: currentStatus, duplicate: true },
+        };
+      }
+      return { ok: false, status: 500, error: "Gagal mencatat event pembayaran." };
+    }
+
+    await appendAuditLog(db, {
+      actorUserId: null,
+      workspaceId: String(order.workspace_id),
+      invitationId: order.invitation_id ? String(order.invitation_id) : null,
+      action: "order.partial_refund_detected",
+      targetType: "order",
+      targetId: String(order.id),
+      diff: {
+        eventId: event.eventId,
+        provider: event.provider,
+        amountIdr: event.amountIdr ?? null,
+      },
+    });
+
+    return {
+      ok: true,
+      data: { orderCode: event.orderCode, status: currentStatus, duplicate: false },
+    };
+  }
 
   if (event.status === "paid" && typeof event.amountIdr === "number") {
     const expectedAmount = Number(order.final_amount_idr ?? 0);
@@ -584,12 +898,7 @@ export async function processVerifiedBillingWebhook(
     provider: event.provider,
     provider_event_id: event.eventId,
     event_type: event.status,
-    payload: {
-      orderCode: event.orderCode,
-      status: event.status,
-      providerRef: event.providerRef ?? null,
-      amountIdr: event.amountIdr ?? null,
-    },
+    payload: eventPayload,
   });
 
   if (evErr) {

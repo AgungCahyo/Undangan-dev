@@ -5,9 +5,13 @@ export const billingWebhookEventSchema = z.object({
   eventId: z.string().trim().min(1).max(160),
   provider: z.enum(["webhook", "midtrans", "xendit", "manual"]).default("webhook"),
   orderCode: z.string().trim().min(1).max(120),
-  status: z.enum(["paid", "failed", "expired", "refunded"]),
+  status: z.enum(["paid", "failed", "expired", "refunded", "pending", "partial_refund"]),
   providerRef: z.string().trim().max(160).optional(),
   amountIdr: z.number().int().min(0).optional(),
+  fraudStatus: z.string().trim().max(40).optional(),
+  paymentType: z.string().trim().max(60).optional(),
+  statusCode: z.string().trim().max(20).optional(),
+  rawTxStatus: z.string().trim().max(40).optional(),
 });
 
 export type BillingWebhookEvent = z.infer<typeof billingWebhookEventSchema>;
@@ -46,6 +50,23 @@ export function verifyMidtransSignature(input: {
   return safeHexEqual(expected, input.signatureKey);
 }
 
+export function isMidtransWebhookPayload(payload: unknown): payload is {
+  order_id: string;
+  status_code: string;
+  gross_amount: string;
+  signature_key: string;
+  transaction_status?: string;
+} {
+  if (!payload || typeof payload !== "object") return false;
+  const obj = payload as Record<string, unknown>;
+  return (
+    typeof obj.order_id === "string" &&
+    typeof obj.status_code === "string" &&
+    typeof obj.gross_amount === "string" &&
+    typeof obj.signature_key === "string"
+  );
+}
+
 export function parseIncomingWebhookEvent(
   payload: unknown
 ): { ok: true; event: BillingWebhookEvent } | { ok: false; error: string } {
@@ -57,19 +78,40 @@ export function parseIncomingWebhookEvent(
   if (payload && typeof payload === "object") {
     const obj = payload as Record<string, unknown>;
     if (typeof obj.order_id === "string" && typeof obj.transaction_status === "string") {
-      const txStatus = obj.transaction_status.toLowerCase();
+      const txStatus = obj.transaction_status.trim().toLowerCase();
+      const fraudStatus =
+        typeof obj.fraud_status === "string" ? obj.fraud_status.trim().toLowerCase() : undefined;
+      const paymentType =
+        typeof obj.payment_type === "string" ? obj.payment_type.trim().toLowerCase() : undefined;
+      const statusCode =
+        typeof obj.status_code === "string" ? obj.status_code.trim() : undefined;
+
       let mapped: BillingWebhookEvent["status"] | null = null;
-      if (txStatus === "settlement" || txStatus === "capture") mapped = "paid";
-      else if (txStatus === "expire") mapped = "expired";
-      else if (txStatus === "deny" || txStatus === "cancel" || txStatus === "failure") mapped = "failed";
-      else if (txStatus === "refund" || txStatus === "partial_refund") mapped = "refunded";
+      if (txStatus === "settlement") {
+        mapped = "paid";
+      } else if (txStatus === "capture") {
+        if (fraudStatus === "challenge") mapped = "pending";
+        else if (fraudStatus === "deny") mapped = "failed";
+        else mapped = "paid";
+      } else if (txStatus === "pending") {
+        mapped = "pending";
+      } else if (txStatus === "expire") {
+        mapped = "expired";
+      } else if (txStatus === "deny" || txStatus === "cancel" || txStatus === "failure") {
+        mapped = "failed";
+      } else if (txStatus === "refund") {
+        mapped = "refunded";
+      } else if (txStatus === "partial_refund") {
+        mapped = "partial_refund";
+      }
 
       if (mapped) {
         const gross = Number(obj.gross_amount);
+        const suffix = fraudStatus ? `${txStatus}:${fraudStatus}` : txStatus;
         const eventId =
           typeof obj.transaction_id === "string" && obj.transaction_id
-            ? `midtrans:${obj.transaction_id}:${txStatus}`
-            : `midtrans:${obj.order_id}:${txStatus}`;
+            ? `midtrans:${obj.transaction_id}:${suffix}`
+            : `midtrans:${obj.order_id}:${suffix}`;
         return {
           ok: true,
           event: {
@@ -79,6 +121,10 @@ export function parseIncomingWebhookEvent(
             status: mapped,
             providerRef: typeof obj.transaction_id === "string" ? obj.transaction_id : undefined,
             amountIdr: Number.isFinite(gross) && gross >= 0 ? Math.round(gross) : undefined,
+            fraudStatus,
+            paymentType,
+            statusCode,
+            rawTxStatus: txStatus,
           },
         };
       }

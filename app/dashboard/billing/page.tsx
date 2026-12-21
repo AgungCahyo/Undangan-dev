@@ -12,6 +12,7 @@ import {
 } from "@/src/modules/billing/supabase-billing";
 import type { EntitlementsMap } from "@/src/modules/billing/packages-catalog";
 import { isBillingEnforcementEnabled, mergeEntitlements } from "@/src/modules/billing/entitlements";
+import { getMidtransPublicClientConfig } from "@/src/modules/billing/midtrans";
 import { BillingClient } from "@/src/components/dashboard/billing/BillingClient";
 
 import { BRAND_META_SUFFIX } from "@/src/config/brand";
@@ -91,6 +92,7 @@ export default async function DashboardBillingPage({
       entitlements={initialEntitlements}
       entitlementsByInvitationId={entitlementsByInvitationId}
       initialOrders={ordersRes.orders}
+      midtransConfig={getMidtransPublicClientConfig()}
     />
   );
 }

@@ -23,6 +23,28 @@ import {
   type StatusTone,
 } from "@/src/components/ui/primitives";
 
+declare global {
+  interface Window {
+    snap?: {
+      pay: (
+        token: string,
+        callbacks?: {
+          onSuccess?: (result: unknown) => void;
+          onPending?: (result: unknown) => void;
+          onError?: (result: unknown) => void;
+          onClose?: () => void;
+        }
+      ) => void;
+    };
+  }
+}
+
+interface MidtransClientConfig {
+  clientKey: string;
+  isProduction: boolean;
+  configured: boolean;
+}
+
 interface BillingClientProps {
   workspaceId: string;
   workspaceName: string;
@@ -35,15 +57,64 @@ interface BillingClientProps {
   entitlements: EntitlementsMap;
   entitlementsByInvitationId?: Record<string, EntitlementsMap>;
   initialOrders: OrderRecord[];
+  midtransConfig?: MidtransClientConfig;
 }
 
 const ORDER_STATUS_LABELS: Record<OrderRecord["status"], string> = {
-  pending: "Menunggu Verifikasi",
+  pending: "Menunggu Pembayaran",
   paid: "Lunas",
   expired: "Kedaluwarsa",
   failed: "Gagal",
   refunded: "Dikembalikan",
 };
+
+function isSafeMidtransUrl(url?: string | null): url is string {
+  if (!url) return false;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:") return false;
+    const host = parsed.hostname.toLowerCase();
+    return (
+      host === "midtrans.com" ||
+      host.endsWith(".midtrans.com") ||
+      host === "veritrans.co.id" ||
+      host.endsWith(".veritrans.co.id")
+    );
+  } catch {
+    return false;
+  }
+}
+
+function loadMidtransSnapScript(config: MidtransClientConfig): Promise<boolean> {
+  if (typeof window === "undefined") return Promise.resolve(false);
+  if (window.snap) return Promise.resolve(true);
+
+  const scriptId = "kalanikah-midtrans-snap-js";
+  const existing = document.getElementById(scriptId) as HTMLScriptElement | null;
+  if (existing) {
+    return new Promise((resolve) => {
+      if (window.snap) {
+        resolve(true);
+        return;
+      }
+      existing.addEventListener("load", () => resolve(Boolean(window.snap)), { once: true });
+      existing.addEventListener("error", () => resolve(false), { once: true });
+    });
+  }
+
+  return new Promise((resolve) => {
+    const script = document.createElement("script");
+    script.id = scriptId;
+    script.src = config.isProduction
+      ? "https://app.midtrans.com/snap/snap.js"
+      : "https://app.sandbox.midtrans.com/snap/snap.js";
+    script.setAttribute("data-client-key", config.clientKey);
+    script.async = true;
+    script.onload = () => resolve(Boolean(window.snap));
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
 
 const ORDER_STATUS_TONE: Record<OrderRecord["status"], StatusTone> = {
   pending: "warning",
@@ -84,15 +155,24 @@ export function BillingClient({
   entitlements,
   entitlementsByInvitationId,
   initialOrders,
+  midtransConfig,
 }: BillingClientProps) {
   const [orders, setOrders] = useState<OrderRecord[]>(initialOrders);
+  const [entitlementMap, setEntitlementMap] = useState<Record<string, EntitlementsMap>>(
+    entitlementsByInvitationId ?? {}
+  );
   const [selectedInvitationId, setSelectedInvitationId] = useState<string>(
     initialInvitationId ?? invitations[0]?.id ?? ""
   );
   const selectedInvitation = invitations.find((i) => i.id === selectedInvitationId) ?? null;
   const activeEntitlements =
-    (selectedInvitationId && entitlementsByInvitationId?.[selectedInvitationId]) || entitlements;
+    (selectedInvitationId && entitlementMap[selectedInvitationId]) || entitlements;
   const [creatingCode, setCreatingCode] = useState<string | null>(null);
+  const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
+  const [fallbackPayLink, setFallbackPayLink] = useState<{
+    orderCode: string;
+    url: string;
+  } | null>(null);
   const [confirmPkg, setConfirmPkg] = useState<PackageCatalogItem | null>(null);
   const [note, setNote] = useState("");
   const [domainDraft, setDomainDraft] = useState("");
@@ -102,6 +182,115 @@ export function BillingClient({
   const plans = packages.filter((p) => p.kind === "plan");
   const addons = packages.filter((p) => p.kind === "addon");
   const pendingOrders = orders.filter((o) => o.status === "pending");
+
+  const refreshOrdersAndEntitlements = async (invitationId?: string) => {
+    const targetInv = invitationId ?? selectedInvitationId;
+    const params = new URLSearchParams({ workspaceId });
+    if (targetInv) params.set("invitationId", targetInv);
+    try {
+      const res = await fetch(`/api/dashboard/orders?${params.toString()}`, {
+        cache: "no-store",
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        orders?: OrderRecord[];
+        entitlements?: EntitlementsMap;
+      };
+      if (res.ok && Array.isArray(json.orders)) {
+        setOrders(json.orders);
+      }
+      if (res.ok && json.entitlements && targetInv) {
+        setEntitlementMap((prev) => ({ ...prev, [targetInv]: json.entitlements! }));
+      }
+    } catch {
+      // Keep current list on transient network failure.
+    }
+  };
+
+  const handlePayWithMidtrans = async (order: OrderRecord) => {
+    if (!midtransConfig?.configured) {
+      setFeedback({
+        kind: "err",
+        text: "Pembayaran otomatis Midtrans belum dikonfigurasi. Pesanan Anda tetap tersimpan dan menunggu aktivasi pembayaran.",
+      });
+      return;
+    }
+
+    setPayingOrderId(order.id);
+    setFallbackPayLink(null);
+    setFeedback(null);
+
+    try {
+      const res = await fetch(`/api/dashboard/orders/${order.id}/snap`, {
+        method: "POST",
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        order?: OrderRecord;
+        snapToken?: string;
+        redirectUrl?: string;
+        environment?: "sandbox" | "production";
+        error?: string;
+      };
+      if (!res.ok || !json.ok || !json.snapToken) {
+        throw new Error(json.error || "Gagal membuka sesi pembayaran Midtrans.");
+      }
+
+      if (json.order) {
+        setOrders((prev) => prev.map((o) => (o.id === json.order!.id ? json.order! : o)));
+      }
+
+      const safeRedirect = isSafeMidtransUrl(json.redirectUrl) ? json.redirectUrl : null;
+      const snapReady = await loadMidtransSnapScript(midtransConfig);
+
+      if (!snapReady || !window.snap) {
+        if (safeRedirect) {
+          setFallbackPayLink({ orderCode: order.orderCode, url: safeRedirect });
+        }
+        setFeedback({
+          kind: "ok",
+          text: `Sesi pembayaran Midtrans untuk ${order.orderCode} siap. Jika jendela pembayaran tidak muncul, gunakan tautan pembayaran langsung.`,
+        });
+        return;
+      }
+
+      window.snap.pay(json.snapToken, {
+        onSuccess: () => {
+          setFeedback({
+            kind: "ok",
+            text: `Pembayaran ${order.orderCode} dikirim. Status akan berubah menjadi Lunas otomatis setelah verifikasi server selesai.`,
+          });
+          void refreshOrdersAndEntitlements(order.invitationId ?? undefined);
+        },
+        onPending: () => {
+          setFeedback({
+            kind: "ok",
+            text: `Pesanan ${order.orderCode} sedang menunggu penyelesaian pembayaran Anda di Midtrans.`,
+          });
+          void refreshOrdersAndEntitlements(order.invitationId ?? undefined);
+        },
+        onError: () => {
+          setFeedback({
+            kind: "err",
+            text: `Pembayaran untuk ${order.orderCode} tidak berhasil. Anda dapat mencoba membayar ulang dari Riwayat Pesanan.`,
+          });
+          void refreshOrdersAndEntitlements(order.invitationId ?? undefined);
+        },
+        onClose: () => {
+          if (safeRedirect) {
+            setFallbackPayLink({ orderCode: order.orderCode, url: safeRedirect });
+          }
+          void refreshOrdersAndEntitlements(order.invitationId ?? undefined);
+        },
+      });
+    } catch (err) {
+      setFeedback({
+        kind: "err",
+        text: getErrorMessage(err, "Gagal membuka sesi pembayaran Midtrans."),
+      });
+    } finally {
+      setPayingOrderId(null);
+    }
+  };
 
   const handleOrder = async (pkg: PackageCatalogItem) => {
     if (pkg.priceIdr <= 0 || creatingCode) return;
@@ -138,8 +327,11 @@ export function BillingClient({
       setNote("");
       setFeedback({
         kind: "ok",
-        text: `Pesanan ${json.order.orderCode} berhasil dibuat (${formatIdr(json.order.finalAmountIdr)}). Menunggu verifikasi pembayaran.`,
+        text: `Pesanan ${json.order.orderCode} berhasil dibuat (${formatIdr(json.order.finalAmountIdr)}).`,
       });
+      if (midtransConfig?.configured) {
+        await handlePayWithMidtrans(json.order);
+      }
     } catch (err) {
       setFeedback({ kind: "err", text: getErrorMessage(err, "Gagal membuat pesanan.") });
     } finally {
@@ -185,6 +377,24 @@ export function BillingClient({
             message={feedback.text}
             onDismiss={() => setFeedback(null)}
           />
+        )}
+
+        {fallbackPayLink && isSafeMidtransUrl(fallbackPayLink.url) && (
+          <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-4 flex flex-wrap items-center justify-between gap-3">
+            <p className="font-body text-xs text-[var(--text-secondary)]">
+              Lanjutkan pembayaran untuk pesanan{" "}
+              <span className="font-mono text-[var(--text-primary)]">{fallbackPayLink.orderCode}</span>{" "}
+              melalui halaman Midtrans:
+            </p>
+            <a
+              href={fallbackPayLink.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-editorial-sm whitespace-nowrap"
+            >
+              Buka Halaman Pembayaran
+            </a>
+          </div>
         )}
 
         <section className="space-y-5">
@@ -400,6 +610,9 @@ export function BillingClient({
                       <th className="px-4 py-3 font-medium text-right">Total</th>
                       <th className="px-4 py-3 font-medium">Status Pembayaran</th>
                       <th className="px-4 py-3 font-medium text-right">Tanggal</th>
+                      {midtransConfig?.configured && (
+                        <th className="px-4 py-3 font-medium text-right">Aksi</th>
+                      )}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--border-subtle)]">
@@ -423,6 +636,22 @@ export function BillingClient({
                         <td className="px-4 py-3 text-right text-xs tabular-nums text-[var(--text-tertiary)] whitespace-nowrap">
                           {new Date(order.createdAt).toLocaleDateString("id-ID")}
                         </td>
+                        {midtransConfig?.configured && (
+                          <td className="px-4 py-3 text-right whitespace-nowrap">
+                            {order.status === "pending" ? (
+                              <button
+                                type="button"
+                                disabled={payingOrderId === order.id}
+                                onClick={() => void handlePayWithMidtrans(order)}
+                                className="btn-editorial-sm whitespace-nowrap"
+                              >
+                                {payingOrderId === order.id ? "Membuka..." : "Bayar Sekarang"}
+                              </button>
+                            ) : (
+                              <span className="font-body text-xs text-[var(--text-tertiary)]">—</span>
+                            )}
+                          </td>
+                        )}
                       </tr>
                     ))}
                   </tbody>

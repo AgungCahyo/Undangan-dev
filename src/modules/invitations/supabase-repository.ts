@@ -737,21 +737,47 @@ export async function revertInvitationDraftToRevision(
 export async function publishInvitationDraft(
   auth: AuthContext,
   invitationId: string
-): Promise<RepoMutationResult<{ slug: string; publishedRevisionId: string; publishedAt: string }>> {
+): Promise<
+  RepoMutationResult<{
+    slug: string;
+    publishedRevisionId: string;
+    publishedAt: string;
+    expiresAt: string | null;
+    graceEndsAt: string | null;
+  }>
+> {
   const { data: inv, error: invErr } = await auth.supabase
     .from("invitations")
-    .select("id, workspace_id, slug, draft_revision_id")
+    .select("id, workspace_id, slug, draft_revision_id, published_at, expires_at, first_published_at, grace_ends_at")
     .eq("id", invitationId)
     .maybeSingle();
 
-  if (invErr || !inv || !inv.draft_revision_id) {
+  let invRow: Record<string, unknown> | null = inv as Record<string, unknown> | null;
+  let hasLifecycleColumns = true;
+
+  if (invErr && (invErr.code === "42703" || /first_published_at|grace_ends_at/.test(invErr.message ?? ""))) {
+    hasLifecycleColumns = false;
+    const { data: fallbackInv, error: fbErr } = await auth.supabase
+      .from("invitations")
+      .select("id, workspace_id, slug, draft_revision_id, published_at, expires_at")
+      .eq("id", invitationId)
+      .maybeSingle();
+    if (fbErr || !fallbackInv) {
+      return { ok: false, status: 404, error: "Draft undangan belum tersedia untuk dipublikasikan." };
+    }
+    invRow = fallbackInv as Record<string, unknown>;
+  } else if (invErr || !invRow) {
+    return { ok: false, status: 404, error: "Draft undangan belum tersedia untuk dipublikasikan." };
+  }
+
+  if (!invRow || !invRow.draft_revision_id) {
     return { ok: false, status: 404, error: "Draft undangan belum tersedia untuk dipublikasikan." };
   }
 
   const draftDoc = await fetchRevisionDocument(
     auth.supabase,
     invitationId,
-    inv.draft_revision_id as string
+    String(invRow.draft_revision_id)
   );
   if (!draftDoc) {
     return { ok: false, status: 400, error: "Dokumen draft tidak valid untuk dipublikasikan." };
@@ -802,16 +828,47 @@ export async function publishInvitationDraft(
   }
   const nextNumber = pubRev.revision_number;
 
-  const now = new Date().toISOString();
+  const nowDate = new Date();
+  const now = nowDate.toISOString();
+
+  // OD-03: Start 12-month active window (+30-day grace period) strictly on the FIRST
+  // successful publication. Edits, re-publishes, and wedding date changes MUST NOT reset it.
+  const isFirstPublish = !invRow.published_at && !invRow.first_published_at;
+  const computedExpiresDate = new Date(nowDate);
+  computedExpiresDate.setUTCMonth(computedExpiresDate.getUTCMonth() + 12);
+  const computedGraceDate = new Date(computedExpiresDate.getTime() + 30 * 24 * 60 * 60 * 1000);
+
+  const nextExpiresAt =
+    typeof invRow.expires_at === "string" && invRow.expires_at
+      ? invRow.expires_at
+      : isFirstPublish
+        ? computedExpiresDate.toISOString()
+        : null;
+  const nextGraceEndsAt =
+    typeof invRow.grace_ends_at === "string" && invRow.grace_ends_at
+      ? invRow.grace_ends_at
+      : isFirstPublish
+        ? computedGraceDate.toISOString()
+        : null;
+
+  const updatePayload: Record<string, unknown> = {
+    status: "published",
+    draft_revision_id: pubRev.id,
+    published_revision_id: pubRev.id,
+    published_at: now,
+    updated_at: now,
+  };
+  if (isFirstPublish) {
+    updatePayload.expires_at = nextExpiresAt;
+  }
+  if (hasLifecycleColumns && isFirstPublish) {
+    updatePayload.first_published_at = now;
+    updatePayload.grace_ends_at = nextGraceEndsAt;
+  }
+
   const { error: updErr } = await auth.supabase
     .from("invitations")
-    .update({
-      status: "published",
-      draft_revision_id: pubRev.id,
-      published_revision_id: pubRev.id,
-      published_at: now,
-      updated_at: now,
-    })
+    .update(updatePayload)
     .eq("id", invitationId);
 
   if (updErr) {
@@ -824,12 +881,18 @@ export async function publishInvitationDraft(
       .from("audit_logs")
       .insert({
         actor_user_id: auth.user.id,
-        workspace_id: inv.workspace_id,
+        workspace_id: invRow.workspace_id,
         invitation_id: invitationId,
         action: "invitation.published",
         target_type: "invitation",
         target_id: invitationId,
-        diff: { slug: inv.slug, revision_id: pubRev.id, revision_number: nextNumber },
+        diff: {
+          slug: String(invRow.slug),
+          revision_id: pubRev.id,
+          revision_number: nextNumber,
+          is_first_publish: isFirstPublish,
+          expires_at: nextExpiresAt,
+        },
       })
       .then(() => undefined, () => undefined);
   }
@@ -837,9 +900,11 @@ export async function publishInvitationDraft(
   return {
     ok: true,
     data: {
-      slug: inv.slug as string,
+      slug: String(invRow.slug),
       publishedRevisionId: pubRev.id as string,
       publishedAt: now,
+      expiresAt: nextExpiresAt,
+      graceEndsAt: nextGraceEndsAt,
     },
   };
 }

@@ -56,7 +56,7 @@ const ORDER_STATUS_TONE: Record<OrderRecord["status"], StatusTone> = {
 function summarizeFeatures(pkg: PackageCatalogItem): string[] {
   const f = pkg.entitlements;
   const rows: string[] = [];
-  if (typeof f.maxInvitations === "number") rows.push(`Hingga ${f.maxInvitations} undangan aktif`);
+  if (f.canPublish) rows.push("Masa aktif 12 bulan sejak publikasi berhasil");
   if (typeof f.maxGuests === "number") rows.push(`Kuota ${f.maxGuests.toLocaleString("id-ID")} tamu`);
   if (typeof f.maxStorageMb === "number") rows.push(`Penyimpanan ${f.maxStorageMb} MB`);
   if (f.canPublish) rows.push("Terbitkan undangan dengan tautan pribadi");

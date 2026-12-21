@@ -38,6 +38,7 @@ export interface PackageCatalogItem {
   isActive: boolean;
   isFeatured: boolean;
   sortOrder: number;
+  priceVersion?: number;
 }
 
 export const FREE_DRAFT_ENTITLEMENTS: EntitlementsMap = {
@@ -77,7 +78,7 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
     id: "seed-free-draft",
     code: "free-draft",
     name: "Draft Gratis",
-    tagline: "Untuk mencoba editor & menyusun konsep undangan.",
+    tagline: "Untuk mencoba editor & menyusun konsep undangan tanpa batas waktu.",
     kind: "plan",
     priceIdr: 0,
     billingCycle: "one_time",
@@ -85,12 +86,13 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
     isActive: true,
     isFeatured: false,
     sortOrder: 10,
+    priceVersion: 1,
   },
   {
     id: "seed-standard",
     code: "standard",
-    name: "Standard",
-    tagline: "Untuk pasangan yang ingin segera menerbitkan undangan elegan.",
+    name: "Standard (Legacy)",
+    tagline: "Paket lama yang diarsipkan untuk menjaga histori pesanan sebelumnya.",
     kind: "plan",
     priceIdr: 149000,
     billingCycle: "one_time",
@@ -109,20 +111,49 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
       syncedLyrics: false,
       miniGame: false,
     },
+    isActive: false,
+    isFeatured: false,
+    sortOrder: 15,
+    priceVersion: 1,
+  },
+  {
+    id: "seed-basic",
+    code: "basic",
+    name: "Basic",
+    tagline: "Template gratis, musik latar, galeri, RSVP, dan edit selama 12 bulan sejak terbit.",
+    kind: "plan",
+    priceIdr: 49000,
+    billingCycle: "annual",
+    entitlements: {
+      maxInvitations: 1,
+      maxGuests: 300,
+      maxStorageMb: 200,
+      canPublish: true,
+      photoBooth: true,
+      photoWall: false,
+      whatsappBlast: false,
+      removeBranding: false,
+      premiumTemplates: false,
+      customDomain: false,
+      backgroundMusic: true,
+      syncedLyrics: false,
+      miniGame: false,
+    },
     isActive: true,
     isFeatured: false,
     sortOrder: 20,
+    priceVersion: 2,
   },
   {
     id: "seed-premium",
     code: "premium",
     name: "Premium",
-    tagline: "Untuk perayaan lengkap dengan Lirik Tersinkron, Mini Game, PhotoWall, dan WA Blast.",
+    tagline: "Semua fitur Basic ditambah template premium, lirik tersinkronisasi, dan mini game.",
     kind: "plan",
-    priceIdr: 299000,
-    billingCycle: "one_time",
+    priceIdr: 89000,
+    billingCycle: "annual",
     entitlements: {
-      maxInvitations: 3,
+      maxInvitations: 1,
       maxGuests: 1500,
       maxStorageMb: 1000,
       canPublish: true,
@@ -131,7 +162,7 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
       whatsappBlast: true,
       removeBranding: true,
       premiumTemplates: true,
-      customDomain: true,
+      customDomain: false,
       backgroundMusic: true,
       syncedLyrics: true,
       miniGame: true,
@@ -139,6 +170,7 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
     isActive: true,
     isFeatured: true,
     sortOrder: 30,
+    priceVersion: 2,
   },
   {
     id: "seed-addon-photobooth-wall",
@@ -156,12 +188,13 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
     isActive: true,
     isFeatured: false,
     sortOrder: 40,
+    priceVersion: 1,
   },
   {
     id: "seed-addon-custom-domain",
     code: "addon-custom-domain",
     name: "Add-on Custom Domain",
-    tagline: "Gunakan domain pribadi (mis. nama-pasangan.id) untuk undangan.",
+    tagline: "Gunakan domain pribadi (terpisah dari paket publikasi undangan).",
     kind: "addon",
     priceIdr: 129000,
     billingCycle: "annual",
@@ -171,8 +204,24 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
     isActive: true,
     isFeatured: false,
     sortOrder: 50,
+    priceVersion: 1,
   },
 ];
+
+export const PUBLICATION_DURATION_MONTHS = 12;
+export const PUBLICATION_GRACE_DAYS = 30;
+export const RENEWAL_PRICE_IDR = 29000;
+
+export const RESELLER_CREDIT_PRICING = {
+  basic: {
+    platformCostIdr: 25000,
+    recommendedSellPriceIdr: 49000,
+  },
+  premium: {
+    platformCostIdr: 45000,
+    recommendedSellPriceIdr: 89000,
+  },
+} as const;
 
 export function formatIdr(amount: number): string {
   if (!Number.isFinite(amount) || amount <= 0) return "Gratis";
@@ -183,6 +232,9 @@ export function formatIdr(amount: number): string {
   }).format(amount);
 }
 
-export function getBillingCycleLabel(cycle: BillingCycle): string {
+export function getBillingCycleLabel(cycle: BillingCycle, kind?: PackageKind): string {
+  if (kind === "plan" && cycle === "annual") {
+    return "aktif 12 bulan sejak terbit";
+  }
   return cycle === "annual" ? "per tahun" : "sekali bayar";
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Check, Lock } from "lucide-react";
+import { Check, Lock, Upload } from "lucide-react";
 import { BRAND_NAME } from "@/src/config/brand";
 
 export interface AssistedEditorEventField {
@@ -34,11 +34,21 @@ export interface AssistedEditorBranding {
   tenantType: "personal" | "reseller" | "whitelabel";
 }
 
+export interface AssistedEditorMediaState {
+  coverUrl: string;
+  bridePhotoUrl: string;
+  groomPhotoUrl: string;
+  hasGallery: boolean;
+  galleryCount: number;
+}
+
 interface CustomerAssistedEditorClientProps {
   token: string;
   title: string;
   expiresAt: string;
   branding?: AssistedEditorBranding | null;
+  allowMedia?: boolean;
+  initialMedia?: AssistedEditorMediaState;
   initialFields: AssistedEditorFields;
 }
 
@@ -62,6 +72,8 @@ export function CustomerAssistedEditorClient({
   title,
   expiresAt,
   branding,
+  allowMedia = false,
+  initialMedia,
   initialFields,
 }: CustomerAssistedEditorClientProps) {
   const [fields, setFields] = useState<AssistedEditorFields>({
@@ -75,6 +87,17 @@ export function CustomerAssistedEditorClient({
       initialFields.groomParents[1] ?? "",
     ],
   });
+  const [media, setMedia] = useState<AssistedEditorMediaState>(
+    initialMedia ?? {
+      coverUrl: "",
+      bridePhotoUrl: "",
+      groomPhotoUrl: "",
+      hasGallery: false,
+      galleryCount: 0,
+    }
+  );
+  const [uploadingSlot, setUploadingSlot] = useState<"cover" | "bride" | "groom" | "gallery" | null>(null);
+  const [mediaNotice, setMediaNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<string | null>(null);
@@ -89,6 +112,49 @@ export function CustomerAssistedEditorClient({
       ...prev,
       events: prev.events.map((ev, idx) => (idx === index ? { ...ev, ...patch } : ev)),
     }));
+  }
+
+  async function handlePhotoUpload(slot: "cover" | "bride" | "groom" | "gallery", file: File | null) {
+    if (!file) return;
+    setMediaNotice(null);
+    if (file.size > 5 * 1024 * 1024) {
+      setMediaNotice({ tone: "error", text: "Ukuran foto maksimal 5 MB." });
+      return;
+    }
+
+    setUploadingSlot(slot);
+    try {
+      const formData = new FormData();
+      formData.append("slot", slot);
+      formData.append("file", file);
+      const res = await fetch(`/api/share/edit/${encodeURIComponent(token)}/media`, {
+        method: "POST",
+        body: formData,
+      });
+      const json = (await res.json().catch(() => ({}))) as { error?: string; publicUrl?: string };
+      if (!res.ok || !json.publicUrl) {
+        setMediaNotice({ tone: "error", text: json.error ?? "Gagal mengunggah foto." });
+        return;
+      }
+      setMedia((prev) => ({
+        ...prev,
+        ...(slot === "cover" ? { coverUrl: json.publicUrl! } : {}),
+        ...(slot === "bride" ? { bridePhotoUrl: json.publicUrl! } : {}),
+        ...(slot === "groom" ? { groomPhotoUrl: json.publicUrl! } : {}),
+        ...(slot === "gallery" ? { galleryCount: prev.galleryCount + 1 } : {}),
+      }));
+      setMediaNotice({
+        tone: "ok",
+        text:
+          slot === "gallery"
+            ? "Foto berhasil ditambahkan ke galeri draft."
+            : "Foto berhasil diperbarui pada draft undangan.",
+      });
+    } catch {
+      setMediaNotice({ tone: "error", text: "Koneksi terputus saat mengunggah foto." });
+    } finally {
+      setUploadingSlot(null);
+    }
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -550,6 +616,116 @@ export function CustomerAssistedEditorClient({
             </button>
           </div>
         </form>
+
+        {allowMedia ? (
+          <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-8 space-y-5">
+            <div className="space-y-1 border-b border-[var(--border-subtle)] pb-3">
+              <h2 className="font-display text-2xl font-light text-[var(--text-primary)]">
+                Unggah Foto Undangan
+              </h2>
+              <p className="font-body text-xs text-[var(--text-secondary)]">
+                Format JPG, PNG, atau WebP (maksimal 5 MB per foto). Foto langsung tersimpan ke
+                draft untuk ditinjau {partnerName || "penyedia layanan Anda"}.
+              </p>
+            </div>
+
+            {mediaNotice ? (
+              <div
+                role={mediaNotice.tone === "error" ? "alert" : "status"}
+                className={`border px-4 py-3 font-body text-sm ${
+                  mediaNotice.tone === "error"
+                    ? "border-red-300 bg-red-50 text-red-800"
+                    : "border-emerald-300 bg-emerald-50 text-emerald-900"
+                }`}
+              >
+                {mediaNotice.text}
+              </div>
+            ) : null}
+
+            <div className="grid sm:grid-cols-3 gap-4">
+              {(
+                [
+                  { slot: "cover" as const, label: "Foto Sampul", url: media.coverUrl },
+                  { slot: "bride" as const, label: "Mempelai Wanita", url: media.bridePhotoUrl },
+                  { slot: "groom" as const, label: "Mempelai Pria", url: media.groomPhotoUrl },
+                ]
+              ).map((item) => (
+                <div
+                  key={item.slot}
+                  className="border border-[var(--border-subtle)] bg-[var(--bg-primary)]/50 p-3 space-y-3 flex flex-col justify-between"
+                >
+                  <div className="space-y-2">
+                    <p className="font-body text-xs font-medium text-[var(--text-primary)]">
+                      {item.label}
+                    </p>
+                    {item.url ? (
+                      <div className="aspect-[4/3] overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-primary)]">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={item.url}
+                          alt={item.label}
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                    ) : null}
+                  </div>
+                  <label
+                    htmlFor={`share-photo-${item.slot}`}
+                    className={`min-h-[38px] border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 font-body text-xs text-[var(--text-primary)] inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[var(--bg-primary)] ${
+                      uploadingSlot === item.slot ? "opacity-60 pointer-events-none" : ""
+                    }`}
+                  >
+                    <Upload size={12} aria-hidden="true" />
+                    {uploadingSlot === item.slot ? "Mengunggah..." : "Ganti Foto"}
+                  </label>
+                  <input
+                    id={`share-photo-${item.slot}`}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="sr-only"
+                    disabled={uploadingSlot !== null}
+                    onChange={(e) => {
+                      const chosen = e.target.files?.[0] ?? null;
+                      e.target.value = "";
+                      void handlePhotoUpload(item.slot, chosen);
+                    }}
+                  />
+                </div>
+              ))}
+            </div>
+
+            {media.hasGallery ? (
+              <div className="pt-3 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p className="font-body text-xs text-[var(--text-secondary)]">
+                  Galeri foto saat ini: <strong className="text-[var(--text-primary)]">{media.galleryCount}</strong> / 12 foto.
+                </p>
+                <label
+                  htmlFor="share-photo-gallery"
+                  className={`min-h-[40px] border border-[var(--border)] bg-[var(--bg-primary)] px-4 py-2 font-body text-xs text-[var(--text-primary)] inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[var(--bg-elevated)] ${
+                    uploadingSlot === "gallery" || media.galleryCount >= 12
+                      ? "opacity-60 pointer-events-none"
+                      : ""
+                  }`}
+                >
+                  <Upload size={12} aria-hidden="true" />
+                  {uploadingSlot === "gallery" ? "Mengunggah..." : "Tambah ke Galeri"}
+                </label>
+                <input
+                  id="share-photo-gallery"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="sr-only"
+                  disabled={uploadingSlot !== null || media.galleryCount >= 12}
+                  onChange={(e) => {
+                    const chosen = e.target.files?.[0] ?? null;
+                    e.target.value = "";
+                    void handlePhotoUpload("gallery", chosen);
+                  }}
+                />
+              </div>
+            ) : null}
+          </section>
+        ) : null}
 
         {!hidePlatformCredit ? (
           <footer className="text-center font-body text-xs text-[var(--text-tertiary)] pt-2">

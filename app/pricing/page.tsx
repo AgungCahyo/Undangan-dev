@@ -74,15 +74,15 @@ function PlanCard({ pkg }: { pkg: PackageCatalogItem }) {
           {formatIdr(pkg.priceIdr)}
         </p>
         <p className="font-body text-xs text-[var(--text-tertiary)] mt-1">
-          {isFree ? "Tanpa batas waktu menyusun konsep" : getBillingCycleLabel(pkg.billingCycle)}
+          {isFree ? "Tanpa batas waktu menyusun konsep" : getBillingCycleLabel(pkg.billingCycle, pkg.kind)}
         </p>
       </div>
 
       <dl className="py-5 border-b border-[var(--border-subtle)] grid grid-cols-3 gap-3 text-center">
         <div>
-          <dt className="eyebrow text-[10px]">Undangan</dt>
+          <dt className="eyebrow text-[10px]">Masa Aktif</dt>
           <dd className="font-display text-2xl text-[var(--text-primary)] tabular-nums mt-0.5">
-            {pkg.entitlements.maxInvitations ?? 1}
+            {isFree ? "Draft" : "12 bln"}
           </dd>
         </div>
         <div className="border-x border-[var(--border-subtle)]">
@@ -174,7 +174,7 @@ function AddonRow({ pkg }: { pkg: PackageCatalogItem }) {
             {formatIdr(pkg.priceIdr)}
           </p>
           <p className="font-body text-xs text-[var(--text-tertiary)]">
-            {getBillingCycleLabel(pkg.billingCycle)}
+            {getBillingCycleLabel(pkg.billingCycle, pkg.kind)}
           </p>
         </div>
         <Link
@@ -201,11 +201,11 @@ export default async function PricingPage() {
         <section className="max-w-2xl space-y-4">
           <p className="eyebrow text-[var(--accent)]">Harga Transparan</p>
           <h1 className="font-display text-4xl md:text-5xl font-light tracking-tight leading-[1.1]">
-            Coba &amp; rancang gratis. Bayar sekali saat siap dibagikan.
+            Coba &amp; rancang gratis. Bayar per undangan saat siap dibagikan.
           </h1>
           <p className="font-body text-sm md:text-base text-[var(--text-secondary)] leading-relaxed">
-            Pilih desain, lengkapi nama dan jadwal acara, lalu lihat hasilnya terlebih dahulu.
-            Anda hanya memilih paket saat undangan siap ditayangkan ke tamu.
+            Satu akun bebas membuat banyak draft undangan. Setiap undangan yang terbit aktif selama
+            12 bulan sejak publikasi berhasil dan tetap dapat diedit selama masa aktif.
           </p>
         </section>
 
@@ -256,11 +256,11 @@ export default async function PricingPage() {
                 <tbody className="divide-y divide-[var(--border-subtle)]">
                   <tr>
                     <th scope="row" className="px-4 py-3 text-left font-normal text-[var(--text-secondary)]">
-                      Undangan aktif
+                      Masa aktif publikasi
                     </th>
                     {plans.map((pkg) => (
                       <td key={pkg.code} className="px-4 py-3 text-right tabular-nums text-[var(--text-primary)]">
-                        {pkg.entitlements.maxInvitations ?? 1}
+                        {pkg.priceIdr <= 0 ? "Draft gratis" : "12 bulan sejak terbit"}
                       </td>
                     ))}
                   </tr>

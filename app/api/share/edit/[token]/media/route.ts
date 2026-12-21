@@ -1,0 +1,133 @@
+import { randomUUID } from "node:crypto";
+import { NextResponse } from "next/server";
+import { fail } from "@/src/server/http";
+import { serviceClient } from "@/src/server/db";
+import { enforceRateLimit } from "@/src/server/rate-limit";
+import {
+  detectImageMimeFromBytes,
+  extensionForImageMime,
+  MAX_MEDIA_BYTES,
+} from "@/src/lib/validation/media";
+import { canUseEditLinkScope } from "@/src/modules/reseller/share-token";
+import {
+  applyUploadedMediaToDraftViaEditToken,
+  resolveInvitationByEditToken,
+  type ShareMediaSlot,
+} from "@/src/modules/reseller/supabase-reseller";
+
+export const dynamic = "force-dynamic";
+
+const BUCKET = "invitation-media";
+const ALLOWED_SLOTS = new Set<ShareMediaSlot>(["cover", "bride", "groom", "gallery"]);
+
+const UPLOAD_RATE_RULE = {
+  bucket: "share-edit-media-upload",
+  limit: 20,
+  windowMs: 10 * 60 * 1000,
+};
+
+const NO_INDEX_HEADERS = {
+  "Cache-Control": "private, no-store",
+  "X-Robots-Tag": "noindex, nofollow",
+};
+
+function publicMediaUrl(storagePath: string): string | null {
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
+  if (!base) return null;
+  return `${base}/storage/v1/object/public/${BUCKET}/${storagePath}`;
+}
+
+type RouteContext = { params: Promise<{ token: string }> };
+
+export async function POST(req: Request, { params }: RouteContext) {
+  const limited = enforceRateLimit(req, UPLOAD_RATE_RULE);
+  if (limited) return limited;
+
+  const { token } = await params;
+  const resolved = await resolveInvitationByEditToken(token);
+  if (!resolved.ok) return fail(resolved.error, resolved.status);
+
+  if (!canUseEditLinkScope(resolved.data.scopes, "media")) {
+    return fail("Tautan ini tidak memiliki izin untuk mengunggah foto.", 403);
+  }
+
+  const form = await req.formData().catch(() => null);
+  if (!form) return fail("Payload unggahan foto tidak valid.", 400);
+
+  const rawSlot = typeof form.get("slot") === "string" ? String(form.get("slot")).trim() : "";
+  if (!ALLOWED_SLOTS.has(rawSlot as ShareMediaSlot)) {
+    return fail("Tujuan foto tidak valid.", 400);
+  }
+  const slot = rawSlot as ShareMediaSlot;
+
+  const file = form.get("file");
+  if (!(file instanceof File)) {
+    return fail("Pilih berkas foto terlebih dahulu.", 400);
+  }
+  if (file.size <= 0 || file.size > MAX_MEDIA_BYTES) {
+    return fail("Ukuran foto maksimal 5 MB.", 400);
+  }
+
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const detectedMime = detectImageMimeFromBytes(bytes);
+  if (!detectedMime) {
+    return fail("Format foto harus JPG, PNG, atau WebP yang valid.", 400);
+  }
+
+  const db = serviceClient();
+  if (!db) {
+    return fail("Konfigurasi penyimpanan server belum tersedia.", 503);
+  }
+
+  const ext = extensionForImageMime(detectedMime);
+  const storagePath = `invitations/${resolved.data.invitationId}/share-${randomUUID()}.${ext}`;
+  const publicUrl = publicMediaUrl(storagePath);
+  if (!publicUrl) {
+    return fail("Konfigurasi URL penyimpanan publik belum tersedia.", 503);
+  }
+
+  const { error: uploadErr } = await db.storage
+    .from(BUCKET)
+    .upload(storagePath, bytes, {
+      contentType: detectedMime,
+      cacheControl: "31536000",
+      upsert: false,
+    });
+
+  if (uploadErr) {
+    return fail("Gagal mengunggah foto ke penyimpanan.", 500);
+  }
+
+  const altText =
+    typeof form.get("altText") === "string"
+      ? String(form.get("altText")).replace(/\s+/g, " ").trim().slice(0, 120)
+      : `Foto ${slot}`;
+
+  const applied = await applyUploadedMediaToDraftViaEditToken(token, {
+    slot,
+    publicUrl,
+    altText,
+  });
+
+  if (!applied.ok) {
+    await db.storage.from(BUCKET).remove([storagePath]).catch(() => undefined);
+    return fail(applied.error, applied.status);
+  }
+
+  await db
+    .from("invitation_assets")
+    .insert({
+      invitation_id: resolved.data.invitationId,
+      storage_path: storagePath,
+      mime_type: detectedMime,
+      byte_size: bytes.byteLength,
+      alt_text: altText,
+      uploaded_by: null,
+    })
+    .then(() => undefined, () => undefined);
+
+  return NextResponse.json(
+    { ok: true, ...applied.data },
+    { status: 201, headers: NO_INDEX_HEADERS }
+  );
+}

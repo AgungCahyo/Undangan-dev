@@ -7,11 +7,11 @@ import { UUID_RE } from "@/src/lib/validation/public-inputs";
 import { ensurePersonalWorkspaceForUser } from "@/src/modules/invitations/supabase-repository";
 import {
   createWorkspaceOrder,
-  getWorkspaceEntitlements,
+  getInvitationEntitlements,
   listActivePackages,
   listWorkspaceOrders,
 } from "@/src/modules/billing/supabase-billing";
-import { isBillingEnforcementEnabled } from "@/src/modules/billing/entitlements";
+import { isBillingEnforcementEnabled, mergeEntitlements } from "@/src/modules/billing/entitlements";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +35,9 @@ export async function GET(req: Request) {
   const wsRes = await ensurePersonalWorkspaceForUser(auth.ctx);
   if (!wsRes.ok) return fail(wsRes.error, wsRes.status);
 
-  const requestedWs = new URL(req.url).searchParams.get("workspaceId");
+  const searchParams = new URL(req.url).searchParams;
+  const requestedWs = searchParams.get("workspaceId");
+  const requestedInvId = searchParams.get("invitationId");
   const targetWs =
     wsRes.data.find((w) => w.id === requestedWs) ?? wsRes.data[0] ?? null;
 
@@ -43,15 +45,24 @@ export async function GET(req: Request) {
     return fail("Workspace aktif tidak ditemukan.", 404);
   }
 
+  const validInvId = requestedInvId && UUID_RE.test(requestedInvId) ? requestedInvId : null;
+
   const [packagesRes, entitlementsRes, ordersRes] = await Promise.all([
     listActivePackages(false),
-    getWorkspaceEntitlements(auth.ctx.supabase, targetWs.id),
+    validInvId
+      ? getInvitationEntitlements(auth.ctx.supabase, validInvId, targetWs.id)
+      : Promise.resolve({
+          effective: mergeEntitlements([]),
+          grants: [],
+          schemaReady: true,
+        }),
     listWorkspaceOrders(auth.ctx.supabase, targetWs.id),
   ]);
 
   return NextResponse.json(
     {
       workspace: targetWs,
+      invitationId: validInvId,
       enforcementEnabled: isBillingEnforcementEnabled(),
       schemaReady: entitlementsRes.schemaReady && ordersRes.schemaReady,
       packages: packagesRes.packages,

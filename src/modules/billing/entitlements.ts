@@ -100,7 +100,7 @@ export function checkCanPublish(
   return {
     allowed: false,
     reason:
-      "Paket aktif Anda hanya mendukung mode draft. Tingkatkan ke paket Standard atau Premium untuk mempublikasikan undangan.",
+      "Paket aktif Anda hanya mendukung mode draft. Pilih paket Basic atau Premium untuk mempublikasikan undangan.",
   };
 }
 

@@ -7,12 +7,11 @@ import {
 } from "@/src/modules/invitations/supabase-repository";
 import {
   getInvitationEntitlements,
-  getWorkspaceEntitlements,
   listActivePackages,
   listWorkspaceOrders,
 } from "@/src/modules/billing/supabase-billing";
 import type { EntitlementsMap } from "@/src/modules/billing/packages-catalog";
-import { isBillingEnforcementEnabled } from "@/src/modules/billing/entitlements";
+import { isBillingEnforcementEnabled, mergeEntitlements } from "@/src/modules/billing/entitlements";
 import { BillingClient } from "@/src/components/dashboard/billing/BillingClient";
 
 import { BRAND_META_SUFFIX } from "@/src/config/brand";
@@ -41,9 +40,8 @@ export default async function DashboardBillingPage({
   }
 
   const activeWs = wsRes.data[0]!;
-  const [packagesRes, entitlementsRes, ordersRes, invRes] = await Promise.all([
+  const [packagesRes, ordersRes, invRes] = await Promise.all([
     listActivePackages(false),
-    getWorkspaceEntitlements(auth.supabase, activeWs.id),
     listWorkspaceOrders(auth.supabase, activeWs.id),
     listUserInvitations(auth.supabase),
   ]);
@@ -68,12 +66,17 @@ export default async function DashboardBillingPage({
       const res = await getInvitationEntitlements(auth.supabase, inv.id, activeWs.id, {
         isLegacyRoot: inv.isLegacyRoot,
       });
-      return [inv.id, res.effective] as const;
+      return [inv.id, res] as const;
     })
   );
   const entitlementsByInvitationId: Record<string, EntitlementsMap> = Object.fromEntries(
-    invEntitlementEntries
+    invEntitlementEntries.map(([id, res]) => [id, res.effective])
   );
+  const initialEntitlements =
+    (matchedInitialInvitationId && entitlementsByInvitationId[matchedInitialInvitationId]) ||
+    mergeEntitlements([]);
+  const entitlementsSchemaReady =
+    invEntitlementEntries.length === 0 || invEntitlementEntries.every(([, res]) => res.schemaReady);
 
   return (
     <BillingClient
@@ -82,10 +85,10 @@ export default async function DashboardBillingPage({
       userEmail={auth.user.email ?? undefined}
       invitations={workspaceInvitations}
       initialInvitationId={matchedInitialInvitationId}
-      schemaReady={entitlementsRes.schemaReady && ordersRes.schemaReady && packagesRes.fromDatabase}
+      schemaReady={entitlementsSchemaReady && ordersRes.schemaReady && packagesRes.fromDatabase}
       enforcementEnabled={isBillingEnforcementEnabled()}
       packages={packagesRes.packages}
-      entitlements={entitlementsRes.effective}
+      entitlements={initialEntitlements}
       entitlementsByInvitationId={entitlementsByInvitationId}
       initialOrders={ordersRes.orders}
     />

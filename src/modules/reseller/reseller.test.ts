@@ -41,6 +41,8 @@ describe("reseller share tokens and margin calculations", () => {
     const sanitized = sanitizeEditLinkScopes(["content", "publish", "billing", "delete", "media"]);
     expect(sanitized).toEqual(["content", "media"]);
     expect(canUseEditLinkScope(sanitized, "content")).toBe(true);
+    expect(canUseEditLinkScope(sanitized, "media")).toBe(true);
+    expect(canUseEditLinkScope(["content"], "media")).toBe(false);
     expect(canUseEditLinkScope(sanitized, "publish" as "content")).toBe(false);
     expect(sanitizeEditLinkScopes(["publish"])).toEqual(["content"]);
   });

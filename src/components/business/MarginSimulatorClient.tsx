@@ -11,13 +11,13 @@ function formatRupiah(amount: number): string {
 }
 
 /**
- * Interactive illustrative margin simulator for prospective resellers.
- * Explicitly labeled as an example simulation because wholesale reseller terms
- * remain open business decisions (OD-04 / OD-05).
+ * Interactive margin simulator for prospective resellers based on OD-05
+ * prepaid credit pricing (Basic Rp25.000 / Premium Rp45.000; recommended
+ * resale prices are non-binding).
  */
 export function MarginSimulatorClient() {
-  const [sellPrice, setSellPrice] = useState(350000);
-  const [platformCost, setPlatformCost] = useState(150000);
+  const [sellPrice, setSellPrice] = useState(49000);
+  const [platformCost, setPlatformCost] = useState(25000);
   const [monthlyOrders, setMonthlyOrders] = useState(10);
 
   const summary = useMemo(() => {
@@ -40,15 +40,34 @@ export function MarginSimulatorClient() {
       <div className="border-b border-[var(--border-subtle)] px-6 py-4 flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="font-body text-[11px] tracking-[0.16em] uppercase text-[var(--accent)]">
-            Simulasi Contoh
+            Skema Kredit Prabayar
           </p>
           <h3 className="font-display text-2xl font-light text-[var(--text-primary)]">
-            Kalkulator Ilustrasi Margin
+            Kalkulator Margin Reseller
           </h3>
         </div>
-        <span className="border border-[var(--border)] px-2.5 py-1 font-body text-[10px] tracking-[0.12em] uppercase text-[var(--text-secondary)]">
-          Bukan Tarif Final
-        </span>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setSellPrice(49000);
+              setPlatformCost(25000);
+            }}
+            className="border border-[var(--border)] px-2.5 py-1 font-body text-[10px] tracking-[0.12em] uppercase text-[var(--text-secondary)] hover:border-[var(--text-primary)] hover:text-[var(--text-primary)] transition-colors"
+          >
+            Preset Basic
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSellPrice(89000);
+              setPlatformCost(45000);
+            }}
+            className="border border-[var(--border)] px-2.5 py-1 font-body text-[10px] tracking-[0.12em] uppercase text-[var(--text-secondary)] hover:border-[var(--text-primary)] hover:text-[var(--text-primary)] transition-colors"
+          >
+            Preset Premium
+          </button>
+        </div>
       </div>
 
       <div className="grid md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-[var(--border-subtle)]">
@@ -58,13 +77,13 @@ export function MarginSimulatorClient() {
               htmlFor="sim-sell-price"
               className="block font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]"
             >
-              Contoh Harga Jual ke Klien (Rp)
+              Harga Jual ke Klien (Rp — bebas ditentukan mitra)
             </label>
             <input
               id="sim-sell-price"
               type="number"
               min={0}
-              step={10000}
+              step={1000}
               value={sellPrice}
               onChange={(e) => setSellPrice(Number(e.target.value))}
               className="w-full border border-[var(--border)] bg-[var(--bg-primary)] px-3.5 py-2.5 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
@@ -76,13 +95,13 @@ export function MarginSimulatorClient() {
               htmlFor="sim-platform-cost"
               className="block font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]"
             >
-              Contoh Biaya Platform / Publikasi (Rp)
+              Biaya Kredit Platform / Publikasi (Rp)
             </label>
             <input
               id="sim-platform-cost"
               type="number"
               min={0}
-              step={10000}
+              step={1000}
               value={platformCost}
               onChange={(e) => setPlatformCost(Number(e.target.value))}
               className="w-full border border-[var(--border)] bg-[var(--bg-primary)] px-3.5 py-2.5 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
@@ -158,8 +177,8 @@ export function MarginSimulatorClient() {
           </div>
 
           <p className="font-body text-xs text-[var(--text-tertiary)] leading-relaxed">
-            Angka di atas hanya contoh perhitungan bebas. Skema harga grosir, komisi, dan
-            ketentuan penagihan reseller resmi belum ditetapkan secara final.
+            Biaya kredit prabayar standar: Basic Rp25.000 &amp; Premium Rp45.000 per publikasi
+            (tanpa biaya bulanan). Harga jual rekomendasi Rp49.000 / Rp89.000 tidak mengikat.
           </p>
         </div>
       </div>

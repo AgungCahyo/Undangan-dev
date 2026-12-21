@@ -164,8 +164,9 @@ export default function BusinessLandingPage() {
               Simulasikan skenario margin usaha Anda.
             </h2>
             <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
-              Kebijakan harga grosir, komisi reseller, dan paket White Label masih dalam tahap
-              finalisasi. Kalkulator di bawah hanya disediakan sebagai alat bantu ilustrasi bebas.
+              Tanpa biaya bulanan pada tahap awal. Biaya kredit prabayar platform: Basic Rp25.000
+              dan Premium Rp45.000 per publikasi sukses (draft tidak mengurangi kredit). Anda bebas
+              menentukan harga jual ke klien.
             </p>
           </div>
           <MarginSimulatorClient />
@@ -188,8 +189,8 @@ export default function BusinessLandingPage() {
                   a: "Tidak. Tautan isi data hanya terikat pada satu undangan tertentu dan hanya mengizinkan pengisian data teks utama pada draft. Klien tidak dapat membuka dashboard, daftar tamu, maupun tombol publikasi.",
                 },
                 {
-                  q: "Apakah harga reseller dan domain khusus White Label sudah tersedia?",
-                  a: "Harga grosir, skema komisi, serta dukungan domain khusus White Label akan diumumkan secara terpisah setelah penetapan kebijakan komersial selesai.",
+                  q: "Bagaimana skema biaya reseller dan dukungan domain khusus?",
+                  a: "Reseller menggunakan kredit prabayar tanpa biaya bulanan (Basic Rp25.000 dan Premium Rp45.000 per publikasi berhasil). Layanan custom domain dan White Label ditagih terpisah dari paket publikasi dengan aktivasi maksimal 2 hari kerja setelah DNS valid.",
                 },
               ].map((item) => (
                 <details key={item.q} className="group py-4">

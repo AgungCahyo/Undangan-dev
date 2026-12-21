@@ -17,7 +17,15 @@ import {
   buildDomainVerificationRecordName,
   normalizeAndValidateCustomDomain,
 } from "./custom-domain";
-import { DEFAULT_PACKAGES, formatIdr } from "./packages-catalog";
+import {
+  DEFAULT_PACKAGES,
+  PUBLICATION_DURATION_MONTHS,
+  PUBLICATION_GRACE_DAYS,
+  RENEWAL_PRICE_IDR,
+  RESELLER_CREDIT_PRICING,
+  formatIdr,
+  getBillingCycleLabel,
+} from "./packages-catalog";
 import {
   applyEntitlementsForPublicRender,
   disablePremiumFeaturesNonDestructively,
@@ -25,6 +33,41 @@ import {
 } from "./premium-features";
 import { nadiaDimasDocument } from "../invitations/seeds/nadia-dimas";
 import { agungTikaDocument } from "../invitations/seeds/agung-tika";
+
+describe("commercial pricing v2 (OD-01..OD-07)", () => {
+  it("defines active Basic (Rp49k) and Premium (Rp89k) without bundled customDomain while keeping legacy standard inactive", () => {
+    const basic = DEFAULT_PACKAGES.find((p) => p.code === "basic")!;
+    const premium = DEFAULT_PACKAGES.find((p) => p.code === "premium")!;
+    const standard = DEFAULT_PACKAGES.find((p) => p.code === "standard")!;
+
+    expect(basic.isActive).toBe(true);
+    expect(basic.priceIdr).toBe(49000);
+    expect(basic.entitlements.canPublish).toBe(true);
+    expect(basic.entitlements.backgroundMusic).toBe(true);
+    expect(basic.entitlements.premiumTemplates).toBe(false);
+    expect(basic.entitlements.syncedLyrics).toBe(false);
+    expect(basic.entitlements.miniGame).toBe(false);
+    expect(basic.entitlements.customDomain).toBe(false);
+
+    expect(premium.isActive).toBe(true);
+    expect(premium.priceIdr).toBe(89000);
+    expect(premium.entitlements.premiumTemplates).toBe(true);
+    expect(premium.entitlements.syncedLyrics).toBe(true);
+    expect(premium.entitlements.miniGame).toBe(true);
+    expect(premium.entitlements.customDomain).toBe(false);
+
+    expect(standard.isActive).toBe(false);
+    expect(standard.priceIdr).toBe(149000);
+
+    expect(PUBLICATION_DURATION_MONTHS).toBe(12);
+    expect(PUBLICATION_GRACE_DAYS).toBe(30);
+    expect(RENEWAL_PRICE_IDR).toBe(29000);
+    expect(RESELLER_CREDIT_PRICING.basic.platformCostIdr).toBe(25000);
+    expect(RESELLER_CREDIT_PRICING.premium.platformCostIdr).toBe(45000);
+    expect(getBillingCycleLabel("annual", "plan")).toContain("12 bulan");
+    expect(getBillingCycleLabel("annual", "addon")).toBe("per tahun");
+  });
+});
 
 describe("billing entitlements", () => {
   it("defaults to free draft and merges plan + addon grants without counting expired rows", () => {

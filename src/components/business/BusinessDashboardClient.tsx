@@ -120,6 +120,7 @@ export function BusinessDashboardClient({ initialData }: BusinessDashboardClient
   const [linkInvitationId, setLinkInvitationId] = useState(initialData.invitations[0]?.id ?? "");
   const [linkLabel, setLinkLabel] = useState("Tautan Isi Data Pasangan");
   const [linkExpiresDays, setLinkExpiresDays] = useState("14");
+  const [linkAllowMedia, setLinkAllowMedia] = useState(false);
   const [linkSaving, setLinkSaving] = useState(false);
   const [freshShareUrl, setFreshShareUrl] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -431,6 +432,7 @@ export function BusinessDashboardClient({ initialData }: BusinessDashboardClient
           invitationId: linkInvitationId,
           label: linkLabel.trim() || "Tautan Isi Data Pasangan",
           expiresInDays: Math.min(90, Math.max(1, Math.round(Number(linkExpiresDays) || 14))),
+          allowMedia: linkAllowMedia,
         }),
       });
       const json = (await res.json().catch(() => ({}))) as {
@@ -1439,6 +1441,16 @@ export function BusinessDashboardClient({ initialData }: BusinessDashboardClient
                 />
               </div>
 
+              <label className="flex items-start gap-2.5 font-body text-xs text-[var(--text-primary)]">
+                <input
+                  type="checkbox"
+                  checked={linkAllowMedia}
+                  onChange={(e) => setLinkAllowMedia(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-[var(--text-primary)]"
+                />
+                <span>Izinkan pasangan unggah foto (sampul, mempelai &amp; galeri)</span>
+              </label>
+
               <button
                 type="submit"
                 disabled={linkSaving || !data.schemaReady || data.invitations.length === 0}
@@ -1498,8 +1510,9 @@ export function BusinessDashboardClient({ initialData }: BusinessDashboardClient
                               {link.label}
                             </p>
                             <p className="font-body text-xs text-[var(--text-secondary)]">
-                              {inv ? inv.title : "Undangan"} · Berlaku s/d{" "}
-                              {formatDate(link.expiresAt)}
+                              {inv ? inv.title : "Undangan"} ·{" "}
+                              {link.scopes.includes("media") ? "Data & Foto" : "Data Saja"} ·
+                              Berlaku s/d {formatDate(link.expiresAt)}
                               {link.lastUsedAt ? ` · Terakhir diisi ${formatDate(link.lastUsedAt)}` : ""}
                             </p>
                           </div>

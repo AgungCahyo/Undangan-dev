@@ -145,14 +145,14 @@ Sebelum menulis migrasi `028+`, perhatikan perbedaan nama nilai kolom pada **mig
 - `app/api/business/template-settings/route.ts` (`GET`, `PUT` — owner/editor, divalidasi terhadap `TEMPLATE_KEYS`).
 - `src/components/business/WhiteLabelSettingsPanel.tsx` — terpasang sebagai tab **Domain & Branding** di `BusinessDashboardClient.tsx` (termasuk unggah & hapus logo).
 - `app/tenant/[hostname]/page.tsx` — katalog storefront publik bermerek partner (`404` untuk domain tidak aktif/tidak dikenal).
-- `app/share/edit/[token]/page.tsx` + `app/api/share/edit/[token]/route.ts` + `src/components/business/CustomerAssistedEditorClient.tsx` — menampilkan branding partner di header/footer (`noindex, nofollow`) serta mendukung pengisian nama orang tua dan detail acara eksisting.
+- `app/share/edit/[token]/page.tsx` + `app/api/share/edit/[token]/route.ts` + `app/api/share/edit/[token]/media/route.ts` + `src/components/business/CustomerAssistedEditorClient.tsx` — menampilkan branding partner di header/footer (`noindex, nofollow`), mendukung pengisian nama orang tua dan detail acara eksisting, serta unggah foto (sampul, mempelai, dan galeri maks 12) **khusus** bila tautan dibuat dengan izin media (`scopes: ["content", "media"]`).
 - `app/i/[slug]/page.tsx` + `src/modules/invitations/public-loader.ts` + `src/modules/invitations/supabase-repository.ts` — isolasi lintas domain pada domain partner aktif dan injeksi nama merek partner di metadata OG tanpa mengubah perilaku domain platform.
 - `tests/e2e/tenant-isolation.spec.ts` — ditambah cek RLS staging untuk `customers`, `reseller_orders`, `invitation_edit_links`, `tenant_template_settings`, dan token verifikasi `domains`.
 
-### Backlog Lanjutan Fase 8
-1. **Verifikasi Live DNS & Isolasi Cross-Domain:** hubungkan satu domain uji, verifikasi TXT record, unggah logo, dan uji `domainA.test/i/slug` vs `domainB.test/i/slug`.
+### Backlog Lanjutan Produksi (Butuh Staging Live / Keputusan `OD-01`–`OD-08`)
+1. **Verifikasi Live DNS & Isolasi Cross-Domain:** hubungkan satu domain uji, verifikasi TXT record, unggah logo, uji tautan klien data+foto, dan uji `domainA.test/i/slug` vs `domainB.test/i/slug`.
 2. **Routing Host Root (`domain.com/<slug>`):** opsional konfigurasi reverse proxy/rewrite produksi ke `/tenant/[hostname]` dan `/i/[slug]` setelah `OD-08` dan infrastruktur SSL kustom (mis. Cloudflare for SaaS / Vercel Domains) ditetapkan.
-3. **Ekstensi *Customer-Assisted* Upload Foto (Opsional):** sambungkan upload foto scope `media` jika dibutuhkan alur operasional reseller.
+3. **Billing & Komersial:** tunggu keputusan `OD-01`–`OD-08` sebelum mengaktifkan penagihan ketat, payment gateway produksi, atau ledger kredit/komisi reseller.
 
 ---
 

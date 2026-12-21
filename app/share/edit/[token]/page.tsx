@@ -50,6 +50,8 @@ export default async function ShareEditPage({ params }: ShareEditPageProps) {
   const quoteSec = doc.sections.find((s) => s.type === "quote");
   const closingSec = doc.sections.find((s) => s.type === "closing");
   const eventsSec = doc.sections.find((s) => s.type === "events");
+  const gallerySec = doc.sections.find((s) => s.type === "gallery");
+  const allowMedia = resolved.data.scopes.includes("media");
 
   return (
     <CustomerAssistedEditorClient
@@ -57,6 +59,14 @@ export default async function ShareEditPage({ params }: ShareEditPageProps) {
       title={resolved.data.title}
       expiresAt={resolved.data.expiresAt}
       branding={resolved.data.branding}
+      allowMedia={allowMedia}
+      initialMedia={{
+        coverUrl: doc.cover.image,
+        bridePhotoUrl: doc.couple.bride.photo,
+        groomPhotoUrl: doc.couple.groom.photo,
+        hasGallery: Boolean(gallerySec),
+        galleryCount: gallerySec && gallerySec.type === "gallery" ? gallerySec.props.items.length : 0,
+      }}
       initialFields={{
         brideFullName: doc.couple.bride.fullName,
         brideShortName: doc.couple.bride.shortName,

@@ -10,6 +10,7 @@ import {
 } from "@/src/modules/invitations/schema";
 import {
   canTransitionResellerOrderStatus,
+  canUseEditLinkScope,
   computeResellerMargin,
   generateEditShareToken,
   hashEditShareToken,
@@ -1026,3 +1027,132 @@ export async function saveContentDraftViaEditToken(
 
   return { ok: true, data: { updatedAt: now, revisionNumber: savedRev.revision_number } };
 }
+
+export type ShareMediaSlot = "cover" | "bride" | "groom" | "gallery";
+
+const MAX_ASSISTED_GALLERY_ITEMS = 12;
+
+/**
+ * Applies an already-validated uploaded image URL to a single draft invitation
+ * via a valid customer-assisted share token that explicitly grants the `media` scope.
+ */
+export async function applyUploadedMediaToDraftViaEditToken(
+  rawToken: string,
+  input: {
+    slot: ShareMediaSlot;
+    publicUrl: string;
+    altText?: string;
+  }
+): Promise<ResellerResult<{ updatedAt: string; slot: ShareMediaSlot; publicUrl: string }>> {
+  const resolved = await resolveInvitationByEditToken(rawToken);
+  if (!resolved.ok) return resolved;
+
+  if (!canUseEditLinkScope(resolved.data.scopes, "media")) {
+    return {
+      ok: false,
+      status: 403,
+      error: "Tautan ini hanya mengizinkan pengisian teks, belum termasuk unggah foto.",
+    };
+  }
+
+  const db = serviceClient();
+  if (!db) {
+    return { ok: false, status: 503, error: "Layanan belum dikonfigurasi." };
+  }
+
+  const nextDoc = structuredClone(resolved.data.document);
+  const alt = input.altText?.trim().slice(0, 120) || "Foto undangan";
+
+  if (input.slot === "cover") {
+    nextDoc.cover.image = input.publicUrl;
+  } else if (input.slot === "bride") {
+    nextDoc.couple.bride.photo = input.publicUrl;
+  } else if (input.slot === "groom") {
+    nextDoc.couple.groom.photo = input.publicUrl;
+  } else if (input.slot === "gallery") {
+    const galleryIdx = nextDoc.sections.findIndex((s) => s.type === "gallery");
+    if (galleryIdx === -1) {
+      return { ok: false, status: 400, error: "Bagian galeri belum tersedia pada desain undangan ini." };
+    }
+    const sec = nextDoc.sections[galleryIdx];
+    if (sec.type === "gallery") {
+      if (sec.props.items.length >= MAX_ASSISTED_GALLERY_ITEMS) {
+        return {
+          ok: false,
+          status: 400,
+          error: `Maksimal ${MAX_ASSISTED_GALLERY_ITEMS} foto galeri melalui tautan klien.`,
+        };
+      }
+      nextDoc.sections[galleryIdx] = {
+        ...sec,
+        props: {
+          ...sec.props,
+          items: [
+            ...sec.props.items,
+            {
+              id: `share-${Date.now()}`,
+              src: input.publicUrl,
+              alt,
+              aspect: "square",
+            },
+          ],
+        },
+      };
+    }
+  }
+
+  const validated = validateInvitationDocument(nextDoc);
+  if (!validated.ok) {
+    return { ok: false, status: 400, error: validated.errors[0] ?? "Dokumen foto tidak valid." };
+  }
+
+  let savedRev: { id: string } | null = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { data: latestRev } = await db
+      .from("invitation_revisions")
+      .select("revision_number")
+      .eq("invitation_id", resolved.data.invitationId)
+      .order("revision_number", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    const nextNumber = ((latestRev?.revision_number as number | undefined) ?? 0) + 1;
+    const { data: inserted, error: insErr } = await db
+      .from("invitation_revisions")
+      .insert({
+        invitation_id: resolved.data.invitationId,
+        revision_number: nextNumber,
+        schema_version: validated.document.schemaVersion,
+        document: validated.document,
+        kind: "checkpoint",
+        created_by: null,
+      })
+      .select("id")
+      .single();
+
+    if (!insErr && inserted) {
+      savedRev = inserted as { id: string };
+      break;
+    }
+    if (insErr?.code !== "23505") break;
+  }
+
+  if (!savedRev) {
+    return { ok: false, status: 500, error: "Gagal menyimpan foto ke draft undangan." };
+  }
+
+  const now = new Date().toISOString();
+  await db
+    .from("invitations")
+    .update({ draft_revision_id: savedRev.id, updated_at: now })
+    .eq("id", resolved.data.invitationId);
+
+  await db
+    .from("invitation_edit_links")
+    .update({ last_used_at: now })
+    .eq("id", resolved.data.linkId)
+    .then(() => undefined, () => undefined);
+
+  return { ok: true, data: { updatedAt: now, slot: input.slot, publicUrl: input.publicUrl } };
+}
+

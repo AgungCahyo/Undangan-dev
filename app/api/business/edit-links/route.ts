@@ -23,6 +23,7 @@ const createLinkSchema = z.object({
   invitationId: z.string().regex(UUID_RE, "Pilih undangan tujuan."),
   label: z.string().trim().max(120).optional(),
   expiresInDays: z.number().int().min(1).max(90).default(14),
+  allowMedia: z.boolean().optional().default(false),
 });
 
 const revokeLinkSchema = z.object({
@@ -56,7 +57,7 @@ export async function POST(req: Request) {
     invitationId: parsed.data.invitationId,
     label: parsed.data.label,
     expiresInDays: parsed.data.expiresInDays,
-    scopes: ["content"],
+    scopes: parsed.data.allowMedia ? ["content", "media"] : ["content"],
   });
 
   if (!created.ok) return fail(created.error, created.status);

@@ -126,6 +126,8 @@ function mapPackageRow(row: Record<string, unknown>): PackageCatalogItem {
     isActive: Boolean(row.is_active),
     isFeatured: Boolean(row.is_featured),
     sortOrder: Number(row.sort_order ?? 0),
+    priceVersion:
+      typeof row.price_version === "number" ? Number(row.price_version) : undefined,
   };
 }
 
@@ -204,9 +206,13 @@ export async function listActivePackages(includeInactive = false): Promise<{
   packages: PackageCatalogItem[];
   fromDatabase: boolean;
 }> {
+  const fallbackPackages = includeInactive
+    ? [...DEFAULT_PACKAGES]
+    : DEFAULT_PACKAGES.filter((p) => p.isActive);
+
   const db = serviceClient();
   if (!db) {
-    return { packages: [...DEFAULT_PACKAGES], fromDatabase: false };
+    return { packages: fallbackPackages, fromDatabase: false };
   }
 
   let query = db.from("packages").select("*").order("sort_order", { ascending: true });
@@ -219,11 +225,11 @@ export async function listActivePackages(includeInactive = false): Promise<{
     if (!isMissingRelationError(error)) {
       console.warn("Failed loading packages:", error.message);
     }
-    return { packages: [...DEFAULT_PACKAGES], fromDatabase: false };
+    return { packages: fallbackPackages, fromDatabase: false };
   }
 
   if (!data || data.length === 0) {
-    return { packages: [...DEFAULT_PACKAGES], fromDatabase: true };
+    return { packages: fallbackPackages, fromDatabase: true };
   }
 
   return {
@@ -465,14 +471,17 @@ async function grantEntitlementForOrder(
 ) {
   const { data: pkg } = await db
     .from("packages")
-    .select("entitlements, billing_cycle")
+    .select("kind, entitlements, billing_cycle")
     .eq("id", order.package_id)
     .maybeSingle();
 
-  const expiresAt =
-    pkg?.billing_cycle === "annual"
-      ? new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString()
-      : null;
+  // OD-03: Publication plans (`kind === 'plan'`) start their 12-month clock at FIRST
+  // successful publication (not at payment time). Annual add-ons (e.g. custom domain)
+  // still carry a 365-day expiry from payment.
+  const isAnnualAddon = pkg?.kind === "addon" && pkg?.billing_cycle === "annual";
+  const expiresAt = isAnnualAddon
+    ? new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString()
+    : null;
 
   await db.from("entitlements").upsert(
     {
@@ -517,21 +526,36 @@ export async function processVerifiedBillingWebhook(
 
   const currentStatus = String(order.status) as OrderStatus;
 
-  if (
-    event.status === "paid" &&
-    typeof event.amountIdr === "number" &&
-    event.amountIdr < Number(order.final_amount_idr ?? 0)
-  ) {
-    await appendAuditLog(db, {
-      actorUserId: null,
-      workspaceId: String(order.workspace_id),
-      invitationId: order.invitation_id ? String(order.invitation_id) : null,
-      action: "order.amount_mismatch",
-      targetType: "order",
-      targetId: String(order.id),
-      diff: { expected: order.final_amount_idr, received: event.amountIdr, eventId: event.eventId },
-    });
-    return { ok: false, status: 400, error: "Nominal pembayaran tidak sesuai tagihan." };
+  if (event.status === "paid" && typeof event.amountIdr === "number") {
+    const expectedAmount = Number(order.final_amount_idr ?? 0);
+    if (event.amountIdr < expectedAmount) {
+      await appendAuditLog(db, {
+        actorUserId: null,
+        workspaceId: String(order.workspace_id),
+        invitationId: order.invitation_id ? String(order.invitation_id) : null,
+        action: "order.amount_mismatch",
+        targetType: "order",
+        targetId: String(order.id),
+        diff: { expected: expectedAmount, received: event.amountIdr, eventId: event.eventId },
+      });
+      return { ok: false, status: 400, error: "Nominal pembayaran tidak sesuai tagihan." };
+    }
+    if (event.amountIdr > expectedAmount) {
+      await appendAuditLog(db, {
+        actorUserId: null,
+        workspaceId: String(order.workspace_id),
+        invitationId: order.invitation_id ? String(order.invitation_id) : null,
+        action: "order.overpayment_detected",
+        targetType: "order",
+        targetId: String(order.id),
+        diff: {
+          expected: expectedAmount,
+          received: event.amountIdr,
+          overpaidBy: event.amountIdr - expectedAmount,
+          eventId: event.eventId,
+        },
+      });
+    }
   }
 
   if (currentStatus !== event.status && !canTransitionOrderStatus(currentStatus, event.status)) {
@@ -582,7 +606,7 @@ export async function processVerifiedBillingWebhook(
   }
 
   const nowIso = new Date().toISOString();
-  await db
+  const { data: updatedOrder, error: updOrderErr } = await db
     .from("orders")
     .update({
       status: event.status,
@@ -591,7 +615,20 @@ export async function processVerifiedBillingWebhook(
       paid_at: event.status === "paid" ? order.paid_at ?? nowIso : order.paid_at,
       updated_at: nowIso,
     })
-    .eq("id", order.id);
+    .eq("id", order.id)
+    .eq("status", currentStatus)
+    .select("id")
+    .maybeSingle();
+
+  if (updOrderErr) {
+    return { ok: false, status: 500, error: "Gagal memperbarui status pesanan." };
+  }
+  if (!updatedOrder) {
+    return {
+      ok: true,
+      data: { orderCode: event.orderCode, status: currentStatus, duplicate: true },
+    };
+  }
 
   if (event.status === "paid") {
     await grantEntitlementForOrder(db, order as Record<string, unknown>, null);
@@ -890,7 +927,7 @@ export async function platformAdminManageInvitation(
       source_type: "override",
       package_code: premPkg?.code ?? "premium",
       features: premPkg?.entitlements ?? {
-        maxInvitations: 3,
+        maxInvitations: 1,
         maxGuests: 1500,
         maxStorageMb: 1000,
         canPublish: true,
@@ -899,7 +936,7 @@ export async function platformAdminManageInvitation(
         whatsappBlast: true,
         removeBranding: true,
         premiumTemplates: true,
-        customDomain: true,
+        customDomain: false,
         backgroundMusic: true,
         syncedLyrics: true,
         miniGame: true,

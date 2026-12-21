@@ -38,7 +38,7 @@ import {
   FONT_FAMILY_OPTIONS,
   GRADIENT_PRESETS,
 } from "@/src/modules/invitations/styles";
-import { MediaStyleControlGroup } from "./SectionStyleControls";
+import { InspectorCollapsible, MediaStyleControlGroup } from "./SectionStyleControls";
 
 interface CustomSectionInspectorProps {
   section: CustomSectionData;
@@ -956,33 +956,30 @@ export function CustomSectionInspector({
           </div>
         )}
 
-        {/* Shared Element Style Controls */}
-        <details
-          open
-          className="border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-2.5 space-y-2.5"
+        {/* Shared Element Style Controls — Progressive Disclosure */}
+        <InspectorCollapsible
+          level={2}
+          title="Pengaturan lainnya"
+          description="Huruf, perataan, warna latar & bayangan elemen"
         >
-          <summary className="cursor-pointer font-body text-[11px] font-medium text-[var(--text-primary)] flex items-center justify-between">
-            <span>Tampilan & Ukuran Elemen</span>
-            {el.style && elCanEdit && (
+          {el.style && elCanEdit && (
+            <div className="flex justify-end">
               <button
                 type="button"
-                onClick={(e) => {
-                  e.preventDefault();
-                  onUpdateElement(el.id, (curr) => ({ ...curr, style: undefined }));
-                }}
-                className="inline-flex items-center gap-1 font-body text-[10px] text-[var(--text-tertiary)] hover:underline"
+                onClick={() => onUpdateElement(el.id, (curr) => ({ ...curr, style: undefined }))}
+                className="inline-flex items-center gap-1 font-body text-[11px] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] underline"
               >
-                <RotateCcw size={10} />
-                Reset
+                <RotateCcw size={11} />
+                Reset gaya elemen
               </button>
-            )}
-          </summary>
+            </div>
+          )}
 
           {(el.kind === "text" || el.kind === "button" || el.kind === "shape") && (
-            <div className="space-y-2 pt-1.5 border-t border-[var(--border-subtle)]">
-              <div className="grid grid-cols-2 gap-1.5">
+            <div className="space-y-2.5">
+              <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="font-body text-[10px] text-[var(--text-tertiary)] block mb-0.5">
+                  <label className="font-body text-[11px] font-medium text-[var(--text-secondary)] block mb-1">
                     Jenis Huruf
                   </label>
                   <select
@@ -996,7 +993,7 @@ export function CustomSectionInspector({
                             : (e.target.value as FontFamilyToken),
                       })
                     }
-                    className="input-box !min-h-[30px] !py-0.5 !text-[11px]"
+                    className="input-box !min-h-[36px] !py-1 !text-xs"
                   >
                     {FONT_FAMILY_OPTIONS.map((f) => (
                       <option key={f.value} value={f.value}>
@@ -1006,7 +1003,7 @@ export function CustomSectionInspector({
                   </select>
                 </div>
                 <div>
-                  <label className="font-body text-[10px] text-[var(--text-tertiary)] block mb-0.5">
+                  <label className="font-body text-[11px] font-medium text-[var(--text-secondary)] block mb-1">
                     Ketebalan
                   </label>
                   <select
@@ -1017,55 +1014,35 @@ export function CustomSectionInspector({
                         fontWeight: (e.target.value || undefined) as CustomElementCommonStyle["fontWeight"],
                       })
                     }
-                    className="input-box !min-h-[30px] !py-0.5 !text-[11px]"
+                    className="input-box !min-h-[36px] !py-1 !text-xs"
                   >
                     <option value="">Bawaan</option>
-                    <option value="300">Tipis (300)</option>
-                    <option value="400">Normal (400)</option>
-                    <option value="500">Sedang (500)</option>
-                    <option value="600">Semi Tebal (600)</option>
-                    <option value="700">Tebal (700)</option>
+                    <option value="300">Tipis</option>
+                    <option value="400">Normal</option>
+                    <option value="500">Sedang</option>
+                    <option value="600">Semi Tebal</option>
+                    <option value="700">Tebal</option>
                   </select>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-1.5">
-                <div>
-                  <div className="flex justify-between font-body text-[10px] text-[var(--text-tertiary)]">
-                    <span>Ukuran Teks</span>
-                    <span>{st.fontSize ? `${st.fontSize}px` : "Auto"}</span>
-                  </div>
-                  <input
-                    type="range"
-                    min={11}
-                    max={72}
-                    step={1}
-                    disabled={!elCanEdit}
-                    value={st.fontSize ?? 16}
-                    onChange={(e) =>
-                      updateElStyle({ fontSize: Number(e.target.value) }, `el:${el.id}:fs`)
-                    }
-                    className="w-full accent-[var(--accent)]"
-                  />
+              <div>
+                <div className="flex justify-between font-body text-[11px] text-[var(--text-secondary)] mb-1">
+                  <span>Ukuran Teks</span>
+                  <span className="tabular-nums">{st.fontSize ? `${st.fontSize}px` : "Auto"}</span>
                 </div>
-                <div>
-                  <div className="flex justify-between font-body text-[10px] text-[var(--text-tertiary)]">
-                    <span>Tinggi Baris</span>
-                    <span>{st.lineHeight ? st.lineHeight.toFixed(2) : "Auto"}</span>
-                  </div>
-                  <input
-                    type="range"
-                    min={1}
-                    max={2.4}
-                    step={0.05}
-                    disabled={!elCanEdit}
-                    value={st.lineHeight ?? 1.5}
-                    onChange={(e) =>
-                      updateElStyle({ lineHeight: Number(e.target.value) }, `el:${el.id}:lh`)
-                    }
-                    className="w-full accent-[var(--accent)]"
-                  />
-                </div>
+                <input
+                  type="range"
+                  min={11}
+                  max={72}
+                  step={1}
+                  disabled={!elCanEdit}
+                  value={st.fontSize ?? 16}
+                  onChange={(e) =>
+                    updateElStyle({ fontSize: Number(e.target.value) }, `el:${el.id}:fs`)
+                  }
+                  className="w-full h-6 accent-[var(--accent)]"
+                />
               </div>
 
               <div className="flex items-center justify-between gap-2">
@@ -1084,17 +1061,20 @@ export function CustomSectionInspector({
                       disabled={!elCanEdit}
                       onClick={() => updateElStyle({ textAlign: val })}
                       title={`Rata ${lbl}`}
-                      className={`p-1.5 ${idx > 0 ? "border-l border-[var(--border)]" : ""} ${
+                      className={`min-h-[36px] min-w-[36px] inline-flex items-center justify-center ${
+                        idx > 0 ? "border-l border-[var(--border)]" : ""
+                      } ${
                         st.textAlign === val
                           ? "bg-[var(--text-primary)] text-[var(--bg-primary)]"
                           : "text-[var(--text-secondary)]"
                       }`}
                     >
-                      <Icon size={11} />
+                      <Icon size={12} />
                     </button>
                   ))}
                 </div>
                 <div className="flex items-center gap-1.5">
+                  <span className="font-body text-[10px] text-[var(--text-tertiary)]">Teks</span>
                   <input
                     type="color"
                     disabled={!elCanEdit}
@@ -1103,204 +1083,231 @@ export function CustomSectionInspector({
                       updateElStyle({ textColor: e.target.value }, `el:${el.id}:tc`)
                     }
                     title="Warna teks"
-                    className="h-7 w-8 border border-[var(--border)] bg-transparent p-0.5"
+                    className="h-9 w-9 border border-[var(--border)] bg-transparent p-0.5"
                   />
                 </div>
               </div>
             </div>
           )}
 
-          {/* Background & Border & Size for any element */}
-          <div className="space-y-2 pt-1.5 border-t border-[var(--border-subtle)]">
-            <div className="grid grid-cols-2 gap-1.5">
-              <div>
-                <label className="font-body text-[10px] text-[var(--text-tertiary)] block mb-0.5">
-                  Warna Latar
-                </label>
-                <div className="flex items-center gap-1.5">
-                  <input
-                    type="color"
-                    disabled={!elCanEdit}
-                    value={st.backgroundColor?.startsWith("#") ? st.backgroundColor : "#faf7f2"}
-                    onChange={(e) =>
-                      updateElStyle(
-                        { backgroundColor: e.target.value, backgroundGradient: undefined },
-                        `el:${el.id}:bg`
-                      )
-                    }
-                    className="h-7 w-8 border border-[var(--border)] bg-transparent p-0.5"
-                  />
-                  {st.backgroundColor && elCanEdit && (
-                    <button
-                      type="button"
-                      onClick={() => updateElStyle({ backgroundColor: undefined })}
-                      className="font-body text-[10px] text-[var(--text-tertiary)] hover:underline"
-                    >
-                      Hapus
-                    </button>
-                  )}
-                </div>
-              </div>
-              <div>
-                <label className="font-body text-[10px] text-[var(--text-tertiary)] block mb-0.5">
-                  Gradasi Latar
-                </label>
-                <select
-                  disabled={!elCanEdit}
-                  value={st.backgroundGradient ?? ""}
-                  onChange={(e) =>
-                    updateElStyle({
-                      backgroundGradient: e.target.value || undefined,
-                    })
-                  }
-                  className="input-box !min-h-[30px] !py-0.5 !text-[10px]"
-                >
-                  <option value="">Tidak ada</option>
-                  {GRADIENT_PRESETS.map((g) => (
-                    <option key={g.label} value={g.value}>
-                      {g.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-1.5">
-              <div>
-                <label className="font-body text-[10px] text-[var(--text-tertiary)] block mb-0.5">
-                  Garis Tepi (px)
-                </label>
+          <div className="grid grid-cols-2 gap-2 border-t border-[var(--border-subtle)] pt-3">
+            <div>
+              <label className="font-body text-[11px] font-medium text-[var(--text-secondary)] block mb-1">
+                Warna Latar
+              </label>
+              <div className="flex items-center gap-1.5">
                 <input
-                  type="number"
-                  min={0}
-                  max={16}
+                  type="color"
                   disabled={!elCanEdit}
-                  value={st.borderWidth ?? 0}
+                  value={st.backgroundColor?.startsWith("#") ? st.backgroundColor : "#faf7f2"}
                   onChange={(e) =>
                     updateElStyle(
-                      { borderWidth: Number(e.target.value) || 0 },
-                      `el:${el.id}:bw`
+                      { backgroundColor: e.target.value, backgroundGradient: undefined },
+                      `el:${el.id}:bg`
                     )
                   }
-                  className="input-box !min-h-[30px] !py-0.5 !text-[11px]"
+                  className="h-9 w-9 border border-[var(--border)] bg-transparent p-0.5"
                 />
-              </div>
-              <div>
-                <label className="font-body text-[10px] text-[var(--text-tertiary)] block mb-0.5">
-                  Lengkungan
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  max={999}
-                  disabled={!elCanEdit}
-                  value={st.borderRadius ?? 0}
-                  onChange={(e) =>
-                    updateElStyle(
-                      { borderRadius: Number(e.target.value) || 0 },
-                      `el:${el.id}:br`
-                    )
-                  }
-                  className="input-box !min-h-[30px] !py-0.5 !text-[11px]"
-                />
-              </div>
-              <div>
-                <label className="font-body text-[10px] text-[var(--text-tertiary)] block mb-0.5">
-                  Bayangan
-                </label>
-                <select
-                  disabled={!elCanEdit}
-                  value={st.shadow ?? "none"}
-                  onChange={(e) =>
-                    updateElStyle({
-                      shadow: e.target.value as CustomElementCommonStyle["shadow"],
-                    })
-                  }
-                  className="input-box !min-h-[30px] !py-0.5 !text-[10px]"
-                >
-                  <option value="none">Tanpa</option>
-                  <option value="sm">Tipis</option>
-                  <option value="md">Sedang</option>
-                  <option value="lg">Lembut</option>
-                </select>
+                {st.backgroundColor && elCanEdit && (
+                  <button
+                    type="button"
+                    onClick={() => updateElStyle({ backgroundColor: undefined })}
+                    className="font-body text-[10px] text-[var(--text-tertiary)] hover:underline"
+                  >
+                    Hapus
+                  </button>
+                )}
               </div>
             </div>
-
-            <div className="grid grid-cols-2 gap-1.5">
-              <div>
-                <label className="font-body text-[10px] text-[var(--text-tertiary)] block mb-0.5">
-                  Ruang Dalam Samping
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  max={120}
-                  disabled={!elCanEdit}
-                  value={st.paddingX ?? 0}
-                  onChange={(e) =>
-                    updateElStyle({ paddingX: Number(e.target.value) || 0 }, `el:${el.id}:px`)
-                  }
-                  className="input-box !min-h-[30px] !py-0.5 !text-[11px]"
-                />
-              </div>
-              <div>
-                <label className="font-body text-[10px] text-[var(--text-tertiary)] block mb-0.5">
-                  Ruang Dalam Atas/Bawah
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  max={120}
-                  disabled={!elCanEdit}
-                  value={st.paddingY ?? 0}
-                  onChange={(e) =>
-                    updateElStyle({ paddingY: Number(e.target.value) || 0 }, `el:${el.id}:py`)
-                  }
-                  className="input-box !min-h-[30px] !py-0.5 !text-[11px]"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-1.5">
-              <div>
-                <div className="flex justify-between font-body text-[10px] text-[var(--text-tertiary)]">
-                  <span>Lebar (%)</span>
-                  <span>{st.widthPct ? `${st.widthPct}%` : "Auto"}</span>
-                </div>
-                <input
-                  type="range"
-                  min={15}
-                  max={100}
-                  step={5}
-                  disabled={!elCanEdit}
-                  value={st.widthPct ?? 100}
-                  onChange={(e) =>
-                    updateElStyle({ widthPct: Number(e.target.value) }, `el:${el.id}:wp`)
-                  }
-                  className="w-full accent-[var(--accent)]"
-                />
-              </div>
-              <div>
-                <div className="flex justify-between font-body text-[10px] text-[var(--text-tertiary)]">
-                  <span>Transparansi</span>
-                  <span>{Math.round((st.opacity ?? 1) * 100)}%</span>
-                </div>
-                <input
-                  type="range"
-                  min={0.1}
-                  max={1}
-                  step={0.05}
-                  disabled={!elCanEdit}
-                  value={st.opacity ?? 1}
-                  onChange={(e) =>
-                    updateElStyle({ opacity: Number(e.target.value) }, `el:${el.id}:op`)
-                  }
-                  className="w-full accent-[var(--accent)]"
-                />
-              </div>
+            <div>
+              <label className="font-body text-[11px] font-medium text-[var(--text-secondary)] block mb-1">
+                Bayangan
+              </label>
+              <select
+                disabled={!elCanEdit}
+                value={st.shadow ?? "none"}
+                onChange={(e) =>
+                  updateElStyle({
+                    shadow: e.target.value as CustomElementCommonStyle["shadow"],
+                  })
+                }
+                className="input-box !min-h-[36px] !py-1 !text-xs"
+              >
+                <option value="none">Tidak Ada</option>
+                <option value="sm">Halus</option>
+                <option value="md">Sedang</option>
+                <option value="lg">Lembut</option>
+              </select>
             </div>
           </div>
-        </details>
+        </InspectorCollapsible>
+
+        <InspectorCollapsible
+          level={3}
+          title="Pengaturan lanjutan"
+          description="Gradasi, garis tepi, sudut, ruang dalam, lebar & transparansi"
+        >
+          {(el.kind === "text" || el.kind === "button" || el.kind === "shape") && (
+            <div>
+              <div className="flex justify-between font-body text-[11px] text-[var(--text-secondary)] mb-1">
+                <span>Tinggi Baris</span>
+                <span className="tabular-nums">
+                  {st.lineHeight ? st.lineHeight.toFixed(2) : "Auto"}
+                </span>
+              </div>
+              <input
+                type="range"
+                min={1}
+                max={2.4}
+                step={0.05}
+                disabled={!elCanEdit}
+                value={st.lineHeight ?? 1.5}
+                onChange={(e) =>
+                  updateElStyle({ lineHeight: Number(e.target.value) }, `el:${el.id}:lh`)
+                }
+                className="w-full h-6 accent-[var(--accent)]"
+              />
+            </div>
+          )}
+
+          <div>
+            <label className="font-body text-[11px] font-medium text-[var(--text-secondary)] block mb-1">
+              Gradasi Latar
+            </label>
+            <select
+              disabled={!elCanEdit}
+              value={st.backgroundGradient ?? ""}
+              onChange={(e) =>
+                updateElStyle({
+                  backgroundGradient: e.target.value || undefined,
+                })
+              }
+              className="input-box !min-h-[36px] !py-1 !text-xs"
+            >
+              <option value="">Tidak ada</option>
+              {GRADIENT_PRESETS.map((g) => (
+                <option key={g.label} value={g.value}>
+                  {g.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="font-body text-[11px] font-medium text-[var(--text-secondary)] block mb-1">
+                Garis Tepi (px)
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={16}
+                disabled={!elCanEdit}
+                value={st.borderWidth ?? 0}
+                onChange={(e) =>
+                  updateElStyle(
+                    { borderWidth: Number(e.target.value) || 0 },
+                    `el:${el.id}:bw`
+                  )
+                }
+                className="input-box !min-h-[36px] !py-1 !text-xs"
+              />
+            </div>
+            <div>
+              <label className="font-body text-[11px] font-medium text-[var(--text-secondary)] block mb-1">
+                Lengkungan (px)
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={999}
+                disabled={!elCanEdit}
+                value={st.borderRadius ?? 0}
+                onChange={(e) =>
+                  updateElStyle(
+                    { borderRadius: Number(e.target.value) || 0 },
+                    `el:${el.id}:br`
+                  )
+                }
+                className="input-box !min-h-[36px] !py-1 !text-xs"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="font-body text-[11px] font-medium text-[var(--text-secondary)] block mb-1">
+                Ruang Dalam Samping
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={120}
+                disabled={!elCanEdit}
+                value={st.paddingX ?? 0}
+                onChange={(e) =>
+                  updateElStyle({ paddingX: Number(e.target.value) || 0 }, `el:${el.id}:px`)
+                }
+                className="input-box !min-h-[36px] !py-1 !text-xs"
+              />
+            </div>
+            <div>
+              <label className="font-body text-[11px] font-medium text-[var(--text-secondary)] block mb-1">
+                Ruang Dalam Atas/Bawah
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={120}
+                disabled={!elCanEdit}
+                value={st.paddingY ?? 0}
+                onChange={(e) =>
+                  updateElStyle({ paddingY: Number(e.target.value) || 0 }, `el:${el.id}:py`)
+                }
+                className="input-box !min-h-[36px] !py-1 !text-xs"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <div className="flex justify-between font-body text-[11px] text-[var(--text-secondary)] mb-1">
+                <span>Lebar (%)</span>
+                <span className="tabular-nums">{st.widthPct ? `${st.widthPct}%` : "Auto"}</span>
+              </div>
+              <input
+                type="range"
+                min={15}
+                max={100}
+                step={5}
+                disabled={!elCanEdit}
+                value={st.widthPct ?? 100}
+                onChange={(e) =>
+                  updateElStyle({ widthPct: Number(e.target.value) }, `el:${el.id}:wp`)
+                }
+                className="w-full h-6 accent-[var(--accent)]"
+              />
+            </div>
+            <div>
+              <div className="flex justify-between font-body text-[11px] text-[var(--text-secondary)] mb-1">
+                <span>Transparansi</span>
+                <span className="tabular-nums">{Math.round((st.opacity ?? 1) * 100)}%</span>
+              </div>
+              <input
+                type="range"
+                min={0.1}
+                max={1}
+                step={0.05}
+                disabled={!elCanEdit}
+                value={st.opacity ?? 1}
+                onChange={(e) =>
+                  updateElStyle({ opacity: Number(e.target.value) }, `el:${el.id}:op`)
+                }
+                className="w-full h-6 accent-[var(--accent)]"
+              />
+            </div>
+          </div>
+        </InspectorCollapsible>
       </div>
     );
   }

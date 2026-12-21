@@ -108,7 +108,7 @@ export function RoseCouple(props: TemplateCoupleProps) {
                     {person.name}
                   </h3>
                   <p className="font-body text-xs text-[var(--text-secondary)] leading-relaxed break-words">
-                    {person.parentLabel} {person.parents}
+                    {person.parentLabel} {person.parents.join(" & ")}
                   </p>
                   {person.instagram && (
                     <a

@@ -100,7 +100,7 @@ export function EditorialCouple(props: TemplateCoupleProps) {
                     {person.parentLabel}
                   </p>
                   <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed break-words">
-                    {person.parents}
+                    {person.parents.join(" & ")}
                   </p>
                   {person.instagram && (
                     <div className="pt-1">

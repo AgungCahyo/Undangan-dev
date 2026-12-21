@@ -57,9 +57,9 @@ export function EditorialOpening(props: TemplateOpeningProps) {
         }
       />
       {resolvedCover.overlayOpacity === undefined && (
-        <div className="absolute inset-0 bg-[var(--bg-primary)]/28" />
+        <div className="absolute inset-0 bg-[var(--bg-primary)]/40" />
       )}
-      <div className="absolute inset-0 bg-gradient-to-b from-[var(--bg-primary)]/35 via-[var(--bg-primary)]/20 to-[var(--bg-primary)]/95" />
+      <div className="absolute inset-0 bg-gradient-to-b from-[var(--bg-primary)]/80 via-[var(--bg-primary)]/18 to-[var(--bg-primary)]/96" />
     </div>
   );
 

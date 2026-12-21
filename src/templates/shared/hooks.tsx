@@ -233,9 +233,7 @@ export function useCountdownTimer(props: TemplateCountdownProps) {
   const timezone = props.timezone ?? invitation.wedding.timezone;
   const pastMessage = props.pastMessage ?? "Hari ini hari kami.";
 
-  const [time, setTime] = useState<TimeRemaining | null>(() =>
-    calculateTimeRemaining(dateISO, timezone)
-  );
+  const [time, setTime] = useState<TimeRemaining | null>(null);
 
   useEffect(() => {
     const syncTimer = window.setTimeout(() => {

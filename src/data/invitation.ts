@@ -3,8 +3,6 @@ export const fonts = {
   body: "DM Sans",
 } as const;
 
-const image = (src: string) => `${src}?v=20260820`;
-
 export const invitation = {
   meta: {
     title: "Agung & Tika Wedding",
@@ -15,7 +13,7 @@ export const invitation = {
   },
 
   cover: {
-    image: image("/images/tanpabg/cover.png"),
+    image: "/images/gallery-0.jpg",
     label: "THE WEDDING OF",
   },
 
@@ -24,7 +22,7 @@ export const invitation = {
       name: "Agung Cahyo Prasetyo",
       fullName: "Agung Cahyo Prasetyo",
       parents: ["Bp. Joko Priyono", "Ibu Surtini"],
-      photo: image("/images/tanpabg/groom.png"),
+      photo: "/images/groom.jpg",
       socialLinks: {
         instagram: "https://instagram.com/chyprsty__",
       },
@@ -33,7 +31,7 @@ export const invitation = {
       name: "Ayu Cahya Tika",
       fullName: "Ayu Cahya Tika",
       parents: ["Bp. Suwarto", "Ibu Siti Mahmudah"],
-      photo: image("/images/tanpabg/bride.png"),
+      photo: "/images/bride.jpg",
       socialLinks: {
         instagram: "https://instagram.com/_cahyatika_",
       },
@@ -47,16 +45,16 @@ export const invitation = {
   },
 
   breather: {
-    image: image("/images/tanpabg/1.png"),
+    image: "/images/gallery-1.jpg",
     caption: "",
   },
 
   storyImage: {
-    image: image("/images/tanpabg/3.png")
+    image: "/images/gallery-3.jpg"
   },
 
   quoteImage: {
-    image: image("/images/tanpabg/2.png")
+    image: "/images/gallery-2.jpg"
   },
 
   events: {
@@ -117,19 +115,19 @@ export const invitation = {
   gallery: [
     {
       id: 1,
-      src: image("/images/tanpabg/2.png"),
+      src: "/images/gallery-2.jpg",
       alt: "Couple photo 1",
       aspect: "tall" as const,
     },
     {
       id: 4,
-      src: image("/images/tanpabg/1.png"),
+      src: "/images/gallery-1.jpg",
       alt: "Couple photo 4",
       aspect: "square" as const,
     },
     {
       id: 5,
-      src: image("/images/tanpabg/3.png"),
+      src: "/images/gallery-3.jpg",
       alt: "Couple photo 5",
       aspect: "tall" as const,
     },

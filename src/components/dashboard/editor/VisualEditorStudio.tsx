@@ -943,6 +943,7 @@ export function VisualEditorStudio({
   const inspectorNode = (
     <PropertiesInspector
       embedded
+      isOverlayDrawer={!isDesktop}
       invitationId={invitationId}
       document={doc}
       selectedSectionId={selectedSectionId}
@@ -1686,9 +1687,9 @@ export function VisualEditorStudio({
                   ? "Panel Struktur Bagian"
                   : "Panel Properti"
               }
-              className="absolute inset-x-0 bottom-0 z-40 h-[78dvh] max-h-[calc(100%-16px)] rounded-t-xl border-t border-[var(--border)] bg-[var(--bg-elevated)] shadow-2xl flex flex-col overflow-hidden"
+              className="absolute inset-x-0 bottom-0 z-40 h-[78dvh] max-h-[calc(100%-12px)] rounded-t-2xl border-t border-[var(--border)] bg-[var(--bg-elevated)] shadow-2xl flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom)]"
             >
-              <div className="shrink-0 flex justify-center pt-2 pb-1 bg-[var(--bg-elevated)]">
+              <div className="shrink-0 flex justify-center pt-2.5 pb-1 bg-[var(--bg-elevated)]">
                 <span className="w-10 h-1 rounded-full bg-[var(--border)]" />
               </div>
               <div className="flex-1 min-h-0 flex flex-col overflow-hidden">

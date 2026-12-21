@@ -84,7 +84,7 @@ export function BurgundyCouple(props: TemplateCoupleProps) {
             {person.parentLabel}
           </p>
           <p className="font-body text-base text-[var(--text-secondary)] leading-relaxed max-w-xs mx-auto break-words">
-            {person.parents}
+            {person.parents.join(" & ")}
           </p>
           {person.instagram && (
             <div className="pt-1">

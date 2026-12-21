@@ -4,9 +4,9 @@ export const LEFT_PANEL_MIN = 220;
 export const LEFT_PANEL_MAX = 400;
 export const LEFT_PANEL_DEFAULT = 268;
 
-export const RIGHT_PANEL_MIN = 280;
+export const RIGHT_PANEL_MIN = 300;
 export const RIGHT_PANEL_MAX = 500;
-export const RIGHT_PANEL_DEFAULT = 336;
+export const RIGHT_PANEL_DEFAULT = 344;
 
 export const MIN_CANVAS_WIDTH = 380;
 export const COLLAPSED_RAIL_WIDTH = 36;

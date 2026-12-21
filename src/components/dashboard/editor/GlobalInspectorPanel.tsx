@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ImagePlus, Music, Palette, PanelRightClose, Settings2, SlidersHorizontal, Sparkles } from "lucide-react";
+import { ImagePlus, Music, Palette, PanelRightClose, Settings2, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { themeNames, themes, type ThemeName } from "@/src/data/theme";
 import {
   FONT_FAMILY_OPTIONS,
@@ -19,7 +19,11 @@ import {
   applyTemplateToDocument,
   resolveTemplateDesignSystem,
 } from "@/src/templates/registry";
-import { MediaStyleControlGroup } from "./SectionStyleControls";
+import {
+  InspectorCollapsible,
+  MediaStyleControlGroup,
+  scrollFocusedInputIntoView,
+} from "./SectionStyleControls";
 import { MusicStudioPanel } from "./MusicStudioPanel";
 
 export type GlobalTab = "cover" | "theme" | "music" | "general" | "features";
@@ -37,6 +41,7 @@ interface GlobalInspectorPanelProps {
   onOpenMediaPicker: (currentUrl: string, onSelect: (url: string) => void) => void;
   onCollapse?: () => void;
   embedded?: boolean;
+  isOverlayDrawer?: boolean;
 }
 
 export function GlobalInspectorPanel({
@@ -49,6 +54,7 @@ export function GlobalInspectorPanel({
   onOpenMediaPicker,
   onCollapse,
   embedded = false,
+  isOverlayDrawer = false,
 }: GlobalInspectorPanelProps) {
   const [tab, setTab] = useState<GlobalTab>(() => requestedTab?.tab ?? "cover");
   const [prevRequestedNonce, setPrevRequestedNonce] = useState<number | null>(
@@ -91,22 +97,35 @@ export function GlobalInspectorPanel({
         embedded ? "" : "border border-[var(--border)]"
       }`}
     >
-      <div className="shrink-0 px-3.5 h-10 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2">
+      <div className="shrink-0 px-3.5 min-h-[48px] py-1.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <SlidersHorizontal size={13} className="text-[var(--accent)] shrink-0" />
-          <span className="eyebrow truncate">Global & Sampul</span>
+          <SlidersHorizontal size={14} className="text-[var(--accent)] shrink-0" />
+          <span className="font-body text-xs font-semibold text-[var(--text-primary)] truncate">
+            Sampul &amp; Pengaturan
+          </span>
         </div>
-        {onCollapse && (
-          <button
-            type="button"
-            onClick={onCollapse}
-            title="Ciutkan panel Properti"
-            aria-label="Ciutkan panel Properti"
-            className="p-1 shrink-0 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
-          >
-            <PanelRightClose size={14} />
-          </button>
-        )}
+        {onCollapse &&
+          (isOverlayDrawer ? (
+            <button
+              type="button"
+              onClick={onCollapse}
+              aria-label="Tutup panel Properti"
+              className="min-h-[36px] inline-flex items-center gap-1 border border-[var(--border)] bg-[var(--bg-primary)] px-2.5 py-1 font-body text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
+            >
+              <X size={14} />
+              <span>Tutup</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onCollapse}
+              title="Ciutkan panel Properti"
+              aria-label="Ciutkan panel Properti"
+              className="p-1.5 shrink-0 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
+            >
+              <PanelRightClose size={14} />
+            </button>
+          ))}
       </div>
 
       <div className="shrink-0 grid grid-cols-5 border-b border-[var(--border-subtle)]">
@@ -123,7 +142,7 @@ export function GlobalInspectorPanel({
             key={key}
             type="button"
             onClick={() => setTab(key)}
-            className={`flex flex-col items-center justify-center gap-1 py-2 font-body text-[10px] transition-colors ${
+            className={`min-h-[46px] flex flex-col items-center justify-center gap-1 py-2 font-body text-[10px] transition-colors ${
               idx > 0 ? "border-l border-[var(--border-subtle)]" : ""
             } ${
               tab === key
@@ -131,13 +150,21 @@ export function GlobalInspectorPanel({
                 : "text-[var(--text-secondary)] hover:bg-[var(--bg-primary)]"
             }`}
           >
-            <Icon size={12} />
+            <Icon size={13} />
             <span>{label}</span>
           </button>
         ))}
       </div>
 
-      <div className="p-3.5 space-y-4 overflow-y-auto flex-1 min-h-0">
+      <div
+        onFocusCapture={scrollFocusedInputIntoView}
+        className="p-3.5 pb-24 md:pb-6 space-y-4 overflow-y-auto overscroll-contain flex-1 min-h-0"
+      >
+        <p className="border border-dashed border-[var(--border)] bg-[var(--bg-primary)] px-3 py-2 font-body text-[11px] text-[var(--text-secondary)] leading-relaxed">
+          Klik bagian mana saja di undangan untuk mengedit isinya, atau atur sampul &amp; tema di
+          sini.
+        </p>
+
         {tab === "cover" && (
           <>
             <div
@@ -240,247 +267,254 @@ export function GlobalInspectorPanel({
               )}
             </div>
 
-            <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
-              <div className="flex items-center justify-between">
-                <label className="font-body text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--text-tertiary)]">
-                  Lapisan Warna Sampul
-                </label>
-                <span className="font-body text-[10px] tabular-nums text-[var(--text-secondary)]">
-                  {doc.cover.overlayOpacity !== undefined
-                    ? `${Math.round(doc.cover.overlayOpacity * 100)}%`
-                    : "Bawaan (25%)"}
-                </span>
-              </div>
-              <input
-                type="range"
+            <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-3">
+              <label className="font-body text-[11px] font-medium text-[var(--text-secondary)] block">
+                Tata Letak Sampul
+              </label>
+              <select
                 disabled={!canEdit}
-                min={0}
-                max={0.85}
-                step={0.05}
-                value={doc.cover.overlayOpacity ?? 0.25}
-                onChange={(e) =>
+                aria-label="Tata Letak Sampul"
+                value={doc.cover.layoutVariant ?? "asymmetric"}
+                onChange={(e) => {
+                  const layoutVariant = e.target.value as CoverLayoutVariant;
                   onUpdateDocument(
                     (d) => ({
                       ...d,
-                      cover: { ...d.cover, overlayOpacity: Number(e.target.value) },
+                      cover: { ...d.cover, layoutVariant },
                     }),
-                    "global:cover:overlay"
-                  )
-                }
-                className="w-full accent-[var(--accent)]"
-              />
-              <div className="flex items-center gap-1.5">
-                <input
-                  type="color"
-                  disabled={!canEdit}
-                  value={
-                    doc.cover.overlayColor && /^#[0-9a-fA-F]{6}$/.test(doc.cover.overlayColor)
-                      ? doc.cover.overlayColor
-                      : "#faf8f3"
-                  }
-                  onChange={(e) =>
-                    onUpdateDocument(
-                      (d) => ({
-                        ...d,
-                        cover: { ...d.cover, overlayColor: e.target.value },
-                      }),
-                      "global:cover:overlayColor"
-                    )
-                  }
-                  aria-label="Warna overlay sampul"
-                  className="h-8 w-8 border border-[var(--border)] p-0.5"
-                />
-                <input
-                  type="text"
-                  disabled={!canEdit}
-                  value={doc.cover.overlayColor ?? ""}
-                  placeholder="Warna tema"
-                  onChange={(e) =>
-                    onUpdateDocument(
-                      (d) => ({
-                        ...d,
-                        cover: {
-                          ...d.cover,
-                          overlayColor: e.target.value === "" ? undefined : e.target.value,
-                        },
-                      }),
-                      "global:cover:overlayColor"
-                    )
-                  }
-                  className="input-box !min-h-[32px] !py-1 !text-xs font-mono"
-                />
-              </div>
+                    "global:cover:layoutVariant"
+                  );
+                }}
+                className="input-box !min-h-[38px] !py-1 !text-xs"
+              >
+                {coverLayouts.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
             </div>
 
-            <MediaStyleControlGroup
-              label="Posisi & Bentuk Foto Sampul"
-              value={doc.cover.mediaStyle}
-              canEdit={canEdit}
-              showAspectRatio={false}
-              onChange={updateCoverMediaStyle}
-              onReset={() =>
-                onUpdateDocument((d) => ({
-                  ...d,
-                  cover: { ...d.cover, mediaStyle: undefined },
-                }))
-              }
-            />
-
-            <div className="space-y-3 border-t border-[var(--border-subtle)] pt-3">
-              <p className="eyebrow">Tata Letak &amp; Gaya Sampul</p>
-              <div>
-                <label className="font-body text-[10px] uppercase tracking-[0.12em] text-[var(--text-tertiary)] block mb-1">
-                  Tata Letak Sampul
-                </label>
-                <select
+            <InspectorCollapsible
+              level={2}
+              title="Pengaturan sampul lainnya"
+              description="Lapisan warna, huruf, warna teks, ornamen & posisi foto"
+            >
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="font-body text-[11px] font-medium text-[var(--text-secondary)]">
+                    Lapisan Warna Sampul
+                  </label>
+                  <span className="font-body text-[10px] tabular-nums text-[var(--text-secondary)]">
+                    {doc.cover.overlayOpacity !== undefined
+                      ? `${Math.round(doc.cover.overlayOpacity * 100)}%`
+                      : "Bawaan (25%)"}
+                  </span>
+                </div>
+                <input
+                  type="range"
                   disabled={!canEdit}
-                  aria-label="Tata Letak Sampul"
-                  value={doc.cover.layoutVariant ?? "asymmetric"}
-                  onChange={(e) => {
-                    const layoutVariant = e.target.value as CoverLayoutVariant;
+                  min={0}
+                  max={0.85}
+                  step={0.05}
+                  value={doc.cover.overlayOpacity ?? 0.25}
+                  onChange={(e) =>
                     onUpdateDocument(
                       (d) => ({
                         ...d,
-                        cover: { ...d.cover, layoutVariant },
+                        cover: { ...d.cover, overlayOpacity: Number(e.target.value) },
                       }),
-                      "global:cover:layoutVariant"
-                    );
-                  }}
-                  className="input-box !text-xs"
-                >
-                  {coverLayouts.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="font-body text-[10px] uppercase tracking-[0.12em] text-[var(--text-tertiary)] block mb-1">
-                  Huruf Judul Sampul
-                </label>
-                <select
-                  disabled={!canEdit}
-                  aria-label="Huruf Judul Sampul"
-                  value={doc.cover.fontFamily ?? "default"}
-                  onChange={(e) => {
-                    const fontFamily = e.target.value as FontFamilyToken;
-                    onUpdateDocument(
-                      (d) => ({
-                        ...d,
-                        cover: {
-                          ...d.cover,
-                          fontFamily: fontFamily === "default" ? undefined : fontFamily,
-                        },
-                      }),
-                      "global:cover:fontFamily"
-                    );
-                  }}
-                  className="input-box !text-xs"
-                >
-                  {FONT_FAMILY_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="font-body text-[10px] uppercase tracking-[0.12em] text-[var(--text-tertiary)] block mb-1">
-                  Warna Teks Sampul
-                </label>
+                      "global:cover:overlay"
+                    )
+                  }
+                  className="w-full h-6 accent-[var(--accent)]"
+                />
                 <div className="flex items-center gap-1.5">
                   <input
                     type="color"
                     disabled={!canEdit}
                     value={
-                      doc.cover.textColor && /^#[0-9a-fA-F]{6}$/.test(doc.cover.textColor)
-                        ? doc.cover.textColor
-                        : "#2a2420"
+                      doc.cover.overlayColor && /^#[0-9a-fA-F]{6}$/.test(doc.cover.overlayColor)
+                        ? doc.cover.overlayColor
+                        : "#faf8f3"
                     }
                     onChange={(e) =>
                       onUpdateDocument(
                         (d) => ({
                           ...d,
-                          cover: { ...d.cover, textColor: e.target.value },
+                          cover: { ...d.cover, overlayColor: e.target.value },
                         }),
-                        "global:cover:textColor"
+                        "global:cover:overlayColor"
                       )
                     }
-                    aria-label="Warna teks sampul"
-                    className="h-8 w-8 border border-[var(--border)] p-0.5"
+                    aria-label="Warna overlay sampul"
+                    className="h-9 w-9 border border-[var(--border)] p-0.5"
                   />
                   <input
                     type="text"
                     disabled={!canEdit}
-                    value={doc.cover.textColor ?? ""}
-                    placeholder="Bawaan tema"
+                    value={doc.cover.overlayColor ?? ""}
+                    placeholder="Warna tema"
                     onChange={(e) =>
                       onUpdateDocument(
                         (d) => ({
                           ...d,
                           cover: {
                             ...d.cover,
-                            textColor: e.target.value === "" ? undefined : e.target.value,
+                            overlayColor: e.target.value === "" ? undefined : e.target.value,
                           },
                         }),
-                        "global:cover:textColor"
+                        "global:cover:overlayColor"
                       )
                     }
-                    className="input-box !min-h-[32px] !py-1 !text-xs font-mono"
+                    className="input-box !min-h-[36px] !py-1 !text-xs font-mono"
                   />
                 </div>
               </div>
-            </div>
 
-            <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
-              <p className="eyebrow">Elemen Dekoratif Sampul</p>
-              {(
-                [
-                  [
-                    "showCornerFrame",
-                    decorativeLabels.cornerFrame,
-                    "Bingkai Sudut",
-                    doc.cover.showCornerFrame !== false,
-                  ],
-                  [
-                    "showFlourish",
-                    decorativeLabels.flourish,
-                    "Ornamen Garis Flourish",
-                    doc.cover.showFlourish !== false,
-                  ],
-                  [
-                    "showMonogram",
-                    decorativeLabels.monogram,
-                    "Monogram Pasangan",
-                    doc.cover.showMonogram !== false,
-                  ],
-                ] as const
-              ).map(([field, label, accessibleLabel, checked]) => (
-                <label
-                  key={field}
-                  className="flex items-center justify-between gap-3 border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 cursor-pointer"
-                >
-                  <span className="font-body text-xs text-[var(--text-primary)]">{label}</span>
-                  <input
-                    type="checkbox"
-                    aria-label={accessibleLabel}
-                    data-testid={`cover-toggle-${field}`}
+              <div className="space-y-2.5 border-t border-[var(--border-subtle)] pt-3">
+                <div>
+                  <label className="font-body text-[11px] font-medium text-[var(--text-secondary)] block mb-1">
+                    Huruf Judul Sampul
+                  </label>
+                  <select
                     disabled={!canEdit}
-                    checked={checked}
-                    onChange={(e) =>
-                      onUpdateDocument((d) => ({
-                        ...d,
-                        cover: { ...d.cover, [field]: e.target.checked },
-                      }))
-                    }
-                    className="h-4 w-4 accent-[var(--accent)]"
-                  />
-                </label>
-              ))}
-            </div>
+                    aria-label="Huruf Judul Sampul"
+                    value={doc.cover.fontFamily ?? "default"}
+                    onChange={(e) => {
+                      const fontFamily = e.target.value as FontFamilyToken;
+                      onUpdateDocument(
+                        (d) => ({
+                          ...d,
+                          cover: {
+                            ...d.cover,
+                            fontFamily: fontFamily === "default" ? undefined : fontFamily,
+                          },
+                        }),
+                        "global:cover:fontFamily"
+                      );
+                    }}
+                    className="input-box !min-h-[38px] !py-1 !text-xs"
+                  >
+                    {FONT_FAMILY_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="font-body text-[11px] font-medium text-[var(--text-secondary)] block mb-1">
+                    Warna Teks Sampul
+                  </label>
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="color"
+                      disabled={!canEdit}
+                      value={
+                        doc.cover.textColor && /^#[0-9a-fA-F]{6}$/.test(doc.cover.textColor)
+                          ? doc.cover.textColor
+                          : "#2a2420"
+                      }
+                      onChange={(e) =>
+                        onUpdateDocument(
+                          (d) => ({
+                            ...d,
+                            cover: { ...d.cover, textColor: e.target.value },
+                          }),
+                          "global:cover:textColor"
+                        )
+                      }
+                      aria-label="Warna teks sampul"
+                      className="h-9 w-9 border border-[var(--border)] p-0.5"
+                    />
+                    <input
+                      type="text"
+                      disabled={!canEdit}
+                      value={doc.cover.textColor ?? ""}
+                      placeholder="Bawaan tema"
+                      onChange={(e) =>
+                        onUpdateDocument(
+                          (d) => ({
+                            ...d,
+                            cover: {
+                              ...d.cover,
+                              textColor: e.target.value === "" ? undefined : e.target.value,
+                            },
+                          }),
+                          "global:cover:textColor"
+                        )
+                      }
+                      className="input-box !min-h-[36px] !py-1 !text-xs font-mono"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
+                <p className="font-body text-[11px] font-semibold text-[var(--text-primary)]">
+                  Elemen Dekoratif Sampul
+                </p>
+                {(
+                  [
+                    [
+                      "showCornerFrame",
+                      decorativeLabels.cornerFrame,
+                      "Bingkai Sudut",
+                      doc.cover.showCornerFrame !== false,
+                    ],
+                    [
+                      "showFlourish",
+                      decorativeLabels.flourish,
+                      "Ornamen Garis Flourish",
+                      doc.cover.showFlourish !== false,
+                    ],
+                    [
+                      "showMonogram",
+                      decorativeLabels.monogram,
+                      "Monogram Pasangan",
+                      doc.cover.showMonogram !== false,
+                    ],
+                  ] as const
+                ).map(([field, label, accessibleLabel, checked]) => (
+                  <label
+                    key={field}
+                    className="flex items-center justify-between gap-3 min-h-[42px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 cursor-pointer"
+                  >
+                    <span className="font-body text-xs text-[var(--text-primary)]">{label}</span>
+                    <input
+                      type="checkbox"
+                      aria-label={accessibleLabel}
+                      data-testid={`cover-toggle-${field}`}
+                      disabled={!canEdit}
+                      checked={checked}
+                      onChange={(e) =>
+                        onUpdateDocument((d) => ({
+                          ...d,
+                          cover: { ...d.cover, [field]: e.target.checked },
+                        }))
+                      }
+                      className="h-4 w-4 accent-[var(--accent)]"
+                    />
+                  </label>
+                ))}
+              </div>
+
+              <MediaStyleControlGroup
+                label="Posisi & Bentuk Foto Sampul"
+                value={doc.cover.mediaStyle}
+                canEdit={canEdit}
+                showAspectRatio={false}
+                onChange={updateCoverMediaStyle}
+                onReset={() =>
+                  onUpdateDocument((d) => ({
+                    ...d,
+                    cover: { ...d.cover, mediaStyle: undefined },
+                  }))
+                }
+              />
+            </InspectorCollapsible>
           </>
         )}
 

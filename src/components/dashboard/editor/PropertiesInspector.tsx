@@ -7,15 +7,19 @@ import {
   ArrowUp,
   Copy,
   ExternalLink,
+  FileText,
   ImagePlus,
   Lock,
+  Palette,
   PanelRightClose,
   Plus,
   RotateCcw,
+  Settings2,
   SlidersHorizontal,
   Sparkles,
   Trash2,
   Unlock,
+  X,
 } from "lucide-react";
 import type { EntitlementsMap } from "@/src/modules/billing/packages-catalog";
 import { getSectionDefinition } from "@/src/modules/invitations/registry";
@@ -44,8 +48,8 @@ import { CustomSectionInspector } from "./CustomSectionInspector";
 import { GlobalInspectorPanel, type GlobalTab } from "./GlobalInspectorPanel";
 import {
   MediaStyleControlGroup,
-  SectionAppearancePanel,
-  SectionLayoutPanel,
+  SectionStyleTabPanel,
+  scrollFocusedInputIntoView,
 } from "./SectionStyleControls";
 
 interface PropertiesInspectorProps {
@@ -99,9 +103,10 @@ interface PropertiesInspectorProps {
   onOpenMediaPicker: (currentUrl: string, onSelect: (url: string) => void) => void;
   onCollapse?: () => void;
   embedded?: boolean;
+  isOverlayDrawer?: boolean;
 }
 
-type InspectorTab = "content" | "appearance" | "layout" | "advanced";
+type InspectorTab = "content" | "style" | "options";
 
 export function PropertiesInspector({
   invitationId,
@@ -138,6 +143,7 @@ export function PropertiesInspector({
   onOpenMediaPicker,
   onCollapse,
   embedded = false,
+  isOverlayDrawer = false,
 }: PropertiesInspectorProps) {
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>("content");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -159,6 +165,7 @@ export function PropertiesInspector({
         onOpenMediaPicker={onOpenMediaPicker}
         onCollapse={onCollapse}
         embedded={embedded}
+        isOverlayDrawer={isOverlayDrawer}
       />
     );
   }
@@ -1527,8 +1534,8 @@ export function PropertiesInspector({
 
             <p className="font-body text-xs text-[var(--text-secondary)] leading-relaxed">
               Mini game interaktif <strong>Catch the Love</strong> berjalan otomatis untuk tamu
-              undangan. Gunakan tab <strong>Tampilan</strong> dan <strong>Tata Letak</strong> di
-              atas untuk menyesuaikan latar, warna, tipografi, dan jarak bagian ini.
+              undangan. Gunakan tab <strong>Gaya</strong> di atas untuk menyesuaikan latar, warna,
+              huruf, dan jarak bagian ini.
             </p>
             <label className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-2.5 cursor-pointer">
               <div>
@@ -1851,10 +1858,12 @@ export function PropertiesInspector({
         embedded ? "" : "border border-[var(--border)]"
       }`}
     >
-      <div className="shrink-0 px-3.5 h-10 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2">
+      <div className="shrink-0 px-3.5 min-h-[48px] py-1.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <SlidersHorizontal size={13} className="text-[var(--accent)] shrink-0" />
-          <span className="eyebrow truncate">{def.label}</span>
+          <SlidersHorizontal size={14} className="text-[var(--accent)] shrink-0" />
+          <span className="font-body text-xs font-semibold text-[var(--text-primary)] truncate">
+            {def.label}
+          </span>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           {canEdit && (
@@ -1862,44 +1871,62 @@ export function PropertiesInspector({
               type="button"
               onClick={() => onToggleLock(section.id)}
               title={isLocked ? "Buka kunci bagian" : "Kunci bagian agar aman"}
-              className={`inline-flex items-center gap-1 border px-1.5 py-0.5 font-body text-[10px] transition-colors ${
+              className={`min-h-[34px] inline-flex items-center gap-1 border px-2 py-1 font-body text-[11px] transition-colors ${
                 isLocked
                   ? "border-amber-400 bg-amber-50 text-amber-800"
                   : "border-[var(--border-subtle)] text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
               }`}
             >
-              {isLocked ? <Lock size={10} /> : <Unlock size={10} />}
-              {isLocked ? "Terkunci" : "Kunci"}
+              {isLocked ? <Lock size={11} /> : <Unlock size={11} />}
+              <span className={isOverlayDrawer ? "hidden sm:inline" : ""}>
+                {isLocked ? "Terkunci" : "Kunci"}
+              </span>
             </button>
           )}
-          {onCollapse && (
-            <button
-              type="button"
-              onClick={onCollapse}
-              title="Ciutkan panel Properti"
-              aria-label="Ciutkan panel Properti"
-              className="p-1 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
-            >
-              <PanelRightClose size={14} />
-            </button>
-          )}
+          {onCollapse &&
+            (isOverlayDrawer ? (
+              <button
+                type="button"
+                onClick={onCollapse}
+                aria-label="Tutup panel Properti"
+                className="min-h-[36px] inline-flex items-center gap-1 border border-[var(--border)] bg-[var(--bg-primary)] px-2.5 py-1 font-body text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
+              >
+                <X size={14} />
+                <span>Tutup</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onCollapse}
+                title="Ciutkan panel Properti"
+                aria-label="Ciutkan panel Properti"
+                className="p-1.5 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
+              >
+                <PanelRightClose size={14} />
+              </button>
+            ))}
         </div>
       </div>
 
-      <div className="shrink-0 grid grid-cols-4 border-b border-[var(--border-subtle)]">
+      <div
+        role="tablist"
+        aria-label="Pengaturan bagian"
+        className="shrink-0 grid grid-cols-3 border-b border-[var(--border-subtle)]"
+      >
         {(
           [
-            ["content", "Konten"],
-            ["appearance", "Tampilan"],
-            ["layout", "Tata Letak"],
-            ["advanced", "Lanjutan"],
+            ["content", "Isi", FileText],
+            ["style", "Gaya", Palette],
+            ["options", "Opsi", Settings2],
           ] as const
-        ).map(([key, label], idx) => (
+        ).map(([key, label, Icon], idx) => (
           <button
             key={key}
             type="button"
+            role="tab"
+            aria-selected={inspectorTab === key}
             onClick={() => setInspectorTab(key)}
-            className={`py-2 font-body text-[10px] uppercase tracking-[0.06em] transition-colors ${
+            className={`min-h-[44px] inline-flex items-center justify-center gap-1.5 py-2 font-body text-xs transition-colors ${
               idx > 0 ? "border-l border-[var(--border-subtle)]" : ""
             } ${
               inspectorTab === key
@@ -1907,12 +1934,16 @@ export function PropertiesInspector({
                 : "text-[var(--text-secondary)] hover:bg-[var(--bg-primary)]"
             }`}
           >
-            {label}
+            <Icon size={13} aria-hidden="true" />
+            <span>{label}</span>
           </button>
         ))}
       </div>
 
-      <div className="p-3.5 space-y-4 overflow-y-auto flex-1 min-h-0">
+      <div
+        onFocusCapture={scrollFocusedInputIntoView}
+        className="p-3.5 pb-24 md:pb-6 space-y-4 overflow-y-auto overscroll-contain flex-1 min-h-0"
+      >
         {isLocked && canEdit && (
           <div className="border border-amber-300 bg-amber-50 px-3 py-2 font-body text-[11px] text-amber-900 flex items-center justify-between gap-2">
             <span>Bagian ini sedang dikunci.</span>
@@ -1935,23 +1966,8 @@ export function PropertiesInspector({
           </>
         )}
 
-        {inspectorTab === "appearance" && (
-          <SectionAppearancePanel
-            section={section}
-            viewport={viewport}
-            canEdit={effectiveCanEdit}
-            onChangeViewport={onChangeViewport}
-            onUpdateStyle={(patch, coalesceKey) =>
-              onUpdateSectionStyle(section.id, patch, viewport, coalesceKey)
-            }
-            onClearStyleKey={(key) => onClearSectionStyleKey(section.id, key, viewport)}
-            onResetViewportOverrides={(vp) => onResetViewportOverrides(section.id, vp)}
-            onOpenMediaPicker={onOpenMediaPicker}
-          />
-        )}
-
-        {inspectorTab === "layout" && (
-          <SectionLayoutPanel
+        {inspectorTab === "style" && (
+          <SectionStyleTabPanel
             section={section}
             viewport={viewport}
             canEdit={effectiveCanEdit}
@@ -1967,27 +1983,29 @@ export function PropertiesInspector({
             onMoveSection={(delta) => onMoveSection(section.id, delta)}
             onToggleVisibility={() => onToggleVisibility(section.id)}
             onDuplicateSection={() => onDuplicateSection(section.id)}
+            onOpenMediaPicker={onOpenMediaPicker}
           />
         )}
 
-        {inspectorTab === "advanced" && (
+        {inspectorTab === "options" && (
           <div className="space-y-4">
             <p className="font-body text-[11px] text-[var(--text-tertiary)] leading-relaxed">
-              Kelola keamanan bagian, gandakan untuk membuat versi serupa, atau kembalikan tampilan ke desain awal tanpa menghapus isi.
+              Kelola keamanan bagian, gandakan untuk membuat versi serupa, atau kembalikan tampilan
+              ke desain awal tanpa menghapus isi.
             </p>
             <dl className="divide-y divide-[var(--border-subtle)] border border-[var(--border-subtle)] bg-[var(--bg-primary)] text-xs font-body">
-              <div className="flex justify-between px-3 py-2 gap-2">
+              <div className="flex justify-between px-3 py-2.5 gap-2">
                 <dt className="text-[var(--text-tertiary)]">Jenis Bagian</dt>
-                <dd className="text-[var(--text-primary)]">{def.label}</dd>
+                <dd className="text-[var(--text-primary)] font-medium">{def.label}</dd>
               </div>
-              <div className="flex justify-between px-3 py-2 gap-2">
+              <div className="flex justify-between px-3 py-2.5 gap-2">
                 <dt className="text-[var(--text-tertiary)]">Urutan</dt>
                 <dd className="text-[var(--text-primary)] tabular-nums">
                   {selectedIndex + 1} dari {doc.sections.length}
                 </dd>
               </div>
-              <div className="flex justify-between px-3 py-2 gap-2">
-                <dt className="text-[var(--text-tertiary)]">Pengaturan Khusus</dt>
+              <div className="flex justify-between px-3 py-2.5 gap-2">
+                <dt className="text-[var(--text-tertiary)]">Penyesuaian Gaya</dt>
                 <dd className="text-[var(--text-primary)] tabular-nums">
                   {overrideCount > 0 ? `${overrideCount} penyesuaian` : "Sesuai desain awal"}
                 </dd>
@@ -1999,7 +2017,7 @@ export function PropertiesInspector({
                 <button
                   type="button"
                   onClick={() => onToggleLock(section.id)}
-                  className="btn-editorial-sm w-full"
+                  className="btn-editorial-sm w-full min-h-[42px]"
                 >
                   {isLocked ? <Unlock size={13} /> : <Lock size={13} />}
                   {isLocked ? "Buka Kunci Bagian" : "Kunci Bagian"}
@@ -2009,7 +2027,7 @@ export function PropertiesInspector({
                   type="button"
                   disabled={isLocked || overrideCount === 0}
                   onClick={() => onResetSectionStyle(section.id)}
-                  className="btn-editorial-sm w-full"
+                  className="btn-editorial-sm w-full min-h-[42px]"
                 >
                   <RotateCcw size={13} />
                   Kembalikan ke Desain Awal
@@ -2018,15 +2036,15 @@ export function PropertiesInspector({
                 <button
                   type="button"
                   onClick={() => onDuplicateSection(section.id)}
-                  className="btn-editorial-sm w-full"
+                  className="btn-editorial-sm w-full min-h-[42px]"
                 >
                   <Copy size={13} />
                   Gandakan Bagian
                 </button>
 
-                {doc.sections.length > 1 && (
-                  confirmDeleteId === section.id ? (
-                    <div className="border border-red-300 bg-red-50 p-3 space-y-2">
+                {doc.sections.length > 1 &&
+                  (confirmDeleteId === section.id ? (
+                    <div className="border border-red-300 bg-red-50 p-3 space-y-2.5">
                       <p className="font-body text-xs text-red-900">
                         Hapus bagian <strong>{def.label}</strong> dari undangan?
                       </p>
@@ -2037,14 +2055,14 @@ export function PropertiesInspector({
                             onDeleteSection(section.id);
                             setConfirmDeleteId(null);
                           }}
-                          className="flex-1 bg-red-700 text-white py-1.5 font-body text-xs font-medium"
+                          className="flex-1 min-h-[40px] bg-red-700 text-white py-1.5 font-body text-xs font-medium"
                         >
                           Ya, Hapus
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId(null)}
-                          className="flex-1 border border-[var(--border)] bg-white py-1.5 font-body text-xs"
+                          className="flex-1 min-h-[40px] border border-[var(--border)] bg-white py-1.5 font-body text-xs"
                         >
                           Batal
                         </button>
@@ -2055,13 +2073,12 @@ export function PropertiesInspector({
                       type="button"
                       disabled={isLocked}
                       onClick={() => setConfirmDeleteId(section.id)}
-                      className="btn-editorial-danger w-full"
+                      className="btn-editorial-danger w-full min-h-[42px]"
                     >
                       <Trash2 size={13} />
                       Hapus Bagian Ini
                     </button>
-                  )
-                )}
+                  ))}
               </div>
             )}
           </div>

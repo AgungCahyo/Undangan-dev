@@ -7,12 +7,12 @@ import { buildMediaStyleCss } from "@/src/modules/invitations/styles";
 import type {
   TemplateCountdownProps,
   TemplateCoupleProps,
-  TemplateEventsProps,
+  TemplateEventDetailsProps,
   TemplateImageBreakProps,
   TemplateQuoteProps,
 } from "@/src/templates/shared/contracts";
 import {
-  useCountdownClock,
+  useCountdownTimer,
   useResolvedCouple,
   useResolvedEvents,
 } from "@/src/templates/shared/hooks";
@@ -33,7 +33,7 @@ export function BotanicalCouple(props: TemplateCoupleProps) {
         <div
           data-kn-role="botanical-couple-grid"
           className={
-            layoutVariant === "centered"
+            layoutVariant === "portrait"
               ? "max-w-lg mx-auto flex flex-col gap-10"
               : "max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12 items-start"
           }
@@ -141,8 +141,9 @@ export function BotanicalQuote({
   );
 }
 
-export function BotanicalEvents(props: TemplateEventsProps) {
-  const { sectionLabel, layoutVariant, items, calendarHref } = useResolvedEvents(props);
+export function BotanicalEvents(props: TemplateEventDetailsProps) {
+  const { sectionLabel, layoutVariant, resolvedItems, resolvedCalendarHref } =
+    useResolvedEvents(props);
 
   return (
     <section id="events" data-kn-template-component="botanical-events" className="section bg-[var(--bg-primary)]">
@@ -160,7 +161,7 @@ export function BotanicalEvents(props: TemplateEventsProps) {
               : "max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8"
           }
         >
-          {items.map((ev) => {
+          {resolvedItems.map((ev) => {
             const { day, month, year } = splitEventDate(ev.dateISO);
             return (
               <article
@@ -217,10 +218,10 @@ export function BotanicalEvents(props: TemplateEventsProps) {
           })}
         </div>
 
-        {calendarHref && (
+        {resolvedCalendarHref && (
           <div className="mt-10 text-center">
             <a
-              href={calendarHref}
+              href={resolvedCalendarHref}
               className="inline-flex items-center gap-2 font-body text-xs uppercase tracking-[0.18em] text-[var(--accent)] hover:underline"
             >
               <CalendarPlus size={15} aria-hidden="true" />
@@ -233,13 +234,8 @@ export function BotanicalEvents(props: TemplateEventsProps) {
   );
 }
 
-export function BotanicalCountdown({
-  dateISO = invitation.wedding.date,
-  displayDate = invitation.wedding.displayDate,
-  timezone = invitation.wedding.timezone,
-  pastMessage = "Hari bahagia telah tiba",
-}: TemplateCountdownProps) {
-  const remaining = useCountdownClock({ dateISO, timezone });
+export function BotanicalCountdown(props: TemplateCountdownProps) {
+  const { displayDate, pastMessage, time: remaining } = useCountdownTimer(props);
   const units = remaining
     ? [
         { label: "Hari", value: remaining.days },

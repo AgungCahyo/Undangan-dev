@@ -19,7 +19,6 @@ import {
 import {
   claimActiveAudio,
   releaseActiveAudio,
-  stopAllActiveAudio,
 } from "@/src/lib/audio-coordinator";
 import {
   applyPlayerPresetToAudio,
@@ -39,10 +38,6 @@ import type {
   AudioPlayerPosition,
   InvitationDocumentV1,
 } from "@/src/modules/invitations/schema";
-import {
-  claimActiveAudio,
-  releaseActiveAudio,
-} from "@/src/lib/audio-coordinator";
 
 interface UploadedAudioAsset {
   id: string;
@@ -324,7 +319,7 @@ export function MusicStudioPanel({
   };
 
   const handleSelectLibraryTrack = (track: (typeof CURATED_MUSIC_LIBRARY)[number]) => {
-    stopPreviewAudio();
+    stopSamplePreview();
     onUpdateDocument((prev) => ({
       ...prev,
       features: {
@@ -348,7 +343,7 @@ export function MusicStudioPanel({
   };
 
   const handleApplyCustomAudio = (publicUrl: string, title: string) => {
-    stopPreviewAudio();
+    stopSamplePreview();
     onUpdateDocument((prev) => ({
       ...prev,
       features: { ...prev.features, backgroundMusic: true, lyricsRail: false },

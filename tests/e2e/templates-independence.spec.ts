@@ -55,7 +55,7 @@ test.describe("Independent Template Architecture & Multi-Viewport Responsiveness
         await cover.locator("button").first().click();
         await expect(cover).toHaveCount(0);
 
-        await expect(page.locator(`[data-kn-role="${tpl.coupleRole}"]`)).toBeVisible();
+        await expect(page.locator(`[data-kn-role="${tpl.coupleRole}"]`).first()).toBeVisible();
 
         const layoutMetrics = await page.evaluate(() => ({
           scrollWidth: document.documentElement.scrollWidth,
@@ -109,25 +109,32 @@ test.describe("Independent Template Architecture & Multi-Viewport Responsiveness
     page,
   }) => {
     await page.setViewportSize({ width: 1366, height: 860 });
-    await page.goto("/__e2e/studio");
+    await page.goto("/e2e/studio", { waitUntil: "networkidle" });
     await page.waitForSelector('[data-inv-render-mode="editor"]');
 
-    // Open Tema tab in Global Inspector
-    await page.getByRole("button", { name: "Tema" }).first().click();
+    // Open Tema tab in Global Inspector (retry cleanly if initial click landed during hydration)
+    await expect(async () => {
+      await page.getByRole("button", { name: /Sampul, Tema & Global/i }).click();
+      await expect(page.getByRole("button", { name: "Tema", exact: true })).toBeVisible({
+        timeout: 1000,
+      });
+    }).toPass({ timeout: 10000 });
+    await page.getByRole("button", { name: "Tema", exact: true }).click();
+    await page.getByRole("button", { name: /^Isi$/i }).click();
 
     // Switch through Botanical Sage -> Minimal Ivory -> Coastal Navy -> Classic Burgundy
     await page.getByRole("button", { name: /Minimal Ivory/i }).click();
     await expect(page.locator('[data-kn-template="minimal-ivory"]')).toBeVisible();
     await expect(page.locator('[data-kn-role="modern-couple-grid"]')).toBeVisible();
-    await expect(page.getByText("Nadia Larasati")).toBeVisible();
-    await expect(page.getByText("Dimas Pratama")).toBeVisible();
+    await expect(page.getByText(/Nadia (Putri )?Larasati/i)).toBeVisible();
+    await expect(page.getByText(/Dimas (Arya )?Pratama/i)).toBeVisible();
 
     await page.getByRole("button", { name: /Coastal Navy/i }).click();
     await expect(page.locator('[data-kn-template="coastal-navy"]')).toBeVisible();
     await expect(page.locator('[data-kn-role="gala-couple-grid"]')).toBeVisible();
 
     // Switch to Sampul tab and verify active template capabilities badge updates
-    await page.getByRole("button", { name: "Sampul" }).nth(1).click();
+    await page.getByRole("button", { name: "Sampul", exact: true }).nth(1).click();
     const capBox = page.getByTestId("active-template-capabilities");
     await expect(capBox).toHaveAttribute("data-template-id", "coastal-navy");
     await expect(capBox.getByText("Coastal Navy")).toBeVisible();

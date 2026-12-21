@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Copy, Gift, Pin } from "lucide-react";
 import { invitation } from "@/src/data/invitation";
 import { formatEventDate } from "@/src/lib/event-date";
@@ -9,18 +9,19 @@ import type {
   TemplateClosingProps,
   TemplateDigitalGiftProps,
   TemplateGalleryProps,
-  TemplateRsvpProps,
+  TemplateGallerySectionItem,
+  TemplateRSVPProps,
   TemplateStoryProps,
   TemplateWishesProps,
 } from "@/src/templates/shared/contracts";
 import {
-  formatTemplateWishDate,
-  resolveGalleryRatioClass,
+  formatWishDate,
+  resolveGalleryAspectClass,
   TemplateGalleryLightbox,
   useAutoScrollingWishTrack,
   useDigitalGiftController,
-  useRsvpFormController,
-  useWishesWallController,
+  useRsvpController,
+  useWishesController,
 } from "@/src/templates/shared/hooks";
 import { BotanicalSectionDivider, BotanicalSprig } from "./BotanicalMotifs";
 
@@ -73,7 +74,7 @@ export function BotanicalStory(props: TemplateStoryProps) {
 export function BotanicalGallery(props: TemplateGalleryProps) {
   const sectionLabel = props.sectionLabel ?? "Galeri";
   const layoutVariant = props.layoutVariant ?? "grid";
-  const items = props.items ?? invitation.gallery;
+  const items: TemplateGallerySectionItem[] = props.items ?? invitation.gallery;
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
 
   return (
@@ -91,8 +92,8 @@ export function BotanicalGallery(props: TemplateGalleryProps) {
         <div
           data-kn-role="botanical-gallery-grid"
           className={
-            layoutVariant === "carousel"
-              ? "flex overflow-x-auto gap-4 pb-3 snap-x"
+            layoutVariant === "masonry"
+              ? "columns-1 sm:columns-2 lg:columns-3 gap-4 sm:gap-5 space-y-4 sm:space-y-5"
               : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5"
           }
         >
@@ -106,12 +107,12 @@ export function BotanicalGallery(props: TemplateGalleryProps) {
                 data-kn-role="botanical-photo"
                 onClick={() => setSelectedIdx(idx)}
                 style={mediaCss.containerStyle}
-                className={`group relative overflow-hidden bg-[var(--bg-secondary)] border border-[var(--accent)]/25 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${
-                  layoutVariant === "carousel"
-                    ? "w-[78vw] sm:w-[320px] shrink-0 snap-center aspect-[3/4] rounded-t-full rounded-b-2xl"
+                className={`group relative overflow-hidden bg-[var(--bg-secondary)] border border-[var(--accent)]/25 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] w-full ${
+                  layoutVariant === "masonry"
+                    ? "break-inside-avoid rounded-[20px] block"
                     : isHeroItem
                       ? "sm:col-span-2 aspect-[16/10] rounded-[20px]"
-                      : `${resolveGalleryRatioClass(item.aspect)} ${
+                      : `${resolveGalleryAspectClass(item.aspect, "aspect-square")} ${
                           idx % 2 === 1 ? "rounded-t-full rounded-b-2xl" : "rounded-[18px]"
                         }`
                 }`}
@@ -131,16 +132,26 @@ export function BotanicalGallery(props: TemplateGalleryProps) {
       </div>
 
       <TemplateGalleryLightbox
-        items={items}
+        gallery={items}
         selectedIndex={selectedIdx}
-        onSelectIndex={setSelectedIdx}
+        onClose={() => setSelectedIdx(null)}
+        onPrev={() =>
+          setSelectedIdx((prev) =>
+            prev === null ? null : (prev - 1 + items.length) % items.length
+          )
+        }
+        onNext={() =>
+          setSelectedIdx((prev) =>
+            prev === null ? null : (prev + 1) % items.length
+          )
+        }
       />
     </section>
   );
 }
 
-export function BotanicalRSVP(props: TemplateRsvpProps) {
-  const ctrl = useRsvpFormController(props);
+export function BotanicalRSVP(props: TemplateRSVPProps) {
+  const ctrl = useRsvpController(props);
 
   return (
     <section
@@ -253,9 +264,8 @@ export function BotanicalRSVP(props: TemplateRsvpProps) {
 }
 
 export function BotanicalWishes(props: TemplateWishesProps) {
-  const ctrl = useWishesWallController({ guestName: props.guestName });
-  const scrollerRef = useRef<HTMLDivElement>(null);
-  const track = useAutoScrollingWishTrack(scrollerRef);
+  const ctrl = useWishesController(props);
+  const { scrollerRef, pause, resume, scrollByCard } = useAutoScrollingWishTrack();
   const allWishes = [...ctrl.pinnedWishes, ...ctrl.regularWishes];
 
   return (
@@ -304,8 +314,8 @@ export function BotanicalWishes(props: TemplateWishesProps) {
         {allWishes.length > 0 && (
           <div
             className="relative"
-            onMouseEnter={track.pause}
-            onMouseLeave={track.resume}
+            onMouseEnter={pause}
+            onMouseLeave={resume}
           >
             <div ref={scrollerRef} className="overflow-x-auto pb-2 [scrollbar-width:none]">
               <div className="flex w-max gap-4">
@@ -327,7 +337,7 @@ export function BotanicalWishes(props: TemplateWishesProps) {
                           {w.message}
                         </p>
                         <p className="font-body text-[10px] text-[var(--text-tertiary)]">
-                          {formatTemplateWishDate(w.date)}
+                          {formatWishDate(w.date)}
                         </p>
                       </article>
                     ))}
@@ -338,7 +348,7 @@ export function BotanicalWishes(props: TemplateWishesProps) {
             <div className="flex justify-center gap-2 mt-4">
               <button
                 type="button"
-                onClick={() => track.scrollByCard(-1)}
+                onClick={() => scrollByCard(-1)}
                 aria-label="Geser ucapan ke kiri"
                 className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg-elevated)]"
               >
@@ -346,7 +356,7 @@ export function BotanicalWishes(props: TemplateWishesProps) {
               </button>
               <button
                 type="button"
-                onClick={() => track.scrollByCard(1)}
+                onClick={() => scrollByCard(1)}
                 aria-label="Geser ucapan ke kanan"
                 className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg-elevated)]"
               >

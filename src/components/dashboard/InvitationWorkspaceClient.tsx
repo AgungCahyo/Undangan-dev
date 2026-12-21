@@ -53,7 +53,6 @@ import {
   evaluatePremiumPublishConflicts,
   type PremiumFeatureConflict,
 } from "@/src/modules/billing/premium-features";
-import { stopAllActiveAudio } from "@/src/lib/audio-coordinator";
 
 interface InvitationWorkspaceClientProps {
   initialDetail: DashboardInvitationDetail;

@@ -1,12 +1,47 @@
 import type { InvitationRenderMode } from "@/src/context/InvitationRuntimeContext";
 import type {
   CoupleLayoutVariant,
+  CoverLayoutVariant,
   EventsLayoutVariant,
   FontFamilyToken,
   GalleryLayoutVariant,
   MediaStyleData,
   StoryLayoutVariant,
 } from "@/src/modules/invitations/schema";
+
+export interface TemplateOpeningPerson {
+  name: string;
+  displayName?: string;
+  monogramInitial?: string;
+}
+
+export interface TemplateCoverConfig {
+  image: string;
+  label: string;
+  guestGreetingLabel?: string;
+  openHint?: string;
+  mediaStyle?: MediaStyleData;
+  overlayColor?: string;
+  overlayOpacity?: number;
+  layoutVariant?: CoverLayoutVariant;
+  fontFamily?: FontFamilyToken;
+  textColor?: string;
+  showCornerFrame?: boolean;
+  showFlourish?: boolean;
+  showMonogram?: boolean;
+}
+
+export interface TemplateOpeningProps {
+  onEnter: () => void;
+  guestName?: string;
+  renderMode?: InvitationRenderMode;
+  isSelectedInEditor?: boolean;
+  onSelectInEditor?: () => void;
+  cover?: TemplateCoverConfig;
+  bride?: TemplateOpeningPerson;
+  groom?: TemplateOpeningPerson;
+  displayDate?: string;
+}
 
 export interface TemplatePersonProfile {
   roleLabel?: string;
@@ -23,39 +58,6 @@ export interface TemplatePersonProfile {
     instagram?: string;
   };
   mediaStyle?: MediaStyleData;
-}
-
-export interface TemplateCoverConfig {
-  image: string;
-  label: string;
-  guestGreetingLabel?: string;
-  openHint?: string;
-  layoutVariant?: "editorial" | "centered" | "split" | "framed";
-  fontFamily?: FontFamilyToken;
-  textColor?: string;
-  showCornerFrame?: boolean;
-  showFlourish?: boolean;
-  showMonogram?: boolean;
-  mediaStyle?: MediaStyleData;
-  overlayColor?: string;
-  overlayOpacity?: number;
-}
-
-export interface TemplateOpeningPerson {
-  name: string;
-  displayName?: string;
-  monogramInitial?: string;
-}
-
-export interface TemplateOpeningProps {
-  onEnter: () => void;
-  guestName?: string;
-  cover?: TemplateCoverConfig;
-  bride?: TemplateOpeningPerson;
-  groom?: TemplateOpeningPerson;
-  displayDate?: string;
-  renderMode?: InvitationRenderMode;
-  onSelectCover?: () => void;
 }
 
 export interface TemplateCoupleProps {
@@ -76,7 +78,7 @@ export interface TemplateQuoteProps {
   backdropStyle?: MediaStyleData;
 }
 
-export interface TemplateEventItem {
+export interface TemplateEventDetailsItem {
   id: string;
   title: string;
   dateISO: string;
@@ -87,10 +89,10 @@ export interface TemplateEventItem {
   mapsUrl: string;
 }
 
-export interface TemplateEventsProps {
+export interface TemplateEventDetailsProps {
   sectionLabel?: string;
   layoutVariant?: EventsLayoutVariant;
-  items?: TemplateEventItem[];
+  items?: TemplateEventDetailsItem[];
   enableGuestExtraEvents?: boolean;
   calendarHref?: string;
 }
@@ -117,8 +119,8 @@ export interface TemplateStoryItem {
 
 export interface TemplateStoryProps {
   sectionLabel?: string;
-  subtitle?: string;
   layoutVariant?: StoryLayoutVariant;
+  subtitle?: string;
   backdropImage?: string;
   backdropPosition?: string;
   backdropStyle?: MediaStyleData;
@@ -129,7 +131,7 @@ export interface TemplateGallerySectionItem {
   id: string | number;
   src: string;
   alt: string;
-  aspect?: "tall" | "square" | "wide" | "portrait" | "landscape";
+  aspect?: "portrait" | "landscape" | "square" | "tall" | "wide";
   mediaStyle?: MediaStyleData;
 }
 
@@ -139,7 +141,7 @@ export interface TemplateGalleryProps {
   items?: TemplateGallerySectionItem[];
 }
 
-export interface TemplateRsvpProps {
+export interface TemplateRSVPProps {
   guestName?: string;
   sectionLabel?: string;
   subtitle?: string;
@@ -173,9 +175,9 @@ export interface TemplateDigitalGiftProps {
 }
 
 export interface TemplateClosingProps {
+  eyebrow?: string;
   message?: string;
   signatureHeading?: string;
-  eyebrow?: string;
   familyNote?: string;
   monogram?: string;
 }

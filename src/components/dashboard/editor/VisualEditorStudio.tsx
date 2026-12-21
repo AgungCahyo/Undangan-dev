@@ -100,7 +100,6 @@ import {
   useStudioBreakpoint,
   useStudioPanelPrefs,
 } from "./useStudioPanelPrefs";
-import { stopAllActiveAudio } from "@/src/lib/audio-coordinator";
 
 import type { EntitlementsMap } from "@/src/modules/billing/packages-catalog";
 

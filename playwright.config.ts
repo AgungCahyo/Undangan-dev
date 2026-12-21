@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
 
-const BASE_URL = process.env.PLAYWRIGHT_BASE_URL || "http://127.0.0.1:3000";
+const BASE_URL = process.env.PLAYWRIGHT_BASE_URL || "http://localhost:3000";
 const FALLBACK_CHROMIUM =
   "/ms-playwright/chrome-headless-shell-linux64/chrome-headless-shell";
 const resolvedExecutablePath =

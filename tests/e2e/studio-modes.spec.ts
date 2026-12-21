@@ -60,7 +60,7 @@ test.describe("Visual Studio Editor vs Preview vs Published Modes", () => {
     page,
   }) => {
     await installAudioTelemetry(page);
-    await page.goto("/__e2e/studio");
+    await page.goto("/e2e/studio");
     await page.waitForSelector('[data-inv-render-mode="editor"]');
 
     // Wait briefly to guarantee no delayed autoplay fires on open
@@ -83,7 +83,7 @@ test.describe("Visual Studio Editor vs Preview vs Published Modes", () => {
     expect(telemetry.events.filter((e) => e.type === "play")).toHaveLength(0);
 
     // Switch templates -> zero autoplay!
-    await page.getByRole("button", { name: "Tema" }).first().click();
+    await page.getByRole("button", { name: "Tema", exact: true }).click();
     await page.getByRole("button", { name: /Coastal Navy/i }).click();
     await page.getByRole("button", { name: /Classic Burgundy/i }).click();
     await page.waitForTimeout(150);
@@ -145,13 +145,15 @@ test.describe("Visual Studio Editor vs Preview vs Published Modes", () => {
     page,
   }) => {
     await installAudioTelemetry(page);
-    await page.goto("/__e2e/studio");
+    await page.goto("/e2e/studio", { waitUntil: "networkidle" });
+    await page.waitForSelector('[data-inv-render-mode="editor"]');
 
     // Select Sampul via Structure panel ("Sampul, Tema & Global")
-    await page.getByRole("button", { name: /Sampul, Tema & Global/i }).click();
-
     const editorCover = page.locator('[data-inv-cover-editor="true"]');
-    await expect(editorCover).toBeVisible();
+    await expect(async () => {
+      await page.getByRole("button", { name: /Sampul, Tema & Global/i }).click();
+      await expect(editorCover).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 10000 });
 
     const coverPosition = await editorCover.evaluate((el) => {
       const style = window.getComputedStyle(el);
@@ -179,7 +181,7 @@ test.describe("Visual Studio Editor vs Preview vs Published Modes", () => {
     await page.getByLabel("Tata Letak Sampul").selectOption("centered");
     await expect(page.locator('[data-inv-cover-layout="centered"]')).toBeVisible();
 
-    const labelInput = page.locator('aside input[type="text"]').first();
+    const labelInput = page.locator('aside').last().locator('input[type="text"]').first();
     await labelInput.fill("UNDANGAN SAKRAL");
     await expect(editorCover.getByText("UNDANGAN SAKRAL")).toBeVisible();
 
@@ -196,10 +198,10 @@ test.describe("Visual Studio Editor vs Preview vs Published Modes", () => {
       /Coastal Navy/i,
       /Classic Burgundy/i,
     ];
-    await page.getByRole("button", { name: "Tema" }).first().click();
+    await page.getByRole("button", { name: "Tema", exact: true }).click();
     for (const labelRegex of templateButtons) {
-      await page.getByRole("button", { name: labelRegex }).click();
-      await expect(page.locator('[data-inv-render-mode="editor"]')).toBeVisible();
+      await page.getByRole("button", { name: labelRegex }).first().click();
+      await expect(page.locator('[data-inv-render-mode="editor"]').first()).toBeVisible();
       await expect(page.locator('[data-inv-cover-editor="true"]')).toBeVisible();
     }
     expect((await getAudioTelemetry(page)).events.filter((e) => e.type === "play")).toHaveLength(0);

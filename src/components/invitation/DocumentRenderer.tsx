@@ -122,12 +122,8 @@ export interface DocumentRendererProps {
   skipOpening?: boolean;
   /** Show hidden sections with a subtle indicator in editor mode. */
   showHiddenSections?: boolean;
-  /** Explicit rendering mode: editor | preview | published. */
-  renderMode?: InvitationRenderMode;
   /** Render in preview mode without calling live guest APIs (e.g. template previews). */
   isPreview?: boolean;
-  /** Triggered when clicking the cover inside Visual Editor canvas. */
-  onSelectCover?: () => void;
 }
 
 const LEGACY_BARE_FONT_DEFAULTS = new Set([

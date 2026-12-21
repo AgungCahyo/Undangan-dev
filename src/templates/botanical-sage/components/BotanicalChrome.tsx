@@ -7,7 +7,6 @@ import { useMusic } from "@/src/context/MusicContext";
 import type {
   TemplateFloatingBarProps,
   TemplateFooterProps,
-  TemplateMusicWidgetProps,
 } from "@/src/templates/shared/contracts";
 import {
   scrollToGameSection,
@@ -41,7 +40,7 @@ export function BotanicalFooter({
   );
 }
 
-export function BotanicalMusicWidget(_props: TemplateMusicWidgetProps) {
+export function BotanicalMusicWidget() {
   const { hasAudio, isPlaying, toggleMusic, trackTitle, playerStyle, playerPosition } =
     useMusic();
   if (!hasAudio || playerPosition === "floating-bar" || playerStyle === "hidden") {

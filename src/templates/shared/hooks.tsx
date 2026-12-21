@@ -1,49 +1,52 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import Image from "next/image";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { invitation } from "@/src/data/invitation";
-import { calculateTimeRemaining, type TimeRemaining } from "@/src/lib/countdown";
-import { useGuestEvents } from "@/src/hooks/useGuestEvents";
-import { useInvitationRuntime, type InvitationRenderMode } from "@/src/context/InvitationRuntimeContext";
-import { saveRSVPResponse } from "@/src/lib/rsvp-service";
-import { saveWish, fetchWishes } from "@/src/lib/wishes-service";
-import { getErrorMessage } from "@/src/lib/errors";
-import { OPEN_PHOTOBOOTH_EVENT, PAUSE_AUTOSCROLL_EVENT } from "@/src/lib/floating-bar";
+import { brideNickname, groomFirstName } from "@/src/data/couple";
 import { themes, themeNames, type ThemeName } from "@/src/data/theme";
 import { useTheme } from "@/src/hooks/useTheme";
+import { useMusic } from "@/src/context/MusicContext";
 import {
-  initialRSVPForm,
+  useInvitationRuntime,
+  type InvitationRenderMode,
+} from "@/src/context/InvitationRuntimeContext";
+import { buildMediaStyleCss, resolveFontFamilyCss } from "@/src/modules/invitations/styles";
+import type { CoverLayoutVariant } from "@/src/modules/invitations/schema";
+import { calculateTimeRemaining, type TimeRemaining } from "@/src/lib/countdown";
+import { useGuestEvents } from "@/src/hooks/useGuestEvents";
+import { saveRSVPResponse } from "@/src/lib/rsvp-service";
+import { fetchWishes, saveWish } from "@/src/lib/wishes-service";
+import { getErrorMessage } from "@/src/lib/errors";
+import { easeOut, scaleIn } from "@/src/lib/motion";
+import { OPEN_PHOTOBOOTH_EVENT, PAUSE_AUTOSCROLL_EVENT } from "@/src/lib/floating-bar";
+import {
   ATTENDANCE_OPTIONS,
+  initialRSVPForm,
+  type EventResponses,
   type RSVPFormData,
 } from "@/src/types/rsvp";
-import type { EventAttendance } from "@/src/types/event";
-import {
-  buildMediaStyleCss,
-  resolveFontFamilyCss,
-} from "@/src/modules/invitations/styles";
 import type {
   TemplateCoupleProps,
+  TemplateCountdownProps,
   TemplateDigitalGiftMethod,
   TemplateDigitalGiftProps,
-  TemplateEventItem,
-  TemplateEventsProps,
+  TemplateEventDetailsItem,
+  TemplateEventDetailsProps,
+  TemplateGalleryProps,
   TemplateGallerySectionItem,
   TemplateOpeningProps,
   TemplatePersonProfile,
-  TemplateRsvpProps,
+  TemplateRSVPProps,
+  TemplateWishesProps,
 } from "./contracts";
 
-export interface ResolvedCouplePerson {
-  roleLabel: string;
-  parentLabel: string;
-  displayName: string;
-  fullName: string;
-  monogramInitial: string;
-  parents: string[];
-  photo: string;
-  instagram?: string;
-  mediaCss: ReturnType<typeof buildMediaStyleCss>;
+function getDisplayName(fullName: string) {
+  const parts = fullName.trim().split(/\s+/);
+  if (parts.length <= 2) return fullName;
+  return `${parts[0]} ${parts[1]}`;
 }
 
 function normalizeParents(parents: string[] | string | undefined): string[] {
@@ -57,7 +60,7 @@ function normalizeParents(parents: string[] | string | undefined): string[] {
   return [];
 }
 
-function pickDisplayName(person: TemplatePersonProfile, fallback: string): string {
+function pickPersonName(person: TemplatePersonProfile, fallback: string): string {
   return (
     person.displayName?.trim() ||
     person.shortName?.trim() ||
@@ -66,283 +69,479 @@ function pickDisplayName(person: TemplatePersonProfile, fallback: string): strin
   );
 }
 
-export function useResolvedCouple(props: TemplateCoupleProps) {
-  const brideSrc = props.bride ?? invitation.couple.bride;
-  const groomSrc = props.groom ?? invitation.couple.groom;
-
-  const bride: ResolvedCouplePerson = {
-    roleLabel: brideSrc.roleLabel ?? "Mempelai Wanita",
-    parentLabel: brideSrc.parentLabel ?? "Putri dari",
-    displayName: pickDisplayName(brideSrc, invitation.couple.bride.name),
-    fullName: brideSrc.fullName?.trim() || brideSrc.name || invitation.couple.bride.fullName,
-    monogramInitial: (brideSrc.monogramInitial || brideSrc.name || "A").charAt(0).toUpperCase(),
-    parents: normalizeParents(brideSrc.parents),
-    photo: brideSrc.photo || invitation.couple.bride.photo,
-    instagram: brideSrc.socialLinks?.instagram || brideSrc.instagram,
-    mediaCss: buildMediaStyleCss(brideSrc.mediaStyle),
-  };
-
-  const groom: ResolvedCouplePerson = {
-    roleLabel: groomSrc.roleLabel ?? "Mempelai Pria",
-    parentLabel: groomSrc.parentLabel ?? "Putra dari",
-    displayName: pickDisplayName(groomSrc, invitation.couple.groom.name),
-    fullName: groomSrc.fullName?.trim() || groomSrc.name || invitation.couple.groom.fullName,
-    monogramInitial: (groomSrc.monogramInitial || groomSrc.name || "T").charAt(0).toUpperCase(),
-    parents: normalizeParents(groomSrc.parents),
-    photo: groomSrc.photo || invitation.couple.groom.photo,
-    instagram: groomSrc.socialLinks?.instagram || groomSrc.instagram,
-    mediaCss: buildMediaStyleCss(groomSrc.mediaStyle),
-  };
-
-  return {
-    sectionLabel: props.sectionLabel ?? "Mempelai",
-    layoutVariant: props.layoutVariant ?? "side-by-side",
-    bride,
-    groom,
-  };
-}
-
 export function useResolvedOpening(props: TemplateOpeningProps) {
   const runtime = useInvitationRuntime();
-  const renderMode: InvitationRenderMode =
+  const resolvedRenderMode: InvitationRenderMode =
     props.renderMode ?? runtime.renderMode ?? "published";
-  const isEditor = renderMode === "editor";
+  const isEditorMode = resolvedRenderMode === "editor";
 
-  const cover = props.cover ?? {
+  const [isEntering, setIsEntering] = useState(false);
+  const { startMusic } = useMusic();
+  const reduceMotion = useReducedMotion();
+
+  const resolvedCover = props.cover ?? {
     image: invitation.cover.image,
     label: invitation.cover.label,
     guestGreetingLabel: "Kepada Yth. Bapak/Ibu/Saudara/i",
     openHint: "Ketuk segel untuk membuka",
   };
 
-  const brideRaw = props.bride ?? invitation.couple.bride;
-  const groomRaw = props.groom ?? invitation.couple.groom;
-  const brideName =
-    brideRaw.displayName?.trim() ||
-    brideRaw.name.split(" ").slice(-2).join(" ");
-  const groomName = groomRaw.displayName?.trim() || groomRaw.name;
+  const mediaCss = buildMediaStyleCss(resolvedCover.mediaStyle);
+  const bride = props.bride ?? invitation.couple.bride;
+  const groom = props.groom ?? invitation.couple.groom;
   const monogram =
-    brideRaw.monogramInitial && groomRaw.monogramInitial
-      ? `${brideRaw.monogramInitial}${groomRaw.monogramInitial}`.toUpperCase()
-      : `${brideName.charAt(0)}${groomName.charAt(0)}`.toUpperCase();
-
-  return {
-    renderMode,
-    isEditor,
-    cover,
-    brideHeading: brideName,
-    groomHeading: groomName,
-    monogram,
-    displayDate: props.displayDate ?? invitation.wedding.displayDate,
-    showGuestName: Boolean(
-      props.guestName && props.guestName.trim() && props.guestName !== "Tamu"
-    ),
-    layoutVariant: cover.layoutVariant ?? "editorial",
-    customFontCss: resolveFontFamilyCss(cover.fontFamily),
-    customTextColor: cover.textColor,
-    showCornerFrame: cover.showCornerFrame !== false,
-    showFlourish: cover.showFlourish !== false,
-    showMonogram: cover.showMonogram !== false,
-    coverMediaCss: buildMediaStyleCss(cover.mediaStyle),
-  };
-}
-
-const DEFAULT_TEMPLATE_EVENTS: TemplateEventItem[] = [
-  {
-    id: "akad",
-    title: invitation.events.akad.title,
-    dateISO: invitation.events.akad.dateISO,
-    dayName: invitation.events.akad.dayName,
-    times: [{ label: "Pukul", value: invitation.events.akad.time }],
-    venue: invitation.events.akad.venue,
-    address: invitation.events.akad.address,
-    mapsUrl: invitation.events.akad.mapsUrl,
-  },
-  {
-    id: "resepsi",
-    title: invitation.events.resepsi.title,
-    dateISO: invitation.events.resepsi.dateISO,
-    dayName: invitation.events.resepsi.dayName,
-    times: [
-      { label: "Sesi 1", value: invitation.events.resepsi.time },
-      { label: "Sesi 2", value: invitation.events.resepsi.time2 },
-    ],
-    venue: invitation.events.resepsi.venue,
-    address: invitation.events.resepsi.address,
-    mapsUrl: invitation.events.resepsi.mapsUrl,
-  },
-];
-
-export function useResolvedEvents(props: TemplateEventsProps) {
-  const { invitationSlug } = useInvitationRuntime();
-  const { extraEvents, calendarHref: guestCalHref } = useGuestEvents();
-
-  const baseItems = useMemo(
-    () => (props.items?.length ? props.items : DEFAULT_TEMPLATE_EVENTS),
-    [props.items]
+    props.bride?.monogramInitial && props.groom?.monogramInitial
+      ? `${props.bride.monogramInitial}${props.groom.monogramInitial}`.toUpperCase()
+      : `${bride.name.charAt(10) || bride.name.charAt(0)}${groom.name.charAt(0)}`;
+  const brideHeading =
+    props.bride?.displayName ?? getDisplayName(bride.name.split(" ").slice(-2).join(" "));
+  const groomHeading = props.groom?.displayName ?? getDisplayName(groom.name);
+  const showGuestName = Boolean(
+    props.guestName && props.guestName.trim() && props.guestName !== "Tamu"
   );
 
-  const items = useMemo(() => {
-    if (props.enableGuestExtraEvents === false || extraEvents.length === 0) {
-      return baseItems;
-    }
-    const appended: TemplateEventItem[] = extraEvents.map((ev) => ({
-      id: ev.id,
-      title: ev.title,
-      dateISO: ev.dateISO,
-      dayName: ev.dayName,
-      times: [{ label: "Waktu", value: ev.time }],
-      venue: ev.venue,
-      address: ev.address,
-      mapsUrl: ev.mapsUrl,
-    }));
-    return [...baseItems, ...appended];
-  }, [baseItems, extraEvents, props.enableGuestExtraEvents]);
+  const layoutVariant: CoverLayoutVariant = resolvedCover.layoutVariant ?? "asymmetric";
+  const showCornerFrame = resolvedCover.showCornerFrame !== false;
+  const showFlourish = resolvedCover.showFlourish !== false;
+  const showMonogram = resolvedCover.showMonogram !== false;
+  const customFontFamily = resolveFontFamilyCss(resolvedCover.fontFamily);
+  const customTextColor = resolvedCover.textColor?.trim() || undefined;
+  const displayDate = props.displayDate ?? invitation.wedding.displayDate;
 
-  const calendarHref =
-    props.calendarHref ??
-    (props.enableGuestExtraEvents !== false ? guestCalHref : undefined) ??
-    (invitationSlug ? `/i/${invitationSlug}/calendar.ics` : "/calendar.ics");
+  const headingFontStyle: CSSProperties | undefined =
+    customFontFamily || customTextColor
+      ? {
+          ...(customFontFamily ? { fontFamily: customFontFamily } : {}),
+          ...(customTextColor ? { color: customTextColor } : {}),
+        }
+      : undefined;
+
+  const secondaryTextStyle: CSSProperties | undefined = customTextColor
+    ? { color: customTextColor }
+    : undefined;
+
+  const handleEnter = () => {
+    if (isEditorMode) {
+      props.onSelectInEditor?.();
+      return;
+    }
+    setIsEntering(true);
+    startMusic({ fromOpening: true });
+    setTimeout(props.onEnter, reduceMotion ? 400 : 950);
+  };
 
   return {
-    sectionLabel: props.sectionLabel ?? "Acara",
-    layoutVariant: props.layoutVariant ?? "split",
-    items,
-    calendarHref,
+    resolvedRenderMode,
+    isEditorMode,
+    isEntering,
+    reduceMotion,
+    resolvedCover,
+    mediaCss,
+    monogram,
+    brideHeading,
+    groomHeading,
+    showGuestName,
+    layoutVariant,
+    showCornerFrame,
+    showFlourish,
+    showMonogram,
+    displayDate,
+    headingFontStyle,
+    secondaryTextStyle,
+    handleEnter,
   };
 }
 
-export function useCountdownClock({
-  dateISO = invitation.wedding.date,
-  timezone = invitation.wedding.timezone,
-}: {
-  dateISO?: string;
-  timezone?: string;
-}) {
-  const [timeRemaining, setTimeRemaining] = useState<TimeRemaining | null>(() =>
+export function useResolvedCouple(props: TemplateCoupleProps) {
+  const { renderMode = "published" } = useInvitationRuntime();
+  const isEditorMode = renderMode === "editor";
+  const brideSrc: TemplatePersonProfile = props.bride ?? invitation.couple.bride;
+  const groomSrc: TemplatePersonProfile = props.groom ?? invitation.couple.groom;
+  return {
+    renderMode,
+    isEditorMode,
+    sectionLabel: props.sectionLabel ?? "Couple",
+    layoutVariant: props.layoutVariant,
+    bride: {
+      roleLabel: brideSrc.roleLabel ?? "Mempelai Wanita",
+      parentLabel: brideSrc.parentLabel ?? "Putri dari",
+      displayName: pickPersonName(brideSrc, invitation.couple.bride.name),
+      fullName: brideSrc.fullName?.trim() || brideSrc.name || invitation.couple.bride.fullName,
+      instagram: brideSrc.socialLinks?.instagram || brideSrc.instagram,
+      parents: normalizeParents(brideSrc.parents),
+      mediaStyle: brideSrc.mediaStyle,
+      mediaCss: buildMediaStyleCss(brideSrc.mediaStyle),
+      name: brideSrc.name,
+      photo: brideSrc.photo || invitation.couple.bride.photo,
+      socialLinks: brideSrc.socialLinks,
+    },
+    groom: {
+      roleLabel: groomSrc.roleLabel ?? "Mempelai Pria",
+      parentLabel: groomSrc.parentLabel ?? "Putra dari",
+      displayName: pickPersonName(groomSrc, invitation.couple.groom.name),
+      fullName: groomSrc.fullName?.trim() || groomSrc.name || invitation.couple.groom.fullName,
+      instagram: groomSrc.socialLinks?.instagram || groomSrc.instagram,
+      parents: normalizeParents(groomSrc.parents),
+      mediaStyle: groomSrc.mediaStyle,
+      mediaCss: buildMediaStyleCss(groomSrc.mediaStyle),
+      name: groomSrc.name,
+      photo: groomSrc.photo || invitation.couple.groom.photo,
+      socialLinks: groomSrc.socialLinks,
+    },
+  };
+}
+
+export function useResolvedEvents(props: TemplateEventDetailsProps) {
+  const { invitationSlug, renderMode = "published" } = useInvitationRuntime();
+  const isEditorMode = renderMode === "editor";
+  const { akad, reception } = invitation.events;
+  const resolvedCalendarHref =
+    props.calendarHref ??
+    (invitationSlug ? `/i/${encodeURIComponent(invitationSlug)}/calendar.ics` : undefined);
+  const resolvedItems: TemplateEventDetailsItem[] = props.items ?? [
+    {
+      id: "main",
+      title: "Akad Nikah & Resepsi",
+      dateISO: invitation.wedding.date,
+      dayName: akad.dayName,
+      times: [
+        { label: "Akad Nikah", value: akad.time },
+        { label: "Resepsi", value: reception.time },
+      ],
+      venue: akad.venue,
+      address: akad.address,
+      mapsUrl: akad.mapsUrl,
+    },
+  ];
+  return {
+    renderMode,
+    isEditorMode,
+    sectionLabel: props.sectionLabel ?? "Acara",
+    layoutVariant: props.layoutVariant,
+    resolvedItems,
+    enableGuestExtraEvents: (props.enableGuestExtraEvents ?? true) && !isEditorMode,
+    resolvedCalendarHref,
+  };
+}
+
+export function useCountdownTimer(props: TemplateCountdownProps) {
+  const { renderMode = "published" } = useInvitationRuntime();
+  const isEditorMode = renderMode === "editor";
+  const dateISO = props.dateISO ?? invitation.wedding.date;
+  const displayDate = props.displayDate ?? invitation.wedding.displayDate;
+  const timezone = props.timezone ?? invitation.wedding.timezone;
+  const pastMessage = props.pastMessage ?? "Hari ini hari kami.";
+
+  const [time, setTime] = useState<TimeRemaining | null>(() =>
     calculateTimeRemaining(dateISO, timezone)
   );
 
   useEffect(() => {
     const syncTimer = window.setTimeout(() => {
-      setTimeRemaining(calculateTimeRemaining(dateISO, timezone));
+      setTime(calculateTimeRemaining(dateISO, timezone));
     }, 0);
-    const timer = window.setInterval(() => {
-      setTimeRemaining(calculateTimeRemaining(dateISO, timezone));
+    if (isEditorMode) {
+      return () => window.clearTimeout(syncTimer);
+    }
+    const interval = window.setInterval(() => {
+      setTime(calculateTimeRemaining(dateISO, timezone));
     }, 1000);
     return () => {
       window.clearTimeout(syncTimer);
-      window.clearInterval(timer);
+      window.clearInterval(interval);
     };
-  }, [dateISO, timezone]);
+  }, [dateISO, timezone, isEditorMode]);
 
-  return timeRemaining;
+  return {
+    renderMode,
+    isEditorMode,
+    displayDate,
+    pastMessage,
+    time,
+  };
 }
 
-export interface RsvpFormErrors {
+export function useGalleryLightbox(props: TemplateGalleryProps) {
+  const { renderMode = "published" } = useInvitationRuntime();
+  const isEditorMode = renderMode === "editor";
+  const gallery: TemplateGallerySectionItem[] = props.items ?? invitation.gallery;
+  const [rawSelectedIndex, setRawSelectedIndex] = useState<number | null>(null);
+  const selectedIndex = isEditorMode ? null : rawSelectedIndex;
+
+  const setSelectedIndex = useCallback(
+    (index: number | null) => {
+      if (isEditorMode && index !== null) return;
+      setRawSelectedIndex(index);
+    },
+    [isEditorMode]
+  );
+
+  const handlePrevious = useCallback(() => {
+    setRawSelectedIndex((current) => {
+      if (current === null || gallery.length === 0) return null;
+      return current === 0 ? gallery.length - 1 : current - 1;
+    });
+  }, [gallery.length]);
+
+  const handleNext = useCallback(() => {
+    setRawSelectedIndex((current) => {
+      if (current === null || gallery.length === 0) return null;
+      return current === gallery.length - 1 ? 0 : current + 1;
+    });
+  }, [gallery.length]);
+
+  useEffect(() => {
+    if (selectedIndex === null) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setRawSelectedIndex(null);
+      if (e.key === "ArrowLeft") handlePrevious();
+      if (e.key === "ArrowRight") handleNext();
+    };
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [selectedIndex, handlePrevious, handleNext]);
+
+  return {
+    renderMode,
+    isEditorMode,
+    sectionLabel: props.sectionLabel ?? "Galeri",
+    layoutVariant: props.layoutVariant,
+    gallery,
+    selectedIndex,
+    setSelectedIndex,
+    handlePrevious,
+    handleNext,
+  };
+}
+
+export function resolveGalleryAspectClass(
+  aspect: TemplateGallerySectionItem["aspect"],
+  defaultAspectClass: string
+): string {
+  if (aspect === "landscape" || aspect === "wide") return "aspect-[3/2]";
+  if (aspect === "square") return "aspect-square";
+  if (aspect === "portrait" || aspect === "tall") return "aspect-[3/4]";
+  return defaultAspectClass;
+}
+
+export function TemplateGalleryLightbox({
+  gallery,
+  selectedIndex,
+  onClose,
+  onPrev,
+  onNext,
+}: {
+  gallery: TemplateGallerySectionItem[];
+  selectedIndex: number | null;
+  onClose: () => void;
+  onPrev: () => void;
+  onNext: () => void;
+}) {
+  return (
+    <AnimatePresence>
+      {selectedIndex !== null && gallery[selectedIndex] && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.25 }}
+          onClick={onClose}
+          className="fixed inset-0 bg-[var(--overlay)]/92 z-50 flex items-center justify-center p-4 md:p-10"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Photo gallery lightbox"
+        >
+          <motion.div
+            initial="hidden"
+            animate="visible"
+            exit="hidden"
+            variants={scaleIn}
+            transition={easeOut}
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-4xl"
+          >
+            <button
+              type="button"
+              onClick={onClose}
+              className="absolute -top-11 right-0 min-h-[40px] min-w-[40px] inline-flex items-center justify-center text-[var(--background)]/80 hover:text-[var(--background)] transition-colors"
+              aria-label="Tutup galeri"
+            >
+              <X size={24} strokeWidth={1.5} />
+            </button>
+            <div className="relative w-full aspect-[4/5] md:aspect-[3/2] max-h-[75vh] bg-[var(--muted)]">
+              <Image
+                src={gallery[selectedIndex].src}
+                alt={gallery[selectedIndex].alt}
+                fill
+                style={buildMediaStyleCss(gallery[selectedIndex].mediaStyle).imgStyle}
+                className="object-contain"
+                sizes="90vw"
+                priority
+              />
+            </div>
+            <div className="flex items-center justify-between mt-4 md:mt-6 gap-4">
+              <button
+                type="button"
+                onClick={onPrev}
+                className="inline-flex items-center gap-2 min-h-[44px] px-2 text-xs uppercase tracking-[0.2em] text-[var(--background)]/75 hover:text-[var(--background)] transition-colors"
+              >
+                <ChevronLeft size={16} strokeWidth={1.5} />
+                Prev
+              </button>
+              <span className="text-[11px] uppercase tracking-[0.25em] text-[var(--background)]/65 tabular-nums">
+                {String(selectedIndex + 1).padStart(2, "0")} /{" "}
+                {String(gallery.length).padStart(2, "0")}
+              </span>
+              <button
+                type="button"
+                onClick={onNext}
+                className="inline-flex items-center gap-2 min-h-[44px] px-2 text-xs uppercase tracking-[0.2em] text-[var(--background)]/75 hover:text-[var(--background)] transition-colors"
+              >
+                Next
+                <ChevronRight size={16} strokeWidth={1.5} />
+              </button>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+interface RsvpFormErrors {
   name?: string;
   attendance?: string;
   guestCount?: string;
 }
 
-export function useRsvpFormController({
-  guestName = "",
-  mainEventTitle = "Akad Nikah & Resepsi",
-  mainEventDateISO = invitation.wedding.date,
-  mainEventDayName = invitation.events.akad.dayName,
-  enableGuestExtraEvents = true,
-}: TemplateRsvpProps) {
-  const { invitationSlug, isPreview } = useInvitationRuntime();
+export function useRsvpController(props: TemplateRSVPProps) {
+  const { invitationSlug, isPreview, renderMode = "published" } = useInvitationRuntime();
+  const isEditorMode = renderMode === "editor";
+  const effectiveExtraEventsEnabled = (props.enableGuestExtraEvents ?? true) && !isEditorMode;
   const { slug, extraEvents } = useGuestEvents();
-  const rsvpEvents = useMemo(
-    () => (enableGuestExtraEvents ? extraEvents.filter((e) => e.rsvp) : []),
-    [enableGuestExtraEvents, extraEvents]
-  );
+  const activeExtraEvents = effectiveExtraEventsEnabled ? extraEvents : [];
+  const rsvpEvents = activeExtraEvents.filter((e) => e.rsvp);
 
   const [formData, setFormData] = useState<RSVPFormData>({
     ...initialRSVPForm,
-    name: guestName,
+    name: props.guestName ?? "",
   });
   const [submitted, setSubmitted] = useState(false);
   const [errors, setErrors] = useState<RsvpFormErrors>({});
   const [isLoading, setIsLoading] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const setField = useCallback(
-    (name: keyof RSVPFormData, value: string) => {
-      setFormData((prev) => ({ ...prev, [name]: value }));
-      setErrors((prev) => ({ ...prev, [name]: undefined }));
-    },
-    []
-  );
+  const validateForm = () => {
+    const newErrors: RsvpFormErrors = {};
+    if (!formData.name.trim()) {
+      newErrors.name = "Nama harus diisi";
+    }
+    if (!formData.attendance) {
+      newErrors.attendance = "Pilih status kehadiran";
+    }
+    if (
+      formData.attendance === "attending" &&
+      (!formData.guestCount || parseInt(formData.guestCount, 10) < 1)
+    ) {
+      newErrors.guestCount = "Jumlah tamu tidak valid";
+    }
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
 
-  const setEventResponse = useCallback(
-    (eventId: string, next: EventAttendance | null) => {
-      setFormData((prev) => {
-        const nextMap = { ...prev.eventResponses };
-        if (next === null) delete nextMap[eventId];
-        else nextMap[eventId] = next;
-        return { ...prev, eventResponses: nextMap };
-      });
-    },
-    []
-  );
+  const handleFieldChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+  ) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+    setErrors((prev) => ({ ...prev, [name]: undefined }));
+  };
 
-  const handleSubmit = useCallback(
-    async (e: React.FormEvent<HTMLFormElement>) => {
-      e.preventDefault();
-      const newErrors: RsvpFormErrors = {};
-      if (!formData.name.trim()) newErrors.name = "Nama harus diisi";
-      if (!formData.attendance) newErrors.attendance = "Pilih status kehadiran";
-      if (
-        formData.attendance === "attending" &&
-        (!formData.guestCount || parseInt(formData.guestCount, 10) < 1)
-      ) {
-        newErrors.guestCount = "Jumlah tamu tidak valid";
-      }
-      setErrors(newErrors);
-      if (Object.keys(newErrors).length > 0) return;
+  const setField = useCallback((name: keyof RSVPFormData, value: string) => {
+    setFormData((prev) => ({ ...prev, [name]: value }));
+    setErrors((prev) => ({ ...prev, [name]: undefined }));
+  }, []);
 
-      if (isPreview) {
-        setSubmitError("Mode pratinjau — konfirmasi tidak disimpan.");
-        return;
-      }
+  const setMainAttendance = (next: RSVPFormData["attendance"]) => {
+    setFormData((prev) => ({ ...prev, attendance: next }));
+    setErrors((prev) => ({ ...prev, attendance: undefined }));
+  };
 
-      setIsLoading(true);
-      setSubmitError(null);
-      try {
-        const visibleIds = new Set(rsvpEvents.map((ev) => ev.id));
-        const eventResponses = Object.fromEntries(
-          Object.entries(formData.eventResponses).filter(([id]) => visibleIds.has(id))
-        );
-        await saveRSVPResponse({ ...formData, eventResponses }, slug, invitationSlug ?? "");
-        setSubmitted(true);
-        window.setTimeout(() => {
-          setFormData(initialRSVPForm);
-          setSubmitted(false);
-        }, 6000);
-      } catch (err) {
-        setSubmitError(getErrorMessage(err, "Gagal menyimpan konfirmasi. Silakan coba lagi."));
-      } finally {
-        setIsLoading(false);
-      }
-    },
-    [formData, invitationSlug, isPreview, rsvpEvents, slug]
-  );
+  const setExtraEventAttendance = (eventId: string, next: EventResponses[string] | null) => {
+    setFormData((prev) => {
+      const eventResponses = { ...prev.eventResponses };
+      if (next) eventResponses[eventId] = next;
+      else delete eventResponses[eventId];
+      return { ...prev, eventResponses };
+    });
+  };
+
+  const setGuestCount = (count: string) => {
+    setFormData((prev) => ({ ...prev, guestCount: count }));
+    setErrors((prev) => ({ ...prev, guestCount: undefined }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (isEditorMode) return;
+    if (!validateForm()) return;
+
+    if (isPreview) {
+      setSubmitError("Mode pratinjau — konfirmasi tidak disimpan.");
+      return;
+    }
+
+    setIsLoading(true);
+    setSubmitError(null);
+
+    try {
+      const visibleIds = new Set(rsvpEvents.map((ev) => ev.id));
+      const eventResponses = Object.fromEntries(
+        Object.entries(formData.eventResponses).filter(([id]) => visibleIds.has(id))
+      );
+      await saveRSVPResponse(
+        { ...formData, eventResponses },
+        effectiveExtraEventsEnabled ? slug : "",
+        invitationSlug ?? ""
+      );
+      setSubmitted(true);
+      setTimeout(() => {
+        setFormData(initialRSVPForm);
+        setSubmitted(false);
+      }, 6000);
+    } catch (error) {
+      console.error("Error submitting RSVP:", error);
+      setSubmitError(getErrorMessage(error, "Gagal menyimpan konfirmasi. Silakan coba lagi."));
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return {
+    renderMode,
+    isEditorMode,
+    isPreview,
+    sectionLabel: props.sectionLabel ?? "Konfirmasi",
+    subtitle: props.subtitle ?? invitation.rsvp.deadlineNote,
+    mainEventTitle: props.mainEventTitle ?? "Akad Nikah & Resepsi",
+    mainEventDateISO: props.mainEventDateISO ?? invitation.wedding.date,
+    mainEventDayName: props.mainEventDayName ?? invitation.events.akad.dayName,
+    attendanceOptions: ATTENDANCE_OPTIONS,
+    rsvpEvents,
     formData,
-    errors,
     submitted,
+    errors,
     isLoading,
     submitError,
-    rsvpEvents,
-    attendanceOptions: ATTENDANCE_OPTIONS,
-    mainEventTitle,
-    mainEventDateISO,
-    mainEventDayName,
+    handleFieldChange,
     setField,
-    setEventResponse,
+    setMainAttendance,
+    setExtraEventAttendance,
+    setGuestCount,
     handleSubmit,
   };
 }
@@ -355,7 +554,10 @@ export interface WishRecord {
   isPinned: boolean;
 }
 
-export function formatTemplateWishDate(date: string): string {
+export const WISH_NAME_MAX = 60;
+export const WISH_MESSAGE_MAX = 300;
+
+export function formatWishDate(date: string) {
   return new Date(date).toLocaleDateString("id-ID", {
     day: "numeric",
     month: "short",
@@ -363,38 +565,24 @@ export function formatTemplateWishDate(date: string): string {
   });
 }
 
-export function useWishesWallController({ guestName = "" }: { guestName?: string }) {
-  const { invitationSlug, isPreview } = useInvitationRuntime();
-  const [wishes, setWishes] = useState<WishRecord[]>(() =>
-    isPreview
-      ? [
-          {
-            id: 1,
-            name: "Nadia & Raka",
-            message: "Semoga menjadi keluarga sakinah, mawaddah, warahmah selamanya.",
-            date: "2026-08-18",
-            isPinned: true,
-          },
-          {
-            id: 2,
-            name: "Keluarga Besar",
-            message: "Selamat menempuh hidup baru, penuh berkah dan kebahagiaan.",
-            date: "2026-08-19",
-            isPinned: false,
-          },
-        ]
-      : []
-  );
+export function useWishesController(props: TemplateWishesProps) {
+  const { invitationSlug, isPreview, renderMode = "published" } = useInvitationRuntime();
+  const isEditorMode = renderMode === "editor";
+  const [wishes, setWishes] = useState<WishRecord[]>([]);
   const [newWish, setNewWish] = useState("");
-  const [newName, setNewName] = useState(guestName);
+  const [newName, setNewName] = useState(props.guestName ?? "");
   const [isLoading, setIsLoading] = useState(false);
-  const [isFetching, setIsFetching] = useState(!isPreview);
+  const [isFetching, setIsFetching] = useState(!isPreview && !isEditorMode);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
 
+  const pinnedWishes = wishes.filter((w) => w.isPinned);
+  const regularWishes = wishes.filter((w) => !w.isPinned);
+  const effectiveIsFetching = !isPreview && !isEditorMode && isFetching;
+
   useEffect(() => {
-    if (isPreview) return;
+    if (isPreview || isEditorMode) return;
     let cancelled = false;
     const loadWishes = async () => {
       try {
@@ -408,8 +596,10 @@ export function useWishesWallController({ guestName = "" }: { guestName?: string
         } else if (result.success) {
           setWishes(result.data);
         }
-      } catch {
-        // silent fallback
+      } catch (error) {
+        if (!cancelled) {
+          console.error("Error loading wishes:", error);
+        }
       } finally {
         if (!cancelled) setIsFetching(false);
       }
@@ -418,49 +608,52 @@ export function useWishesWallController({ guestName = "" }: { guestName?: string
     return () => {
       cancelled = true;
     };
-  }, [invitationSlug, isPreview]);
+  }, [invitationSlug, isPreview, isEditorMode]);
 
-  const handleSubmit = useCallback(
-    async (e: React.FormEvent<HTMLFormElement>) => {
-      e.preventDefault();
-      if (!newName.trim() || !newWish.trim()) return;
-      if (isPreview) {
-        setSubmitError("Mode pratinjau — ucapan tidak disimpan ke server.");
-        return;
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (isEditorMode) return;
+    if (!newName.trim() || !newWish.trim() || isLoading) return;
+
+    if (isPreview) {
+      setSubmitError("Mode pratinjau — ucapan tidak disimpan.");
+      return;
+    }
+
+    setIsLoading(true);
+    setSubmitError(null);
+    try {
+      const result = await saveWish(newName, newWish, invitationSlug);
+      if (result.success) {
+        const refreshed = await fetchWishes(invitationSlug);
+        if (refreshed.success) setWishes(refreshed.data);
+        setNewWish("");
+        setNewName("");
+        setSubmitted(true);
+        setTimeout(() => setSubmitted(false), 4000);
       }
-      setIsLoading(true);
-      setSubmitError(null);
-      try {
-        const result = await saveWish(newName.trim(), newWish.trim(), invitationSlug ?? "");
-        if ("notConfigured" in result && result.notConfigured) {
-          setUnavailable(true);
-          return;
-        }
-        if (result.success && result.data) {
-          setWishes((prev) => [result.data, ...prev]);
-          setNewWish("");
-          setSubmitted(true);
-          window.setTimeout(() => setSubmitted(false), 4000);
-        }
-      } catch (err) {
-        setSubmitError(getErrorMessage(err, "Gagal mengirim ucapan. Silakan coba lagi."));
-      } finally {
-        setIsLoading(false);
-      }
-    },
-    [invitationSlug, isPreview, newName, newWish]
-  );
+    } catch (error) {
+      console.error("Error saving wish:", error);
+      setSubmitError(getErrorMessage(error, "Gagal menyimpan ucapan. Silakan coba lagi."));
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return {
+    renderMode,
+    isEditorMode,
+    isPreview,
+    sectionLabel: props.sectionLabel ?? "Ucapan",
     wishes,
-    pinnedWishes: wishes.filter((w) => w.isPinned),
-    regularWishes: wishes.filter((w) => !w.isPinned),
+    pinnedWishes,
+    regularWishes,
     newWish,
     setNewWish,
     newName,
     setNewName,
     isLoading,
-    isFetching: !isPreview && isFetching,
+    effectiveIsFetching,
     submitError,
     submitted,
     unavailable,
@@ -468,18 +661,19 @@ export function useWishesWallController({ guestName = "" }: { guestName?: string
   };
 }
 
-export function useAutoScrollingWishTrack(scrollerRef: RefObject<HTMLDivElement | null>) {
+export function useAutoScrollingWishTrack(externalRef?: RefObject<HTMLDivElement | null>) {
+  const internalRef = useRef<HTMLDivElement>(null);
+  const scrollerRef = externalRef ?? internalRef;
   const pauseAutoSlideRef = useRef(false);
 
   useEffect(() => {
-    let animationFrame = 0;
+    let animationFrame: number;
     let previousTime = performance.now();
 
     const animate = (time: number) => {
       const el = scrollerRef.current;
       const elapsed = time - previousTime;
       previousTime = time;
-
       if (el && !pauseAutoSlideRef.current) {
         const track = el.firstElementChild;
         const secondSet = track?.children[1] as HTMLElement | undefined;
@@ -496,81 +690,106 @@ export function useAutoScrollingWishTrack(scrollerRef: RefObject<HTMLDivElement 
     return () => window.cancelAnimationFrame(animationFrame);
   }, [scrollerRef]);
 
-  const pause = useCallback(() => {
-    pauseAutoSlideRef.current = true;
-  }, []);
+  const scrollByCard = (direction: 1 | -1) => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const card = el.querySelector<HTMLElement>("[data-scroll-card]");
+    const step = card ? card.offsetWidth + 16 : el.clientWidth * 0.8;
+    const track = el.firstElementChild;
+    const secondSet = track?.children[1] as HTMLElement | undefined;
+    const loopWidth = secondSet?.offsetLeft ?? 0;
 
-  const resume = useCallback(() => {
-    pauseAutoSlideRef.current = false;
-  }, []);
+    if (loopWidth === 0) {
+      el.scrollBy({ left: step * direction, behavior: "smooth" });
+      return;
+    }
 
-  const scrollByCard = useCallback(
-    (direction: 1 | -1) => {
-      const el = scrollerRef.current;
-      if (!el) return;
-      const card = el.querySelector<HTMLElement>("[data-scroll-card]");
-      const step = card ? card.offsetWidth + 16 : el.clientWidth * 0.8;
-      const track = el.firstElementChild;
-      const secondSet = track?.children[1] as HTMLElement | undefined;
-      const loopWidth = secondSet?.offsetLeft ?? 0;
-      if (loopWidth === 0) {
-        el.scrollBy({ left: step * direction, behavior: "smooth" });
-        return;
-      }
-      let target = el.scrollLeft + step * direction;
-      if (target >= loopWidth) target -= loopWidth;
-      if (target < 0) target += loopWidth;
-      el.scrollTo({ left: target, behavior: "smooth" });
+    let target = el.scrollLeft + step * direction;
+    if (target >= loopWidth) target -= loopWidth;
+    if (target < 0) target += loopWidth;
+    el.scrollTo({ left: target, behavior: "smooth" });
+  };
+
+  return {
+    scrollerRef,
+    pause: () => {
+      pauseAutoSlideRef.current = true;
     },
-    [scrollerRef]
-  );
-
-  return useMemo(() => ({ pause, resume, scrollByCard }), [pause, resume, scrollByCard]);
+    resume: () => {
+      pauseAutoSlideRef.current = false;
+    },
+    scrollByCard,
+  };
 }
 
-export function useDigitalGiftController({
-  brideLabel = "Mempelai Wanita",
-  groomLabel = "Mempelai Pria",
-  methods: methodsProp,
-}: Pick<TemplateDigitalGiftProps, "brideLabel" | "groomLabel" | "methods">) {
-  const allMethods: TemplateDigitalGiftMethod[] = useMemo(
-    () => methodsProp ?? invitation.gift.methods,
-    [methodsProp]
-  );
-  const [isRevealed, setIsRevealed] = useState(false);
+export function useDigitalGiftController(props: TemplateDigitalGiftProps) {
+  const { renderMode = "published" } = useInvitationRuntime();
+  const isEditorMode = renderMode === "editor";
+  const allMethods: TemplateDigitalGiftMethod[] = props.methods ?? invitation.gift.methods;
+  const owners: { id: "bride" | "groom"; name: string }[] = [
+    { id: "bride", name: props.brideLabel ?? brideNickname },
+    { id: "groom", name: props.groomLabel ?? groomFirstName },
+  ];
+
+  const [isRevealed, setIsRevealed] = useState(isEditorMode);
   const [activeOwner, setActiveOwner] = useState<"bride" | "groom">("bride");
+  const [copied, setCopied] = useState<"bank" | "ewallet" | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  const ownerMethods = useMemo(
+  const methods = useMemo(
     () => allMethods.filter((m) => m.owner === activeOwner),
     [allMethods, activeOwner]
   );
 
-  const copyValue = useCallback(async (value: string, id: string) => {
+  const bank = methods.find((m) => m.type === "bank");
+  const ewallet = methods.find((m) => m.type === "ewallet");
+  const ewalletLabels = methods
+    .filter((m) => m.type === "ewallet")
+    .map((m) => m.label)
+    .join(" · ");
+
+  const handleCopy = async (value: string, key: "bank" | "ewallet") => {
     try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(value);
-      }
-      setCopiedId(id);
-      window.setTimeout(() => setCopiedId((curr) => (curr === id ? null : curr)), 2200);
+      await navigator.clipboard.writeText(value);
+      setCopied(key);
+      setTimeout(() => setCopied(null), 2500);
     } catch {
-      setCopiedId(id);
-      window.setTimeout(() => setCopiedId((curr) => (curr === id ? null : curr)), 2200);
+      setCopied(null);
     }
-  }, []);
+  };
+
+  const copyValue = async (value: string, id: string) => {
+    try {
+      await navigator.clipboard?.writeText(value);
+      setCopiedId(id);
+      setTimeout(() => setCopiedId((curr) => (curr === id ? null : curr)), 2200);
+    } catch {
+      setCopiedId(null);
+    }
+  };
 
   return {
-    owners: [
-      { id: "bride" as const, name: brideLabel },
-      { id: "groom" as const, name: groomLabel },
-    ],
+    renderMode,
+    isEditorMode,
+    sectionLabel: props.sectionLabel ?? "Tanda Kasih",
+    note: props.note ?? invitation.gift.note,
+    revealedSubtitle:
+      props.revealedSubtitle ??
+      "Jika berkenan memberikan tanda kasih, berikut rekening kami.",
+    owners,
     isRevealed,
     setIsRevealed,
     activeOwner,
     setActiveOwner,
-    ownerMethods,
-    allMethods,
+    copied,
+    setCopied,
     copiedId,
+    bank,
+    ewallet,
+    ewalletLabels,
+    ownerMethods: methods,
+    allMethods,
+    handleCopy,
     copyValue,
   };
 }
@@ -592,111 +811,56 @@ export function triggerPhotoBoothModal() {
   }
 }
 
-export function scrollToGameSection() {
-  if (typeof window === "undefined") return;
-  window.dispatchEvent(new Event(PAUSE_AUTOSCROLL_EVENT));
-  const el = document.getElementById("game");
-  if (el) {
-    el.scrollIntoView({ behavior: "smooth", block: "center" });
-  }
-}
+export function useMusicWidgetAudioProgress() {
+  const music = useMusic();
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
 
-export function resolveGalleryRatioClass(
-  aspect?: TemplateGallerySectionItem["aspect"]
-): string {
-  if (aspect === "tall" || aspect === "portrait") return "aspect-[3/4]";
-  if (aspect === "wide" || aspect === "landscape") return "aspect-[16/10]";
-  return "aspect-square";
-}
-
-export function TemplateGalleryLightbox({
-  items,
-  selectedIndex,
-  onSelectIndex,
-}: {
-  items: TemplateGallerySectionItem[];
-  selectedIndex: number | null;
-  onSelectIndex: (next: number | null) => void;
-}) {
   useEffect(() => {
-    if (selectedIndex === null) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onSelectIndex(null);
-      else if (e.key === "ArrowLeft") {
-        onSelectIndex((selectedIndex - 1 + items.length) % items.length);
-      } else if (e.key === "ArrowRight") {
-        onSelectIndex((selectedIndex + 1) % items.length);
-      }
+    const audio = music.audioRef.current;
+    if (!audio || !music.hasAudio) return;
+
+    const syncTime = () => {
+      setCurrentTime(Number.isFinite(audio.currentTime) ? audio.currentTime : 0);
+      setDuration(Number.isFinite(audio.duration) ? audio.duration : 0);
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [items.length, onSelectIndex, selectedIndex]);
 
-  if (selectedIndex === null || !items[selectedIndex]) return null;
-  const active = items[selectedIndex]!;
+    syncTime();
+    audio.addEventListener("timeupdate", syncTime);
+    audio.addEventListener("loadedmetadata", syncTime);
+    return () => {
+      audio.removeEventListener("timeupdate", syncTime);
+      audio.removeEventListener("loadedmetadata", syncTime);
+    };
+  }, [music.audioRef, music.hasAudio]);
 
-  return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Pratinjau foto ${selectedIndex + 1} dari ${items.length}`}
-      onClick={() => onSelectIndex(null)}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 sm:p-8 backdrop-blur-sm"
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="relative flex max-h-[90vh] w-full max-w-4xl flex-col items-center gap-4"
-      >
-        <div className="flex w-full items-center justify-between gap-4 text-white">
-          <span className="font-body text-xs tracking-widest uppercase tabular-nums opacity-80">
-            {selectedIndex + 1} / {items.length}
-          </span>
-          <button
-            type="button"
-            onClick={() => onSelectIndex(null)}
-            aria-label="Tutup galeri"
-            className="inline-flex h-10 w-10 items-center justify-center border border-white/25 bg-black/40 text-white hover:bg-white/15"
-          >
-            <X size={18} />
-          </button>
-        </div>
+  return { ...music, currentTime, duration };
+}
 
-        <div className="relative flex w-full flex-1 items-center justify-center overflow-hidden bg-black/40">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={active.src}
-            alt={active.alt}
-            referrerPolicy="no-referrer"
-            className="max-h-[70vh] w-auto max-w-full object-contain"
-          />
-        </div>
-
-        <div className="flex w-full items-center justify-between gap-3 text-white">
-          <button
-            type="button"
-            onClick={() =>
-              onSelectIndex((selectedIndex - 1 + items.length) % items.length)
-            }
-            aria-label="Foto sebelumnya"
-            className="inline-flex min-h-[40px] items-center gap-1.5 border border-white/25 bg-black/40 px-3 py-1.5 font-body text-xs hover:bg-white/15"
-          >
-            <ChevronLeft size={15} />
-            <span>Sebelumnya</span>
-          </button>
-          <p className="font-body text-xs text-white/80 truncate text-center flex-1">
-            {active.alt}
-          </p>
-          <button
-            type="button"
-            onClick={() => onSelectIndex((selectedIndex + 1) % items.length)}
-            aria-label="Foto berikutnya"
-            className="inline-flex min-h-[40px] items-center gap-1.5 border border-white/25 bg-black/40 px-3 py-1.5 font-body text-xs hover:bg-white/15"
-          >
-            <span>Berikutnya</span>
-            <ChevronRight size={15} />
-          </button>
-        </div>
-      </div>
-    </div>
-  );
+export function scrollToGameSection() {
+  window.dispatchEvent(new Event(PAUSE_AUTOSCROLL_EVENT));
+  const scrollTo = (behavior: ScrollBehavior) => {
+    const el = document.getElementById("game");
+    if (!el) return null;
+    const rect = el.getBoundingClientRect();
+    const top = window.scrollY + rect.top + rect.height / 2 - window.innerHeight / 2;
+    window.scrollTo({ top: Math.max(0, top), behavior });
+    return rect.top + rect.height / 2 - window.innerHeight / 2;
+  };
+  window.setTimeout(() => {
+    scrollTo("smooth");
+    let done = false;
+    const correct = () => {
+      if (done) return;
+      done = true;
+      window.removeEventListener("scrollend", correct);
+      const el = document.getElementById("game");
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const off = r.top + r.height / 2 - window.innerHeight / 2;
+      if (Math.abs(off) > 60) scrollTo("smooth");
+    };
+    window.addEventListener("scrollend", correct, { once: true });
+    window.setTimeout(correct, 1500);
+  }, 80);
 }

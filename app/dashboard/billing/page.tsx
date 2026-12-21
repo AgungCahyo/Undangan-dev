@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getAuthenticatedUser } from "@/src/server/auth";
-import { ensurePersonalWorkspaceForUser } from "@/src/modules/invitations/supabase-repository";
+import {
+  ensurePersonalWorkspaceForUser,
+  listUserInvitations,
+} from "@/src/modules/invitations/supabase-repository";
 import {
   getWorkspaceEntitlements,
   listActivePackages,
@@ -31,16 +34,24 @@ export default async function DashboardBillingPage() {
   }
 
   const activeWs = wsRes.data[0]!;
-  const [packagesRes, entitlementsRes, ordersRes] = await Promise.all([
+  const [packagesRes, entitlementsRes, ordersRes, invRes] = await Promise.all([
     listActivePackages(false),
     getWorkspaceEntitlements(auth.supabase, activeWs.id),
     listWorkspaceOrders(auth.supabase, activeWs.id),
+    listUserInvitations(auth.supabase),
   ]);
+
+  const workspaceInvitations = invRes.ok
+    ? invRes.data
+        .filter((inv) => inv.workspaceId === activeWs.id && inv.status !== "archived")
+        .map((inv) => ({ id: inv.id, title: inv.title, slug: inv.slug }))
+    : [];
 
   return (
     <BillingClient
       workspaceId={activeWs.id}
       workspaceName={activeWs.name}
+      invitations={workspaceInvitations}
       schemaReady={entitlementsRes.schemaReady && ordersRes.schemaReady && packagesRes.fromDatabase}
       enforcementEnabled={isBillingEnforcementEnabled()}
       packages={packagesRes.packages}

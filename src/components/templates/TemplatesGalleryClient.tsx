@@ -6,6 +6,7 @@ import { ArrowRight, Eye, Search, X } from "lucide-react";
 import { themes } from "@/src/data/theme";
 import type {
   TemplateCategory,
+  TemplateTier,
   StarterTemplateKey,
 } from "@/src/modules/invitations/templates-catalog";
 import { PublicHeader } from "@/src/components/public/PublicHeader";
@@ -18,6 +19,7 @@ export interface PublicTemplateSummary {
   tagline: string;
   description: string;
   category: TemplateCategory;
+  tier: TemplateTier;
   theme: keyof typeof themes;
   previewImage: string;
   highlights: readonly string[];
@@ -35,30 +37,39 @@ const CATEGORIES: Array<{ key: "all" | TemplateCategory; label: string }> = [
   { key: "classic", label: "Klasik" },
 ];
 
+const TIER_FILTERS: Array<{ key: "all" | TemplateTier; label: string }> = [
+  { key: "all", label: "Semua Tingkat" },
+  { key: "free", label: "Gratis" },
+  { key: "premium", label: "Premium" },
+];
+
 export function TemplatesGalleryClient({
   items,
 }: {
   items: readonly PublicTemplateSummary[];
 }) {
   const [category, setCategory] = useState<"all" | TemplateCategory>("all");
+  const [tierFilter, setTierFilter] = useState<"all" | TemplateTier>("all");
   const [query, setQuery] = useState("");
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return items.filter((item) => {
       if (category !== "all" && item.category !== category) return false;
+      if (tierFilter !== "all" && item.tier !== tierFilter) return false;
       if (!q) return true;
       return (
         item.label.toLowerCase().includes(q) ||
         item.tagline.toLowerCase().includes(q) ||
         item.description.toLowerCase().includes(q) ||
         item.highlights.some((h) => h.toLowerCase().includes(q)) ||
-        themes[item.theme].label.toLowerCase().includes(q)
+        themes[item.theme].label.toLowerCase().includes(q) ||
+        (item.tier === "free" ? "gratis free" : "premium").includes(q)
       );
     });
-  }, [items, category, query]);
+  }, [items, category, tierFilter, query]);
 
-  const hasActiveFilter = category !== "all" || query.trim().length > 0;
+  const hasActiveFilter = category !== "all" || tierFilter !== "all" || query.trim().length > 0;
 
   return (
     <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col">
@@ -81,25 +92,51 @@ export function TemplatesGalleryClient({
           aria-label="Filter dan pencarian template"
           className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-4"
         >
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0">
-            {CATEGORIES.map((cat) => {
-              const isSelected = category === cat.key;
-              return (
-                <button
-                  key={cat.key}
-                  type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => setCategory(cat.key)}
-                  className={`whitespace-nowrap shrink-0 px-3.5 py-2 min-h-[38px] font-body text-xs font-medium border transition-colors ${
-                    isSelected
-                      ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                      : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border)] hover:text-[var(--text-primary)]"
-                  }`}
-                >
-                  {cat.label}
-                </button>
-              );
-            })}
+          <div className="flex flex-col gap-2.5">
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0">
+              {CATEGORIES.map((cat) => {
+                const isSelected = category === cat.key;
+                return (
+                  <button
+                    key={cat.key}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => setCategory(cat.key)}
+                    className={`whitespace-nowrap shrink-0 px-3.5 py-2 min-h-[38px] font-body text-xs font-medium border transition-colors ${
+                      isSelected
+                        ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
+                        : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    {cat.label}
+                  </button>
+                );
+              })}
+            </div>
+            <div
+              role="group"
+              aria-label="Filter tingkat template"
+              className="flex items-center gap-2 overflow-x-auto"
+            >
+              {TIER_FILTERS.map((tf) => {
+                const isSelected = tierFilter === tf.key;
+                return (
+                  <button
+                    key={tf.key}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => setTierFilter(tf.key)}
+                    className={`whitespace-nowrap shrink-0 px-3 py-1.5 min-h-[32px] font-body text-[11px] uppercase tracking-[0.12em] border transition-colors ${
+                      isSelected
+                        ? "border-[var(--accent)] bg-[var(--accent)] text-white"
+                        : "border-[var(--border-subtle)] bg-transparent text-[var(--text-tertiary)] hover:border-[var(--border)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    {tf.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div className="flex items-center gap-3 w-full md:w-auto">
@@ -145,6 +182,7 @@ export function TemplatesGalleryClient({
                   type="button"
                   onClick={() => {
                     setCategory("all");
+                    setTierFilter("all");
                     setQuery("");
                   }}
                   className="btn-editorial-sm"
@@ -175,8 +213,19 @@ export function TemplatesGalleryClient({
                         referrerPolicy="no-referrer"
                         className="h-full w-full object-cover"
                       />
+                      <div className="absolute top-3 left-3">
+                        <span
+                          className={`inline-block px-2.5 py-1 font-body text-[10px] font-medium uppercase tracking-[0.14em] border ${
+                            item.tier === "premium"
+                              ? "border-[var(--accent)] bg-[var(--accent)] text-white"
+                              : "border-white/70 bg-black/55 text-white backdrop-blur-xs"
+                          }`}
+                        >
+                          {item.tier === "premium" ? "Premium" : "Gratis"}
+                        </span>
+                      </div>
                       <div
-                        className="absolute inset-0 flex flex-col justify-end p-5 text-white"
+                        className="absolute inset-0 flex flex-col justify-end p-5 text-white pointer-events-none"
                         style={{
                           background: `linear-gradient(to top, ${palette.overlay}d9 0%, ${palette.overlay}40 45%, transparent 75%)`,
                         }}

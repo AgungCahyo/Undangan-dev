@@ -25,6 +25,7 @@ import {
 interface BillingClientProps {
   workspaceId: string;
   workspaceName: string;
+  invitations: Array<{ id: string; title: string; slug: string }>;
   schemaReady: boolean;
   enforcementEnabled: boolean;
   packages: PackageCatalogItem[];
@@ -70,6 +71,7 @@ function summarizeFeatures(pkg: PackageCatalogItem): string[] {
 export function BillingClient({
   workspaceId,
   workspaceName,
+  invitations,
   schemaReady,
   enforcementEnabled,
   packages,
@@ -77,6 +79,9 @@ export function BillingClient({
   initialOrders,
 }: BillingClientProps) {
   const [orders, setOrders] = useState<OrderRecord[]>(initialOrders);
+  const [selectedInvitationId, setSelectedInvitationId] = useState<string>(
+    invitations[0]?.id ?? ""
+  );
   const [creatingCode, setCreatingCode] = useState<string | null>(null);
   const [confirmPkg, setConfirmPkg] = useState<PackageCatalogItem | null>(null);
   const [note, setNote] = useState("");
@@ -90,6 +95,13 @@ export function BillingClient({
 
   const handleOrder = async (pkg: PackageCatalogItem) => {
     if (pkg.priceIdr <= 0 || creatingCode) return;
+    if (!selectedInvitationId) {
+      setFeedback({
+        kind: "err",
+        text: "Buat draft undangan terlebih dahulu di Dashboard sebelum memilih paket berbayar.",
+      });
+      return;
+    }
     setCreatingCode(pkg.code);
     setFeedback(null);
 
@@ -99,6 +111,7 @@ export function BillingClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           workspaceId,
+          invitationId: selectedInvitationId,
           packageCode: pkg.code,
           paymentNote: note.trim() || undefined,
         }),
@@ -246,15 +259,46 @@ export function BillingClient({
                 Harga transparan dan seluruh fitur paket aktif otomatis setelah pembayaran terkonfirmasi.
               </p>
             </div>
-            <div className="w-full sm:w-72">
-              <label className="eyebrow block mb-1">Catatan Pembayaran (Opsional)</label>
-              <input
-                type="text"
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="Nama pengirim / referensi transfer"
-                className="input-editorial"
-              />
+            <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
+              <div className="w-full sm:w-64">
+                <label htmlFor="billing-target-invitation" className="eyebrow block mb-1">
+                  Undangan Tujuan Aktivasi
+                </label>
+                {invitations.length > 0 ? (
+                  <select
+                    id="billing-target-invitation"
+                    value={selectedInvitationId}
+                    onChange={(e) => setSelectedInvitationId(e.target.value)}
+                    className="input-editorial"
+                  >
+                    {invitations.map((inv) => (
+                      <option key={inv.id} value={inv.id}>
+                        {inv.title} (/i/{inv.slug})
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <p className="font-body text-xs text-[var(--text-tertiary)] pt-2">
+                    Belum ada undangan aktif.{" "}
+                    <Link href="/dashboard" className="underline text-[var(--accent)]">
+                      Buat draft dulu
+                    </Link>
+                  </p>
+                )}
+              </div>
+              <div className="w-full sm:w-64">
+                <label htmlFor="billing-payment-note" className="eyebrow block mb-1">
+                  Catatan Pembayaran (Opsional)
+                </label>
+                <input
+                  id="billing-payment-note"
+                  type="text"
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder="Nama pengirim / referensi transfer"
+                  className="input-editorial"
+                />
+              </div>
             </div>
           </div>
 

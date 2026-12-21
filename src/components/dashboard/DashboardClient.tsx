@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  Archive,
   Check,
   Copy,
   ExternalLink,
@@ -51,9 +52,23 @@ function getInvitationStatus(inv: DashboardInvitationSummary): {
   tone: StatusTone;
   nextAction: string;
 } {
+  if (inv.status === "archived") {
+    return {
+      label: "Diarsipkan",
+      tone: "neutral",
+      nextAction: "Undangan tidak tayang publik; data tamu & riwayat tetap tersimpan",
+    };
+  }
+  if (inv.status === "suspended") {
+    return {
+      label: "Ditangguhkan",
+      tone: "error",
+      nextAction: "Hubungi dukungan untuk informasi lebih lanjut",
+    };
+  }
   if (inv.status === "published" && inv.hasUnpublishedChanges) {
     return {
-      label: "Terbit · Ada Draft Baru",
+      label: "Terbit · Ada Perubahan Belum Terbit",
       tone: "warning",
       nextAction: "Tinjau perubahan draft & terbitkan ulang",
     };
@@ -85,7 +100,9 @@ export function DashboardClient({
     Boolean(initialTemplateKey) || (initialInvitations.length === 0 && !schemaError)
   );
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | "published" | "draft">("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "published" | "draft" | "archived">("all");
+  const [confirmArchiveId, setConfirmArchiveId] = useState<string | null>(null);
+  const [archivingId, setArchivingId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [starterKey, setStarterKey] = useState<StarterTemplateKey>(
     initialTemplateKey ?? "botanical-sage"
@@ -103,19 +120,23 @@ export function DashboardClient({
   const activeWorkspace = workspaces[0];
 
   const stats = useMemo(() => {
-    const published = invitations.filter((i) => i.status === "published").length;
-    const draft = invitations.length - published;
-    const pendingChanges = invitations.filter(
+    const active = invitations.filter((i) => i.status !== "archived");
+    const published = active.filter((i) => i.status === "published").length;
+    const draft = active.filter((i) => i.status === "draft").length;
+    const archived = invitations.length - active.length;
+    const pendingChanges = active.filter(
       (i) => i.status === "published" && i.hasUnpublishedChanges
     ).length;
-    return { total: invitations.length, published, draft, pendingChanges };
+    return { total: active.length, published, draft, archived, pendingChanges };
   }, [invitations]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return invitations.filter((inv) => {
+      if (statusFilter === "all" && inv.status === "archived") return false;
       if (statusFilter === "published" && inv.status !== "published") return false;
-      if (statusFilter === "draft" && inv.status === "published") return false;
+      if (statusFilter === "draft" && inv.status !== "draft") return false;
+      if (statusFilter === "archived" && inv.status !== "archived") return false;
       if (!q) return true;
       return (
         inv.title.toLowerCase().includes(q) ||
@@ -174,6 +195,31 @@ export function DashboardClient({
     } catch (err) {
       setError(getErrorMessage(err, "Gagal membuat undangan baru."));
       setSubmitting(false);
+    }
+  };
+
+  const handleArchive = async (inv: DashboardInvitationSummary) => {
+    if (archivingId || inv.isLegacyRoot) return;
+    setArchivingId(inv.id);
+    setError(null);
+    try {
+      const res = await fetch(`/api/dashboard/invitations/${inv.id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "archive" }),
+      });
+      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        throw new Error(json.error || "Gagal mengarsipkan undangan.");
+      }
+      setInvitations((prev) =>
+        prev.map((item) => (item.id === inv.id ? { ...item, status: "archived" } : item))
+      );
+      setConfirmArchiveId(null);
+    } catch (err) {
+      setError(getErrorMessage(err, "Gagal mengarsipkan undangan."));
+    } finally {
+      setArchivingId(null);
     }
   };
 
@@ -460,13 +506,14 @@ export function DashboardClient({
             {/* Search & filter when invitations exist */}
             {invitations.length > 0 ? (
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-1.5" role="group" aria-label="Filter status undangan">
+                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter status undangan">
                   {(
                     [
-                      ["all", "Semua"],
+                      ["all", "Aktif"],
                       ["published", "Terbit"],
                       ["draft", "Draft"],
-                    ] as const
+                      ...(stats.archived > 0 ? ([["archived", `Diarsipkan (${stats.archived})`]] as const) : []),
+                    ] as ReadonlyArray<readonly ["all" | "published" | "draft" | "archived", string]>
                   ).map(([key, label]) => (
                     <button
                       key={key}
@@ -610,14 +657,46 @@ export function DashboardClient({
                               )}
                             </button>
                           </>
-                        ) : (
+                        ) : inv.status === "draft" ? (
                           <Link
                             href={`/dashboard/${inv.id}?tab=publish`}
                             className="font-body text-xs text-[var(--accent)] underline underline-offset-4 hover:opacity-80 px-1 py-2"
                           >
                             Cek Publikasi
                           </Link>
-                        )}
+                        ) : null}
+
+                        {!inv.isLegacyRoot && inv.status !== "archived" ? (
+                          confirmArchiveId === inv.id ? (
+                            <div className="ml-auto flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                disabled={archivingId === inv.id}
+                                onClick={() => void handleArchive(inv)}
+                                className="px-2.5 py-1.5 min-h-[34px] border border-red-700 bg-red-700 text-white font-body text-[11px] font-medium hover:bg-red-800 disabled:opacity-60"
+                              >
+                                {archivingId === inv.id ? "Mengarsipkan..." : "Ya, Arsipkan"}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={archivingId === inv.id}
+                                onClick={() => setConfirmArchiveId(null)}
+                                className="btn-editorial-sm min-h-[34px] !px-2.5 text-[11px]"
+                              >
+                                Batal
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmArchiveId(inv.id)}
+                              className="ml-auto inline-flex items-center gap-1 font-body text-[11px] text-[var(--text-tertiary)] hover:text-red-700 px-2 py-2"
+                            >
+                              <Archive size={12} strokeWidth={1.7} aria-hidden="true" />
+                              Arsipkan
+                            </button>
+                          )
+                        ) : null}
                       </div>
                     </article>
                   );

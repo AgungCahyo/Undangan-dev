@@ -3,8 +3,23 @@ import {
   FULL_LEGACY_ENTITLEMENTS,
   partialEntitlementsSchema,
   type EntitlementsMap,
+  type OrderStatus,
   type PartialEntitlementsMap,
 } from "./packages-catalog";
+
+const ALLOWED_ORDER_TRANSITIONS: Readonly<Record<OrderStatus, readonly OrderStatus[]>> = {
+  pending: ["paid", "failed", "expired"],
+  failed: ["paid", "expired"],
+  expired: ["paid"],
+  paid: ["refunded"],
+  refunded: [],
+};
+
+/** Enforces one-way order lifecycle transitions so settled/refunded orders cannot regress. */
+export function canTransitionOrderStatus(from: OrderStatus, to: OrderStatus): boolean {
+  if (from === to) return false;
+  return ALLOWED_ORDER_TRANSITIONS[from]?.includes(to) ?? false;
+}
 
 export interface EntitlementRecordInput {
   isActive: boolean;

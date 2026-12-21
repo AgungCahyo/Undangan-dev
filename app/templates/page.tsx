@@ -24,6 +24,7 @@ export default function TemplatesPage() {
       tagline: item.tagline,
       description: item.description,
       category: item.category,
+      tier: item.tier,
       theme: item.theme,
       previewImage: item.previewImage,
       highlights: item.highlights,

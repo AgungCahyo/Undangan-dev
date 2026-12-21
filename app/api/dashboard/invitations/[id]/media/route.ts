@@ -15,7 +15,8 @@ import {
   MAX_MEDIA_BYTES,
 } from "@/src/lib/validation/media";
 import { CURATED_MUSIC_LIBRARY } from "@/src/modules/invitations/music-library";
-import { getWorkspaceEntitlements } from "@/src/modules/billing/supabase-billing";
+import { getInvitationEntitlements } from "@/src/modules/billing/supabase-billing";
+import { isBillingEnforcementEnabled } from "@/src/modules/billing/entitlements";
 
 export const dynamic = "force-dynamic";
 
@@ -109,9 +110,14 @@ export async function POST(req: Request, { params }: RouteContext) {
     return fail("Undangan tidak ditemukan.", 404);
   }
 
-  const entRes = await getWorkspaceEntitlements(auth.ctx.supabase, String(invRow.workspace_id), {
-    isLegacyRoot: Boolean(invRow.is_legacy_root),
-  });
+  const entRes = await getInvitationEntitlements(
+    auth.ctx.supabase,
+    id,
+    String(invRow.workspace_id),
+    {
+      isLegacyRoot: Boolean(invRow.is_legacy_root),
+    }
+  );
 
   const maxAllowedBytes = wantsAudio ? MAX_AUDIO_BYTES : MAX_MEDIA_BYTES;
   if (file.size <= 0 || file.size > maxAllowedBytes) {
@@ -153,16 +159,16 @@ export async function POST(req: Request, { params }: RouteContext) {
     ext = extensionForImageMime(imageMime);
   }
 
-  // Enforce workspace storage quota cleanly when uploading audio or new media
+  // Enforce workspace storage quota for both images and audio when strict billing is enabled
   const { data: usageRows } = await auth.ctx.supabase
     .from("invitation_assets")
     .select("byte_size")
     .eq("workspace_id", invRow.workspace_id);
   const usedBytes = (usageRows ?? []).reduce((sum, r) => sum + Number(r.byte_size ?? 0), 0);
   const quotaBytes = Math.max(1, entRes.effective.maxStorageMb) * 1024 * 1024;
-  if (wantsAudio && usedBytes + buffer.length > quotaBytes) {
+  if (isBillingEnforcementEnabled() && usedBytes + buffer.length > quotaBytes) {
     return fail(
-      `Kuota penyimpanan workspace (${entRes.effective.maxStorageMb} MB) sudah penuh.`,
+      `Kuota penyimpanan (${entRes.effective.maxStorageMb} MB) sudah penuh.`,
       403
     );
   }

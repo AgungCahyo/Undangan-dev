@@ -5,12 +5,14 @@ import { fail, readJson } from "@/src/server/http";
 import { requireWorkspaceRole } from "@/src/server/auth";
 import { UUID_RE } from "@/src/lib/validation/public-inputs";
 import {
+  archiveWorkspaceInvitation,
   getUserInvitationDetail,
   publishInvitationDraft,
   revertInvitationDraftToRevision,
   saveInvitationDraft,
+  updateInvitationSlug,
 } from "@/src/modules/invitations/supabase-repository";
-import { getWorkspaceEntitlements } from "@/src/modules/billing/supabase-billing";
+import { getInvitationEntitlements } from "@/src/modules/billing/supabase-billing";
 import {
   checkCanPublish,
   isBillingEnforcementEnabled,
@@ -29,10 +31,13 @@ const patchSchema = z.union([
   z.object({
     revertToRevisionNumber: z.number().int().min(1),
   }),
+  z.object({
+    slug: z.string().trim().min(2).max(81),
+  }),
 ]);
 
 const postSchema = z.object({
-  action: z.literal("publish"),
+  action: z.enum(["publish", "archive"]),
 });
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -65,6 +70,16 @@ export async function PATCH(req: Request, { params }: RouteContext) {
     return fail("Permintaan simpan draft tidak valid.", 400);
   }
 
+  if ("slug" in parsed.data) {
+    const slugRes = await updateInvitationSlug(auth.ctx, id, parsed.data.slug);
+    if (!slugRes.ok) {
+      return fail(slugRes.error, slugRes.status);
+    }
+    revalidatePath(`/i/${slugRes.data.previousSlug}`);
+    revalidatePath(`/i/${slugRes.data.slug}`);
+    return NextResponse.json({ ok: true, ...slugRes.data });
+  }
+
   const res =
     "revertToRevisionNumber" in parsed.data
       ? await revertInvitationDraftToRevision(auth.ctx, id, parsed.data.revertToRevisionNumber)
@@ -95,13 +110,19 @@ export async function POST(req: Request, { params }: RouteContext) {
     return fail("Aksi publikasi tidak valid.", 400);
   }
 
+  if (parsed.data.action === "archive") {
+    const archived = await archiveWorkspaceInvitation(auth.ctx, id);
+    if (!archived.ok) return fail(archived.error, archived.status);
+    return NextResponse.json({ ok: true, ...archived.data });
+  }
+
   const { data: invMeta } = await auth.ctx.supabase
     .from("invitations")
     .select("is_legacy_root, draft_revision_id")
     .eq("id", id)
     .maybeSingle();
 
-  const entRes = await getWorkspaceEntitlements(auth.ctx.supabase, auth.workspaceId, {
+  const entRes = await getInvitationEntitlements(auth.ctx.supabase, id, auth.workspaceId, {
     isLegacyRoot: Boolean(invMeta?.is_legacy_root),
   });
 
@@ -146,4 +167,17 @@ export async function POST(req: Request, { params }: RouteContext) {
 
   revalidatePath(`/i/${res.data.slug}`);
   return NextResponse.json({ ok: true, ...res.data });
+}
+
+export async function DELETE(_req: Request, { params }: RouteContext) {
+  const { id } = await params;
+  if (!UUID_RE.test(id)) return fail("ID undangan tidak valid.", 400);
+
+  const auth = await requireWorkspaceRole(id, ["owner"]);
+  if (auth.res || !auth.ctx) return auth.res;
+
+  const archived = await archiveWorkspaceInvitation(auth.ctx, id);
+  if (!archived.ok) return fail(archived.error, archived.status);
+
+  return NextResponse.json({ ok: true, ...archived.data });
 }

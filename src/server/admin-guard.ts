@@ -11,20 +11,8 @@ const ADMIN_AUTH_RULE = {
   windowMs: 15 * 60 * 1000,
 };
 
-let warnedLegacyEnv = false;
-
 function readExpectedPin(): string | undefined {
-  if (process.env.ADMIN_PIN) return process.env.ADMIN_PIN;
-  if (process.env.NEXT_PUBLIC_ADMIN_PIN) {
-    if (!warnedLegacyEnv) {
-      warnedLegacyEnv = true;
-      console.warn(
-        "[Security] Using deprecated NEXT_PUBLIC_ADMIN_PIN fallback. Set server-only ADMIN_PIN and remove NEXT_PUBLIC_ADMIN_PIN."
-      );
-    }
-    return process.env.NEXT_PUBLIC_ADMIN_PIN;
-  }
-  return undefined;
+  return process.env.ADMIN_PIN || undefined;
 }
 
 /**

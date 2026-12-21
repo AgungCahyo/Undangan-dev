@@ -1,11 +1,15 @@
 import type { EntitlementsMap } from "./packages-catalog";
 import type { InvitationDocumentV1 } from "@/src/modules/invitations/schema";
+import { getTemplateCatalogItem } from "@/src/modules/invitations/templates-catalog";
 
-export type PremiumFeatureKey = "syncedLyrics" | "miniGame";
+export type PremiumFeatureKey = "syncedLyrics" | "miniGame" | "premiumTemplate";
 
 export interface PremiumFeatureConflict {
   featureKey: PremiumFeatureKey;
-  code: "PREMIUM_LYRICS_REQUIRED" | "PREMIUM_MINIGAME_REQUIRED";
+  code:
+    | "PREMIUM_LYRICS_REQUIRED"
+    | "PREMIUM_MINIGAME_REQUIRED"
+    | "PREMIUM_TEMPLATE_REQUIRED";
   label: string;
   reason: string;
 }
@@ -38,7 +42,7 @@ export function isMiniGameActive(doc: InvitationDocumentV1): boolean {
 
 /**
  * Evaluates whether the document tries to publish active Premium features
- * (`syncedLyrics` or `miniGame`) without corresponding workspace entitlements.
+ * (`premiumTemplate`, `syncedLyrics`, or `miniGame`) without corresponding entitlements.
  * Background music itself is free for every plan and never blocks publishing.
  */
 export function evaluatePremiumPublishConflicts(
@@ -46,6 +50,16 @@ export function evaluatePremiumPublishConflicts(
   entitlements: EntitlementsMap
 ): PremiumPublishEvaluation {
   const conflicts: PremiumFeatureConflict[] = [];
+
+  const templateItem = doc.template?.id ? getTemplateCatalogItem(doc.template.id) : null;
+  if (templateItem?.tier === "premium" && !entitlements.premiumTemplates) {
+    conflicts.push({
+      featureKey: "premiumTemplate",
+      code: "PREMIUM_TEMPLATE_REQUIRED",
+      label: `Template Premium (${templateItem.label})`,
+      reason: `Template ${templateItem.label} termasuk koleksi Premium. Tingkatkan paket untuk menerbitkan template ini, atau pilih template Gratis (data undangan Anda tetap tersimpan).`,
+    });
+  }
 
   if (!entitlements.syncedLyrics && isLyricsRailActive(doc)) {
     conflicts.push({
@@ -72,10 +86,13 @@ export function evaluatePremiumPublishConflicts(
   }
 
   const names = conflicts.map((c) => c.label).join(" dan ");
+  const hasTemplateConflict = conflicts.some((c) => c.featureKey === "premiumTemplate");
   return {
     allowed: false,
     conflicts,
-    message: `Undangan Anda masih mengaktifkan fitur Premium (${names}). Musik latar tetap dapat diterbitkan gratis; tingkatkan ke paket Premium atau nonaktifkan sementara fitur tersebut sebelum menerbitkan.`,
+    message: hasTemplateConflict
+      ? `Undangan Anda menggunakan item Premium (${names}). Tingkatkan ke paket Premium atau beralih ke template Gratis / nonaktifkan fitur tambahan sementara sebelum menerbitkan.`
+      : `Undangan Anda masih mengaktifkan fitur Premium (${names}). Musik latar tetap dapat diterbitkan gratis; tingkatkan ke paket Premium atau nonaktifkan sementara fitur tersebut sebelum menerbitkan.`,
   };
 }
 

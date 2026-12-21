@@ -30,6 +30,100 @@ export const STARTER_TEMPLATES: readonly StarterTemplateInfo[] = TEMPLATE_CATALO
 
 export const INVITATION_SLUG_RE = /^[a-z0-9][a-z0-9-]{1,80}$/;
 
+export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
+  "admin",
+  "platform-admin",
+  "api",
+  "app",
+  "auth",
+  "login",
+  "logout",
+  "register",
+  "signup",
+  "signin",
+  "reset-password",
+  "forgot-password",
+  "dashboard",
+  "onboarding",
+  "billing",
+  "settings",
+  "account",
+  "profile",
+  "pricing",
+  "packages",
+  "templates",
+  "template",
+  "i",
+  "u",
+  "e2e",
+  "business",
+  "partner",
+  "partners",
+  "reseller",
+  "resellers",
+  "white-label",
+  "whitelabel",
+  "support",
+  "help",
+  "docs",
+  "blog",
+  "terms",
+  "privacy",
+  "legal",
+  "about",
+  "contact",
+  "www",
+  "mail",
+  "static",
+  "assets",
+  "images",
+  "audio",
+  "lyrics",
+  "fonts",
+  "robots",
+  "sitemap",
+  "favicon",
+  "health",
+  "status",
+  "webhook",
+  "webhooks",
+  "photowall",
+  "photobooth",
+  "agung-tika",
+]);
+
+export function normalizeInvitationSlug(raw: string): string {
+  return raw
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9-]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 81);
+}
+
+export function validateInvitationSlug(
+  raw: string
+): { ok: true; slug: string } | { ok: false; error: string } {
+  const slug = raw.trim().toLowerCase();
+  if (!INVITATION_SLUG_RE.test(slug) || slug.endsWith("-") || slug.includes("--")) {
+    return {
+      ok: false,
+      error:
+        "Slug harus 2–81 karakter (huruf kecil, angka, tanda hubung tunggal, tidak diawali/diakhiri tanda hubung).",
+    };
+  }
+  if (RESERVED_SLUGS.has(slug)) {
+    return {
+      ok: false,
+      error: `Slug "${slug}" dicadangkan oleh sistem. Gunakan alamat lain.`,
+    };
+  }
+  return { ok: true, slug };
+}
+
 function initialOf(name: string, fallback: string): string {
   const clean = name.trim();
   return clean ? clean.charAt(0).toUpperCase() : fallback;

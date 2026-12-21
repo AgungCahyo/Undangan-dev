@@ -16,8 +16,11 @@ import {
   buildStarterInvitationDocument,
   getTemplateCatalogItem,
   INVITATION_SLUG_RE,
+  normalizeInvitationSlug,
+  RESERVED_SLUGS,
   STARTER_TEMPLATES,
   TEMPLATE_CATALOG,
+  validateInvitationSlug,
 } from "./starter";
 import { safeRedirectPath } from "@/src/lib/safe-redirect";
 import { buildICSContent, getDocumentCalendarEvents } from "@/src/lib/calendar";
@@ -404,5 +407,23 @@ describe("Starter templates & auth redirect safety", () => {
     expect(bottomBarApplied.playerStyle).toBe("hidden");
     expect(bottomBarApplied.playerPosition).toBe("floating-bar");
     expect(resolvePlayerPreset(bottomBarApplied)).toBe("bottom-bar");
+  });
+
+  it("normalizes slugs and blocks reserved platform routes", () => {
+    expect(normalizeInvitationSlug("  Nadia & Dimas! 2027 ")).toBe("nadia-dimas-2027");
+    expect(normalizeInvitationSlug("---Rina__&_Bagas---")).toBe("rina-bagas");
+    expect(normalizeInvitationSlug("Ádît & Rîna")).toBe("adit-rina");
+
+    expect(validateInvitationSlug("rina-bagas")).toEqual({ ok: true, slug: "rina-bagas" });
+    expect(validateInvitationSlug("admin").ok).toBe(false);
+    expect(validateInvitationSlug("dashboard").ok).toBe(false);
+    expect(validateInvitationSlug("platform-admin").ok).toBe(false);
+    expect(validateInvitationSlug("business").ok).toBe(false);
+    expect(validateInvitationSlug("agung-tika").ok).toBe(false);
+    expect(validateInvitationSlug("rina--bagas").ok).toBe(false);
+    expect(validateInvitationSlug("rina-").ok).toBe(false);
+    expect(validateInvitationSlug("a").ok).toBe(false);
+    expect(RESERVED_SLUGS.has("api")).toBe(true);
+    expect(RESERVED_SLUGS.has("templates")).toBe(true);
   });
 });

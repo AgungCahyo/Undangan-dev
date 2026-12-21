@@ -11,11 +11,12 @@ import {
 import {
   buildStarterInvitationDocument,
   INVITATION_SLUG_RE,
+  validateInvitationSlug,
   type StarterTemplateKey,
 } from "./starter";
 
 import {
-  getWorkspaceEntitlements,
+  getInvitationEntitlements,
 } from "@/src/modules/billing/supabase-billing";
 import { applyEntitlementsForPublicRender } from "@/src/modules/billing/premium-features";
 import type { EntitlementsMap } from "@/src/modules/billing/packages-catalog";
@@ -108,7 +109,7 @@ export async function getPublishedInvitationDocumentFromDb(slug: string): Promis
   const validated = validateInvitationDocument(rev.document);
   if (!validated.ok) return null;
 
-  const entRes = await getWorkspaceEntitlements(db, String(inv.workspace_id), {
+  const entRes = await getInvitationEntitlements(db, String(inv.id), String(inv.workspace_id), {
     isLegacyRoot: Boolean(inv.is_legacy_root),
   });
 
@@ -383,7 +384,7 @@ export async function getUserInvitationDetail(
   const [draftDoc, publishedDoc, entRes] = await Promise.all([
     fetchRevisionDocument(auth.supabase, invitationId, draftRevId),
     fetchRevisionDocument(auth.supabase, invitationId, summary.publishedRevisionId),
-    getWorkspaceEntitlements(auth.supabase, summary.workspaceId, {
+    getInvitationEntitlements(auth.supabase, summary.id, summary.workspaceId, {
       isLegacyRoot: summary.isLegacyRoot,
     }),
   ]);
@@ -427,14 +428,15 @@ export async function createWorkspaceInvitation(
     weddingDate?: string;
   }
 ): Promise<RepoMutationResult<DashboardInvitationSummary>> {
-  const slug = input.slug.trim().toLowerCase();
-  if (!INVITATION_SLUG_RE.test(slug)) {
+  const slugCheck = validateInvitationSlug(input.slug);
+  if (!slugCheck.ok) {
     return {
       ok: false,
       status: 400,
-      error: "Slug harus 2–81 karakter (huruf kecil, angka, dan tanda hubung).",
+      error: slugCheck.error,
     };
   }
+  const slug = slugCheck.slug;
 
   const { data: membership } = await auth.supabase
     .from("workspace_members")
@@ -587,32 +589,50 @@ export async function saveInvitationDraft(
     };
   }
 
-  const { data: latestRev } = await auth.supabase
-    .from("invitation_revisions")
-    .select("revision_number")
-    .eq("invitation_id", invitationId)
-    .order("revision_number", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  const nextNumber = ((latestRev?.revision_number as number | undefined) ?? 0) + 1;
   const doc = validated.document;
+  let createdRev: { id: string; revision_number: number } | null = null;
+  let lastRevErr: { code?: string; message?: string } | null = null;
 
-  const { data: createdRev, error: revErr } = await auth.supabase
-    .from("invitation_revisions")
-    .insert({
-      invitation_id: invitationId,
-      revision_number: nextNumber,
-      schema_version: doc.schemaVersion,
-      document: doc,
-      kind: options?.kind ?? "checkpoint",
-      created_by: auth.user.id,
-    })
-    .select("id, revision_number")
-    .single();
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { data: latestRev } = await auth.supabase
+      .from("invitation_revisions")
+      .select("revision_number")
+      .eq("invitation_id", invitationId)
+      .order("revision_number", { ascending: false })
+      .limit(1)
+      .maybeSingle();
 
-  if (revErr || !createdRev) {
-    return { ok: false, status: 500, error: "Perubahan belum berhasil disimpan. Silakan coba lagi." };
+    const nextNumber = ((latestRev?.revision_number as number | undefined) ?? 0) + 1;
+
+    const { data: insertedRev, error: revErr } = await auth.supabase
+      .from("invitation_revisions")
+      .insert({
+        invitation_id: invitationId,
+        revision_number: nextNumber,
+        schema_version: doc.schemaVersion,
+        document: doc,
+        kind: options?.kind ?? "checkpoint",
+        created_by: auth.user.id,
+      })
+      .select("id, revision_number")
+      .single();
+
+    if (!revErr && insertedRev) {
+      createdRev = insertedRev as { id: string; revision_number: number };
+      lastRevErr = null;
+      break;
+    }
+
+    lastRevErr = revErr;
+    if (revErr?.code !== "23505") break;
+  }
+
+  if (lastRevErr || !createdRev) {
+    return {
+      ok: false,
+      status: lastRevErr?.code === "23505" ? 409 : 500,
+      error: "Perubahan belum berhasil disimpan. Silakan coba lagi.",
+    };
   }
 
   const now = new Date().toISOString();
@@ -688,31 +708,50 @@ export async function publishInvitationDraft(
     return { ok: false, status: 400, error: "Dokumen draft tidak valid untuk dipublikasikan." };
   }
 
-  const { data: latestRev } = await auth.supabase
-    .from("invitation_revisions")
-    .select("revision_number")
-    .eq("invitation_id", invitationId)
-    .order("revision_number", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  let pubRev: { id: string; revision_number: number } | null = null;
+  let lastPubRevErr: { code?: string; message?: string } | null = null;
 
-  const nextNumber = ((latestRev?.revision_number as number | undefined) ?? 0) + 1;
-  const { data: pubRev, error: pubRevErr } = await auth.supabase
-    .from("invitation_revisions")
-    .insert({
-      invitation_id: invitationId,
-      revision_number: nextNumber,
-      schema_version: draftDoc.schemaVersion,
-      document: draftDoc,
-      kind: "published",
-      created_by: auth.user.id,
-    })
-    .select("id")
-    .single();
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { data: latestRev } = await auth.supabase
+      .from("invitation_revisions")
+      .select("revision_number")
+      .eq("invitation_id", invitationId)
+      .order("revision_number", { ascending: false })
+      .limit(1)
+      .maybeSingle();
 
-  if (pubRevErr || !pubRev) {
-    return { ok: false, status: 500, error: "Gagal menerbitkan undangan. Silakan coba lagi." };
+    const nextNumber = ((latestRev?.revision_number as number | undefined) ?? 0) + 1;
+    const { data: insertedRev, error: pubRevErr } = await auth.supabase
+      .from("invitation_revisions")
+      .insert({
+        invitation_id: invitationId,
+        revision_number: nextNumber,
+        schema_version: draftDoc.schemaVersion,
+        document: draftDoc,
+        kind: "published",
+        created_by: auth.user.id,
+      })
+      .select("id, revision_number")
+      .single();
+
+    if (!pubRevErr && insertedRev) {
+      pubRev = insertedRev as { id: string; revision_number: number };
+      lastPubRevErr = null;
+      break;
+    }
+
+    lastPubRevErr = pubRevErr;
+    if (pubRevErr?.code !== "23505") break;
   }
+
+  if (lastPubRevErr || !pubRev) {
+    return {
+      ok: false,
+      status: lastPubRevErr?.code === "23505" ? 409 : 500,
+      error: "Gagal menerbitkan undangan. Silakan coba lagi.",
+    };
+  }
+  const nextNumber = pubRev.revision_number;
 
   const now = new Date().toISOString();
   const { error: updErr } = await auth.supabase
@@ -754,4 +793,150 @@ export async function publishInvitationDraft(
       publishedAt: now,
     },
   };
+}
+
+/**
+ * Soft-archives an invitation so historical orders, guests, and RSVPs remain intact.
+ * Protects the legacy root production invitation from accidental archival.
+ */
+export async function archiveWorkspaceInvitation(
+  auth: AuthContext,
+  invitationId: string
+): Promise<RepoMutationResult<{ id: string; status: "archived" }>> {
+  const { data: inv, error: invErr } = await auth.supabase
+    .from("invitations")
+    .select("id, workspace_id, slug, status, is_legacy_root")
+    .eq("id", invitationId)
+    .maybeSingle();
+
+  if (invErr || !inv) {
+    return { ok: false, status: 404, error: "Undangan tidak ditemukan." };
+  }
+
+  if (inv.is_legacy_root) {
+    return {
+      ok: false,
+      status: 400,
+      error: "Undangan utama produksi tidak dapat diarsipkan.",
+    };
+  }
+
+  if (inv.status === "archived") {
+    return { ok: true, data: { id: invitationId, status: "archived" } };
+  }
+
+  const now = new Date().toISOString();
+  const { error: updErr } = await auth.supabase
+    .from("invitations")
+    .update({ status: "archived", updated_at: now })
+    .eq("id", invitationId);
+
+  if (updErr) {
+    return { ok: false, status: 500, error: "Gagal mengarsipkan undangan." };
+  }
+
+  const adminDb = serviceClient();
+  if (adminDb) {
+    await adminDb
+      .from("audit_logs")
+      .insert({
+        actor_user_id: auth.user.id,
+        workspace_id: inv.workspace_id,
+        invitation_id: invitationId,
+        action: "invitation.archived",
+        target_type: "invitation",
+        target_id: invitationId,
+        diff: { from: inv.status, slug: inv.slug },
+      })
+      .then(() => undefined, () => undefined);
+  }
+
+  return { ok: true, data: { id: invitationId, status: "archived" } };
+}
+
+/**
+ * Updates an invitation's slug after reserved-slug & uniqueness validation.
+ * Records the old slug in `slug_redirects` when previously published (if migration 025 is applied).
+ */
+export async function updateInvitationSlug(
+  auth: AuthContext,
+  invitationId: string,
+  nextRawSlug: string
+): Promise<RepoMutationResult<{ id: string; slug: string; previousSlug: string }>> {
+  const slugCheck = validateInvitationSlug(nextRawSlug);
+  if (!slugCheck.ok) {
+    return { ok: false, status: 400, error: slugCheck.error };
+  }
+  const nextSlug = slugCheck.slug;
+
+  const { data: inv, error: invErr } = await auth.supabase
+    .from("invitations")
+    .select("id, workspace_id, slug, status, is_legacy_root")
+    .eq("id", invitationId)
+    .maybeSingle();
+
+  if (invErr || !inv) {
+    return { ok: false, status: 404, error: "Undangan tidak ditemukan." };
+  }
+
+  if (inv.is_legacy_root) {
+    return {
+      ok: false,
+      status: 400,
+      error: "Slug undangan utama produksi tidak dapat diubah.",
+    };
+  }
+
+  const previousSlug = String(inv.slug);
+  if (previousSlug === nextSlug) {
+    return { ok: true, data: { id: invitationId, slug: nextSlug, previousSlug } };
+  }
+
+  const now = new Date().toISOString();
+  const { error: updErr } = await auth.supabase
+    .from("invitations")
+    .update({ slug: nextSlug, updated_at: now })
+    .eq("id", invitationId);
+
+  if (updErr) {
+    if (updErr.code === "23505") {
+      return { ok: false, status: 409, error: `Slug "${nextSlug}" sudah digunakan.` };
+    }
+    return { ok: false, status: 500, error: "Gagal memperbarui alamat tautan undangan." };
+  }
+
+  const adminDb = serviceClient();
+  if (adminDb && inv.status === "published") {
+    const { error: redirErr } = await adminDb.from("slug_redirects").upsert(
+      {
+        old_slug: previousSlug,
+        invitation_id: invitationId,
+      },
+      { onConflict: "old_slug", ignoreDuplicates: false }
+    );
+    if (redirErr && !isMissingRelationError(redirErr)) {
+      // Fallback insert without assumption about expression index conflict target.
+      await adminDb
+        .from("slug_redirects")
+        .insert({ old_slug: previousSlug, invitation_id: invitationId })
+        .then(() => undefined, () => undefined);
+    }
+  }
+
+  if (adminDb) {
+    await adminDb
+      .from("audit_logs")
+      .insert({
+        actor_user_id: auth.user.id,
+        workspace_id: inv.workspace_id,
+        invitation_id: invitationId,
+        action: "invitation.slug_updated",
+        target_type: "invitation",
+        target_id: invitationId,
+        diff: { from: previousSlug, to: nextSlug },
+      })
+      .then(() => undefined, () => undefined);
+  }
+
+  return { ok: true, data: { id: invitationId, slug: nextSlug, previousSlug } };
 }

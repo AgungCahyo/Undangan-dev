@@ -103,13 +103,19 @@ export default async function KalaNikahHomePage() {
                 draft hingga hari resepsi—lengkap dengan editor visual, tautan tamu personal, RSVP,
                 moderasi ucapan, serta PhotoBooth.
               </p>
-              <div className="pt-2 flex flex-wrap items-center gap-6">
+              <div className="pt-2 flex flex-wrap items-center gap-4 sm:gap-6">
                 <Link
                   href="/login?next=%2Fdashboard"
                   className="btn-editorial-filled inline-flex items-center gap-2 whitespace-nowrap shrink-0 !w-auto !py-3 !px-6"
                 >
                   Buat Undangan Gratis
                   <ArrowRight size={15} strokeWidth={1.6} />
+                </Link>
+                <Link
+                  href="/templates"
+                  className="btn-editorial-sm min-h-[46px] !px-5 whitespace-nowrap shrink-0"
+                >
+                  Lihat Template
                 </Link>
                 <Link
                   href="/i/nadia-dimas"
@@ -450,6 +456,39 @@ export default async function KalaNikahHomePage() {
                   </p>
                 </details>
               ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Partner / Reseller Teaser */}
+        <section className="border-t border-[var(--border-subtle)] bg-[var(--bg-secondary)]">
+          <div className="max-w-6xl mx-auto px-6 py-14 md:py-16 grid gap-8 md:grid-cols-12 items-center">
+            <div className="md:col-span-8 space-y-2.5">
+              <p className="font-body text-xs tracking-[0.18em] uppercase text-[var(--accent)]">
+                Untuk Bisnis &amp; Kreator
+              </p>
+              <h2 className="font-display text-2xl md:text-3xl font-light text-[var(--text-primary)]">
+                Kelola banyak undangan klien di atas engine yang sama.
+              </h2>
+              <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed max-w-[65ch]">
+                Satu akun {BRAND_NAME} sudah mendukung pengelolaan beberapa undangan dengan
+                isolasi data per undangan. Jalur kemitraan Reseller dan White Label dengan identitas
+                merek serta domain khusus sedang disiapkan secara bertahap.
+              </p>
+            </div>
+            <div className="md:col-span-4 flex flex-wrap md:justify-end gap-3">
+              <Link
+                href="/pricing"
+                className="btn-editorial-sm min-h-[42px] !px-5 whitespace-nowrap"
+              >
+                Lihat Paket Saat Ini
+              </Link>
+              <Link
+                href="#faq"
+                className="font-body text-xs uppercase tracking-[0.14em] text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent)] px-2 py-3 whitespace-nowrap"
+              >
+                Baca FAQ
+              </Link>
             </div>
           </div>
         </section>

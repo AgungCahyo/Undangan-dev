@@ -3,7 +3,7 @@ import { fail } from "@/src/server/http";
 import { serviceClient } from "@/src/server/db";
 import { enforceRateLimit } from "@/src/server/rate-limit";
 import { readInvitationSlugParam, resolveInvitationScope } from "@/src/server/invitation-scope";
-import { getWorkspaceEntitlements } from "@/src/modules/billing/supabase-billing";
+import { getInvitationEntitlements } from "@/src/modules/billing/supabase-billing";
 import { GAME } from "@/src/lib/catch-love";
 
 /**
@@ -48,7 +48,7 @@ async function ensureMiniGameEntitled(
 
   if (!inv || inv.is_legacy_root) return true;
 
-  const ent = await getWorkspaceEntitlements(db, String(inv.workspace_id), {
+  const ent = await getInvitationEntitlements(db, invitationId, String(inv.workspace_id), {
     isLegacyRoot: false,
   });
   return ent.effective.miniGame;

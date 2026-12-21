@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
+  canTransitionOrderStatus,
   checkCanAddGuests,
   checkCanCreateInvitation,
   checkCanPublish,
@@ -23,6 +24,7 @@ import {
   evaluatePremiumPublishConflicts,
 } from "./premium-features";
 import { nadiaDimasDocument } from "../invitations/seeds/nadia-dimas";
+import { agungTikaDocument } from "../invitations/seeds/agung-tika";
 
 describe("billing entitlements", () => {
   it("defaults to free draft and merges plan + addon grants without counting expired rows", () => {
@@ -182,6 +184,59 @@ describe("billing entitlements", () => {
     expect(
       docWithPremium.sections.some((s) => s.type === "catch_the_love" && s.visible)
     ).toBe(true);
+  });
+
+  it("enforces order state machine transitions and prevents regressions from paid/refunded", () => {
+    expect(canTransitionOrderStatus("pending", "paid")).toBe(true);
+    expect(canTransitionOrderStatus("pending", "failed")).toBe(true);
+    expect(canTransitionOrderStatus("pending", "expired")).toBe(true);
+    expect(canTransitionOrderStatus("failed", "paid")).toBe(true);
+    expect(canTransitionOrderStatus("expired", "paid")).toBe(true);
+    expect(canTransitionOrderStatus("paid", "refunded")).toBe(true);
+
+    // Disallowed regressions / terminal states
+    expect(canTransitionOrderStatus("paid", "pending")).toBe(false);
+    expect(canTransitionOrderStatus("paid", "failed")).toBe(false);
+    expect(canTransitionOrderStatus("paid", "expired")).toBe(false);
+    expect(canTransitionOrderStatus("refunded", "paid")).toBe(false);
+    expect(canTransitionOrderStatus("refunded", "pending")).toBe(false);
+    expect(canTransitionOrderStatus("pending", "pending")).toBe(false);
+  });
+
+  it("enforces premiumTemplates entitlement when publishing a premium template", () => {
+    const free = mergeEntitlements([]);
+    const standard = mergeEntitlements([
+      {
+        isActive: true,
+        features: DEFAULT_PACKAGES.find((p) => p.code === "standard")!.entitlements,
+      },
+    ]);
+    const premium = mergeEntitlements([
+      {
+        isActive: true,
+        features: DEFAULT_PACKAGES.find((p) => p.code === "premium")!.entitlements,
+      },
+    ]);
+
+    const premiumTplDoc = structuredClone(agungTikaDocument);
+    premiumTplDoc.template = {
+      id: "editorial-gold",
+      version: premiumTplDoc.template?.version ?? "1.0.0",
+    };
+    premiumTplDoc.features.lyricsRail = false;
+    premiumTplDoc.sections = premiumTplDoc.sections.map((s) =>
+      s.type === "catch_the_love" ? { ...s, visible: false } : s
+    );
+
+    const freeEval = evaluatePremiumPublishConflicts(premiumTplDoc, free);
+    expect(freeEval.allowed).toBe(false);
+    expect(freeEval.conflicts.map((c) => c.code)).toEqual(["PREMIUM_TEMPLATE_REQUIRED"]);
+
+    const standardEval = evaluatePremiumPublishConflicts(premiumTplDoc, standard);
+    expect(standardEval.allowed).toBe(false);
+    expect(standardEval.conflicts.map((c) => c.code)).toEqual(["PREMIUM_TEMPLATE_REQUIRED"]);
+
+    expect(evaluatePremiumPublishConflicts(premiumTplDoc, premium).allowed).toBe(true);
   });
 });
 

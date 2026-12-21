@@ -803,51 +803,55 @@ export function InvitationWorkspaceClient({
       )}
 
       {((premiumPublishConflicts && premiumPublishConflicts.length > 0 && !premiumEval.allowed) ||
-        (showReadiness && !premiumEval.allowed)) && (
-        <div className="border-b border-amber-300 bg-amber-50 px-5 py-3">
-          <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3 font-body text-xs text-amber-950">
-            <div className="space-y-1 max-w-3xl">
-              <p className="font-medium inline-flex items-center gap-1.5">
-                <Sparkles size={13} className="text-amber-700 shrink-0" />
-                Fitur Premium Aktif Memerlukan Paket Premium untuk Publikasi:
-                {" "}
-                {(premiumPublishConflicts ?? premiumEval.conflicts)
-                  .map((c) => c.label)
-                  .join(" · ")}
-              </p>
-              <p className="text-[11px] text-amber-900 leading-relaxed">
-                Musik latar tetap dapat diterbitkan gratis. Jika ingin langsung menerbitkan tanpa
-                upgrade, nonaktifkan Lirik Tersinkron &amp; Mini Game sementara — seluruh pengaturan
-                lagu, lirik, dan mini game Anda tetap tersimpan utuh.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <Link
-                href="/dashboard/billing"
-                className="border border-amber-800 bg-amber-800 text-white px-3 py-1.5 text-[11px] font-medium whitespace-nowrap hover:bg-amber-900"
-              >
-                Lihat Paket Premium
-              </Link>
-              {canEdit && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    updateDraft(disablePremiumFeaturesNonDestructively);
-                    setPremiumPublishConflicts(null);
-                    setFeedback({
-                      kind: "ok",
-                      text: "Fitur Premium dinonaktifkan sementara (musik latar & seluruh pengaturan tetap tersimpan). Anda sekarang dapat menerbitkan undangan.",
-                    });
-                  }}
-                  className="border border-amber-700 bg-white text-amber-950 px-3 py-1.5 text-[11px] font-medium whitespace-nowrap hover:bg-amber-100"
+        (showReadiness && !premiumEval.allowed)) && (() => {
+        const activeConflicts = premiumPublishConflicts ?? premiumEval.conflicts;
+        const hasTemplateConflict = activeConflicts.some((c) => c.featureKey === "premiumTemplate");
+        const hasToggleableFeatureConflict = activeConflicts.some(
+          (c) => c.featureKey === "syncedLyrics" || c.featureKey === "miniGame"
+        );
+        return (
+          <div className="border-b border-amber-300 bg-amber-50 px-5 py-3">
+            <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3 font-body text-xs text-amber-950">
+              <div className="space-y-1 max-w-3xl">
+                <p className="font-medium inline-flex items-center gap-1.5">
+                  <Sparkles size={13} className="text-amber-700 shrink-0" />
+                  Item Premium Memerlukan Paket Premium untuk Publikasi:{" "}
+                  {activeConflicts.map((c) => c.label).join(" · ")}
+                </p>
+                <p className="text-[11px] text-amber-900 leading-relaxed">
+                  {hasTemplateConflict
+                    ? "Tingkatkan ke paket Premium untuk menerbitkan template pilihan ini, atau beralih ke template Gratis (data undangan Anda tetap tersimpan)."
+                    : "Musik latar tetap dapat diterbitkan gratis. Jika ingin langsung menerbitkan tanpa upgrade, nonaktifkan Lirik Tersinkron & Mini Game sementara — seluruh pengaturan lagu, lirik, dan mini game Anda tetap tersimpan utuh."}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <Link
+                  href="/dashboard/billing"
+                  className="border border-amber-800 bg-amber-800 text-white px-3 py-1.5 text-[11px] font-medium whitespace-nowrap hover:bg-amber-900"
                 >
-                  Nonaktifkan Sementara &amp; Pertahankan Data
-                </button>
-              )}
+                  Lihat Paket Premium
+                </Link>
+                {canEdit && hasToggleableFeatureConflict && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      updateDraft(disablePremiumFeaturesNonDestructively);
+                      setPremiumPublishConflicts(null);
+                      setFeedback({
+                        kind: "ok",
+                        text: "Fitur Premium dinonaktifkan sementara (musik latar & seluruh pengaturan tetap tersimpan). Anda sekarang dapat menerbitkan undangan.",
+                      });
+                    }}
+                    className="border border-amber-700 bg-white text-amber-950 px-3 py-1.5 text-[11px] font-medium whitespace-nowrap hover:bg-amber-100"
+                  >
+                    Nonaktifkan Sementara &amp; Pertahankan Data
+                  </button>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {feedback && (
         <div

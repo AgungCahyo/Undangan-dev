@@ -4,17 +4,16 @@ import { fail, readJson } from "@/src/server/http";
 import { requireUser } from "@/src/server/auth";
 import { enforceRateLimit } from "@/src/server/rate-limit";
 import { UUID_RE } from "@/src/lib/validation/public-inputs";
-import { INVITATION_SLUG_RE, TEMPLATE_KEYS } from "@/src/modules/invitations/starter";
+import {
+  INVITATION_SLUG_RE,
+  TEMPLATE_KEYS,
+  validateInvitationSlug,
+} from "@/src/modules/invitations/starter";
 import {
   createWorkspaceInvitation,
   ensurePersonalWorkspaceForUser,
   listUserInvitations,
 } from "@/src/modules/invitations/supabase-repository";
-import { getWorkspaceEntitlements } from "@/src/modules/billing/supabase-billing";
-import {
-  checkCanCreateInvitation,
-  isBillingEnforcementEnabled,
-} from "@/src/modules/billing/entitlements";
 
 export const dynamic = "force-dynamic";
 
@@ -85,24 +84,14 @@ export async function POST(req: Request) {
     return fail("Workspace aktif tidak ditemukan.", 400);
   }
 
-  if (isBillingEnforcementEnabled()) {
-    const [entRes, invListRes] = await Promise.all([
-      getWorkspaceEntitlements(auth.ctx.supabase, targetWorkspaceId),
-      listUserInvitations(auth.ctx.supabase),
-    ]);
-    const wsCount = invListRes.ok
-      ? invListRes.data.filter((i) => i.workspaceId === targetWorkspaceId && i.status !== "archived")
-          .length
-      : 0;
-    const gate = checkCanCreateInvitation(entRes.effective, wsCount, true);
-    if (!gate.allowed) {
-      return fail(gate.reason ?? "Batas undangan paket aktif tercapai.", 402);
-    }
+  const slugCheck = validateInvitationSlug(parsed.data.slug);
+  if (!slugCheck.ok) {
+    return fail(slugCheck.error, 400);
   }
 
   const created = await createWorkspaceInvitation(auth.ctx, {
     workspaceId: targetWorkspaceId,
-    slug: parsed.data.slug,
+    slug: slugCheck.slug,
     title: parsed.data.title,
     starterKey: parsed.data.starterKey,
     brideName: parsed.data.brideName,

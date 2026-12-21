@@ -16,7 +16,7 @@ import {
   type PartialEntitlementsMap,
   type PaymentProvider,
 } from "./packages-catalog";
-import { mergeEntitlements } from "./entitlements";
+import { canTransitionOrderStatus, mergeEntitlements } from "./entitlements";
 import type { BillingWebhookEvent } from "./webhook";
 
 export interface OrderRecord {
@@ -278,6 +278,58 @@ export async function getWorkspaceEntitlements(
   };
 }
 
+/**
+ * Resolves entitlements strictly for a single invitation so paid grants on one
+ * invitation cannot leak to sibling invitations inside the same workspace.
+ */
+export async function getInvitationEntitlements(
+  supabase: SupabaseClient,
+  invitationId: string,
+  workspaceId: string,
+  options?: { isLegacyRoot?: boolean }
+): Promise<{
+  effective: EntitlementsMap;
+  grants: EntitlementRowSummary[];
+  schemaReady: boolean;
+}> {
+  if (options?.isLegacyRoot) {
+    return {
+      effective: mergeEntitlements([], { isLegacyRoot: true }),
+      grants: [],
+      schemaReady: true,
+    };
+  }
+
+  const { data, error } = await supabase
+    .from("entitlements")
+    .select("*")
+    .eq("workspace_id", workspaceId)
+    .eq("invitation_id", invitationId)
+    .eq("is_active", true)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    return {
+      effective: mergeEntitlements([]),
+      grants: [],
+      schemaReady: !isMissingRelationError(error),
+    };
+  }
+
+  const grants = (data ?? []).map((row) => mapEntitlementRow(row as Record<string, unknown>));
+  return {
+    effective: mergeEntitlements(
+      grants.map((g) => ({
+        isActive: g.isActive,
+        expiresAt: g.expiresAt,
+        features: g.features,
+      }))
+    ),
+    grants,
+    schemaReady: true,
+  };
+}
+
 export async function listWorkspaceOrders(
   supabase: SupabaseClient,
   workspaceId: string
@@ -351,15 +403,21 @@ export async function createWorkspaceOrder(
     return { ok: false, status: 400, error: "Paket gratis tidak memerlukan pesanan pembayaran." };
   }
 
-  if (input.invitationId) {
-    const { data: inv } = await db
-      .from("invitations")
-      .select("id, workspace_id")
-      .eq("id", input.invitationId)
-      .maybeSingle();
-    if (!inv || inv.workspace_id !== input.workspaceId) {
-      return { ok: false, status: 400, error: "Undangan tidak sesuai dengan workspace aktif." };
-    }
+  if (!input.invitationId) {
+    return {
+      ok: false,
+      status: 400,
+      error: "Pilih undangan yang akan diaktifkan untuk pesanan paket berbayar ini.",
+    };
+  }
+
+  const { data: inv } = await db
+    .from("invitations")
+    .select("id, workspace_id")
+    .eq("id", input.invitationId)
+    .maybeSingle();
+  if (!inv || inv.workspace_id !== input.workspaceId) {
+    return { ok: false, status: 400, error: "Undangan tidak sesuai dengan workspace aktif." };
   }
 
   const orderCode = generateOrderCode();
@@ -457,6 +515,42 @@ export async function processVerifiedBillingWebhook(
     return { ok: false, status: 404, error: "Pesanan tidak ditemukan." };
   }
 
+  const currentStatus = String(order.status) as OrderStatus;
+
+  if (
+    event.status === "paid" &&
+    typeof event.amountIdr === "number" &&
+    event.amountIdr < Number(order.final_amount_idr ?? 0)
+  ) {
+    await appendAuditLog(db, {
+      actorUserId: null,
+      workspaceId: String(order.workspace_id),
+      invitationId: order.invitation_id ? String(order.invitation_id) : null,
+      action: "order.amount_mismatch",
+      targetType: "order",
+      targetId: String(order.id),
+      diff: { expected: order.final_amount_idr, received: event.amountIdr, eventId: event.eventId },
+    });
+    return { ok: false, status: 400, error: "Nominal pembayaran tidak sesuai tagihan." };
+  }
+
+  if (currentStatus !== event.status && !canTransitionOrderStatus(currentStatus, event.status)) {
+    await appendAuditLog(db, {
+      actorUserId: null,
+      workspaceId: String(order.workspace_id),
+      invitationId: order.invitation_id ? String(order.invitation_id) : null,
+      action: "order.invalid_transition",
+      targetType: "order",
+      targetId: String(order.id),
+      diff: { from: currentStatus, to: event.status, eventId: event.eventId },
+    });
+    return {
+      ok: false,
+      status: 409,
+      error: `Status pesanan "${currentStatus}" tidak dapat diubah menjadi "${event.status}".`,
+    };
+  }
+
   const { error: evErr } = await db.from("order_events").insert({
     order_id: order.id,
     provider: event.provider,
@@ -474,26 +568,17 @@ export async function processVerifiedBillingWebhook(
     if (evErr.code === "23505") {
       return {
         ok: true,
-        data: { orderCode: event.orderCode, status: String(order.status), duplicate: true },
+        data: { orderCode: event.orderCode, status: currentStatus, duplicate: true },
       };
     }
     return { ok: false, status: 500, error: "Gagal mencatat event pembayaran." };
   }
 
-  if (
-    event.status === "paid" &&
-    typeof event.amountIdr === "number" &&
-    event.amountIdr < Number(order.final_amount_idr ?? 0)
-  ) {
-    await appendAuditLog(db, {
-      actorUserId: null,
-      workspaceId: String(order.workspace_id),
-      action: "order.amount_mismatch",
-      targetType: "order",
-      targetId: String(order.id),
-      diff: { expected: order.final_amount_idr, received: event.amountIdr, eventId: event.eventId },
-    });
-    return { ok: false, status: 400, error: "Nominal pembayaran tidak sesuai tagihan." };
+  if (currentStatus === event.status) {
+    return {
+      ok: true,
+      data: { orderCode: event.orderCode, status: currentStatus, duplicate: true },
+    };
   }
 
   const nowIso = new Date().toISOString();
@@ -683,8 +768,16 @@ export async function platformAdminTransitionOrder(
     return { ok: false, status: 404, error: "Pesanan tidak ditemukan." };
   }
 
+  const currentStatus = String(order.status) as OrderStatus;
   const nextStatus: OrderStatus =
     action === "mark_paid" ? "paid" : action === "mark_refunded" ? "refunded" : "expired";
+  if (!canTransitionOrderStatus(currentStatus, nextStatus)) {
+    return {
+      ok: false,
+      status: 409,
+      error: `Status pesanan "${currentStatus}" tidak dapat diubah menjadi "${nextStatus}".`,
+    };
+  }
   const nowIso = new Date().toISOString();
 
   const { data: updated, error: updErr } = await db

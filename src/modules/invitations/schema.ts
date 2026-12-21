@@ -19,6 +19,7 @@ const safeUrlSchema = z
   });
 
 const optionalSafeUrlSchema = safeUrlSchema.optional();
+const emptyOrSafeUrlSchema = z.union([z.literal(""), safeUrlSchema]);
 
 const dateIsoSchema = z
   .string()
@@ -62,15 +63,15 @@ export const personSchema = z.object({
   /** Nickname used in tabs, closing lines, and photobooth captions. */
   shortName: z.string().trim().min(1).max(40),
   /** Explicit initial used in the wax seal / monogram (replaces brittle charAt). */
-  monogramInitial: z.string().trim().min(1).max(2),
+  monogramInitial: z.string().trim().max(2).default(""),
   roleLabel: z.string().trim().min(1).max(60),
   parentLabel: z.string().trim().min(1).max(60),
-  parents: z.array(z.string().trim().min(1).max(120)).min(1).max(4),
+  parents: z.array(z.string().trim().min(1).max(120)).max(4).default([]),
   photo: safeUrlSchema,
   mediaStyle: z.lazy(() => mediaStyleSchema).optional(),
   socialLinks: z
     .object({
-      instagram: optionalSafeUrlSchema,
+      instagram: emptyOrSafeUrlSchema.optional(),
     })
     .optional(),
 });
@@ -79,19 +80,19 @@ export const eventItemSchema = z.object({
   id: z.string().trim().min(1).max(64),
   title: z.string().trim().min(1).max(120),
   dateISO: dateIsoSchema,
-  dayName: z.string().trim().min(1).max(32),
+  dayName: z.string().trim().max(32).default(""),
   times: z
     .array(
       z.object({
-        label: z.string().trim().min(1).max(60),
-        value: z.string().trim().min(1).max(60),
+        label: z.string().trim().max(60),
+        value: z.string().trim().max(60),
       })
     )
-    .min(1)
-    .max(4),
-  venue: z.string().trim().min(1).max(160),
-  address: z.string().trim().min(1).max(400),
-  mapsUrl: safeUrlSchema,
+    .max(4)
+    .default([]),
+  venue: z.string().trim().max(160).default(""),
+  address: z.string().trim().max(400).default(""),
+  mapsUrl: emptyOrSafeUrlSchema.default(""),
   rsvpEnabled: z.boolean().default(false),
 });
 
@@ -279,8 +280,8 @@ export const quoteSectionSchema = z.object({
   ...sectionBase,
   type: z.literal("quote"),
   props: z.object({
-    text: z.string().trim().min(1).max(600),
-    translation: z.string().trim().min(1).max(600),
+    text: z.string().trim().max(600).default(""),
+    translation: z.string().trim().max(600).default(""),
     reference: z.string().trim().max(120).optional(),
     dir: z.enum(["rtl", "ltr"]).default("rtl"),
     lang: z.string().trim().max(12).optional(),
@@ -296,7 +297,7 @@ export const eventsSectionSchema = z.object({
   props: z.object({
     sectionLabel: z.string().trim().min(1).max(60).default("Acara"),
     layoutVariant: eventsLayoutVariantSchema.optional(),
-    items: z.array(eventItemSchema).min(1).max(6),
+    items: z.array(eventItemSchema).max(6),
     enableGuestExtraEvents: z.boolean().default(false),
     calendarHref: optionalSafeUrlSchema,
   }),
@@ -332,7 +333,7 @@ export const storySectionSchema = z.object({
     backdropImage: optionalSafeUrlSchema,
     backdropPosition: z.string().trim().max(40).optional(),
     backdropStyle: mediaStyleSchema.optional(),
-    items: z.array(storyItemSchema).min(1).max(12),
+    items: z.array(storyItemSchema).max(12),
   }),
 });
 
@@ -342,7 +343,7 @@ export const gallerySectionSchema = z.object({
   props: z.object({
     sectionLabel: z.string().trim().min(1).max(60).default("Galeri"),
     layoutVariant: galleryLayoutVariantSchema.optional(),
-    items: z.array(galleryItemSchema).min(1).max(24),
+    items: z.array(galleryItemSchema).max(24),
   }),
 });
 

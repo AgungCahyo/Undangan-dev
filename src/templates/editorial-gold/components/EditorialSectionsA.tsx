@@ -21,6 +21,7 @@ import type {
 import {
   TemplateGalleryLightbox,
   resolveGalleryAspectClass,
+  shouldUseUnoptimizedImage,
   useCountdownTimer,
   useGalleryLightbox,
   useResolvedCouple,
@@ -57,8 +58,9 @@ export function EditorialCouple(props: TemplateCoupleProps) {
             const staggerClass = !isPortraitStack && idx === 1 ? "md:mt-16" : "";
             return (
               <motion.article
-                key={person.name}
+                key={`editorial-person-${idx}`}
                 data-kn-role="editorial-plate"
+                data-kn-couple-stagger={idx === 1 && !isPortraitStack ? "true" : undefined}
                 initial={isEditorMode ? false : "hidden"}
                 whileInView="visible"
                 viewport={viewportOnce}
@@ -76,8 +78,9 @@ export function EditorialCouple(props: TemplateCoupleProps) {
                 >
                   <Image
                     src={person.photo}
-                    alt={person.name}
+                    alt={person.displayName}
                     fill
+                    unoptimized={shouldUseUnoptimizedImage(person.photo)}
                     style={mediaCss.imgStyle}
                     className="object-cover object-top"
                     sizes="(max-width: 768px) 90vw, 40vw"
@@ -94,14 +97,23 @@ export function EditorialCouple(props: TemplateCoupleProps) {
                     </span>
                   </div>
                   <h3 className="font-display text-2xl sm:text-3xl leading-tight text-[var(--text-primary)] break-words">
-                    {person.name}
+                    {person.displayName}
                   </h3>
-                  <p className="font-body text-xs uppercase tracking-[0.18em] text-[var(--text-tertiary)]">
-                    {person.parentLabel}
-                  </p>
-                  <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed break-words">
-                    {person.parents.join(" & ")}
-                  </p>
+                  {person.fullName && person.fullName !== person.displayName && (
+                    <p className="font-body text-xs text-[var(--text-tertiary)] break-words">
+                      {person.fullName}
+                    </p>
+                  )}
+                  {person.parents.length > 0 && (
+                    <>
+                      <p className="font-body text-xs uppercase tracking-[0.18em] text-[var(--text-tertiary)] pt-1">
+                        {person.parentLabel}
+                      </p>
+                      <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed break-words">
+                        {person.parents.join(" & ")}
+                      </p>
+                    </>
+                  )}
                   {person.instagram && (
                     <div className="pt-1">
                       <a
@@ -145,26 +157,34 @@ export function EditorialQuote(props: TemplateQuoteProps) {
           transition={easeOut}
           className="py-4 md:py-8 text-center space-y-8"
         >
-          <blockquote
-            dir={props.dir ?? "rtl"}
-            lang={props.lang ?? "ar"}
-            className="font-display text-[clamp(1.45rem,3.6vw,2.15rem)] leading-[1.95] text-[var(--text-primary)] max-w-2xl mx-auto text-balance break-words"
-          >
-            {text}
-          </blockquote>
+          {text && (
+            <blockquote
+              dir={props.dir ?? "rtl"}
+              lang={props.lang ?? "ar"}
+              className="font-display text-[clamp(1.45rem,3.6vw,2.15rem)] leading-[1.95] text-[var(--text-primary)] max-w-2xl mx-auto text-balance break-words"
+            >
+              {text}
+            </blockquote>
+          )}
 
-          <div className="flex items-center justify-center gap-4" aria-hidden="true">
-            <span className="w-16 h-px bg-[var(--accent)]/60" />
-            <span className="h-1.5 w-1.5 rotate-45 border border-[var(--accent)]" />
-            <span className="w-16 h-px bg-[var(--accent)]/60" />
-          </div>
+          {text && translation && (
+            <div className="flex items-center justify-center gap-4" aria-hidden="true">
+              <span className="w-16 h-px bg-[var(--accent)]/60" />
+              <span className="h-1.5 w-1.5 rotate-45 border border-[var(--accent)]" />
+              <span className="w-16 h-px bg-[var(--accent)]/60" />
+            </div>
+          )}
 
-          <div className="space-y-4 max-w-xl mx-auto">
-            <p className="font-body text-sm sm:text-base italic leading-relaxed text-[var(--text-secondary)] break-words">
-              {translation}
-            </p>
-            {reference && <p className="eyebrow">{reference}</p>}
-          </div>
+          {(translation || reference) && (
+            <div className="space-y-4 max-w-xl mx-auto">
+              {translation && (
+                <p className="font-body text-sm sm:text-base italic leading-relaxed text-[var(--text-secondary)] break-words">
+                  {translation}
+                </p>
+              )}
+              {reference && <p className="eyebrow">{reference}</p>}
+            </div>
+          )}
         </motion.div>
       </div>
     </section>
@@ -294,71 +314,86 @@ export function EditorialEventDetails(props: TemplateEventDetailsProps) {
       <div className="section-inner max-w-4xl">
         <EditorialFolioHeader folio="02" title={sectionLabel} />
 
-        <div className="border-t border-[var(--border)] divide-y divide-[var(--border)]">
-          {resolvedItems.map((item, idx) => {
-            const { day, month, year } = splitEventDate(item.dateISO);
-            return (
-              <motion.article
-                key={item.id}
-                initial={isEditorMode ? false : "hidden"}
-                whileInView="visible"
-                viewport={viewportOnce}
-                variants={fadeUp}
-                transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.08 }}
-                data-kn-role="editorial-event-row"
-                className={
-                  isMinimal
-                    ? "py-8 text-center space-y-4"
-                    : "py-9 grid grid-cols-1 md:grid-cols-[0.42fr_0.58fr] gap-6 md:gap-10 items-start"
-                }
-              >
-                <div className="space-y-1.5 min-w-0">
-                  <p className="eyebrow">{item.title}</p>
-                  <p className="font-display text-[clamp(2rem,4vw,2.75rem)] leading-tight text-[var(--text-primary)] tabular-nums">
-                    {String(day).padStart(2, "0")} {month} {year}
-                  </p>
-                  <p className="font-body text-xs uppercase tracking-[0.2em] text-[var(--text-tertiary)]">
-                    {item.dayName}
-                  </p>
-                </div>
+        {resolvedItems.length === 0 ? (
+          <p className="border-t border-[var(--border)] py-8 text-center font-body text-sm text-[var(--text-secondary)]">
+            Jadwal acara belum tersedia.
+          </p>
+        ) : (
+          <div className="border-t border-[var(--border)] divide-y divide-[var(--border)]">
+            {resolvedItems.map((item, idx) => {
+              const { day, month, year } = splitEventDate(item.dateISO);
+              const visibleTimes = item.times.filter((t) => Boolean(t.label?.trim() || t.value?.trim()));
+              return (
+                <motion.article
+                  key={item.id}
+                  initial={isEditorMode ? false : "hidden"}
+                  whileInView="visible"
+                  viewport={viewportOnce}
+                  variants={fadeUp}
+                  transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.08 }}
+                  data-kn-role="editorial-event-row"
+                  className={
+                    isMinimal
+                      ? "py-8 text-center space-y-4"
+                      : "py-9 grid grid-cols-1 md:grid-cols-[0.42fr_0.58fr] gap-6 md:gap-10 items-start"
+                  }
+                >
+                  <div className="space-y-1.5 min-w-0">
+                    <p className="eyebrow">{item.title}</p>
+                    <p className="font-display text-[clamp(2rem,4vw,2.75rem)] leading-tight text-[var(--text-primary)] tabular-nums">
+                      {String(day).padStart(2, "0")} {month} {year}
+                    </p>
+                    <p className="font-body text-xs uppercase tracking-[0.2em] text-[var(--text-tertiary)]">
+                      {item.dayName}
+                    </p>
+                  </div>
 
-                <div className="space-y-4 min-w-0">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 border-b border-[var(--border-subtle)] pb-4">
-                    {item.times.map((slot) => (
-                      <div key={`${slot.label}-${slot.value}`}>
-                        <p className="eyebrow">{slot.label}</p>
-                        <p className="font-display text-lg text-[var(--text-primary)] tabular-nums mt-0.5">
-                          {slot.value}
-                        </p>
+                  <div className="space-y-4 min-w-0">
+                    {visibleTimes.length > 0 && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 border-b border-[var(--border-subtle)] pb-4">
+                        {visibleTimes.map((slot, sIdx) => (
+                          <div key={`${slot.label}-${slot.value}-${sIdx}`}>
+                            <p className="eyebrow">{slot.label}</p>
+                            <p className="font-display text-lg text-[var(--text-primary)] tabular-nums mt-0.5">
+                              {slot.value}
+                            </p>
+                          </div>
+                        ))}
                       </div>
-                    ))}
+                    )}
+                    {(item.venue || item.address) && (
+                      <div className="space-y-1">
+                        {item.venue && (
+                          <p className="font-display text-xl text-[var(--text-primary)] break-words">
+                            {item.venue}
+                          </p>
+                        )}
+                        {item.address && (
+                          <p className="font-body text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed break-words">
+                            {item.address}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                    {item.mapsUrl && (
+                      <div>
+                        <a
+                          href={item.mapsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn-editorial inline-flex items-center gap-1.5 min-h-[44px]"
+                        >
+                          <MapPin size={13} aria-hidden="true" />
+                          Lihat Lokasi
+                        </a>
+                      </div>
+                    )}
                   </div>
-                  <div className="space-y-1">
-                    <p className="font-display text-xl text-[var(--text-primary)] break-words">
-                      {item.venue}
-                    </p>
-                    <p className="font-body text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed break-words">
-                      {item.address}
-                    </p>
-                  </div>
-                  {item.mapsUrl && (
-                    <div>
-                      <a
-                        href={item.mapsUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn-editorial inline-flex items-center gap-1.5 min-h-[44px]"
-                      >
-                        <MapPin size={13} aria-hidden="true" />
-                        Lihat Lokasi
-                      </a>
-                    </div>
-                  )}
-                </div>
-              </motion.article>
-            );
-          })}
-        </div>
+                </motion.article>
+              );
+            })}
+          </div>
+        )}
 
         {enableGuestExtraEvents ? (
           <EditorialGuestExtraEvents />
@@ -406,6 +441,7 @@ export function EditorialImageBreak({
           src={image}
           alt={caption ?? ""}
           fill
+          unoptimized={shouldUseUnoptimizedImage(image)}
           style={imgStyle}
           className="object-cover object-top"
           sizes="100vw"
@@ -451,62 +487,71 @@ export function EditorialGallery(props: TemplateGalleryProps) {
       <div className="section-inner max-w-6xl">
         <EditorialFolioHeader folio="03" title={sectionLabel} />
 
-        <div
-          data-kn-role="editorial-gallery-grid"
-          className={
-            isUniform
-              ? "grid grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6"
-              : "grid grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6 items-start"
-          }
-        >
-          {gallery.map((photo, index) => {
-            const mediaCss = buildMediaStyleCss(photo.mediaStyle);
-            const aspectClass = mediaCss.hasAspectOverride
-              ? ""
-              : resolveGalleryAspectClass(
-                  photo.aspect,
-                  !isUniform && index === 0 ? "aspect-[3/4]" : "aspect-[4/5]"
-                );
-            return (
-              <motion.figure
-                key={`${photo.src}-${index}`}
-                initial={isEditorMode ? false : "hidden"}
-                whileInView="visible"
-                viewport={viewportOnce}
-                variants={fadeUp}
-                transition={{ ...easeOut, delay: isEditorMode ? 0 : index * 0.04 }}
-                className="group space-y-2 min-w-0"
-              >
-                <button
-                  type="button"
-                  onClick={() => setSelectedIndex(index)}
-                  aria-label={`Buka foto ${index + 1}: ${photo.alt}`}
-                  className="block w-full text-left cursor-pointer border-b border-[var(--border)] pb-2"
+        {gallery.length === 0 ? (
+          <p className="text-center font-body text-sm text-[var(--text-secondary)] py-6">
+            Galeri foto akan segera ditambahkan.
+          </p>
+        ) : (
+          <div
+            data-kn-role="editorial-gallery-grid"
+            className={
+              gallery.length === 1
+                ? "max-w-md mx-auto grid grid-cols-1 gap-4"
+                : isUniform
+                  ? "grid grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6"
+                  : "grid grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6 items-start"
+            }
+          >
+            {gallery.map((photo, index) => {
+              const mediaCss = buildMediaStyleCss(photo.mediaStyle);
+              const aspectClass = mediaCss.hasAspectOverride
+                ? ""
+                : resolveGalleryAspectClass(
+                    photo.aspect,
+                    !isUniform && index === 0 ? "aspect-[3/4]" : "aspect-[4/5]"
+                  );
+              return (
+                <motion.figure
+                  key={`${photo.src}-${index}`}
+                  initial={isEditorMode ? false : "hidden"}
+                  whileInView="visible"
+                  viewport={viewportOnce}
+                  variants={fadeUp}
+                  transition={{ ...easeOut, delay: isEditorMode ? 0 : index * 0.04 }}
+                  className="group space-y-2 min-w-0"
                 >
-                  <div
-                    style={mediaCss.containerStyle}
-                    className={`relative w-full overflow-hidden bg-[var(--muted)] ${aspectClass}`}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedIndex(index)}
+                    aria-label={`Buka foto ${index + 1}: ${photo.alt}`}
+                    className="block w-full text-left cursor-pointer border-b border-[var(--border)] pb-2"
                   >
-                    <Image
-                      src={photo.src}
-                      alt={photo.alt}
-                      fill
-                      style={mediaCss.imgStyle}
-                      className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
-                      sizes="(max-width: 768px) 46vw, 32vw"
-                      placeholder={getBlurDataURL(photo.src) ? "blur" : "empty"}
-                      blurDataURL={getBlurDataURL(photo.src)}
-                    />
-                  </div>
-                </button>
-                <figcaption className="flex items-center justify-between gap-2 text-[10px] font-mono tracking-[0.2em] text-[var(--text-tertiary)] uppercase">
-                  <span>FIG. {String(index + 1).padStart(2, "0")}</span>
-                  <span className="truncate">{photo.alt}</span>
-                </figcaption>
-              </motion.figure>
-            );
-          })}
-        </div>
+                    <div
+                      style={mediaCss.containerStyle}
+                      className={`relative w-full overflow-hidden bg-[var(--muted)] ${aspectClass}`}
+                    >
+                      <Image
+                        src={photo.src}
+                        alt={photo.alt}
+                        fill
+                        unoptimized={shouldUseUnoptimizedImage(photo.src)}
+                        style={mediaCss.imgStyle}
+                        className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                        sizes="(max-width: 768px) 46vw, 32vw"
+                        placeholder={getBlurDataURL(photo.src) ? "blur" : "empty"}
+                        blurDataURL={getBlurDataURL(photo.src)}
+                      />
+                    </div>
+                  </button>
+                  <figcaption className="flex items-center justify-between gap-2 text-[10px] font-mono tracking-[0.2em] text-[var(--text-tertiary)] uppercase">
+                    <span>FIG. {String(index + 1).padStart(2, "0")}</span>
+                    <span className="truncate">{photo.alt}</span>
+                  </figcaption>
+                </motion.figure>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {!isEditorMode && (

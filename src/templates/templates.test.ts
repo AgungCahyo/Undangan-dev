@@ -10,6 +10,7 @@ import {
   resolveTemplateDesignSystem,
 } from "./registry";
 import { assertCssIsStrictlyScoped, buildTemplateStylesheet } from "./types";
+import { shouldUseUnoptimizedImage } from "./shared/hooks";
 import {
   buildStarterInvitationDocument,
   TEMPLATE_CATALOG,
@@ -330,5 +331,295 @@ describe("Independent template design systems", () => {
     expect(forkB.sections[0]?.style).toBeUndefined();
     const catalogEntry = TEMPLATE_CATALOG.find((t) => t.key === "minimal-ivory");
     expect(catalogEntry?.document.sections[0]?.style).toBeUndefined();
+  });
+
+  it("detects unoptimized image sources safely for data URIs and external URLs", () => {
+    expect(shouldUseUnoptimizedImage("data:image/png;base64,AAA")).toBe(true);
+    expect(shouldUseUnoptimizedImage("blob:https://example.com/123")).toBe(true);
+    expect(shouldUseUnoptimizedImage("https://images.unsplash.com/photo-1")).toBe(true);
+    expect(shouldUseUnoptimizedImage("https://abc.supabase.co/storage/v1/object/public/x.jpg")).toBe(false);
+    expect(shouldUseUnoptimizedImage("/images/couple-1.jpg")).toBe(false);
+    expect(shouldUseUnoptimizedImage("/uploads/custom.jpg")).toBe(true);
+  });
+
+  it("preserves preview-vs-production parity for contained mobile/tablet viewports across all 6 templates", () => {
+    const docWithOverlay = structuredClone(nadiaDimasDocument);
+    docWithOverlay.sections[1] = {
+      ...docWithOverlay.sections[1]!,
+      style: {
+        paddingTop: 72,
+      },
+      responsive: {
+        mobile: {
+          paddingTop: 32,
+        },
+        tablet: {
+          paddingTop: 48,
+        },
+        hiddenOn: {
+          mobile: true,
+        },
+      },
+    };
+
+    const mobileOverrideCss = buildDocumentSectionStylesheet(docWithOverlay, {
+      scopeId: "simMobile",
+      mode: "public",
+      previewViewport: "mobile",
+    });
+    expect(mobileOverrideCss).toContain(
+      '[data-inv-scope="simMobile"][data-inv-viewport="mobile"]'
+    );
+    expect(mobileOverrideCss).toContain("padding-top: 32px !important");
+    expect(mobileOverrideCss).toContain("display: none !important");
+
+    const tabletOverrideCss = buildDocumentSectionStylesheet(docWithOverlay, {
+      scopeId: "simTablet",
+      mode: "public",
+      previewViewport: "tablet",
+    });
+    expect(tabletOverrideCss).toContain(
+      '[data-inv-scope="simTablet"][data-inv-viewport="tablet"]'
+    );
+    expect(tabletOverrideCss).toContain("padding-top: 48px !important");
+
+    for (const tpl of TEMPLATE_DESIGN_SYSTEM_LIST) {
+      const tplDoc = applyTemplateToDocument(nadiaDimasDocument, tpl.id, {
+        syncThemePalette: true,
+      });
+
+      const containedPreviewHtml = renderToStaticMarkup(
+        createElement(DocumentRenderer, {
+          document: tplDoc,
+          invitationSlug: "nadia-dimas",
+          renderMode: "preview",
+          isPreview: true,
+          previewViewport: "mobile",
+          containedInFrame: true,
+          applyDocumentTheme: true,
+        })
+      );
+
+      const publishedHtml = renderToStaticMarkup(
+        createElement(DocumentRenderer, {
+          document: tplDoc,
+          invitationSlug: "nadia-dimas",
+          renderMode: "published",
+          applyDocumentTheme: true,
+        })
+      );
+
+      expect(containedPreviewHtml).toContain(`data-kn-template="${tpl.id}"`);
+      expect(containedPreviewHtml).toContain('data-inv-viewport="mobile"');
+      expect(containedPreviewHtml).toContain('data-inv-contained="true"');
+      expect(containedPreviewHtml).toContain('data-inv-render-mode="preview"');
+      expect(containedPreviewHtml).not.toContain('data-inv-cover-editor="true"');
+      expect(containedPreviewHtml).not.toContain("data-editor-quickbar");
+
+      expect(publishedHtml).toContain(`data-kn-template="${tpl.id}"`);
+      expect(publishedHtml).toContain('data-inv-render-mode="published"');
+      expect(publishedHtml).not.toContain('data-inv-contained="true"');
+    }
+  });
+
+  it("handles dynamic events, short monogram names, multiple bank/ewallet accounts, custom images, and empty states across all 6 templates", () => {
+    const dynamicDoc = structuredClone(nadiaDimasDocument);
+    dynamicDoc.couple.bride = {
+      ...dynamicDoc.couple.bride,
+      name: "Al",
+      displayName: "Al",
+      fullName: "Al",
+      monogramInitial: "",
+      parents: [],
+      socialLinks: { instagram: "" },
+      photo: "https://images.unsplash.com/photo-1519741497674-611481863552",
+    };
+    dynamicDoc.couple.groom = {
+      ...dynamicDoc.couple.groom,
+      name: "Bo",
+      displayName: "Bo",
+      fullName: "Bo",
+      monogramInitial: "",
+      parents: [],
+      socialLinks: undefined,
+      photo: "https://images.unsplash.com/photo-1519741497674-611481863552",
+    };
+    dynamicDoc.cover.image = "https://images.unsplash.com/photo-1519741497674-611481863552";
+    dynamicDoc.cover.showMonogram = true;
+
+    dynamicDoc.sections = dynamicDoc.sections.map((section) => {
+      if (section.type === "events") {
+        return {
+          ...section,
+          props: {
+            ...section.props,
+            items: [
+              {
+                id: "ev-1",
+                title: "Pemberkatan",
+                dateISO: "2026-12-20",
+                dayName: "Minggu",
+                times: [{ label: "Pagi", value: "08:00 WIB" }],
+                venue: "Chapel A",
+                address: "Jl. Mawar 1",
+                mapsUrl: "https://maps.google.com/?q=Chapel+A",
+                rsvpEnabled: true,
+              },
+              {
+                id: "ev-2",
+                title: "Resepsi Siang",
+                dateISO: "2026-12-20",
+                dayName: "Minggu",
+                times: [{ label: "Siang", value: "11:00 WIB" }],
+                venue: "Hall B",
+                address: "Jl. Mawar 2",
+                mapsUrl: "",
+                rsvpEnabled: true,
+              },
+              {
+                id: "ev-3",
+                title: "After Party",
+                dateISO: "2026-12-20",
+                dayName: "Minggu",
+                times: [],
+                venue: "Rooftop C",
+                address: "",
+                mapsUrl: "",
+                rsvpEnabled: false,
+              },
+              {
+                id: "ev-4",
+                title: "Sesi Foto Keluarga",
+                dateISO: "2026-12-20",
+                dayName: "Minggu",
+                times: [{ label: "Sore", value: "16:30 WIB" }],
+                venue: "Garden D",
+                address: "Jl. Mawar 4",
+                mapsUrl: "",
+                rsvpEnabled: false,
+              },
+            ],
+          },
+        };
+      }
+      if (section.type === "gallery") {
+        return {
+          ...section,
+          props: {
+            ...section.props,
+            items: [
+              { id: "g1", src: "https://images.unsplash.com/photo-1", alt: "Foto Satu", aspect: "tall" as const },
+              { id: "g2", src: "https://images.unsplash.com/photo-2", alt: "Foto Dua", aspect: "square" as const },
+            ],
+          },
+        };
+      }
+      if (section.type === "closing") {
+        return {
+          ...section,
+          props: {
+            ...section.props,
+            familyNote: "",
+          },
+        };
+      }
+      return section;
+    });
+
+    dynamicDoc.sections.push({
+      id: "gift-nd",
+      type: "digital_gift",
+      visible: true,
+      props: {
+        sectionLabel: "Hadiah Digital",
+        note: "Terima kasih atas perhatian Anda.",
+        revealedSubtitle: "Silakan pilih rekening di bawah.",
+        methods: [
+          { id: "b1", owner: "groom", type: "bank", label: "Bank Mandiri", accountNumber: "900111222", accountHolder: "Bo" },
+          { id: "b2", owner: "groom", type: "bank", label: "Bank BNI", accountNumber: "800333444", accountHolder: "Bo" },
+          { id: "e1", owner: "groom", type: "ewallet", label: "GoPay", accountNumber: "0812999888", accountHolder: "Bo" },
+        ],
+      },
+    });
+
+    const emptyDoc = structuredClone(dynamicDoc);
+    emptyDoc.sections = emptyDoc.sections.map((section) => {
+      if (section.type === "events") {
+        return { ...section, props: { ...section.props, items: [] } };
+      }
+      if (section.type === "story") {
+        return { ...section, props: { ...section.props, items: [] } };
+      }
+      if (section.type === "gallery") {
+        return { ...section, props: { ...section.props, items: [] } };
+      }
+      if (section.type === "digital_gift") {
+        return { ...section, props: { ...section.props, methods: [] } };
+      }
+      if (section.type === "quote") {
+        return { ...section, props: { ...section.props, text: "", translation: "", reference: "" } };
+      }
+      return section;
+    });
+
+    for (const tpl of TEMPLATE_DESIGN_SYSTEM_LIST) {
+      const tplDynamic = applyTemplateToDocument(dynamicDoc, tpl.id, { syncThemePalette: true });
+      // Render cover first to assert AB monogram fix and external URL unoptimized image rendering
+      const coverHtml = renderToStaticMarkup(
+        createElement(DocumentRenderer, {
+          document: tplDynamic,
+          invitationSlug: "nadia-dimas",
+          renderMode: "preview",
+          isPreview: true,
+          applyDocumentTheme: true,
+        })
+      );
+      expect(coverHtml).toContain("AB");
+      expect(coverHtml).toContain("https://images.unsplash.com/photo-1519741497674-611481863552");
+
+      // Render sections (skipOpening + editor mode reveals Gift immediately)
+      const sectionsHtml = renderToStaticMarkup(
+        createElement(
+          ThemeProvider,
+          null,
+          createElement(DocumentRenderer, {
+            document: tplDynamic,
+            invitationSlug: "nadia-dimas",
+            renderMode: "editor",
+            mode: "editor",
+            skipOpening: true,
+            applyDocumentTheme: true,
+          })
+        )
+      );
+      expect(sectionsHtml).toContain("Pemberkatan");
+      expect(sectionsHtml).toContain("Resepsi Siang");
+      expect(sectionsHtml).toContain("After Party");
+      expect(sectionsHtml).toContain("Sesi Foto Keluarga");
+      // All 3 gift methods for groom auto-selected & rendered dynamically
+      expect(sectionsHtml).toContain("900111222");
+      expect(sectionsHtml).toContain("800333444");
+      expect(sectionsHtml).toContain("0812999888");
+      // Gallery with 2 items should NOT trigger 3+ lead hero span on rendered photo buttons
+      expect(sectionsHtml).not.toMatch(/<button[^>]*data-kn-hero="true"/);
+
+      // Render completely empty optional arrays cleanly
+      const tplEmpty = applyTemplateToDocument(emptyDoc, tpl.id, { syncThemePalette: true });
+      const emptyHtml = renderToStaticMarkup(
+        createElement(
+          ThemeProvider,
+          null,
+          createElement(DocumentRenderer, {
+            document: tplEmpty,
+            invitationSlug: "nadia-dimas",
+            renderMode: "editor",
+            mode: "editor",
+            skipOpening: true,
+            applyDocumentTheme: true,
+          })
+        )
+      );
+      expect(emptyHtml).toContain(`data-kn-template="${tpl.id}"`);
+    }
   });
 });

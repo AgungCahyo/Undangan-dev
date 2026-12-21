@@ -130,20 +130,52 @@ export const minimalIvoryResponsiveCss = `
   ${NS} [data-kn-role="modern-gallery-grid"] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  ${NS} [data-kn-role="minimal-cover-title"] {
+    font-size: 2.75rem;
+  }
 }
 
 @media (max-width: 640px) {
   ${NS} {
     --section-y: 3rem;
   }
+  ${NS} .section-inner {
+    padding-inline: 1rem;
+  }
+  ${NS} [data-kn-role="modern-couple-grid"] {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
   ${NS} [data-kn-role="modern-event-row"] {
     grid-template-columns: 1fr;
     gap: 1rem;
     padding-block: 1.5rem;
   }
+  ${NS} [data-kn-role="modern-story-grid"] {
+    grid-template-columns: 1fr;
+  }
   ${NS} [data-kn-role="modern-gallery-grid"] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.625rem;
+  }
+  ${NS} [data-kn-role="minimal-cover-grid"] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 1.5rem;
+  }
+  ${NS} [data-kn-role="minimal-cover-photo"] {
+    order: 0;
+    max-width: 235px;
+  }
+  ${NS} [data-kn-role="minimal-cover-copy"] {
+    align-items: center;
+    text-align: center;
+  }
+  ${NS} [data-kn-role="minimal-cover-title"] {
+    font-size: 2rem;
+    line-height: 1.08;
   }
 }
 
@@ -156,6 +188,9 @@ ${NS}[data-inv-viewport="tablet"] [data-kn-role="modern-gallery-grid"] {
 ${NS}[data-inv-viewport="tablet"] [data-kn-role="modern-event-row"] {
   grid-template-columns: 0.25fr 0.45fr 0.3fr;
   gap: 1.25rem;
+}
+${NS}[data-inv-viewport="tablet"] [data-kn-role="minimal-cover-title"] {
+  font-size: 2.75rem;
 }
 
 ${NS}[data-inv-viewport="mobile"] {
@@ -198,8 +233,5 @@ ${NS}[data-inv-viewport="mobile"] [data-kn-role="minimal-cover-copy"] {
 ${NS}[data-inv-viewport="mobile"] [data-kn-role="minimal-cover-title"] {
   font-size: 2rem;
   line-height: 1.08;
-}
-${NS}[data-inv-viewport="tablet"] [data-kn-role="minimal-cover-title"] {
-  font-size: 2.75rem;
 }
 `;

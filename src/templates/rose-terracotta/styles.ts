@@ -131,7 +131,7 @@ export const roseTerracottaResponsiveCss = `
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.25rem;
   }
-  ${NS} [data-kn-role="romantic-photo"]:first-child {
+  ${NS} [data-kn-role="romantic-photo"][data-kn-hero="true"] {
     grid-column: 1 / -1;
   }
 }
@@ -155,11 +155,23 @@ export const roseTerracottaResponsiveCss = `
 ${NS}[data-inv-viewport="tablet"] {
   --section-y: 4.5rem;
 }
+${NS}[data-inv-viewport="tablet"] [data-kn-role="romantic-cover-stage"] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1.5rem;
+}
+${NS}[data-inv-viewport="tablet"] [data-kn-role="romantic-cover-copy"],
+${NS}[data-inv-viewport="tablet"] [data-kn-role="romantic-cover-cta"] {
+  align-items: center;
+  text-align: center;
+}
 ${NS}[data-inv-viewport="tablet"] [data-kn-role="romantic-gallery-grid"] {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.25rem;
 }
-${NS}[data-inv-viewport="tablet"] [data-kn-role="romantic-photo"]:first-child {
+${NS}[data-inv-viewport="tablet"] [data-kn-role="romantic-photo"][data-kn-hero="true"] {
   grid-column: 1 / -1;
 }
 

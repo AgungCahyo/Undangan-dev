@@ -4,7 +4,7 @@ import Image from "next/image";
 import { motion } from "motion/react";
 import { getBlurDataURL } from "@/src/data/blur-placeholders";
 import type { TemplateOpeningProps } from "@/src/templates/shared/contracts";
-import { useResolvedOpening } from "@/src/templates/shared/hooks";
+import { shouldUseUnoptimizedImage, useResolvedOpening } from "@/src/templates/shared/hooks";
 import { BurgundyRoyalCornerFrame, BurgundyRoyalDivider } from "./BurgundyMotifs";
 
 export function BurgundyOpening(props: TemplateOpeningProps) {
@@ -38,6 +38,7 @@ export function BurgundyOpening(props: TemplateOpeningProps) {
         alt=""
         fill
         priority
+        unoptimized={shouldUseUnoptimizedImage(resolvedCover.image)}
         style={mediaCss.imgStyle}
         className="object-cover object-center opacity-18"
         sizes="100vw"
@@ -90,6 +91,7 @@ export function BurgundyOpening(props: TemplateOpeningProps) {
                 alt="Wedding cover"
                 fill
                 priority
+                unoptimized={shouldUseUnoptimizedImage(resolvedCover.image)}
                 style={mediaCss.imgStyle}
                 className="object-cover object-center"
                 sizes="(max-width: 768px) 260px, 340px"
@@ -150,7 +152,7 @@ export function BurgundyOpening(props: TemplateOpeningProps) {
           </div>
         )}
 
-        <div className={`mt-1.5 sm:mt-2 flex w-full max-w-full flex-col gap-2 ${isEditorial ? "items-center lg:items-start" : "items-center"}`}>
+        <div data-kn-role="luxury-cover-cta" className={`mt-1.5 sm:mt-2 flex w-full max-w-full flex-col gap-2 ${isEditorial ? "items-center lg:items-start" : "items-center"}`}>
           <button
             type="button"
             onClick={handleEnter}

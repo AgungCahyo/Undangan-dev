@@ -126,6 +126,8 @@ export interface DocumentRendererProps {
   showHiddenSections?: boolean;
   /** Render in preview mode without calling live guest APIs (e.g. template previews). */
   isPreview?: boolean;
+  /** Keep cover/floating chrome contained inside a bounded preview container instead of full browser viewport. */
+  containedInFrame?: boolean;
 }
 
 const LEGACY_BARE_FONT_DEFAULTS = new Set([
@@ -200,6 +202,7 @@ export function DocumentRenderer({
   skipOpening = false,
   showHiddenSections = true,
   isPreview = false,
+  containedInFrame = false,
 }: DocumentRendererProps) {
   const reactScopeId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const [resizingHeightPx, setResizingHeightPx] = useState<{
@@ -287,7 +290,9 @@ export function DocumentRenderer({
         data-kn-template-version={activeTemplate?.version}
         data-inv-viewport={isEditor || previewViewport !== "desktop" ? previewViewport : undefined}
         style={applyDocumentTheme ? buildThemeStyle(doc) : undefined}
-        className={`${activeTemplate?.namespace ?? ""} bg-[var(--bg-primary)] text-[var(--text-primary)] min-h-screen`}
+        className={`${activeTemplate?.namespace ?? ""} bg-[var(--bg-primary)] text-[var(--text-primary)] ${
+          containedInFrame ? "min-h-full relative" : "min-h-screen"
+        }`}
       >
         {templateStylesheet && (
           <style
@@ -314,6 +319,7 @@ export function DocumentRenderer({
           onSelectCover={onSelectCover}
           onSelectFloatingChrome={onSelectFloatingChrome}
           templateOverrides={templateOverrides}
+          containedInFrame={containedInFrame}
         >
           {welcomeSection}
           {renderedSections.map((section, idx) => {
@@ -323,7 +329,7 @@ export function DocumentRenderer({
             const isGloballyHidden = !section.visible;
             const hasOverlay = sectionHasOverlay(
               section,
-              isEditor ? previewViewport : "desktop"
+              previewViewport
             );
             const def = getSectionDefinition(section.type);
             const isFirst = idx === 0;

@@ -4,7 +4,7 @@ import Image from "next/image";
 import { motion } from "motion/react";
 import { getBlurDataURL } from "@/src/data/blur-placeholders";
 import type { TemplateOpeningProps } from "@/src/templates/shared/contracts";
-import { useResolvedOpening } from "@/src/templates/shared/hooks";
+import { shouldUseUnoptimizedImage, useResolvedOpening } from "@/src/templates/shared/hooks";
 import { CoastalGalaCornerBorder, CoastalHorizonRule } from "./CoastalMotifs";
 
 export function CoastalOpening(props: TemplateOpeningProps) {
@@ -38,6 +38,7 @@ export function CoastalOpening(props: TemplateOpeningProps) {
         alt=""
         fill
         priority
+        unoptimized={shouldUseUnoptimizedImage(resolvedCover.image)}
         style={mediaCss.imgStyle}
         className="object-cover object-center opacity-22"
         sizes="100vw"
@@ -101,6 +102,7 @@ export function CoastalOpening(props: TemplateOpeningProps) {
                 alt="Wedding cover"
                 fill
                 priority
+                unoptimized={shouldUseUnoptimizedImage(resolvedCover.image)}
                 style={mediaCss.imgStyle}
                 className="object-cover object-center"
                 sizes="(max-width: 768px) 220px, 340px"

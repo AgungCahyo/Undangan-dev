@@ -20,6 +20,7 @@ import {
   TemplateGalleryLightbox,
   useAutoScrollingWishTrack,
   useDigitalGiftController,
+  useGalleryLightbox,
   useRsvpController,
   useWishesController,
 } from "@/src/templates/shared/hooks";
@@ -40,42 +41,62 @@ export function BotanicalStory(props: TemplateStoryProps) {
       <div className="section-inner max-w-4xl mx-auto">
         <div className="text-center max-w-xl mx-auto mb-10 md:mb-12">
           <p className="eyebrow mb-2">{sectionLabel}</p>
-          <p className="font-body text-sm text-[var(--text-secondary)]">{subtitle}</p>
+          {subtitle && (
+            <p className="font-body text-sm text-[var(--text-secondary)]">{subtitle}</p>
+          )}
           <BotanicalSectionDivider />
         </div>
 
-        <div data-kn-role="botanical-story-grid" className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {items.map((item, idx) => (
-            <article
-              key={item.id ?? `${item.title}-${idx}`}
-              data-kn-role="botanical-card"
-              className="border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 sm:p-6 space-y-2.5"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-body text-xs uppercase tracking-[0.18em] text-[var(--accent)]">
-                  {item.date}
-                </span>
-                <BotanicalSprig className="w-7 h-3.5 text-[var(--accent)]/60" />
-              </div>
-              <h3 className="font-display text-2xl text-[var(--text-primary)] break-words">
-                {item.title}
-              </h3>
-              <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed break-words">
-                {item.description}
-              </p>
-            </article>
-          ))}
-        </div>
+        {items.length === 0 ? (
+          <p className="text-center font-body text-sm text-[var(--text-secondary)]">
+            Cerita cinta akan segera ditambahkan.
+          </p>
+        ) : (
+          <div
+            data-kn-role="botanical-story-grid"
+            className={
+              items.length === 1
+                ? "max-w-xl mx-auto grid grid-cols-1 gap-6"
+                : "grid grid-cols-1 md:grid-cols-2 gap-6"
+            }
+          >
+            {items.map((item, idx) => (
+              <article
+                key={item.id ?? `${item.title}-${idx}`}
+                data-kn-role="botanical-card"
+                className="border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 sm:p-6 space-y-2.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-body text-xs uppercase tracking-[0.18em] text-[var(--accent)]">
+                    {item.date}
+                  </span>
+                  <BotanicalSprig className="w-7 h-3.5 text-[var(--accent)]/60" />
+                </div>
+                <h3 className="font-display text-2xl text-[var(--text-primary)] break-words">
+                  {item.title}
+                </h3>
+                <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed break-words">
+                  {item.description}
+                </p>
+              </article>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );
 }
 
 export function BotanicalGallery(props: TemplateGalleryProps) {
-  const sectionLabel = props.sectionLabel ?? "Galeri";
-  const layoutVariant = props.layoutVariant ?? "grid";
-  const items: TemplateGallerySectionItem[] = props.items ?? invitation.gallery;
-  const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
+  const {
+    sectionLabel,
+    layoutVariant = "grid",
+    gallery: items,
+    selectedIndex,
+    setSelectedIndex,
+    handlePrevious,
+    handleNext,
+  } = useGalleryLightbox(props);
 
   return (
     <section
@@ -89,62 +110,67 @@ export function BotanicalGallery(props: TemplateGalleryProps) {
           <BotanicalSectionDivider />
         </div>
 
-        <div
-          data-kn-role="botanical-gallery-grid"
-          className={
-            layoutVariant === "masonry"
-              ? "columns-1 sm:columns-2 lg:columns-3 gap-4 sm:gap-5 space-y-4 sm:space-y-5"
-              : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5"
-          }
-        >
-          {items.map((item, idx) => {
-            const mediaCss = buildMediaStyleCss(item.mediaStyle);
-            const isHeroItem = layoutVariant === "grid" && idx === 0;
-            return (
-              <button
-                key={String(item.id)}
-                type="button"
-                data-kn-role="botanical-photo"
-                onClick={() => setSelectedIdx(idx)}
-                style={mediaCss.containerStyle}
-                className={`group relative overflow-hidden bg-[var(--bg-secondary)] border border-[var(--accent)]/25 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] w-full ${
-                  layoutVariant === "masonry"
-                    ? "break-inside-avoid rounded-[20px] block"
-                    : isHeroItem
-                      ? "sm:col-span-2 aspect-[16/10] rounded-[20px]"
-                      : `${resolveGalleryAspectClass(item.aspect, "aspect-square")} ${
-                          idx % 2 === 1 ? "rounded-t-full rounded-b-2xl" : "rounded-[18px]"
-                        }`
-                }`}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={item.src}
-                  alt={item.alt}
-                  referrerPolicy="no-referrer"
-                  style={mediaCss.imgStyle}
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                />
-              </button>
-            );
-          })}
-        </div>
+        {items.length === 0 ? (
+          <p className="text-center font-body text-sm text-[var(--text-secondary)]">
+            Galeri foto akan segera ditambahkan.
+          </p>
+        ) : (
+          <div
+            data-kn-role="botanical-gallery-grid"
+            className={
+              layoutVariant === "masonry"
+                ? items.length === 1
+                  ? "max-w-lg mx-auto"
+                  : "columns-1 sm:columns-2 lg:columns-3 gap-4 sm:gap-5 space-y-4 sm:space-y-5"
+                : items.length === 1
+                  ? "max-w-lg mx-auto grid grid-cols-1 gap-4"
+                  : items.length === 2
+                    ? "max-w-3xl mx-auto grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5"
+                    : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5"
+            }
+          >
+            {items.map((item: TemplateGallerySectionItem, idx: number) => {
+              const mediaCss = buildMediaStyleCss(item.mediaStyle);
+              const isHeroItem = layoutVariant === "grid" && idx === 0 && items.length >= 3;
+              return (
+                <button
+                  key={`${String(item.id)}-${idx}`}
+                  type="button"
+                  data-kn-role="botanical-photo"
+                  data-kn-hero={isHeroItem ? "true" : undefined}
+                  onClick={() => setSelectedIndex(idx)}
+                  style={mediaCss.containerStyle}
+                  className={`group relative overflow-hidden bg-[var(--bg-secondary)] border border-[var(--accent)]/25 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] w-full ${
+                    layoutVariant === "masonry"
+                      ? "break-inside-avoid rounded-[20px] block"
+                      : isHeroItem
+                        ? "sm:col-span-2 aspect-[16/10] rounded-[20px]"
+                        : `${resolveGalleryAspectClass(item.aspect, "aspect-square")} ${
+                            idx % 2 === 1 ? "rounded-t-full rounded-b-2xl" : "rounded-[18px]"
+                          }`
+                  }`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={item.src}
+                    alt={item.alt}
+                    referrerPolicy="no-referrer"
+                    style={mediaCss.imgStyle}
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                  />
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       <TemplateGalleryLightbox
         gallery={items}
-        selectedIndex={selectedIdx}
-        onClose={() => setSelectedIdx(null)}
-        onPrev={() =>
-          setSelectedIdx((prev) =>
-            prev === null ? null : (prev - 1 + items.length) % items.length
-          )
-        }
-        onNext={() =>
-          setSelectedIdx((prev) =>
-            prev === null ? null : (prev + 1) % items.length
-          )
-        }
+        selectedIndex={selectedIndex}
+        onClose={() => setSelectedIndex(null)}
+        onPrev={handlePrevious}
+        onNext={handleNext}
       />
     </section>
   );
@@ -179,11 +205,13 @@ export function BotanicalRSVP(props: TemplateRSVPProps) {
             </label>
             <input
               id="botanical-rsvp-name"
+              name="name"
               type="text"
+              disabled={ctrl.submitted || ctrl.isLoading}
               value={ctrl.formData.name}
-              onChange={(e) => ctrl.setField("name", e.target.value)}
+              onChange={ctrl.handleFieldChange}
               placeholder="Tuliskan nama Anda"
-              className="input-editorial"
+              className="input-editorial w-full"
             />
             {ctrl.errors.name && (
               <p className="mt-1 text-xs text-red-700 font-body">{ctrl.errors.name}</p>
@@ -204,7 +232,8 @@ export function BotanicalRSVP(props: TemplateRSVPProps) {
                     type="button"
                     role="radio"
                     aria-checked={active}
-                    onClick={() => ctrl.setField("attendance", opt.value)}
+                    disabled={ctrl.submitted || ctrl.isLoading}
+                    onClick={() => ctrl.setMainAttendance(opt.value)}
                     className={`min-h-[44px] px-3 sm:px-4 rounded-full border font-body text-[11px] sm:text-xs uppercase tracking-[0.08em] sm:tracking-[0.14em] whitespace-nowrap transition-colors ${
                       active
                         ? "border-[var(--accent)] bg-[var(--accent)] text-white"
@@ -221,6 +250,34 @@ export function BotanicalRSVP(props: TemplateRSVPProps) {
             )}
           </div>
 
+          {ctrl.rsvpEvents.map((ev) => (
+            <div key={ev.id}>
+              <p className="eyebrow mb-2">
+                {ev.title} · {ev.dayName}, {formatEventDate(ev.dateISO)}
+              </p>
+              <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2">
+                {ctrl.attendanceOptions.map((opt) => {
+                  const active = ctrl.formData.eventResponses[ev.id] === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      disabled={ctrl.submitted || ctrl.isLoading}
+                      onClick={() => ctrl.setExtraEventAttendance(ev.id, active ? null : opt.value)}
+                      className={`min-h-[44px] px-3 sm:px-4 rounded-full border font-body text-[11px] sm:text-xs uppercase tracking-[0.08em] sm:tracking-[0.14em] whitespace-nowrap transition-colors ${
+                        active
+                          ? "border-[var(--accent)] bg-[var(--accent)] text-white"
+                          : "border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-secondary)]"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+
           {ctrl.formData.attendance === "attending" && (
             <div>
               <label htmlFor="botanical-rsvp-guests" className="eyebrow block mb-2">
@@ -228,11 +285,13 @@ export function BotanicalRSVP(props: TemplateRSVPProps) {
               </label>
               <select
                 id="botanical-rsvp-guests"
+                name="guestCount"
+                disabled={ctrl.submitted || ctrl.isLoading}
                 value={ctrl.formData.guestCount}
-                onChange={(e) => ctrl.setField("guestCount", e.target.value)}
-                className="input-editorial"
+                onChange={ctrl.handleFieldChange}
+                className="input-editorial w-full"
               >
-                {["1", "2", "3", "4"].map((n) => (
+                {["1", "2", "3", "4", "5"].map((n) => (
                   <option key={n} value={n}>
                     {n} Tamu
                   </option>
@@ -240,6 +299,22 @@ export function BotanicalRSVP(props: TemplateRSVPProps) {
               </select>
             </div>
           )}
+
+          <div>
+            <label htmlFor="botanical-rsvp-message" className="eyebrow block mb-2">
+              Pesan Tambahan (Opsional)
+            </label>
+            <textarea
+              id="botanical-rsvp-message"
+              name="message"
+              rows={2}
+              disabled={ctrl.submitted || ctrl.isLoading}
+              value={ctrl.formData.message}
+              onChange={ctrl.handleFieldChange}
+              placeholder="Catatan kehadiran atau doa singkat..."
+              className="input-editorial w-full resize-none"
+            />
+          </div>
 
           {ctrl.submitError && (
             <p className="text-xs text-amber-800 font-body">{ctrl.submitError}</p>
@@ -252,7 +327,7 @@ export function BotanicalRSVP(props: TemplateRSVPProps) {
 
           <button
             type="submit"
-            disabled={ctrl.isLoading}
+            disabled={ctrl.submitted || ctrl.isLoading}
             className="btn-editorial-filled w-full min-h-[44px]"
           >
             {ctrl.isLoading ? "Mengirim..." : "Kirim Konfirmasi"}
@@ -290,7 +365,7 @@ export function BotanicalWishes(props: TemplateWishesProps) {
             onChange={(e) => ctrl.setNewName(e.target.value)}
             placeholder="Nama pengirim"
             maxLength={60}
-            className="input-editorial"
+            className="input-editorial w-full"
           />
           <textarea
             rows={3}
@@ -298,7 +373,7 @@ export function BotanicalWishes(props: TemplateWishesProps) {
             onChange={(e) => ctrl.setNewWish(e.target.value)}
             placeholder="Tuliskan doa restu untuk kedua mempelai..."
             maxLength={300}
-            className="input-editorial resize-none"
+            className="input-editorial w-full resize-none"
           />
           {ctrl.submitError && <p className="text-xs text-amber-800">{ctrl.submitError}</p>}
           {ctrl.submitted && <p className="text-xs text-emerald-800">Ucapan terkirim.</p>}
@@ -311,7 +386,19 @@ export function BotanicalWishes(props: TemplateWishesProps) {
           </button>
         </form>
 
-        {allWishes.length > 0 && (
+        {ctrl.unavailable ? (
+          <p className="text-center font-body text-sm text-[var(--text-tertiary)]">
+            Buku ucapan belum dikonfigurasi.
+          </p>
+        ) : ctrl.effectiveIsFetching ? (
+          <p className="text-center font-body text-sm text-[var(--text-tertiary)]">
+            Memuat ucapan...
+          </p>
+        ) : allWishes.length === 0 ? (
+          <p className="text-center font-body text-sm text-[var(--text-tertiary)]">
+            Jadilah yang pertama menulis doa restu.
+          </p>
+        ) : (
           <div
             className="relative"
             onMouseEnter={pause}
@@ -394,6 +481,10 @@ export function BotanicalDigitalGift(props: TemplateDigitalGiftProps) {
             <Gift size={15} aria-hidden="true" />
             <span>Buka Tanda Kasih</span>
           </button>
+        ) : gift.allMethods.length === 0 ? (
+          <p className="font-body text-xs text-[var(--text-tertiary)]">
+            Belum ada informasi rekening atau dompet digital yang ditambahkan.
+          </p>
         ) : (
           <div className="border border-[var(--accent)]/30 bg-[var(--bg-elevated)] rounded-[22px] p-4 sm:p-6 space-y-5 text-left">
             <p className="font-body text-xs text-center text-[var(--text-secondary)]">
@@ -415,32 +506,38 @@ export function BotanicalDigitalGift(props: TemplateDigitalGiftProps) {
                 </button>
               ))}
             </div>
-            <div className="space-y-3">
-              {gift.ownerMethods.map((m) => (
-                <div
-                  key={m.id}
-                  className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border border-[var(--border-subtle)] bg-[var(--bg-primary)] rounded-xl p-4"
-                >
-                  <div className="min-w-0">
-                    <p className="eyebrow text-[var(--accent)]">{m.label}</p>
-                    <p className="font-mono text-sm sm:text-base text-[var(--text-primary)] break-all">
-                      {m.accountNumber}
-                    </p>
-                    <p className="font-body text-xs text-[var(--text-tertiary)] break-words">
-                      a.n. {m.accountHolder}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => void gift.copyValue(m.accountNumber, m.id)}
-                    className="btn-editorial !px-3.5 !py-2 min-h-[44px] shrink-0 inline-flex items-center justify-center gap-1.5 self-start sm:self-center"
+            {gift.ownerMethods.length === 0 ? (
+              <p className="font-body text-xs text-center text-[var(--text-tertiary)] py-3">
+                Belum ada rekening terdaftar untuk mempelai ini.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {gift.ownerMethods.map((m) => (
+                  <div
+                    key={m.id}
+                    className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border border-[var(--border-subtle)] bg-[var(--bg-primary)] rounded-xl p-4"
                   >
-                    {gift.copiedId === m.id ? <Check size={13} /> : <Copy size={13} />}
-                    <span>{gift.copiedId === m.id ? "Tersalin" : "Salin"}</span>
-                  </button>
-                </div>
-              ))}
-            </div>
+                    <div className="min-w-0">
+                      <p className="eyebrow text-[var(--accent)]">{m.label}</p>
+                      <p className="font-mono text-sm sm:text-base text-[var(--text-primary)] break-all">
+                        {m.accountNumber}
+                      </p>
+                      <p className="font-body text-xs text-[var(--text-tertiary)] break-words">
+                        a.n. {m.accountHolder}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void gift.copyValue(m.accountNumber, m.id)}
+                      className="btn-editorial !px-3.5 !py-2 min-h-[44px] shrink-0 inline-flex items-center justify-center gap-1.5 self-start sm:self-center"
+                    >
+                      {gift.copiedId === m.id ? <Check size={13} /> : <Copy size={13} />}
+                      <span>{gift.copiedId === m.id ? "Tersalin" : "Salin"}</span>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>

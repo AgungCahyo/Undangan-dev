@@ -634,17 +634,38 @@ export function buildDocumentSectionStylesheet(
   }
 ): string {
   const scopeSel = `[data-inv-scope="${escapeAttrValue(options.scopeId)}"]`;
+  const simulatedViewport =
+    options.mode === "public" &&
+    options.previewViewport &&
+    options.previewViewport !== "desktop"
+      ? options.previewViewport
+      : null;
   const desktopRules: string[] = [];
   const tabletRules: string[] = [];
   const mobileRules: string[] = [];
 
   for (const section of doc.sections) {
-    const secSel = `${scopeSel} [data-inv-sec="${escapeAttrValue(section.id)}"]`;
+    const attrEscapedId = escapeAttrValue(section.id);
+    const secSel = `${scopeSel} [data-inv-sec="${attrEscapedId}"]`;
+    const simTabletSel = `${scopeSel}[data-inv-viewport="tablet"] [data-inv-sec="${attrEscapedId}"]`;
+    const simMobileSel = `${scopeSel}[data-inv-viewport="mobile"] [data-inv-sec="${attrEscapedId}"]`;
 
     if (options.mode === "editor") {
       const vp = options.previewViewport ?? "desktop";
       const effective = resolveEffectiveSectionStyle(section, vp);
       desktopRules.push(...buildStyleRuleBlocks(secSel, effective));
+    } else if (simulatedViewport === "tablet") {
+      const effective = resolveEffectiveSectionStyle(section, "tablet");
+      desktopRules.push(...buildStyleRuleBlocks(simTabletSel, effective));
+      if (section.responsive?.hiddenOn?.tablet) {
+        desktopRules.push(`${simTabletSel} { display: none !important; }`);
+      }
+    } else if (simulatedViewport === "mobile") {
+      const effective = resolveEffectiveSectionStyle(section, "mobile");
+      desktopRules.push(...buildStyleRuleBlocks(simMobileSel, effective));
+      if (section.responsive?.hiddenOn?.mobile) {
+        desktopRules.push(`${simMobileSel} { display: none !important; }`);
+      }
     } else {
       if (section.style) {
         desktopRules.push(...buildStyleRuleBlocks(secSel, section.style));
@@ -672,7 +693,7 @@ export function buildDocumentSectionStylesheet(
   }
 
   const chunks: string[] = [...desktopRules];
-  if (options.mode === "public") {
+  if (options.mode === "public" && !simulatedViewport) {
     if (tabletRules.length > 0) {
       chunks.push(`@media (max-width: 1024px) {\n${tabletRules.join("\n")}\n}`);
     }

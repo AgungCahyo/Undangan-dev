@@ -43,35 +43,41 @@ export function EditorialStory(props: TemplateStoryProps) {
       <div className="section-inner max-w-4xl">
         <EditorialFolioHeader folio="04" title={sectionLabel} subtitle={subtitle} />
 
-        <div className="border-t border-[var(--border)] divide-y divide-[var(--border)]">
-          {items.map((item, idx) => (
-            <motion.article
-              key={item.id ?? item.title}
-              initial={isEditorMode ? false : "hidden"}
-              whileInView="visible"
-              viewport={viewportOnce}
-              variants={fadeUp}
-              transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.08 }}
-              data-kn-role="editorial-story-row"
-              className="py-8 md:py-10 grid grid-cols-1 md:grid-cols-[0.3fr_0.7fr] gap-4 md:gap-10 items-baseline min-w-0"
-            >
-              <div className="flex items-baseline gap-3">
-                <span className="font-mono text-xs text-[var(--accent)]">
-                  {String(idx + 1).padStart(2, "0")}
-                </span>
-                <time className="eyebrow">{item.date}</time>
-              </div>
-              <div className="space-y-2.5 min-w-0">
-                <h3 className="font-display text-2xl sm:text-[1.75rem] text-[var(--text-primary)] break-words">
-                  {item.title}
-                </h3>
-                <p className="font-body text-sm md:text-[0.95rem] leading-relaxed text-[var(--text-secondary)] break-words">
-                  {item.description}
-                </p>
-              </div>
-            </motion.article>
-          ))}
-        </div>
+        {items.length === 0 ? (
+          <p className="border-t border-[var(--border)] py-8 text-center font-body text-sm text-[var(--text-secondary)]">
+            Cerita cinta akan segera ditambahkan.
+          </p>
+        ) : (
+          <div className="border-t border-[var(--border)] divide-y divide-[var(--border)]">
+            {items.map((item, idx) => (
+              <motion.article
+                key={item.id ?? `${item.title}-${idx}`}
+                initial={isEditorMode ? false : "hidden"}
+                whileInView="visible"
+                viewport={viewportOnce}
+                variants={fadeUp}
+                transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.08 }}
+                data-kn-role="editorial-story-row"
+                className="py-8 md:py-10 grid grid-cols-1 md:grid-cols-[0.3fr_0.7fr] gap-4 md:gap-10 items-baseline min-w-0"
+              >
+                <div className="flex items-baseline gap-3">
+                  <span className="font-mono text-xs text-[var(--accent)]">
+                    {String(idx + 1).padStart(2, "0")}
+                  </span>
+                  <time className="eyebrow">{item.date}</time>
+                </div>
+                <div className="space-y-2.5 min-w-0">
+                  <h3 className="font-display text-2xl sm:text-[1.75rem] text-[var(--text-primary)] break-words">
+                    {item.title}
+                  </h3>
+                  <p className="font-body text-sm md:text-[0.95rem] leading-relaxed text-[var(--text-secondary)] break-words">
+                    {item.description}
+                  </p>
+                </div>
+              </motion.article>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );
@@ -374,7 +380,7 @@ export function EditorialWishes(props: TemplateWishesProps) {
                 ))}
               </div>
             </div>
-            <div className="mt-3 flex justify-end gap-2 sm:hidden">
+            <div data-kn-role="editorial-wishes-mobile-arrows" className="mt-3 flex justify-end gap-2 sm:hidden">
               <button
                 type="button"
                 onClick={() => scrollByCard(-1)}
@@ -394,6 +400,7 @@ export function EditorialWishes(props: TemplateWishesProps) {
             </div>
             <button
               type="button"
+              data-kn-role="editorial-wishes-desktop-arrow"
               onClick={() => scrollByCard(-1)}
               aria-label="Ucapan sebelumnya"
               className="hidden sm:flex absolute left-1 lg:-left-12 top-1/2 -translate-y-1/2 h-10 w-10 items-center justify-center border border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-secondary)]"
@@ -402,6 +409,7 @@ export function EditorialWishes(props: TemplateWishesProps) {
             </button>
             <button
               type="button"
+              data-kn-role="editorial-wishes-desktop-arrow"
               onClick={() => scrollByCard(1)}
               aria-label="Ucapan berikutnya"
               className="hidden sm:flex absolute right-1 lg:-right-12 top-1/2 -translate-y-1/2 h-10 w-10 items-center justify-center border border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-secondary)]"
@@ -456,67 +464,64 @@ export function EditorialDigitalGift(props: TemplateDigitalGiftProps) {
                 subtitle={gift.revealedSubtitle}
               />
 
-              <div role="tablist" aria-label="Pilih mempelai" className="flex flex-wrap justify-center gap-x-6 gap-y-2 sm:gap-10">
-                {gift.owners.map((owner) => {
-                  const active = owner.id === gift.activeOwner;
-                  return (
-                    <button
-                      key={owner.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => {
-                        gift.setActiveOwner(owner.id);
-                        gift.setCopied(null);
-                      }}
-                      className={`eyebrow px-2 pb-1.5 border-b min-h-[44px] ${
-                        active
-                          ? "text-[var(--text-primary)] border-[var(--text-primary)]"
-                          : "border-transparent text-[var(--text-tertiary)]"
-                      }`}
-                    >
-                      {owner.name}
-                    </button>
-                  );
-                })}
-              </div>
+              {gift.allMethods.length === 0 ? (
+                <p className="font-body text-xs text-[var(--text-tertiary)] py-4">
+                  Belum ada informasi rekening atau dompet digital yang ditambahkan.
+                </p>
+              ) : (
+                <>
+                  <div role="tablist" aria-label="Pilih mempelai" className="flex flex-wrap justify-center gap-x-6 gap-y-2 sm:gap-10">
+                    {gift.owners.map((owner) => {
+                      const active = owner.id === gift.activeOwner;
+                      return (
+                        <button
+                          key={owner.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          onClick={() => {
+                            gift.setActiveOwner(owner.id);
+                            gift.setCopied(null);
+                          }}
+                          className={`eyebrow px-2 pb-1.5 border-b min-h-[44px] ${
+                            active
+                              ? "text-[var(--text-primary)] border-[var(--text-primary)]"
+                              : "border-transparent text-[var(--text-tertiary)]"
+                          }`}
+                        >
+                          {owner.name}
+                        </button>
+                      );
+                    })}
+                  </div>
 
-              {gift.bank && (
-                <div className="border-t border-[var(--border-subtle)] py-6 space-y-2">
-                  <p className="eyebrow">{gift.bank.label}</p>
-                  <p className="font-body text-xl sm:text-2xl tabular-nums text-[var(--text-primary)] break-all">
-                    {gift.bank.accountNumber}
-                  </p>
-                  <p className="font-display text-lg text-[var(--text-secondary)]">
-                    {gift.bank.accountHolder}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => gift.handleCopy(gift.bank!.accountNumber, "bank")}
-                    className="btn-editorial mt-2 min-h-[44px]"
-                  >
-                    {gift.copied === "bank" ? "Tersalin" : "Salin Nomor"}
-                  </button>
-                </div>
-              )}
-
-              {gift.ewallet && (
-                <div className="border-y border-[var(--border-subtle)] py-6 space-y-2">
-                  <p className="eyebrow">{gift.ewalletLabels}</p>
-                  <p className="font-body text-xl sm:text-2xl tabular-nums text-[var(--text-primary)] break-all">
-                    {gift.ewallet.accountNumber}
-                  </p>
-                  <p className="font-display text-lg text-[var(--text-secondary)]">
-                    {gift.ewallet.accountHolder}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => gift.handleCopy(gift.ewallet!.accountNumber, "ewallet")}
-                    className="btn-editorial mt-2 min-h-[44px]"
-                  >
-                    {gift.copied === "ewallet" ? "Tersalin" : "Salin Nomor"}
-                  </button>
-                </div>
+                  {gift.ownerMethods.length === 0 ? (
+                    <p className="font-body text-xs text-[var(--text-tertiary)] py-4">
+                      Belum ada rekening terdaftar untuk mempelai ini.
+                    </p>
+                  ) : (
+                    <div className="border-t border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)]">
+                      {gift.ownerMethods.map((method) => (
+                        <div key={method.id} className="py-6 space-y-2">
+                          <p className="eyebrow">{method.label}</p>
+                          <p className="font-body text-xl sm:text-2xl tabular-nums text-[var(--text-primary)] break-all">
+                            {method.accountNumber}
+                          </p>
+                          <p className="font-display text-lg text-[var(--text-secondary)] break-words">
+                            {method.accountHolder}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => void gift.copyValue(method.accountNumber, method.id)}
+                            className="btn-editorial mt-2 min-h-[44px]"
+                          >
+                            {gift.copiedId === method.id ? "Tersalin" : "Salin Nomor"}
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </>
               )}
 
               {!gift.isEditorMode && (
@@ -574,7 +579,7 @@ export function EditorialClosing({
           <h2 className="font-display text-[clamp(2rem,5vw,3.5rem)] leading-tight text-[var(--text-primary)] break-words">
             {signatureHeading}
           </h2>
-          <p className="eyebrow break-words">{familyNote}</p>
+          {familyNote && <p className="eyebrow break-words">{familyNote}</p>}
         </motion.div>
       </div>
     </section>

@@ -96,7 +96,7 @@ export function BotanicalFloatingBar({
         className="relative pointer-events-auto inline-flex items-center max-w-full gap-1 rounded-full border border-[var(--accent)]/35 bg-[var(--bg-elevated)]/95 px-2 py-1.5 shadow-lg backdrop-blur-md"
       >
         {themeOpen && showThemeMenu && (
-          <div className="fixed sm:absolute bottom-[calc(4.75rem+env(safe-area-inset-bottom))] sm:bottom-full sm:mb-3 left-1/2 -translate-x-1/2 w-[min(17rem,calc(100vw-1.5rem))] border border-[var(--border)] bg-[var(--bg-elevated)] rounded-2xl p-3.5 shadow-xl z-50">
+          <div className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 w-[min(17rem,calc(100vw-2rem))] border border-[var(--border)] bg-[var(--bg-elevated)] rounded-2xl p-3.5 shadow-xl z-50">
             <p className="eyebrow mb-2.5">Palet Warna</p>
             <div className="grid grid-cols-5 gap-2.5 justify-items-center">
               {themeCtrl.themeNames.map((t) => (

@@ -607,10 +607,7 @@ export function InvitationBuilder({
                   </button>
                 </div>
 
-                <div
-                  className="relative isolate h-[calc(100dvh-160px)] min-h-[500px] max-h-[760px] w-[390px] overflow-y-auto overflow-x-clip border border-[var(--border)] bg-[var(--bg-primary)] shadow-sm"
-                  style={{ transform: "translateZ(0)" }}
-                >
+                <div className="relative isolate h-[calc(100dvh-160px)] min-h-[500px] max-h-[760px] w-[390px] overflow-y-auto overflow-x-clip border border-[var(--border)] bg-[var(--bg-primary)] shadow-sm">
                   <DocumentRenderer
                     key={`side-${contentPreviewScreen}`}
                     document={doc}
@@ -618,11 +615,12 @@ export function InvitationBuilder({
                     invitationId={invitationId}
                     guestName="Tamu Undangan"
                     photoBoothPlacement="outside"
-                    renderMode="editor"
+                    renderMode="preview"
                     previewViewport="mobile"
                     showHiddenSections={false}
                     skipOpening={contentPreviewScreen === "content"}
                     isPreview
+                    containedInFrame
                     applyDocumentTheme
                   />
                 </div>
@@ -738,12 +736,11 @@ export function InvitationBuilder({
 
             <div className="bg-[var(--bg-secondary)] border border-[var(--border)] p-2 sm:p-6 flex justify-center">
               <div
-                className={`relative isolate overflow-x-clip bg-[var(--bg-primary)] border border-[var(--border)] shadow-sm transition-all duration-200 ${
+                className={`relative isolate overflow-y-auto overflow-x-clip bg-[var(--bg-primary)] border border-[var(--border)] shadow-sm transition-all duration-200 ${
                   previewDevice === "mobile"
-                    ? "w-full max-w-[390px] h-[76dvh] min-h-[520px] overflow-y-auto"
-                    : "w-full max-w-full"
+                    ? "w-full max-w-[390px] h-[76dvh] min-h-[520px]"
+                    : "w-full max-w-full h-[78dvh] min-h-[540px]"
                 }`}
-                style={{ transform: "translateZ(0)" }}
               >
                 <DocumentRenderer
                   key={`step4-${previewDevice}-${previewScreen}`}
@@ -752,10 +749,11 @@ export function InvitationBuilder({
                   invitationId={invitationId}
                   guestName="Tamu Undangan"
                   photoBoothPlacement="outside"
-                  renderMode={previewDevice === "mobile" ? "editor" : "preview"}
+                  renderMode="preview"
                   previewViewport={previewDevice}
                   skipOpening={previewScreen === "content"}
                   isPreview
+                  containedInFrame
                   applyDocumentTheme
                 />
               </div>
@@ -1114,14 +1112,13 @@ export function InvitationBuilder({
               </div>
             </header>
 
-            <div className="flex-1 min-h-0 overflow-y-auto overflow-x-clip bg-[var(--bg-secondary)] p-2 sm:p-6 flex justify-center items-start">
+            <div className="flex-1 min-h-0 overflow-hidden bg-[var(--bg-secondary)] p-2 sm:p-6 flex justify-center items-stretch">
               <div
-                className={`relative isolate overflow-x-clip bg-[var(--bg-primary)] border border-[var(--border)] shadow-sm ${
+                className={`relative isolate h-full overflow-y-auto overflow-x-clip bg-[var(--bg-primary)] border border-[var(--border)] shadow-sm ${
                   templateModalDevice === "mobile"
-                    ? "w-full max-w-[390px] min-h-full"
+                    ? "w-full max-w-[390px]"
                     : "w-full max-w-full"
                 }`}
-                style={{ transform: "translateZ(0)" }}
               >
                 <DocumentRenderer
                   key={`tpl-${templatePreviewId}-${templateModalDevice}-${templateModalScreen}`}
@@ -1130,10 +1127,11 @@ export function InvitationBuilder({
                   invitationId={invitationId}
                   guestName="Tamu Undangan"
                   photoBoothPlacement="outside"
-                  renderMode={templateModalDevice === "mobile" ? "editor" : "preview"}
+                  renderMode="preview"
                   previewViewport={templateModalDevice}
                   skipOpening={templateModalScreen === "content"}
                   isPreview
+                  containedInFrame
                   applyDocumentTheme
                 />
               </div>
@@ -1197,7 +1195,7 @@ export function InvitationBuilder({
                 </button>
               </div>
             </header>
-            <div className="flex-1 min-h-0 overflow-y-auto overflow-x-clip bg-[var(--bg-primary)]">
+            <div className="relative flex-1 min-h-0 overflow-y-auto overflow-x-clip bg-[var(--bg-primary)]">
               <DocumentRenderer
                 key={`quick-${contentPreviewScreen}`}
                 document={doc}
@@ -1205,10 +1203,11 @@ export function InvitationBuilder({
                 invitationId={invitationId}
                 guestName="Tamu Undangan"
                 photoBoothPlacement="outside"
-                renderMode="editor"
+                renderMode="preview"
                 previewViewport="mobile"
                 skipOpening={contentPreviewScreen === "content"}
                 isPreview
+                containedInFrame
                 applyDocumentTheme
               />
             </div>

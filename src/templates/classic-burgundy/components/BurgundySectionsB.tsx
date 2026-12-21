@@ -41,34 +41,49 @@ export function BurgundyStory(props: TemplateStoryProps) {
       <div className="section-inner max-w-4xl">
         <BurgundySectionHeader title={sectionLabel} subtitle={props.subtitle} />
 
-        <div className="space-y-6">
-          {items.map((item, idx) => (
-            <motion.article
-              key={item.id ?? item.title}
-              data-kn-role="luxury-double-frame"
-              initial={isEditorMode ? false : "hidden"}
-              whileInView="visible"
-              viewport={viewportOnce}
-              variants={fadeUp}
-              transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.08 }}
-              className="min-w-0"
+        {items.length === 0 ? (
+          <div data-kn-role="luxury-double-frame">
+            <p
+              data-kn-role="luxury-double-inner"
+              className="p-8 text-center font-body italic text-base text-[var(--text-tertiary)]"
             >
-              <div
-                data-kn-role="luxury-double-inner"
-                className="p-6 sm:p-8 text-center space-y-3"
+              Cerita cinta belum ditambahkan.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            {items.map((item, idx) => (
+              <motion.article
+                key={`${item.id ?? item.title}-${idx}`}
+                data-kn-role="luxury-double-frame"
+                initial={isEditorMode ? false : "hidden"}
+                whileInView="visible"
+                viewport={viewportOnce}
+                variants={fadeUp}
+                transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.08 }}
+                className="min-w-0"
               >
-                <time className="eyebrow block">{item.date}</time>
-                <h3 className="font-display text-2xl sm:text-3xl text-[var(--text-primary)] break-words">
-                  {item.title}
-                </h3>
-                <BurgundyRoyalDivider className="mx-auto" />
-                <p className="font-body text-base sm:text-lg leading-relaxed text-[var(--text-secondary)] max-w-xl mx-auto break-words">
-                  {item.description}
-                </p>
-              </div>
-            </motion.article>
-          ))}
-        </div>
+                <div
+                  data-kn-role="luxury-double-inner"
+                  className="p-6 sm:p-8 text-center space-y-3"
+                >
+                  {item.date && <time className="eyebrow block">{item.date}</time>}
+                  <h3 className="font-display text-2xl sm:text-3xl text-[var(--text-primary)] break-words">
+                    {item.title}
+                  </h3>
+                  {item.description && (
+                    <>
+                      <BurgundyRoyalDivider className="mx-auto" />
+                      <p className="font-body text-base sm:text-lg leading-relaxed text-[var(--text-secondary)] max-w-xl mx-auto break-words">
+                        {item.description}
+                      </p>
+                    </>
+                  )}
+                </div>
+              </motion.article>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );
@@ -445,67 +460,64 @@ export function BurgundyDigitalGift(props: TemplateDigitalGiftProps) {
                   subtitle={gift.revealedSubtitle}
                 />
 
-                <div role="tablist" aria-label="Pilih mempelai" className="flex flex-wrap justify-center gap-2.5 sm:gap-3 max-w-full">
-                  {gift.owners.map((owner) => {
-                    const active = owner.id === gift.activeOwner;
-                    return (
-                      <button
-                        key={owner.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={active}
-                        onClick={() => {
-                          gift.setActiveOwner(owner.id);
-                          gift.setCopied(null);
-                        }}
-                        className={`px-4 sm:px-5 py-2 min-h-[44px] font-display text-xs uppercase tracking-[0.16em] sm:tracking-[0.2em] border-2 break-words ${
-                          active
-                            ? "bg-[var(--accent)] border-[var(--accent)] text-[#faf6f0]"
-                            : "border-[var(--accent)]/40 text-[var(--text-secondary)]"
-                        }`}
-                      >
-                        {owner.name}
-                      </button>
-                    );
-                  })}
-                </div>
+                {gift.allMethods.length === 0 ? (
+                  <p className="font-body text-base text-[var(--text-tertiary)] py-4">
+                    Informasi rekening belum ditambahkan.
+                  </p>
+                ) : (
+                  <>
+                    <div role="tablist" aria-label="Pilih mempelai" className="flex flex-wrap justify-center gap-2.5 sm:gap-3 max-w-full">
+                      {gift.owners.map((owner) => {
+                        const active = owner.id === gift.activeOwner;
+                        return (
+                          <button
+                            key={owner.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={active}
+                            onClick={() => {
+                              gift.setActiveOwner(owner.id);
+                              gift.setCopiedId(null);
+                            }}
+                            className={`px-4 sm:px-5 py-2 min-h-[44px] font-display text-xs uppercase tracking-[0.16em] sm:tracking-[0.2em] border-2 break-words ${
+                              active
+                                ? "bg-[var(--accent)] border-[var(--accent)] text-[#faf6f0]"
+                                : "border-[var(--accent)]/40 text-[var(--text-secondary)]"
+                            }`}
+                          >
+                            {owner.name}
+                          </button>
+                        );
+                      })}
+                    </div>
 
-                {gift.bank && (
-                  <div className="border-t border-[var(--accent)]/30 pt-5 space-y-2">
-                    <p className="eyebrow">{gift.bank.label}</p>
-                    <p className="font-body text-2xl tabular-nums text-[var(--text-primary)] break-all">
-                      {gift.bank.accountNumber}
-                    </p>
-                    <p className="font-display text-xl text-[var(--text-secondary)]">
-                      {gift.bank.accountHolder}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => gift.handleCopy(gift.bank!.accountNumber, "bank")}
-                      className="btn-editorial"
-                    >
-                      {gift.copied === "bank" ? "Tersalin" : "Salin Nomor"}
-                    </button>
-                  </div>
-                )}
-
-                {gift.ewallet && (
-                  <div className="border-y border-[var(--accent)]/30 py-5 space-y-2">
-                    <p className="eyebrow">{gift.ewalletLabels}</p>
-                    <p className="font-body text-2xl tabular-nums text-[var(--text-primary)] break-all">
-                      {gift.ewallet.accountNumber}
-                    </p>
-                    <p className="font-display text-xl text-[var(--text-secondary)]">
-                      {gift.ewallet.accountHolder}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => gift.handleCopy(gift.ewallet!.accountNumber, "ewallet")}
-                      className="btn-editorial"
-                    >
-                      {gift.copied === "ewallet" ? "Tersalin" : "Salin Nomor"}
-                    </button>
-                  </div>
+                    {gift.ownerMethods.length === 0 ? (
+                      <p className="font-body text-base text-[var(--text-tertiary)] py-4 border-t border-[var(--accent)]/30">
+                        Belum ada rekening terdaftar untuk mempelai ini.
+                      </p>
+                    ) : (
+                      <div className="divide-y divide-[var(--accent)]/30 border-y border-[var(--accent)]/30">
+                        {gift.ownerMethods.map((method) => (
+                          <div key={method.id} className="py-5 space-y-2">
+                            <p className="eyebrow">{method.label}</p>
+                            <p className="font-body text-2xl tabular-nums text-[var(--text-primary)] break-all">
+                              {method.accountNumber}
+                            </p>
+                            <p className="font-display text-xl text-[var(--text-secondary)] break-words">
+                              {method.accountHolder}
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => gift.copyValue(method.accountNumber, method.id)}
+                              className="btn-editorial min-h-[44px]"
+                            >
+                              {gift.copiedId === method.id ? "Tersalin" : "Salin Nomor"}
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </>
                 )}
 
                 {!gift.isEditorMode && (
@@ -566,9 +578,11 @@ export function BurgundyClosing({
             <h2 className="font-display text-3xl sm:text-4xl text-[var(--text-primary)] break-words">
               {signatureHeading}
             </h2>
-            <p className="font-body text-sm uppercase tracking-[0.16em] text-[var(--text-tertiary)] break-words">
-              {familyNote}
-            </p>
+            {familyNote && (
+              <p className="font-body text-sm uppercase tracking-[0.16em] text-[var(--text-tertiary)] break-words">
+                {familyNote}
+              </p>
+            )}
           </div>
         </motion.div>
       </div>

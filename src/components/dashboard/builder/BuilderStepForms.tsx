@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, ChevronDown, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronDown, Plus, Trash2 } from "lucide-react";
 import type {
   CoupleLayoutVariant,
   EventItemData,
@@ -827,21 +827,57 @@ export function BuilderStepForms({
                                       Acara {idx + 1}
                                       {item.title ? ` · ${item.title}` : ""}
                                     </p>
-                                    {canEdit && eventsSection.props.items.length > 1 && (
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          updateEventsItems(
-                                            eventsSection.props.items.filter(
-                                              (_, i) => i !== idx
-                                            )
-                                          )
-                                        }
-                                        className="min-h-[36px] px-2 inline-flex items-center gap-1 font-body text-xs text-[var(--text-tertiary)] hover:text-red-700"
-                                      >
-                                        <Trash2 size={13} />
-                                        Hapus
-                                      </button>
+                                    {canEdit && (
+                                      <div className="inline-flex items-center gap-1">
+                                        {eventsSection.props.items.length > 1 && (
+                                          <>
+                                            <button
+                                              type="button"
+                                              disabled={idx === 0}
+                                              aria-label={`Geser acara ${idx + 1} ke atas`}
+                                              title="Geser ke atas"
+                                              onClick={() => {
+                                                const next = [...eventsSection.props.items];
+                                                [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                                                updateEventsItems(next);
+                                              }}
+                                              className="min-h-[36px] min-w-[32px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)] disabled:opacity-30"
+                                            >
+                                              <ArrowUp size={13} />
+                                            </button>
+                                            <button
+                                              type="button"
+                                              disabled={idx === eventsSection.props.items.length - 1}
+                                              aria-label={`Geser acara ${idx + 1} ke bawah`}
+                                              title="Geser ke bawah"
+                                              onClick={() => {
+                                                const next = [...eventsSection.props.items];
+                                                [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
+                                                updateEventsItems(next);
+                                              }}
+                                              className="min-h-[36px] min-w-[32px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)] disabled:opacity-30"
+                                            >
+                                              <ArrowDown size={13} />
+                                            </button>
+                                          </>
+                                        )}
+                                        {eventsSection.props.items.length > 1 && (
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              updateEventsItems(
+                                                eventsSection.props.items.filter(
+                                                  (_, i) => i !== idx
+                                                )
+                                              )
+                                            }
+                                            className="min-h-[36px] px-2 inline-flex items-center gap-1 font-body text-xs text-[var(--text-tertiary)] hover:text-red-700"
+                                          >
+                                            <Trash2 size={13} />
+                                            Hapus
+                                          </button>
+                                        )}
+                                      </div>
                                     )}
                                   </div>
 
@@ -1160,20 +1196,50 @@ export function BuilderStepForms({
                                       Momen #{idx + 1}
                                     </span>
                                     {canEdit && storySection.props.items.length > 1 && (
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          updateStoryItems(
-                                            storySection.props.items.filter(
-                                              (_, i) => i !== idx
+                                      <div className="inline-flex items-center gap-1">
+                                        <button
+                                          type="button"
+                                          disabled={idx === 0}
+                                          aria-label={`Geser momen ${idx + 1} ke atas`}
+                                          title="Geser ke atas"
+                                          onClick={() => {
+                                            const next = [...storySection.props.items];
+                                            [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                                            updateStoryItems(next);
+                                          }}
+                                          className="min-h-[32px] min-w-[28px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)] disabled:opacity-30"
+                                        >
+                                          <ArrowUp size={13} />
+                                        </button>
+                                        <button
+                                          type="button"
+                                          disabled={idx === storySection.props.items.length - 1}
+                                          aria-label={`Geser momen ${idx + 1} ke bawah`}
+                                          title="Geser ke bawah"
+                                          onClick={() => {
+                                            const next = [...storySection.props.items];
+                                            [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
+                                            updateStoryItems(next);
+                                          }}
+                                          className="min-h-[32px] min-w-[28px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)] disabled:opacity-30"
+                                        >
+                                          <ArrowDown size={13} />
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            updateStoryItems(
+                                              storySection.props.items.filter(
+                                                (_, i) => i !== idx
+                                              )
                                             )
-                                          )
-                                        }
-                                        className="inline-flex items-center gap-1 font-body text-xs text-[var(--text-tertiary)] hover:text-red-700 min-h-[32px]"
-                                      >
-                                        <Trash2 size={13} />
-                                        Hapus
-                                      </button>
+                                          }
+                                          className="inline-flex items-center gap-1 font-body text-xs text-[var(--text-tertiary)] hover:text-red-700 min-h-[32px] px-1"
+                                        >
+                                          <Trash2 size={13} />
+                                          Hapus
+                                        </button>
+                                      </div>
                                     )}
                                   </div>
                                   <div className="grid gap-3 sm:grid-cols-[1fr_130px]">

@@ -41,31 +41,46 @@ export function MinimalStory(props: TemplateStoryProps) {
       <div className="section-inner">
         <MinimalIndexHeading index="04" title={sectionLabel} subtitle={props.subtitle} />
 
-        <div data-kn-role="modern-story-grid" className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {items.map((item, idx) => (
-            <motion.article
-              key={item.id ?? item.title}
-              data-kn-role="modern-card"
-              initial={isEditorMode ? false : "hidden"}
-              whileInView="visible"
-              viewport={viewportOnce}
-              variants={fadeUp}
-              transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.06 }}
-              className="space-y-3 min-w-0"
-            >
-              <div className="flex items-center justify-between font-mono text-[10px] text-[var(--text-tertiary)] uppercase tracking-[0.14em]">
-                <span>0{idx + 1}</span>
-                <time>{item.date}</time>
-              </div>
-              <h3 className="font-display text-xl font-semibold tracking-tight text-[var(--text-primary)] break-words">
-                {item.title}
-              </h3>
-              <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed break-words">
-                {item.description}
-              </p>
-            </motion.article>
-          ))}
-        </div>
+        {items.length === 0 ? (
+          <p className="font-body text-sm text-[var(--text-secondary)] py-6">
+            Cerita cinta akan segera ditambahkan.
+          </p>
+        ) : (
+          <div
+            data-kn-role="modern-story-grid"
+            className={
+              items.length === 1
+                ? "max-w-xl grid grid-cols-1 gap-6"
+                : items.length === 2
+                  ? "grid grid-cols-1 md:grid-cols-2 gap-6"
+                  : "grid grid-cols-1 md:grid-cols-3 gap-6"
+            }
+          >
+            {items.map((item, idx) => (
+              <motion.article
+                key={item.id ?? `${item.title}-${idx}`}
+                data-kn-role="modern-card"
+                initial={isEditorMode ? false : "hidden"}
+                whileInView="visible"
+                viewport={viewportOnce}
+                variants={fadeUp}
+                transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.06 }}
+                className="space-y-3 min-w-0"
+              >
+                <div className="flex items-center justify-between font-mono text-[10px] text-[var(--text-tertiary)] uppercase tracking-[0.14em]">
+                  <span>{String(idx + 1).padStart(2, "0")}</span>
+                  <time>{item.date}</time>
+                </div>
+                <h3 className="font-display text-xl font-semibold tracking-tight text-[var(--text-primary)] break-words">
+                  {item.title}
+                </h3>
+                <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed break-words">
+                  {item.description}
+                </p>
+              </motion.article>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );
@@ -427,72 +442,71 @@ export function MinimalDigitalGift(props: TemplateDigitalGiftProps) {
               className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-8 space-y-6"
             >
               <p className="font-body text-sm text-[var(--text-secondary)]">{gift.revealedSubtitle}</p>
-              <div role="tablist" aria-label="Pilih mempelai" className="flex flex-wrap gap-2 sm:gap-0 sm:inline-flex sm:border sm:border-[var(--border)]">
-                {gift.owners.map((owner, idx) => {
-                  const active = owner.id === gift.activeOwner;
-                  return (
-                    <button
-                      key={owner.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => {
-                        gift.setActiveOwner(owner.id);
-                        gift.setCopied(null);
-                      }}
-                      className={`flex-1 sm:flex-none px-4 py-2 min-h-[44px] border border-[var(--border)] sm:border-0 font-display text-xs uppercase tracking-wider ${
-                        idx > 0 ? "sm:border-l sm:border-[var(--border)]" : ""
-                      } ${
-                        active
-                          ? "bg-[var(--text-primary)] text-[var(--bg-primary)] border-[var(--text-primary)]"
-                          : "text-[var(--text-secondary)]"
+              {gift.allMethods.length === 0 ? (
+                <p className="font-body text-xs text-[var(--text-tertiary)] py-3">
+                  Belum ada informasi rekening atau dompet digital yang ditambahkan.
+                </p>
+              ) : (
+                <>
+                  <div role="tablist" aria-label="Pilih mempelai" className="flex flex-wrap gap-2 sm:gap-0 sm:inline-flex sm:border sm:border-[var(--border)]">
+                    {gift.owners.map((owner, idx) => {
+                      const active = owner.id === gift.activeOwner;
+                      return (
+                        <button
+                          key={owner.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          onClick={() => {
+                            gift.setActiveOwner(owner.id);
+                            gift.setCopied(null);
+                          }}
+                          className={`flex-1 sm:flex-none px-4 py-2 min-h-[44px] border border-[var(--border)] sm:border-0 font-display text-xs uppercase tracking-wider ${
+                            idx > 0 ? "sm:border-l sm:border-[var(--border)]" : ""
+                          } ${
+                            active
+                              ? "bg-[var(--text-primary)] text-[var(--bg-primary)] border-[var(--text-primary)]"
+                              : "text-[var(--text-secondary)]"
+                          }`}
+                        >
+                          {owner.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {gift.ownerMethods.length === 0 ? (
+                    <p className="font-body text-xs text-[var(--text-tertiary)] py-3">
+                      Belum ada rekening terdaftar untuk mempelai ini.
+                    </p>
+                  ) : (
+                    <div
+                      className={`grid grid-cols-1 gap-4 ${
+                        gift.ownerMethods.length >= 2 ? "sm:grid-cols-2" : ""
                       }`}
                     >
-                      {owner.name}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {gift.bank && (
-                  <div className="border border-[var(--border-subtle)] p-4 space-y-2">
-                    <p className="eyebrow">{gift.bank.label}</p>
-                    <p className="font-mono text-lg tabular-nums text-[var(--text-primary)] break-all">
-                      {gift.bank.accountNumber}
-                    </p>
-                    <p className="font-body text-sm text-[var(--text-secondary)]">
-                      {gift.bank.accountHolder}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => gift.handleCopy(gift.bank!.accountNumber, "bank")}
-                      className="btn-editorial min-h-[44px]"
-                    >
-                      {gift.copied === "bank" ? "Tersalin" : "Salin Nomor"}
-                    </button>
-                  </div>
-                )}
-
-                {gift.ewallet && (
-                  <div className="border border-[var(--border-subtle)] p-4 space-y-2">
-                    <p className="eyebrow">{gift.ewalletLabels}</p>
-                    <p className="font-mono text-lg tabular-nums text-[var(--text-primary)] break-all">
-                      {gift.ewallet.accountNumber}
-                    </p>
-                    <p className="font-body text-sm text-[var(--text-secondary)]">
-                      {gift.ewallet.accountHolder}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => gift.handleCopy(gift.ewallet!.accountNumber, "ewallet")}
-                      className="btn-editorial min-h-[44px]"
-                    >
-                      {gift.copied === "ewallet" ? "Tersalin" : "Salin Nomor"}
-                    </button>
-                  </div>
-                )}
-              </div>
+                      {gift.ownerMethods.map((method) => (
+                        <div key={method.id} className="border border-[var(--border-subtle)] p-4 space-y-2">
+                          <p className="eyebrow">{method.label}</p>
+                          <p className="font-mono text-lg tabular-nums text-[var(--text-primary)] break-all">
+                            {method.accountNumber}
+                          </p>
+                          <p className="font-body text-sm text-[var(--text-secondary)] break-words">
+                            {method.accountHolder}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => void gift.copyValue(method.accountNumber, method.id)}
+                            className="btn-editorial min-h-[44px]"
+                          >
+                            {gift.copiedId === method.id ? "Tersalin" : "Salin Nomor"}
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
 
               {!gift.isEditorMode && (
                 <button
@@ -548,9 +562,11 @@ export function MinimalClosing({
             <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[var(--text-primary)] break-words">
               {signatureHeading}
             </h2>
-            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--text-tertiary)] break-words">
-              {familyNote}
-            </p>
+            {familyNote && (
+              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--text-tertiary)] break-words">
+                {familyNote}
+              </p>
+            )}
           </div>
         </motion.div>
       </div>

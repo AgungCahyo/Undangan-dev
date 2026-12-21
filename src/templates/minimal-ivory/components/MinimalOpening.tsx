@@ -5,7 +5,7 @@ import { motion } from "motion/react";
 import { ArrowUpRight } from "lucide-react";
 import { getBlurDataURL } from "@/src/data/blur-placeholders";
 import type { TemplateOpeningProps } from "@/src/templates/shared/contracts";
-import { useResolvedOpening } from "@/src/templates/shared/hooks";
+import { shouldUseUnoptimizedImage, useResolvedOpening } from "@/src/templates/shared/hooks";
 import { MinimalArchitecturalGridFrame } from "./MinimalMotifs";
 
 export function MinimalOpening(props: TemplateOpeningProps) {
@@ -87,6 +87,7 @@ export function MinimalOpening(props: TemplateOpeningProps) {
                 alt="Wedding cover"
                 fill
                 priority
+                unoptimized={shouldUseUnoptimizedImage(resolvedCover.image)}
                 style={mediaCss.imgStyle}
                 className="object-cover object-center"
                 sizes="(max-width: 768px) 60vw, 45vw"

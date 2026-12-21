@@ -21,6 +21,7 @@ import type {
 import {
   TemplateGalleryLightbox,
   resolveGalleryAspectClass,
+  shouldUseUnoptimizedImage,
   useCountdownTimer,
   useGalleryLightbox,
   useResolvedCouple,
@@ -55,7 +56,7 @@ export function CoastalCouple(props: TemplateCoupleProps) {
             const mediaCss = buildMediaStyleCss(person.mediaStyle);
             return (
               <motion.article
-                key={person.name}
+                key={`coastal-person-${idx}`}
                 data-kn-role="gala-card"
                 initial={isEditorMode ? false : "hidden"}
                 whileInView="visible"
@@ -83,6 +84,7 @@ export function CoastalCouple(props: TemplateCoupleProps) {
                       src={person.photo}
                       alt={person.name}
                       fill
+                      unoptimized={shouldUseUnoptimizedImage(person.photo)}
                       style={mediaCss.imgStyle}
                       className="object-cover object-top"
                       sizes="(max-width: 768px) 280px, 320px"
@@ -93,14 +95,23 @@ export function CoastalCouple(props: TemplateCoupleProps) {
 
                   <div className="space-y-1.5 min-w-0 w-full">
                     <h3 className="font-display text-2xl sm:text-[1.65rem] uppercase tracking-[0.04em] text-[var(--text-primary)] break-words">
-                      {person.name}
+                      {person.displayName}
                     </h3>
-                    <p className="font-body text-[11px] uppercase tracking-[0.18em] text-[var(--accent)]">
-                      {person.parentLabel}
-                    </p>
-                    <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed break-words">
-                      {person.parents.join(" & ")}
-                    </p>
+                    {person.fullName && person.fullName !== person.displayName && (
+                      <p className="font-body text-xs text-[var(--text-secondary)] break-words">
+                        {person.fullName}
+                      </p>
+                    )}
+                    {person.parents.length > 0 && (
+                      <>
+                        <p className="font-body text-[11px] uppercase tracking-[0.18em] text-[var(--accent)]">
+                          {person.parentLabel}
+                        </p>
+                        <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed break-words">
+                          {person.parents.join(" & ")}
+                        </p>
+                      </>
+                    )}
                   </div>
 
                   {person.instagram && (
@@ -148,16 +159,20 @@ export function CoastalQuote(props: TemplateQuoteProps) {
           <div className="flex justify-center">
             <CoastalHorizonRule />
           </div>
-          <blockquote
-            dir={props.dir ?? "rtl"}
-            lang={props.lang ?? "ar"}
-            className="font-display text-[clamp(1.35rem,3.3vw,1.95rem)] leading-[1.95] text-[var(--text-primary)] break-words"
-          >
-            {text}
-          </blockquote>
-          <p className="font-body text-sm sm:text-base italic leading-relaxed text-[var(--text-secondary)] max-w-xl mx-auto break-words">
-            {translation}
-          </p>
+          {text && (
+            <blockquote
+              dir={props.dir ?? "rtl"}
+              lang={props.lang ?? "ar"}
+              className="font-display text-[clamp(1.35rem,3.3vw,1.95rem)] leading-[1.95] text-[var(--text-primary)] break-words"
+            >
+              {text}
+            </blockquote>
+          )}
+          {translation && (
+            <p className="font-body text-sm sm:text-base italic leading-relaxed text-[var(--text-secondary)] max-w-xl mx-auto break-words">
+              {translation}
+            </p>
+          )}
           {reference && <p className="eyebrow">{reference}</p>}
         </motion.div>
       </div>
@@ -294,82 +309,105 @@ export function CoastalEventDetails(props: TemplateEventDetailsProps) {
       <div className="section-inner max-w-4xl">
         <CoastalSectionBanner title={sectionLabel} />
 
-        <div className="space-y-6">
-          {resolvedItems.map((item, idx) => {
-            const { day, month, year } = splitEventDate(item.dateISO);
-            return (
-              <motion.article
-                key={item.id}
-                data-kn-role="gala-event-card"
-                initial={isEditorMode ? false : "hidden"}
-                whileInView="visible"
-                viewport={viewportOnce}
-                variants={fadeUp}
-                transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.08 }}
-                className="grid grid-cols-1 md:grid-cols-[210px_1fr] border border-[var(--text-primary)] bg-[var(--bg-elevated)]"
-              >
-                <div
-                  data-kn-role="gala-date-band"
-                  className="p-6 flex flex-col items-center justify-center text-center"
+        {resolvedItems.length === 0 ? (
+          <p
+            data-kn-role="gala-card"
+            className="p-8 text-center font-body text-sm text-[var(--text-tertiary)]"
+          >
+            Jadwal acara belum ditambahkan.
+          </p>
+        ) : (
+          <div className="space-y-6">
+            {resolvedItems.map((item, idx) => {
+              const { day, month, year } = splitEventDate(item.dateISO);
+              const visibleTimes = item.times.filter(
+                (slot) => slot.label.trim() || slot.value.trim()
+              );
+              return (
+                <motion.article
+                  key={`${item.id}-${idx}`}
+                  data-kn-role="gala-event-card"
+                  initial={isEditorMode ? false : "hidden"}
+                  whileInView="visible"
+                  viewport={viewportOnce}
+                  variants={fadeUp}
+                  transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.08 }}
+                  className="grid grid-cols-1 md:grid-cols-[210px_1fr] border border-[var(--text-primary)] bg-[var(--bg-elevated)]"
                 >
-                  <span className="font-display text-[10px] uppercase tracking-[0.26em] opacity-80">
-                    {item.dayName}
-                  </span>
-                  <span className="font-display text-4xl sm:text-5xl tabular-nums mt-1 leading-none">
-                    {String(day).padStart(2, "0")}
-                  </span>
-                  <span className="font-display text-xs uppercase tracking-[0.22em] mt-2">
-                    {month} {year}
-                  </span>
-                </div>
-
-                <div className="p-6 sm:p-7 flex flex-col justify-between gap-5 min-w-0">
-                  <div className="space-y-3">
-                    <h3 className="font-display text-xl sm:text-2xl uppercase tracking-[0.04em] text-[var(--text-primary)] break-words">
-                      {item.title}
-                    </h3>
-                    <div className="flex flex-wrap gap-x-8 gap-y-2 border-y border-[var(--border-subtle)] py-3">
-                      {item.times.map((slot) => (
-                        <div key={`${slot.label}-${slot.value}`}>
-                          <p className="eyebrow">{slot.label}</p>
-                          <p className="font-body text-sm text-[var(--text-primary)] tabular-nums mt-0.5">
-                            {slot.value}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="space-y-1">
-                      <p className="font-display text-lg text-[var(--text-primary)] break-words">
-                        {item.venue}
-                      </p>
-                      <p className="font-body text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed break-words">
-                        {item.address}
-                      </p>
-                    </div>
+                  <div
+                    data-kn-role="gala-date-band"
+                    className="p-6 flex flex-col items-center justify-center text-center"
+                  >
+                    {item.dayName && (
+                      <span className="font-display text-[10px] uppercase tracking-[0.26em] opacity-80">
+                        {item.dayName}
+                      </span>
+                    )}
+                    <span className="font-display text-4xl sm:text-5xl tabular-nums mt-1 leading-none">
+                      {String(day).padStart(2, "0")}
+                    </span>
+                    <span className="font-display text-xs uppercase tracking-[0.22em] mt-2">
+                      {month} {year}
+                    </span>
                   </div>
 
-                  {item.mapsUrl && (
-                    <div>
-                      <a
-                        href={item.mapsUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn-editorial inline-flex items-center gap-1.5 min-h-[44px]"
-                      >
-                        <MapPin size={13} aria-hidden="true" />
-                        Buka Peta Lokasi
-                      </a>
+                  <div className="p-6 sm:p-7 flex flex-col justify-between gap-5 min-w-0">
+                    <div className="space-y-3">
+                      <h3 className="font-display text-xl sm:text-2xl uppercase tracking-[0.04em] text-[var(--text-primary)] break-words">
+                        {item.title}
+                      </h3>
+                      {visibleTimes.length > 0 && (
+                        <div className="flex flex-wrap gap-x-8 gap-y-2 border-y border-[var(--border-subtle)] py-3">
+                          {visibleTimes.map((slot, slotIdx) => (
+                            <div key={`${slot.label}-${slot.value}-${slotIdx}`}>
+                              {slot.label && <p className="eyebrow">{slot.label}</p>}
+                              <p className="font-body text-sm text-[var(--text-primary)] tabular-nums mt-0.5">
+                                {slot.value}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      {(item.venue || item.address) && (
+                        <div className="space-y-1">
+                          {item.venue && (
+                            <p className="font-display text-lg text-[var(--text-primary)] break-words">
+                              {item.venue}
+                            </p>
+                          )}
+                          {item.address && (
+                            <p className="font-body text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed break-words">
+                              {item.address}
+                            </p>
+                          )}
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
-              </motion.article>
-            );
-          })}
-        </div>
+
+                    {item.mapsUrl && (
+                      <div>
+                        <a
+                          href={item.mapsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn-editorial inline-flex items-center gap-1.5 min-h-[44px]"
+                        >
+                          <MapPin size={13} aria-hidden="true" />
+                          Buka Peta Lokasi
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                </motion.article>
+              );
+            })}
+          </div>
+        )}
 
         {enableGuestExtraEvents ? (
           <CoastalGuestExtraEvents />
         ) : (
+          resolvedItems.length > 0 &&
           resolvedCalendarHref && (
             <div className="mt-10 text-center">
               <a
@@ -413,6 +451,7 @@ export function CoastalImageBreak({
               src={image}
               alt={caption ?? ""}
               fill
+              unoptimized={shouldUseUnoptimizedImage(image)}
               style={imgStyle}
               className="object-cover object-center"
               sizes="(max-width: 1024px) 100vw, 1000px"
@@ -455,52 +494,68 @@ export function CoastalGallery(props: TemplateGalleryProps) {
       <div className="section-inner">
         <CoastalSectionBanner title={sectionLabel} />
 
-        <div
-          data-kn-role="gala-gallery-grid"
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6"
-        >
-          {gallery.map((photo, index) => {
-            const mediaCss = buildMediaStyleCss(photo.mediaStyle);
-            const aspectClass = mediaCss.hasAspectOverride
-              ? ""
-              : resolveGalleryAspectClass(photo.aspect, "aspect-[4/3]");
-            return (
-              <motion.button
-                key={`${photo.src}-${index}`}
-                type="button"
-                data-kn-role="gala-card"
-                initial={isEditorMode ? false : "hidden"}
-                whileInView="visible"
-                viewport={viewportOnce}
-                variants={fadeUp}
-                transition={{ ...easeOut, delay: isEditorMode ? 0 : index * 0.04 }}
-                onClick={() => setSelectedIndex(index)}
-                aria-label={`Buka foto ${index + 1}: ${photo.alt}`}
-                className="group p-2 text-left cursor-pointer"
-              >
-                <div
-                  style={mediaCss.containerStyle}
-                  className={`relative w-full overflow-hidden bg-[var(--muted)] ${aspectClass}`}
+        {gallery.length === 0 ? (
+          <p
+            data-kn-role="gala-card"
+            className="p-8 text-center font-body text-sm text-[var(--text-tertiary)] max-w-xl mx-auto"
+          >
+            Belum ada foto di galeri.
+          </p>
+        ) : (
+          <div
+            data-kn-role="gala-gallery-grid"
+            className={
+              gallery.length === 1
+                ? "grid grid-cols-1 max-w-md mx-auto gap-5"
+                : gallery.length === 2
+                  ? "grid grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto gap-5 sm:gap-6"
+                  : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6"
+            }
+          >
+            {gallery.map((photo, index) => {
+              const mediaCss = buildMediaStyleCss(photo.mediaStyle);
+              const aspectClass = mediaCss.hasAspectOverride
+                ? ""
+                : resolveGalleryAspectClass(photo.aspect, "aspect-[4/3]");
+              return (
+                <motion.button
+                  key={`${photo.src}-${index}`}
+                  type="button"
+                  data-kn-role="gala-card"
+                  initial={isEditorMode ? false : "hidden"}
+                  whileInView="visible"
+                  viewport={viewportOnce}
+                  variants={fadeUp}
+                  transition={{ ...easeOut, delay: isEditorMode ? 0 : index * 0.04 }}
+                  onClick={() => setSelectedIndex(index)}
+                  aria-label={`Buka foto ${index + 1}: ${photo.alt}`}
+                  className="group p-2 text-left cursor-pointer"
                 >
-                  <Image
-                    src={photo.src}
-                    alt={photo.alt}
-                    fill
-                    style={mediaCss.imgStyle}
-                    className="object-cover transition-transform duration-500 group-hover:scale-105"
-                    sizes="(max-width: 768px) 90vw, 31vw"
-                    placeholder={getBlurDataURL(photo.src) ? "blur" : "empty"}
-                    blurDataURL={getBlurDataURL(photo.src)}
-                  />
-                </div>
-                <div className="pt-2 px-1 flex items-center justify-between text-[10px] font-display uppercase tracking-[0.2em] text-[var(--text-tertiary)]">
-                  <span>Plate {String(index + 1).padStart(2, "0")}</span>
-                  <span className="truncate ml-2">{photo.alt}</span>
-                </div>
-              </motion.button>
-            );
-          })}
-        </div>
+                  <div
+                    style={mediaCss.containerStyle}
+                    className={`relative w-full overflow-hidden bg-[var(--muted)] ${aspectClass}`}
+                  >
+                    <Image
+                      src={photo.src}
+                      alt={photo.alt}
+                      fill
+                      unoptimized={shouldUseUnoptimizedImage(photo.src)}
+                      style={mediaCss.imgStyle}
+                      className="object-cover transition-transform duration-500 group-hover:scale-105"
+                      sizes="(max-width: 768px) 90vw, 31vw"
+                      placeholder={getBlurDataURL(photo.src) ? "blur" : "empty"}
+                      blurDataURL={getBlurDataURL(photo.src)}
+                    />
+                  </div>
+                  <div className="pt-2 px-1 flex items-center justify-between text-[10px] font-display uppercase tracking-[0.2em] text-[var(--text-tertiary)]">
+                    <span>Plate {String(index + 1).padStart(2, "0")}</span>
+                    <span className="truncate ml-2">{photo.alt}</span>
+                  </div>
+                </motion.button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {!isEditorMode && (

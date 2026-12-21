@@ -38,6 +38,7 @@ import type {
   TemplateEventDetailsProps,
   TemplateGalleryProps,
   TemplateGallerySectionItem,
+  TemplateOpeningPerson,
   TemplateOpeningProps,
   TemplatePersonProfile,
   TemplateRSVPProps,
@@ -70,6 +71,47 @@ function pickPersonName(person: TemplatePersonProfile, fallback: string): string
   );
 }
 
+export function shouldUseUnoptimizedImage(src?: string | null): boolean {
+  if (!src) return false;
+  const trimmed = src.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith("data:") || trimmed.startsWith("blob:")) return true;
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const url = new URL(trimmed);
+      return !url.hostname.endsWith(".supabase.co");
+    } catch {
+      return true;
+    }
+  }
+  if (trimmed.startsWith("/") && !trimmed.startsWith("/images/")) {
+    return true;
+  }
+  return false;
+}
+
+function resolveShortName(
+  person: TemplateOpeningPerson | TemplatePersonProfile
+): string | undefined {
+  return "shortName" in person && typeof person.shortName === "string"
+    ? person.shortName.trim()
+    : undefined;
+}
+
+function resolveInitial(
+  person: TemplateOpeningPerson | TemplatePersonProfile,
+  fallback: string
+): string {
+  const shortName = resolveShortName(person);
+  const source =
+    person.monogramInitial?.trim() ||
+    person.displayName?.trim() ||
+    shortName ||
+    person.name?.trim() ||
+    fallback;
+  return source.charAt(0).toUpperCase() || fallback;
+}
+
 export function useResolvedOpening(props: TemplateOpeningProps) {
   const runtime = useInvitationRuntime();
   const resolvedRenderMode: InvitationRenderMode =
@@ -90,13 +132,17 @@ export function useResolvedOpening(props: TemplateOpeningProps) {
   const mediaCss = buildMediaStyleCss(resolvedCover.mediaStyle);
   const bride = props.bride ?? invitation.couple.bride;
   const groom = props.groom ?? invitation.couple.groom;
-  const monogram =
-    props.bride?.monogramInitial && props.groom?.monogramInitial
-      ? `${props.bride.monogramInitial}${props.groom.monogramInitial}`.toUpperCase()
-      : `${bride.name.charAt(10) || bride.name.charAt(0)}${groom.name.charAt(0)}`;
+  const monogram = `${resolveInitial(bride, "B")}${resolveInitial(groom, "G")}`;
+  const brideShort = resolveShortName(bride);
+  const groomShort = resolveShortName(groom);
   const brideHeading =
-    props.bride?.displayName ?? getDisplayName(bride.name.split(" ").slice(-2).join(" "));
-  const groomHeading = props.groom?.displayName ?? getDisplayName(groom.name);
+    props.bride?.displayName?.trim() ||
+    brideShort ||
+    getDisplayName(bride.name);
+  const groomHeading =
+    props.groom?.displayName?.trim() ||
+    groomShort ||
+    getDisplayName(groom.name);
   const showGuestName = Boolean(
     props.guestName && props.guestName.trim() && props.guestName !== "Tamu"
   );
@@ -399,6 +445,7 @@ export function TemplateGalleryLightbox({
                 src={gallery[selectedIndex].src}
                 alt={gallery[selectedIndex].alt}
                 fill
+                unoptimized={shouldUseUnoptimizedImage(gallery[selectedIndex].src)}
                 style={buildMediaStyleCss(gallery[selectedIndex].mediaStyle).imgStyle}
                 className="object-contain"
                 sizes="90vw"
@@ -754,8 +801,18 @@ export function useDigitalGiftController(props: TemplateDigitalGiftProps) {
     { id: "groom", name: props.groomLabel ?? groomFirstName },
   ];
 
+  const initialOwner: "bride" | "groom" = allMethods.some((m) => m.owner === "bride")
+    ? "bride"
+    : allMethods.some((m) => m.owner === "groom")
+      ? "groom"
+      : "bride";
+
   const [isRevealed, setIsRevealed] = useState(isEditorMode);
-  const [activeOwner, setActiveOwner] = useState<"bride" | "groom">("bride");
+  const [selectedOwner, setSelectedOwner] = useState<"bride" | "groom" | null>(null);
+  const activeOwner = selectedOwner ?? initialOwner;
+  const setActiveOwner = useCallback((next: "bride" | "groom") => {
+    setSelectedOwner(next);
+  }, []);
   const [copied, setCopied] = useState<"bank" | "ewallet" | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -807,6 +864,7 @@ export function useDigitalGiftController(props: TemplateDigitalGiftProps) {
     copied,
     setCopied,
     copiedId,
+    setCopiedId,
     bank,
     ewallet,
     ewalletLabels,

@@ -41,36 +41,54 @@ export function CoastalStory(props: TemplateStoryProps) {
       <div className="section-inner max-w-4xl">
         <CoastalSectionBanner title={sectionLabel} subtitle={props.subtitle} />
 
-        <div data-kn-role="gala-story-grid" className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {items.map((item, idx) => (
-            <motion.article
-              key={item.id ?? item.title}
-              data-kn-role="gala-card"
-              initial={isEditorMode ? false : "hidden"}
-              whileInView="visible"
-              viewport={viewportOnce}
-              variants={fadeUp}
-              transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.08 }}
-              className="flex flex-col min-w-0"
-            >
-              <div
-                data-kn-role="gala-date-band"
-                className="px-5 py-2 flex items-center justify-between text-[10px] font-display uppercase tracking-[0.22em]"
+        {items.length === 0 ? (
+          <p
+            data-kn-role="gala-card"
+            className="p-8 text-center font-body text-sm text-[var(--text-tertiary)]"
+          >
+            Cerita cinta belum ditambahkan.
+          </p>
+        ) : (
+          <div
+            data-kn-role="gala-story-grid"
+            className={
+              items.length === 1
+                ? "grid grid-cols-1 max-w-xl mx-auto gap-6"
+                : "grid grid-cols-1 md:grid-cols-2 gap-6"
+            }
+          >
+            {items.map((item, idx) => (
+              <motion.article
+                key={`${item.id ?? item.title}-${idx}`}
+                data-kn-role="gala-card"
+                initial={isEditorMode ? false : "hidden"}
+                whileInView="visible"
+                viewport={viewportOnce}
+                variants={fadeUp}
+                transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.08 }}
+                className="flex flex-col min-w-0"
               >
-                <span>Chapter 0{idx + 1}</span>
-                <time>{item.date}</time>
-              </div>
-              <div className="p-6 space-y-2.5 flex-1">
-                <h3 className="font-display text-xl uppercase tracking-[0.04em] text-[var(--text-primary)] break-words">
-                  {item.title}
-                </h3>
-                <p className="font-body text-sm leading-relaxed text-[var(--text-secondary)] break-words">
-                  {item.description}
-                </p>
-              </div>
-            </motion.article>
-          ))}
-        </div>
+                <div
+                  data-kn-role="gala-date-band"
+                  className="px-5 py-2 flex items-center justify-between text-[10px] font-display uppercase tracking-[0.22em]"
+                >
+                  <span>Chapter 0{idx + 1}</span>
+                  {item.date && <time>{item.date}</time>}
+                </div>
+                <div className="p-6 space-y-2.5 flex-1">
+                  <h3 className="font-display text-xl uppercase tracking-[0.04em] text-[var(--text-primary)] break-words">
+                    {item.title}
+                  </h3>
+                  {item.description && (
+                    <p className="font-body text-sm leading-relaxed text-[var(--text-secondary)] break-words">
+                      {item.description}
+                    </p>
+                  )}
+                </div>
+              </motion.article>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );
@@ -459,69 +477,66 @@ export function CoastalDigitalGift(props: TemplateDigitalGiftProps) {
                   {gift.revealedSubtitle}
                 </p>
 
-                <div role="tablist" aria-label="Pilih mempelai" className="flex flex-wrap justify-center gap-2 sm:gap-0 sm:inline-flex sm:border sm:border-[var(--text-primary)]">
-                  {gift.owners.map((owner, idx) => {
-                    const active = owner.id === gift.activeOwner;
-                    return (
-                      <button
-                        key={owner.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={active}
-                        onClick={() => {
-                          gift.setActiveOwner(owner.id);
-                          gift.setCopied(null);
-                        }}
-                        className={`flex-1 sm:flex-none px-5 py-2 min-h-[44px] border border-[var(--text-primary)] sm:border-0 font-display text-xs uppercase tracking-[0.2em] ${
-                          idx > 0 ? "sm:border-l sm:border-[var(--text-primary)]" : ""
-                        } ${
-                          active
-                            ? "bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                            : "text-[var(--text-secondary)]"
-                        }`}
-                      >
-                        {owner.name}
-                      </button>
-                    );
-                  })}
-                </div>
+                {gift.allMethods.length === 0 ? (
+                  <p className="font-body text-sm text-[var(--text-tertiary)] py-4">
+                    Informasi rekening belum ditambahkan.
+                  </p>
+                ) : (
+                  <>
+                    <div role="tablist" aria-label="Pilih mempelai" className="flex flex-wrap justify-center gap-2 sm:gap-0 sm:inline-flex sm:border sm:border-[var(--text-primary)]">
+                      {gift.owners.map((owner, idx) => {
+                        const active = owner.id === gift.activeOwner;
+                        return (
+                          <button
+                            key={owner.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={active}
+                            onClick={() => {
+                              gift.setActiveOwner(owner.id);
+                              gift.setCopiedId(null);
+                            }}
+                            className={`flex-1 sm:flex-none px-5 py-2 min-h-[44px] border border-[var(--text-primary)] sm:border-0 font-display text-xs uppercase tracking-[0.2em] ${
+                              idx > 0 ? "sm:border-l sm:border-[var(--text-primary)]" : ""
+                            } ${
+                              active
+                                ? "bg-[var(--text-primary)] text-[var(--bg-primary)]"
+                                : "text-[var(--text-secondary)]"
+                            }`}
+                          >
+                            {owner.name}
+                          </button>
+                        );
+                      })}
+                    </div>
 
-                {gift.bank && (
-                  <div className="border-t border-[var(--border)] pt-5 space-y-2">
-                    <p className="eyebrow">{gift.bank.label}</p>
-                    <p className="font-body text-xl sm:text-2xl tabular-nums text-[var(--text-primary)] break-all">
-                      {gift.bank.accountNumber}
-                    </p>
-                    <p className="font-display text-lg text-[var(--text-secondary)]">
-                      {gift.bank.accountHolder}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => gift.handleCopy(gift.bank!.accountNumber, "bank")}
-                      className="btn-editorial min-h-[44px]"
-                    >
-                      {gift.copied === "bank" ? "Tersalin" : "Salin Nomor"}
-                    </button>
-                  </div>
-                )}
-
-                {gift.ewallet && (
-                  <div className="border-y border-[var(--border)] py-5 space-y-2">
-                    <p className="eyebrow">{gift.ewalletLabels}</p>
-                    <p className="font-body text-xl sm:text-2xl tabular-nums text-[var(--text-primary)] break-all">
-                      {gift.ewallet.accountNumber}
-                    </p>
-                    <p className="font-display text-lg text-[var(--text-secondary)]">
-                      {gift.ewallet.accountHolder}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => gift.handleCopy(gift.ewallet!.accountNumber, "ewallet")}
-                      className="btn-editorial min-h-[44px]"
-                    >
-                      {gift.copied === "ewallet" ? "Tersalin" : "Salin Nomor"}
-                    </button>
-                  </div>
+                    {gift.ownerMethods.length === 0 ? (
+                      <p className="font-body text-sm text-[var(--text-tertiary)] py-4 border-t border-[var(--border)]">
+                        Belum ada rekening terdaftar untuk mempelai ini.
+                      </p>
+                    ) : (
+                      <div className="divide-y divide-[var(--border)] border-y border-[var(--border)]">
+                        {gift.ownerMethods.map((method) => (
+                          <div key={method.id} className="py-5 space-y-2">
+                            <p className="eyebrow">{method.label}</p>
+                            <p className="font-body text-xl sm:text-2xl tabular-nums text-[var(--text-primary)] break-all">
+                              {method.accountNumber}
+                            </p>
+                            <p className="font-display text-lg text-[var(--text-secondary)] break-words">
+                              {method.accountHolder}
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => gift.copyValue(method.accountNumber, method.id)}
+                              className="btn-editorial min-h-[44px]"
+                            >
+                              {gift.copiedId === method.id ? "Tersalin" : "Salin Nomor"}
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </>
                 )}
 
                 {!gift.isEditorMode && (
@@ -580,9 +595,11 @@ export function CoastalClosing({
           <h2 className="font-display text-3xl sm:text-4xl uppercase tracking-[0.08em] break-words">
             {signatureHeading}
           </h2>
-          <p className="font-display text-[11px] uppercase tracking-[0.2em] opacity-75 break-words">
-            {familyNote}
-          </p>
+          {familyNote && (
+            <p className="font-display text-[11px] uppercase tracking-[0.2em] opacity-75 break-words">
+              {familyNote}
+            </p>
+          )}
         </motion.div>
       </div>
     </section>

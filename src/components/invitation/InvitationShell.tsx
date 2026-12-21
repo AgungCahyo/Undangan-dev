@@ -43,40 +43,76 @@ interface InvitationShellProps {
   disableFloatingChrome?: boolean;
   /** Independent React component collection for the active template design system. */
   templateOverrides?: TemplateComponentOverrides;
+  /** Keep cover/floating chrome bounded to its scrollable preview frame rather than the outer viewport. */
+  containedInFrame?: boolean;
 }
 
-const EDITOR_FLOATING_STYLES = `
-  [data-inv-editor-floating-layer="true"] .fixed {
+const CONTAINED_PREVIEW_STYLES = `
+  [data-inv-contained="true"] {
+    position: relative;
+    min-height: 100%;
+  }
+  [data-inv-contained="true"] [data-inv-cover=""] {
+    position: relative !important;
+    inset: auto !important;
+    min-height: 100% !important;
+  }
+  [data-inv-contained="true"] [data-inv-contained-floating-layer="true"] .fixed {
     position: absolute !important;
     z-index: 30 !important;
   }
-  [data-inv-editor-floating-anchor="bottom"] [data-kn-floating-role="bar"] > * {
+  [data-inv-viewport="mobile"] [data-kn-lyrics="mobile"] {
+    display: flex !important;
+    position: absolute !important;
+    left: 0.75rem !important;
+    right: 0.75rem !important;
+    bottom: 5.25rem !important;
+  }
+  [data-inv-viewport="mobile"] [data-kn-lyrics="desktop"] {
+    display: none !important;
+  }
+`;
+
+const EDITOR_FLOATING_STYLES = `
+  [data-inv-editor-floating-layer="true"] .fixed,
+  [data-inv-contained-floating-layer="true"] .fixed {
+    position: absolute !important;
+    z-index: 30 !important;
+  }
+  [data-inv-editor-floating-anchor="bottom"] [data-kn-floating-role="bar"] > *,
+  [data-inv-preview-floating-anchor="bottom"] [data-kn-floating-role="bar"] > * {
     left: 0 !important;
     right: 0 !important;
     bottom: 1rem !important;
     padding-inline: 0.75rem !important;
   }
-  [data-inv-editor-floating-anchor="bottom"] [data-kn-floating-role="music"] > * {
+  [data-inv-editor-floating-anchor="bottom"] [data-kn-floating-role="music"] > *,
+  [data-inv-preview-floating-anchor="bottom"] [data-kn-floating-role="music"] > * {
     bottom: 4.75rem !important;
     max-width: calc(100% - 1.5rem) !important;
   }
-  [data-inv-editor-floating-anchor="bottom"][data-has-floating-bar="false"] [data-kn-floating-role="music"] > * {
+  [data-inv-editor-floating-anchor="bottom"][data-has-floating-bar="false"] [data-kn-floating-role="music"] > *,
+  [data-inv-preview-floating-anchor="bottom"][data-has-floating-bar="false"] [data-kn-floating-role="music"] > * {
     bottom: 1rem !important;
   }
-  [data-inv-editor-floating-anchor="top"] [data-kn-floating-role="music"] > * {
+  [data-inv-editor-floating-anchor="top"] [data-kn-floating-role="music"] > *,
+  [data-inv-preview-floating-anchor="top"] [data-kn-floating-role="music"] > * {
     top: 0.75rem !important;
     right: 0.75rem !important;
     max-width: calc(100% - 1.5rem) !important;
   }
-  [data-inv-viewport="mobile"] [data-inv-editor-floating-anchor="bottom"] [data-kn-floating-role="music"][data-kn-floating-pos="bottom-left"] > * {
+  [data-inv-viewport="mobile"] [data-inv-editor-floating-anchor="bottom"] [data-kn-floating-role="music"][data-kn-floating-pos="bottom-left"] > *,
+  [data-inv-viewport="mobile"] [data-inv-preview-floating-anchor="bottom"] [data-kn-floating-role="music"][data-kn-floating-pos="bottom-left"] > * {
     left: 0.75rem !important;
     right: auto !important;
   }
-  [data-inv-viewport="mobile"] [data-inv-editor-floating-anchor="bottom"] [data-kn-floating-role="music"][data-kn-floating-pos="bottom-right"] > * {
+  [data-inv-viewport="mobile"] [data-inv-editor-floating-anchor="bottom"] [data-kn-floating-role="music"][data-kn-floating-pos="bottom-right"] > *,
+  [data-inv-viewport="mobile"] [data-inv-preview-floating-anchor="bottom"] [data-kn-floating-role="music"][data-kn-floating-pos="bottom-right"] > * {
     right: 0.75rem !important;
     left: auto !important;
   }
-  [data-inv-editor-floating-layer="true"] [data-kn-floating-role="music"] [role="region"] {
+  [data-inv-editor-floating-layer="true"] [data-kn-floating-role="music"] [role="region"],
+  [data-inv-contained-floating-layer="true"] [data-kn-floating-role="music"] [role="region"] {
     max-width: calc(100% - 1.5rem) !important;
   }
   [data-inv-editor-floating-layer="true"] [data-kn-floating-role="bar"] [role="toolbar"] {
@@ -102,6 +138,7 @@ export function InvitationShell({
   onSelectFloatingChrome,
   disableFloatingChrome = false,
   templateOverrides,
+  containedInFrame = false,
 }: InvitationShellProps) {
   const runtime = useInvitationRuntime();
   const effectiveRenderMode: InvitationRenderMode =
@@ -307,6 +344,111 @@ export function InvitationShell({
             )}
           </div>
         )
+      ) : containedInFrame ? (
+        <div className="relative h-full min-h-full" data-inv-contained="true">
+          <style
+            data-inv-contained-style=""
+            dangerouslySetInnerHTML={{
+              __html: `${CONTAINED_PREVIEW_STYLES}\n${EDITOR_FLOATING_STYLES}`,
+            }}
+          />
+          <AnimatePresence mode="wait">
+            {openingVisible && (
+              <OpeningComp
+                key="opening"
+                renderMode={effectiveRenderMode}
+                onEnter={() => setShowOpening(false)}
+                guestName={guestName}
+                cover={doc?.cover}
+                bride={doc?.couple.bride}
+                groom={doc?.couple.groom}
+                displayDate={doc?.wedding.displayDate}
+              />
+            )}
+          </AnimatePresence>
+
+          {!openingVisible && (
+            <div className="relative" data-inv-contained-floating-layer="true">
+              {showTopMusicWidget && (
+                <div
+                  data-inv-preview-floating-anchor="top"
+                  className="sticky top-0 inset-x-0 h-0 z-30 pointer-events-none"
+                >
+                  <div className="relative w-full h-0">
+                    <div
+                      data-kn-floating-role="music"
+                      data-kn-floating-pos={effectivePlayerPosition}
+                    >
+                      <MusicWidgetComp />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <motion.main
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: skipOpening ? 0.2 : 0.8, ease: [0.25, 0.1, 0.25, 1] }}
+              >
+                {children}
+                {isGuestPage && mountPhotoBoothModal && (
+                  <PhotoBooth guestName={guestName} autoOpen={autoOpenCamera} />
+                )}
+                {isGuestPage && (
+                  <FooterComp
+                    coupleLabel={doc?.couple.displayPair}
+                    maker={doc ? (doc.maker ?? null) : undefined}
+                  />
+                )}
+              </motion.main>
+
+              {!isGuestPage && mountPhotoBoothModal && (
+                <PhotoBooth autoOpen={autoOpenCamera} />
+              )}
+              {!isGuestPage && (
+                <FooterComp
+                  coupleLabel={doc?.couple.displayPair}
+                  maker={doc ? (doc.maker ?? null) : undefined}
+                />
+              )}
+
+              {(showBottomMusicWidget || showFloatingBar || showLyricsRail) && (
+                <div
+                  data-inv-preview-floating-anchor="bottom"
+                  data-has-floating-bar={showFloatingBar ? "true" : "false"}
+                  className="sticky bottom-0 inset-x-0 h-0 z-30 pointer-events-none"
+                >
+                  <div className="relative w-full h-0">
+                    {showLyricsRail && (
+                      <LyricsRail
+                        lyricsSrc={doc?.audio?.lyricsSrc}
+                        lyricsText={doc?.audio?.lyricsText}
+                      />
+                    )}
+                    {showBottomMusicWidget && (
+                      <div
+                        data-kn-floating-role="music"
+                        data-kn-floating-pos={effectivePlayerPosition}
+                      >
+                        <MusicWidgetComp />
+                      </div>
+                    )}
+                    {showFloatingBar && (
+                      <div data-kn-floating-role="bar">
+                        <FloatingBarComp
+                          showThemeMenu={showThemeMenu}
+                          showGameButton={hasGameSection}
+                          showPhotoBooth={showPhotoBooth}
+                          showMusicButton={showMusicInBar}
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       ) : (
         <>
           <AnimatePresence mode="wait">

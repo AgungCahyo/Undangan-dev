@@ -4,7 +4,7 @@ import Image from "next/image";
 import { motion } from "motion/react";
 import { getBlurDataURL } from "@/src/data/blur-placeholders";
 import type { TemplateOpeningProps } from "@/src/templates/shared/contracts";
-import { useResolvedOpening } from "@/src/templates/shared/hooks";
+import { shouldUseUnoptimizedImage, useResolvedOpening } from "@/src/templates/shared/hooks";
 import { RoseDiamondFlourish, RoseFiligreeFrame } from "./RoseMotifs";
 
 export function RoseOpening(props: TemplateOpeningProps) {
@@ -38,6 +38,7 @@ export function RoseOpening(props: TemplateOpeningProps) {
         alt=""
         fill
         priority
+        unoptimized={shouldUseUnoptimizedImage(resolvedCover.image)}
         style={mediaCss.imgStyle}
         className="object-cover object-center opacity-20 scale-105"
         sizes="100vw"
@@ -86,6 +87,7 @@ export function RoseOpening(props: TemplateOpeningProps) {
               alt="Wedding cover"
               fill
               priority
+              unoptimized={shouldUseUnoptimizedImage(resolvedCover.image)}
               style={mediaCss.imgStyle}
               className="object-cover object-center"
               sizes="(max-width: 768px) 220px, 340px"
@@ -147,7 +149,9 @@ export function RoseOpening(props: TemplateOpeningProps) {
 
         <div
           data-kn-role="romantic-cover-cta"
-          className="mt-2 flex w-full max-w-full flex-col items-center lg:items-start gap-2"
+          className={`mt-2 flex w-full max-w-full flex-col items-center gap-2 ${
+            isEditorial ? "lg:items-start" : ""
+          }`}
         >
           <button
             type="button"

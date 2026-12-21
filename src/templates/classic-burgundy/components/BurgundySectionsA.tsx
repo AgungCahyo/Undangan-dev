@@ -21,6 +21,7 @@ import type {
 import {
   TemplateGalleryLightbox,
   resolveGalleryAspectClass,
+  shouldUseUnoptimizedImage,
   useCountdownTimer,
   useGalleryLightbox,
   useResolvedCouple,
@@ -38,7 +39,7 @@ export function BurgundyCouple(props: TemplateCoupleProps) {
     const mediaCss = buildMediaStyleCss(person.mediaStyle);
     return (
       <motion.article
-        key={person.name}
+        key={`burgundy-person-${idx}`}
         initial={isEditorMode ? false : "hidden"}
         whileInView="visible"
         viewport={viewportOnce}
@@ -66,6 +67,7 @@ export function BurgundyCouple(props: TemplateCoupleProps) {
               src={person.photo}
               alt={person.name}
               fill
+              unoptimized={shouldUseUnoptimizedImage(person.photo)}
               style={mediaCss.imgStyle}
               className="object-cover object-top"
               sizes="(max-width: 768px) 270px, 300px"
@@ -78,14 +80,23 @@ export function BurgundyCouple(props: TemplateCoupleProps) {
         <div className="space-y-1.5 min-w-0">
           <p className="eyebrow">{person.roleLabel}</p>
           <h3 className="font-display text-2xl sm:text-3xl text-[var(--text-primary)] leading-tight break-words">
-            {person.name}
+            {person.displayName}
           </h3>
-          <p className="font-body text-sm italic text-[var(--text-tertiary)]">
-            {person.parentLabel}
-          </p>
-          <p className="font-body text-base text-[var(--text-secondary)] leading-relaxed max-w-xs mx-auto break-words">
-            {person.parents.join(" & ")}
-          </p>
+          {person.fullName && person.fullName !== person.displayName && (
+            <p className="font-body text-sm text-[var(--text-secondary)] break-words">
+              {person.fullName}
+            </p>
+          )}
+          {person.parents.length > 0 && (
+            <>
+              <p className="font-body text-sm italic text-[var(--text-tertiary)]">
+                {person.parentLabel}
+              </p>
+              <p className="font-body text-base text-[var(--text-secondary)] leading-relaxed max-w-xs mx-auto break-words">
+                {person.parents.join(" & ")}
+              </p>
+            </>
+          )}
           {person.instagram && (
             <div className="pt-1">
               <a
@@ -124,14 +135,14 @@ export function BurgundyCouple(props: TemplateCoupleProps) {
 
           {!isVertical && (
             <div className="flex flex-col items-center justify-center gap-3 py-2" aria-hidden="true">
-              <span className="hidden lg:block w-px h-14 bg-[var(--accent)]/45" />
+              <span data-kn-role="luxury-couple-divider-line" className="hidden lg:block w-px h-14 bg-[var(--accent)]/45" />
               <span
                 data-kn-role="luxury-crest"
                 className="h-14 w-14 flex items-center justify-center text-2xl text-[var(--accent)] bg-[var(--bg-elevated)]"
               >
                 &amp;
               </span>
-              <span className="hidden lg:block w-px h-14 bg-[var(--accent)]/45" />
+              <span data-kn-role="luxury-couple-divider-line" className="hidden lg:block w-px h-14 bg-[var(--accent)]/45" />
             </div>
           )}
 
@@ -170,16 +181,20 @@ export function BurgundyQuote(props: TemplateQuoteProps) {
             <div className="flex justify-center">
               <BurgundyRoyalDivider />
             </div>
-            <blockquote
-              dir={props.dir ?? "rtl"}
-              lang={props.lang ?? "ar"}
-              className="font-display text-[clamp(1.4rem,3.6vw,2.05rem)] leading-[1.95] text-[var(--text-primary)] break-words"
-            >
-              {text}
-            </blockquote>
-            <p className="font-body text-base sm:text-lg italic leading-relaxed text-[var(--text-secondary)] max-w-xl mx-auto break-words">
-              {translation}
-            </p>
+            {text && (
+              <blockquote
+                dir={props.dir ?? "rtl"}
+                lang={props.lang ?? "ar"}
+                className="font-display text-[clamp(1.4rem,3.6vw,2.05rem)] leading-[1.95] text-[var(--text-primary)] break-words"
+              >
+                {text}
+              </blockquote>
+            )}
+            {translation && (
+              <p className="font-body text-base sm:text-lg italic leading-relaxed text-[var(--text-secondary)] max-w-xl mx-auto break-words">
+                {translation}
+              </p>
+            )}
             {reference && <p className="eyebrow">{reference}</p>}
           </div>
         </motion.div>
@@ -308,84 +323,111 @@ export function BurgundyEventDetails(props: TemplateEventDetailsProps) {
       <div className="section-inner max-w-4xl">
         <BurgundySectionHeader title={sectionLabel} />
 
-        <div
-          data-kn-role="luxury-events-grid"
-          className={
-            resolvedItems.length > 1
-              ? "grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8"
-              : "max-w-2xl mx-auto"
-          }
-        >
-          {resolvedItems.map((item, idx) => {
-            const { day, month, year } = splitEventDate(item.dateISO);
-            return (
-              <motion.article
-                key={item.id}
-                data-kn-role="luxury-double-frame"
-                initial={isEditorMode ? false : "hidden"}
-                whileInView="visible"
-                viewport={viewportOnce}
-                variants={fadeUp}
-                transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.08 }}
-                className="min-w-0"
-              >
-                <div
-                  data-kn-role="luxury-double-inner"
-                  className="p-6 sm:p-8 text-center flex flex-col justify-between gap-6 h-full"
+        {resolvedItems.length === 0 ? (
+          <div data-kn-role="luxury-double-frame" className="max-w-2xl mx-auto">
+            <p
+              data-kn-role="luxury-double-inner"
+              className="p-8 text-center font-body italic text-base text-[var(--text-tertiary)]"
+            >
+              Jadwal acara belum ditambahkan.
+            </p>
+          </div>
+        ) : (
+          <div
+            data-kn-role="luxury-events-grid"
+            className={
+              resolvedItems.length > 1
+                ? "grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8"
+                : "max-w-2xl mx-auto"
+            }
+          >
+            {resolvedItems.map((item, idx) => {
+              const { day, month, year } = splitEventDate(item.dateISO);
+              const visibleTimes = item.times.filter(
+                (slot) => slot.label.trim() || slot.value.trim()
+              );
+              return (
+                <motion.article
+                  key={`${item.id}-${idx}`}
+                  data-kn-role="luxury-double-frame"
+                  initial={isEditorMode ? false : "hidden"}
+                  whileInView="visible"
+                  viewport={viewportOnce}
+                  variants={fadeUp}
+                  transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.08 }}
+                  className="min-w-0"
                 >
-                  <div className="space-y-4">
-                    <p className="eyebrow">{item.title}</p>
-                    <BurgundyRoyalDivider className="mx-auto" />
-                    <div>
-                      <p className="font-display text-3xl sm:text-4xl text-[var(--text-primary)] tabular-nums">
-                        {String(day).padStart(2, "0")} {month} {year}
-                      </p>
-                      <p className="font-body text-sm italic text-[var(--text-tertiary)] mt-1">
-                        {item.dayName}
-                      </p>
-                    </div>
-
-                    <div className="border-y border-[var(--accent)]/30 py-3.5 space-y-1.5">
-                      {item.times.map((slot) => (
-                        <p key={`${slot.label}-${slot.value}`} className="font-body text-base text-[var(--text-primary)]">
-                          <span className="italic text-[var(--text-tertiary)]">{slot.label}: </span>
-                          <span className="tabular-nums">{slot.value}</span>
+                  <div
+                    data-kn-role="luxury-double-inner"
+                    className="p-6 sm:p-8 text-center flex flex-col justify-between gap-6 h-full"
+                  >
+                    <div className="space-y-4">
+                      <p className="eyebrow">{item.title}</p>
+                      <BurgundyRoyalDivider className="mx-auto" />
+                      <div>
+                        <p className="font-display text-3xl sm:text-4xl text-[var(--text-primary)] tabular-nums">
+                          {String(day).padStart(2, "0")} {month} {year}
                         </p>
-                      ))}
+                        {item.dayName && (
+                          <p className="font-body text-sm italic text-[var(--text-tertiary)] mt-1">
+                            {item.dayName}
+                          </p>
+                        )}
+                      </div>
+
+                      {visibleTimes.length > 0 && (
+                        <div className="border-y border-[var(--accent)]/30 py-3.5 space-y-1.5">
+                          {visibleTimes.map((slot, slotIdx) => (
+                            <p key={`${slot.label}-${slot.value}-${slotIdx}`} className="font-body text-base text-[var(--text-primary)]">
+                              {slot.label && (
+                                <span className="italic text-[var(--text-tertiary)]">{slot.label}: </span>
+                              )}
+                              <span className="tabular-nums">{slot.value}</span>
+                            </p>
+                          ))}
+                        </div>
+                      )}
+
+                      {(item.venue || item.address) && (
+                        <div className="space-y-1">
+                          {item.venue && (
+                            <p className="font-display text-xl text-[var(--text-primary)] break-words">
+                              {item.venue}
+                            </p>
+                          )}
+                          {item.address && (
+                            <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed break-words">
+                              {item.address}
+                            </p>
+                          )}
+                        </div>
+                      )}
                     </div>
 
-                    <div className="space-y-1">
-                      <p className="font-display text-xl text-[var(--text-primary)] break-words">
-                        {item.venue}
-                      </p>
-                      <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed break-words">
-                        {item.address}
-                      </p>
-                    </div>
+                    {item.mapsUrl && (
+                      <div>
+                        <a
+                          href={item.mapsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn-editorial inline-flex items-center gap-1.5 min-h-[44px]"
+                        >
+                          <MapPin size={13} aria-hidden="true" />
+                          Buka Peta Lokasi
+                        </a>
+                      </div>
+                    )}
                   </div>
-
-                  {item.mapsUrl && (
-                    <div>
-                      <a
-                        href={item.mapsUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn-editorial inline-flex items-center gap-1.5 min-h-[44px]"
-                      >
-                        <MapPin size={13} aria-hidden="true" />
-                        Buka Peta Lokasi
-                      </a>
-                    </div>
-                  )}
-                </div>
-              </motion.article>
-            );
-          })}
-        </div>
+                </motion.article>
+              );
+            })}
+          </div>
+        )}
 
         {enableGuestExtraEvents ? (
           <BurgundyGuestExtraEvents />
         ) : (
+          resolvedItems.length > 0 &&
           resolvedCalendarHref && (
             <div className="mt-10 text-center">
               <a
@@ -430,6 +472,7 @@ export function BurgundyImageBreak({
                 src={image}
                 alt={caption ?? ""}
                 fill
+                unoptimized={shouldUseUnoptimizedImage(image)}
                 style={imgStyle}
                 className="object-cover object-center"
                 sizes="(max-width: 1024px) 100vw, 880px"
@@ -470,50 +513,68 @@ export function BurgundyGallery(props: TemplateGalleryProps) {
       <div className="section-inner">
         <BurgundySectionHeader title={sectionLabel} />
 
-        <div
-          data-kn-role="luxury-gallery-grid"
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7"
-        >
-          {gallery.map((photo, index) => {
-            const mediaCss = buildMediaStyleCss(photo.mediaStyle);
-            const aspectClass = mediaCss.hasAspectOverride
-              ? ""
-              : resolveGalleryAspectClass(photo.aspect, "aspect-[4/5]");
-            return (
-              <motion.button
-                key={`${photo.src}-${index}`}
-                type="button"
-                data-kn-role="luxury-double-frame"
-                initial={isEditorMode ? false : "hidden"}
-                whileInView="visible"
-                viewport={viewportOnce}
-                variants={fadeUp}
-                transition={{ ...easeOut, delay: isEditorMode ? 0 : index * 0.04 }}
-                onClick={() => setSelectedIndex(index)}
-                aria-label={`Buka foto ${index + 1}: ${photo.alt}`}
-                className="group text-left cursor-pointer w-full"
-              >
-                <div data-kn-role="luxury-double-inner" className="p-1.5">
-                  <div
-                    style={mediaCss.containerStyle}
-                    className={`relative w-full overflow-hidden bg-[var(--muted)] ${aspectClass}`}
-                  >
-                    <Image
-                      src={photo.src}
-                      alt={photo.alt}
-                      fill
-                      style={mediaCss.imgStyle}
-                      className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
-                      sizes="(max-width: 768px) 90vw, 31vw"
-                      placeholder={getBlurDataURL(photo.src) ? "blur" : "empty"}
-                      blurDataURL={getBlurDataURL(photo.src)}
-                    />
+        {gallery.length === 0 ? (
+          <div data-kn-role="luxury-double-frame" className="max-w-xl mx-auto">
+            <p
+              data-kn-role="luxury-double-inner"
+              className="p-8 text-center font-body italic text-base text-[var(--text-tertiary)]"
+            >
+              Belum ada foto di galeri.
+            </p>
+          </div>
+        ) : (
+          <div
+            data-kn-role="luxury-gallery-grid"
+            className={
+              gallery.length === 1
+                ? "grid grid-cols-1 max-w-md mx-auto gap-6"
+                : gallery.length === 2
+                  ? "grid grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto gap-6 sm:gap-7"
+                  : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7"
+            }
+          >
+            {gallery.map((photo, index) => {
+              const mediaCss = buildMediaStyleCss(photo.mediaStyle);
+              const aspectClass = mediaCss.hasAspectOverride
+                ? ""
+                : resolveGalleryAspectClass(photo.aspect, "aspect-[4/5]");
+              return (
+                <motion.button
+                  key={`${photo.src}-${index}`}
+                  type="button"
+                  data-kn-role="luxury-double-frame"
+                  initial={isEditorMode ? false : "hidden"}
+                  whileInView="visible"
+                  viewport={viewportOnce}
+                  variants={fadeUp}
+                  transition={{ ...easeOut, delay: isEditorMode ? 0 : index * 0.04 }}
+                  onClick={() => setSelectedIndex(index)}
+                  aria-label={`Buka foto ${index + 1}: ${photo.alt}`}
+                  className="group text-left cursor-pointer w-full"
+                >
+                  <div data-kn-role="luxury-double-inner" className="p-1.5">
+                    <div
+                      style={mediaCss.containerStyle}
+                      className={`relative w-full overflow-hidden bg-[var(--muted)] ${aspectClass}`}
+                    >
+                      <Image
+                        src={photo.src}
+                        alt={photo.alt}
+                        fill
+                        unoptimized={shouldUseUnoptimizedImage(photo.src)}
+                        style={mediaCss.imgStyle}
+                        className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                        sizes="(max-width: 768px) 90vw, 31vw"
+                        placeholder={getBlurDataURL(photo.src) ? "blur" : "empty"}
+                        blurDataURL={getBlurDataURL(photo.src)}
+                      />
+                    </div>
                   </div>
-                </div>
-              </motion.button>
-            );
-          })}
-        </div>
+                </motion.button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {!isEditorMode && (

@@ -51,28 +51,39 @@ export function RoseStory(props: TemplateStoryProps) {
           )}
         </div>
 
-        <div className="space-y-6">
-          {items.map((item, idx) => (
-            <motion.article
-              key={item.id ?? item.title}
-              data-kn-role="romantic-offset-panel"
-              initial={isEditorMode ? false : "hidden"}
-              whileInView="visible"
-              viewport={viewportOnce}
-              variants={fadeUp}
-              transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.08 }}
-              className="p-6 sm:p-8 text-center space-y-3 min-w-0"
-            >
-              <time className="eyebrow block">{item.date}</time>
-              <h3 className="font-display text-2xl italic text-[var(--text-primary)] break-words">
-                {item.title}
-              </h3>
-              <p className="font-body text-sm sm:text-base leading-relaxed text-[var(--text-secondary)] max-w-xl mx-auto break-words">
-                {item.description}
-              </p>
-            </motion.article>
-          ))}
-        </div>
+        {items.length === 0 ? (
+          <p
+            data-kn-role="romantic-offset-panel"
+            className="p-8 text-center font-display italic text-base text-[var(--text-tertiary)]"
+          >
+            Cerita cinta belum ditambahkan.
+          </p>
+        ) : (
+          <div className="space-y-6">
+            {items.map((item, idx) => (
+              <motion.article
+                key={`${item.id ?? item.title}-${idx}`}
+                data-kn-role="romantic-offset-panel"
+                initial={isEditorMode ? false : "hidden"}
+                whileInView="visible"
+                viewport={viewportOnce}
+                variants={fadeUp}
+                transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.08 }}
+                className="p-6 sm:p-8 text-center space-y-3 min-w-0"
+              >
+                {item.date && <time className="eyebrow block">{item.date}</time>}
+                <h3 className="font-display text-2xl italic text-[var(--text-primary)] break-words">
+                  {item.title}
+                </h3>
+                {item.description && (
+                  <p className="font-body text-sm sm:text-base leading-relaxed text-[var(--text-secondary)] max-w-xl mx-auto break-words">
+                    {item.description}
+                  </p>
+                )}
+              </motion.article>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );
@@ -467,67 +478,64 @@ export function RoseDigitalGift(props: TemplateDigitalGiftProps) {
                   {gift.revealedSubtitle}
                 </p>
               </div>
-              <div role="tablist" aria-label="Pilih mempelai" className="flex flex-wrap justify-center gap-2.5 sm:gap-3">
-                {gift.owners.map((owner) => {
-                  const active = owner.id === gift.activeOwner;
-                  return (
-                    <button
-                      key={owner.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => {
-                        gift.setActiveOwner(owner.id);
-                        gift.setCopied(null);
-                      }}
-                      className={`rounded-md px-5 py-2 min-h-[44px] text-xs font-body border ${
-                        active
-                          ? "bg-[var(--accent)] border-[var(--accent)] text-white"
-                          : "border-[var(--accent)]/35 text-[var(--text-secondary)]"
-                      }`}
-                    >
-                      {owner.name}
-                    </button>
-                  );
-                })}
-              </div>
+              {gift.allMethods.length === 0 ? (
+                <p className="font-body text-sm text-[var(--text-tertiary)] py-4">
+                  Informasi rekening belum ditambahkan.
+                </p>
+              ) : (
+                <>
+                  <div role="tablist" aria-label="Pilih mempelai" className="flex flex-wrap justify-center gap-2.5 sm:gap-3">
+                    {gift.owners.map((owner) => {
+                      const active = owner.id === gift.activeOwner;
+                      return (
+                        <button
+                          key={owner.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          onClick={() => {
+                            gift.setActiveOwner(owner.id);
+                            gift.setCopiedId(null);
+                          }}
+                          className={`rounded-md px-5 py-2 min-h-[44px] text-xs font-body border ${
+                            active
+                              ? "bg-[var(--accent)] border-[var(--accent)] text-white"
+                              : "border-[var(--accent)]/35 text-[var(--text-secondary)]"
+                          }`}
+                        >
+                          {owner.name}
+                        </button>
+                      );
+                    })}
+                  </div>
 
-              {gift.bank && (
-                <div className="border-t border-[var(--accent)]/25 pt-5 space-y-2">
-                  <p className="eyebrow">{gift.bank.label}</p>
-                  <p className="font-body text-xl sm:text-2xl tabular-nums text-[var(--text-primary)] break-all">
-                    {gift.bank.accountNumber}
-                  </p>
-                  <p className="font-display italic text-lg text-[var(--text-secondary)]">
-                    {gift.bank.accountHolder}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => gift.handleCopy(gift.bank!.accountNumber, "bank")}
-                    className="btn-editorial min-h-[44px]"
-                  >
-                    {gift.copied === "bank" ? "Tersalin" : "Salin Nomor"}
-                  </button>
-                </div>
-              )}
-
-              {gift.ewallet && (
-                <div className="border-y border-[var(--accent)]/25 py-5 space-y-2">
-                  <p className="eyebrow">{gift.ewalletLabels}</p>
-                  <p className="font-body text-xl sm:text-2xl tabular-nums text-[var(--text-primary)] break-all">
-                    {gift.ewallet.accountNumber}
-                  </p>
-                  <p className="font-display italic text-lg text-[var(--text-secondary)]">
-                    {gift.ewallet.accountHolder}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => gift.handleCopy(gift.ewallet!.accountNumber, "ewallet")}
-                    className="btn-editorial min-h-[44px]"
-                  >
-                    {gift.copied === "ewallet" ? "Tersalin" : "Salin Nomor"}
-                  </button>
-                </div>
+                  {gift.ownerMethods.length === 0 ? (
+                    <p className="font-body text-sm text-[var(--text-tertiary)] py-4 border-t border-[var(--accent)]/25">
+                      Belum ada rekening terdaftar untuk mempelai ini.
+                    </p>
+                  ) : (
+                    <div className="divide-y divide-[var(--accent)]/25 border-y border-[var(--accent)]/25">
+                      {gift.ownerMethods.map((method) => (
+                        <div key={method.id} className="py-5 space-y-2">
+                          <p className="eyebrow">{method.label}</p>
+                          <p className="font-body text-xl sm:text-2xl tabular-nums text-[var(--text-primary)] break-all">
+                            {method.accountNumber}
+                          </p>
+                          <p className="font-display italic text-lg text-[var(--text-secondary)] break-words">
+                            {method.accountHolder}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => gift.copyValue(method.accountNumber, method.id)}
+                            className="btn-editorial min-h-[44px]"
+                          >
+                            {gift.copiedId === method.id ? "Tersalin" : "Salin Nomor"}
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </>
               )}
 
               {!gift.isEditorMode && (
@@ -583,9 +591,11 @@ export function RoseClosing({
           <h2 className="font-display text-3xl sm:text-4xl italic text-[var(--text-primary)] break-words">
             {signatureHeading}
           </h2>
-          <p className="font-body text-xs tracking-[0.12em] text-[var(--text-tertiary)] break-words">
-            {familyNote}
-          </p>
+          {familyNote && (
+            <p className="font-body text-xs tracking-[0.12em] text-[var(--text-tertiary)] break-words">
+              {familyNote}
+            </p>
+          )}
         </motion.div>
       </div>
     </section>

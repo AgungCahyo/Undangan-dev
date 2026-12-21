@@ -571,7 +571,7 @@ export function DashboardClient({
                           className="btn-editorial-filled !w-auto !py-2 !px-4 inline-flex items-center gap-1.5 min-h-[38px]"
                         >
                           <Pencil size={13} strokeWidth={1.7} aria-hidden="true" />
-                          Edit Desain
+                          Edit Undangan
                         </Link>
                         <Link
                           href={`/dashboard/${inv.id}?tab=operations`}

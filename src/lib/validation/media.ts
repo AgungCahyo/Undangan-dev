@@ -144,7 +144,7 @@ export function isAudioMime(mime: string): boolean {
 }
 
 export const CURATED_STUDIO_MEDIA = [
-  { id: "preset-opening", label: "Sampul Klasik", url: "/images/opening.jpg" },
+  { id: "preset-opening", label: "Sampul Klasik", url: "/images/gallery-1.jpg" },
   { id: "preset-bride", label: "Potret Mempelai Wanita", url: "/images/bride.jpg" },
   { id: "preset-groom", label: "Potret Mempelai Pria", url: "/images/groom.jpg" },
   { id: "preset-g0", label: "Editorial Studio 0", url: "/images/gallery-0.jpg" },

@@ -22,9 +22,9 @@ function rectsOverlap(
   return !(a.right <= b.left + 1 || a.left >= b.right - 1 || a.bottom <= b.top + 1 || a.top >= b.bottom - 1);
 }
 
-async function openGlobalTab(page: Page, tabName: "Sampul" | "Tema" | "Musik" | "Fitur") {
+async function openGlobalTab(page: Page, tabName: "Sampul" | "Tema" | "Musik" | "Lainnya") {
   await expect(async () => {
-    const tabBtn = page.getByRole("button", { name: tabName, exact: true }).last();
+    const tabBtn = page.getByRole("tab", { name: tabName, exact: true }).last();
     if (!(await tabBtn.isVisible())) {
       await page.getByRole("button", { name: /Sampul, Tema & Global/i }).click();
     }
@@ -81,7 +81,7 @@ test.describe("Floating Elements in Visual Studio Editor & Preview", () => {
     await page.waitForSelector('[data-inv-render-mode="editor"]');
 
     // Enable PhotoBooth & ThemeSwitch so the floating bar contains multiple real controls
-    await openGlobalTab(page, "Fitur");
+    await openGlobalTab(page, "Lainnya");
     await page.getByLabel("PhotoBooth Tamu").check();
     await page.getByLabel("Izinkan Tamu Ganti Tema").check();
 
@@ -126,7 +126,7 @@ test.describe("Floating Elements in Visual Studio Editor & Preview", () => {
     }).toPass({ timeout: 10000 });
 
     // Switch to Fitur tab, enable PhotoBooth & ThemeSwitch, verify buttons appear in FloatingBar
-    await openGlobalTab(page, "Fitur");
+    await openGlobalTab(page, "Lainnya");
     await page.getByLabel("PhotoBooth Tamu").check();
     await page.getByLabel("Izinkan Tamu Ganti Tema").check();
     await expect(editorBar.getByRole("button", { name: /Buka Photo Booth/i })).toBeVisible();
@@ -148,6 +148,7 @@ test.describe("Floating Elements in Visual Studio Editor & Preview", () => {
 
     // Switch to Musik tab and test bottom-right Editorial Card across Desktop/Tablet/Mobile
     await openGlobalTab(page, "Musik");
+    await page.getByRole("button", { name: /Pengaturan musik lainnya/i }).click();
     await page.getByRole("button", { name: /Kanan Bawah/i }).click();
     await page.getByRole("button", { name: /Editorial Card/i }).click();
     await page.waitForTimeout(150);

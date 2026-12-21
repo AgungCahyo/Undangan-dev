@@ -48,6 +48,7 @@ import { MediaLibraryPanel } from "./media/MediaLibraryPanel";
 import { InvitationContentEditors } from "./editor/InvitationContentEditors";
 import { MusicStudioPanel } from "./editor/MusicStudioPanel";
 import { VisualEditorStudio, type AutosaveState } from "./editor/VisualEditorStudio";
+import { InvitationBuilder } from "./builder/InvitationBuilder";
 import {
   disablePremiumFeaturesNonDestructively,
   evaluatePremiumPublishConflicts,
@@ -83,14 +84,18 @@ export function InvitationWorkspaceClient({
   const [detail, setDetail] = useState<DashboardInvitationDetail>(initialDetail);
   const [history, setHistory] = useState(() => createEditorHistory(initialDetail.draftDocument));
   const draftDoc = history.present;
-  const [viewMode, setViewMode] = useState<"visual" | "edit" | "operations" | "preview">(
+  const [viewMode, setViewMode] = useState<
+    "builder" | "visual" | "edit" | "operations" | "preview"
+  >(
     initialTab === "operations"
       ? "operations"
       : initialTab === "edit"
         ? "edit"
         : initialTab === "preview"
           ? "preview"
-          : "visual"
+          : initialTab === "visual"
+            ? "visual"
+            : "builder"
   );
   const [activeTab, setActiveTab] = useState<
     "general" | "music" | "couple" | "sections" | "media" | "revisions"
@@ -813,7 +818,7 @@ export function InvitationWorkspaceClient({
           : "min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col"
       }
     >
-      {viewMode !== "visual" && (
+      {viewMode !== "visual" && viewMode !== "builder" && (
         <header
           className={`sticky top-0 ${
             viewMode === "preview" ? "z-[60]" : "z-30"
@@ -872,11 +877,19 @@ export function InvitationWorkspaceClient({
               <div className="inline-flex border border-[var(--border)] overflow-x-auto max-w-full">
                 <button
                   type="button"
-                  onClick={() => setViewMode("visual")}
+                  onClick={() => setViewMode("builder")}
                   className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 px-3 py-2 font-body text-[11px] uppercase tracking-[0.15em] text-[var(--text-secondary)]"
                 >
+                  <Sparkles size={12} />
+                  Builder
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("visual")}
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 px-3 py-2 font-body text-[11px] uppercase tracking-[0.15em] border-l border-[var(--border)] text-[var(--text-secondary)]"
+                >
                   <LayoutGrid size={12} />
-                  Visual Studio
+                  Editor Lanjutan
                 </button>
                 <button
                   type="button"
@@ -956,7 +969,53 @@ export function InvitationWorkspaceClient({
         </header>
       )}
 
-      {viewMode === "visual" ? (
+      {viewMode === "builder" ? (
+        <InvitationBuilder
+          invitationId={invitation.id}
+          invitationSlug={invitation.slug}
+          document={draftDoc}
+          canEdit={canEdit}
+          isPublished={lifecycleStatus === "published"}
+          hasUnpublishedChanges={dirty || invitation.hasUnpublishedChanges}
+          lifecycleLabel={lifecycleLabel}
+          syncedLyricsEntitled={detail.entitlements.syncedLyrics}
+          readiness={readiness}
+          premiumAllowed={premiumEval.allowed}
+          premiumConflicts={premiumPublishConflicts ?? premiumEval.conflicts}
+          premiumMessage={premiumEval.message}
+          autosaveState={autosaveState}
+          autosaveError={autosaveError}
+          dirty={dirty}
+          publishing={publishing}
+          canUndo={canUndo(history)}
+          canRedo={canRedo(history)}
+          banners={workspaceBanners}
+          initialStep={initialTab === "publish" ? "publish" : "template"}
+          onUndo={handleUndo}
+          onRedo={handleRedo}
+          onUpdateDocument={updateDraft}
+          onDisablePremiumNonDestructive={() => {
+            updateDraft(disablePremiumFeaturesNonDestructively);
+            setPremiumPublishConflicts(null);
+            setFeedback({
+              kind: "ok",
+              text: "Fitur Premium dinonaktifkan sementara (musik latar & seluruh pengaturan tetap tersimpan). Anda sekarang dapat menerbitkan undangan.",
+            });
+          }}
+          onPublish={() => handlePublish()}
+          onOpenVisualStudio={() => setViewMode("visual")}
+          onOpenOperations={() => setViewMode("operations")}
+          onOpenMediaPicker={(currentUrl, onSelect) =>
+            setPickerState({
+              currentUrl,
+              onSelect: (url) => {
+                onSelect(url);
+                setPickerState(null);
+              },
+            })
+          }
+        />
+      ) : viewMode === "visual" ? (
         <VisualEditorStudio
           document={draftDoc}
           invitationSlug={invitation.slug}
@@ -1678,7 +1737,7 @@ export function InvitationWorkspaceClient({
           role="dialog"
           aria-modal="true"
           aria-label="Pemilih Media Undangan"
-          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs overflow-y-auto p-4 sm:p-8"
+          className="fixed inset-0 z-[80] bg-black/50 backdrop-blur-xs overflow-y-auto p-4 sm:p-8"
         >
           <div className="max-w-3xl mx-auto bg-[var(--bg-primary)] border border-[var(--border)] p-5 sm:p-6">
             <MediaLibraryPanel

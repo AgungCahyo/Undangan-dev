@@ -348,7 +348,7 @@ export function OnboardingClient({
               {loading
                 ? "Menyiapkan..."
                 : createFirst
-                  ? "Simpan & Buka Visual Studio"
+                  ? "Simpan & Mulai Buat Undangan"
                   : "Simpan & Lanjut ke Dashboard"}
             </button>
           </div>

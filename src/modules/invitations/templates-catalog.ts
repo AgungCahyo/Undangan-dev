@@ -226,7 +226,7 @@ export const TEMPLATE_CATALOG: readonly TemplateCatalogItem[] = [
     description: "Desain editorial penuh dengan kutipan pembuka, kisah cinta, countdown, RSVP, ucapan, dan tanda kasih.",
     category: "editorial",
     theme: "gold",
-    previewImage: "/images/opening.jpg",
+    previewImage: "/images/gallery-1.jpg",
     highlights: ["Tema Gold", "12 Bagian Lengkap", "PhotoBooth & Tanda Kasih"],
     document: agungTikaDocument,
   },

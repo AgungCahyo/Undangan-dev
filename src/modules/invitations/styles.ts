@@ -283,8 +283,15 @@ export function buildMediaStyleCss(mediaStyle?: MediaStyleData): {
   if (mediaStyle.objectFit) imgStyle.objectFit = mediaStyle.objectFit;
   if (mediaStyle.objectPosition) imgStyle.objectPosition = mediaStyle.objectPosition;
   if (filterParts.length > 0) imgStyle.filter = filterParts.join(" ");
+  const transformParts: string[] = [];
   if (mediaStyle.scale !== undefined && mediaStyle.scale !== 1) {
-    imgStyle.transform = `scale(${mediaStyle.scale})`;
+    transformParts.push(`scale(${mediaStyle.scale})`);
+  }
+  if (mediaStyle.rotate !== undefined && mediaStyle.rotate !== 0) {
+    transformParts.push(`rotate(${mediaStyle.rotate}deg)`);
+  }
+  if (transformParts.length > 0) {
+    imgStyle.transform = transformParts.join(" ");
     imgStyle.transformOrigin = "center";
   }
   if (mediaStyle.opacity !== undefined && mediaStyle.opacity < 1) {
@@ -302,7 +309,10 @@ export function buildMediaStyleCss(mediaStyle?: MediaStyleData): {
     containerStyle.borderRadius = `${mediaStyle.borderRadius}px`;
     containerStyle.overflow = "hidden";
   }
-  if (mediaStyle.scale !== undefined && mediaStyle.scale > 1) {
+  if (
+    (mediaStyle.scale !== undefined && mediaStyle.scale > 1) ||
+    (mediaStyle.rotate !== undefined && mediaStyle.rotate !== 0)
+  ) {
     containerStyle.overflow = "hidden";
   }
   if (mediaStyle.borderWidth !== undefined && mediaStyle.borderWidth > 0) {

@@ -165,6 +165,7 @@ export const mediaStyleSchema = z.object({
     .enum(["auto", "1/1", "4/5", "4/3", "16/10", "16/9", "21/9"])
     .optional(),
   scale: z.number().min(0.5).max(2.2).optional(),
+  rotate: z.number().min(-360).max(360).optional(),
   opacity: z.number().min(0.05).max(1).optional(),
   borderWidth: z.number().min(0).max(16).optional(),
   borderColor: safeColorSchema.optional(),

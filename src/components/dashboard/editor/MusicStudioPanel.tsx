@@ -38,6 +38,7 @@ import type {
   AudioPlayerPosition,
   InvitationDocumentV1,
 } from "@/src/modules/invitations/schema";
+import { InspectorCollapsible } from "./SectionStyleControls";
 
 interface UploadedAudioAsset {
   id: string;
@@ -860,137 +861,142 @@ export function MusicStudioPanel({
             </div>
           </div>
 
-          {/* Visual Screen Position Picker */}
-          <div className="space-y-2">
-            <p className="eyebrow">Posisi di Layar Undangan</p>
-            <div className="border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-2.5 space-y-2">
-              <div className="grid grid-cols-2 gap-2">
-                <div className="min-h-[44px] flex items-center justify-center border border-dashed border-[var(--border-subtle)] font-body text-[10px] text-[var(--text-tertiary)]">
-                  Layar Undangan
+          {/* Level 2 — Position & Synced Lyrics */}
+          <InspectorCollapsible
+            level={2}
+            testId="music-level2-settings"
+            title="Pengaturan musik lainnya"
+            description="Posisi tombol musik di layar & lirik tersinkron"
+          >
+            <div className="space-y-2">
+              <p className="font-body text-[11px] font-semibold text-[var(--text-primary)]">
+                Posisi di Layar Undangan
+              </p>
+              <div className="border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5 space-y-2">
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="min-h-[42px] flex items-center justify-center border border-dashed border-[var(--border-subtle)] font-body text-[10px] text-[var(--text-tertiary)]">
+                    Layar Undangan
+                  </div>
+                  <button
+                    type="button"
+                    disabled={!canEdit}
+                    aria-pressed={activePosition === "top-right"}
+                    onClick={() => handleSelectPosition("top-right")}
+                    className={`min-h-[42px] px-2 border font-body text-[11px] transition-colors ${
+                      activePosition === "top-right"
+                        ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
+                        : "border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--border)]"
+                    }`}
+                  >
+                    Kanan Atas
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    disabled={!canEdit}
+                    aria-pressed={activePosition === "bottom-left"}
+                    onClick={() => handleSelectPosition("bottom-left")}
+                    className={`min-h-[42px] px-2 border font-body text-[11px] transition-colors ${
+                      activePosition === "bottom-left"
+                        ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
+                        : "border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--border)]"
+                    }`}
+                  >
+                    Kiri Bawah
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!canEdit}
+                    aria-pressed={activePosition === "bottom-right"}
+                    onClick={() => handleSelectPosition("bottom-right")}
+                    className={`min-h-[42px] px-2 border font-body text-[11px] transition-colors ${
+                      activePosition === "bottom-right"
+                        ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
+                        : "border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--border)]"
+                    }`}
+                  >
+                    Kanan Bawah
+                  </button>
                 </div>
                 <button
                   type="button"
                   disabled={!canEdit}
-                  aria-pressed={activePosition === "top-right"}
-                  onClick={() => handleSelectPosition("top-right")}
-                  className={`min-h-[44px] px-2 border font-body text-[11px] transition-colors ${
-                    activePosition === "top-right"
+                  aria-pressed={activePosition === "floating-bar"}
+                  onClick={() => handleSelectPosition("floating-bar")}
+                  className={`min-h-[42px] w-full px-2 border font-body text-[11px] transition-colors ${
+                    activePosition === "floating-bar"
                       ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
-                      : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border)]"
+                      : "border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--border)]"
                   }`}
                 >
-                  Kanan Atas
+                  Bar Navigasi Bawah (Bawaan)
                 </button>
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  disabled={!canEdit}
-                  aria-pressed={activePosition === "bottom-left"}
-                  onClick={() => handleSelectPosition("bottom-left")}
-                  className={`min-h-[44px] px-2 border font-body text-[11px] transition-colors ${
-                    activePosition === "bottom-left"
-                      ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
-                      : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border)]"
-                  }`}
-                >
-                  Kiri Bawah
-                </button>
-                <button
-                  type="button"
-                  disabled={!canEdit}
-                  aria-pressed={activePosition === "bottom-right"}
-                  onClick={() => handleSelectPosition("bottom-right")}
-                  className={`min-h-[44px] px-2 border font-body text-[11px] transition-colors ${
-                    activePosition === "bottom-right"
-                      ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
-                      : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border)]"
-                  }`}
-                >
-                  Kanan Bawah
-                </button>
-              </div>
-              <button
-                type="button"
-                disabled={!canEdit}
-                aria-pressed={activePosition === "floating-bar"}
-                onClick={() => handleSelectPosition("floating-bar")}
-                className={`min-h-[44px] w-full px-2 border font-body text-[11px] transition-colors ${
-                  activePosition === "floating-bar"
-                    ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
-                    : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border)]"
+            </div>
+
+            <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
+              <label
+                className={`flex items-start justify-between gap-3 min-h-[44px] ${
+                  hasCuratedSyncedLyrics ? "cursor-pointer" : "opacity-75 cursor-not-allowed"
                 }`}
               >
-                Bar Navigasi Bawah (Bawaan)
-              </button>
-            </div>
-          </div>
-
-          {/* 5. Synchronized Lyrics Simple Toggle */}
-          <div className="space-y-2 border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3">
-            <label
-              className={`flex items-start justify-between gap-3 min-h-[44px] ${
-                hasCuratedSyncedLyrics ? "cursor-pointer" : "opacity-75 cursor-not-allowed"
-              }`}
-            >
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-body text-xs font-medium text-[var(--text-primary)]">
-                    Tampilkan Lirik Tersinkron
-                  </span>
-                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 border border-amber-300 bg-amber-50 font-body text-[9px] font-medium uppercase tracking-[0.08em] text-amber-900">
-                    Premium
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-body text-xs font-medium text-[var(--text-primary)]">
+                      Tampilkan Lirik Tersinkron
+                    </span>
+                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 border border-amber-300 bg-amber-50 font-body text-[9px] font-medium uppercase tracking-[0.08em] text-amber-900">
+                      Premium
+                    </span>
+                  </div>
+                  <span className="block font-body text-[11px] text-[var(--text-tertiary)] mt-0.5 leading-relaxed">
+                    {hasCuratedSyncedLyrics
+                      ? syncedLyricsEntitled
+                        ? "Lirik otomatis tampil selaras dengan lagu yang diputar."
+                        : "Bisa dicoba di pratinjau. Publikasi dengan lirik memerlukan paket Premium."
+                      : "Hanya tersedia pada lagu berlabel Lirik Premium di tab Pilih Lagu."}
                   </span>
                 </div>
-                <span className="block font-body text-[11px] text-[var(--text-tertiary)] mt-0.5 leading-relaxed">
-                  {hasCuratedSyncedLyrics
-                    ? syncedLyricsEntitled
-                      ? "Lirik otomatis tampil selaras dengan lagu yang diputar."
-                      : "Bisa dicoba di pratinjau. Publikasi dengan lirik memerlukan paket Premium."
-                    : "Hanya tersedia pada lagu berlabel Lirik Premium di tab Pilih Lagu."}
-                </span>
-              </div>
-              <input
-                type="checkbox"
-                disabled={!canEdit || !hasCuratedSyncedLyrics}
-                checked={hasCuratedSyncedLyrics && doc.features.lyricsRail}
-                onChange={(e) =>
-                  onUpdateDocument((d) => ({
-                    ...d,
-                    features: { ...d.features, lyricsRail: e.target.checked },
-                  }))
-                }
-                className="mt-1 h-4 w-4 accent-[var(--accent)] shrink-0"
-              />
-            </label>
+                <input
+                  type="checkbox"
+                  disabled={!canEdit || !hasCuratedSyncedLyrics}
+                  checked={hasCuratedSyncedLyrics && doc.features.lyricsRail}
+                  onChange={(e) =>
+                    onUpdateDocument((d) => ({
+                      ...d,
+                      features: { ...d.features, lyricsRail: e.target.checked },
+                    }))
+                  }
+                  className="mt-1 h-4 w-4 accent-[var(--accent)] shrink-0"
+                />
+              </label>
 
-            {hasCuratedSyncedLyrics && !syncedLyricsEntitled && (
-              <div className="border-t border-[var(--border-subtle)] pt-2 flex flex-wrap items-center justify-between gap-2">
-                <span className="font-body text-[10px] text-amber-900">
-                  Musik tetap gratis diterbitkan tanpa lirik.
-                </span>
-                <Link
-                  href="/dashboard/billing"
-                  className="inline-flex items-center gap-1 font-body text-[11px] font-medium text-amber-900 underline underline-offset-4 hover:text-amber-950 whitespace-nowrap"
-                >
-                  Lihat Paket Premium
-                  <ExternalLink size={10} />
-                </Link>
-              </div>
-            )}
-          </div>
+              {hasCuratedSyncedLyrics && !syncedLyricsEntitled && (
+                <div className="border-t border-[var(--border-subtle)] pt-2 flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-body text-[10px] text-amber-900">
+                    Musik tetap gratis diterbitkan tanpa lirik.
+                  </span>
+                  <Link
+                    href="/dashboard/billing"
+                    className="inline-flex items-center gap-1 font-body text-[11px] font-medium text-amber-900 underline underline-offset-4 hover:text-amber-950 whitespace-nowrap"
+                  >
+                    Lihat Paket Premium
+                    <ExternalLink size={10} />
+                  </Link>
+                </div>
+              )}
+            </div>
+          </InspectorCollapsible>
 
-          {/* 6. Advanced Audio Settings (Collapsed by Default) */}
-          <details className="group border border-[var(--border-subtle)] bg-[var(--bg-primary)]">
-            <summary className="min-h-[44px] px-3 py-2 cursor-pointer list-none flex items-center justify-between gap-2 font-body text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
-              <span>Pengaturan Lanjutan</span>
-              <ChevronDown
-                size={14}
-                className="shrink-0 transition-transform group-open:rotate-180"
-              />
-            </summary>
-
-            <div className="px-3 pb-3 pt-2 border-t border-[var(--border-subtle)] space-y-3">
+          {/* Level 3 — Advanced Audio Settings */}
+          <InspectorCollapsible
+            level={3}
+            testId="music-level3-settings"
+            title="Pengaturan lanjutan"
+            description="Judul tampil, artis, volume, detik mulai & ulang otomatis"
+          >
+            <div className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
                   <label className="font-body text-[10px] text-[var(--text-tertiary)] block mb-1">
@@ -1102,7 +1108,7 @@ export function MusicStudioPanel({
                 undangan; tombol Putar akan muncul apabila browser membatasi pemutaran otomatis.
               </p>
             </div>
-          </details>
+          </InspectorCollapsible>
         </div>
       )}
     </div>

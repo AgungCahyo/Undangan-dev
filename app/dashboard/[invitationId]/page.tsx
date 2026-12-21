@@ -10,7 +10,7 @@ import { BRAND_NAME } from "@/src/config/brand";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: `Kelola & Visual Studio — ${BRAND_NAME}`,
+  title: `Buat & Kelola Undangan — ${BRAND_NAME}`,
   robots: { index: false, follow: false },
 };
 

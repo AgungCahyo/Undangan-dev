@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ImagePlus, Music, Palette, PanelRightClose, Settings2, SlidersHorizontal, Sparkles, X } from "lucide-react";
+import { ImagePlus, Music, Palette, PanelRightClose, Settings2, SlidersHorizontal, X } from "lucide-react";
 import { themeNames, themes, type ThemeName } from "@/src/data/theme";
 import {
   FONT_FAMILY_OPTIONS,
@@ -128,32 +128,41 @@ export function GlobalInspectorPanel({
           ))}
       </div>
 
-      <div className="shrink-0 grid grid-cols-5 border-b border-[var(--border-subtle)]">
+      <div
+        role="tablist"
+        aria-label="Pengaturan undangan"
+        className="shrink-0 grid grid-cols-4 border-b border-[var(--border-subtle)]"
+      >
         {(
           [
             ["cover", "Sampul", ImagePlus],
             ["theme", "Tema", Palette],
             ["music", "Musik", Music],
-            ["general", "Umum", Settings2],
-            ["features", "Fitur", Sparkles],
+            ["general", "Lainnya", Settings2],
           ] as const
-        ).map(([key, label, Icon], idx) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setTab(key)}
-            className={`min-h-[46px] flex flex-col items-center justify-center gap-1 py-2 font-body text-[10px] transition-colors ${
-              idx > 0 ? "border-l border-[var(--border-subtle)]" : ""
-            } ${
-              tab === key
-                ? "bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
-                : "text-[var(--text-secondary)] hover:bg-[var(--bg-primary)]"
-            }`}
-          >
-            <Icon size={13} />
-            <span>{label}</span>
-          </button>
-        ))}
+        ).map(([key, label, Icon], idx) => {
+          const active =
+            key === "general" ? tab === "general" || tab === "features" : tab === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setTab(key)}
+              className={`min-h-[46px] flex flex-col items-center justify-center gap-1 py-2 font-body text-[11px] transition-colors ${
+                idx > 0 ? "border-l border-[var(--border-subtle)]" : ""
+              } ${
+                active
+                  ? "bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
+                  : "text-[var(--text-secondary)] hover:bg-[var(--bg-primary)]"
+              }`}
+            >
+              <Icon size={13} aria-hidden="true" />
+              <span>{label}</span>
+            </button>
+          );
+        })}
       </div>
 
       <div
@@ -186,7 +195,9 @@ export function GlobalInspectorPanel({
             </div>
 
             <div>
-              <label className="eyebrow block mb-1">Label Sampul</label>
+              <label className="font-body text-[11px] font-medium text-[var(--text-secondary)] block mb-1">
+                Label Sampul
+              </label>
               <input
                 type="text"
                 disabled={!canEdit}
@@ -197,12 +208,14 @@ export function GlobalInspectorPanel({
                     "global:cover:label"
                   )
                 }
-                className="input-box !text-xs"
+                className="input-box !min-h-[38px] !py-1 !text-xs"
               />
             </div>
 
             <div>
-              <label className="eyebrow block mb-1">Sapaan Tamu</label>
+              <label className="font-body text-[11px] font-medium text-[var(--text-secondary)] block mb-1">
+                Sapaan Tamu
+              </label>
               <input
                 type="text"
                 disabled={!canEdit}
@@ -216,12 +229,14 @@ export function GlobalInspectorPanel({
                     "global:cover:greeting"
                   )
                 }
-                className="input-box !text-xs"
+                className="input-box !min-h-[38px] !py-1 !text-xs"
               />
             </div>
 
             <div>
-              <label className="eyebrow block mb-1">Petunjuk Buka Undangan</label>
+              <label className="font-body text-[11px] font-medium text-[var(--text-secondary)] block mb-1">
+                Petunjuk Buka Undangan
+              </label>
               <input
                 type="text"
                 disabled={!canEdit}
@@ -232,12 +247,14 @@ export function GlobalInspectorPanel({
                     "global:cover:hint"
                   )
                 }
-                className="input-box !text-xs"
+                className="input-box !min-h-[38px] !py-1 !text-xs"
               />
             </div>
 
             <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
-              <p className="eyebrow">Foto Sampul</p>
+              <p className="font-body text-[11px] font-semibold text-[var(--text-primary)]">
+                Foto Sampul
+              </p>
               <div className="aspect-[16/10] w-full overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-secondary)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -259,7 +276,7 @@ export function GlobalInspectorPanel({
                       onUpdateDocument((d) => ({ ...d, cover: { ...d.cover, image: url } }))
                     )
                   }
-                  className="btn-editorial-sm w-full"
+                  className="btn-editorial-sm w-full min-h-[40px]"
                 >
                   <ImagePlus size={13} />
                   Ganti Foto Sampul
@@ -519,11 +536,14 @@ export function GlobalInspectorPanel({
         )}
 
         {tab === "theme" && (() => {
+          const currentPaletteLabel = themes[doc.theme.name]?.label ?? doc.theme.name;
           return (
           <>
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <label className="eyebrow block">Desain Undangan</label>
+                <label className="font-body text-[11px] font-semibold text-[var(--text-primary)] block">
+                  Desain Undangan
+                </label>
                 <span className="font-body text-[10px] text-[var(--text-tertiary)] truncate">
                   {activeTemplate.displayName}
                 </span>
@@ -534,7 +554,7 @@ export function GlobalInspectorPanel({
               {switchedTemplateNotice && (
                 <p
                   role="status"
-                  className="border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 font-body text-[11px] text-emerald-900"
+                  className="border border-emerald-200 bg-emerald-50 px-2.5 py-2 font-body text-[11px] text-emerald-900"
                 >
                   {switchedTemplateNotice}
                 </p>
@@ -560,7 +580,7 @@ export function GlobalInspectorPanel({
                           `Desain diubah ke ${tpl.displayName}. Semua isi undangan Anda tetap aman.`
                         );
                       }}
-                      className={`flex items-start justify-between gap-2.5 border px-2.5 py-2 text-left transition-colors ${
+                      className={`min-h-[48px] flex items-start justify-between gap-2.5 border px-3 py-2.5 text-left transition-colors ${
                         isActive
                           ? "border-[var(--text-primary)] bg-[var(--bg-secondary)]"
                           : "border-[var(--border-subtle)] bg-[var(--bg-primary)] hover:border-[var(--border)]"
@@ -576,11 +596,11 @@ export function GlobalInspectorPanel({
                       </div>
                       <span className="flex shrink-0 items-center -space-x-1 pt-0.5">
                         <span
-                          className="h-3 w-3 rounded-full border border-black/10"
+                          className="h-3.5 w-3.5 rounded-full border border-black/10"
                           style={{ backgroundColor: defaultPalette.bgPrimary }}
                         />
                         <span
-                          className="h-3 w-3 rounded-full border border-black/10"
+                          className="h-3.5 w-3.5 rounded-full border border-black/10"
                           style={{ backgroundColor: defaultPalette.accent }}
                         />
                       </span>
@@ -590,246 +610,143 @@ export function GlobalInspectorPanel({
               </div>
             </div>
 
-            <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
-              <label className="eyebrow block">Warna Undangan</label>
-              <div className="grid grid-cols-2 gap-1.5 max-h-60 overflow-y-auto pr-1">
-                {themeNames.map((name) => {
-                  const p = themes[name];
-                  const active = doc.theme.name === name;
-                  return (
-                    <button
-                      key={name}
-                      type="button"
-                      disabled={!canEdit}
-                      onClick={() =>
-                        onUpdateDocument((d) => ({
-                          ...d,
-                          theme: { ...d.theme, name: name as ThemeName },
-                        }))
-                      }
-                      className={`flex items-center gap-2 border px-2 py-1.5 text-left transition-colors ${
-                        active
-                          ? "border-[var(--text-primary)] bg-[var(--bg-secondary)]"
-                          : "border-[var(--border-subtle)] bg-[var(--bg-primary)] hover:border-[var(--border)]"
-                      }`}
-                    >
-                      <span className="flex shrink-0 -space-x-1">
-                        <span
-                          className="h-3.5 w-3.5 rounded-full border border-black/10"
-                          style={{ backgroundColor: p.bgPrimary }}
-                        />
-                        <span
-                          className="h-3.5 w-3.5 rounded-full border border-black/10"
-                          style={{ backgroundColor: p.accent }}
-                        />
-                        <span
-                          className="h-3.5 w-3.5 rounded-full border border-black/10"
-                          style={{ backgroundColor: p.textPrimary }}
-                        />
-                      </span>
-                      <span className="font-body text-[11px] truncate text-[var(--text-primary)]">
-                        {p.label}
-                      </span>
-                    </button>
-                  );
-                })}
+            <InspectorCollapsible
+              level={2}
+              testId="global-theme-level2"
+              title="Pengaturan tema lainnya"
+              description={`Warna: ${currentPaletteLabel} · Huruf Judul & Isi`}
+            >
+              <div className="space-y-2">
+                <label className="font-body text-[11px] font-semibold text-[var(--text-primary)] block">
+                  Warna Undangan
+                </label>
+                <div className="grid grid-cols-2 gap-1.5 max-h-60 overflow-y-auto pr-1">
+                  {themeNames.map((name) => {
+                    const p = themes[name];
+                    const active = doc.theme.name === name;
+                    return (
+                      <button
+                        key={name}
+                        type="button"
+                        disabled={!canEdit}
+                        onClick={() =>
+                          onUpdateDocument((d) => ({
+                            ...d,
+                            theme: { ...d.theme, name: name as ThemeName },
+                          }))
+                        }
+                        className={`min-h-[38px] flex items-center gap-2 border px-2 py-1.5 text-left transition-colors ${
+                          active
+                            ? "border-[var(--text-primary)] bg-[var(--bg-secondary)]"
+                            : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] hover:border-[var(--border)]"
+                        }`}
+                      >
+                        <span className="flex shrink-0 -space-x-1">
+                          <span
+                            className="h-3.5 w-3.5 rounded-full border border-black/10"
+                            style={{ backgroundColor: p.bgPrimary }}
+                          />
+                          <span
+                            className="h-3.5 w-3.5 rounded-full border border-black/10"
+                            style={{ backgroundColor: p.accent }}
+                          />
+                          <span
+                            className="h-3.5 w-3.5 rounded-full border border-black/10"
+                            style={{ backgroundColor: p.textPrimary }}
+                          />
+                        </span>
+                        <span className="font-body text-[11px] truncate text-[var(--text-primary)]">
+                          {p.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
 
-            <div className="space-y-3 border-t border-[var(--border-subtle)] pt-3">
-              <p className="eyebrow text-[var(--accent)]">Huruf Utama</p>
-              <div>
-                <label className="font-body text-[10px] uppercase tracking-[0.12em] text-[var(--text-tertiary)] block mb-1">
-                  Huruf Judul
-                </label>
-                <select
-                  disabled={!canEdit}
-                  value={doc.theme.fonts?.display ?? GLOBAL_DISPLAY_FONT_PRESETS[0]!.value}
-                  onChange={(e) => {
-                    const display = e.target.value;
-                    onUpdateDocument((d) => ({
-                      ...d,
-                      theme: {
-                        ...d.theme,
-                        fonts: {
-                          display,
-                          body:
-                            d.theme.fonts?.body ?? GLOBAL_BODY_FONT_PRESETS[0]!.value,
+              <div className="space-y-3 border-t border-[var(--border-subtle)] pt-3">
+                <p className="font-body text-[11px] font-semibold text-[var(--text-primary)]">
+                  Huruf Utama
+                </p>
+                <div>
+                  <label className="font-body text-[11px] font-medium text-[var(--text-secondary)] block mb-1">
+                    Huruf Judul
+                  </label>
+                  <select
+                    disabled={!canEdit}
+                    value={doc.theme.fonts?.display ?? GLOBAL_DISPLAY_FONT_PRESETS[0]!.value}
+                    onChange={(e) => {
+                      const display = e.target.value;
+                      onUpdateDocument((d) => ({
+                        ...d,
+                        theme: {
+                          ...d.theme,
+                          fonts: {
+                            display,
+                            body:
+                              d.theme.fonts?.body ?? GLOBAL_BODY_FONT_PRESETS[0]!.value,
+                          },
                         },
-                      },
-                    }));
-                  }}
-                  className="input-box !text-xs"
-                >
-                  {GLOBAL_DISPLAY_FONT_PRESETS.map((opt) => (
-                    <option key={opt.label} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="font-body text-[10px] uppercase tracking-[0.12em] text-[var(--text-tertiary)] block mb-1">
-                  Huruf Isi
-                </label>
-                <select
-                  disabled={!canEdit}
-                  value={doc.theme.fonts?.body ?? GLOBAL_BODY_FONT_PRESETS[0]!.value}
-                  onChange={(e) => {
-                    const body = e.target.value;
-                    onUpdateDocument((d) => ({
-                      ...d,
-                      theme: {
-                        ...d.theme,
-                        fonts: {
-                          display:
-                            d.theme.fonts?.display ?? GLOBAL_DISPLAY_FONT_PRESETS[0]!.value,
-                          body,
+                      }));
+                    }}
+                    className="input-box !min-h-[38px] !py-1 !text-xs"
+                  >
+                    {GLOBAL_DISPLAY_FONT_PRESETS.map((opt) => (
+                      <option key={opt.label} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="font-body text-[11px] font-medium text-[var(--text-secondary)] block mb-1">
+                    Huruf Isi
+                  </label>
+                  <select
+                    disabled={!canEdit}
+                    value={doc.theme.fonts?.body ?? GLOBAL_BODY_FONT_PRESETS[0]!.value}
+                    onChange={(e) => {
+                      const body = e.target.value;
+                      onUpdateDocument((d) => ({
+                        ...d,
+                        theme: {
+                          ...d.theme,
+                          fonts: {
+                            display:
+                              d.theme.fonts?.display ?? GLOBAL_DISPLAY_FONT_PRESETS[0]!.value,
+                            body,
+                          },
                         },
-                      },
-                    }));
-                  }}
-                  className="input-box !text-xs"
-                >
-                  {GLOBAL_BODY_FONT_PRESETS.map((opt) => (
-                    <option key={opt.label} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
+                      }));
+                    }}
+                    className="input-box !min-h-[38px] !py-1 !text-xs"
+                  >
+                    {GLOBAL_BODY_FONT_PRESETS.map((opt) => (
+                      <option key={opt.label} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {doc.theme.fonts && canEdit && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateDocument((d) => ({
+                        ...d,
+                        theme: { ...d.theme, fonts: undefined },
+                      }))
+                    }
+                    className="font-body text-[11px] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] underline"
+                  >
+                    Kembalikan huruf asli desain
+                  </button>
+                )}
               </div>
-              {doc.theme.fonts && canEdit && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    onUpdateDocument((d) => ({
-                      ...d,
-                      theme: { ...d.theme, fonts: undefined },
-                    }))
-                  }
-                  className="font-body text-[11px] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] underline"
-                >
-                  Kembalikan huruf asli desain
-                </button>
-              )}
-            </div>
+            </InspectorCollapsible>
           </>
           );
         })()}
-
-        {tab === "general" && (
-          <>
-            <div>
-              <label className="eyebrow block mb-1">Judul Undangan</label>
-              <input
-                type="text"
-                disabled={!canEdit}
-                value={doc.meta.title}
-                onChange={(e) =>
-                  onUpdateDocument(
-                    (d) => ({ ...d, meta: { ...d.meta, title: e.target.value } }),
-                    "global:meta:title"
-                  )
-                }
-                className="input-box !text-xs"
-              />
-            </div>
-
-            <div>
-              <label className="eyebrow block mb-1">Deskripsi Undangan</label>
-              <p className="font-body text-[10px] text-[var(--text-tertiary)] mb-1.5">
-                Muncul saat tautan dibagikan di WhatsApp atau media sosial.
-              </p>
-              <textarea
-                rows={3}
-                disabled={!canEdit}
-                value={doc.meta.description}
-                onChange={(e) =>
-                  onUpdateDocument(
-                    (d) => ({ ...d, meta: { ...d.meta, description: e.target.value } }),
-                    "global:meta:description"
-                  )
-                }
-                className="input-box !text-xs resize-y"
-              />
-            </div>
-
-            <div>
-              <label className="eyebrow block mb-1">Nama Pasangan Tampil</label>
-              <input
-                type="text"
-                disabled={!canEdit}
-                value={doc.couple.displayPair}
-                onChange={(e) =>
-                  onUpdateDocument(
-                    (d) => ({
-                      ...d,
-                      couple: { ...d.couple, displayPair: e.target.value },
-                    }),
-                    "global:couple:displayPair"
-                  )
-                }
-                className="input-box !text-xs"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="eyebrow block mb-1">Tanggal Utama</label>
-                <input
-                  type="date"
-                  disabled={!canEdit}
-                  value={doc.wedding.date}
-                  onChange={(e) =>
-                    onUpdateDocument((d) => ({
-                      ...d,
-                      wedding: { ...d.wedding, date: e.target.value },
-                    }))
-                  }
-                  className="input-box !text-xs"
-                />
-              </div>
-              <div>
-                <label className="eyebrow block mb-1">Zona Waktu</label>
-                <select
-                  disabled={!canEdit}
-                  value={doc.wedding.timezone}
-                  onChange={(e) =>
-                    onUpdateDocument((d) => ({
-                      ...d,
-                      wedding: { ...d.wedding, timezone: e.target.value },
-                    }))
-                  }
-                  className="input-box !text-xs"
-                >
-                  <option value="Asia/Jakarta">WIB (Jakarta)</option>
-                  <option value="Asia/Makassar">WITA (Makassar)</option>
-                  <option value="Asia/Jayapura">WIT (Jayapura)</option>
-                  <option value="Asia/Singapore">SGT (Singapura)</option>
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <label className="eyebrow block mb-1">Teks Tanggal Tampil</label>
-              <input
-                type="text"
-                disabled={!canEdit}
-                value={doc.wedding.displayDate}
-                onChange={(e) =>
-                  onUpdateDocument(
-                    (d) => ({
-                      ...d,
-                      wedding: { ...d.wedding, displayDate: e.target.value },
-                    }),
-                    "global:wedding:displayDate"
-                  )
-                }
-                className="input-box !text-xs"
-              />
-            </div>
-          </>
-        )}
 
         {tab === "music" && (
           <MusicStudioPanel
@@ -841,41 +758,182 @@ export function GlobalInspectorPanel({
           />
         )}
 
-        {tab === "features" && (
-          <div className="space-y-3">
-            <p className="eyebrow text-[var(--accent)]">Fitur Interaktif</p>
-            {(
-              [
-                ["photoBooth", "PhotoBooth Tamu", doc.features.photoBooth],
-                ["floatingBar", "Tombol Menu Bawah", doc.features.floatingBar],
+        {(tab === "general" || tab === "features") && (
+          <div className="space-y-4">
+            {/* Level 1 — Essential Features */}
+            <div className="space-y-2 border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3">
+              <p className="font-body text-[11px] font-semibold text-[var(--text-primary)]">
+                Fitur Interaktif
+              </p>
+              {(
                 [
-                  "themeSwitch",
-                  "Izinkan Tamu Ganti Tema",
-                  doc.theme.allowGuestThemeSwitch,
-                ],
-              ] as const
-            ).map(([key, label, checked]) => (
-              <label
-                key={key}
-                className="flex items-center justify-between gap-3 border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2.5 cursor-pointer"
-              >
-                <span className="font-body text-xs text-[var(--text-primary)]">{label}</span>
+                  ["photoBooth", "PhotoBooth Tamu", doc.features.photoBooth],
+                  ["floatingBar", "Tombol Menu Bawah", doc.features.floatingBar],
+                  [
+                    "themeSwitch",
+                    "Izinkan Tamu Ganti Tema",
+                    doc.theme.allowGuestThemeSwitch,
+                  ],
+                ] as const
+              ).map(([key, label, checked]) => (
+                <label
+                  key={key}
+                  className="flex items-center justify-between gap-3 min-h-[42px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 cursor-pointer"
+                >
+                  <span className="font-body text-xs text-[var(--text-primary)]">{label}</span>
+                  <input
+                    type="checkbox"
+                    disabled={!canEdit}
+                    checked={checked}
+                    onChange={(e) => {
+                      const nextVal = e.target.checked;
+                      onUpdateDocument((d) =>
+                        key === "themeSwitch"
+                          ? { ...d, theme: { ...d.theme, allowGuestThemeSwitch: nextVal } }
+                          : { ...d, features: { ...d.features, [key]: nextVal } }
+                      );
+                    }}
+                    className="h-4 w-4 accent-[var(--accent)]"
+                  />
+                </label>
+              ))}
+            </div>
+
+            {/* Level 1 — Essential Wedding Identity */}
+            <div className="space-y-3 border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3">
+              <p className="font-body text-[11px] font-semibold text-[var(--text-primary)]">
+                Info Pernikahan
+              </p>
+
+              <div>
+                <label className="font-body text-[11px] font-medium text-[var(--text-secondary)] block mb-1">
+                  Nama Pasangan Tampil
+                </label>
                 <input
-                  type="checkbox"
+                  type="text"
                   disabled={!canEdit}
-                  checked={checked}
-                  onChange={(e) => {
-                    const nextVal = e.target.checked;
-                    onUpdateDocument((d) =>
-                      key === "themeSwitch"
-                        ? { ...d, theme: { ...d.theme, allowGuestThemeSwitch: nextVal } }
-                        : { ...d, features: { ...d.features, [key]: nextVal } }
-                    );
-                  }}
-                  className="h-4 w-4 accent-[var(--accent)]"
+                  value={doc.couple.displayPair}
+                  onChange={(e) =>
+                    onUpdateDocument(
+                      (d) => ({
+                        ...d,
+                        couple: { ...d.couple, displayPair: e.target.value },
+                      }),
+                      "global:couple:displayPair"
+                    )
+                  }
+                  className="input-box !min-h-[38px] !py-1 !text-xs"
                 />
-              </label>
-            ))}
+              </div>
+
+              <div>
+                <label className="font-body text-[11px] font-medium text-[var(--text-secondary)] block mb-1">
+                  Tanggal Utama
+                </label>
+                <input
+                  type="date"
+                  disabled={!canEdit}
+                  value={doc.wedding.date}
+                  onChange={(e) =>
+                    onUpdateDocument((d) => ({
+                      ...d,
+                      wedding: { ...d.wedding, date: e.target.value },
+                    }))
+                  }
+                  className="input-box !min-h-[38px] !py-1 !text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="font-body text-[11px] font-medium text-[var(--text-secondary)] block mb-1">
+                  Teks Tanggal Tampil
+                </label>
+                <input
+                  type="text"
+                  disabled={!canEdit}
+                  value={doc.wedding.displayDate}
+                  onChange={(e) =>
+                    onUpdateDocument(
+                      (d) => ({
+                        ...d,
+                        wedding: { ...d.wedding, displayDate: e.target.value },
+                      }),
+                      "global:wedding:displayDate"
+                    )
+                  }
+                  className="input-box !min-h-[38px] !py-1 !text-xs"
+                />
+              </div>
+            </div>
+
+            {/* Level 2 — Sharing & Timezone */}
+            <InspectorCollapsible
+              level={2}
+              testId="global-general-level2"
+              title="Pengaturan lainnya"
+              description="Tampilan link WhatsApp, judul tab & zona waktu"
+            >
+              <div>
+                <label className="font-body text-[11px] font-medium text-[var(--text-secondary)] block mb-1">
+                  Judul Undangan
+                </label>
+                <input
+                  type="text"
+                  disabled={!canEdit}
+                  value={doc.meta.title}
+                  onChange={(e) =>
+                    onUpdateDocument(
+                      (d) => ({ ...d, meta: { ...d.meta, title: e.target.value } }),
+                      "global:meta:title"
+                    )
+                  }
+                  className="input-box !min-h-[38px] !py-1 !text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="font-body text-[11px] font-medium text-[var(--text-secondary)] block mb-1">
+                  Deskripsi Undangan
+                </label>
+                <p className="font-body text-[10px] text-[var(--text-tertiary)] mb-1.5">
+                  Muncul saat tautan dibagikan di WhatsApp atau media sosial.
+                </p>
+                <textarea
+                  rows={3}
+                  disabled={!canEdit}
+                  value={doc.meta.description}
+                  onChange={(e) =>
+                    onUpdateDocument(
+                      (d) => ({ ...d, meta: { ...d.meta, description: e.target.value } }),
+                      "global:meta:description"
+                    )
+                  }
+                  className="input-box !text-xs resize-y"
+                />
+              </div>
+
+              <div>
+                <label className="font-body text-[11px] font-medium text-[var(--text-secondary)] block mb-1">
+                  Zona Waktu
+                </label>
+                <select
+                  disabled={!canEdit}
+                  value={doc.wedding.timezone}
+                  onChange={(e) =>
+                    onUpdateDocument((d) => ({
+                      ...d,
+                      wedding: { ...d.wedding, timezone: e.target.value },
+                    }))
+                  }
+                  className="input-box !min-h-[38px] !py-1 !text-xs"
+                >
+                  <option value="Asia/Jakarta">WIB (Jakarta)</option>
+                  <option value="Asia/Makassar">WITA (Makassar)</option>
+                  <option value="Asia/Jayapura">WIT (Jayapura)</option>
+                  <option value="Asia/Singapore">SGT (Singapura)</option>
+                </select>
+              </div>
+            </InspectorCollapsible>
           </div>
         )}
       </div>

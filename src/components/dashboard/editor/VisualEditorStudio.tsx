@@ -21,6 +21,7 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
+  FileText,
   Hand,
   Layers,
   Lock,
@@ -116,7 +117,7 @@ export interface StudioWorkspaceChrome {
   showReadiness: boolean;
   publishing: boolean;
   onToggleReadiness: () => void;
-  onOpenViewMode: (mode: "edit" | "operations" | "preview") => void;
+  onOpenViewMode: (mode: "builder" | "edit" | "operations" | "preview") => void;
   onPublish: () => void;
 }
 
@@ -169,7 +170,6 @@ export function VisualEditorStudio({
   onRedo,
   onManualSave,
   onUpdateDocument,
-  onCommitDocument: _onCommitDocument,
   onOpenMediaPicker,
 }: VisualEditorStudioProps) {
   const breakpoint = useStudioBreakpoint();
@@ -1283,11 +1283,24 @@ export function VisualEditorStudio({
                   type="button"
                   onClick={() => {
                     stopAllActiveAudio();
+                    workspaceChrome.onOpenViewMode("builder");
+                  }}
+                  title="Kembali ke Form Builder"
+                  aria-label="Kembali ke Form Builder"
+                  className="h-8 px-2.5 inline-flex items-center gap-1 font-body text-[11px] font-medium text-[var(--accent)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
+                >
+                  <FileText size={12} />
+                  <span>Builder</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    stopAllActiveAudio();
                     workspaceChrome.onOpenViewMode("edit");
                   }}
                   title="Buka Form Cepat"
                   aria-label="Buka Form Cepat"
-                  className="h-8 px-2 inline-flex items-center gap-1 font-body text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
+                  className="h-8 px-2 border-l border-[var(--border)] inline-flex items-center gap-1 font-body text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
                 >
                   <Pencil size={12} />
                   <span className="hidden 2xl:inline">Form</span>
@@ -1392,6 +1405,20 @@ export function VisualEditorStudio({
             <Music size={12} aria-hidden="true" />
             <span>Musik</span>
           </button>
+          {workspaceChrome && (
+            <button
+              type="button"
+              onClick={() => {
+                stopAllActiveAudio();
+                workspaceChrome.onOpenViewMode("builder");
+              }}
+              aria-label="Kembali ke Builder"
+              className="h-7 px-2 inline-flex items-center gap-1 border border-[var(--border)] bg-[var(--bg-elevated)] font-body text-[11px] font-medium text-[var(--accent)]"
+            >
+              <FileText size={12} aria-hidden="true" />
+              <span>Builder</span>
+            </button>
+          )}
         </div>
 
         <div className="flex items-center gap-1.5 min-w-0">

@@ -92,3 +92,31 @@ test.describe("Cross-tenant isolation checks (Milestone 1B+ staging)", () => {
     }
   });
 });
+
+test.describe("Phase 7 & 8 Reseller and White-Label RLS checks (staging only)", () => {
+  test.skip(!hasAnonEnv, "Set TEST_SUPABASE_URL and TEST_SUPABASE_ANON_KEY against staging.");
+
+  test("anon cannot SELECT customers, reseller_orders, invitation_edit_links, or tenant_template_settings", async ({ request }) => {
+    for (const table of [
+      "customers",
+      "reseller_orders",
+      "invitation_edit_links",
+      "tenant_template_settings",
+    ]) {
+      const res = await request.get(`${STAGING_URL}/rest/v1/${table}?select=*`, {
+        headers: { apikey: STAGING_ANON_KEY!, Authorization: `Bearer ${STAGING_ANON_KEY!}` },
+      });
+      const rows = (await res.json().catch(() => [])) as unknown[];
+      expect(res.status() === 401 || res.status() === 403 || rows.length === 0, `Anon leak on ${table}`).toBe(true);
+    }
+  });
+
+  test("anon cannot read domain verification tokens from public.domains", async ({ request }) => {
+    const res = await request.get(`${STAGING_URL}/rest/v1/domains?select=hostname,verification_token`, {
+      headers: { apikey: STAGING_ANON_KEY!, Authorization: `Bearer ${STAGING_ANON_KEY!}` },
+    });
+    const rows = (await res.json().catch(() => [])) as Array<{ verification_token?: string | null }>;
+    const leaked = Array.isArray(rows) && rows.some((r) => Boolean(r.verification_token));
+    expect(res.status() === 401 || res.status() === 403 || !leaked).toBe(true);
+  });
+});

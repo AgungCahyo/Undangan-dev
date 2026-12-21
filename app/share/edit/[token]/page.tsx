@@ -6,13 +6,21 @@ import { BRAND_META_SUFFIX } from "@/src/config/brand";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: `Formulir Isi Data Undangan — ${BRAND_META_SUFFIX}`,
-  robots: { index: false, follow: false },
-};
-
 interface ShareEditPageProps {
   params: Promise<{ token: string }>;
+}
+
+export async function generateMetadata({ params }: ShareEditPageProps): Promise<Metadata> {
+  const { token } = await params;
+  const resolved = await resolveInvitationByEditToken(token);
+  const suffix = resolved.ok && resolved.data.branding?.displayName
+    ? resolved.data.branding.displayName
+    : BRAND_META_SUFFIX;
+
+  return {
+    title: `Formulir Isi Data Undangan — ${suffix}`,
+    robots: { index: false, follow: false },
+  };
 }
 
 export default async function ShareEditPage({ params }: ShareEditPageProps) {
@@ -41,22 +49,37 @@ export default async function ShareEditPage({ params }: ShareEditPageProps) {
   const doc = resolved.data.document;
   const quoteSec = doc.sections.find((s) => s.type === "quote");
   const closingSec = doc.sections.find((s) => s.type === "closing");
+  const eventsSec = doc.sections.find((s) => s.type === "events");
 
   return (
     <CustomerAssistedEditorClient
       token={token}
       title={resolved.data.title}
       expiresAt={resolved.data.expiresAt}
+      branding={resolved.data.branding}
       initialFields={{
         brideFullName: doc.couple.bride.fullName,
         brideShortName: doc.couple.bride.shortName,
+        brideParents: doc.couple.bride.parents.slice(0, 2),
         groomFullName: doc.couple.groom.fullName,
         groomShortName: doc.couple.groom.shortName,
+        groomParents: doc.couple.groom.parents.slice(0, 2),
         weddingDate: doc.wedding.date,
         openingQuote:
           quoteSec && quoteSec.type === "quote" ? String(quoteSec.props.text ?? "") : "",
         closingMessage:
           closingSec && closingSec.type === "closing" ? String(closingSec.props.message ?? "") : "",
+        events:
+          eventsSec && eventsSec.type === "events"
+            ? eventsSec.props.items.map((item) => ({
+                id: item.id,
+                title: item.title,
+                dateISO: item.dateISO,
+                timeText: item.times[0]?.value ?? "",
+                venue: item.venue,
+                address: item.address,
+              }))
+            : [],
       }}
     />
   );

@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  canTransitionResellerOrderStatus,
   canUseEditLinkScope,
   computeResellerMargin,
   generateEditShareToken,
+  getAllowedNextResellerOrderStatuses,
   hashEditShareToken,
   isShareLinkUsable,
   isValidEditTokenFormat,
@@ -52,5 +54,16 @@ describe("reseller share tokens and margin calculations", () => {
       marginIdr: -50000,
       marginPercent: 0,
     });
+  });
+
+  it("validates reseller order status transitions safely", () => {
+    expect(canTransitionResellerOrderStatus("draft_order", "draft_order")).toBe(true);
+    expect(canTransitionResellerOrderStatus("draft_order", "waiting_data")).toBe(true);
+    expect(canTransitionResellerOrderStatus("draft_order", "completed")).toBe(false);
+    expect(canTransitionResellerOrderStatus("ready_to_publish", "published")).toBe(true);
+    expect(canTransitionResellerOrderStatus("published", "completed")).toBe(true);
+    expect(canTransitionResellerOrderStatus("completed", "draft_order")).toBe(false);
+    expect(canTransitionResellerOrderStatus("cancelled", "draft_order")).toBe(true);
+    expect(getAllowedNextResellerOrderStatuses("completed")).toEqual([]);
   });
 });

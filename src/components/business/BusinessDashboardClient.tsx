@@ -8,10 +8,13 @@ import {
   Copy,
   ExternalLink,
   Link2,
+  Pencil,
   Plus,
   RefreshCw,
+  Search,
   Trash2,
 } from "lucide-react";
+import { getAllowedNextResellerOrderStatuses } from "@/src/modules/reseller/order-status";
 import type {
   CustomerPaymentStatus,
   InvitationEditLinkSummary,
@@ -21,12 +24,13 @@ import type {
   ResellerOverviewData,
 } from "@/src/modules/reseller/supabase-reseller";
 import { StatusText } from "@/src/components/ui/primitives";
+import { WhiteLabelSettingsPanel } from "./WhiteLabelSettingsPanel";
 
 interface BusinessDashboardClientProps {
   initialData: ResellerOverviewData;
 }
 
-type DashboardTab = "customers" | "orders" | "invitations" | "profile";
+type DashboardTab = "customers" | "orders" | "invitations" | "whitelabel" | "profile";
 
 const ORDER_STATUS_LABELS: Record<ResellerOrderStatus, string> = {
   draft_order: "Pesanan Belum Lunas",
@@ -83,15 +87,25 @@ export function BusinessDashboardClient({ initialData }: BusinessDashboardClient
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Customer form state
+  // Customer form & search state
   const [custFullName, setCustFullName] = useState("");
   const [custPartnerName, setCustPartnerName] = useState("");
   const [custEmail, setCustEmail] = useState("");
   const [custPhone, setCustPhone] = useState("");
   const [custNotes, setCustNotes] = useState("");
   const [custSaving, setCustSaving] = useState(false);
+  const [custSearch, setCustSearch] = useState("");
+  const [editingCustomerId, setEditingCustomerId] = useState<string | null>(null);
+  const [editCustFullName, setEditCustFullName] = useState("");
+  const [editCustPartnerName, setEditCustPartnerName] = useState("");
+  const [editCustEmail, setEditCustEmail] = useState("");
+  const [editCustPhone, setEditCustPhone] = useState("");
+  const [editCustNotes, setEditCustNotes] = useState("");
+  const [editCustSaving, setEditCustSaving] = useState(false);
+  const [confirmDeleteCustId, setConfirmDeleteCustId] = useState<string | null>(null);
+  const [deletingCustId, setDeletingCustId] = useState<string | null>(null);
 
-  // Order form state
+  // Order form & filter state
   const [ordCustomerId, setOrdCustomerId] = useState(initialData.customers[0]?.id ?? "");
   const [ordInvitationId, setOrdInvitationId] = useState("");
   const [ordSellPrice, setOrdSellPrice] = useState("350000");
@@ -99,6 +113,8 @@ export function BusinessDashboardClient({ initialData }: BusinessDashboardClient
   const [ordNotes, setOrdNotes] = useState("");
   const [ordSaving, setOrdSaving] = useState(false);
   const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
+  const [ordSearch, setOrdSearch] = useState("");
+  const [ordStatusFilter, setOrdStatusFilter] = useState<ResellerOrderStatus | "all">("all");
 
   // Share edit link state
   const [linkInvitationId, setLinkInvitationId] = useState(initialData.invitations[0]?.id ?? "");
@@ -114,6 +130,34 @@ export function BusinessDashboardClient({ initialData }: BusinessDashboardClient
   const profile = data.workspace.businessProfile ?? {};
   const customerById = new Map(data.customers.map((c) => [c.id, c]));
   const invitationById = new Map(data.invitations.map((i) => [i.id, i]));
+
+  const custQuery = custSearch.trim().toLowerCase();
+  const filteredCustomers = custQuery
+    ? data.customers.filter((c) =>
+        [c.fullName, c.partnerName ?? "", c.phone ?? "", c.email ?? "", c.notes]
+          .join(" ")
+          .toLowerCase()
+          .includes(custQuery)
+      )
+    : data.customers;
+
+  const ordQuery = ordSearch.trim().toLowerCase();
+  const filteredOrders = data.orders.filter((ord) => {
+    if (ordStatusFilter !== "all" && ord.orderStatus !== ordStatusFilter) return false;
+    if (!ordQuery) return true;
+    const customer = customerById.get(ord.customerId);
+    const inv = ord.invitationId ? invitationById.get(ord.invitationId) : null;
+    return [
+      customer?.fullName ?? "",
+      customer?.partnerName ?? "",
+      inv?.title ?? "",
+      inv?.slug ?? "",
+      ord.notes,
+    ]
+      .join(" ")
+      .toLowerCase()
+      .includes(ordQuery);
+  });
 
   async function refreshOverview() {
     setRefreshing(true);
@@ -178,6 +222,94 @@ export function BusinessDashboardClient({ initialData }: BusinessDashboardClient
     }
   }
 
+  function startEditCustomer(c: ResellerCustomerRow) {
+    setConfirmDeleteCustId(null);
+    setEditingCustomerId(c.id);
+    setEditCustFullName(c.fullName);
+    setEditCustPartnerName(c.partnerName ?? "");
+    setEditCustEmail(c.email ?? "");
+    setEditCustPhone(c.phone ?? "");
+    setEditCustNotes(c.notes);
+  }
+
+  async function handleUpdateCustomer(e: FormEvent, customerId: string) {
+    e.preventDefault();
+    setNotice(null);
+    if (editCustFullName.trim().length < 2) {
+      setNotice({ tone: "error", text: "Nama pelanggan minimal 2 karakter." });
+      return;
+    }
+
+    setEditCustSaving(true);
+    try {
+      const res = await fetch("/api/business/customers", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          workspaceId: data.workspace.id,
+          customerId,
+          fullName: editCustFullName.trim(),
+          partnerName: editCustPartnerName.trim() || null,
+          email: editCustEmail.trim() || null,
+          phone: editCustPhone.trim() || null,
+          notes: editCustNotes.trim(),
+        }),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        customer?: ResellerCustomerRow;
+      };
+      if (!res.ok || !json.customer) {
+        setNotice({ tone: "error", text: json.error ?? "Gagal memperbarui pelanggan." });
+        return;
+      }
+      setData((prev) => ({
+        ...prev,
+        customers: prev.customers.map((c) => (c.id === customerId ? json.customer! : c)),
+      }));
+      setEditingCustomerId(null);
+      setNotice({ tone: "ok", text: `Data pelanggan "${json.customer.fullName}" diperbarui.` });
+    } catch {
+      setNotice({ tone: "error", text: "Gagal terhubung ke server." });
+    } finally {
+      setEditCustSaving(false);
+    }
+  }
+
+  async function handleDeleteCustomer(customerId: string) {
+    setNotice(null);
+    setDeletingCustId(customerId);
+    try {
+      const res = await fetch("/api/business/customers", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ workspaceId: data.workspace.id, customerId }),
+      });
+      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        setNotice({ tone: "error", text: json.error ?? "Gagal menghapus pelanggan." });
+        return;
+      }
+      setData((prev) => ({
+        ...prev,
+        customers: prev.customers.filter((c) => c.id !== customerId),
+        invitations: prev.invitations.map((inv) =>
+          inv.customerId === customerId ? { ...inv, customerId: null } : inv
+        ),
+      }));
+      if (ordCustomerId === customerId) {
+        const fallback = data.customers.find((c) => c.id !== customerId);
+        setOrdCustomerId(fallback?.id ?? "");
+      }
+      setConfirmDeleteCustId(null);
+      setNotice({ tone: "ok", text: "Pelanggan berhasil dihapus." });
+    } catch {
+      setNotice({ tone: "error", text: "Gagal terhubung ke server." });
+    } finally {
+      setDeletingCustId(null);
+    }
+  }
+
   async function handleCreateOrder(e: FormEvent) {
     e.preventDefault();
     setNotice(null);
@@ -210,7 +342,18 @@ export function BusinessDashboardClient({ initialData }: BusinessDashboardClient
         setNotice({ tone: "error", text: json.error ?? "Gagal mencatat pesanan." });
         return;
       }
-      setData((prev) => ({ ...prev, orders: [json.order!, ...prev.orders] }));
+      const createdOrder = json.order;
+      setData((prev) => ({
+        ...prev,
+        orders: [createdOrder, ...prev.orders],
+        invitations: createdOrder.invitationId
+          ? prev.invitations.map((inv) =>
+              inv.id === createdOrder.invitationId
+                ? { ...inv, customerId: createdOrder.customerId }
+                : inv
+            )
+          : prev.invitations,
+      }));
       setOrdNotes("");
       setOrdInvitationId("");
       setNotice({ tone: "ok", text: "Pesanan reseller berhasil dicatat." });
@@ -223,7 +366,11 @@ export function BusinessDashboardClient({ initialData }: BusinessDashboardClient
 
   async function handleUpdateOrder(
     orderId: string,
-    patch: { orderStatus?: ResellerOrderStatus; customerPaymentStatus?: CustomerPaymentStatus }
+    patch: {
+      orderStatus?: ResellerOrderStatus;
+      customerPaymentStatus?: CustomerPaymentStatus;
+      invitationId?: string | null;
+    }
   ) {
     setNotice(null);
     setUpdatingOrderId(orderId);
@@ -245,9 +392,17 @@ export function BusinessDashboardClient({ initialData }: BusinessDashboardClient
         setNotice({ tone: "error", text: json.error ?? "Gagal memperbarui pesanan." });
         return;
       }
+      const nextOrder = json.order;
       setData((prev) => ({
         ...prev,
-        orders: prev.orders.map((o) => (o.id === orderId ? json.order! : o)),
+        orders: prev.orders.map((o) => (o.id === orderId ? nextOrder : o)),
+        invitations: nextOrder.invitationId
+          ? prev.invitations.map((inv) =>
+              inv.id === nextOrder.invitationId
+                ? { ...inv, customerId: nextOrder.customerId }
+                : inv
+            )
+          : prev.invitations,
       }));
       setNotice({ tone: "ok", text: "Status pesanan diperbarui." });
     } catch {
@@ -490,6 +645,7 @@ export function BusinessDashboardClient({ initialData }: BusinessDashboardClient
             { key: "customers", label: `Pelanggan (${data.customers.length})` },
             { key: "orders", label: `Pesanan & Margin (${data.orders.length})` },
             { key: "invitations", label: `Undangan & Share Link (${data.invitations.length})` },
+            { key: "whitelabel", label: "Domain & Branding" },
             { key: "profile", label: "Profil Bisnis" },
           ] as const
         ).map((tab) => {
@@ -622,47 +778,207 @@ export function BusinessDashboardClient({ initialData }: BusinessDashboardClient
           </form>
 
           <div className="lg:col-span-8 border border-[var(--border)] bg-[var(--bg-elevated)]">
-            <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between">
+            <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <h2 className="font-display text-2xl font-light text-[var(--text-primary)]">
                 Daftar Pelanggan
               </h2>
+              {data.customers.length > 0 ? (
+                <div className="relative w-full sm:w-64">
+                  <Search
+                    size={14}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)]"
+                  />
+                  <input
+                    type="search"
+                    value={custSearch}
+                    onChange={(e) => setCustSearch(e.target.value)}
+                    placeholder="Cari nama, WA, atau email..."
+                    aria-label="Cari pelanggan"
+                    className="w-full min-h-[38px] border border-[var(--border)] bg-[var(--bg-primary)] pl-8 pr-3 py-1.5 font-body text-xs text-[var(--text-primary)]"
+                  />
+                </div>
+              ) : null}
             </div>
             {data.customers.length === 0 ? (
               <p className="p-6 font-body text-sm text-[var(--text-secondary)]">
                 Belum ada pelanggan tercatat. Tambahkan klien pertama Anda melalui formulir di
                 samping.
               </p>
+            ) : filteredCustomers.length === 0 ? (
+              <p className="p-6 font-body text-sm text-[var(--text-secondary)]">
+                Tidak ada pelanggan yang cocok dengan pencarian &ldquo;{custSearch}&rdquo;.
+              </p>
             ) : (
               <div className="divide-y divide-[var(--border-subtle)]">
-                {data.customers.map((c) => (
-                  <div
-                    key={c.id}
-                    className="px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-                  >
-                    <div className="space-y-0.5 min-w-0">
-                      <p className="font-body text-sm font-medium text-[var(--text-primary)]">
-                        {c.fullName}
-                        {c.partnerName ? (
-                          <span className="font-normal text-[var(--text-secondary)]">
-                            {" "}
-                            &amp; {c.partnerName}
-                          </span>
-                        ) : null}
-                      </p>
-                      <p className="font-body text-xs text-[var(--text-secondary)] break-all">
-                        {[c.phone, c.email].filter(Boolean).join(" · ") || "Kontak belum diisi"}
-                      </p>
-                      {c.notes ? (
-                        <p className="font-body text-xs text-[var(--text-tertiary)] pt-0.5">
-                          {c.notes}
+                {filteredCustomers.map((c) => {
+                  const isEditing = editingCustomerId === c.id;
+                  const confirmingDelete = confirmDeleteCustId === c.id;
+                  if (isEditing) {
+                    return (
+                      <form
+                        key={c.id}
+                        onSubmit={(e) => handleUpdateCustomer(e, c.id)}
+                        className="px-6 py-4 space-y-3 bg-[var(--bg-primary)]/60"
+                      >
+                        <div className="grid sm:grid-cols-2 gap-3">
+                          <div className="space-y-1">
+                            <label className="block font-body text-[11px] text-[var(--text-secondary)]">
+                              Nama Lengkap Klien *
+                            </label>
+                            <input
+                              type="text"
+                              required
+                              maxLength={120}
+                              value={editCustFullName}
+                              onChange={(e) => setEditCustFullName(e.target.value)}
+                              className="w-full min-h-[38px] border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 py-1.5 font-body text-xs text-[var(--text-primary)]"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="block font-body text-[11px] text-[var(--text-secondary)]">
+                              Nama Pasangan
+                            </label>
+                            <input
+                              type="text"
+                              maxLength={120}
+                              value={editCustPartnerName}
+                              onChange={(e) => setEditCustPartnerName(e.target.value)}
+                              className="w-full min-h-[38px] border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 py-1.5 font-body text-xs text-[var(--text-primary)]"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="block font-body text-[11px] text-[var(--text-secondary)]">
+                              WhatsApp / Telepon
+                            </label>
+                            <input
+                              type="tel"
+                              maxLength={40}
+                              value={editCustPhone}
+                              onChange={(e) => setEditCustPhone(e.target.value)}
+                              className="w-full min-h-[38px] border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 py-1.5 font-body text-xs text-[var(--text-primary)]"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="block font-body text-[11px] text-[var(--text-secondary)]">
+                              Email
+                            </label>
+                            <input
+                              type="email"
+                              maxLength={120}
+                              value={editCustEmail}
+                              onChange={(e) => setEditCustEmail(e.target.value)}
+                              className="w-full min-h-[38px] border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 py-1.5 font-body text-xs text-[var(--text-primary)]"
+                            />
+                          </div>
+                        </div>
+                        <div className="space-y-1">
+                          <label className="block font-body text-[11px] text-[var(--text-secondary)]">
+                            Catatan Internal
+                          </label>
+                          <textarea
+                            rows={2}
+                            maxLength={1000}
+                            value={editCustNotes}
+                            onChange={(e) => setEditCustNotes(e.target.value)}
+                            className="w-full border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 py-1.5 font-body text-xs text-[var(--text-primary)]"
+                          />
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="submit"
+                            disabled={editCustSaving}
+                            className="min-h-[36px] border border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)] px-3.5 py-1.5 font-body text-xs disabled:opacity-60"
+                          >
+                            {editCustSaving ? "Menyimpan..." : "Simpan Perubahan"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingCustomerId(null)}
+                            className="min-h-[36px] border border-[var(--border)] px-3 py-1.5 font-body text-xs text-[var(--text-secondary)]"
+                          >
+                            Batal
+                          </button>
+                        </div>
+                      </form>
+                    );
+                  }
+                  return (
+                    <div
+                      key={c.id}
+                      className="px-6 py-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3"
+                    >
+                      <div className="space-y-0.5 min-w-0">
+                        <p className="font-body text-sm font-medium text-[var(--text-primary)]">
+                          {c.fullName}
+                          {c.partnerName ? (
+                            <span className="font-normal text-[var(--text-secondary)]">
+                              {" "}
+                              &amp; {c.partnerName}
+                            </span>
+                          ) : null}
                         </p>
-                      ) : null}
+                        <p className="font-body text-xs text-[var(--text-secondary)] break-all">
+                          {[c.phone, c.email].filter(Boolean).join(" · ") || "Kontak belum diisi"}
+                        </p>
+                        {c.notes ? (
+                          <p className="font-body text-xs text-[var(--text-tertiary)] pt-0.5">
+                            {c.notes}
+                          </p>
+                        ) : null}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                        <span className="font-body text-[11px] text-[var(--text-tertiary)]">
+                          {formatDate(c.createdAt)}
+                        </span>
+                        {confirmingDelete ? (
+                          <>
+                            <span className="font-body text-xs text-red-700">Hapus klien?</span>
+                            <button
+                              type="button"
+                              disabled={deletingCustId === c.id}
+                              onClick={() => handleDeleteCustomer(c.id)}
+                              className="min-h-[34px] border border-red-700 bg-red-700 text-white px-2.5 py-1 font-body text-xs"
+                            >
+                              {deletingCustId === c.id ? "Menghapus..." : "Ya"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteCustId(null)}
+                              className="min-h-[34px] border border-[var(--border)] px-2.5 py-1 font-body text-xs text-[var(--text-secondary)]"
+                            >
+                              Batal
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => startEditCustomer(c)}
+                              aria-label={`Edit ${c.fullName}`}
+                              className="min-h-[34px] px-2 inline-flex items-center gap-1 font-body text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                            >
+                              <Pencil size={12} aria-hidden="true" />
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingCustomerId(null);
+                                setConfirmDeleteCustId(c.id);
+                              }}
+                              aria-label={`Hapus ${c.fullName}`}
+                              className="min-h-[34px] px-2 inline-flex items-center gap-1 font-body text-xs text-red-700 hover:underline"
+                            >
+                              <Trash2 size={12} aria-hidden="true" />
+                              Hapus
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </div>
-                    <span className="font-body text-[11px] text-[var(--text-tertiary)] shrink-0">
-                      {formatDate(c.createdAt)}
-                    </span>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -794,21 +1110,63 @@ export function BusinessDashboardClient({ initialData }: BusinessDashboardClient
           </form>
 
           <div className="lg:col-span-8 border border-[var(--border)] bg-[var(--bg-elevated)] overflow-hidden">
-            <div className="px-6 py-4 border-b border-[var(--border-subtle)]">
+            <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <h2 className="font-display text-2xl font-light text-[var(--text-primary)]">
                 Riwayat Pesanan Klien
               </h2>
+              {data.orders.length > 0 ? (
+                <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+                  <div className="relative flex-1 sm:w-48">
+                    <Search
+                      size={14}
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)]"
+                    />
+                    <input
+                      type="search"
+                      value={ordSearch}
+                      onChange={(e) => setOrdSearch(e.target.value)}
+                      placeholder="Cari klien / undangan..."
+                      aria-label="Cari pesanan"
+                      className="w-full min-h-[38px] border border-[var(--border)] bg-[var(--bg-primary)] pl-8 pr-2.5 py-1.5 font-body text-xs text-[var(--text-primary)]"
+                    />
+                  </div>
+                  <select
+                    value={ordStatusFilter}
+                    onChange={(e) =>
+                      setOrdStatusFilter(e.target.value as ResellerOrderStatus | "all")
+                    }
+                    aria-label="Filter status pesanan"
+                    className="min-h-[38px] border border-[var(--border)] bg-[var(--bg-primary)] px-2.5 py-1.5 font-body text-xs text-[var(--text-primary)]"
+                  >
+                    <option value="all">Semua status</option>
+                    {(Object.keys(ORDER_STATUS_LABELS) as ResellerOrderStatus[]).map((status) => (
+                      <option key={status} value={status}>
+                        {ORDER_STATUS_LABELS[status]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : null}
             </div>
             {data.orders.length === 0 ? (
               <p className="p-6 font-body text-sm text-[var(--text-secondary)]">
                 Belum ada pesanan reseller tercatat.
               </p>
+            ) : filteredOrders.length === 0 ? (
+              <p className="p-6 font-body text-sm text-[var(--text-secondary)]">
+                Tidak ada pesanan yang sesuai dengan filter saat ini.
+              </p>
             ) : (
               <div className="divide-y divide-[var(--border-subtle)]">
-                {data.orders.map((ord) => {
+                {filteredOrders.map((ord) => {
                   const customer = customerById.get(ord.customerId);
                   const inv = ord.invitationId ? invitationById.get(ord.invitationId) : null;
                   const busy = updatingOrderId === ord.id;
+                  const availableStatuses: ResellerOrderStatus[] = [
+                    ord.orderStatus,
+                    ...getAllowedNextResellerOrderStatuses(ord.orderStatus),
+                  ];
                   return (
                     <div key={ord.id} className="p-6 space-y-4">
                       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
@@ -897,15 +1255,13 @@ export function BusinessDashboardClient({ initialData }: BusinessDashboardClient
                                 orderStatus: e.target.value as ResellerOrderStatus,
                               })
                             }
-                            className="w-full border border-[var(--border)] bg-[var(--bg-primary)] px-2.5 py-1.5 font-body text-xs text-[var(--text-primary)] disabled:opacity-60"
+                            className="w-full min-h-[38px] border border-[var(--border)] bg-[var(--bg-primary)] px-2.5 py-1.5 font-body text-xs text-[var(--text-primary)] disabled:opacity-60"
                           >
-                            {(Object.keys(ORDER_STATUS_LABELS) as ResellerOrderStatus[]).map(
-                              (status) => (
-                                <option key={status} value={status}>
-                                  {ORDER_STATUS_LABELS[status]}
-                                </option>
-                              )
-                            )}
+                            {availableStatuses.map((status) => (
+                              <option key={status} value={status}>
+                                {ORDER_STATUS_LABELS[status]}
+                              </option>
+                            ))}
                           </select>
                         </div>
                         <div className="space-y-1">
@@ -982,6 +1338,9 @@ export function BusinessDashboardClient({ initialData }: BusinessDashboardClient
                       <p className="font-body text-xs text-[var(--text-secondary)]">
                         /i/{inv.slug}
                         {inv.primaryEventDate ? ` · ${inv.primaryEventDate}` : ""}
+                        {inv.customerId && customerById.get(inv.customerId)
+                          ? ` · Klien: ${customerById.get(inv.customerId)!.fullName}`
+                          : ""}
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
@@ -1194,6 +1553,14 @@ export function BusinessDashboardClient({ initialData }: BusinessDashboardClient
             </div>
           </div>
         </div>
+      ) : null}
+
+      {/* TAB: Domain & Branding */}
+      {activeTab === "whitelabel" ? (
+        <WhiteLabelSettingsPanel
+          workspaceId={data.workspace.id}
+          tenantType={data.workspace.tenantType}
+        />
       ) : null}
 
       {/* TAB: Profil Bisnis */}

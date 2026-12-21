@@ -26,17 +26,32 @@ const NO_INDEX_HEADERS = {
   "X-Robots-Tag": "noindex, nofollow",
 };
 
+const eventPatchSchema = z.object({
+  id: z.string().trim().min(1).max(64),
+  title: z.string().trim().max(120).optional(),
+  dateISO: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal acara harus YYYY-MM-DD.")
+    .optional(),
+  timeText: z.string().trim().max(60).optional(),
+  venue: z.string().trim().max(160).optional(),
+  address: z.string().trim().max(400).optional(),
+});
+
 const contentPatchSchema = z.object({
   brideFullName: z.string().trim().max(80).optional(),
   brideShortName: z.string().trim().max(40).optional(),
+  brideParents: z.array(z.string().trim().max(120)).max(2).optional(),
   groomFullName: z.string().trim().max(80).optional(),
   groomShortName: z.string().trim().max(40).optional(),
+  groomParents: z.array(z.string().trim().max(120)).max(2).optional(),
   weddingDate: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal harus YYYY-MM-DD.")
     .optional(),
   openingQuote: z.string().trim().max(500).optional(),
   closingMessage: z.string().trim().max(400).optional(),
+  events: z.array(eventPatchSchema).max(6).optional(),
 });
 
 type RouteContext = { params: Promise<{ token: string }> };
@@ -52,22 +67,37 @@ export async function GET(req: Request, { params }: RouteContext) {
   const doc = resolved.data.document;
   const quoteSec = doc.sections.find((s) => s.type === "quote");
   const closingSec = doc.sections.find((s) => s.type === "closing");
+  const eventsSec = doc.sections.find((s) => s.type === "events");
 
   return NextResponse.json(
     {
       title: resolved.data.title,
       slug: resolved.data.slug,
       expiresAt: resolved.data.expiresAt,
+      branding: resolved.data.branding,
       fields: {
         brideFullName: doc.couple.bride.fullName,
         brideShortName: doc.couple.bride.shortName,
+        brideParents: doc.couple.bride.parents.slice(0, 2),
         groomFullName: doc.couple.groom.fullName,
         groomShortName: doc.couple.groom.shortName,
+        groomParents: doc.couple.groom.parents.slice(0, 2),
         weddingDate: doc.wedding.date,
         openingQuote:
           quoteSec && quoteSec.type === "quote" ? String(quoteSec.props.text ?? "") : "",
         closingMessage:
           closingSec && closingSec.type === "closing" ? String(closingSec.props.message ?? "") : "",
+        events:
+          eventsSec && eventsSec.type === "events"
+            ? eventsSec.props.items.map((item) => ({
+                id: item.id,
+                title: item.title,
+                dateISO: item.dateISO,
+                timeText: item.times[0]?.value ?? "",
+                venue: item.venue,
+                address: item.address,
+              }))
+            : [],
       },
     },
     { headers: NO_INDEX_HEADERS }

@@ -74,6 +74,7 @@ export type RepoMutationResult<T> =
  */
 export async function getPublishedInvitationDocumentFromDb(slug: string): Promise<{
   id: string;
+  workspaceId: string;
   slug: string;
   document: InvitationDocumentV1;
 } | null> {
@@ -117,6 +118,7 @@ export async function getPublishedInvitationDocumentFromDb(slug: string): Promis
 
   return {
     id: inv.id as string,
+    workspaceId: String(inv.workspace_id),
     slug: inv.slug as string,
     document: applyEntitlementsForPublicRender(validated.document, entRes.effective),
   };

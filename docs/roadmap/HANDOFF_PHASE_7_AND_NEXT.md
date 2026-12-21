@@ -11,9 +11,9 @@
 |---|---|---|
 | **Fase 1–5** (Direct Customer, Multi-draft, Domain/Slug schema, Billing per-invitation, Security hardening) | Selesai di kode | Migrasi `025_platform_hardening_and_domain_slugs.sql` sudah dijalankan user di Supabase. |
 | **Fase 6** (Multi-tenant workspace foundation) | Selesai di kode | Migrasi `026_multi_tenant_workspace_foundation.sql` sudah dijalankan user di Supabase. Helper `src/server/tenant-context.ts` aktif dengan fallback pre-026. |
-| **Fase 7** (Reseller System) | Selesai di kode, **menunggu migrasi 027 & QA live** | Skema, module, API, halaman `/business`, `/business/onboarding`, `/business/dashboard`, dan `/share/edit/[token]` sudah dibuat dan lulus build/test/lint. |
+| **Fase 7** (Reseller System) | Selesai di kode, **migrasi 027 sudah dijalankan** | Skema, module, API, CRUD pelanggan, state machine pesanan, pencarian/filter, halaman `/business`, `/business/onboarding`, `/business/dashboard`, dan `/share/edit/[token]` siap diuji live. |
 | **Perapian UX/UI** (de-duplikasi & navigasi terpadu) | Selesai di kode | `PublicHeader` (4 tautan publik), `PublicFooter` bersama, `WorkspaceHeader` terpadu untuk area akun, de-duplikasi `/pricing`, `/templates`, `/`, `/dashboard`, `/dashboard/billing`, dan `/business/dashboard`. |
-| **Fase 8** (White-Label Platform) | Belum dimulai | Menunggu migrasi 027 terverifikasi, keputusan produk `OD-08`, serta penambahan kolom verifikasi domain & host routing. |
+| **Fase 8** (White-Label Platform) | Selesai di kode, **migrasi 028 sudah dijalankan** | Migrasi `028_whitelabel_domains_and_catalog.sql`, verifikasi DNS TXT server-side, upload logo branding (`tenants/<workspace_id>/branding/`), katalog desain partner, storefront `/tenant/[hostname]`, branding & field orang tua/acara di `/share/edit/[token]`, serta isolasi domain di `/i/[slug]`. |
 
 ### Baseline Verifikasi Kode Terakhir
 - `npx vitest run`: **21/21 file tes lulus (166/166 tes)** — termasuk `src/modules/reseller/reseller.test.ts`.
@@ -31,9 +31,10 @@
 |---|---|---|
 | `025_platform_hardening_and_domain_slugs.sql` | **Sudah dijalankan** | `public.domains`, `public.slug_redirects`, `invitations.domain_id`, composite unique index `(domain_id, slug)`, RLS, pencabutan DML `anon`/`authenticated` pada `packages`/`entitlements`/`orders`. |
 | `026_multi_tenant_workspace_foundation.sql` | **Sudah dijalankan** | Perluasan `public.workspaces` (`tenant_type`, `status`, `business_profile`, `branding`, `default_domain_id`), trigger `workspaces_protect_tenant_fields()`. |
-| `027_reseller_system.sql` | **BELUM dikonfirmasi dijalankan** | `public.customers`, `invitations.customer_id`, `public.reseller_orders` (terpisah dari `public.orders`), trigger integritas lintas workspace (`reseller_orders_check_workspace_integrity`, `invitations_check_customer_workspace`), `public.invitation_edit_links` (SHA-256 `token_hash`), RLS, serta policy Storage `tenants/<workspace_id>/branding/`. |
+| `027_reseller_system.sql` | **Sudah dijalankan** | `public.customers`, `invitations.customer_id`, `public.reseller_orders` (terpisah dari `public.orders`), trigger integritas lintas workspace (`reseller_orders_check_workspace_integrity`, `invitations_check_customer_workspace`), `public.invitation_edit_links` (SHA-256 `token_hash`), RLS, serta policy Storage `tenants/<workspace_id>/branding/`. |
+| `028_whitelabel_domains_and_catalog.sql` | **Sudah dijalankan** | Perluasan aditif `public.domains` (`verification_token`, `verified_at`, `ssl_status`, `last_checked_at`, `failure_reason`) + index aktif, serta tabel `public.tenant_template_settings` dengan RLS per `workspace_id`. |
 
-> **Wajib dilakukan pertama oleh user/staging sebelum QA live Fase 7:** jalankan `supabase/migrations/027_reseller_system.sql` di Supabase SQL Editor. Jika belum dijalankan, `/business/dashboard` tetap aman dibuka dan menampilkan peringatan `schemaReady === false`.
+> **Status Migrasi DB:** Seluruh migrasi (`025`, `026`, `027`, `028`) sudah dikonfirmasi dijalankan di Supabase. Fokus berikutnya adalah QA live/staging serta keputusan komersial **`OD-01`–`OD-08`**.
 
 ---
 
@@ -41,15 +42,16 @@
 
 ### Skema & Core Module
 - `supabase/migrations/027_reseller_system.sql`
-- `src/modules/reseller/share-token.ts` — `generateEditShareToken`, `hashEditShareToken`, `isValidEditTokenFormat`, `isShareLinkUsable`, `sanitizeEditLinkScopes`, `canUseEditLinkScope`, `computeResellerMargin`.
-- `src/modules/reseller/supabase-reseller.ts` — `getResellerOverview`, `activateResellerProfile`, `createResellerCustomer`, `createResellerOrder`, `updateResellerOrder`, `createInvitationEditLink`, `revokeInvitationEditLink`, `resolveInvitationByEditToken`, `saveContentDraftViaEditToken`.
-- `src/modules/reseller/reseller.test.ts` — unit test token hashing, scope, expiry, margin.
+- `src/modules/reseller/order-status.ts` — state machine browser-safe (`RESELLER_ORDER_STATUSES`, `getAllowedNextResellerOrderStatuses`, `canTransitionResellerOrderStatus`).
+- `src/modules/reseller/share-token.ts` — `generateEditShareToken`, `hashEditShareToken`, `isValidEditTokenFormat`, `isShareLinkUsable`, `sanitizeEditLinkScopes`, `canUseEditLinkScope`, `computeResellerMargin` (serta re-export `order-status.ts`).
+- `src/modules/reseller/supabase-reseller.ts` — `getResellerOverview`, `activateResellerProfile`, `createResellerCustomer`, `updateResellerCustomer`, `deleteResellerCustomer`, `createResellerOrder`, `updateResellerOrder` (validasi state transition + sinkronisasi `invitations.customer_id`), `createInvitationEditLink`, `revokeInvitationEditLink`, `resolveInvitationByEditToken`, `saveContentDraftViaEditToken`.
+- `src/modules/reseller/reseller.test.ts` — unit test token hashing, scope, expiry, margin, dan state transition pesanan reseller.
 
 ### API Routes
 - `app/api/business/overview/route.ts` — `GET` overview workspace reseller (`private, no-store`).
 - `app/api/business/onboarding/route.ts` — `POST` aktivasi `tenant_type = 'reseller'` (owner-only, rate-limited, audit log; tidak pernah menurunkan `whitelabel` atau mengaktifkan ulang `suspended`).
-- `app/api/business/customers/route.ts` — `GET`, `POST` pelanggan per `workspace_id`.
-- `app/api/business/orders/route.ts` — `GET`, `POST`, `PATCH` pesanan reseller (margin dihitung di server).
+- `app/api/business/customers/route.ts` — `GET`, `POST`, `PATCH`, `DELETE` pelanggan per `workspace_id` (`DELETE` menolak `409` bila masih memiliki riwayat pesanan).
+- `app/api/business/orders/route.ts` — `GET`, `POST`, `PATCH` pesanan reseller (margin dihitung di server, validasi state transition `orderStatus`, opsional tautan `invitationId` yang menyinkronkan `invitations.customer_id`).
 - `app/api/business/edit-links/route.ts` — `POST` (mengembalikan `shareToken` & `sharePath` satu kali saja) dan `DELETE` (cabut tautan). Menolak `is_legacy_root`.
 - `app/api/share/edit/[token]/route.ts` — `GET`, `PATCH` konten draft terbatas dengan rate-limit, `Cache-Control: private, no-store`, dan `X-Robots-Tag: noindex, nofollow`.
 
@@ -99,10 +101,10 @@ Setelah user menjalankan migrasi `027_reseller_system.sql`, kerjakan urutan beri
      - Tidak bisa mengubah status publikasi, slug, pesanan, daftar tamu, maupun undangan lain.
      - Undangan `is_legacy_root` ditolak saat pembuatan tautan.
 2. **Kelengkapan CRUD Reseller (bila dibutuhkan operasional):**
-   - Edit & hapus/arsip `customers` (`PATCH`/`DELETE /api/business/customers`).
-   - Sinkronisasi `invitations.customer_id` saat menautkan pesanan ke undangan (`createResellerOrder` / `updateResellerOrder`), agar daftar undangan menampilkan pelanggan pemiliknya secara konsisten.
-   - Filter/pencarian & paginasi di tab **Pelanggan** dan **Pesanan & Margin** jika data sudah > 100 baris (saat ini query `.limit(100)`).
-   - Validasi dan alur **state transition** pada `reseller_orders.order_status` (saat ini masih enum terbuka).
+   - ~~Edit & hapus/arsip `customers` (`PATCH`/`DELETE /api/business/customers`).~~ **(Selesai di kode)**
+   - ~~Sinkronisasi `invitations.customer_id` saat menautkan pesanan ke undangan (`createResellerOrder` / `updateResellerOrder`).~~ **(Selesai di kode)**
+   - ~~Filter/pencarian di tab **Pelanggan** dan **Pesanan & Margin**~~ **(Selesai di kode; paginasi server > 100 baris masih backlog saat trafik tinggi)**.
+   - ~~Validasi dan alur **state transition** pada `reseller_orders.order_status`.~~ **(Selesai di kode via `src/modules/reseller/order-status.ts`)**
 3. **Ekstensi *Customer-Assisted* untuk Foto & Data Tambahan (Opsional):**
    - Kolom `invitation_edit_links.scopes` dan helper `canUseEditLinkScope` sudah mendukung `['content', 'media']`, namun API `app/api/share/edit/[token]/route.ts` saat ini **hanya mengaktifkan `content`** (nama mempelai, tanggal utama, kutipan pembuka, pesan penutup).
    - Jika diminta user, tambahkan: (a) field acara/cerita/hadiah opsional yang tervalidasi Zod, dan/atau (b) endpoint upload media khusus scope `media` dengan verifikasi MIME, batas ukuran operasional, dan prefix Storage `invitations/<invitation_id>/`.
@@ -132,25 +134,25 @@ Sebelum menulis migrasi `028+`, perhatikan perbedaan nama nilai kolom pada **mig
 - Kolom pada `public.domains`: `verification_token text`, `verified_at timestamptz`, `ssl_status text`, `last_checked_at timestamptz`, `failure_reason text`.
 - Tabel `public.tenant_template_settings`: `(workspace_id, template_key, is_enabled, display_order, custom_label, custom_price_idr)` dengan RLS per `workspace_id`.
 
-### Urutan Implementasi Fase 8
-1. **Verifikasi DNS TXT Server-Side:**
-   - Gunakan kembali `src/modules/billing/custom-domain.ts` (`normalizeAndValidateCustomDomain`, prefix `_undangan-verify`).
-   - Buat endpoint owner-only untuk mendaftarkan domain (`status = 'pending_verification'`, token `crypto.randomBytes`), cek DNS TXT server-side (`node:dns/promises`), dan pencabutan domain.
-   - Jangan pernah mengaktifkan domain hanya berdasarkan input frontend.
-2. **Host-Header Routing Aman (Middleware / Server Helper):**
-   - Ekstrak hostname dari header tepercaya (normalisasi lowercase, tanpa port).
-   - Resolve `public.domains` dengan `status = 'active'` (cache pendek dengan invalidasi).
-   - `kind = 'platform'` → routing normal KalaNikah.
-   - `kind = 'white_label' | 'reseller'` → muat `resolveTenantContext(workspace_id)`, layani katalog/undangan tenant di `<domain>/<slug>`.
-   - `kind = 'custom'` → arahkan `/` langsung ke satu undangan terikat.
-   - Hostname tidak dikenal / non-aktif → kembalikan `404` / halaman domain belum terhubung (**tidak pernah** jatuh ke undangan tenant lain).
-3. **Injeksi Branding Tenant Tanpa Duplikasi Template:**
-   - Teruskan `branding` (`displayName`, `logoUrl`, `accentColor`, `hidePlatformBadge`) dari `resolveTenantContext()` ke metadata OG, halaman undangan publik, dan `/share/edit/[token]`.
-   - Sembunyikan watermark/badge KalaNikah hanya jika `hidePlatformBadge === true` dan entitlement white-label/remove-branding aktif.
-4. **Katalog Template per Partner:**
-   - Terapkan filter `tenant_template_settings` pada storefront domain white-label tanpa memodifikasi `TEMPLATE_CATALOG` global.
-5. **Uji Isolasi Cross-Domain:**
-   - Pastikan `domainA.test/agung-ayu` dan `domainB.test/agung-ayu` menampilkan dua undangan berbeda dengan branding dan metadata OG masing-masing tanpa kebocoran data/cache.
+### Inventaris Implementasi Fase 8 (Sudah Selesai di Kode)
+- `supabase/migrations/028_whitelabel_domains_and_catalog.sql` — perluasan aditif `public.domains` + tabel `public.tenant_template_settings`.
+- `src/modules/whitelabel/domain-helpers.ts` — helper browser-safe (`extractNormalizedHostname`, `buildDnsTxtVerificationValue`, `matchesDnsTxtVerificationRecord`, `isSafeBrandingLogoUrl`, `isValidHexColor`, `applyPartnerTemplateSettings`, `isPlatformHostname`).
+- `src/modules/whitelabel/supabase-whitelabel.ts` — layanan server-only pendaftaran domain, verifikasi DNS TXT via `node:dns/promises`, penghapusan domain, pembaruan branding (validasi URL & hex, `hidePlatformBadge` hanya untuk `whitelabel`), penyimpanan katalog partner, dan `resolveActiveDomainByHostname`.
+- `src/modules/whitelabel/whitelabel.test.ts` — unit test parser hostname, DNS TXT chunked matching, validator URL/hex, katalog non-mutating, dan deteksi platform hostname.
+- `app/api/business/domains/route.ts` (`GET`, `POST`, `PATCH` verifikasi DNS, `DELETE` — owner-only & rate-limited).
+- `app/api/business/branding/route.ts` (`PATCH` — owner-only).
+- `app/api/business/branding/logo/route.ts` (`POST`/`DELETE` — owner-only, rate-limited, validasi magic-bytes PNG/JPG/WebP maks 2 MB, prefix Storage `tenants/<workspace_id>/branding/`).
+- `app/api/business/template-settings/route.ts` (`GET`, `PUT` — owner/editor, divalidasi terhadap `TEMPLATE_KEYS`).
+- `src/components/business/WhiteLabelSettingsPanel.tsx` — terpasang sebagai tab **Domain & Branding** di `BusinessDashboardClient.tsx` (termasuk unggah & hapus logo).
+- `app/tenant/[hostname]/page.tsx` — katalog storefront publik bermerek partner (`404` untuk domain tidak aktif/tidak dikenal).
+- `app/share/edit/[token]/page.tsx` + `app/api/share/edit/[token]/route.ts` + `src/components/business/CustomerAssistedEditorClient.tsx` — menampilkan branding partner di header/footer (`noindex, nofollow`) serta mendukung pengisian nama orang tua dan detail acara eksisting.
+- `app/i/[slug]/page.tsx` + `src/modules/invitations/public-loader.ts` + `src/modules/invitations/supabase-repository.ts` — isolasi lintas domain pada domain partner aktif dan injeksi nama merek partner di metadata OG tanpa mengubah perilaku domain platform.
+- `tests/e2e/tenant-isolation.spec.ts` — ditambah cek RLS staging untuk `customers`, `reseller_orders`, `invitation_edit_links`, `tenant_template_settings`, dan token verifikasi `domains`.
+
+### Backlog Lanjutan Fase 8
+1. **Verifikasi Live DNS & Isolasi Cross-Domain:** hubungkan satu domain uji, verifikasi TXT record, unggah logo, dan uji `domainA.test/i/slug` vs `domainB.test/i/slug`.
+2. **Routing Host Root (`domain.com/<slug>`):** opsional konfigurasi reverse proxy/rewrite produksi ke `/tenant/[hostname]` dan `/i/[slug]` setelah `OD-08` dan infrastruktur SSL kustom (mis. Cloudflare for SaaS / Vercel Domains) ditetapkan.
+3. **Ekstensi *Customer-Assisted* Upload Foto (Opsional):** sambungkan upload foto scope `media` jika dibutuhkan alur operasional reseller.
 
 ---
 
@@ -170,9 +172,6 @@ Rujukan lengkap ada di `docs/product/BUSINESS_MODEL.md`. Sebelum membangun fitur
 
 ## 8. Cara Cepat Memulai di Sesi Agent Berikutnya
 
-1. Konfirmasi ke user apakah **`supabase/migrations/027_reseller_system.sql`** sudah dijalankan di Supabase.
-2. Baca dokumen ini bersama `docs/architecture/SECURITY_AND_DATA_ISOLATION.md` dan `docs/product/BUSINESS_MODEL.md`.
-3. Jalankan baseline cepat jika ingin memastikan repositori sehat:
-   - `npx vitest run` (ekspektasi: 21 file, 166 tes lulus)
-   - `compile_applet` & `lint_applet` (ekspektasi: 0 error)
-4. Prioritaskan item **Bagian 5 (Penuntasan Fase 7)** sebelum memulai **Bagian 6 (Fase 8)** kecuali user memberi instruksi lain atau sudah menjawab `OD-04` / `OD-05` / `OD-08`.
+1. Baca dokumen ini bersama `docs/architecture/SECURITY_AND_DATA_ISOLATION.md` dan `docs/product/BUSINESS_MODEL.md`.
+2. Lakukan QA live pada Supabase untuk Fase 7 (isolasi Reseller A vs B, formulir `/share/edit/[token]`) dan Fase 8 (upload logo, verifikasi DNS TXT, tab **Domain & Branding**, `/tenant/[hostname]`).
+3. Konfirmasikan keputusan komersial **`OD-01`–`OD-08`** sebelum mengaktifkan penagihan ketat, payment gateway produksi, ledger kredit/komisi reseller, atau otomasi SSL berbayar.

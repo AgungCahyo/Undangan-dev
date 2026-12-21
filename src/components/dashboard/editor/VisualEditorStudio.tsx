@@ -1326,8 +1326,8 @@ export function VisualEditorStudio({
                   stopAllActiveAudio();
                   workspaceChrome.onOpenViewMode("preview");
                 }}
-                title="Lihat Hasil"
-                aria-label="Lihat Hasil"
+                title="Pratinjau Draft Penuh"
+                aria-label="Pratinjau Draft Penuh"
                 className="min-h-[36px] px-2.5 inline-flex items-center gap-1 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-[11px] text-[var(--text-primary)] hover:border-[var(--text-primary)] transition-colors"
               >
                 <Eye size={13} />

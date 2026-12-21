@@ -36,6 +36,7 @@ const patchOrderSchema = z.object({
     ])
     .optional(),
   customerPaymentStatus: z.enum(["unpaid", "paid", "refunded"]).optional(),
+  invitationId: z.string().regex(UUID_RE).nullable().optional(),
 });
 
 export async function GET(req: Request) {
@@ -115,6 +116,7 @@ export async function PATCH(req: Request) {
   const updated = await updateResellerOrder(auth.ctx, targetWsId, parsed.data.orderId, {
     orderStatus: parsed.data.orderStatus,
     customerPaymentStatus: parsed.data.customerPaymentStatus,
+    invitationId: parsed.data.invitationId,
   });
 
   if (!updated.ok) return fail(updated.error, updated.status);

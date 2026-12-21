@@ -2,21 +2,43 @@
 
 import { useState, type FormEvent } from "react";
 import { Check, Lock } from "lucide-react";
+import { BRAND_NAME } from "@/src/config/brand";
+
+export interface AssistedEditorEventField {
+  id: string;
+  title: string;
+  dateISO: string;
+  timeText: string;
+  venue: string;
+  address: string;
+}
 
 export interface AssistedEditorFields {
   brideFullName: string;
   brideShortName: string;
+  brideParents: string[];
   groomFullName: string;
   groomShortName: string;
+  groomParents: string[];
   weddingDate: string;
   openingQuote: string;
   closingMessage: string;
+  events: AssistedEditorEventField[];
+}
+
+export interface AssistedEditorBranding {
+  displayName: string;
+  logoUrl?: string;
+  accentColor?: string;
+  hidePlatformBadge: boolean;
+  tenantType: "personal" | "reseller" | "whitelabel";
 }
 
 interface CustomerAssistedEditorClientProps {
   token: string;
   title: string;
   expiresAt: string;
+  branding?: AssistedEditorBranding | null;
   initialFields: AssistedEditorFields;
 }
 
@@ -32,19 +54,42 @@ function formatExpiry(iso: string): string {
 
 /**
  * Restricted Customer-Assisted draft content form (Model 2).
- * Only saves basic couple/date/text fields to the bound invitation draft.
+ * Saves couple, parents, event details, and editorial texts to the bound invitation draft.
  * Intentionally excludes publish controls, billing, guest lists, and dashboard navigation.
  */
 export function CustomerAssistedEditorClient({
   token,
   title,
   expiresAt,
+  branding,
   initialFields,
 }: CustomerAssistedEditorClientProps) {
-  const [fields, setFields] = useState<AssistedEditorFields>(initialFields);
+  const [fields, setFields] = useState<AssistedEditorFields>({
+    ...initialFields,
+    brideParents: [
+      initialFields.brideParents[0] ?? "",
+      initialFields.brideParents[1] ?? "",
+    ],
+    groomParents: [
+      initialFields.groomParents[0] ?? "",
+      initialFields.groomParents[1] ?? "",
+    ],
+  });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<string | null>(null);
+
+  const partnerName = branding?.displayName?.trim() || "";
+  const accentColor = branding?.accentColor ?? "var(--accent)";
+  const hidePlatformCredit =
+    branding?.tenantType === "whitelabel" && branding.hidePlatformBadge;
+
+  function updateEventField(index: number, patch: Partial<AssistedEditorEventField>) {
+    setFields((prev) => ({
+      ...prev,
+      events: prev.events.map((ev, idx) => (idx === index ? { ...ev, ...patch } : ev)),
+    }));
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -53,25 +98,39 @@ export function CustomerAssistedEditorClient({
     setSaving(true);
 
     try {
+      const brideParents = fields.brideParents.map((s) => s.trim()).filter(Boolean);
+      const groomParents = fields.groomParents.map((s) => s.trim()).filter(Boolean);
       const res = await fetch(`/api/share/edit/${encodeURIComponent(token)}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           brideFullName: fields.brideFullName.trim() || undefined,
           brideShortName: fields.brideShortName.trim() || undefined,
+          brideParents: brideParents.length > 0 ? brideParents : undefined,
           groomFullName: fields.groomFullName.trim() || undefined,
           groomShortName: fields.groomShortName.trim() || undefined,
+          groomParents: groomParents.length > 0 ? groomParents : undefined,
           weddingDate: /^\d{4}-\d{2}-\d{2}$/.test(fields.weddingDate)
             ? fields.weddingDate
             : undefined,
           openingQuote: fields.openingQuote.trim() || undefined,
           closingMessage: fields.closingMessage.trim() || undefined,
+          events:
+            fields.events.length > 0
+              ? fields.events.map((ev) => ({
+                  id: ev.id,
+                  title: ev.title.trim() || undefined,
+                  dateISO: /^\d{4}-\d{2}-\d{2}$/.test(ev.dateISO) ? ev.dateISO : undefined,
+                  timeText: ev.timeText.trim() || undefined,
+                  venue: ev.venue.trim(),
+                  address: ev.address.trim(),
+                }))
+              : undefined,
         }),
       });
       const json = (await res.json().catch(() => ({}))) as { error?: string; updatedAt?: string };
       if (!res.ok) {
         setError(json.error ?? "Gagal menyimpan perubahan draft.");
-        setSaving(false);
         return;
       }
       setSavedAt(json.updatedAt ?? new Date().toISOString());
@@ -83,10 +142,31 @@ export function CustomerAssistedEditorClient({
   }
 
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)] py-10 px-4 sm:px-6">
-      <div className="max-w-2xl mx-auto space-y-6">
-        <header className="border-b border-[var(--border-subtle)] pb-5 space-y-2">
-          <div className="inline-flex items-center gap-2 font-body text-[11px] tracking-[0.16em] uppercase text-[var(--accent)]">
+    <div
+      className="min-h-screen bg-[var(--bg-primary)] py-10 px-4 sm:px-6 flex flex-col"
+      style={partnerName ? { borderTop: `3px solid ${accentColor}` } : undefined}
+    >
+      <div className="max-w-2xl w-full mx-auto space-y-6 flex-1">
+        <header className="border-b border-[var(--border-subtle)] pb-5 space-y-3">
+          {partnerName ? (
+            <div className="flex items-center gap-2.5">
+              {branding?.logoUrl ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={branding.logoUrl}
+                  alt={`Logo ${partnerName}`}
+                  className="h-7 w-auto max-w-[120px] object-contain"
+                />
+              ) : null}
+              <span className="font-display text-xl font-light text-[var(--text-primary)]">
+                {partnerName}
+              </span>
+            </div>
+          ) : null}
+          <div
+            className="inline-flex items-center gap-2 font-body text-[11px] tracking-[0.16em] uppercase"
+            style={{ color: accentColor }}
+          >
             <Lock size={12} aria-hidden="true" />
             <span>Formulir Isi Data Undangan</span>
           </div>
@@ -95,7 +175,8 @@ export function CustomerAssistedEditorClient({
           </h1>
           <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
             Lengkapi data utama undangan Anda di bawah ini. Perubahan tersimpan sebagai draft
-            untuk ditinjau penyedia layanan Anda sebelum dipublikasikan. Tautan ini berlaku hingga{" "}
+            untuk ditinjau {partnerName || "penyedia layanan Anda"} sebelum dipublikasikan. Tautan
+            ini berlaku hingga{" "}
             <strong className="font-medium text-[var(--text-primary)]">
               {formatExpiry(expiresAt)}
             </strong>
@@ -147,7 +228,7 @@ export function CustomerAssistedEditorClient({
                   maxLength={80}
                   value={fields.brideFullName}
                   onChange={(e) => setFields((p) => ({ ...p, brideFullName: e.target.value }))}
-                  className="w-full border border-[var(--border)] bg-[var(--bg-primary)] px-3.5 py-2.5 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
+                  className="w-full min-h-[42px] border border-[var(--border)] bg-[var(--bg-primary)] px-3.5 py-2 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
                 />
               </div>
               <div className="space-y-1.5">
@@ -163,7 +244,53 @@ export function CustomerAssistedEditorClient({
                   maxLength={40}
                   value={fields.brideShortName}
                   onChange={(e) => setFields((p) => ({ ...p, brideShortName: e.target.value }))}
-                  className="w-full border border-[var(--border)] bg-[var(--bg-primary)] px-3.5 py-2.5 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
+                  className="w-full min-h-[42px] border border-[var(--border)] bg-[var(--bg-primary)] px-3.5 py-2 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
+                />
+              </div>
+            </div>
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="edit-bride-father"
+                  className="block font-body text-xs text-[var(--text-secondary)]"
+                >
+                  Nama Ayah (Opsional)
+                </label>
+                <input
+                  id="edit-bride-father"
+                  type="text"
+                  maxLength={120}
+                  value={fields.brideParents[0] ?? ""}
+                  onChange={(e) =>
+                    setFields((p) => ({
+                      ...p,
+                      brideParents: [e.target.value, p.brideParents[1] ?? ""],
+                    }))
+                  }
+                  placeholder="Bapak ..."
+                  className="w-full min-h-[42px] border border-[var(--border)] bg-[var(--bg-primary)] px-3.5 py-2 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="edit-bride-mother"
+                  className="block font-body text-xs text-[var(--text-secondary)]"
+                >
+                  Nama Ibu (Opsional)
+                </label>
+                <input
+                  id="edit-bride-mother"
+                  type="text"
+                  maxLength={120}
+                  value={fields.brideParents[1] ?? ""}
+                  onChange={(e) =>
+                    setFields((p) => ({
+                      ...p,
+                      brideParents: [p.brideParents[0] ?? "", e.target.value],
+                    }))
+                  }
+                  placeholder="Ibu ..."
+                  className="w-full min-h-[42px] border border-[var(--border)] bg-[var(--bg-primary)] px-3.5 py-2 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
                 />
               </div>
             </div>
@@ -187,7 +314,7 @@ export function CustomerAssistedEditorClient({
                   maxLength={80}
                   value={fields.groomFullName}
                   onChange={(e) => setFields((p) => ({ ...p, groomFullName: e.target.value }))}
-                  className="w-full border border-[var(--border)] bg-[var(--bg-primary)] px-3.5 py-2.5 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
+                  className="w-full min-h-[42px] border border-[var(--border)] bg-[var(--bg-primary)] px-3.5 py-2 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
                 />
               </div>
               <div className="space-y-1.5">
@@ -203,7 +330,53 @@ export function CustomerAssistedEditorClient({
                   maxLength={40}
                   value={fields.groomShortName}
                   onChange={(e) => setFields((p) => ({ ...p, groomShortName: e.target.value }))}
-                  className="w-full border border-[var(--border)] bg-[var(--bg-primary)] px-3.5 py-2.5 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
+                  className="w-full min-h-[42px] border border-[var(--border)] bg-[var(--bg-primary)] px-3.5 py-2 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
+                />
+              </div>
+            </div>
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="edit-groom-father"
+                  className="block font-body text-xs text-[var(--text-secondary)]"
+                >
+                  Nama Ayah (Opsional)
+                </label>
+                <input
+                  id="edit-groom-father"
+                  type="text"
+                  maxLength={120}
+                  value={fields.groomParents[0] ?? ""}
+                  onChange={(e) =>
+                    setFields((p) => ({
+                      ...p,
+                      groomParents: [e.target.value, p.groomParents[1] ?? ""],
+                    }))
+                  }
+                  placeholder="Bapak ..."
+                  className="w-full min-h-[42px] border border-[var(--border)] bg-[var(--bg-primary)] px-3.5 py-2 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="edit-groom-mother"
+                  className="block font-body text-xs text-[var(--text-secondary)]"
+                >
+                  Nama Ibu (Opsional)
+                </label>
+                <input
+                  id="edit-groom-mother"
+                  type="text"
+                  maxLength={120}
+                  value={fields.groomParents[1] ?? ""}
+                  onChange={(e) =>
+                    setFields((p) => ({
+                      ...p,
+                      groomParents: [p.groomParents[0] ?? "", e.target.value],
+                    }))
+                  }
+                  placeholder="Ibu ..."
+                  className="w-full min-h-[42px] border border-[var(--border)] bg-[var(--bg-primary)] px-3.5 py-2 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
                 />
               </div>
             </div>
@@ -221,9 +394,107 @@ export function CustomerAssistedEditorClient({
               type="date"
               value={fields.weddingDate}
               onChange={(e) => setFields((p) => ({ ...p, weddingDate: e.target.value }))}
-              className="w-full sm:w-64 border border-[var(--border)] bg-[var(--bg-primary)] px-3.5 py-2.5 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
+              className="w-full sm:w-64 min-h-[42px] border border-[var(--border)] bg-[var(--bg-primary)] px-3.5 py-2 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
             />
           </div>
+
+          {fields.events.length > 0 ? (
+            <fieldset className="space-y-4">
+              <legend className="font-body text-xs uppercase tracking-[0.14em] text-[var(--text-primary)] border-b border-[var(--border-subtle)] pb-2 w-full">
+                Detail Acara
+              </legend>
+              <div className="space-y-4">
+                {fields.events.map((ev, idx) => (
+                  <div
+                    key={ev.id}
+                    className="border border-[var(--border-subtle)] bg-[var(--bg-primary)]/50 p-4 space-y-3"
+                  >
+                    <div className="grid sm:grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <label
+                          htmlFor={`edit-ev-title-${ev.id}`}
+                          className="block font-body text-xs text-[var(--text-secondary)]"
+                        >
+                          Nama Acara
+                        </label>
+                        <input
+                          id={`edit-ev-title-${ev.id}`}
+                          type="text"
+                          maxLength={120}
+                          value={ev.title}
+                          onChange={(e) => updateEventField(idx, { title: e.target.value })}
+                          className="w-full min-h-[40px] border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 font-body text-sm text-[var(--text-primary)]"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label
+                          htmlFor={`edit-ev-date-${ev.id}`}
+                          className="block font-body text-xs text-[var(--text-secondary)]"
+                        >
+                          Tanggal
+                        </label>
+                        <input
+                          id={`edit-ev-date-${ev.id}`}
+                          type="date"
+                          value={ev.dateISO}
+                          onChange={(e) => updateEventField(idx, { dateISO: e.target.value })}
+                          className="w-full min-h-[40px] border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 font-body text-sm text-[var(--text-primary)]"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label
+                          htmlFor={`edit-ev-time-${ev.id}`}
+                          className="block font-body text-xs text-[var(--text-secondary)]"
+                        >
+                          Waktu (contoh: 08.00 - 10.00 WIB)
+                        </label>
+                        <input
+                          id={`edit-ev-time-${ev.id}`}
+                          type="text"
+                          maxLength={60}
+                          value={ev.timeText}
+                          onChange={(e) => updateEventField(idx, { timeText: e.target.value })}
+                          className="w-full min-h-[40px] border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 font-body text-sm text-[var(--text-primary)]"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label
+                          htmlFor={`edit-ev-venue-${ev.id}`}
+                          className="block font-body text-xs text-[var(--text-secondary)]"
+                        >
+                          Nama Tempat / Gedung
+                        </label>
+                        <input
+                          id={`edit-ev-venue-${ev.id}`}
+                          type="text"
+                          maxLength={160}
+                          value={ev.venue}
+                          onChange={(e) => updateEventField(idx, { venue: e.target.value })}
+                          className="w-full min-h-[40px] border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 font-body text-sm text-[var(--text-primary)]"
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-1">
+                      <label
+                        htmlFor={`edit-ev-address-${ev.id}`}
+                        className="block font-body text-xs text-[var(--text-secondary)]"
+                      >
+                        Alamat Lengkap
+                      </label>
+                      <textarea
+                        id={`edit-ev-address-${ev.id}`}
+                        rows={2}
+                        maxLength={400}
+                        value={ev.address}
+                        onChange={(e) => updateEventField(idx, { address: e.target.value })}
+                        className="w-full border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 font-body text-sm text-[var(--text-primary)]"
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </fieldset>
+          ) : null}
 
           <div className="space-y-1.5">
             <label
@@ -265,19 +536,26 @@ export function CustomerAssistedEditorClient({
             </p>
           </div>
 
-          <div className="pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between gap-4">
+          <div className="pt-3 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <p className="font-body text-xs text-[var(--text-tertiary)]">
-              Hanya memperbarui draft. Publikasi dilakukan oleh penyedia layanan Anda.
+              Hanya memperbarui draft. Publikasi dilakukan oleh{" "}
+              {partnerName || "penyedia layanan Anda"}.
             </p>
             <button
               type="submit"
               disabled={saving}
-              className="btn-editorial-filled !w-auto !py-2.5 !px-6 whitespace-nowrap disabled:opacity-60"
+              className="btn-editorial-filled !w-auto !py-2.5 !px-6 min-h-[44px] whitespace-nowrap disabled:opacity-60"
             >
               {saving ? "Menyimpan..." : "Simpan Data Draft"}
             </button>
           </div>
         </form>
+
+        {!hidePlatformCredit ? (
+          <footer className="text-center font-body text-xs text-[var(--text-tertiary)] pt-2">
+            Didukung oleh {BRAND_NAME}
+          </footer>
+        ) : null}
       </div>
     </div>
   );

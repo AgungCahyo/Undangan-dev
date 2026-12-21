@@ -53,3 +53,11 @@ export function computeResellerMargin(input: {
   const marginPercent = sell > 0 ? Math.round((marginIdr / sell) * 1000) / 10 : 0;
   return { marginIdr, marginPercent };
 }
+
+export {
+  RESELLER_ORDER_STATUSES,
+  getAllowedNextResellerOrderStatuses,
+  canTransitionResellerOrderStatus,
+  type ResellerOrderStatus,
+} from "./order-status";
+

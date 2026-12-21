@@ -3,11 +3,13 @@ import "server-only";
 import type { AuthContext } from "@/src/server/auth";
 import { serviceClient } from "@/src/server/db";
 import { isMissingRelationError } from "@/src/server/invitation-scope";
+import { resolveTenantContext } from "@/src/server/tenant-context";
 import {
   validateInvitationDocument,
   type InvitationDocumentV1,
 } from "@/src/modules/invitations/schema";
 import {
+  canTransitionResellerOrderStatus,
   computeResellerMargin,
   generateEditShareToken,
   hashEditShareToken,
@@ -15,16 +17,10 @@ import {
   isValidEditTokenFormat,
   sanitizeEditLinkScopes,
   type EditLinkScope,
+  type ResellerOrderStatus,
 } from "./share-token";
 
-export type ResellerOrderStatus =
-  | "draft_order"
-  | "waiting_data"
-  | "review"
-  | "ready_to_publish"
-  | "published"
-  | "completed"
-  | "cancelled";
+export type { ResellerOrderStatus };
 
 export type CustomerPaymentStatus = "unpaid" | "paid" | "refunded";
 
@@ -408,6 +404,85 @@ export async function createResellerCustomer(
   return { ok: true, data: mapCustomer(data as Record<string, unknown>) };
 }
 
+export async function updateResellerCustomer(
+  auth: AuthContext,
+  workspaceId: string,
+  customerId: string,
+  input: {
+    fullName?: string;
+    partnerName?: string | null;
+    email?: string | null;
+    phone?: string | null;
+    notes?: string;
+  }
+): Promise<ResellerResult<ResellerCustomerRow>> {
+  const mem = await requireWorkspaceMembership(auth, workspaceId, ["owner", "editor"]);
+  if (!mem.ok) return mem;
+
+  const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
+  if (typeof input.fullName === "string") updates.full_name = input.fullName.trim();
+  if (input.partnerName !== undefined) updates.partner_name = input.partnerName?.trim() || null;
+  if (input.email !== undefined) updates.email = input.email?.trim() || null;
+  if (input.phone !== undefined) updates.phone = input.phone?.trim() || null;
+  if (typeof input.notes === "string") updates.notes = input.notes.trim();
+
+  const { data, error } = await auth.supabase
+    .from("customers")
+    .update(updates)
+    .eq("id", customerId)
+    .eq("workspace_id", workspaceId)
+    .select("id, workspace_id, full_name, partner_name, email, phone, notes, created_at")
+    .maybeSingle();
+
+  if (error) {
+    if (isMissingRelationError(error)) {
+      return { ok: false, status: 503, error: "Skema reseller belum aktif. Jalankan migrasi 027." };
+    }
+    return { ok: false, status: 500, error: "Gagal memperbarui data pelanggan." };
+  }
+  if (!data) {
+    return { ok: false, status: 404, error: "Pelanggan tidak ditemukan di workspace ini." };
+  }
+
+  return { ok: true, data: mapCustomer(data as Record<string, unknown>) };
+}
+
+export async function deleteResellerCustomer(
+  auth: AuthContext,
+  workspaceId: string,
+  customerId: string
+): Promise<ResellerResult<{ id: string; deleted: true }>> {
+  const mem = await requireWorkspaceMembership(auth, workspaceId, ["owner", "editor"]);
+  if (!mem.ok) return mem;
+
+  const { data, error } = await auth.supabase
+    .from("customers")
+    .delete()
+    .eq("id", customerId)
+    .eq("workspace_id", workspaceId)
+    .select("id")
+    .maybeSingle();
+
+  if (error) {
+    if (isMissingRelationError(error)) {
+      return { ok: false, status: 503, error: "Skema reseller belum aktif. Jalankan migrasi 027." };
+    }
+    if (error.code === "23503") {
+      return {
+        ok: false,
+        status: 409,
+        error: "Pelanggan tidak dapat dihapus karena masih memiliki riwayat pesanan.",
+      };
+    }
+    return { ok: false, status: 500, error: "Gagal menghapus pelanggan." };
+  }
+  if (!data) {
+    return { ok: false, status: 404, error: "Pelanggan tidak ditemukan di workspace ini." };
+  }
+
+  return { ok: true, data: { id: customerId, deleted: true } };
+}
+
 export async function createResellerOrder(
   auth: AuthContext,
   workspaceId: string,
@@ -467,6 +542,14 @@ export async function createResellerOrder(
     return { ok: false, status: 500, error: "Gagal mencatat pesanan reseller." };
   }
 
+  if (input.invitationId) {
+    await auth.supabase
+      .from("invitations")
+      .update({ customer_id: input.customerId, updated_at: new Date().toISOString() })
+      .eq("id", input.invitationId)
+      .eq("workspace_id", workspaceId);
+  }
+
   return { ok: true, data: mapOrder(data as Record<string, unknown>) };
 }
 
@@ -477,17 +560,53 @@ export async function updateResellerOrder(
   patch: {
     orderStatus?: ResellerOrderStatus;
     customerPaymentStatus?: CustomerPaymentStatus;
+    invitationId?: string | null;
   }
 ): Promise<ResellerResult<ResellerOrderRow>> {
   const mem = await requireWorkspaceMembership(auth, workspaceId, ["owner", "editor"]);
   if (!mem.ok) return mem;
 
-  const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
+  const { data: current, error: curErr } = await auth.supabase
+    .from("reseller_orders")
+    .select("id, customer_id, invitation_id, order_status")
+    .eq("id", orderId)
+    .eq("workspace_id", workspaceId)
+    .maybeSingle();
+
+  if (curErr || !current) {
+    return { ok: false, status: 404, error: "Pesanan reseller tidak ditemukan." };
+  }
+
+  if (patch.orderStatus) {
+    const currentStatus = (current.order_status as ResellerOrderStatus) || "draft_order";
+    if (!canTransitionResellerOrderStatus(currentStatus, patch.orderStatus)) {
+      return {
+        ok: false,
+        status: 409,
+        error: "Perubahan status pengerjaan tidak sesuai alur pesanan.",
+      };
+    }
+  }
+
+  if (patch.invitationId) {
+    const { data: inv } = await auth.supabase
+      .from("invitations")
+      .select("id, workspace_id")
+      .eq("id", patch.invitationId)
+      .eq("workspace_id", workspaceId)
+      .maybeSingle();
+    if (!inv) {
+      return { ok: false, status: 400, error: "Undangan tidak ditemukan di workspace ini." };
+    }
+  }
+
+  const now = new Date().toISOString();
+  const updates: Record<string, unknown> = { updated_at: now };
   if (patch.orderStatus) updates.order_status = patch.orderStatus;
+  if (patch.invitationId !== undefined) updates.invitation_id = patch.invitationId;
   if (patch.customerPaymentStatus) {
     updates.customer_payment_status = patch.customerPaymentStatus;
-    updates.customer_paid_at =
-      patch.customerPaymentStatus === "paid" ? new Date().toISOString() : null;
+    updates.customer_paid_at = patch.customerPaymentStatus === "paid" ? now : null;
   }
 
   const { data, error } = await auth.supabase
@@ -500,6 +619,16 @@ export async function updateResellerOrder(
 
   if (error || !data) {
     return { ok: false, status: 404, error: "Pesanan reseller tidak ditemukan." };
+  }
+
+  if (patch.invitationId !== undefined && patch.invitationId !== current.invitation_id) {
+    if (patch.invitationId) {
+      await auth.supabase
+        .from("invitations")
+        .update({ customer_id: String(current.customer_id), updated_at: now })
+        .eq("id", patch.invitationId)
+        .eq("workspace_id", workspaceId);
+    }
   }
 
   return { ok: true, data: mapOrder(data as Record<string, unknown>) };
@@ -606,6 +735,13 @@ export async function resolveInvitationByEditToken(
     expiresAt: string;
     scopes: EditLinkScope[];
     document: InvitationDocumentV1;
+    branding: {
+      displayName: string;
+      logoUrl?: string;
+      accentColor?: string;
+      hidePlatformBadge: boolean;
+      tenantType: "personal" | "reseller" | "whitelabel";
+    } | null;
   }>
 > {
   if (!isValidEditTokenFormat(rawToken)) {
@@ -636,7 +772,7 @@ export async function resolveInvitationByEditToken(
 
   const { data: inv } = await db
     .from("invitations")
-    .select("id, title, slug, status, draft_revision_id")
+    .select("id, workspace_id, title, slug, status, draft_revision_id")
     .eq("id", link.invitation_id)
     .maybeSingle();
 
@@ -644,12 +780,15 @@ export async function resolveInvitationByEditToken(
     return { ok: false, status: 404, error: "Undangan tidak tersedia untuk disunting." };
   }
 
-  const { data: rev } = await db
-    .from("invitation_revisions")
-    .select("document")
-    .eq("id", inv.draft_revision_id)
-    .eq("invitation_id", inv.id)
-    .maybeSingle();
+  const [{ data: rev }, tenant] = await Promise.all([
+    db
+      .from("invitation_revisions")
+      .select("document")
+      .eq("id", inv.draft_revision_id)
+      .eq("invitation_id", inv.id)
+      .maybeSingle(),
+    inv.workspace_id ? resolveTenantContext(String(inv.workspace_id), db) : Promise.resolve(null),
+  ]);
 
   const validated = rev?.document ? validateInvitationDocument(rev.document) : null;
   if (!validated || !validated.ok) {
@@ -666,6 +805,17 @@ export async function resolveInvitationByEditToken(
       expiresAt,
       scopes: sanitizeEditLinkScopes(Array.isArray(link.scopes) ? link.scopes.map(String) : ["content"]),
       document: validated.document,
+      branding:
+        tenant && tenant.tenantType !== "personal"
+          ? {
+              displayName: tenant.branding.displayName,
+              ...(tenant.branding.logoUrl ? { logoUrl: tenant.branding.logoUrl } : {}),
+              ...(tenant.branding.accentColor ? { accentColor: tenant.branding.accentColor } : {}),
+              hidePlatformBadge:
+                tenant.tenantType === "whitelabel" && tenant.branding.hidePlatformBadge,
+              tenantType: tenant.tenantType,
+            }
+          : null,
     },
   };
 }
@@ -679,11 +829,21 @@ export async function saveContentDraftViaEditToken(
   patch: {
     brideFullName?: string;
     brideShortName?: string;
+    brideParents?: string[];
     groomFullName?: string;
     groomShortName?: string;
+    groomParents?: string[];
     weddingDate?: string;
     openingQuote?: string;
     closingMessage?: string;
+    events?: Array<{
+      id: string;
+      title?: string;
+      dateISO?: string;
+      timeText?: string;
+      venue?: string;
+      address?: string;
+    }>;
   }
 ): Promise<ResellerResult<{ updatedAt: string; revisionNumber: number }>> {
   const resolved = await resolveInvitationByEditToken(rawToken);
@@ -704,6 +864,13 @@ export async function saveContentDraftViaEditToken(
     nextDoc.couple.bride.shortName = patch.brideShortName.trim().slice(0, 40);
     nextDoc.couple.bride.monogramInitial = patch.brideShortName.trim().charAt(0).toUpperCase();
   }
+  if (Array.isArray(patch.brideParents)) {
+    const cleaned = patch.brideParents
+      .map((line) => line.trim().slice(0, 120))
+      .filter(Boolean)
+      .slice(0, 2);
+    if (cleaned.length > 0) nextDoc.couple.bride.parents = cleaned;
+  }
   if (patch.groomFullName?.trim()) {
     nextDoc.couple.groom.fullName = patch.groomFullName.trim().slice(0, 80);
     nextDoc.couple.groom.name = patch.groomFullName.trim().slice(0, 80);
@@ -712,6 +879,13 @@ export async function saveContentDraftViaEditToken(
   if (patch.groomShortName?.trim()) {
     nextDoc.couple.groom.shortName = patch.groomShortName.trim().slice(0, 40);
     nextDoc.couple.groom.monogramInitial = patch.groomShortName.trim().charAt(0).toUpperCase();
+  }
+  if (Array.isArray(patch.groomParents)) {
+    const cleaned = patch.groomParents
+      .map((line) => line.trim().slice(0, 120))
+      .filter(Boolean)
+      .slice(0, 2);
+    if (cleaned.length > 0) nextDoc.couple.groom.parents = cleaned;
   }
   nextDoc.couple.displayPair = `${nextDoc.couple.bride.shortName} & ${nextDoc.couple.groom.shortName}`;
 
@@ -726,6 +900,8 @@ export async function saveContentDraftViaEditToken(
       });
     }
   }
+
+  const eventPatchById = new Map((patch.events ?? []).map((ev) => [ev.id, ev]));
 
   nextDoc.sections = nextDoc.sections.map((section) => {
     if (section.type === "quote" && typeof patch.openingQuote === "string" && patch.openingQuote.trim()) {
@@ -744,6 +920,48 @@ export async function saveContentDraftViaEditToken(
           ...section.props,
           message: patch.closingMessage.trim().slice(0, 400),
           signatureHeading: nextDoc.couple.displayPair,
+        },
+      };
+    }
+    if (section.type === "events" && eventPatchById.size > 0) {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          items: section.props.items.map((item) => {
+            const evPatch = eventPatchById.get(item.id);
+            if (!evPatch) return item;
+            const nextDate =
+              evPatch.dateISO && /^\d{4}-\d{2}-\d{2}$/.test(evPatch.dateISO)
+                ? evPatch.dateISO
+                : item.dateISO;
+            let nextDayName = item.dayName;
+            if (evPatch.dateISO && evPatch.dateISO !== item.dateISO) {
+              const parsed = new Date(`${nextDate}T12:00:00+07:00`);
+              if (!Number.isNaN(parsed.getTime())) {
+                nextDayName = parsed.toLocaleDateString("id-ID", { weekday: "long" });
+              }
+            }
+            const nextTimes =
+              typeof evPatch.timeText === "string" && evPatch.timeText.trim()
+                ? [
+                    {
+                      label: item.times[0]?.label || "Pukul",
+                      value: evPatch.timeText.trim().slice(0, 60),
+                    },
+                    ...item.times.slice(1),
+                  ]
+                : item.times;
+            return {
+              ...item,
+              title: evPatch.title?.trim() ? evPatch.title.trim().slice(0, 120) : item.title,
+              dateISO: nextDate,
+              dayName: nextDayName,
+              times: nextTimes,
+              venue: evPatch.venue !== undefined ? evPatch.venue.trim().slice(0, 160) : item.venue,
+              address: evPatch.address !== undefined ? evPatch.address.trim().slice(0, 400) : item.address,
+            };
+          }),
         },
       };
     }

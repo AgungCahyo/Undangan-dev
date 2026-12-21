@@ -9,6 +9,7 @@ import type { InvitationDocumentV1 } from "./schema";
 
 export interface ResolvedPublishedInvitation {
   id: string | null;
+  workspaceId: string | null;
   slug: string;
   document: InvitationDocumentV1;
 }
@@ -30,6 +31,7 @@ export async function resolvePublishedInvitationBySlug(
 
   return {
     id: null,
+    workspaceId: null,
     slug: slug.trim().toLowerCase(),
     document: seeded,
   };

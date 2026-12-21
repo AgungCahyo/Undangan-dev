@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Check, Globe } from "lucide-react";
+import { Check, Globe } from "lucide-react";
+import { WorkspaceHeader } from "@/src/components/dashboard/WorkspaceHeader";
 import {
   formatIdr,
   getBillingCycleLabel,
@@ -25,6 +26,7 @@ import {
 interface BillingClientProps {
   workspaceId: string;
   workspaceName: string;
+  userEmail?: string;
   invitations: Array<{ id: string; title: string; slug: string }>;
   schemaReady: boolean;
   enforcementEnabled: boolean;
@@ -72,6 +74,7 @@ function summarizeFeatures(pkg: PackageCatalogItem): string[] {
 export function BillingClient({
   workspaceId,
   workspaceName,
+  userEmail,
   invitations,
   schemaReady,
   enforcementEnabled,
@@ -157,30 +160,9 @@ export function BillingClient({
 
   return (
     <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)]">
-      <header className="border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
-        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between gap-6">
-          <div className="flex items-center gap-5 min-w-0">
-            <Link
-              href="/dashboard"
-              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 font-body text-xs uppercase tracking-[0.14em] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            >
-              <ArrowLeft size={14} strokeWidth={1.6} />
-              Dashboard
-            </Link>
-            <h1 className="font-display text-xl md:text-2xl truncate text-[var(--text-primary)]">
-              Paket & Tagihan
-            </h1>
-          </div>
-          <Link
-            href="/templates"
-            className="whitespace-nowrap shrink-0 font-body text-xs uppercase tracking-[0.14em] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline"
-          >
-            Galeri Template
-          </Link>
-        </div>
-      </header>
+      <WorkspaceHeader active="billing" workspaceName={workspaceName} userEmail={userEmail} />
 
-      <main className="max-w-6xl mx-auto px-6 py-10 space-y-12">
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 md:py-10 space-y-12">
         {!schemaReady && (
           <InlineFeedback
             kind="info"
@@ -203,53 +185,81 @@ export function BillingClient({
           />
         )}
 
-        <section className="space-y-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
-            <div>
+        <section className="space-y-5">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
+            <div className="space-y-1">
               <p className="eyebrow">
                 {selectedInvitation ? `${workspaceName} · /i/${selectedInvitation.slug}` : workspaceName}
               </p>
-              <h2 className="font-display text-2xl text-[var(--text-primary)]">
-                Paket &amp; Kuota {selectedInvitation ? "Undangan Terpilih" : "Anda"}
-              </h2>
+              <h1 className="font-display text-3xl sm:text-4xl font-light text-[var(--text-primary)]">
+                Paket &amp; Tagihan
+              </h1>
+              <p className="font-body text-xs text-[var(--text-tertiary)]">
+                {enforcementEnabled
+                  ? "Kuota dan fitur di bawah berlaku khusus untuk undangan yang dipilih."
+                  : "Masa pengenalan — fitur utama tersedia untuk diuji."}
+              </p>
             </div>
-            <p className="font-body text-xs text-[var(--text-tertiary)]">
-              {enforcementEnabled ? "Berlaku sesuai paket aktif per undangan" : "Masa pengenalan — fitur utama tersedia"}
-            </p>
+            <div className="w-full md:w-72 shrink-0">
+              <label htmlFor="billing-target-invitation" className="eyebrow block mb-1">
+                Undangan Tujuan Aktivasi
+              </label>
+              {invitations.length > 0 ? (
+                <select
+                  id="billing-target-invitation"
+                  value={selectedInvitationId}
+                  onChange={(e) => setSelectedInvitationId(e.target.value)}
+                  className="input-editorial"
+                >
+                  {invitations.map((inv) => (
+                    <option key={inv.id} value={inv.id}>
+                      {inv.title} (/i/{inv.slug})
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <p className="font-body text-xs text-[var(--text-tertiary)] pt-1">
+                  Belum ada undangan aktif.{" "}
+                  <Link href="/dashboard" className="underline text-[var(--accent)]">
+                    Buat draft dulu
+                  </Link>
+                </p>
+              )}
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-6 border border-[var(--border)] bg-[var(--bg-elevated)] divide-y md:divide-y-0 md:divide-x divide-[var(--border-subtle)]">
-            <div className="p-5 space-y-1">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-6 gap-y-4 border-b border-[var(--border-subtle)] pb-5">
+            <div className="space-y-0.5">
               <p className="font-body text-xs text-[var(--text-tertiary)]">Batas Undangan</p>
               <p className="font-display text-3xl tabular-nums text-[var(--text-primary)]">
                 {activeEntitlements.maxInvitations}
               </p>
             </div>
-            <div className="p-5 space-y-1">
+            <div className="space-y-0.5">
               <p className="font-body text-xs text-[var(--text-tertiary)]">Kuota Tamu</p>
               <p className="font-display text-3xl tabular-nums text-[var(--text-primary)]">
                 {activeEntitlements.maxGuests.toLocaleString("id-ID")}
               </p>
             </div>
-            <div className="p-5 space-y-1">
+            <div className="space-y-0.5">
               <p className="font-body text-xs text-[var(--text-tertiary)]">Penyimpanan Media</p>
               <p className="font-display text-3xl tabular-nums text-[var(--text-primary)]">
                 {activeEntitlements.maxStorageMb} MB
               </p>
             </div>
-            <div className="p-5 space-y-1">
+            <div className="space-y-0.5">
               <p className="font-body text-xs text-[var(--text-tertiary)]">Publikasi Live</p>
               <p className="font-display text-2xl text-[var(--text-primary)] pt-1">
                 {activeEntitlements.canPublish ? "Aktif" : "Mode Draft"}
               </p>
             </div>
-            <div className="p-5 space-y-1">
+            <div className="space-y-0.5">
               <p className="font-body text-xs text-[var(--text-tertiary)]">Musik Latar</p>
               <p className="font-display text-2xl text-[var(--text-primary)] pt-1">
                 {activeEntitlements.backgroundMusic ? "Aktif" : "Nonaktif"}
               </p>
             </div>
-            <div className="p-5 space-y-1">
+            <div className="space-y-0.5">
               <p className="font-body text-xs text-[var(--text-tertiary)]">Lirik &amp; Mini Game</p>
               <p className="font-display text-xl text-[var(--text-primary)] pt-1">
                 {activeEntitlements.syncedLyrics || activeEntitlements.miniGame ? "Premium Aktif" : "Pratinjau"}
@@ -266,46 +276,18 @@ export function BillingClient({
                 Harga transparan dan seluruh fitur paket aktif otomatis setelah pembayaran terkonfirmasi.
               </p>
             </div>
-            <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
-              <div className="w-full sm:w-64">
-                <label htmlFor="billing-target-invitation" className="eyebrow block mb-1">
-                  Undangan Tujuan Aktivasi
-                </label>
-                {invitations.length > 0 ? (
-                  <select
-                    id="billing-target-invitation"
-                    value={selectedInvitationId}
-                    onChange={(e) => setSelectedInvitationId(e.target.value)}
-                    className="input-editorial"
-                  >
-                    {invitations.map((inv) => (
-                      <option key={inv.id} value={inv.id}>
-                        {inv.title} (/i/{inv.slug})
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <p className="font-body text-xs text-[var(--text-tertiary)] pt-2">
-                    Belum ada undangan aktif.{" "}
-                    <Link href="/dashboard" className="underline text-[var(--accent)]">
-                      Buat draft dulu
-                    </Link>
-                  </p>
-                )}
-              </div>
-              <div className="w-full sm:w-64">
-                <label htmlFor="billing-payment-note" className="eyebrow block mb-1">
-                  Catatan Pembayaran (Opsional)
-                </label>
-                <input
-                  id="billing-payment-note"
-                  type="text"
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  placeholder="Nama pengirim / referensi transfer"
-                  className="input-editorial"
-                />
-              </div>
+            <div className="w-full sm:w-72">
+              <label htmlFor="billing-payment-note" className="eyebrow block mb-1">
+                Catatan Pembayaran (Opsional)
+              </label>
+              <input
+                id="billing-payment-note"
+                type="text"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="Nama pengirim / referensi transfer"
+                className="input-editorial"
+              />
             </div>
           </div>
 

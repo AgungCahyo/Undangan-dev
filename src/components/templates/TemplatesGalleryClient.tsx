@@ -10,6 +10,7 @@ import type {
   StarterTemplateKey,
 } from "@/src/modules/invitations/templates-catalog";
 import { PublicHeader } from "@/src/components/public/PublicHeader";
+import { PublicFooter } from "@/src/components/public/PublicFooter";
 import { EmptyState } from "@/src/components/ui/primitives";
 
 export interface PublicTemplateSummary {
@@ -90,35 +91,36 @@ export function TemplatesGalleryClient({
 
         <section
           aria-label="Filter dan pencarian template"
-          className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-4"
+          className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4"
         >
-          <div className="flex flex-col gap-2.5">
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0">
-              {CATEGORIES.map((cat) => {
-                const isSelected = category === cat.key;
-                return (
-                  <button
-                    key={cat.key}
-                    type="button"
-                    aria-pressed={isSelected}
-                    onClick={() => setCategory(cat.key)}
-                    className={`whitespace-nowrap shrink-0 px-3.5 py-2 min-h-[38px] font-body text-xs font-medium border transition-colors ${
-                      isSelected
-                        ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                        : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border)] hover:text-[var(--text-primary)]"
-                    }`}
-                  >
-                    {cat.label}
-                  </button>
-                );
-              })}
-            </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {CATEGORIES.map((cat) => {
+              const isSelected = category === cat.key;
+              return (
+                <button
+                  key={cat.key}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => setCategory(cat.key)}
+                  className={`whitespace-nowrap shrink-0 px-3 py-1.5 min-h-[36px] font-body text-xs font-medium border transition-colors ${
+                    isSelected
+                      ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
+                      : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              );
+            })}
+
+            <span aria-hidden="true" className="hidden sm:inline-block h-5 w-px bg-[var(--border)] mx-1" />
+
             <div
               role="group"
               aria-label="Filter tingkat template"
-              className="flex items-center gap-2 overflow-x-auto"
+              className="inline-flex border border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
             >
-              {TIER_FILTERS.map((tf) => {
+              {TIER_FILTERS.map((tf, idx) => {
                 const isSelected = tierFilter === tf.key;
                 return (
                   <button
@@ -126,13 +128,15 @@ export function TemplatesGalleryClient({
                     type="button"
                     aria-pressed={isSelected}
                     onClick={() => setTierFilter(tf.key)}
-                    className={`whitespace-nowrap shrink-0 px-3 py-1.5 min-h-[32px] font-body text-[11px] uppercase tracking-[0.12em] border transition-colors ${
+                    className={`whitespace-nowrap shrink-0 px-3 py-1.5 min-h-[36px] font-body text-xs transition-colors ${
+                      idx > 0 ? "border-l border-[var(--border-subtle)]" : ""
+                    } ${
                       isSelected
-                        ? "border-[var(--accent)] bg-[var(--accent)] text-white"
-                        : "border-[var(--border-subtle)] bg-transparent text-[var(--text-tertiary)] hover:border-[var(--border)] hover:text-[var(--text-primary)]"
+                        ? "bg-[var(--accent)] text-white font-medium"
+                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                     }`}
                   >
-                    {tf.label}
+                    {tf.key === "all" ? "Semua" : tf.label}
                   </button>
                 );
               })}
@@ -213,57 +217,39 @@ export function TemplatesGalleryClient({
                         referrerPolicy="no-referrer"
                         className="h-full w-full object-cover"
                       />
-                      <div className="absolute top-3 left-3">
-                        <span
-                          className={`inline-block px-2.5 py-1 font-body text-[10px] font-medium uppercase tracking-[0.14em] border ${
-                            item.tier === "premium"
-                              ? "border-[var(--accent)] bg-[var(--accent)] text-white"
-                              : "border-white/70 bg-black/55 text-white backdrop-blur-xs"
-                          }`}
-                        >
-                          {item.tier === "premium" ? "Premium" : "Gratis"}
-                        </span>
-                      </div>
                       <div
                         className="absolute inset-0 flex flex-col justify-end p-5 text-white pointer-events-none"
                         style={{
                           background: `linear-gradient(to top, ${palette.overlay}d9 0%, ${palette.overlay}40 45%, transparent 75%)`,
                         }}
                       >
-                        <p className="font-body text-[11px] tracking-[0.14em] uppercase opacity-90">
-                          {item.tagline}
-                        </p>
-                        <p className="font-display text-2xl italic leading-tight mt-0.5">
+                        <p className="font-display text-2xl italic leading-tight">
                           {item.displayPair}
                         </p>
                       </div>
                     </div>
 
-                    <div className="p-5 space-y-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <h2 className="font-display text-2xl text-[var(--text-primary)]">
-                          {item.label}
-                        </h2>
-                        <span className="inline-flex items-center gap-1.5 font-body text-xs text-[var(--text-tertiary)] whitespace-nowrap shrink-0">
-                          <span
-                            aria-hidden="true"
-                            className="inline-block h-2.5 w-2.5 border border-[var(--border)]"
-                            style={{ backgroundColor: palette.accent }}
-                          />
-                          {palette.label}
+                    <div className="p-5 space-y-2.5">
+                      <p className="font-body text-xs text-[var(--text-tertiary)]">
+                        <span className={item.tier === "premium" ? "text-[var(--accent)] font-medium" : ""}>
+                          {item.tier === "premium" ? "Premium" : "Gratis"}
                         </span>
-                      </div>
+                        <span aria-hidden="true"> · </span>
+                        <span className="capitalize">{item.category}</span>
+                        <span aria-hidden="true"> · </span>
+                        <span>{palette.label}</span>
+                      </p>
+                      <h2 className="font-display text-2xl text-[var(--text-primary)]">
+                        {item.label}
+                      </h2>
                       <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
                         {item.description}
                       </p>
-                      <p className="font-body text-xs text-[var(--text-tertiary)]">
-                        {[
-                          item.fontPairing,
-                          ...item.highlights,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </p>
+                      {item.fontPairing ? (
+                        <p className="font-body text-xs text-[var(--text-tertiary)]">
+                          {item.fontPairing}
+                        </p>
+                      ) : null}
                     </div>
                   </div>
 
@@ -289,6 +275,7 @@ export function TemplatesGalleryClient({
           </div>
         )}
       </main>
+      <PublicFooter />
     </div>
   );
 }

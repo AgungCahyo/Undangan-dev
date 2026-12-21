@@ -6,14 +6,14 @@ import { Menu, X } from "lucide-react";
 import { BRAND_NAME } from "@/src/config/brand";
 
 interface PublicHeaderProps {
-  active?: "home" | "templates" | "pricing";
+  active?: "home" | "templates" | "pricing" | "business";
 }
 
 const NAV_LINKS = [
   { href: "/templates", label: "Template", key: "templates" as const },
   { href: "/i/nadia-dimas", label: "Contoh", key: undefined },
   { href: "/pricing", label: "Harga", key: "pricing" as const },
-  { href: "/dashboard", label: "Dashboard", key: undefined },
+  { href: "/business", label: "Untuk Bisnis", key: "business" as const },
 ];
 
 /**

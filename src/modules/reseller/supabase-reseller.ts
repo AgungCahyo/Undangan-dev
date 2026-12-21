@@ -1,0 +1,810 @@
+import "server-only";
+
+import type { AuthContext } from "@/src/server/auth";
+import { serviceClient } from "@/src/server/db";
+import { isMissingRelationError } from "@/src/server/invitation-scope";
+import {
+  validateInvitationDocument,
+  type InvitationDocumentV1,
+} from "@/src/modules/invitations/schema";
+import {
+  computeResellerMargin,
+  generateEditShareToken,
+  hashEditShareToken,
+  isShareLinkUsable,
+  isValidEditTokenFormat,
+  sanitizeEditLinkScopes,
+  type EditLinkScope,
+} from "./share-token";
+
+export type ResellerOrderStatus =
+  | "draft_order"
+  | "waiting_data"
+  | "review"
+  | "ready_to_publish"
+  | "published"
+  | "completed"
+  | "cancelled";
+
+export type CustomerPaymentStatus = "unpaid" | "paid" | "refunded";
+
+export interface ResellerCustomerRow {
+  id: string;
+  workspaceId: string;
+  fullName: string;
+  partnerName: string | null;
+  email: string | null;
+  phone: string | null;
+  notes: string;
+  createdAt: string;
+}
+
+export interface ResellerOrderRow {
+  id: string;
+  workspaceId: string;
+  customerId: string;
+  invitationId: string | null;
+  sellPriceIdr: number;
+  platformCostIdr: number;
+  marginIdr: number;
+  customerPaymentStatus: CustomerPaymentStatus;
+  customerPaidAt: string | null;
+  orderStatus: ResellerOrderStatus;
+  notes: string;
+  createdAt: string;
+}
+
+export interface InvitationEditLinkSummary {
+  id: string;
+  invitationId: string;
+  label: string;
+  scopes: EditLinkScope[];
+  expiresAt: string;
+  revokedAt: string | null;
+  lastUsedAt: string | null;
+  createdAt: string;
+  active: boolean;
+}
+
+export interface ResellerInvitationRow {
+  id: string;
+  slug: string;
+  title: string;
+  status: string;
+  customerId: string | null;
+  primaryEventDate: string | null;
+}
+
+export interface ResellerOverviewData {
+  schemaReady: boolean;
+  workspace: {
+    id: string;
+    name: string;
+    slug: string;
+    tenantType: "personal" | "reseller" | "whitelabel";
+    status: "active" | "suspended";
+    businessProfile: Record<string, unknown>;
+    branding: Record<string, unknown>;
+  };
+  stats: {
+    totalCustomers: number;
+    totalOrders: number;
+    pendingPaymentOrders: number;
+    activeInvitations: number;
+    draftInvitations: number;
+    totalRevenueIdr: number;
+    totalEstimatedMarginIdr: number;
+  };
+  customers: ResellerCustomerRow[];
+  orders: ResellerOrderRow[];
+  invitations: ResellerInvitationRow[];
+  editLinks: InvitationEditLinkSummary[];
+}
+
+export type ResellerResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; status: number; error: string };
+
+function mapCustomer(row: Record<string, unknown>): ResellerCustomerRow {
+  return {
+    id: String(row.id),
+    workspaceId: String(row.workspace_id),
+    fullName: String(row.full_name),
+    partnerName: row.partner_name ? String(row.partner_name) : null,
+    email: row.email ? String(row.email) : null,
+    phone: row.phone ? String(row.phone) : null,
+    notes: String(row.notes ?? ""),
+    createdAt: String(row.created_at),
+  };
+}
+
+function mapOrder(row: Record<string, unknown>): ResellerOrderRow {
+  const sellPriceIdr = Number(row.sell_price_idr ?? 0);
+  const platformCostIdr = Number(row.platform_cost_idr ?? 0);
+  const { marginIdr } = computeResellerMargin({ sellPriceIdr, platformCostIdr });
+  return {
+    id: String(row.id),
+    workspaceId: String(row.workspace_id),
+    customerId: String(row.customer_id),
+    invitationId: row.invitation_id ? String(row.invitation_id) : null,
+    sellPriceIdr,
+    platformCostIdr,
+    marginIdr,
+    customerPaymentStatus: (row.customer_payment_status as CustomerPaymentStatus) || "unpaid",
+    customerPaidAt: row.customer_paid_at ? String(row.customer_paid_at) : null,
+    orderStatus: (row.order_status as ResellerOrderStatus) || "draft_order",
+    notes: String(row.notes ?? ""),
+    createdAt: String(row.created_at),
+  };
+}
+
+function mapEditLink(row: Record<string, unknown>): InvitationEditLinkSummary {
+  const expiresAt = String(row.expires_at);
+  const revokedAt = row.revoked_at ? String(row.revoked_at) : null;
+  const rawScopes = Array.isArray(row.scopes) ? row.scopes.map(String) : ["content"];
+  return {
+    id: String(row.id),
+    invitationId: String(row.invitation_id),
+    label: String(row.label ?? "Tautan Isi Data"),
+    scopes: sanitizeEditLinkScopes(rawScopes),
+    expiresAt,
+    revokedAt,
+    lastUsedAt: row.last_used_at ? String(row.last_used_at) : null,
+    createdAt: String(row.created_at),
+    active: isShareLinkUsable({ expiresAt, revokedAt }),
+  };
+}
+
+async function requireWorkspaceMembership(
+  auth: AuthContext,
+  workspaceId: string,
+  allowedRoles: readonly string[]
+): Promise<{ ok: true; role: string } | { ok: false; status: number; error: string }> {
+  const { data, error } = await auth.supabase
+    .from("workspace_members")
+    .select("role")
+    .eq("workspace_id", workspaceId)
+    .eq("user_id", auth.user.id)
+    .maybeSingle();
+
+  if (error || !data) {
+    return { ok: false, status: 403, error: "Anda tidak memiliki akses ke workspace ini." };
+  }
+  const role = String(data.role);
+  if (!allowedRoles.includes(role)) {
+    return { ok: false, status: 403, error: "Peran Anda tidak diizinkan melakukan aksi ini." };
+  }
+  return { ok: true, role };
+}
+
+export async function getResellerOverview(
+  auth: AuthContext,
+  workspaceId: string
+): Promise<ResellerResult<ResellerOverviewData>> {
+  const mem = await requireWorkspaceMembership(auth, workspaceId, ["owner", "editor", "viewer"]);
+  if (!mem.ok) return mem;
+
+  const { data: wsRow, error: wsErr } = await auth.supabase
+    .from("workspaces")
+    .select("id, name, slug, tenant_type, status, business_profile, branding")
+    .eq("id", workspaceId)
+    .maybeSingle();
+
+  if (wsErr || !wsRow) {
+    return { ok: false, status: 404, error: "Workspace tidak ditemukan." };
+  }
+
+  const [custRes, ordRes, invRes, linkRes] = await Promise.all([
+    auth.supabase
+      .from("customers")
+      .select("id, workspace_id, full_name, partner_name, email, phone, notes, created_at")
+      .eq("workspace_id", workspaceId)
+      .order("created_at", { ascending: false })
+      .limit(100),
+    auth.supabase
+      .from("reseller_orders")
+      .select("*")
+      .eq("workspace_id", workspaceId)
+      .order("created_at", { ascending: false })
+      .limit(100),
+    auth.supabase
+      .from("invitations")
+      .select("id, slug, title, status, customer_id, primary_event_date")
+      .eq("workspace_id", workspaceId)
+      .neq("status", "archived")
+      .order("updated_at", { ascending: false })
+      .limit(100),
+    auth.supabase
+      .from("invitation_edit_links")
+      .select("id, invitation_id, label, scopes, expires_at, revoked_at, last_used_at, created_at")
+      .eq("workspace_id", workspaceId)
+      .order("created_at", { ascending: false })
+      .limit(100),
+  ]);
+
+  const missingSchema =
+    isMissingRelationError(custRes.error) ||
+    isMissingRelationError(ordRes.error) ||
+    isMissingRelationError(linkRes.error);
+
+  const customers = missingSchema
+    ? []
+    : (custRes.data ?? []).map((r) => mapCustomer(r as Record<string, unknown>));
+  const orders = missingSchema
+    ? []
+    : (ordRes.data ?? []).map((r) => mapOrder(r as Record<string, unknown>));
+  const invitations: ResellerInvitationRow[] = (invRes.data ?? []).map((r) => ({
+    id: String(r.id),
+    slug: String(r.slug),
+    title: String(r.title),
+    status: String(r.status),
+    customerId: r.customer_id ? String(r.customer_id) : null,
+    primaryEventDate: r.primary_event_date ? String(r.primary_event_date) : null,
+  }));
+  const editLinks = missingSchema
+    ? []
+    : (linkRes.data ?? []).map((r) => mapEditLink(r as Record<string, unknown>));
+
+  const paidOrders = orders.filter((o) => o.customerPaymentStatus === "paid");
+  const totalRevenueIdr = paidOrders.reduce((s, o) => s + o.sellPriceIdr, 0);
+  const totalEstimatedMarginIdr = paidOrders.reduce((s, o) => s + o.marginIdr, 0);
+
+  return {
+    ok: true,
+    data: {
+      schemaReady: !missingSchema,
+      workspace: {
+        id: String(wsRow.id),
+        name: String(wsRow.name ?? ""),
+        slug: String(wsRow.slug ?? ""),
+        tenantType:
+          wsRow.tenant_type === "reseller" || wsRow.tenant_type === "whitelabel"
+            ? wsRow.tenant_type
+            : "personal",
+        status: wsRow.status === "suspended" ? "suspended" : "active",
+        businessProfile:
+          wsRow.business_profile && typeof wsRow.business_profile === "object"
+            ? (wsRow.business_profile as Record<string, unknown>)
+            : {},
+        branding:
+          wsRow.branding && typeof wsRow.branding === "object"
+            ? (wsRow.branding as Record<string, unknown>)
+            : {},
+      },
+      stats: {
+        totalCustomers: customers.length,
+        totalOrders: orders.length,
+        pendingPaymentOrders: orders.filter(
+          (o) => o.customerPaymentStatus === "unpaid" && o.orderStatus !== "cancelled"
+        ).length,
+        activeInvitations: invitations.filter((i) => i.status === "published").length,
+        draftInvitations: invitations.filter((i) => i.status === "draft").length,
+        totalRevenueIdr,
+        totalEstimatedMarginIdr,
+      },
+      customers,
+      orders,
+      invitations,
+      editLinks,
+    },
+  };
+}
+
+/**
+ * Upgrades a `personal` workspace to `reseller` after verifying workspace owner role.
+ * Never downgrades a `whitelabel` workspace or reactivates a `suspended` workspace.
+ */
+export async function activateResellerProfile(
+  auth: AuthContext,
+  workspaceId: string,
+  input: {
+    businessName: string;
+    city?: string;
+    whatsapp?: string;
+    email?: string;
+    description?: string;
+    accentColor?: string;
+  }
+): Promise<ResellerResult<{ workspaceId: string; tenantType: string }>> {
+  const mem = await requireWorkspaceMembership(auth, workspaceId, ["owner"]);
+  if (!mem.ok) return mem;
+
+  const db = serviceClient();
+  if (!db) {
+    return { ok: false, status: 503, error: "Konfigurasi database server belum tersedia." };
+  }
+
+  const { data: ws, error: wsErr } = await db
+    .from("workspaces")
+    .select("id, tenant_type, status")
+    .eq("id", workspaceId)
+    .maybeSingle();
+
+  if (wsErr || !ws) {
+    return { ok: false, status: 404, error: "Workspace tidak ditemukan." };
+  }
+  if (ws.status === "suspended") {
+    return { ok: false, status: 403, error: "Workspace sedang ditangguhkan." };
+  }
+
+  const nextTenantType = ws.tenant_type === "whitelabel" ? "whitelabel" : "reseller";
+  const businessProfile = {
+    displayName: input.businessName.trim(),
+    city: input.city?.trim() || "",
+    whatsapp: input.whatsapp?.trim() || "",
+    email: input.email?.trim() || "",
+    description: input.description?.trim() || "",
+  };
+  const branding = {
+    displayName: input.businessName.trim(),
+    ...(input.accentColor ? { accentColor: input.accentColor.trim() } : {}),
+  };
+
+  const { error: updErr } = await db
+    .from("workspaces")
+    .update({
+      name: input.businessName.trim(),
+      tenant_type: nextTenantType,
+      business_profile: businessProfile,
+      branding,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", workspaceId);
+
+  if (updErr) {
+    return { ok: false, status: 500, error: "Gagal mengaktifkan profil bisnis reseller." };
+  }
+
+  await db
+    .from("audit_logs")
+    .insert({
+      actor_user_id: auth.user.id,
+      workspace_id: workspaceId,
+      action: "workspace.reseller_activated",
+      target_type: "workspace",
+      target_id: workspaceId,
+      diff: { tenantType: nextTenantType, businessName: input.businessName.trim() },
+    })
+    .then(() => undefined, () => undefined);
+
+  return { ok: true, data: { workspaceId, tenantType: nextTenantType } };
+}
+
+export async function createResellerCustomer(
+  auth: AuthContext,
+  workspaceId: string,
+  input: {
+    fullName: string;
+    partnerName?: string;
+    email?: string;
+    phone?: string;
+    notes?: string;
+  }
+): Promise<ResellerResult<ResellerCustomerRow>> {
+  const mem = await requireWorkspaceMembership(auth, workspaceId, ["owner", "editor"]);
+  if (!mem.ok) return mem;
+
+  const { data, error } = await auth.supabase
+    .from("customers")
+    .insert({
+      workspace_id: workspaceId,
+      full_name: input.fullName.trim(),
+      partner_name: input.partnerName?.trim() || null,
+      email: input.email?.trim() || null,
+      phone: input.phone?.trim() || null,
+      notes: input.notes?.trim() || "",
+      created_by: auth.user.id,
+    })
+    .select("id, workspace_id, full_name, partner_name, email, phone, notes, created_at")
+    .single();
+
+  if (error || !data) {
+    if (isMissingRelationError(error)) {
+      return { ok: false, status: 503, error: "Skema reseller belum aktif. Jalankan migrasi 027." };
+    }
+    return { ok: false, status: 500, error: "Gagal menambahkan pelanggan." };
+  }
+
+  return { ok: true, data: mapCustomer(data as Record<string, unknown>) };
+}
+
+export async function createResellerOrder(
+  auth: AuthContext,
+  workspaceId: string,
+  input: {
+    customerId: string;
+    invitationId?: string | null;
+    sellPriceIdr: number;
+    platformCostIdr: number;
+    notes?: string;
+  }
+): Promise<ResellerResult<ResellerOrderRow>> {
+  const mem = await requireWorkspaceMembership(auth, workspaceId, ["owner", "editor"]);
+  if (!mem.ok) return mem;
+
+  const { data: cust } = await auth.supabase
+    .from("customers")
+    .select("id, workspace_id")
+    .eq("id", input.customerId)
+    .eq("workspace_id", workspaceId)
+    .maybeSingle();
+  if (!cust) {
+    return { ok: false, status: 400, error: "Pelanggan tidak ditemukan di workspace ini." };
+  }
+
+  if (input.invitationId) {
+    const { data: inv } = await auth.supabase
+      .from("invitations")
+      .select("id, workspace_id")
+      .eq("id", input.invitationId)
+      .eq("workspace_id", workspaceId)
+      .maybeSingle();
+    if (!inv) {
+      return { ok: false, status: 400, error: "Undangan tidak ditemukan di workspace ini." };
+    }
+  }
+
+  const { data, error } = await auth.supabase
+    .from("reseller_orders")
+    .insert({
+      workspace_id: workspaceId,
+      customer_id: input.customerId,
+      invitation_id: input.invitationId ?? null,
+      sell_price_idr: Math.max(0, Math.round(input.sellPriceIdr)),
+      platform_cost_idr: Math.max(0, Math.round(input.platformCostIdr)),
+      customer_payment_status: "unpaid",
+      order_status: "draft_order",
+      notes: input.notes?.trim() || "",
+      created_by: auth.user.id,
+    })
+    .select("*")
+    .single();
+
+  if (error || !data) {
+    if (isMissingRelationError(error)) {
+      return { ok: false, status: 503, error: "Skema reseller belum aktif. Jalankan migrasi 027." };
+    }
+    return { ok: false, status: 500, error: "Gagal mencatat pesanan reseller." };
+  }
+
+  return { ok: true, data: mapOrder(data as Record<string, unknown>) };
+}
+
+export async function updateResellerOrder(
+  auth: AuthContext,
+  workspaceId: string,
+  orderId: string,
+  patch: {
+    orderStatus?: ResellerOrderStatus;
+    customerPaymentStatus?: CustomerPaymentStatus;
+  }
+): Promise<ResellerResult<ResellerOrderRow>> {
+  const mem = await requireWorkspaceMembership(auth, workspaceId, ["owner", "editor"]);
+  if (!mem.ok) return mem;
+
+  const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
+  if (patch.orderStatus) updates.order_status = patch.orderStatus;
+  if (patch.customerPaymentStatus) {
+    updates.customer_payment_status = patch.customerPaymentStatus;
+    updates.customer_paid_at =
+      patch.customerPaymentStatus === "paid" ? new Date().toISOString() : null;
+  }
+
+  const { data, error } = await auth.supabase
+    .from("reseller_orders")
+    .update(updates)
+    .eq("id", orderId)
+    .eq("workspace_id", workspaceId)
+    .select("*")
+    .maybeSingle();
+
+  if (error || !data) {
+    return { ok: false, status: 404, error: "Pesanan reseller tidak ditemukan." };
+  }
+
+  return { ok: true, data: mapOrder(data as Record<string, unknown>) };
+}
+
+export async function createInvitationEditLink(
+  auth: AuthContext,
+  workspaceId: string,
+  input: {
+    invitationId: string;
+    label?: string;
+    expiresInDays?: number;
+    scopes?: readonly string[];
+  }
+): Promise<ResellerResult<{ link: InvitationEditLinkSummary; shareToken: string }>> {
+  const mem = await requireWorkspaceMembership(auth, workspaceId, ["owner", "editor"]);
+  if (!mem.ok) return mem;
+
+  const { data: inv } = await auth.supabase
+    .from("invitations")
+    .select("id, workspace_id, is_legacy_root")
+    .eq("id", input.invitationId)
+    .eq("workspace_id", workspaceId)
+    .maybeSingle();
+
+  if (!inv) {
+    return { ok: false, status: 404, error: "Undangan tidak ditemukan di workspace ini." };
+  }
+  if (inv.is_legacy_root) {
+    return { ok: false, status: 400, error: "Tautan isi data tidak tersedia untuk undangan utama produksi." };
+  }
+
+  const days = Math.min(90, Math.max(1, Math.round(input.expiresInDays ?? 14)));
+  const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
+  const scopes = sanitizeEditLinkScopes(input.scopes ?? ["content"]);
+  const { token, tokenHash } = generateEditShareToken();
+
+  const { data, error } = await auth.supabase
+    .from("invitation_edit_links")
+    .insert({
+      workspace_id: workspaceId,
+      invitation_id: input.invitationId,
+      token_hash: tokenHash,
+      label: (input.label?.trim() || "Tautan Isi Data Pasangan").slice(0, 120),
+      scopes,
+      expires_at: expiresAt,
+      created_by: auth.user.id,
+    })
+    .select("id, invitation_id, label, scopes, expires_at, revoked_at, last_used_at, created_at")
+    .single();
+
+  if (error || !data) {
+    if (isMissingRelationError(error)) {
+      return { ok: false, status: 503, error: "Skema reseller belum aktif. Jalankan migrasi 027." };
+    }
+    return { ok: false, status: 500, error: "Gagal membuat tautan isi data." };
+  }
+
+  return {
+    ok: true,
+    data: {
+      link: mapEditLink(data as Record<string, unknown>),
+      shareToken: token,
+    },
+  };
+}
+
+export async function revokeInvitationEditLink(
+  auth: AuthContext,
+  workspaceId: string,
+  linkId: string
+): Promise<ResellerResult<{ id: string; revoked: true }>> {
+  const mem = await requireWorkspaceMembership(auth, workspaceId, ["owner", "editor"]);
+  if (!mem.ok) return mem;
+
+  const { data, error } = await auth.supabase
+    .from("invitation_edit_links")
+    .update({ revoked_at: new Date().toISOString() })
+    .eq("id", linkId)
+    .eq("workspace_id", workspaceId)
+    .select("id")
+    .maybeSingle();
+
+  if (error || !data) {
+    return { ok: false, status: 404, error: "Tautan isi data tidak ditemukan." };
+  }
+
+  return { ok: true, data: { id: linkId, revoked: true } };
+}
+
+/**
+ * Resolves a customer-assisted edit link token (SHA-256 matched via service role).
+ * Returns ONLY the single bound draft invitation document — never exposes guests,
+ * billing, orders, or sibling invitations.
+ */
+export async function resolveInvitationByEditToken(
+  rawToken: string
+): Promise<
+  ResellerResult<{
+    linkId: string;
+    invitationId: string;
+    title: string;
+    slug: string;
+    expiresAt: string;
+    scopes: EditLinkScope[];
+    document: InvitationDocumentV1;
+  }>
+> {
+  if (!isValidEditTokenFormat(rawToken)) {
+    return { ok: false, status: 404, error: "Tautan pengisian data tidak valid atau sudah kedaluwarsa." };
+  }
+
+  const db = serviceClient();
+  if (!db) {
+    return { ok: false, status: 503, error: "Layanan belum dikonfigurasi." };
+  }
+
+  const tokenHash = hashEditShareToken(rawToken);
+  const { data: link, error: linkErr } = await db
+    .from("invitation_edit_links")
+    .select("id, invitation_id, scopes, expires_at, revoked_at")
+    .eq("token_hash", tokenHash)
+    .maybeSingle();
+
+  if (linkErr || !link) {
+    return { ok: false, status: 404, error: "Tautan pengisian data tidak ditemukan." };
+  }
+
+  const expiresAt = String(link.expires_at);
+  const revokedAt = link.revoked_at ? String(link.revoked_at) : null;
+  if (!isShareLinkUsable({ expiresAt, revokedAt })) {
+    return { ok: false, status: 403, error: "Tautan pengisian data sudah kedaluwarsa atau dicabut." };
+  }
+
+  const { data: inv } = await db
+    .from("invitations")
+    .select("id, title, slug, status, draft_revision_id")
+    .eq("id", link.invitation_id)
+    .maybeSingle();
+
+  if (!inv || inv.status === "archived" || inv.status === "suspended" || !inv.draft_revision_id) {
+    return { ok: false, status: 404, error: "Undangan tidak tersedia untuk disunting." };
+  }
+
+  const { data: rev } = await db
+    .from("invitation_revisions")
+    .select("document")
+    .eq("id", inv.draft_revision_id)
+    .eq("invitation_id", inv.id)
+    .maybeSingle();
+
+  const validated = rev?.document ? validateInvitationDocument(rev.document) : null;
+  if (!validated || !validated.ok) {
+    return { ok: false, status: 500, error: "Dokumen draft undangan tidak valid." };
+  }
+
+  return {
+    ok: true,
+    data: {
+      linkId: String(link.id),
+      invitationId: String(inv.id),
+      title: String(inv.title),
+      slug: String(inv.slug),
+      expiresAt,
+      scopes: sanitizeEditLinkScopes(Array.isArray(link.scopes) ? link.scopes.map(String) : ["content"]),
+      document: validated.document,
+    },
+  };
+}
+
+/**
+ * Applies limited content-only updates from a valid customer-assisted share token
+ * to the single bound draft invitation. Never changes status, slug, billing, or published snapshot.
+ */
+export async function saveContentDraftViaEditToken(
+  rawToken: string,
+  patch: {
+    brideFullName?: string;
+    brideShortName?: string;
+    groomFullName?: string;
+    groomShortName?: string;
+    weddingDate?: string;
+    openingQuote?: string;
+    closingMessage?: string;
+  }
+): Promise<ResellerResult<{ updatedAt: string; revisionNumber: number }>> {
+  const resolved = await resolveInvitationByEditToken(rawToken);
+  if (!resolved.ok) return resolved;
+
+  const db = serviceClient();
+  if (!db) {
+    return { ok: false, status: 503, error: "Layanan belum dikonfigurasi." };
+  }
+
+  const nextDoc = structuredClone(resolved.data.document);
+  if (patch.brideFullName?.trim()) {
+    nextDoc.couple.bride.fullName = patch.brideFullName.trim().slice(0, 80);
+    nextDoc.couple.bride.name = patch.brideFullName.trim().slice(0, 80);
+    nextDoc.couple.bride.displayName = patch.brideFullName.trim().slice(0, 80);
+  }
+  if (patch.brideShortName?.trim()) {
+    nextDoc.couple.bride.shortName = patch.brideShortName.trim().slice(0, 40);
+    nextDoc.couple.bride.monogramInitial = patch.brideShortName.trim().charAt(0).toUpperCase();
+  }
+  if (patch.groomFullName?.trim()) {
+    nextDoc.couple.groom.fullName = patch.groomFullName.trim().slice(0, 80);
+    nextDoc.couple.groom.name = patch.groomFullName.trim().slice(0, 80);
+    nextDoc.couple.groom.displayName = patch.groomFullName.trim().slice(0, 80);
+  }
+  if (patch.groomShortName?.trim()) {
+    nextDoc.couple.groom.shortName = patch.groomShortName.trim().slice(0, 40);
+    nextDoc.couple.groom.monogramInitial = patch.groomShortName.trim().charAt(0).toUpperCase();
+  }
+  nextDoc.couple.displayPair = `${nextDoc.couple.bride.shortName} & ${nextDoc.couple.groom.shortName}`;
+
+  if (patch.weddingDate && /^\d{4}-\d{2}-\d{2}$/.test(patch.weddingDate)) {
+    nextDoc.wedding.date = patch.weddingDate;
+    const parsedDate = new Date(`${patch.weddingDate}T12:00:00+07:00`);
+    if (!Number.isNaN(parsedDate.getTime())) {
+      nextDoc.wedding.displayDate = parsedDate.toLocaleDateString("id-ID", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      });
+    }
+  }
+
+  nextDoc.sections = nextDoc.sections.map((section) => {
+    if (section.type === "quote" && typeof patch.openingQuote === "string" && patch.openingQuote.trim()) {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          text: patch.openingQuote.trim().slice(0, 500),
+        },
+      };
+    }
+    if (section.type === "closing" && typeof patch.closingMessage === "string" && patch.closingMessage.trim()) {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          message: patch.closingMessage.trim().slice(0, 400),
+          signatureHeading: nextDoc.couple.displayPair,
+        },
+      };
+    }
+    return section;
+  });
+
+  const validated = validateInvitationDocument(nextDoc);
+  if (!validated.ok) {
+    return { ok: false, status: 400, error: validated.errors[0] ?? "Data tidak valid." };
+  }
+
+  let savedRev: { id: string; revision_number: number } | null = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { data: latestRev } = await db
+      .from("invitation_revisions")
+      .select("revision_number")
+      .eq("invitation_id", resolved.data.invitationId)
+      .order("revision_number", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    const nextNumber = ((latestRev?.revision_number as number | undefined) ?? 0) + 1;
+    const { data: inserted, error: insErr } = await db
+      .from("invitation_revisions")
+      .insert({
+        invitation_id: resolved.data.invitationId,
+        revision_number: nextNumber,
+        schema_version: validated.document.schemaVersion,
+        document: validated.document,
+        kind: "checkpoint",
+        created_by: null,
+      })
+      .select("id, revision_number")
+      .single();
+
+    if (!insErr && inserted) {
+      savedRev = inserted as { id: string; revision_number: number };
+      break;
+    }
+    if (insErr?.code !== "23505") break;
+  }
+
+  if (!savedRev) {
+    return { ok: false, status: 500, error: "Gagal menyimpan data undangan." };
+  }
+
+  const now = new Date().toISOString();
+  await db
+    .from("invitations")
+    .update({
+      draft_revision_id: savedRev.id,
+      primary_event_date: validated.document.wedding.date,
+      updated_at: now,
+    })
+    .eq("id", resolved.data.invitationId);
+
+  await db
+    .from("invitation_edit_links")
+    .update({ last_used_at: now })
+    .eq("id", resolved.data.linkId)
+    .then(() => undefined, () => undefined);
+
+  return { ok: true, data: { updatedAt: now, revisionNumber: savedRev.revision_number } };
+}

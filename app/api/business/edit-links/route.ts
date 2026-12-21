@@ -1,0 +1,104 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { fail, readJson } from "@/src/server/http";
+import { requireUser } from "@/src/server/auth";
+import { enforceRateLimit } from "@/src/server/rate-limit";
+import { UUID_RE } from "@/src/lib/validation/public-inputs";
+import { ensurePersonalWorkspaceForUser } from "@/src/modules/invitations/supabase-repository";
+import {
+  createInvitationEditLink,
+  revokeInvitationEditLink,
+} from "@/src/modules/reseller/supabase-reseller";
+
+export const dynamic = "force-dynamic";
+
+const LINK_RATE_RULE = {
+  bucket: "business-edit-link-create",
+  limit: 30,
+  windowMs: 60 * 60 * 1000,
+};
+
+const createLinkSchema = z.object({
+  workspaceId: z.string().regex(UUID_RE).optional(),
+  invitationId: z.string().regex(UUID_RE, "Pilih undangan tujuan."),
+  label: z.string().trim().max(120).optional(),
+  expiresInDays: z.number().int().min(1).max(90).default(14),
+});
+
+const revokeLinkSchema = z.object({
+  workspaceId: z.string().regex(UUID_RE).optional(),
+  linkId: z.string().regex(UUID_RE),
+});
+
+export async function POST(req: Request) {
+  const limited = enforceRateLimit(req, LINK_RATE_RULE);
+  if (limited) return limited;
+
+  const auth = await requireUser();
+  if (auth.res || !auth.ctx) return auth.res;
+
+  const parsed = createLinkSchema.safeParse(await readJson<unknown>(req));
+  if (!parsed.success) {
+    return fail(parsed.error.issues[0]?.message ?? "Permintaan tautan tidak valid.", 400);
+  }
+
+  const wsRes = await ensurePersonalWorkspaceForUser(auth.ctx);
+  if (!wsRes.ok) return fail(wsRes.error, wsRes.status);
+
+  const targetWsId =
+    parsed.data.workspaceId
+      ? wsRes.data.find((w) => w.id === parsed.data.workspaceId)?.id
+      : wsRes.data[0]?.id;
+
+  if (!targetWsId) return fail("Workspace aktif tidak ditemukan.", 403);
+
+  const created = await createInvitationEditLink(auth.ctx, targetWsId, {
+    invitationId: parsed.data.invitationId,
+    label: parsed.data.label,
+    expiresInDays: parsed.data.expiresInDays,
+    scopes: ["content"],
+  });
+
+  if (!created.ok) return fail(created.error, created.status);
+
+  return NextResponse.json(
+    {
+      ok: true,
+      link: created.data.link,
+      shareToken: created.data.shareToken,
+      sharePath: `/share/edit/${created.data.shareToken}`,
+    },
+    {
+      status: 201,
+      headers: {
+        "Cache-Control": "private, no-store",
+        "X-Robots-Tag": "noindex, nofollow",
+      },
+    }
+  );
+}
+
+export async function DELETE(req: Request) {
+  const auth = await requireUser();
+  if (auth.res || !auth.ctx) return auth.res;
+
+  const parsed = revokeLinkSchema.safeParse(await readJson<unknown>(req));
+  if (!parsed.success) {
+    return fail(parsed.error.issues[0]?.message ?? "ID tautan tidak valid.", 400);
+  }
+
+  const wsRes = await ensurePersonalWorkspaceForUser(auth.ctx);
+  if (!wsRes.ok) return fail(wsRes.error, wsRes.status);
+
+  const targetWsId =
+    parsed.data.workspaceId
+      ? wsRes.data.find((w) => w.id === parsed.data.workspaceId)?.id
+      : wsRes.data[0]?.id;
+
+  if (!targetWsId) return fail("Workspace aktif tidak ditemukan.", 403);
+
+  const revoked = await revokeInvitationEditLink(auth.ctx, targetWsId, parsed.data.linkId);
+  if (!revoked.ok) return fail(revoked.error, revoked.status);
+
+  return NextResponse.json({ ok: true, ...revoked.data });
+}

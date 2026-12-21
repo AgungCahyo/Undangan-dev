@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Check, Minus, ArrowRight } from "lucide-react";
+import { Check, ArrowRight } from "lucide-react";
 import { PublicHeader } from "@/src/components/public/PublicHeader";
+import { PublicFooter } from "@/src/components/public/PublicFooter";
 import { listActivePackages } from "@/src/modules/billing/supabase-billing";
 import {
   formatIdr,
@@ -98,26 +99,27 @@ function PlanCard({ pkg }: { pkg: PackageCatalogItem }) {
         </div>
       </dl>
 
-      <ul className="py-6 space-y-3 flex-1">
-        {FEATURE_ROWS.map((row) => {
-          const enabled = Boolean(pkg.entitlements[row.key]);
-          return (
-            <li
-              key={row.key}
-              className={`flex items-start gap-2.5 font-body text-sm ${
-                enabled ? "text-[var(--text-primary)]" : "text-[var(--text-tertiary)]"
-              }`}
-            >
-              {enabled ? (
+      <div className="py-5 space-y-3 flex-1">
+        <ul className="space-y-2.5">
+          {FEATURE_ROWS.filter((row) => Boolean(pkg.entitlements[row.key]))
+            .slice(0, 4)
+            .map((row) => (
+              <li
+                key={row.key}
+                className="flex items-start gap-2.5 font-body text-sm text-[var(--text-primary)]"
+              >
                 <Check size={15} strokeWidth={1.8} className="mt-0.5 shrink-0 text-[var(--accent)]" />
-              ) : (
-                <Minus size={15} strokeWidth={1.6} className="mt-0.5 shrink-0 opacity-50" />
-              )}
-              <span>{row.label}</span>
-            </li>
-          );
-        })}
-      </ul>
+                <span>{row.label}</span>
+              </li>
+            ))}
+        </ul>
+        <a
+          href="#matriks-perbandingan"
+          className="inline-block font-body text-xs text-[var(--text-tertiary)] underline underline-offset-4 hover:text-[var(--text-primary)] pt-1"
+        >
+          Lihat perbandingan lengkap
+        </a>
+      </div>
 
       <Link
         href={ctaHref}
@@ -215,7 +217,11 @@ export default async function PricingPage() {
 
         {/* Side-by-side comparison matrix */}
         {plans.length > 0 && (
-          <section aria-label="Perbandingan fitur dan kuota paket" className="space-y-4">
+          <section
+            id="matriks-perbandingan"
+            aria-label="Perbandingan fitur dan kuota paket"
+            className="space-y-4 scroll-mt-24"
+          >
             <div className="space-y-1 border-b border-[var(--border-subtle)] pb-4">
               <p className="eyebrow text-[var(--accent)]">Matriks Perbandingan</p>
               <h2 className="font-display text-3xl text-[var(--text-primary)]">
@@ -365,22 +371,7 @@ export default async function PricingPage() {
         </section>
       </main>
 
-      <footer className="border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
-        <div className="max-w-6xl mx-auto px-6 py-6 flex flex-wrap items-center justify-between gap-4 font-body text-xs text-[var(--text-tertiary)]">
-          <span>{BRAND_NAME} — Platform Undangan Pernikahan Digital</span>
-          <div className="flex items-center gap-5">
-            <Link href="/templates" className="hover:text-[var(--text-primary)]">
-              Template
-            </Link>
-            <Link href="/i/nadia-dimas" className="hover:text-[var(--text-primary)]">
-              Contoh
-            </Link>
-            <Link href="/login" className="hover:text-[var(--text-primary)]">
-              Masuk
-            </Link>
-          </div>
-        </div>
-      </footer>
+      <PublicFooter />
     </div>
   );
 }

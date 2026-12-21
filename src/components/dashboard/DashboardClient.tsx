@@ -10,7 +10,6 @@ import {
   CopyPlus,
   ExternalLink,
   Link2,
-  LogOut,
   Pencil,
   Plus,
   RotateCcw,
@@ -26,7 +25,7 @@ import type {
   WorkspaceSummary,
 } from "@/src/modules/invitations/supabase-repository";
 import { getErrorMessage } from "@/src/lib/errors";
-import { BRAND_NAME } from "@/src/config/brand";
+import { WorkspaceHeader } from "@/src/components/dashboard/WorkspaceHeader";
 import {
   EmptyState,
   InlineFeedback,
@@ -123,7 +122,6 @@ export function DashboardClient({
   const [slugTouched, setSlugTouched] = useState(false);
   const [weddingDate, setWeddingDate] = useState("2027-02-14");
   const [submitting, setSubmitting] = useState(false);
-  const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const activeWorkspace = workspaces[0];
@@ -326,58 +324,15 @@ export function DashboardClient({
     }
   };
 
-  const handleSignOut = async () => {
-    setSigningOut(true);
-    await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
-    router.replace("/login");
-    router.refresh();
-  };
-
   const previewSlug = slug.trim().toLowerCase() || "nama-pasangan";
 
   return (
     <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col">
-      <header className="border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-4 min-w-0">
-            <Link
-              href="/"
-              className="font-display text-xl text-[var(--text-primary)] hover:text-[var(--accent)] whitespace-nowrap shrink-0"
-            >
-              {BRAND_NAME}
-            </Link>
-            <span aria-hidden="true" className="text-[var(--border)]">
-              /
-            </span>
-            <div className="min-w-0">
-              <p className="font-body text-xs text-[var(--text-tertiary)] truncate">
-                {activeWorkspace?.name || "Ruang Kerja Undangan"}
-              </p>
-              <h1 className="font-display text-xl sm:text-2xl font-light text-[var(--text-primary)] leading-tight truncate">
-                Dashboard
-              </h1>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 sm:gap-3">
-            <Link href="/dashboard/billing" className="btn-editorial-sm min-h-[38px]">
-              Paket & Tagihan
-            </Link>
-            <span className="font-body text-xs text-[var(--text-tertiary)] hidden md:inline max-w-[180px] truncate">
-              {userEmail}
-            </span>
-            <button
-              type="button"
-              onClick={handleSignOut}
-              disabled={signingOut}
-              className="btn-editorial-sm min-h-[38px]"
-            >
-              <LogOut size={13} strokeWidth={1.7} aria-hidden="true" />
-              <span className="hidden sm:inline">{signingOut ? "Keluar..." : "Keluar"}</span>
-            </button>
-          </div>
-        </div>
-      </header>
+      <WorkspaceHeader
+        active="invitations"
+        workspaceName={activeWorkspace?.name || "Ruang Kerja Undangan"}
+        userEmail={userEmail}
+      />
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 md:py-10 space-y-8">
         {schemaError ? (
@@ -418,27 +373,22 @@ export function DashboardClient({
             {/* Primary action bar */}
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div className="space-y-1">
-                <h2 className="font-display text-2xl sm:text-3xl font-light text-[var(--text-primary)]">
+                <h1 className="font-display text-3xl sm:text-4xl font-light text-[var(--text-primary)]">
                   Daftar Undangan Anda
-                </h2>
+                </h1>
                 <p className="font-body text-sm text-[var(--text-secondary)]">
                   Suntingan tersimpan otomatis sebagai draft dan hanya tayang ke tamu setelah Anda
                   menekan Publikasikan.
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-2.5">
-                <Link href="/templates" className="btn-editorial-sm min-h-[40px]">
-                  Galeri Template
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => setShowCreate((prev) => !prev)}
-                  className="btn-editorial-filled inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 !w-auto !py-2.5 !px-5 min-h-[40px]"
-                >
-                  <Plus size={15} strokeWidth={1.8} aria-hidden="true" />
-                  {showCreate ? "Tutup Form" : "Buat Undangan"}
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setShowCreate((prev) => !prev)}
+                className="btn-editorial-filled inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 !w-auto !py-2.5 !px-5 min-h-[40px]"
+              >
+                <Plus size={15} strokeWidth={1.8} aria-hidden="true" />
+                {showCreate ? "Tutup Form" : "Buat Undangan"}
+              </button>
             </div>
 
             {showCreate && (
@@ -446,19 +396,27 @@ export function DashboardClient({
                 aria-label="Buat undangan baru"
                 className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 sm:p-7 space-y-6"
               >
-                <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
                   <div className="flex items-center gap-2 text-[var(--accent)]">
                     <Sparkles size={15} strokeWidth={1.7} aria-hidden="true" />
                     <p className="eyebrow !mb-0 text-[var(--accent)]">Undangan Baru dari Template</p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowCreate(false)}
-                    aria-label="Tutup form pembuatan undangan"
-                    className="p-1 text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
-                  >
-                    <X size={16} aria-hidden="true" />
-                  </button>
+                  <div className="flex items-center gap-4">
+                    <Link
+                      href="/templates"
+                      className="font-body text-xs text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)] whitespace-nowrap"
+                    >
+                      Lihat pratinjau penuh
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => setShowCreate(false)}
+                      aria-label="Tutup form pembuatan undangan"
+                      className="p-1 text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+                    >
+                      <X size={16} aria-hidden="true" />
+                    </button>
+                  </div>
                 </div>
 
                 <form onSubmit={handleCreate} className="space-y-6">

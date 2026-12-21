@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { PublicHeader } from "@/src/components/public/PublicHeader";
+import { PublicFooter } from "@/src/components/public/PublicFooter";
 import { TEMPLATE_CATALOG } from "@/src/modules/invitations/templates-catalog";
 import { listActivePackages } from "@/src/modules/billing/supabase-billing";
 import { formatIdr, getBillingCycleLabel } from "@/src/modules/billing/packages-catalog";
@@ -103,7 +104,7 @@ export default async function KalaNikahHomePage() {
                 draft hingga hari resepsi—lengkap dengan editor visual, tautan tamu personal, RSVP,
                 moderasi ucapan, serta PhotoBooth.
               </p>
-              <div className="pt-2 flex flex-wrap items-center gap-4 sm:gap-6">
+              <div className="pt-2 flex flex-wrap items-center gap-4">
                 <Link
                   href="/login?next=%2Fdashboard"
                   className="btn-editorial-filled inline-flex items-center gap-2 whitespace-nowrap shrink-0 !w-auto !py-3 !px-6"
@@ -116,12 +117,6 @@ export default async function KalaNikahHomePage() {
                   className="btn-editorial-sm min-h-[46px] !px-5 whitespace-nowrap shrink-0"
                 >
                   Lihat Template
-                </Link>
-                <Link
-                  href="/i/nadia-dimas"
-                  className="font-body text-sm text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent)] whitespace-nowrap shrink-0 transition-colors"
-                >
-                  Lihat Contoh Undangan
                 </Link>
               </div>
               <p className="pt-4 border-t border-[var(--border-subtle)] font-body text-xs text-[var(--text-tertiary)] max-w-lg">
@@ -476,18 +471,12 @@ export default async function KalaNikahHomePage() {
                 merek serta domain khusus sedang disiapkan secara bertahap.
               </p>
             </div>
-            <div className="md:col-span-4 flex flex-wrap md:justify-end gap-3">
+            <div className="md:col-span-4 flex md:justify-end">
               <Link
-                href="/pricing"
+                href="/business"
                 className="btn-editorial-sm min-h-[42px] !px-5 whitespace-nowrap"
               >
-                Lihat Paket Saat Ini
-              </Link>
-              <Link
-                href="#faq"
-                className="font-body text-xs uppercase tracking-[0.14em] text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent)] px-2 py-3 whitespace-nowrap"
-              >
-                Baca FAQ
+                Pelajari Program Reseller
               </Link>
             </div>
           </div>
@@ -516,31 +505,7 @@ export default async function KalaNikahHomePage() {
         </section>
       </main>
 
-      <footer className="border-t border-[var(--border-subtle)] bg-[var(--bg-primary)]">
-        <div className="max-w-6xl mx-auto px-6 py-8 flex flex-wrap items-center justify-between gap-6 font-body text-xs text-[var(--text-tertiary)]">
-          <span>{BRAND_NAME} — Platform Undangan Pernikahan Digital</span>
-          <nav aria-label="Tautan footer" className="flex flex-wrap items-center gap-5">
-            <Link href="/templates" className="hover:text-[var(--text-primary)]">
-              Template
-            </Link>
-            <Link href="/pricing" className="hover:text-[var(--text-primary)]">
-              Harga
-            </Link>
-            <Link href="/i/nadia-dimas" className="hover:text-[var(--text-primary)]">
-              Contoh
-            </Link>
-            <Link href="/agung-tika" className="hover:text-[var(--text-primary)]">
-              Agung & Tika
-            </Link>
-            <Link href="/dashboard" className="hover:text-[var(--text-primary)]">
-              Dashboard
-            </Link>
-            <Link href="/login" className="hover:text-[var(--text-primary)]">
-              Masuk
-            </Link>
-          </nav>
-        </div>
-      </footer>
+      <PublicFooter />
     </div>
   );
 }

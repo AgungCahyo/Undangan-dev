@@ -69,6 +69,7 @@ export default async function DashboardBillingPage() {
     <BillingClient
       workspaceId={activeWs.id}
       workspaceName={activeWs.name}
+      userEmail={auth.user.email ?? undefined}
       invitations={workspaceInvitations}
       schemaReady={entitlementsRes.schemaReady && ordersRes.schemaReady && packagesRes.fromDatabase}
       enforcementEnabled={isBillingEnforcementEnabled()}

@@ -2,6 +2,7 @@
 
 > **Status Dokumen:** Urutan Implementasi yang Direkomendasikan (Belum Mengubah Kode Produksi)
 > **Prinsip Utama:** Jangan membangun white-label penuh secara prematur. Amankan pengalaman & monetisasi Direct Customer terlebih dahulu, lalu bangun lapisan Reseller dan White-Label secara aditif di atas core engine yang sama.
+> **Handoff Terkini (Fase 7 & selanjutnya):** Lihat [`HANDOFF_PHASE_7_AND_NEXT.md`](./HANDOFF_PHASE_7_AND_NEXT.md) untuk status implementasi aktual, migrasi DB, inventaris file, dan langkah lanjutan bagi agent berikutnya.
 
 ---
 

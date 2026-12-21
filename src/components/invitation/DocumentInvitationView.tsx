@@ -27,6 +27,7 @@ export function DocumentInvitationView({
       guestName={guestName}
       welcomeSection={welcomeSection}
       photoBoothPlacement={photoBoothPlacement}
+      renderMode="published"
       applyDocumentTheme
     />
   );

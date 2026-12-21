@@ -60,4 +60,38 @@ export const roseTerracottaConfig: Omit<
     eventsVariant: "romantic",
     closingVariant: "romantic",
   },
+  capabilities: {
+    identitySummary:
+      "Bingkai linen berjajar romantis, kartu nama bertumpuk lembut, tipografi Playfair Display bernuansa puitis, dan aksen filigri hangat.",
+    coverLayouts: [
+      { value: "asymmetric", label: "Bingkai Linen Asimetris" },
+      { value: "centered", label: "Medali Romantis Simetris" },
+      { value: "editorial", label: "Tajuk Surat Cinta Lembut" },
+    ],
+    coupleLayouts: [
+      { value: "side-by-side", label: "Potret Berjenjang & Label Linen" },
+      { value: "portrait", label: "Bingkai Filigri Romantis" },
+      { value: "editorial", label: "Kolase Mempelai Puitis" },
+    ],
+    eventsLayouts: [
+      { value: "cards", label: "Kartu Linen Bersisi Lembut" },
+      { value: "timeline", label: "Alur Hari Bahagia" },
+      { value: "minimal", label: "Catatan Jadwal Intim" },
+    ],
+    storyLayouts: [
+      { value: "timeline", label: "Babak Kisah Berbingkai" },
+      { value: "stacked", label: "Kartu Memori Berlapis" },
+      { value: "alternating", label: "Potret & Cerita Bergantian" },
+    ],
+    galleryLayouts: [
+      { value: "grid", label: "Bingkai Kenangan Hangat" },
+      { value: "masonry", label: "Kolase 16:10 & Potret" },
+      { value: "carousel", label: "Album Geser Lembut" },
+    ],
+    decorativeLabels: {
+      cornerFrame: "Bingkai Filigri Mawar",
+      flourish: "Pembatas Berlian Romantis",
+      monogram: "Medali Monogram Hangat",
+    },
+  },
 };

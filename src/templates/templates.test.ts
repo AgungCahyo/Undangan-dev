@@ -1,3 +1,5 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
   TEMPLATE_DESIGN_SYSTEM_LIST,
@@ -14,14 +16,26 @@ import {
 } from "@/src/modules/invitations/starter";
 import { validateInvitationDocument } from "@/src/modules/invitations/schema";
 import { buildDocumentSectionStylesheet } from "@/src/modules/invitations/styles";
+import { DocumentRenderer } from "@/src/components/invitation/DocumentRenderer";
+import { Opening } from "@/src/components/Opening";
 import { Couple } from "@/src/components/Couple";
-import { Gallery } from "@/src/components/Gallery";
+import { Quote } from "@/src/components/Quote";
 import { EventDetails } from "@/src/components/EventDetails";
+import { Countdown } from "@/src/components/Countdown";
+import { ImageBreak } from "@/src/components/ImageBreak";
+import { Story } from "@/src/components/Story";
+import { Gallery } from "@/src/components/Gallery";
+import { RSVP } from "@/src/components/RSVP";
+import { Wishes } from "@/src/components/Wishes";
+import { DigitalGift } from "@/src/components/DigitalGift";
 import { Closing } from "@/src/components/Closing";
+import { Footer } from "@/src/components/Footer";
+import { FloatingMusicWidget } from "@/src/components/FloatingMusicWidget";
+import { FloatingBar } from "@/src/components/FloatingBar";
 import { nadiaDimasDocument } from "@/src/modules/invitations/seeds/nadia-dimas";
 
 describe("Independent template design systems", () => {
-  it("registers all 6 catalog templates with unique IDs, namespaces, and distinct layout archetypes", () => {
+  it("registers all 6 catalog templates with unique IDs, namespaces, capabilities, and distinct archetypes", () => {
     expect(TEMPLATE_DESIGN_SYSTEM_LIST.length).toBe(6);
 
     const ids = new Set<string>();
@@ -43,6 +57,8 @@ describe("Independent template design systems", () => {
       expect(ds.responsiveCss.trim().length).toBeGreaterThan(60);
       expect(ds.typography.displayFontStack.length).toBeGreaterThan(5);
       expect(ds.typography.bodyFontStack.length).toBeGreaterThan(5);
+      expect(ds.capabilities?.identitySummary.length).toBeGreaterThan(10);
+      expect(ds.capabilities?.coverLayouts.length).toBe(3);
       expect(item.document.template?.id).toBe(item.key);
     }
   });
@@ -64,7 +80,6 @@ describe("Independent template design systems", () => {
         `Responsive CSS violations in ${tpl.id}: ${respAudit.violations.join("; ")}`
       ).toEqual([]);
 
-      // Ensure responsive CSS supports both real @media and editor viewport hooks
       expect(tpl.responsiveCss).toContain("@media (max-width: 1024px)");
       expect(tpl.responsiveCss).toContain("@media (max-width: 640px)");
       expect(tpl.responsiveCss).toContain('[data-inv-viewport="tablet"]');
@@ -100,16 +115,29 @@ describe("Independent template design systems", () => {
 
     const editorDesktopCss = buildTemplateStylesheet(botanical, {
       mode: "editor",
+      renderMode: "editor",
       previewViewport: "desktop",
     });
     expect(editorDesktopCss).toContain(botanical.baseCss);
+    expect(editorDesktopCss).toContain('[data-inv-render-mode="editor"]');
     expect(editorDesktopCss).not.toContain('@media (max-width: 640px)');
 
     const editorMobileCss = buildTemplateStylesheet(botanical, {
       mode: "editor",
+      renderMode: "editor",
       previewViewport: "mobile",
     });
     expect(editorMobileCss).toContain('[data-inv-viewport="mobile"]');
+
+    for (const tpl of TEMPLATE_DESIGN_SYSTEM_LIST) {
+      const tplEditorCss = buildTemplateStylesheet(tpl, {
+        mode: "editor",
+        renderMode: "editor",
+        previewViewport: "desktop",
+      });
+      expect(tplEditorCss).toContain(`.${tpl.namespace}[data-inv-render-mode="editor"]`);
+      expect(tplEditorCss).toContain("animation: none !important");
+    }
   });
 
   it("resolves template design systems cleanly for explicit, legacy, and unknown docs", () => {
@@ -120,7 +148,6 @@ describe("Independent template design systems", () => {
       }).id
     ).toBe("coastal-navy");
 
-    // Legacy doc without `template` metadata falls back via theme name
     expect(
       resolveTemplateDesignSystem({
         template: undefined,
@@ -128,7 +155,6 @@ describe("Independent template design systems", () => {
       }).id
     ).toBe("classic-burgundy");
 
-    // Unknown future template ID falls back safely without throwing
     expect(
       resolveTemplateDesignSystem({
         template: { id: "removed-future-template", version: "9.0.0" },
@@ -137,39 +163,98 @@ describe("Independent template design systems", () => {
     ).toBe("editorial-gold");
   });
 
-  it("provides independent React section component variants per template archetype", () => {
-    const editorialOverrides = getTemplateComponentOverrides("editorial-gold");
-    expect(editorialOverrides.couple).toBe(Couple);
-    expect(editorialOverrides.gallery).toBe(Gallery);
-    expect(editorialOverrides.events).toBe(EventDetails);
-    expect(editorialOverrides.closing).toBe(Closing);
+  it("provides 15 independent React components per template with zero shared references or legacy reuse", () => {
+    const legacySlots = {
+      opening: Opening,
+      couple: Couple,
+      quote: Quote,
+      events: EventDetails,
+      countdown: Countdown,
+      imageBreak: ImageBreak,
+      story: Story,
+      gallery: Gallery,
+      rsvp: RSVP,
+      wishes: Wishes,
+      digitalGift: DigitalGift,
+      closing: Closing,
+      footer: Footer,
+      musicWidget: FloatingMusicWidget,
+      floatingBar: FloatingBar,
+    } as const;
 
-    for (const id of [
-      "botanical-sage",
-      "minimal-ivory",
-      "rose-terracotta",
-      "coastal-navy",
-      "classic-burgundy",
-    ] as const) {
-      const overrides = getTemplateComponentOverrides(id);
-      expect(overrides.couple).not.toBe(Couple);
-      expect(overrides.gallery).not.toBe(Gallery);
-      expect(overrides.events).not.toBe(EventDetails);
-      expect(overrides.closing).not.toBe(Closing);
+    const slotNames = Object.keys(legacySlots) as (keyof typeof legacySlots)[];
+    const templateIds = TEMPLATE_DESIGN_SYSTEM_LIST.map((t) => t.id);
+
+    for (const slot of slotNames) {
+      const seenForSlot = new Set<unknown>();
+      for (const id of templateIds) {
+        const comp = getTemplateComponentOverrides(id)[slot];
+        expect(comp, `Missing ${slot} in ${id}`).toBeTypeOf("function");
+        expect(
+          comp,
+          `Template ${id}.${slot} must not reuse legacy Agung & Tika component`
+        ).not.toBe(legacySlots[slot]);
+        expect(
+          seenForSlot.has(comp),
+          `Duplicate component reference for ${slot} on ${id}`
+        ).toBe(false);
+        seenForSlot.add(comp);
+      }
+      expect(seenForSlot.size).toBe(6);
     }
-
-    // Distinct templates do not share the same section implementation
-    expect(getTemplateComponentOverrides("botanical-sage").couple).not.toBe(
-      getTemplateComponentOverrides("minimal-ivory").couple
-    );
-    expect(getTemplateComponentOverrides("coastal-navy").events).not.toBe(
-      getTemplateComponentOverrides("classic-burgundy").events
-    );
   });
 
-  it("switches template design systems without losing user content or Visual Studio overrides", () => {
+  it("renders identical canonical document differently across all 6 templates via DocumentRenderer", () => {
+    const bodyHtmlByTemplate = new Map<string, string>();
+
+    for (const tpl of TEMPLATE_DESIGN_SYSTEM_LIST) {
+      const doc = applyTemplateToDocument(nadiaDimasDocument, tpl.id, {
+        syncThemePalette: true,
+      });
+
+      const bodyHtml = renderToStaticMarkup(
+        createElement(DocumentRenderer, {
+          document: doc,
+          invitationSlug: "nadia-dimas",
+          renderMode: "editor",
+          mode: "editor",
+          skipOpening: true,
+          applyDocumentTheme: true,
+        })
+      );
+
+      expect(bodyHtml).toContain(`data-kn-template="${tpl.id}"`);
+      expect(bodyHtml).toContain("Nadia");
+      expect(bodyHtml).toContain("Dimas");
+      bodyHtmlByTemplate.set(tpl.id, bodyHtml);
+    }
+
+    // Verify all 6 produce distinct component DOM markers
+    expect(bodyHtmlByTemplate.get("botanical-sage")).toContain('data-kn-role="botanical-couple-grid"');
+    expect(bodyHtmlByTemplate.get("editorial-gold")).toContain('data-kn-role="editorial-plate"');
+    expect(bodyHtmlByTemplate.get("minimal-ivory")).toContain('data-kn-role="modern-couple-grid"');
+    expect(bodyHtmlByTemplate.get("rose-terracotta")).toContain('data-kn-role="romantic-couple-grid"');
+    expect(bodyHtmlByTemplate.get("coastal-navy")).toContain('data-kn-role="gala-couple-grid"');
+    expect(bodyHtmlByTemplate.get("classic-burgundy")).toContain('data-kn-role="luxury-couple-grid"');
+  });
+
+  it("switches template design systems without losing user content, music, photos, or Visual Studio overrides", () => {
     const customDoc = structuredClone(nadiaDimasDocument);
     customDoc.couple.displayPair = "Laras & Bima";
+    customDoc.cover.image = "/images/custom-cover.jpg";
+    customDoc.audio = {
+      src: "/audio/wedding3.mp3",
+      sourceType: "library",
+      libraryTrackId: "wedding-3",
+      title: "Melodi Senja",
+      artist: "KalaNikah Ensemble",
+      autoplayOnOpen: true,
+      loop: true,
+      volume: 0.6,
+      startAtSec: 12,
+      playerPosition: "bottom-right",
+      playerStyle: "editorial-card",
+    };
     customDoc.sections[0] = {
       ...customDoc.sections[0]!,
       style: {
@@ -193,11 +278,14 @@ describe("Independent template design systems", () => {
     expect(switched.theme.name).toBe("navy");
     expect(switched.theme.fonts).toBeUndefined();
     expect(switched.couple.displayPair).toBe("Laras & Bima");
+    expect(switched.cover.image).toBe("/images/custom-cover.jpg");
+    expect(switched.audio?.src).toBe("/audio/wedding3.mp3");
+    expect(switched.audio?.title).toBe("Melodi Senja");
+    expect(switched.audio?.startAtSec).toBe(12);
     expect(switched.sections[0]?.style?.backgroundColor).toBe("#112233");
     expect(switched.sections[0]?.style?.paddingTop).toBe(96);
     expect(switched.sections[0]?.responsive?.mobile?.paddingTop).toBe(40);
 
-    // Override stylesheet still scopes cleanly to document overrides
     const overrideCss = buildDocumentSectionStylesheet(switched, {
       scopeId: "testScope",
       mode: "public",

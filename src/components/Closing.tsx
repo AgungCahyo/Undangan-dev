@@ -5,6 +5,7 @@ import { groomFirstName, brideNickname } from "@/src/data/couple";
 import { invitation } from "@/src/data/invitation";
 import { CornerFrame } from "@/src/components/ui/CornerFrame";
 import { easeOut, fadeUp, scaleIn, viewportOnce } from "@/src/lib/motion";
+import { useInvitationRuntime } from "@/src/context/InvitationRuntimeContext";
 
 export interface ClosingProps {
   message?: string;
@@ -21,6 +22,8 @@ export function Closing({
   familyNote = "Beserta keluarga besar",
   monogram: monogramProp,
 }: ClosingProps = {}) {
+  const { renderMode = "published" } = useInvitationRuntime();
+  const isEditorMode = renderMode === "editor";
   const { couple } = invitation;
   const monogram =
     monogramProp ?? `${couple.bride.name.charAt(10) || couple.bride.name.charAt(0)}${couple.groom.name.charAt(0)}`;
@@ -28,6 +31,7 @@ export function Closing({
   return (
     <section
       id="closing"
+      data-kn-render-mode={renderMode}
       className="section bg-[var(--bg-secondary)] min-h-[70vh] flex items-center relative py-20 md:py-28 overflow-hidden"
     >
       <CornerFrame
@@ -37,7 +41,7 @@ export function Closing({
       <div className="section-inner w-full relative z-10">
         <div className="max-w-xl mx-auto text-center px-4 space-y-8 md:space-y-10">
           <motion.div
-            initial="hidden"
+            initial={isEditorMode ? false : "hidden"}
             whileInView="visible"
             viewport={viewportOnce}
             variants={scaleIn}
@@ -52,22 +56,22 @@ export function Closing({
           </motion.div>
 
           <motion.p
-            initial="hidden"
+            initial={isEditorMode ? false : "hidden"}
             whileInView="visible"
             viewport={viewportOnce}
             variants={fadeUp}
-            transition={{ ...easeOut, delay: 0.12 }}
+            transition={{ ...easeOut, delay: isEditorMode ? 0 : 0.12 }}
             className="font-body text-sm md:text-base text-[var(--text-secondary)] leading-relaxed max-w-md mx-auto"
           >
             {message}
           </motion.p>
 
           <motion.div
-            initial="hidden"
+            initial={isEditorMode ? false : "hidden"}
             whileInView="visible"
             viewport={viewportOnce}
             variants={fadeUp}
-            transition={{ ...easeOut, delay: 0.28 }}
+            transition={{ ...easeOut, delay: isEditorMode ? 0 : 0.28 }}
             className="space-y-2 pt-2"
           >
             <p className="eyebrow">{eyebrow}</p>

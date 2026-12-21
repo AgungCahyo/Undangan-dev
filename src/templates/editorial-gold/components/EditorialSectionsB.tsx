@@ -1,0 +1,559 @@
+"use client";
+
+import { useRef } from "react";
+import { motion, AnimatePresence } from "motion/react";
+import { ChevronLeft, ChevronRight, Pin } from "lucide-react";
+import { invitation } from "@/src/data/invitation";
+import { useInvitationRuntime } from "@/src/context/InvitationRuntimeContext";
+import { easeOut, fadeUp, viewportOnce } from "@/src/lib/motion";
+import { formatEventDate } from "@/src/lib/event-date";
+import { ATTENDANCE_OPTIONS } from "@/src/types/rsvp";
+import type {
+  TemplateClosingProps,
+  TemplateDigitalGiftProps,
+  TemplateRSVPProps,
+  TemplateStoryProps,
+  TemplateWishesProps,
+} from "@/src/templates/shared/contracts";
+import {
+  WISH_MESSAGE_MAX,
+  WISH_NAME_MAX,
+  formatWishDate,
+  useAutoScrollingWishTrack,
+  useDigitalGiftController,
+  useRsvpController,
+  useWishesController,
+} from "@/src/templates/shared/hooks";
+import { EditorialFolioHeader } from "./EditorialMotifs";
+
+export function EditorialStory(props: TemplateStoryProps) {
+  const { renderMode = "published" } = useInvitationRuntime();
+  const isEditorMode = renderMode === "editor";
+  const items: NonNullable<TemplateStoryProps["items"]> = props.items ?? invitation.story;
+  const sectionLabel = props.sectionLabel ?? "Kisah Kami";
+  const subtitle =
+    props.subtitle ?? "Jejak langkah perjalanan cinta yang membawa kami ke ikatan suci ini";
+
+  return (
+    <section
+      id="story"
+      data-kn-render-mode={renderMode}
+      className="section bg-[var(--bg-primary)] overflow-x-clip"
+    >
+      <div className="section-inner max-w-4xl">
+        <EditorialFolioHeader folio="04" title={sectionLabel} subtitle={subtitle} />
+
+        <div className="border-t border-[var(--border)] divide-y divide-[var(--border)]">
+          {items.map((item, idx) => (
+            <motion.article
+              key={item.id ?? item.title}
+              initial={isEditorMode ? false : "hidden"}
+              whileInView="visible"
+              viewport={viewportOnce}
+              variants={fadeUp}
+              transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.08 }}
+              className="py-8 md:py-10 grid grid-cols-1 md:grid-cols-[0.3fr_0.7fr] gap-4 md:gap-10 items-baseline min-w-0"
+            >
+              <div className="flex items-baseline gap-3">
+                <span className="font-mono text-xs text-[var(--accent)]">
+                  {String(idx + 1).padStart(2, "0")}
+                </span>
+                <time className="eyebrow">{item.date}</time>
+              </div>
+              <div className="space-y-2.5 min-w-0">
+                <h3 className="font-display text-2xl sm:text-[1.75rem] text-[var(--text-primary)] break-words">
+                  {item.title}
+                </h3>
+                <p className="font-body text-sm md:text-[0.95rem] leading-relaxed text-[var(--text-secondary)] break-words">
+                  {item.description}
+                </p>
+              </div>
+            </motion.article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function EditorialRSVP(props: TemplateRSVPProps) {
+  const rsvp = useRsvpController(props);
+
+  return (
+    <section
+      id="rsvp"
+      data-kn-render-mode={rsvp.renderMode}
+      className="section bg-[var(--bg-primary)] overflow-x-clip"
+    >
+      <div className="section-inner max-w-xl">
+        <EditorialFolioHeader folio="05" title={rsvp.sectionLabel} subtitle={rsvp.subtitle} />
+
+        <form onSubmit={rsvp.handleSubmit} noValidate className="space-y-8">
+          <div>
+            <label htmlFor="editorial-rsvp-name" className="eyebrow block mb-2.5">
+              Nama Lengkap
+            </label>
+            <input
+              id="editorial-rsvp-name"
+              type="text"
+              name="name"
+              value={rsvp.formData.name}
+              onChange={rsvp.handleFieldChange}
+              placeholder="Masukkan nama Anda"
+              className="input-editorial w-full capitalize"
+              aria-invalid={!!rsvp.errors.name}
+            />
+            {rsvp.errors.name && (
+              <p className="text-red-600/85 text-xs mt-2 font-body">{rsvp.errors.name}</p>
+            )}
+          </div>
+
+          <fieldset>
+            <legend className="eyebrow block mb-2">Kehadiran</legend>
+            <div className="border-y border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)]">
+              {[
+                {
+                  id: "main",
+                  title: rsvp.mainEventTitle,
+                  date: formatEventDate(rsvp.mainEventDateISO, rsvp.mainEventDayName),
+                },
+                ...rsvp.rsvpEvents.map((ev) => ({
+                  id: ev.id,
+                  title: ev.title,
+                  date: formatEventDate(ev.dateISO, ev.dayName),
+                })),
+              ].map((row) => {
+                const isMain = row.id === "main";
+                const val = isMain
+                  ? rsvp.formData.attendance
+                  : (rsvp.formData.eventResponses[row.id] ?? "");
+                return (
+                  <div
+                    key={row.id}
+                    className="py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-display text-lg text-[var(--text-primary)] break-words">
+                        {row.title}
+                      </p>
+                      <p className="font-body text-xs text-[var(--text-tertiary)]">{row.date}</p>
+                    </div>
+                    <div className="inline-flex border border-[var(--border)] shrink-0" role="radiogroup" aria-label={row.title}>
+                      {ATTENDANCE_OPTIONS.map((opt, idx) => {
+                        const active = val === opt.value;
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            role="radio"
+                            aria-checked={active}
+                            onClick={() =>
+                              isMain
+                                ? rsvp.setMainAttendance(active ? "" : opt.value)
+                                : rsvp.setExtraEventAttendance(row.id, active ? null : opt.value)
+                            }
+                            className={`px-4 py-2.5 min-h-[42px] font-body text-[11px] uppercase tracking-[0.18em] transition-colors ${
+                              idx > 0 ? "border-l border-[var(--border)]" : ""
+                            } ${
+                              active
+                                ? "bg-[var(--text-primary)] text-[var(--bg-primary)]"
+                                : "text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            {rsvp.errors.attendance && (
+              <p className="text-red-600/85 text-xs mt-2 font-body">{rsvp.errors.attendance}</p>
+            )}
+          </fieldset>
+
+          {rsvp.formData.attendance === "attending" && (
+            <div>
+              <p className="eyebrow block mb-3" id="editorial-rsvp-guests">
+                Jumlah Tamu
+              </p>
+              <div
+                role="radiogroup"
+                aria-labelledby="editorial-rsvp-guests"
+                className="flex flex-wrap gap-5"
+              >
+                {["1", "2", "3", "4", "5"].map((count) => {
+                  const active = rsvp.formData.guestCount === count;
+                  return (
+                    <button
+                      key={count}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => rsvp.setGuestCount(count)}
+                      className={`min-h-[40px] px-2 font-display text-2xl tabular-nums border-b transition-colors ${
+                        active
+                          ? "border-[var(--text-primary)] text-[var(--text-primary)]"
+                          : "border-transparent text-[var(--text-tertiary)]"
+                      }`}
+                    >
+                      {count}
+                    </button>
+                  );
+                })}
+              </div>
+              {rsvp.errors.guestCount && (
+                <p className="text-red-600/85 text-xs mt-2 font-body">{rsvp.errors.guestCount}</p>
+              )}
+            </div>
+          )}
+
+          <div>
+            <label htmlFor="editorial-rsvp-message" className="eyebrow block mb-2.5">
+              Pesan (Opsional)
+            </label>
+            <textarea
+              id="editorial-rsvp-message"
+              name="message"
+              value={rsvp.formData.message}
+              onChange={rsvp.handleFieldChange}
+              placeholder="Tulis pesan untuk mempelai..."
+              rows={3}
+              className="input-editorial w-full resize-none"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={rsvp.submitted || rsvp.isLoading}
+            className="btn-editorial-filled w-full min-h-[46px] text-center"
+          >
+            {rsvp.isLoading
+              ? "Mengirim..."
+              : rsvp.submitted
+                ? "Terima Kasih"
+                : "Kirim Konfirmasi"}
+          </button>
+
+          {rsvp.submitted && (
+            <p className="text-center text-sm text-[var(--accent)]">
+              ✓ Konfirmasi Anda telah diterima.
+            </p>
+          )}
+          {rsvp.submitError && (
+            <p className="text-center text-sm text-red-600/85">{rsvp.submitError}</p>
+          )}
+        </form>
+      </div>
+    </section>
+  );
+}
+
+export function EditorialWishes(props: TemplateWishesProps) {
+  const w = useWishesController(props);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const { pause, resume, scrollByCard } = useAutoScrollingWishTrack(scrollerRef);
+
+  return (
+    <section
+      id="wishes"
+      data-kn-render-mode={w.renderMode}
+      className="section bg-[var(--bg-secondary)] overflow-x-clip"
+    >
+      <div className="section-inner max-w-2xl">
+        <EditorialFolioHeader folio="06" title={w.sectionLabel} />
+
+        {w.unavailable ? (
+          <p className="text-center text-sm text-[var(--text-tertiary)] mb-12">
+            Fitur ucapan sedang tidak tersedia saat ini.
+          </p>
+        ) : (
+          <form onSubmit={w.handleSubmit} className="mb-12 space-y-5">
+            <input
+              type="text"
+              value={w.newName}
+              onChange={(e) => w.setNewName(e.target.value)}
+              placeholder="Nama Anda"
+              maxLength={WISH_NAME_MAX}
+              className="input-editorial w-full capitalize"
+              aria-label="Nama untuk ucapan"
+              disabled={w.isLoading}
+            />
+            <textarea
+              value={w.newWish}
+              onChange={(e) => w.setNewWish(e.target.value)}
+              placeholder="Tulis ucapan atau doa..."
+              rows={3}
+              maxLength={WISH_MESSAGE_MAX}
+              className="input-editorial w-full resize-none"
+              aria-label="Ucapan"
+              disabled={w.isLoading}
+            />
+            <div className="flex items-center justify-between gap-4">
+              <button
+                type="submit"
+                disabled={w.isLoading || !w.newName.trim() || !w.newWish.trim()}
+                className="btn-editorial min-h-[40px]"
+              >
+                {w.isLoading ? "Mengirim..." : "Kirim Ucapan"}
+              </button>
+              <span className="text-[11px] font-mono text-[var(--text-tertiary)] tabular-nums">
+                {w.newWish.length}/{WISH_MESSAGE_MAX}
+              </span>
+            </div>
+            {w.submitted && <p className="text-sm text-[var(--accent)]">Terima kasih atas ucapannya</p>}
+            {w.submitError && <p className="text-sm text-red-600/85">{w.submitError}</p>}
+          </form>
+        )}
+
+        {!w.effectiveIsFetching && w.pinnedWishes.length > 0 && (
+          <div className="mb-10 space-y-4">
+            {w.pinnedWishes.map((wish) => (
+              <div
+                key={wish.id}
+                className="border border-[var(--accent)]/40 bg-[var(--bg-primary)] px-6 py-6"
+              >
+                <div className="flex items-center gap-1.5 mb-3 text-[var(--accent)]">
+                  <Pin size={12} />
+                  <span className="eyebrow">Ucapan Keluarga</span>
+                </div>
+                <p className="font-display italic text-lg text-[var(--text-secondary)] leading-relaxed mb-4 break-words">
+                  {wish.message}
+                </p>
+                <div className="flex justify-between gap-4 text-xs">
+                  <span className="text-[var(--text-primary)]">{wish.name}</span>
+                  <time dateTime={wish.date} className="eyebrow shrink-0">
+                    {formatWishDate(wish.date)}
+                  </time>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {w.effectiveIsFetching ? (
+          <p className="text-center text-sm text-[var(--text-tertiary)] py-8">Memuat ucapan...</p>
+        ) : w.wishes.length === 0 ? (
+          <p className="text-center text-sm text-[var(--text-tertiary)] py-8">Belum ada ucapan.</p>
+        ) : w.regularWishes.length > 0 ? (
+          <div className="relative" onMouseEnter={pause} onMouseLeave={resume}>
+            <div
+              ref={scrollerRef}
+              role="region"
+              aria-label="Ucapan tamu"
+              className="overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              <div className="flex w-max gap-6">
+                {[0, 1].map((dup) => (
+                  <div key={dup} className="flex shrink-0 gap-6" aria-hidden={dup === 1 || undefined}>
+                    {w.regularWishes.map((wish) => (
+                      <div
+                        key={`${dup}-${wish.id}`}
+                        data-scroll-card
+                        className="shrink-0 w-[78vw] sm:w-[300px] border-t border-[var(--border)] pt-6"
+                      >
+                        <p className="font-display italic text-base text-[var(--text-secondary)] leading-relaxed mb-4 line-clamp-6 break-words">
+                          {wish.message}
+                        </p>
+                        <div className="flex justify-between gap-3 text-xs">
+                          <span className="text-[var(--text-primary)] truncate">{wish.name}</span>
+                          <time dateTime={wish.date} className="eyebrow shrink-0">
+                            {formatWishDate(wish.date)}
+                          </time>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => scrollByCard(-1)}
+              aria-label="Ucapan sebelumnya"
+              className="hidden sm:flex absolute -left-4 top-1/2 -translate-y-1/2 h-8 w-8 items-center justify-center border border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-secondary)]"
+            >
+              <ChevronLeft size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollByCard(1)}
+              aria-label="Ucapan berikutnya"
+              className="hidden sm:flex absolute -right-4 top-1/2 -translate-y-1/2 h-8 w-8 items-center justify-center border border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-secondary)]"
+            >
+              <ChevronRight size={14} />
+            </button>
+          </div>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+export function EditorialDigitalGift(props: TemplateDigitalGiftProps) {
+  const gift = useDigitalGiftController(props);
+
+  return (
+    <section
+      id="gift"
+      data-kn-render-mode={gift.renderMode}
+      className="section bg-[var(--bg-primary)] overflow-x-clip"
+    >
+      <div className="section-inner max-w-xl text-center">
+        <AnimatePresence mode="wait">
+          {!gift.isRevealed ? (
+            <motion.div
+              key="teaser"
+              initial={gift.isEditorMode ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              className="space-y-6"
+            >
+              <EditorialFolioHeader folio="07" title={gift.sectionLabel} subtitle={gift.note} />
+              <button
+                type="button"
+                onClick={() => gift.setIsRevealed(true)}
+                className="btn-editorial min-h-[42px]"
+              >
+                Lihat Rekening
+              </button>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="content"
+              initial={gift.isEditorMode ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="space-y-8"
+            >
+              <EditorialFolioHeader
+                folio="07"
+                title={gift.sectionLabel}
+                subtitle={gift.revealedSubtitle}
+              />
+
+              <div role="tablist" aria-label="Pilih mempelai" className="flex justify-center gap-10">
+                {gift.owners.map((owner) => {
+                  const active = owner.id === gift.activeOwner;
+                  return (
+                    <button
+                      key={owner.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => {
+                        gift.setActiveOwner(owner.id);
+                        gift.setCopied(null);
+                      }}
+                      className={`eyebrow pb-1.5 border-b min-h-[36px] ${
+                        active
+                          ? "text-[var(--text-primary)] border-[var(--text-primary)]"
+                          : "border-transparent text-[var(--text-tertiary)]"
+                      }`}
+                    >
+                      {owner.name}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {gift.bank && (
+                <div className="border-t border-[var(--border-subtle)] py-6 space-y-2">
+                  <p className="eyebrow">{gift.bank.label}</p>
+                  <p className="font-body text-xl sm:text-2xl tabular-nums text-[var(--text-primary)] break-all">
+                    {gift.bank.accountNumber}
+                  </p>
+                  <p className="font-display text-lg text-[var(--text-secondary)]">
+                    {gift.bank.accountHolder}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => gift.handleCopy(gift.bank!.accountNumber, "bank")}
+                    className="btn-editorial mt-2"
+                  >
+                    {gift.copied === "bank" ? "Tersalin" : "Salin Nomor"}
+                  </button>
+                </div>
+              )}
+
+              {gift.ewallet && (
+                <div className="border-y border-[var(--border-subtle)] py-6 space-y-2">
+                  <p className="eyebrow">{gift.ewalletLabels}</p>
+                  <p className="font-body text-xl sm:text-2xl tabular-nums text-[var(--text-primary)] break-all">
+                    {gift.ewallet.accountNumber}
+                  </p>
+                  <p className="font-display text-lg text-[var(--text-secondary)]">
+                    {gift.ewallet.accountHolder}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => gift.handleCopy(gift.ewallet!.accountNumber, "ewallet")}
+                    className="btn-editorial mt-2"
+                  >
+                    {gift.copied === "ewallet" ? "Tersalin" : "Salin Nomor"}
+                  </button>
+                </div>
+              )}
+
+              {!gift.isEditorMode && (
+                <button
+                  type="button"
+                  onClick={() => gift.setIsRevealed(false)}
+                  className="btn-editorial text-[var(--text-tertiary)]"
+                >
+                  Sembunyikan
+                </button>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </section>
+  );
+}
+
+export function EditorialClosing({
+  eyebrow = "Terima kasih",
+  message = invitation.closing.message,
+  signatureHeading = invitation.closing.couple,
+  familyNote = "",
+  monogram = "A & T",
+}: TemplateClosingProps) {
+  const { renderMode = "published" } = useInvitationRuntime();
+  const isEditorMode = renderMode === "editor";
+
+  return (
+    <section
+      data-kn-render-mode={renderMode}
+      className="section bg-[var(--bg-secondary)] overflow-x-clip border-t border-[var(--border-subtle)]"
+    >
+      <div className="section-inner max-w-2xl text-center">
+        <motion.div
+          initial={isEditorMode ? false : "hidden"}
+          whileInView="visible"
+          viewport={viewportOnce}
+          variants={fadeUp}
+          transition={easeOut}
+          className="space-y-7"
+        >
+          <p className="eyebrow">{eyebrow}</p>
+          <p className="font-display italic text-lg sm:text-xl leading-relaxed text-[var(--text-secondary)] max-w-md mx-auto break-words">
+            {message}
+          </p>
+          <div className="flex items-center justify-center gap-4" aria-hidden="true">
+            <span className="w-12 h-px bg-[var(--border)]" />
+            <span className="font-display text-2xl tracking-[0.14em] text-[var(--accent)]">
+              {monogram}
+            </span>
+            <span className="w-12 h-px bg-[var(--border)]" />
+          </div>
+          <h2 className="font-display text-[clamp(2rem,5vw,3.5rem)] leading-tight text-[var(--text-primary)] break-words">
+            {signatureHeading}
+          </h2>
+          <p className="eyebrow break-words">{familyNote}</p>
+        </motion.div>
+      </div>
+    </section>
+  );
+}

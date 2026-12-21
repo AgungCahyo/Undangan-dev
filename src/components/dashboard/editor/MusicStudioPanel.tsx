@@ -17,6 +17,11 @@ import {
   Volume2,
 } from "lucide-react";
 import {
+  claimActiveAudio,
+  releaseActiveAudio,
+  stopAllActiveAudio,
+} from "@/src/lib/audio-coordinator";
+import {
   applyPlayerPresetToAudio,
   CURATED_MUSIC_LIBRARY,
   CUSTOM_AUDIO_RIGHTS_NOTICE,
@@ -34,6 +39,10 @@ import type {
   AudioPlayerPosition,
   InvitationDocumentV1,
 } from "@/src/modules/invitations/schema";
+import {
+  claimActiveAudio,
+  releaseActiveAudio,
+} from "@/src/lib/audio-coordinator";
 
 interface UploadedAudioAsset {
   id: string;
@@ -192,10 +201,22 @@ export function MusicStudioPanel({
     };
   }, [invitationId]);
 
+  const stopSamplePreview = () => {
+    const current = previewAudioRef.current;
+    if (current) {
+      releaseActiveAudio(current);
+      current.pause();
+      previewAudioRef.current = null;
+    }
+    setPreviewingSrc(null);
+  };
+
   useEffect(() => {
     return () => {
-      if (previewAudioRef.current) {
-        previewAudioRef.current.pause();
+      const current = previewAudioRef.current;
+      if (current) {
+        releaseActiveAudio(current);
+        current.pause();
         previewAudioRef.current = null;
       }
     };
@@ -204,22 +225,48 @@ export function MusicStudioPanel({
   const toggleSamplePreview = (src: string) => {
     if (!src) return;
     if (previewingSrc === src && previewAudioRef.current) {
-      previewAudioRef.current.pause();
-      setPreviewingSrc(null);
+      stopSamplePreview();
       return;
     }
 
-    if (previewAudioRef.current) {
-      previewAudioRef.current.pause();
-    }
+    stopSamplePreview();
 
     const audio = new Audio(src);
     audio.volume = doc.audio?.volume ?? DEFAULT_AUDIO_CONFIG.volume;
-    audio.onended = () => setPreviewingSrc(null);
-    audio.onerror = () => setPreviewingSrc(null);
+    if (doc.audio?.src === src && (doc.audio?.startAtSec ?? 0) > 0) {
+      try {
+        audio.currentTime = doc.audio.startAtSec ?? 0;
+      } catch {
+        // Ignore seek errors before metadata loads
+      }
+    }
+    audio.onended = () => {
+      releaseActiveAudio(audio);
+      if (previewAudioRef.current === audio) {
+        previewAudioRef.current = null;
+      }
+      setPreviewingSrc(null);
+    };
+    audio.onerror = () => {
+      releaseActiveAudio(audio);
+      if (previewAudioRef.current === audio) {
+        previewAudioRef.current = null;
+      }
+      setPreviewingSrc(null);
+    };
     previewAudioRef.current = audio;
+    claimActiveAudio(audio, () => {
+      audio.pause();
+      if (previewAudioRef.current === audio) {
+        previewAudioRef.current = null;
+      }
+      setPreviewingSrc(null);
+    });
     setPreviewingSrc(src);
-    void audio.play().catch(() => setPreviewingSrc(null));
+    void audio.play().catch(() => {
+      releaseActiveAudio(audio);
+      setPreviewingSrc(null);
+    });
   };
 
   const patchAudio = (
@@ -247,6 +294,9 @@ export function MusicStudioPanel({
   };
 
   const handleToggleMusicEnabled = (enabled: boolean) => {
+    if (!enabled) {
+      stopSamplePreview();
+    }
     onUpdateDocument((prev) => {
       if (!enabled) {
         return {
@@ -274,6 +324,7 @@ export function MusicStudioPanel({
   };
 
   const handleSelectLibraryTrack = (track: (typeof CURATED_MUSIC_LIBRARY)[number]) => {
+    stopPreviewAudio();
     onUpdateDocument((prev) => ({
       ...prev,
       features: {
@@ -297,6 +348,7 @@ export function MusicStudioPanel({
   };
 
   const handleApplyCustomAudio = (publicUrl: string, title: string) => {
+    stopPreviewAudio();
     onUpdateDocument((prev) => ({
       ...prev,
       features: { ...prev.features, backgroundMusic: true, lyricsRail: false },
@@ -449,6 +501,44 @@ export function MusicStudioPanel({
             className="h-4 w-4 accent-[var(--accent)] shrink-0"
           />
         </label>
+
+        {doc.audio?.src && (
+          <div className="flex items-center justify-between gap-2 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2">
+            <div className="min-w-0">
+              <p className="font-body text-[11px] font-medium text-[var(--text-primary)] truncate">
+                Uji Putar Musik Terpilih
+              </p>
+              <p className="font-body text-[10px] text-[var(--text-tertiary)] truncate">
+                {previewingSrc === doc.audio.src
+                  ? "Sedang diputar di editor · Berhenti saat keluar panel"
+                  : "Musik tidak berputar otomatis di editor"}
+              </p>
+            </div>
+            <button
+              type="button"
+              data-testid="music-preview-toggle"
+              onClick={() => toggleSamplePreview(doc.audio!.src)}
+              aria-pressed={previewingSrc === doc.audio.src}
+              aria-label={
+                previewingSrc === doc.audio.src
+                  ? "Jeda Uji Putar Musik"
+                  : "Uji Putar Musik"
+              }
+              className={`min-h-[36px] px-3 inline-flex items-center gap-1.5 border font-body text-xs font-medium shrink-0 transition-colors ${
+                previewingSrc === doc.audio.src
+                  ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
+                  : "border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-primary)] hover:border-[var(--text-primary)]"
+              }`}
+            >
+              {previewingSrc === doc.audio.src ? (
+                <Pause size={12} />
+              ) : (
+                <Play size={12} />
+              )}
+              <span>{previewingSrc === doc.audio.src ? "Jeda" : "Putar"}</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* 2. Source Tabs (Choose from Library vs Upload Custom Audio) */}

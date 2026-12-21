@@ -39,6 +39,7 @@ import {
   getStyleOverrideKeys,
   type EditorViewport,
 } from "@/src/modules/invitations/styles";
+import { resolveTemplateDesignSystem } from "@/src/templates/registry";
 import { CustomSectionInspector } from "./CustomSectionInspector";
 import { GlobalInspectorPanel, type GlobalTab } from "./GlobalInspectorPanel";
 import {
@@ -163,6 +164,8 @@ export function PropertiesInspector({
   }
 
   const def = getSectionDefinition(section.type);
+  const activeTemplate = resolveTemplateDesignSystem(doc);
+  const capabilities = activeTemplate.capabilities;
   const isLocked = Boolean(section.locked);
   const effectiveCanEdit = canEdit && !isLocked;
   const overrideCount =
@@ -207,7 +210,9 @@ export function PropertiesInspector({
             </div>
 
             <div>
-              <label className="eyebrow block mb-1">Variasi Tata Letak</label>
+              <label className="eyebrow block mb-1">
+                Variasi Tata Letak ({activeTemplate.displayName})
+              </label>
               <select
                 disabled={!effectiveCanEdit}
                 value={section.props.layoutVariant ?? "side-by-side"}
@@ -222,9 +227,17 @@ export function PropertiesInspector({
                 }
                 className="input-box !text-xs"
               >
-                <option value="side-by-side">Berdampingan</option>
-                <option value="portrait">Bingkai Potret</option>
-                <option value="editorial">Editorial Klasik</option>
+                {(
+                  capabilities?.coupleLayouts ?? [
+                    { value: "side-by-side", label: "Berdampingan" },
+                    { value: "portrait", label: "Bingkai Potret" },
+                    { value: "editorial", label: "Editorial Klasik" },
+                  ]
+                ).map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
             </div>
 
@@ -781,7 +794,9 @@ export function PropertiesInspector({
             </div>
 
             <div>
-              <label className="eyebrow block mb-1">Variasi Tata Letak</label>
+              <label className="eyebrow block mb-1">
+                Variasi Tata Letak ({activeTemplate.displayName})
+              </label>
               <select
                 disabled={!effectiveCanEdit}
                 value={section.props.layoutVariant ?? "cards"}
@@ -796,9 +811,17 @@ export function PropertiesInspector({
                 }
                 className="input-box !text-xs"
               >
-                <option value="cards">Kartu Sejajar</option>
-                <option value="timeline">Alur Waktu</option>
-                <option value="minimal">Ringkas Bersih</option>
+                {(
+                  capabilities?.eventsLayouts ?? [
+                    { value: "cards", label: "Kartu Sejajar" },
+                    { value: "timeline", label: "Alur Waktu" },
+                    { value: "minimal", label: "Ringkas Bersih" },
+                  ]
+                ).map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
             </div>
 
@@ -997,7 +1020,9 @@ export function PropertiesInspector({
               />
             </div>
             <div>
-              <label className="eyebrow block mb-1">Variasi Tata Letak</label>
+              <label className="eyebrow block mb-1">
+                Variasi Tata Letak ({activeTemplate.displayName})
+              </label>
               <select
                 disabled={!effectiveCanEdit}
                 value={section.props.layoutVariant ?? "timeline"}
@@ -1012,9 +1037,17 @@ export function PropertiesInspector({
                 }
                 className="input-box !text-xs"
               >
-                <option value="timeline">Linimasa Vertikal</option>
-                <option value="stacked">Kartu Bertumpuk</option>
-                <option value="alternating">Kanan-Kiri Bergantian</option>
+                {(
+                  capabilities?.storyLayouts ?? [
+                    { value: "timeline", label: "Linimasa Vertikal" },
+                    { value: "stacked", label: "Kartu Bertumpuk" },
+                    { value: "alternating", label: "Kanan-Kiri Bergantian" },
+                  ]
+                ).map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
             </div>
             <div>
@@ -1169,7 +1202,9 @@ export function PropertiesInspector({
             </div>
 
             <div>
-              <label className="eyebrow block mb-1">Variasi Tata Letak</label>
+              <label className="eyebrow block mb-1">
+                Variasi Tata Letak ({activeTemplate.displayName})
+              </label>
               <select
                 disabled={!effectiveCanEdit}
                 value={section.props.layoutVariant ?? "grid"}
@@ -1184,9 +1219,17 @@ export function PropertiesInspector({
                 }
                 className="input-box !text-xs"
               >
-                <option value="grid">Grid Rapi</option>
-                <option value="masonry">Mozaik Dinamis</option>
-                <option value="carousel">Geser Horisontal</option>
+                {(
+                  capabilities?.galleryLayouts ?? [
+                    { value: "grid", label: "Grid Rapi" },
+                    { value: "masonry", label: "Mozaik Dinamis" },
+                    { value: "carousel", label: "Geser Horisontal" },
+                  ]
+                ).map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
             </div>
 

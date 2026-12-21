@@ -4,10 +4,16 @@ import { useState } from "react";
 import { ImagePlus, Music, Palette, PanelRightClose, Settings2, SlidersHorizontal, Sparkles } from "lucide-react";
 import { themeNames, themes, type ThemeName } from "@/src/data/theme";
 import {
+  FONT_FAMILY_OPTIONS,
   GLOBAL_BODY_FONT_PRESETS,
   GLOBAL_DISPLAY_FONT_PRESETS,
 } from "@/src/modules/invitations/styles";
-import type { InvitationDocumentV1, MediaStyleData } from "@/src/modules/invitations/schema";
+import type {
+  CoverLayoutVariant,
+  FontFamilyToken,
+  InvitationDocumentV1,
+  MediaStyleData,
+} from "@/src/modules/invitations/schema";
 import {
   TEMPLATE_DESIGN_SYSTEM_LIST,
   applyTemplateToDocument,
@@ -67,6 +73,18 @@ export function GlobalInspectorPanel({
     );
   };
 
+  const activeTemplate = resolveTemplateDesignSystem(doc);
+  const coverLayouts = activeTemplate.capabilities?.coverLayouts ?? [
+    { value: "asymmetric", label: "Asimetris Editorial" },
+    { value: "centered", label: "Tengah Simetris" },
+    { value: "editorial", label: "Garis Editorial Minimalis" },
+  ];
+  const decorativeLabels = activeTemplate.capabilities?.decorativeLabels ?? {
+    cornerFrame: "Bingkai Sudut",
+    flourish: "Ornamen Garis Flourish",
+    monogram: "Monogram Pasangan",
+  };
+
   return (
     <aside
       className={`flex flex-col h-full min-h-0 overflow-hidden bg-[var(--bg-elevated)] ${
@@ -122,6 +140,24 @@ export function GlobalInspectorPanel({
       <div className="p-3.5 space-y-4 overflow-y-auto flex-1 min-h-0">
         {tab === "cover" && (
           <>
+            <div
+              data-testid="active-template-capabilities"
+              data-template-id={activeTemplate.id}
+              className="border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2.5 space-y-1"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="eyebrow text-[var(--accent)]">Gaya Sampul Desain</span>
+                <span className="font-body text-[10px] font-medium text-[var(--text-primary)] truncate">
+                  {activeTemplate.displayName}
+                </span>
+              </div>
+              {activeTemplate.capabilities?.identitySummary && (
+                <p className="font-body text-[10px] text-[var(--text-tertiary)] leading-relaxed">
+                  {activeTemplate.capabilities.identitySummary}
+                </p>
+              )}
+            </div>
+
             <div>
               <label className="eyebrow block mb-1">Label Sampul</label>
               <input
@@ -289,11 +325,166 @@ export function GlobalInspectorPanel({
                 }))
               }
             />
+
+            <div className="space-y-3 border-t border-[var(--border-subtle)] pt-3">
+              <p className="eyebrow">Tata Letak &amp; Gaya Sampul</p>
+              <div>
+                <label className="font-body text-[10px] uppercase tracking-[0.12em] text-[var(--text-tertiary)] block mb-1">
+                  Tata Letak Sampul
+                </label>
+                <select
+                  disabled={!canEdit}
+                  aria-label="Tata Letak Sampul"
+                  value={doc.cover.layoutVariant ?? "asymmetric"}
+                  onChange={(e) => {
+                    const layoutVariant = e.target.value as CoverLayoutVariant;
+                    onUpdateDocument(
+                      (d) => ({
+                        ...d,
+                        cover: { ...d.cover, layoutVariant },
+                      }),
+                      "global:cover:layoutVariant"
+                    );
+                  }}
+                  className="input-box !text-xs"
+                >
+                  {coverLayouts.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="font-body text-[10px] uppercase tracking-[0.12em] text-[var(--text-tertiary)] block mb-1">
+                  Huruf Judul Sampul
+                </label>
+                <select
+                  disabled={!canEdit}
+                  aria-label="Huruf Judul Sampul"
+                  value={doc.cover.fontFamily ?? "default"}
+                  onChange={(e) => {
+                    const fontFamily = e.target.value as FontFamilyToken;
+                    onUpdateDocument(
+                      (d) => ({
+                        ...d,
+                        cover: {
+                          ...d.cover,
+                          fontFamily: fontFamily === "default" ? undefined : fontFamily,
+                        },
+                      }),
+                      "global:cover:fontFamily"
+                    );
+                  }}
+                  className="input-box !text-xs"
+                >
+                  {FONT_FAMILY_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="font-body text-[10px] uppercase tracking-[0.12em] text-[var(--text-tertiary)] block mb-1">
+                  Warna Teks Sampul
+                </label>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="color"
+                    disabled={!canEdit}
+                    value={
+                      doc.cover.textColor && /^#[0-9a-fA-F]{6}$/.test(doc.cover.textColor)
+                        ? doc.cover.textColor
+                        : "#2a2420"
+                    }
+                    onChange={(e) =>
+                      onUpdateDocument(
+                        (d) => ({
+                          ...d,
+                          cover: { ...d.cover, textColor: e.target.value },
+                        }),
+                        "global:cover:textColor"
+                      )
+                    }
+                    aria-label="Warna teks sampul"
+                    className="h-8 w-8 border border-[var(--border)] p-0.5"
+                  />
+                  <input
+                    type="text"
+                    disabled={!canEdit}
+                    value={doc.cover.textColor ?? ""}
+                    placeholder="Bawaan tema"
+                    onChange={(e) =>
+                      onUpdateDocument(
+                        (d) => ({
+                          ...d,
+                          cover: {
+                            ...d.cover,
+                            textColor: e.target.value === "" ? undefined : e.target.value,
+                          },
+                        }),
+                        "global:cover:textColor"
+                      )
+                    }
+                    className="input-box !min-h-[32px] !py-1 !text-xs font-mono"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
+              <p className="eyebrow">Elemen Dekoratif Sampul</p>
+              {(
+                [
+                  [
+                    "showCornerFrame",
+                    decorativeLabels.cornerFrame,
+                    "Bingkai Sudut",
+                    doc.cover.showCornerFrame !== false,
+                  ],
+                  [
+                    "showFlourish",
+                    decorativeLabels.flourish,
+                    "Ornamen Garis Flourish",
+                    doc.cover.showFlourish !== false,
+                  ],
+                  [
+                    "showMonogram",
+                    decorativeLabels.monogram,
+                    "Monogram Pasangan",
+                    doc.cover.showMonogram !== false,
+                  ],
+                ] as const
+              ).map(([field, label, accessibleLabel, checked]) => (
+                <label
+                  key={field}
+                  className="flex items-center justify-between gap-3 border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 cursor-pointer"
+                >
+                  <span className="font-body text-xs text-[var(--text-primary)]">{label}</span>
+                  <input
+                    type="checkbox"
+                    aria-label={accessibleLabel}
+                    data-testid={`cover-toggle-${field}`}
+                    disabled={!canEdit}
+                    checked={checked}
+                    onChange={(e) =>
+                      onUpdateDocument((d) => ({
+                        ...d,
+                        cover: { ...d.cover, [field]: e.target.checked },
+                      }))
+                    }
+                    className="h-4 w-4 accent-[var(--accent)]"
+                  />
+                </label>
+              ))}
+            </div>
           </>
         )}
 
         {tab === "theme" && (() => {
-          const activeTemplate = resolveTemplateDesignSystem(doc);
           return (
           <>
             <div className="space-y-2">

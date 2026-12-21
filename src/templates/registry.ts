@@ -6,15 +6,17 @@ import type {
   TemplateId,
 } from "./types";
 import { botanicalSageTemplate } from "./botanical-sage";
+import { botanicalSageComponents } from "./botanical-sage/components";
 import { editorialGoldTemplate } from "./editorial-gold";
+import { editorialGoldComponents } from "./editorial-gold/components";
 import { minimalIvoryTemplate } from "./minimal-ivory";
+import { minimalIvoryComponents } from "./minimal-ivory/components";
 import { roseTerracottaTemplate } from "./rose-terracotta";
+import { roseTerracottaComponents } from "./rose-terracotta/components";
 import { coastalNavyTemplate } from "./coastal-navy";
+import { coastalNavyComponents } from "./coastal-navy/components";
 import { classicBurgundyTemplate } from "./classic-burgundy";
-import { createTemplateCoupleComponent } from "./components/TemplateCouple";
-import { createTemplateGalleryComponent } from "./components/TemplateGallery";
-import { createTemplateEventsComponent } from "./components/TemplateEventDetails";
-import { createTemplateClosingComponent } from "./components/TemplateClosing";
+import { classicBurgundyComponents } from "./classic-burgundy/components";
 
 export const TEMPLATE_DESIGN_SYSTEMS: Record<TemplateId, TemplateDesignSystem> = {
   "botanical-sage": botanicalSageTemplate,
@@ -34,6 +36,15 @@ export const TEMPLATE_DESIGN_SYSTEM_LIST: readonly TemplateDesignSystem[] = [
   classicBurgundyTemplate,
 ];
 
+const TEMPLATE_COMPONENT_BUNDLES: Record<TemplateId, TemplateComponentOverrides> = {
+  "botanical-sage": botanicalSageComponents,
+  "editorial-gold": editorialGoldComponents,
+  "minimal-ivory": minimalIvoryComponents,
+  "rose-terracotta": roseTerracottaComponents,
+  "coastal-navy": coastalNavyComponents,
+  "classic-burgundy": classicBurgundyComponents,
+};
+
 const THEME_FALLBACK_TEMPLATE_MAP: Partial<Record<ThemeName, TemplateId>> = {
   sage: "botanical-sage",
   gold: "editorial-gold",
@@ -42,8 +53,6 @@ const THEME_FALLBACK_TEMPLATE_MAP: Partial<Record<ThemeName, TemplateId>> = {
   navy: "coastal-navy",
   burgundy: "classic-burgundy",
 };
-
-const COMPONENT_OVERRIDES_CACHE: Partial<Record<TemplateId, TemplateComponentOverrides>> = {};
 
 export function isRegisteredTemplateId(id: string | undefined | null): id is TemplateId {
   if (!id) return false;
@@ -76,24 +85,13 @@ export function resolveTemplateDesignSystem(
 }
 
 /**
- * Returns memoized template-specific React section component overrides wired to
- * the exact same canonical `InvitationDocumentV1` section props.
+ * Returns the complete independent 15-component React collection for the given
+ * template ID, preserving identical `InvitationDocumentV1` data contracts.
  */
 export function getTemplateComponentOverrides(
   templateId: TemplateId
 ): TemplateComponentOverrides {
-  const cached = COMPONENT_OVERRIDES_CACHE[templateId];
-  if (cached) return cached;
-
-  const tpl = TEMPLATE_DESIGN_SYSTEMS[templateId];
-  const overrides: TemplateComponentOverrides = {
-    couple: createTemplateCoupleComponent(tpl.layout.coupleVariant),
-    gallery: createTemplateGalleryComponent(tpl.layout.galleryVariant),
-    events: createTemplateEventsComponent(tpl.layout.eventsVariant),
-    closing: createTemplateClosingComponent(tpl.layout.closingVariant),
-  };
-  COMPONENT_OVERRIDES_CACHE[templateId] = overrides;
-  return overrides;
+  return TEMPLATE_COMPONENT_BUNDLES[templateId] ?? editorialGoldComponents;
 }
 
 /**

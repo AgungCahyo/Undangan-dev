@@ -1,0 +1,523 @@
+"use client";
+
+import Image from "next/image";
+import { motion } from "motion/react";
+import { Calendar, MapPin } from "lucide-react";
+import { invitation } from "@/src/data/invitation";
+import { getBlurDataURL } from "@/src/data/blur-placeholders";
+import { easeOut, fadeUp, viewportOnce } from "@/src/lib/motion";
+import { splitEventDate } from "@/src/lib/event-date";
+import { useGuestEvents } from "@/src/hooks/useGuestEvents";
+import { useInvitationRuntime } from "@/src/context/InvitationRuntimeContext";
+import { buildMediaStyleCss } from "@/src/modules/invitations/styles";
+import type {
+  TemplateCountdownProps,
+  TemplateCoupleProps,
+  TemplateEventDetailsProps,
+  TemplateGalleryProps,
+  TemplateImageBreakProps,
+  TemplateQuoteProps,
+} from "@/src/templates/shared/contracts";
+import {
+  TemplateGalleryLightbox,
+  resolveGalleryAspectClass,
+  useCountdownTimer,
+  useGalleryLightbox,
+  useResolvedCouple,
+  useResolvedEvents,
+} from "@/src/templates/shared/hooks";
+import { RoseDiamondFlourish } from "./RoseMotifs";
+
+export function RoseCouple(props: TemplateCoupleProps) {
+  const { renderMode, isEditorMode, sectionLabel, layoutVariant, bride, groom } =
+    useResolvedCouple(props);
+
+  const isVertical = layoutVariant === "portrait";
+
+  return (
+    <section
+      id="couple"
+      data-kn-render-mode={renderMode}
+      className="section bg-[var(--bg-primary)] overflow-x-clip"
+    >
+      <div className="section-inner max-w-5xl">
+        <div className="text-center mb-12 md:mb-16 space-y-2.5">
+          <p className="eyebrow">{sectionLabel}</p>
+          <div className="flex justify-center">
+            <RoseDiamondFlourish />
+          </div>
+        </div>
+
+        <div
+          data-kn-role="romantic-couple-grid"
+          className={
+            isVertical
+              ? "grid grid-cols-1 gap-12 max-w-md mx-auto"
+              : "grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-16 items-start"
+          }
+        >
+          {[bride, groom].map((person, idx) => {
+            const mediaCss = buildMediaStyleCss(person.mediaStyle);
+            const stagger = !isVertical && idx === 1;
+            return (
+              <motion.article
+                key={person.name}
+                data-kn-role={stagger ? "romantic-couple-stagger" : undefined}
+                initial={isEditorMode ? false : "hidden"}
+                whileInView="visible"
+                viewport={viewportOnce}
+                variants={fadeUp}
+                transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.1 }}
+                className={`${stagger ? "md:mt-14" : ""} flex flex-col items-center text-center min-w-0`}
+              >
+                <div
+                  data-kn-role="romantic-frame"
+                  className={`relative w-full max-w-[300px] ${
+                    mediaCss.hasAspectOverride ? "" : "aspect-[3/4]"
+                  }`}
+                  style={
+                    mediaCss.hasAspectOverride
+                      ? { aspectRatio: mediaCss.containerStyle.aspectRatio }
+                      : undefined
+                  }
+                >
+                  <div
+                    className="relative w-full h-full overflow-hidden rounded-md bg-[var(--muted)]"
+                    style={{ ...mediaCss.containerStyle, aspectRatio: undefined }}
+                  >
+                    <Image
+                      src={person.photo}
+                      alt={person.name}
+                      fill
+                      style={mediaCss.imgStyle}
+                      className="object-cover object-top"
+                      sizes="(max-width: 768px) 300px, 320px"
+                      placeholder={getBlurDataURL(person.photo) ? "blur" : "empty"}
+                      blurDataURL={getBlurDataURL(person.photo)}
+                    />
+                  </div>
+                </div>
+
+                {/* Overlapping Romantic Linen Name Card */}
+                <div
+                  data-kn-role="romantic-offset-panel"
+                  className="-mt-7 relative z-10 w-[90%] max-w-[280px] px-5 py-4 space-y-1.5 shadow-sm"
+                >
+                  <p className="eyebrow">{person.roleLabel}</p>
+                  <h3 className="font-display text-2xl italic text-[var(--text-primary)] leading-tight break-words">
+                    {person.name}
+                  </h3>
+                  <p className="font-body text-xs text-[var(--text-secondary)] leading-relaxed break-words">
+                    {person.parentLabel} {person.parents}
+                  </p>
+                  {person.instagram && (
+                    <a
+                      href={person.instagram}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-block pt-1 text-xs italic text-[var(--accent)] hover:underline underline-offset-4"
+                    >
+                      Instagram
+                    </a>
+                  )}
+                </div>
+              </motion.article>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function RoseQuote(props: TemplateQuoteProps) {
+  const { renderMode = "published" } = useInvitationRuntime();
+  const isEditorMode = renderMode === "editor";
+  const text = props.text ?? invitation.quote.quranic;
+  const translation = props.translation ?? invitation.quote.quranicTranslation;
+  const reference = props.reference ?? invitation.quote.quranicReference;
+
+  return (
+    <section
+      data-kn-render-mode={renderMode}
+      className="section bg-[var(--bg-secondary)] overflow-x-clip"
+    >
+      <div className="section-inner max-w-3xl">
+        <motion.div
+          data-kn-role="romantic-offset-panel"
+          initial={isEditorMode ? false : "hidden"}
+          whileInView="visible"
+          viewport={viewportOnce}
+          variants={fadeUp}
+          transition={easeOut}
+          className="px-6 py-10 sm:px-12 sm:py-14 text-center space-y-6"
+        >
+          <blockquote
+            dir={props.dir ?? "rtl"}
+            lang={props.lang ?? "ar"}
+            className="font-display text-[clamp(1.4rem,3.6vw,2rem)] leading-[1.95] text-[var(--text-primary)] break-words"
+          >
+            {text}
+          </blockquote>
+          <div className="flex justify-center">
+            <RoseDiamondFlourish />
+          </div>
+          <p className="font-display italic text-sm sm:text-base text-[var(--text-secondary)] max-w-lg mx-auto leading-relaxed break-words">
+            {translation}
+          </p>
+          {reference && <p className="eyebrow">{reference}</p>}
+        </motion.div>
+      </div>
+    </section>
+  );
+}
+
+export function RoseCountdown(props: TemplateCountdownProps) {
+  const { renderMode, isEditorMode, displayDate, pastMessage, time } = useCountdownTimer(props);
+
+  return (
+    <section
+      id="countdown"
+      data-kn-render-mode={renderMode}
+      className="section bg-[var(--bg-secondary)] overflow-x-clip"
+    >
+      <div className="section-inner max-w-2xl text-center">
+        {time === null ? (
+          <div className="h-28" aria-hidden="true" />
+        ) : time.isPast ? (
+          <p className="font-display text-2xl sm:text-3xl italic text-[var(--text-primary)]">
+            {pastMessage}
+          </p>
+        ) : (
+          <motion.div
+            initial={isEditorMode ? false : "hidden"}
+            whileInView="visible"
+            viewport={viewportOnce}
+            variants={fadeUp}
+            transition={easeOut}
+            className="space-y-8"
+          >
+            <p className="eyebrow">Menanti Hari Bahagia</p>
+            <div
+              role="timer"
+              aria-label="Hitung mundur menuju hari pernikahan"
+              className="grid grid-cols-3 gap-3 sm:gap-6 max-w-lg mx-auto"
+            >
+              {[
+                { value: time.days, label: "Hari" },
+                { value: time.hours, label: "Jam" },
+                { value: time.minutes, label: "Menit" },
+              ].map((cell) => (
+                <div
+                  key={cell.label}
+                  data-kn-role="romantic-offset-panel"
+                  className="py-5 px-2 sm:py-7 sm:px-5 flex flex-col items-center min-w-0"
+                >
+                  <span className="font-display italic text-[clamp(2rem,6vw,3.75rem)] leading-none tabular-nums text-[var(--text-primary)]">
+                    {String(cell.value).padStart(2, "0")}
+                  </span>
+                  <span className="eyebrow mt-2.5 text-[10px] sm:text-xs">{cell.label}</span>
+                </div>
+              ))}
+            </div>
+            <p className="font-display italic text-sm text-[var(--text-secondary)]">
+              {displayDate}
+            </p>
+          </motion.div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function RoseGuestExtraEvents() {
+  const { extraEvents, calendarHref } = useGuestEvents();
+  return (
+    <div className="mt-10 space-y-6">
+      {extraEvents.map((event) => {
+        const { day, month, year } = splitEventDate(event.dateISO);
+        return (
+          <div
+            key={event.id}
+            data-kn-role="romantic-offset-panel"
+            className="p-6 sm:p-8 text-center space-y-3"
+          >
+            <p className="eyebrow">{event.title}</p>
+            <p className="font-display text-2xl italic text-[var(--text-primary)] tabular-nums">
+              {event.dayName}, {String(day).padStart(2, "0")} {month} {year}
+            </p>
+            <p className="font-body text-sm text-[var(--text-secondary)]">{event.time}</p>
+            <p className="font-display text-lg text-[var(--text-primary)] break-words">
+              {event.venue}
+            </p>
+            <p className="font-body text-xs text-[var(--text-secondary)] max-w-sm mx-auto break-words">
+              {event.address}
+            </p>
+            <div className="pt-2">
+              <a
+                href={event.mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-editorial inline-flex items-center gap-1.5 min-h-[42px]"
+              >
+                <MapPin size={13} aria-hidden="true" />
+                Peta Lokasi
+              </a>
+            </div>
+          </div>
+        );
+      })}
+      <div className="text-center pt-2">
+        <a href={calendarHref} className="btn-editorial inline-flex items-center gap-2 min-h-[42px]">
+          <Calendar size={14} aria-hidden="true" />
+          Tambah ke Kalender
+        </a>
+      </div>
+    </div>
+  );
+}
+
+export function RoseEventDetails(props: TemplateEventDetailsProps) {
+  const {
+    renderMode,
+    isEditorMode,
+    sectionLabel,
+    resolvedItems,
+    enableGuestExtraEvents,
+    resolvedCalendarHref,
+  } = useResolvedEvents(props);
+
+  return (
+    <section
+      id="events"
+      data-kn-render-mode={renderMode}
+      className="section bg-[var(--bg-primary)] overflow-x-clip"
+    >
+      <div className="section-inner max-w-4xl">
+        <div className="text-center mb-12 md:mb-16 space-y-2.5">
+          <p className="eyebrow">{sectionLabel}</p>
+          <div className="flex justify-center">
+            <RoseDiamondFlourish />
+          </div>
+        </div>
+
+        <div
+          className={
+            resolvedItems.length > 1
+              ? "grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8"
+              : "max-w-xl mx-auto"
+          }
+        >
+          {resolvedItems.map((item, idx) => {
+            const { day, month, year } = splitEventDate(item.dateISO);
+            return (
+              <motion.article
+                key={item.id}
+                data-kn-role="romantic-offset-panel"
+                initial={isEditorMode ? false : "hidden"}
+                whileInView="visible"
+                viewport={viewportOnce}
+                variants={fadeUp}
+                transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.08 }}
+                className="p-6 sm:p-8 text-center flex flex-col justify-between gap-6 min-w-0"
+              >
+                <div className="space-y-4">
+                  <p className="eyebrow">{item.title}</p>
+                  <div>
+                    <p className="font-display text-3xl sm:text-4xl italic text-[var(--text-primary)] tabular-nums">
+                      {String(day).padStart(2, "0")} {month} {year}
+                    </p>
+                    <p className="font-body text-xs text-[var(--text-tertiary)] mt-1">
+                      {item.dayName}
+                    </p>
+                  </div>
+
+                  <div className="border-y border-[var(--accent)]/25 py-3.5 space-y-1.5">
+                    {item.times.map((slot) => (
+                      <p key={`${slot.label}-${slot.value}`} className="font-body text-sm text-[var(--text-primary)]">
+                        <span className="italic text-[var(--text-tertiary)]">{slot.label}: </span>
+                        <span className="tabular-nums">{slot.value}</span>
+                      </p>
+                    ))}
+                  </div>
+
+                  <div className="space-y-1">
+                    <p className="font-display text-lg text-[var(--text-primary)] break-words">
+                      {item.venue}
+                    </p>
+                    <p className="font-body text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed break-words">
+                      {item.address}
+                    </p>
+                  </div>
+                </div>
+
+                {item.mapsUrl && (
+                  <div>
+                    <a
+                      href={item.mapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-editorial inline-flex items-center gap-1.5 min-h-[42px]"
+                    >
+                      <MapPin size={13} aria-hidden="true" />
+                      Buka Peta
+                    </a>
+                  </div>
+                )}
+              </motion.article>
+            );
+          })}
+        </div>
+
+        {enableGuestExtraEvents ? (
+          <RoseGuestExtraEvents />
+        ) : (
+          resolvedCalendarHref && (
+            <div className="mt-10 text-center">
+              <a
+                href={resolvedCalendarHref}
+                className="btn-editorial inline-flex items-center gap-2 min-h-[42px]"
+              >
+                <Calendar size={14} aria-hidden="true" />
+                Tambah ke Kalender
+              </a>
+            </div>
+          )
+        )}
+      </div>
+    </section>
+  );
+}
+
+export function RoseImageBreak({
+  image = invitation.breather.image,
+  caption = invitation.breather.caption,
+  mediaStyle,
+}: TemplateImageBreakProps) {
+  const { renderMode = "published" } = useInvitationRuntime();
+  if (!image) return null;
+  const { imgStyle, containerStyle, hasAspectOverride } = buildMediaStyleCss(mediaStyle);
+
+  return (
+    <section
+      data-kn-render-mode={renderMode}
+      className="section bg-[var(--bg-primary)] overflow-x-clip py-10 sm:py-14"
+    >
+      <div className="section-inner max-w-4xl">
+        <div data-kn-role="romantic-frame">
+          <div
+            style={containerStyle}
+            className={`relative w-full overflow-hidden rounded-md bg-[var(--muted)] ${
+              hasAspectOverride ? "max-h-[75vh]" : "aspect-[4/3] sm:aspect-[16/9]"
+            }`}
+          >
+            <Image
+              src={image}
+              alt={caption ?? ""}
+              fill
+              style={imgStyle}
+              className="object-cover object-center"
+              sizes="(max-width: 1024px) 100vw, 880px"
+              placeholder={getBlurDataURL(image) ? "blur" : "empty"}
+              blurDataURL={getBlurDataURL(image)}
+            />
+          </div>
+        </div>
+        {caption && (
+          <p className="mt-6 text-center font-display italic text-base sm:text-xl text-[var(--text-secondary)] max-w-lg mx-auto break-words">
+            {caption}
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export function RoseGallery(props: TemplateGalleryProps) {
+  const {
+    renderMode,
+    isEditorMode,
+    sectionLabel,
+    gallery,
+    selectedIndex,
+    setSelectedIndex,
+    handlePrevious,
+    handleNext,
+  } = useGalleryLightbox(props);
+
+  return (
+    <section
+      id="gallery"
+      data-kn-render-mode={renderMode}
+      className="section bg-[var(--bg-secondary)] overflow-x-clip"
+    >
+      <div className="section-inner">
+        <div className="text-center mb-12 md:mb-16 space-y-2.5">
+          <p className="eyebrow">{sectionLabel}</p>
+          <div className="flex justify-center">
+            <RoseDiamondFlourish />
+          </div>
+        </div>
+
+        <div
+          data-kn-role="romantic-gallery-grid"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 items-start"
+        >
+          {gallery.map((photo, index) => {
+            const mediaCss = buildMediaStyleCss(photo.mediaStyle);
+            const isLead = index === 0;
+            const aspectClass = mediaCss.hasAspectOverride
+              ? ""
+              : resolveGalleryAspectClass(
+                  photo.aspect,
+                  isLead ? "aspect-[16/10]" : "aspect-[4/5]"
+                );
+            return (
+              <motion.button
+                key={`${photo.src}-${index}`}
+                type="button"
+                data-kn-role="romantic-photo"
+                initial={isEditorMode ? false : "hidden"}
+                whileInView="visible"
+                viewport={viewportOnce}
+                variants={fadeUp}
+                transition={{ ...easeOut, delay: isEditorMode ? 0 : index * 0.04 }}
+                onClick={() => setSelectedIndex(index)}
+                aria-label={`Buka foto ${index + 1}: ${photo.alt}`}
+                className={`group w-full text-left cursor-pointer ${
+                  isLead ? "sm:col-span-2 lg:col-span-3" : ""
+                }`}
+              >
+                <div
+                  style={mediaCss.containerStyle}
+                  className={`relative w-full overflow-hidden rounded-md bg-[var(--muted)] ${aspectClass}`}
+                >
+                  <Image
+                    src={photo.src}
+                    alt={photo.alt}
+                    fill
+                    style={mediaCss.imgStyle}
+                    className="object-cover transition-transform duration-700 group-hover:scale-105"
+                    sizes={isLead ? "92vw" : "(max-width: 768px) 90vw, 31vw"}
+                    placeholder={getBlurDataURL(photo.src) ? "blur" : "empty"}
+                    blurDataURL={getBlurDataURL(photo.src)}
+                  />
+                </div>
+              </motion.button>
+            );
+          })}
+        </div>
+      </div>
+
+      {!isEditorMode && (
+        <TemplateGalleryLightbox
+          gallery={gallery}
+          selectedIndex={selectedIndex}
+          onClose={() => setSelectedIndex(null)}
+          onPrev={handlePrevious}
+          onNext={handleNext}
+        />
+      )}
+    </section>
+  );
+}

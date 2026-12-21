@@ -624,6 +624,9 @@ export const invitationAudioSchema = z.object({
   lyricsText: z.string().max(12000).optional(),
 });
 
+export const coverLayoutVariantSchema = z.enum(["asymmetric", "centered", "editorial"]);
+export type CoverLayoutVariant = z.infer<typeof coverLayoutVariantSchema>;
+
 export const invitationDocumentV1Schema = z
   .object({
     schemaVersion: z.literal(INVITATION_SCHEMA_VERSION),
@@ -652,6 +655,12 @@ export const invitationDocumentV1Schema = z
       mediaStyle: mediaStyleSchema.optional(),
       overlayColor: safeColorSchema.optional(),
       overlayOpacity: z.number().min(0).max(0.95).optional(),
+      layoutVariant: coverLayoutVariantSchema.optional(),
+      fontFamily: fontFamilyTokenSchema.optional(),
+      textColor: safeColorSchema.optional(),
+      showCornerFrame: z.boolean().optional(),
+      showFlourish: z.boolean().optional(),
+      showMonogram: z.boolean().optional(),
     }),
     couple: z.object({
       bride: personSchema,

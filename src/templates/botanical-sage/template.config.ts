@@ -60,4 +60,38 @@ export const botanicalSageConfig: Omit<
     eventsVariant: "botanical",
     closingVariant: "botanical",
   },
+  capabilities: {
+    identitySummary:
+      "Lengkung kubah herbarium, kartu daun organik lembut, tipografi Cormorant & Lora, serta aksen sulur botani.",
+    coverLayouts: [
+      { value: "asymmetric", label: "Kubah Herbarium Berbelah" },
+      { value: "centered", label: "Lengkung Botani Simetris" },
+      { value: "editorial", label: "Tajuk Kebun Naturalis" },
+    ],
+    coupleLayouts: [
+      { value: "side-by-side", label: "Kartu Lengkung Kembar" },
+      { value: "portrait", label: "Potret Kubah Herbarium" },
+      { value: "editorial", label: "Profil Botani Editorial" },
+    ],
+    eventsLayouts: [
+      { value: "cards", label: "Kartu Kubah & Pita Waktu" },
+      { value: "timeline", label: "Linimasa Sulur Daun" },
+      { value: "minimal", label: "Daftar Kebun Ringkas" },
+    ],
+    storyLayouts: [
+      { value: "timeline", label: "Jejak Botani Vertikal" },
+      { value: "stacked", label: "Catatan Bertumpuk Alami" },
+      { value: "alternating", label: "Babak Kiri-Kanan Bergantian" },
+    ],
+    galleryLayouts: [
+      { value: "grid", label: "Galeri Lengkung Seragam" },
+      { value: "masonry", label: "Mozaik Herbarium" },
+      { value: "carousel", label: "Karusel Potret Alami" },
+    ],
+    decorativeLabels: {
+      cornerFrame: "Sulur Sudut Botani",
+      flourish: "Ornamen Ranting Daun",
+      monogram: "Segel Karangan Daun Pasangan",
+    },
+  },
 };

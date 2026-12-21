@@ -60,4 +60,38 @@ export const classicBurgundyConfig: Omit<
     eventsVariant: "luxury",
     closingVariant: "luxury",
   },
+  capabilities: {
+    identitySummary:
+      "Tata letak seremonial heritage dengan bingkai passpartout garis ganda kerajaan, grid mempelai 3-jalur berlambang, dan ritme agung.",
+    coverLayouts: [
+      { value: "asymmetric", label: "Passpartout Kerajaan Berbelah" },
+      { value: "centered", label: "Bingkai Ganda Adat Simetris" },
+      { value: "editorial", label: "Maklumat Upacara Klasik" },
+    ],
+    coupleLayouts: [
+      { value: "side-by-side", label: "Tiga Jalur Simetris Berlambang" },
+      { value: "portrait", label: "Bingkai Ganda Pusaka" },
+      { value: "editorial", label: "Potret Seremonial Mewah" },
+    ],
+    eventsLayouts: [
+      { value: "cards", label: "Piagam Acara Garis Ganda" },
+      { value: "timeline", label: "Prosesi Upacara Vertikal" },
+      { value: "minimal", label: "Ringkasan Tata Upacara" },
+    ],
+    storyLayouts: [
+      { value: "timeline", label: "Riwayat Berbingkai Ganda" },
+      { value: "stacked", label: "Catatan Pusaka Bertumpuk" },
+      { value: "alternating", label: "Kronik Kiri-Kanan Klasik" },
+    ],
+    galleryLayouts: [
+      { value: "grid", label: "Bingkai Passpartout Ganda" },
+      { value: "masonry", label: "Galeri Pusaka Berlapis" },
+      { value: "carousel", label: "Album Prosesi Geser" },
+    ],
+    decorativeLabels: {
+      cornerFrame: "Bingkai Sudut Kerajaan",
+      flourish: "Pembatas Berlian Ganda",
+      monogram: "Lambang & Monogram Pusaka",
+    },
+  },
 };

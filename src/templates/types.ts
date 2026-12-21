@@ -1,10 +1,30 @@
 import type { ComponentType } from "react";
 import type { ThemeName } from "@/src/data/theme";
-import type { CoupleProps } from "@/src/components/Couple";
-import type { GalleryProps } from "@/src/components/Gallery";
-import type { EventDetailsProps } from "@/src/components/EventDetails";
-import type { ClosingProps } from "@/src/components/Closing";
+import type {
+  CoverLayoutVariant,
+  CoupleLayoutVariant,
+  EventsLayoutVariant,
+  GalleryLayoutVariant,
+  StoryLayoutVariant,
+} from "@/src/modules/invitations/schema";
+import type {
+  TemplateClosingProps,
+  TemplateCountdownProps,
+  TemplateCoupleProps,
+  TemplateDigitalGiftProps,
+  TemplateEventDetailsProps,
+  TemplateFloatingBarProps,
+  TemplateFooterProps,
+  TemplateGalleryProps,
+  TemplateImageBreakProps,
+  TemplateOpeningProps,
+  TemplateQuoteProps,
+  TemplateRSVPProps,
+  TemplateStoryProps,
+  TemplateWishesProps,
+} from "./shared/contracts";
 import type { EditorViewport } from "@/src/modules/invitations/styles";
+import type { InvitationRenderMode } from "@/src/context/InvitationRuntimeContext";
 
 export type TemplateId =
   | "botanical-sage"
@@ -68,10 +88,35 @@ export interface TemplateDecorationConfig {
 }
 
 export interface TemplateComponentOverrides {
-  couple?: ComponentType<CoupleProps>;
-  gallery?: ComponentType<GalleryProps>;
-  events?: ComponentType<EventDetailsProps>;
-  closing?: ComponentType<ClosingProps>;
+  opening: ComponentType<TemplateOpeningProps>;
+  couple: ComponentType<TemplateCoupleProps>;
+  quote: ComponentType<TemplateQuoteProps>;
+  events: ComponentType<TemplateEventDetailsProps>;
+  countdown: ComponentType<TemplateCountdownProps>;
+  imageBreak: ComponentType<TemplateImageBreakProps>;
+  story: ComponentType<TemplateStoryProps>;
+  gallery: ComponentType<TemplateGalleryProps>;
+  rsvp: ComponentType<TemplateRSVPProps>;
+  wishes: ComponentType<TemplateWishesProps>;
+  digitalGift: ComponentType<TemplateDigitalGiftProps>;
+  closing: ComponentType<TemplateClosingProps>;
+  footer: ComponentType<TemplateFooterProps>;
+  musicWidget: ComponentType;
+  floatingBar: ComponentType<TemplateFloatingBarProps>;
+}
+
+export interface TemplateCapabilities {
+  identitySummary: string;
+  coverLayouts: { value: CoverLayoutVariant; label: string }[];
+  coupleLayouts: { value: CoupleLayoutVariant; label: string }[];
+  eventsLayouts: { value: EventsLayoutVariant; label: string }[];
+  storyLayouts: { value: StoryLayoutVariant; label: string }[];
+  galleryLayouts: { value: GalleryLayoutVariant; label: string }[];
+  decorativeLabels: {
+    cornerFrame: string;
+    flourish: string;
+    monogram: string;
+  };
 }
 
 export interface TemplateDesignSystem {
@@ -91,6 +136,8 @@ export interface TemplateDesignSystem {
   appearance: TemplateAppearanceTokens;
   motion: TemplateMotionConfig;
   decoration: TemplateDecorationConfig;
+  /** Template-aware structural options recognized by Visual Studio inspectors. */
+  capabilities?: TemplateCapabilities;
   /** Scoped layout tokens defining distinct section component architecture. */
   layout: {
     coupleVariant: TemplateArchetype;
@@ -230,17 +277,27 @@ export function assertCssIsStrictlyScoped(
  */
 export function buildTemplateStylesheet(
   template: Pick<TemplateDesignSystem, "id" | "version" | "namespace" | "baseCss" | "responsiveCss">,
-  options: { mode: "public" | "editor"; previewViewport?: EditorViewport } = { mode: "public" }
+  options: {
+    mode: "public" | "editor";
+    previewViewport?: EditorViewport;
+    renderMode?: InvitationRenderMode;
+  } = { mode: "public" }
 ): string {
   const header = `/* KalaNikah Template Design System: ${template.id}@${template.version} */`;
+  const effectiveIsEditor =
+    options.renderMode !== undefined ? options.renderMode === "editor" : options.mode === "editor";
+  const editorFreezeRule = effectiveIsEditor
+    ? `\n.${template.namespace}[data-inv-render-mode="editor"] *, .${template.namespace}[data-inv-render-mode="editor"] *::before, .${template.namespace}[data-inv-render-mode="editor"] *::after { animation: none !important; transition-delay: 0s !important; }`
+    : "";
+
   if (options.mode === "editor") {
     const vp = options.previewViewport ?? "desktop";
     // Include base CSS always; responsive rules already contain `[data-inv-viewport="..."]`
     // hooks generated per template, plus ignore irrelevant @media queries when desktop is selected.
     if (vp === "desktop") {
-      return `${header}\n${template.baseCss}`;
+      return `${header}\n${template.baseCss}${editorFreezeRule}`;
     }
-    return `${header}\n${template.baseCss}\n${template.responsiveCss}`;
+    return `${header}\n${template.baseCss}\n${template.responsiveCss}${editorFreezeRule}`;
   }
-  return `${header}\n${template.baseCss}\n${template.responsiveCss}`;
+  return `${header}\n${template.baseCss}\n${template.responsiveCss}${editorFreezeRule}`;
 }

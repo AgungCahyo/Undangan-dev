@@ -1,0 +1,165 @@
+"use client";
+
+import { useState } from "react";
+import { Camera, Disc3, Gamepad2, Palette, Pause, Play } from "lucide-react";
+import { invitation } from "@/src/data/invitation";
+import { useMusic } from "@/src/context/MusicContext";
+import type {
+  TemplateFloatingBarProps,
+  TemplateFooterProps,
+  TemplateMusicWidgetProps,
+} from "@/src/templates/shared/contracts";
+import {
+  scrollToGameSection,
+  triggerPhotoBoothModal,
+  useTemplateThemeControls,
+} from "@/src/templates/shared/hooks";
+import { BotanicalSprig } from "./BotanicalMotifs";
+
+export function BotanicalFooter({
+  coupleLabel = invitation.closing.couple,
+  maker = invitation.maker,
+}: TemplateFooterProps) {
+  const year = new Date().getFullYear();
+  return (
+    <footer
+      data-kn-template-component="botanical-footer"
+      className="bg-[var(--bg-secondary)] border-t border-[var(--accent)]/20 pt-8 pb-24 text-center"
+    >
+      <div className="section-inner space-y-3">
+        <BotanicalSprig className="w-10 h-5 mx-auto text-[var(--accent)]/70" />
+        <p className="font-body text-xs text-[var(--text-tertiary)]">
+          &copy; {year} {coupleLabel}
+        </p>
+        {maker && (
+          <p className="font-body text-[11px] text-[var(--text-tertiary)]">
+            {maker.name}
+          </p>
+        )}
+      </div>
+    </footer>
+  );
+}
+
+export function BotanicalMusicWidget(_props: TemplateMusicWidgetProps) {
+  const { hasAudio, isPlaying, toggleMusic, trackTitle, playerStyle, playerPosition } =
+    useMusic();
+  if (!hasAudio || playerPosition === "floating-bar" || playerStyle === "hidden") {
+    return null;
+  }
+
+  const posClass =
+    playerPosition === "top-right"
+      ? "fixed top-4 right-4 z-40"
+      : playerPosition === "bottom-left"
+        ? "fixed bottom-20 left-4 z-40"
+        : "fixed bottom-20 right-4 z-40";
+
+  return (
+    <div data-kn-template-component="botanical-music-widget" className={posClass}>
+      <button
+        type="button"
+        onClick={toggleMusic}
+        aria-label={isPlaying ? `Jeda ${trackTitle}` : `Putar ${trackTitle}`}
+        className="inline-flex items-center gap-2 min-h-[42px] px-4 py-2 rounded-full border border-[var(--accent)]/40 bg-[var(--bg-elevated)]/95 text-[var(--text-primary)] shadow-md backdrop-blur-sm"
+      >
+        {playerStyle === "vinyl" ? (
+          <Disc3 size={15} className={isPlaying ? "animate-spin text-[var(--accent)]" : "text-[var(--accent)]"} />
+        ) : isPlaying ? (
+          <Pause size={14} className="text-[var(--accent)]" />
+        ) : (
+          <Play size={14} className="text-[var(--accent)]" />
+        )}
+        <span className="font-body text-xs max-w-[140px] truncate">{trackTitle}</span>
+      </button>
+    </div>
+  );
+}
+
+export function BotanicalFloatingBar({
+  showThemeMenu = true,
+  showGameButton = true,
+  showPhotoBooth = true,
+  showMusicButton = true,
+}: TemplateFloatingBarProps) {
+  const { isPlaying, toggleMusic, trackTitle } = useMusic();
+  const themeCtrl = useTemplateThemeControls();
+  const [themeOpen, setThemeOpen] = useState(false);
+
+  return (
+    <div
+      data-kn-template-component="botanical-floating-bar"
+      className="fixed inset-x-0 bottom-5 z-40 flex justify-center px-4 pointer-events-none"
+    >
+      <div className="relative pointer-events-auto inline-flex items-center gap-1 rounded-full border border-[var(--accent)]/35 bg-[var(--bg-elevated)]/95 px-2.5 py-1.5 shadow-lg backdrop-blur-md">
+        {themeOpen && showThemeMenu && (
+          <div className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 w-60 border border-[var(--border)] bg-[var(--bg-elevated)] rounded-2xl p-3 shadow-xl">
+            <p className="eyebrow mb-2">Palet Warna</p>
+            <div className="flex flex-wrap gap-2">
+              {themeCtrl.themeNames.map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  aria-label={themeCtrl.themes[t].label}
+                  onClick={() => themeCtrl.setTheme(t)}
+                  className={`h-6 w-6 rounded-full border ${
+                    themeCtrl.currentTheme === t
+                      ? "ring-2 ring-[var(--accent)] border-transparent"
+                      : "border-[var(--border)]"
+                  }`}
+                  style={{ backgroundColor: themeCtrl.themes[t].accent }}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {showMusicButton && (
+          <button
+            type="button"
+            onClick={toggleMusic}
+            aria-label={isPlaying ? `Jeda ${trackTitle}` : `Putar ${trackTitle}`}
+            className="h-9 px-3 rounded-full inline-flex items-center gap-1.5 font-body text-xs text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
+          >
+            {isPlaying ? <Pause size={14} /> : <Play size={14} />}
+            <span className="hidden sm:inline">{isPlaying ? "Jeda" : "Musik"}</span>
+          </button>
+        )}
+
+        {showThemeMenu && (
+          <button
+            type="button"
+            onClick={() => setThemeOpen((v) => !v)}
+            aria-label="Pilih tema warna"
+            className="h-9 w-9 rounded-full inline-flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
+          >
+            <Palette size={15} />
+          </button>
+        )}
+
+        {showGameButton && (
+          <button
+            type="button"
+            onClick={scrollToGameSection}
+            aria-label="Ke permainan"
+            className="h-9 w-9 rounded-full inline-flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
+          >
+            <Gamepad2 size={15} />
+          </button>
+        )}
+
+        {showPhotoBooth && (
+          <button
+            type="button"
+            onClick={triggerPhotoBoothModal}
+            aria-label="Buka Photo Booth"
+            className="h-9 px-3.5 rounded-full inline-flex items-center gap-1.5 bg-[var(--accent)] text-white font-body text-xs"
+          >
+            <Camera size={14} />
+            <span className="hidden sm:inline">Photo</span>
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

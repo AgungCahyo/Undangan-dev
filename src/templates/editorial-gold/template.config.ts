@@ -60,4 +60,38 @@ export const editorialGoldConfig: Omit<
     eventsVariant: "editorial",
     closingVariant: "editorial",
   },
+  capabilities: {
+    identitySummary:
+      "Komposisi lembaran museum folio, garis tipis hairline presisi, label bernomor FIG. 01, serta tipografi editorial berkaligrafi.",
+    coverLayouts: [
+      { value: "asymmetric", label: "Folio Museum Asimetris" },
+      { value: "centered", label: "Lencana Tengah Editorial" },
+      { value: "editorial", label: "Tajuk Lembaran Broadsheet" },
+    ],
+    coupleLayouts: [
+      { value: "side-by-side", label: "Folio Dua Kolom Bernomor" },
+      { value: "portrait", label: "Monograf Potret Museum" },
+      { value: "editorial", label: "Arsitektur Split Editorial" },
+    ],
+    eventsLayouts: [
+      { value: "cards", label: "Kolom Kartu Folio" },
+      { value: "timeline", label: "Jadwal Berbaris Hairline" },
+      { value: "minimal", label: "Tabel Agenda Tipis" },
+    ],
+    storyLayouts: [
+      { value: "timeline", label: "Kronik Bernomor Vertikal" },
+      { value: "stacked", label: "Lembaran Babak Museum" },
+      { value: "alternating", label: "Kolase Split Bergantian" },
+    ],
+    galleryLayouts: [
+      { value: "grid", label: "Pelat Pameran Bernomor (FIG.)" },
+      { value: "masonry", label: "Kurasi Asimetris Museum" },
+      { value: "carousel", label: "Pameran Geser Horisontal" },
+    ],
+    decorativeLabels: {
+      cornerFrame: "Garis Siku Museum",
+      flourish: "Penanda Folio & Hairline",
+      monogram: "Stempel Lilin & Inisial Pasangan",
+    },
+  },
 };

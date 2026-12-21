@@ -9,6 +9,8 @@ import {
   useState,
 } from "react";
 import { invitation } from "@/src/data/invitation";
+import { claimActiveAudio, releaseActiveAudio } from "@/src/lib/audio-coordinator";
+import type { InvitationRenderMode } from "@/src/context/InvitationRuntimeContext";
 import type {
   AudioPlayerPosition,
   AudioPlayerStyle,
@@ -51,6 +53,7 @@ export function MusicProvider({
   artist = "KalaNikah",
   playerStyle = "minimal",
   playerPosition = "floating-bar",
+  renderMode = "published",
 }: {
   children: React.ReactNode;
   audioSrc?: string | null;
@@ -62,6 +65,7 @@ export function MusicProvider({
   artist?: string;
   playerStyle?: AudioPlayerStyle;
   playerPosition?: AudioPlayerPosition;
+  renderMode?: InvitationRenderMode;
 }) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -79,31 +83,39 @@ export function MusicProvider({
   const resumeOnVisibleRef = useRef(false);
   const appliedInitialOffsetForSrcRef = useRef<string | null>(null);
 
+  const isEditorMode = renderMode === "editor";
   const normalizedSrc = audioSrc?.trim() || null;
-  const autoplayBlocked = Boolean(normalizedSrc && autoplayBlockedSrc === normalizedSrc);
+  const activeSrc = isEditorMode ? null : normalizedSrc;
+  const autoplayBlocked = Boolean(activeSrc && autoplayBlockedSrc === activeSrc);
+
+  useEffect(() => {
+    if (!isEditorMode) return;
+    resumeOnVisibleRef.current = false;
+    releaseActiveAudio(audioRef.current);
+  }, [isEditorMode]);
 
   useEffect(() => {
     const audio = audioRef.current;
-    if (!audio) return;
+    if (!audio || isEditorMode) return;
     audio.volume = volume;
-  }, [volume, normalizedSrc]);
+  }, [volume, activeSrc, isEditorMode]);
 
   useEffect(() => {
     const audio = audioRef.current;
-    if (!audio) return;
+    if (!audio || isEditorMode) return;
     audio.loop = loop;
-  }, [loop, normalizedSrc]);
+  }, [loop, activeSrc, isEditorMode]);
 
   // Apply configured startAtSec offset cleanly whenever a new source loads.
   useEffect(() => {
     const audio = audioRef.current;
-    if (!audio || !normalizedSrc) return;
+    if (!audio || !activeSrc) return;
 
     appliedInitialOffsetForSrcRef.current = null;
 
     const applyStartOffset = () => {
-      if (appliedInitialOffsetForSrcRef.current === normalizedSrc) return;
-      appliedInitialOffsetForSrcRef.current = normalizedSrc;
+      if (appliedInitialOffsetForSrcRef.current === activeSrc) return;
+      appliedInitialOffsetForSrcRef.current = activeSrc;
       if (startAtSec > 0 && Number.isFinite(startAtSec)) {
         const clamped =
           Number.isFinite(audio.duration) && audio.duration > 1
@@ -124,13 +136,14 @@ export function MusicProvider({
     return () => {
       audio.removeEventListener("loadedmetadata", applyStartOffset);
     };
-  }, [normalizedSrc, startAtSec]);
+  }, [activeSrc, startAtSec]);
 
   useEffect(() => {
     const audio = audioRef.current;
-    if (!audio) return;
+    if (!audio || isEditorMode) return;
 
     const handlePlay = () => {
+      claimActiveAudio(audio, () => setIsPlaying(false));
       setIsPlaying(true);
       setAutoplayBlockedSrc(null);
     };
@@ -144,13 +157,16 @@ export function MusicProvider({
       audio.removeEventListener("play", handlePlay);
       audio.removeEventListener("pause", handlePause);
       audio.removeEventListener("ended", handleEnded);
+      releaseActiveAudio(audio);
     };
-  }, [normalizedSrc]);
+  }, [activeSrc, isEditorMode]);
 
   useEffect(() => {
+    if (isEditorMode) return;
+
     const handleVisibilityChange = () => {
       const audio = audioRef.current;
-      if (!audio) return;
+      if (!audio || !activeSrc) return;
 
       if (document.hidden) {
         if (!audio.paused) {
@@ -159,18 +175,20 @@ export function MusicProvider({
         }
       } else if (resumeOnVisibleRef.current) {
         resumeOnVisibleRef.current = false;
+        claimActiveAudio(audio, () => setIsPlaying(false));
         audio.play().catch(() => {
-          setAutoplayBlockedSrc(normalizedSrc);
+          setAutoplayBlockedSrc(activeSrc);
         });
       }
     };
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
     return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
-  }, [normalizedSrc]);
+  }, [activeSrc, isEditorMode]);
 
   const attemptPlay = useCallback(
     (audio: HTMLAudioElement) => {
+      if (isEditorMode) return;
       if (startAtSec > 0 && audio.currentTime < 0.25) {
         try {
           audio.currentTime = startAtSec;
@@ -179,6 +197,7 @@ export function MusicProvider({
         }
       }
       audio.volume = volume;
+      claimActiveAudio(audio, () => setIsPlaying(false));
       const playPromise = audio.play();
       if (playPromise && typeof playPromise.then === "function") {
         playPromise
@@ -187,53 +206,62 @@ export function MusicProvider({
           })
           .catch(() => {
             // Browser autoplay policy blocked playback without direct gesture
-            setAutoplayBlockedSrc(normalizedSrc);
+            setAutoplayBlockedSrc(activeSrc);
           });
       }
     },
-    [normalizedSrc, startAtSec, volume]
+    [activeSrc, isEditorMode, startAtSec, volume]
   );
 
   const startMusic = useCallback(
     (options?: { fromOpening?: boolean }) => {
+      if (isEditorMode) return;
       const audio = audioRef.current;
-      if (!audio || !normalizedSrc) return;
+      if (!audio || !activeSrc) return;
       if (options?.fromOpening && !autoplayOnOpen) return;
       attemptPlay(audio);
     },
-    [attemptPlay, autoplayOnOpen, normalizedSrc]
+    [activeSrc, attemptPlay, autoplayOnOpen, isEditorMode]
   );
 
   const toggleMusic = useCallback(() => {
+    if (isEditorMode) return;
     const audio = audioRef.current;
-    if (!audio || !normalizedSrc) return;
+    if (!audio || !activeSrc) return;
 
     if (!audio.paused) {
       audio.pause();
     } else {
       attemptPlay(audio);
     }
-  }, [attemptPlay, normalizedSrc]);
+  }, [activeSrc, attemptPlay, isEditorMode]);
 
-  const seekTo = useCallback((seconds: number) => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    const maxDur = Number.isFinite(audio.duration) ? audio.duration : seconds;
-    const target = Math.max(0, Math.min(seconds, maxDur));
-    try {
-      audio.currentTime = target;
-    } catch {
-      // Ignore invalid seek
-    }
-  }, []);
+  const seekTo = useCallback(
+    (seconds: number) => {
+      if (isEditorMode) return;
+      const audio = audioRef.current;
+      if (!audio) return;
+      const maxDur = Number.isFinite(audio.duration) ? audio.duration : seconds;
+      const target = Math.max(0, Math.min(seconds, maxDur));
+      try {
+        audio.currentTime = target;
+      } catch {
+        // Ignore invalid seek
+      }
+    },
+    [isEditorMode]
+  );
 
-  const setLiveVolume = useCallback((nextVolume: number) => {
-    const clamped = clampVolume(nextVolume);
-    setVolumeState((prev) => ({ ...prev, value: clamped }));
-    if (audioRef.current) {
-      audioRef.current.volume = clamped;
-    }
-  }, []);
+  const setLiveVolume = useCallback(
+    (nextVolume: number) => {
+      const clamped = clampVolume(nextVolume);
+      setVolumeState((prev) => ({ ...prev, value: clamped }));
+      if (!isEditorMode && audioRef.current) {
+        audioRef.current.volume = clamped;
+      }
+    },
+    [isEditorMode]
+  );
 
   const dismissAutoplayPrompt = useCallback(() => {
     setAutoplayBlockedSrc(null);
@@ -243,7 +271,7 @@ export function MusicProvider({
     <MusicContext.Provider
       value={{
         hasAudio: Boolean(normalizedSrc),
-        isPlaying,
+        isPlaying: isEditorMode ? false : isPlaying,
         autoplayBlocked,
         dismissAutoplayPrompt,
         toggleMusic,
@@ -258,10 +286,10 @@ export function MusicProvider({
         audioRef,
       }}
     >
-      {normalizedSrc ? (
+      {activeSrc ? (
         <audio
           ref={audioRef}
-          src={normalizedSrc}
+          src={activeSrc}
           loop={loop}
           preload="metadata"
           playsInline

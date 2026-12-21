@@ -42,6 +42,7 @@ import {
   getPublicationStatusLabel,
 } from "@/src/modules/invitations/readiness";
 import { getErrorMessage } from "@/src/lib/errors";
+import { stopAllActiveAudio } from "@/src/lib/audio-coordinator";
 import { InvitationOperationsPanel } from "./operations/InvitationOperationsPanel";
 import { MediaLibraryPanel } from "./media/MediaLibraryPanel";
 import { InvitationContentEditors } from "./editor/InvitationContentEditors";
@@ -52,6 +53,7 @@ import {
   evaluatePremiumPublishConflicts,
   type PremiumFeatureConflict,
 } from "@/src/modules/billing/premium-features";
+import { stopAllActiveAudio } from "@/src/lib/audio-coordinator";
 
 interface InvitationWorkspaceClientProps {
   initialDetail: DashboardInvitationDetail;
@@ -98,6 +100,13 @@ export function InvitationWorkspaceClient({
     currentUrl: string;
     onSelect: (url: string) => void;
   } | null>(null);
+
+  useEffect(() => {
+    stopAllActiveAudio({ resetTime: true });
+    return () => {
+      stopAllActiveAudio({ resetTime: true });
+    };
+  }, [viewMode]);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
@@ -188,6 +197,13 @@ export function InvitationWorkspaceClient({
     window.addEventListener("beforeunload", handleBeforeUnload);
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, [dirty, canEdit]);
+
+  useEffect(() => {
+    stopAllActiveAudio();
+    return () => {
+      stopAllActiveAudio();
+    };
+  }, [viewMode]);
 
   useEffect(() => {
     return () => {
@@ -799,7 +815,11 @@ export function InvitationWorkspaceClient({
       }
     >
       {viewMode !== "visual" && (
-        <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/95 backdrop-blur-sm">
+        <header
+          className={`sticky top-0 ${
+            viewMode === "preview" ? "z-[60]" : "z-30"
+          } border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/95 backdrop-blur-sm`}
+        >
           <div className="max-w-6xl mx-auto px-5 py-4 flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-4 min-w-0">
               <Link
@@ -1002,6 +1022,7 @@ export function InvitationWorkspaceClient({
             invitationId={invitation.id}
             guestName="Tamu Undangan"
             photoBoothPlacement="outside"
+            renderMode="preview"
             isPreview
             applyDocumentTheme
           />

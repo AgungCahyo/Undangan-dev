@@ -1,0 +1,213 @@
+"use client";
+
+import Image from "next/image";
+import { motion } from "motion/react";
+import { ArrowUpRight } from "lucide-react";
+import { getBlurDataURL } from "@/src/data/blur-placeholders";
+import type { TemplateOpeningProps } from "@/src/templates/shared/contracts";
+import { useResolvedOpening } from "@/src/templates/shared/hooks";
+import { MinimalArchitecturalGridFrame } from "./MinimalMotifs";
+
+export function MinimalOpening(props: TemplateOpeningProps) {
+  const {
+    resolvedRenderMode,
+    isEditorMode,
+    isEntering,
+    reduceMotion,
+    resolvedCover,
+    mediaCss,
+    monogram,
+    brideHeading,
+    groomHeading,
+    showGuestName,
+    layoutVariant,
+    showCornerFrame,
+    showFlourish,
+    showMonogram,
+    displayDate,
+    headingFontStyle,
+    secondaryTextStyle,
+    handleEnter,
+  } = useResolvedOpening(props);
+
+  const isCentered = layoutVariant === "centered";
+  const isEditorial = layoutVariant === "editorial";
+
+  const backgroundBackdrop = (
+    <div className="absolute inset-0 bg-[var(--bg-primary)]" aria-hidden="true">
+      {resolvedCover.overlayOpacity !== undefined && (
+        <div
+          className="absolute inset-0"
+          style={{
+            backgroundColor: resolvedCover.overlayColor ?? "var(--bg-primary)",
+            opacity: resolvedCover.overlayOpacity,
+          }}
+        />
+      )}
+    </div>
+  );
+
+  const innerGrid = (
+    <div
+      data-inv-cover-layout={layoutVariant}
+      data-inv-cover-monogram={showMonogram ? "visible" : "hidden"}
+      className={`relative z-10 flex h-full min-h-[inherit] flex-col justify-between px-6 py-9 sm:px-10 sm:py-12 max-w-6xl mx-auto ${
+        isCentered ? "items-center text-center" : ""
+      }`}
+    >
+      {/* Top Swiss Hairline Meta Row */}
+      <div className="w-full flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3.5 text-[11px] font-mono uppercase tracking-[0.16em] text-[var(--text-tertiary)]">
+        <span style={secondaryTextStyle}>{resolvedCover.label}</span>
+        <span style={secondaryTextStyle}>{displayDate}</span>
+      </div>
+
+      {/* Main Split Architectural Stage */}
+      <div
+        className={`my-auto py-8 w-full ${
+          isCentered
+            ? "flex flex-col items-center gap-6 max-w-lg mx-auto"
+            : "grid grid-cols-1 md:grid-cols-[1fr_1.05fr] gap-8 md:gap-12 items-center"
+        }`}
+      >
+        <div
+          className={`w-full ${
+            isCentered ? "max-w-[260px]" : isEditorial ? "md:order-2" : ""
+          }`}
+        >
+          <div className="border border-[var(--border)] p-1.5 bg-[var(--bg-elevated)]">
+            <div className="relative aspect-[4/5] w-full overflow-hidden bg-[var(--muted)]">
+              <Image
+                src={resolvedCover.image}
+                alt="Wedding cover"
+                fill
+                priority
+                style={mediaCss.imgStyle}
+                className="object-cover object-center"
+                sizes="(max-width: 768px) 85vw, 45vw"
+                placeholder={getBlurDataURL(resolvedCover.image) ? "blur" : "empty"}
+                blurDataURL={getBlurDataURL(resolvedCover.image)}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div
+          className={`min-w-0 flex flex-col gap-5 ${
+            isCentered ? "items-center text-center" : "items-start text-left"
+          }`}
+        >
+          {showMonogram && (
+            <span className="inline-flex items-center px-3 py-1 border border-[var(--border)] font-mono text-xs tracking-[0.2em] text-[var(--text-primary)]">
+              {monogram}
+            </span>
+          )}
+
+          <h1
+            style={headingFontStyle}
+            className="font-display text-[clamp(2.25rem,5.4vw,4.35rem)] font-semibold leading-[1.02] tracking-[-0.035em] text-[var(--text-primary)] break-words max-w-full"
+          >
+            <span className="block">{brideHeading}</span>
+            <span className="block text-[var(--accent)] font-normal text-[0.7em] my-1">&amp;</span>
+            <span className="block">{groomHeading}</span>
+          </h1>
+
+          {showFlourish && (
+            <span className="w-16 h-px bg-[var(--text-primary)]" aria-hidden="true" />
+          )}
+
+          {showGuestName && (
+            <div className="border-t border-[var(--border)] pt-3 w-full max-w-sm">
+              <p
+                style={secondaryTextStyle}
+                className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--text-tertiary)]"
+              >
+                {resolvedCover.guestGreetingLabel ?? "Kepada Yth."}
+              </p>
+              <p
+                style={secondaryTextStyle}
+                className="font-display text-lg font-medium text-[var(--text-primary)] mt-1 break-words"
+              >
+                {props.guestName}
+              </p>
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={handleEnter}
+            aria-label="Buka undangan"
+            className="btn-editorial-filled inline-flex items-center gap-2 min-h-[44px] px-6 py-2.5"
+          >
+            <span>Buka Undangan</span>
+            <ArrowUpRight size={15} aria-hidden="true" />
+          </button>
+
+          <p
+            style={secondaryTextStyle}
+            className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--text-tertiary)]"
+            aria-hidden="true"
+          >
+            {resolvedCover.openHint ?? "Ketuk untuk melanjutkan"}
+          </p>
+        </div>
+      </div>
+
+      {/* Bottom Swiss Rule */}
+      <div className="w-full border-t border-[var(--border)] pt-3 flex items-center justify-between font-mono text-[10px] text-[var(--text-tertiary)] uppercase tracking-[0.14em]">
+        <span>KalaNikah // Modern Grid</span>
+        <span>00 / COVER</span>
+      </div>
+    </div>
+  );
+
+  if (isEditorMode) {
+    return (
+      <div
+        data-inv-cover=""
+        data-inv-cover-editor="true"
+        data-inv-render-mode="editor"
+        onClick={() => props.onSelectInEditor?.()}
+        className={`group relative w-full min-h-[700px] md:min-h-[780px] overflow-hidden bg-[var(--bg-primary)] cursor-pointer transition-shadow ${
+          props.isSelectedInEditor
+            ? "ring-2 ring-[var(--accent)] ring-inset z-[2]"
+            : "hover:ring-1 hover:ring-[var(--accent)]/60 hover:ring-inset"
+        }`}
+      >
+        <div
+          data-editor-quickbar=""
+          className={`absolute top-2 left-2 right-2 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none transition-opacity ${
+            props.isSelectedInEditor ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+          }`}
+        >
+          <span
+            className={`inline-flex items-center gap-1 px-2 py-0.5 font-body text-[10px] uppercase tracking-[0.12em] pointer-events-auto shadow-xs ${
+              props.isSelectedInEditor
+                ? "bg-[var(--text-primary)] text-[var(--bg-primary)]"
+                : "bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border)]"
+            }`}
+          >
+            Sampul · Minimal Ivory
+          </span>
+        </div>
+        {backgroundBackdrop}
+        {showCornerFrame && <MinimalArchitecturalGridFrame />}
+        {innerGrid}
+      </div>
+    );
+  }
+
+  return (
+    <motion.div
+      data-inv-cover=""
+      data-inv-render-mode={resolvedRenderMode}
+      initial={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+      animate={reduceMotion ? { opacity: isEntering ? 0 : 1 } : { opacity: isEntering ? 0 : 1, y: isEntering ? -24 : 0 }}
+      transition={{ duration: reduceMotion ? 0.35 : 0.65, ease: [0.16, 1, 0.3, 1] }}
+      className="fixed inset-0 z-50 overflow-y-auto overflow-x-hidden bg-[var(--bg-primary)]"
+    >
+      {backgroundBackdrop}
+      {showCornerFrame && <MinimalArchitecturalGridFrame />}
+      {innerGrid}
+    </motion.div>
+  );
+}

@@ -32,12 +32,13 @@ function EventBlock({
   address,
   mapsUrl,
   asCard = false,
-}: EventBlockProps) {
+  isEditorMode = false,
+}: EventBlockProps & { isEditorMode?: boolean }) {
   const { day, month, year } = splitEventDate(dateISO);
 
   return (
     <motion.article
-      initial="hidden"
+      initial={isEditorMode ? false : "hidden"}
       whileInView="visible"
       viewport={viewportOnce}
       variants={fadeUp}
@@ -102,6 +103,8 @@ export interface EventDetailsProps {
 }
 
 export function SharedEventsTimelineView({ items }: { items: EventDetailsItem[] }) {
+  const { renderMode = "published" } = useInvitationRuntime();
+  const isEditorMode = renderMode === "editor";
   return (
     <div className="relative pl-6 md:pl-8 border-l border-[var(--border)] space-y-10 max-w-2xl mx-auto text-left">
       {items.map((item) => {
@@ -109,7 +112,7 @@ export function SharedEventsTimelineView({ items }: { items: EventDetailsItem[] 
         return (
           <motion.article
             key={item.id}
-            initial="hidden"
+            initial={isEditorMode ? false : "hidden"}
             whileInView="visible"
             viewport={viewportOnce}
             variants={fadeUp}
@@ -156,6 +159,8 @@ export function SharedEventsTimelineView({ items }: { items: EventDetailsItem[] 
 }
 
 export function SharedEventsMinimalView({ items }: { items: EventDetailsItem[] }) {
+  const { renderMode = "published" } = useInvitationRuntime();
+  const isEditorMode = renderMode === "editor";
   return (
     <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)] max-w-4xl mx-auto">
       {items.map((item) => {
@@ -163,7 +168,7 @@ export function SharedEventsMinimalView({ items }: { items: EventDetailsItem[] }
         return (
           <motion.article
             key={item.id}
-            initial="hidden"
+            initial={isEditorMode ? false : "hidden"}
             whileInView="visible"
             viewport={viewportOnce}
             variants={fadeUp}
@@ -254,7 +259,8 @@ export function EventDetails({
   enableGuestExtraEvents = true,
   calendarHref,
 }: EventDetailsProps = {}) {
-  const { invitationSlug } = useInvitationRuntime();
+  const { invitationSlug, renderMode = "published" } = useInvitationRuntime();
+  const isEditorMode = renderMode === "editor";
   const { akad, reception } = invitation.events;
   const resolvedCalendarHref =
     calendarHref ?? (invitationSlug ? `/i/${encodeURIComponent(invitationSlug)}/calendar.ics` : undefined);
@@ -275,7 +281,11 @@ export function EventDetails({
   ];
 
   return (
-    <section id="events" className="section bg-[var(--bg-primary)]">
+    <section
+      id="events"
+      data-kn-render-mode={renderMode}
+      className="section bg-[var(--bg-primary)]"
+    >
       <div className={`section-inner ${layoutVariant === "minimal" ? "max-w-4xl" : "max-w-2xl"}`}>
         <SectionHeader label={sectionLabel} />
 
@@ -296,6 +306,7 @@ export function EventDetails({
                 address={item.address}
                 mapsUrl={item.mapsUrl}
                 asCard
+                isEditorMode={isEditorMode}
               />
             ))}
           </div>
@@ -313,16 +324,17 @@ export function EventDetails({
                 venue={item.venue}
                 address={item.address}
                 mapsUrl={item.mapsUrl}
+                isEditorMode={isEditorMode}
               />
             </Fragment>
           ))
         )}
 
-        {enableGuestExtraEvents ? (
+        {enableGuestExtraEvents && !isEditorMode ? (
           <EventDetailsGuestExtras />
         ) : resolvedCalendarHref ? (
           <motion.div
-            initial="hidden"
+            initial={isEditorMode ? false : "hidden"}
             whileInView="visible"
             viewport={viewportOnce}
             variants={fadeUp}

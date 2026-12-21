@@ -9,6 +9,7 @@ import { getBlurDataURL } from "@/src/data/blur-placeholders";
 import { SectionHeader } from "@/src/components/ui/SectionHeader";
 import { easeOut, fadeUp, scaleIn, viewportOnce } from "@/src/lib/motion";
 import { buildMediaStyleCss } from "@/src/modules/invitations/styles";
+import { useInvitationRuntime } from "@/src/context/InvitationRuntimeContext";
 import type { GalleryLayoutVariant, MediaStyleData } from "@/src/modules/invitations/schema";
 
 const layoutClasses = [
@@ -143,8 +144,15 @@ export function Gallery({
   layoutVariant,
   items,
 }: GalleryProps = {}) {
+  const { renderMode = "published" } = useInvitationRuntime();
+  const isEditorMode = renderMode === "editor";
   const gallery: GallerySectionItem[] = items ?? invitation.gallery;
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [rawSelectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const selectedIndex = isEditorMode ? null : rawSelectedIndex;
+  const openLightbox = (index: number) => {
+    if (isEditorMode) return;
+    setSelectedIndex(index);
+  };
 
   const handlePrevious = useCallback(() => {
     setSelectedIndex((current) => {
@@ -178,12 +186,16 @@ export function Gallery({
   }, [selectedIndex, handlePrevious, handleNext]);
 
   return (
-    <section id="gallery" className="section bg-[var(--bg-secondary)]">
+    <section
+      id="gallery"
+      data-kn-render-mode={renderMode}
+      className="section bg-[var(--bg-secondary)]"
+    >
       <div className="section-inner">
         <SectionHeader label={sectionLabel} />
 
         {layoutVariant === "carousel" ? (
-          <GalleryCarouselView gallery={gallery} onOpenLightbox={setSelectedIndex} />
+          <GalleryCarouselView gallery={gallery} onOpenLightbox={openLightbox} />
         ) : layoutVariant === "masonry" ? (
           <div className="columns-2 md:columns-3 gap-4 md:gap-6 space-y-4 md:space-y-6">
             {gallery.map((photo, index) => {
@@ -192,12 +204,12 @@ export function Gallery({
                 <motion.button
                   key={photo.id}
                   type="button"
-                  initial="hidden"
+                  initial={isEditorMode ? false : "hidden"}
                   whileInView="visible"
                   viewport={viewportOnce}
                   variants={fadeUp}
-                  transition={{ ...easeOut, delay: index * 0.05 }}
-                  onClick={() => setSelectedIndex(index)}
+                  transition={{ ...easeOut, delay: isEditorMode ? 0 : index * 0.05 }}
+                  onClick={() => openLightbox(index)}
                   className={`relative block w-full break-inside-avoid overflow-hidden bg-[var(--muted)] group cursor-pointer ${
                     mediaCss.hasAspectOverride ? "" : resolveGalleryAspectClass(photo.aspect)
                   }`}
@@ -226,12 +238,12 @@ export function Gallery({
                 <motion.button
                   key={photo.id}
                   type="button"
-                  initial="hidden"
+                  initial={isEditorMode ? false : "hidden"}
                   whileInView="visible"
                   viewport={viewportOnce}
                   variants={fadeUp}
-                  transition={{ ...easeOut, delay: index * 0.07 }}
-                  onClick={() => setSelectedIndex(index)}
+                  transition={{ ...easeOut, delay: isEditorMode ? 0 : index * 0.07 }}
+                  onClick={() => openLightbox(index)}
                   className={`relative overflow-hidden bg-[var(--muted)] group cursor-pointer ${
                     layoutClasses[index % layoutClasses.length]
                   }`}

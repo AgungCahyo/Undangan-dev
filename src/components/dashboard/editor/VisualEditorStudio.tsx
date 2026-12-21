@@ -46,6 +46,7 @@ import {
   Users,
 } from "lucide-react";
 import { DocumentRenderer } from "@/src/components/invitation/DocumentRenderer";
+import { stopAllActiveAudio } from "@/src/lib/audio-coordinator";
 import { getSectionDefinition } from "@/src/modules/invitations/registry";
 import {
   addCustomElement,
@@ -99,6 +100,7 @@ import {
   useStudioBreakpoint,
   useStudioPanelPrefs,
 } from "./useStudioPanelPrefs";
+import { stopAllActiveAudio } from "@/src/lib/audio-coordinator";
 
 import type { EntitlementsMap } from "@/src/modules/billing/packages-catalog";
 
@@ -210,6 +212,13 @@ export function VisualEditorStudio({
   const [activeResizeSide, setActiveResizeSide] = useState<"left" | "right" | null>(null);
   const [workspaceWidth, setWorkspaceWidth] = useState<number>(0);
 
+  useEffect(() => {
+    stopAllActiveAudio();
+    return () => {
+      stopAllActiveAudio();
+    };
+  }, []);
+
   const handleOpenMusicPanel = () => {
     setSelectedSectionId(null);
     setSelectedElementId(null);
@@ -218,6 +227,19 @@ export function VisualEditorStudio({
     if (isDesktop) {
       setRightCollapsed(false);
     } else {
+      setOverlayDrawer("inspector");
+    }
+  };
+
+  const handleSelectCover = () => {
+    setCanvasScreen("cover");
+    setSelectedSectionId(null);
+    setSelectedElementId(null);
+    setSelectedElementIds([]);
+    setRequestedGlobalTab((prev) => ({ tab: "cover", nonce: (prev?.nonce ?? 0) + 1 }));
+    if (isDesktop) {
+      setRightCollapsed(false);
+    } else if (isMobile) {
       setOverlayDrawer("inspector");
     }
   };
@@ -241,6 +263,12 @@ export function VisualEditorStudio({
   const isDesktop = breakpoint === "desktop";
   const isTablet = breakpoint === "tablet";
   const isMobile = breakpoint === "mobile";
+
+  useEffect(() => {
+    return () => {
+      stopAllActiveAudio({ resetTime: true });
+    };
+  }, []);
 
   // Track desktop workspace width so canvas always keeps usable space
   useEffect(() => {
@@ -309,6 +337,7 @@ export function VisualEditorStudio({
       });
     } else {
       setCanvasScreen("cover");
+      setRequestedGlobalTab((prev) => ({ tab: "cover", nonce: (prev?.nonce ?? 0) + 1 }));
     }
   };
 
@@ -1059,10 +1088,7 @@ export function VisualEditorStudio({
             <button
               type="button"
               aria-pressed={canvasScreen === "cover"}
-              onClick={() => {
-                setCanvasScreen("cover");
-                setSelectedSectionId(null);
-              }}
+              onClick={handleSelectCover}
               className={`h-8 px-2.5 border-l border-[var(--border)] font-body text-[11px] whitespace-nowrap transition-colors ${
                 canvasScreen === "cover"
                   ? "bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
@@ -1243,7 +1269,10 @@ export function VisualEditorStudio({
               <div className="hidden lg:inline-flex items-center border border-[var(--border)] bg-[var(--bg-primary)]">
                 <button
                   type="button"
-                  onClick={() => workspaceChrome.onOpenViewMode("edit")}
+                  onClick={() => {
+                    stopAllActiveAudio();
+                    workspaceChrome.onOpenViewMode("edit");
+                  }}
                   title="Buka Form Cepat"
                   aria-label="Buka Form Cepat"
                   className="h-8 px-2 inline-flex items-center gap-1 font-body text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
@@ -1253,7 +1282,10 @@ export function VisualEditorStudio({
                 </button>
                 <button
                   type="button"
-                  onClick={() => workspaceChrome.onOpenViewMode("operations")}
+                  onClick={() => {
+                    stopAllActiveAudio();
+                    workspaceChrome.onOpenViewMode("operations");
+                  }}
                   title="Buka Operasional (Tamu, RSVP, QR)"
                   aria-label="Buka Operasional"
                   className="h-8 px-2 border-l border-[var(--border)] inline-flex items-center gap-1 font-body text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
@@ -1265,7 +1297,10 @@ export function VisualEditorStudio({
 
               <button
                 type="button"
-                onClick={() => workspaceChrome.onOpenViewMode("preview")}
+                onClick={() => {
+                  stopAllActiveAudio();
+                  workspaceChrome.onOpenViewMode("preview");
+                }}
                 title="Pratinjau Draft Penuh"
                 aria-label="Pratinjau Draft Penuh"
                 className="h-8 px-2.5 inline-flex items-center gap-1 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-[11px] text-[var(--text-primary)] hover:border-[var(--text-primary)] transition-colors"
@@ -1326,10 +1361,7 @@ export function VisualEditorStudio({
             <button
               type="button"
               aria-pressed={canvasScreen === "cover"}
-              onClick={() => {
-                setCanvasScreen("cover");
-                setSelectedSectionId(null);
-              }}
+              onClick={handleSelectCover}
               className={`px-2.5 py-1 border-l border-[var(--border)] font-body text-[11px] ${
                 canvasScreen === "cover"
                   ? "bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
@@ -1489,17 +1521,19 @@ export function VisualEditorStudio({
                   }
                 >
                   <DocumentRenderer
-                    key={canvasScreen}
                     document={doc}
                     invitationSlug={invitationSlug}
                     invitationId={invitationId}
                     guestName="Tamu Undangan"
                     photoBoothPlacement="outside"
                     applyDocumentTheme
+                    renderMode="editor"
                     mode="editor"
                     previewViewport={viewport}
                     showHiddenSections={showHidden}
                     skipOpening={canvasScreen === "content"}
+                    isCoverSelected={canvasScreen === "cover" && selectedSectionId === null}
+                    onSelectCover={handleSelectCover}
                     selectedSectionId={selectedSectionId}
                     selectedElementId={selectedElementId}
                     selectedElementIds={selectedElementIds}

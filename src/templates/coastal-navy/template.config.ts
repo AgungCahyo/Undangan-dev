@@ -60,4 +60,38 @@ export const coastalNavyConfig: Omit<
     eventsVariant: "gala",
     closingVariant: "gala",
   },
+  capabilities: {
+    identitySummary:
+      "Komposisi gala formal dengan header blok navy kontras tinggi, kalender pita tanggal ikonik, dan tipografi Cinzel berwibawa.",
+    coverLayouts: [
+      { value: "asymmetric", label: "Kartu Gala & Pita Navy" },
+      { value: "centered", label: "Sertifikat Undangan Formal" },
+      { value: "editorial", label: "Tajuk Resepsi Pesisir" },
+    ],
+    coupleLayouts: [
+      { value: "side-by-side", label: "Pelat Pasangan Header Navy" },
+      { value: "portrait", label: "Bingkai Potret Gala" },
+      { value: "editorial", label: "Kolom Resepsi Berwibawa" },
+    ],
+    eventsLayouts: [
+      { value: "cards", label: "Ledger Acara & Blok Tanggal Navy" },
+      { value: "timeline", label: "Protokol Susunan Acara" },
+      { value: "minimal", label: "Jadwal Resmi Ringkas" },
+    ],
+    storyLayouts: [
+      { value: "timeline", label: "Kronik Gala Bernomor" },
+      { value: "stacked", label: "Kartu Babak Resmi" },
+      { value: "alternating", label: "Lajur Resepsi Bergantian" },
+    ],
+    galleryLayouts: [
+      { value: "grid", label: "Pelat Foto Formal" },
+      { value: "masonry", label: "Kurasi Gala Kontras Tinggi" },
+      { value: "carousel", label: "Gulir Pameran Malam" },
+    ],
+    decorativeLabels: {
+      cornerFrame: "Garis Siku Resepsi Gala",
+      flourish: "Pita Horison & Lencana Navy",
+      monogram: "Emblem Resmi Pasangan",
+    },
+  },
 };

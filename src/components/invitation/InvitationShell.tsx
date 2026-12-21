@@ -3,6 +3,10 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { MusicProvider } from "@/src/context/MusicContext";
+import {
+  useInvitationRuntime,
+  type InvitationRenderMode,
+} from "@/src/context/InvitationRuntimeContext";
 import { Opening } from "@/src/components/Opening";
 import { Footer } from "@/src/components/Footer";
 import { FloatingBar } from "@/src/components/FloatingBar";
@@ -13,6 +17,7 @@ import { useCameraDeepLink } from "@/src/hooks/useCameraDeepLink";
 
 import type { InvitationDocumentV1 } from "@/src/modules/invitations/schema";
 import { findMusicLibraryTrackBySrc } from "@/src/modules/invitations/music-library";
+import type { TemplateComponentOverrides } from "@/src/templates/types";
 
 interface InvitationShellProps {
   children: React.ReactNode;
@@ -24,10 +29,18 @@ interface InvitationShellProps {
   guestName?: string;
   /** Optional canonical invitation document to drive shell chrome and audio. */
   document?: InvitationDocumentV1;
-  /** When true, bypasses the wax-seal Opening screen immediately (Visual Editor canvas). */
+  /** Explicit rendering mode across editor, preview simulation, and published invitation. */
+  renderMode?: InvitationRenderMode;
+  /** When true, bypasses the wax-seal Opening screen immediately (Visual Editor body view). */
   skipOpening?: boolean;
+  /** Editor-only cover selection indicator. */
+  isCoverSelected?: boolean;
+  /** Editor-only cover click callback. */
+  onSelectCover?: () => void;
   /** When true, omits viewport-fixed floating chrome (LyricsRail / FloatingBar). */
   disableFloatingChrome?: boolean;
+  /** Independent React component collection for the active template design system. */
+  templateOverrides?: TemplateComponentOverrides;
 }
 
 export function InvitationShell({
@@ -36,15 +49,26 @@ export function InvitationShell({
   autoOpenCamera: autoOpenCameraProp = false,
   guestName,
   document: doc,
+  renderMode: renderModeProp,
   skipOpening = false,
+  isCoverSelected = false,
+  onSelectCover,
   disableFloatingChrome = false,
+  templateOverrides,
 }: InvitationShellProps) {
+  const runtime = useInvitationRuntime();
+  const effectiveRenderMode: InvitationRenderMode =
+    renderModeProp ?? runtime.renderMode ?? "published";
+  const isEditorMode = effectiveRenderMode === "editor";
+
   const [showOpening, setShowOpening] = useState(!skipOpening);
   const [autoOpenCamera, setAutoOpenCamera] = useState(autoOpenCameraProp);
 
   const isGuestPage = photoBoothPlacement === "inside";
-  const showPhotoBooth = !disableFloatingChrome && (doc ? doc.features.photoBooth : true);
-  const showFloatingBar = !disableFloatingChrome && (doc ? doc.features.floatingBar : true);
+  const showPhotoBooth =
+    !disableFloatingChrome && !isEditorMode && (doc ? doc.features.photoBooth : true);
+  const showFloatingBar =
+    !disableFloatingChrome && !isEditorMode && (doc ? doc.features.floatingBar : true);
 
   const musicEnabled = doc
     ? doc.features.backgroundMusic !== false && Boolean(doc.audio?.src?.trim())
@@ -63,6 +87,7 @@ export function InvitationShell({
 
   const showLyricsRail =
     !disableFloatingChrome &&
+    !isEditorMode &&
     musicEnabled &&
     (doc
       ? doc.features.lyricsRail &&
@@ -73,12 +98,21 @@ export function InvitationShell({
     : true;
   const showThemeMenu = doc ? doc.theme.allowGuestThemeSwitch : true;
 
-  // Handle deep-link ?camera=open (public page only)
-  useCameraDeepLink(setShowOpening, setAutoOpenCamera, !isGuestPage && showPhotoBooth);
+  // Handle deep-link ?camera=open (published public page only)
+  useCameraDeepLink(
+    setShowOpening,
+    setAutoOpenCamera,
+    effectiveRenderMode === "published" && !isGuestPage && showPhotoBooth
+  );
+
+  const OpeningComp = templateOverrides?.opening ?? Opening;
+  const FooterComp = templateOverrides?.footer ?? Footer;
+  const MusicWidgetComp = templateOverrides?.musicWidget ?? FloatingMusicWidget;
+  const FloatingBarComp = templateOverrides?.floatingBar ?? FloatingBar;
 
   const chrome = (
     <>
-      <Footer
+      <FooterComp
         coupleLabel={doc?.couple.displayPair}
         maker={doc ? (doc.maker ?? null) : undefined}
       />
@@ -88,9 +122,9 @@ export function InvitationShell({
           lyricsText={doc?.audio?.lyricsText}
         />
       )}
-      {!disableFloatingChrome && musicEnabled && <FloatingMusicWidget />}
+      {!disableFloatingChrome && !isEditorMode && musicEnabled && <MusicWidgetComp />}
       {showFloatingBar && (
-        <FloatingBar
+        <FloatingBarComp
           showThemeMenu={showThemeMenu}
           showGameButton={hasGameSection}
           showPhotoBooth={showPhotoBooth}
@@ -100,7 +134,7 @@ export function InvitationShell({
     </>
   );
 
-  const openingVisible = !skipOpening && showOpening;
+  const openingVisible = isEditorMode ? !skipOpening : !skipOpening && showOpening;
 
   return (
     <MusicProvider
@@ -113,36 +147,58 @@ export function InvitationShell({
       artist={artist}
       playerStyle={playerStyle}
       playerPosition={effectivePlayerPosition}
+      renderMode={effectiveRenderMode}
     >
-      <AnimatePresence mode="wait">
-        {openingVisible && (
-          <Opening
-            key="opening"
-            onEnter={() => setShowOpening(false)}
+      {isEditorMode ? (
+        openingVisible ? (
+          <OpeningComp
+            renderMode="editor"
+            onEnter={() => {}}
+            isSelectedInEditor={isCoverSelected}
+            onSelectInEditor={onSelectCover}
             guestName={guestName}
             cover={doc?.cover}
             bride={doc?.couple.bride}
             groom={doc?.couple.groom}
             displayDate={doc?.wedding.displayDate}
           />
-        )}
-      </AnimatePresence>
-
-      {!openingVisible && (
+        ) : (
+          <main>{children}</main>
+        )
+      ) : (
         <>
-          <motion.main
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: skipOpening ? 0.2 : 0.8, ease: [0.25, 0.1, 0.25, 1] }}
-          >
-            {children}
-            {isGuestPage && showPhotoBooth && (
-              <PhotoBooth guestName={guestName} autoOpen={autoOpenCamera} />
+          <AnimatePresence mode="wait">
+            {openingVisible && (
+              <OpeningComp
+                key="opening"
+                renderMode={effectiveRenderMode}
+                onEnter={() => setShowOpening(false)}
+                guestName={guestName}
+                cover={doc?.cover}
+                bride={doc?.couple.bride}
+                groom={doc?.couple.groom}
+                displayDate={doc?.wedding.displayDate}
+              />
             )}
-            {isGuestPage && chrome}
-          </motion.main>
-          {!isGuestPage && showPhotoBooth && <PhotoBooth autoOpen={autoOpenCamera} />}
-          {!isGuestPage && chrome}
+          </AnimatePresence>
+
+          {!openingVisible && (
+            <>
+              <motion.main
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: skipOpening ? 0.2 : 0.8, ease: [0.25, 0.1, 0.25, 1] }}
+              >
+                {children}
+                {isGuestPage && showPhotoBooth && (
+                  <PhotoBooth guestName={guestName} autoOpen={autoOpenCamera} />
+                )}
+                {isGuestPage && chrome}
+              </motion.main>
+              {!isGuestPage && showPhotoBooth && <PhotoBooth autoOpen={autoOpenCamera} />}
+              {!isGuestPage && chrome}
+            </>
+          )}
         </>
       )}
     </MusicProvider>

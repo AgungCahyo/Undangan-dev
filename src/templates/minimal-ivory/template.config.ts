@@ -59,4 +59,38 @@ export const minimalIvoryConfig: Omit<
     eventsVariant: "modern",
     closingVariant: "modern",
   },
+  capabilities: {
+    identitySummary:
+      "Grid arsitektural Swiss tanpa ornamen berlebihan, spasi lapang, penomoran [01] presisi, dan tipografi Plus Jakarta Sans bersih.",
+    coverLayouts: [
+      { value: "asymmetric", label: "Grid Swiss Asimetris" },
+      { value: "centered", label: "Kolom Tengah Arsitektural" },
+      { value: "editorial", label: "Poster Tipografi Monolit" },
+    ],
+    coupleLayouts: [
+      { value: "side-by-side", label: "Matriks Garis Dua Kolom" },
+      { value: "portrait", label: "Bingkai Presisi Kontemporer" },
+      { value: "editorial", label: "Split Kontras Modern" },
+    ],
+    eventsLayouts: [
+      { value: "cards", label: "Sel Grid Jadwal Presisi" },
+      { value: "timeline", label: "Daftar Kronologis Bersih" },
+      { value: "minimal", label: "Baris Tabular Ringkas" },
+    ],
+    storyLayouts: [
+      { value: "timeline", label: "Indeks Kronik Modern" },
+      { value: "stacked", label: "Kartu Matriks Tiga Kolom" },
+      { value: "alternating", label: "Grid Asimetris Bergantian" },
+    ],
+    galleryLayouts: [
+      { value: "grid", label: "Grid Kotak Arsitektural" },
+      { value: "masonry", label: "Komposisi Modular Bersih" },
+      { value: "carousel", label: "Lintasan Geser Minimalis" },
+    ],
+    decorativeLabels: {
+      cornerFrame: "Garis Grid Arsitektural",
+      flourish: "Indeks Bernomor [01]",
+      monogram: "Penanda Inisial Bracket [N/D]",
+    },
+  },
 };

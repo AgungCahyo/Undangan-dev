@@ -1,0 +1,511 @@
+"use client";
+
+import Image from "next/image";
+import { motion } from "motion/react";
+import { ArrowUpRight, Calendar } from "lucide-react";
+import { invitation } from "@/src/data/invitation";
+import { getBlurDataURL } from "@/src/data/blur-placeholders";
+import { easeOut, fadeUp, viewportOnce } from "@/src/lib/motion";
+import { splitEventDate } from "@/src/lib/event-date";
+import { useGuestEvents } from "@/src/hooks/useGuestEvents";
+import { useInvitationRuntime } from "@/src/context/InvitationRuntimeContext";
+import { buildMediaStyleCss } from "@/src/modules/invitations/styles";
+import type {
+  TemplateCountdownProps,
+  TemplateCoupleProps,
+  TemplateEventDetailsProps,
+  TemplateGalleryProps,
+  TemplateImageBreakProps,
+  TemplateQuoteProps,
+} from "@/src/templates/shared/contracts";
+import {
+  TemplateGalleryLightbox,
+  resolveGalleryAspectClass,
+  useCountdownTimer,
+  useGalleryLightbox,
+  useResolvedCouple,
+  useResolvedEvents,
+} from "@/src/templates/shared/hooks";
+import { MinimalIndexHeading } from "./MinimalMotifs";
+
+export function MinimalCouple(props: TemplateCoupleProps) {
+  const { renderMode, isEditorMode, sectionLabel, layoutVariant, bride, groom } =
+    useResolvedCouple(props);
+
+  const isVerticalStack = layoutVariant === "portrait";
+
+  return (
+    <section
+      id="couple"
+      data-kn-render-mode={renderMode}
+      className="section bg-[var(--bg-primary)] overflow-x-clip"
+    >
+      <div className="section-inner">
+        <MinimalIndexHeading index="01" title={sectionLabel} />
+
+        <div
+          data-kn-role="modern-couple-grid"
+          className={
+            isVerticalStack
+              ? "grid grid-cols-1 gap-8 max-w-xl mx-auto"
+              : "grid grid-cols-1 md:grid-cols-2 border border-[var(--border)] divide-y md:divide-y-0 md:divide-x divide-[var(--border)]"
+          }
+        >
+          {[bride, groom].map((person, idx) => {
+            const mediaCss = buildMediaStyleCss(person.mediaStyle);
+            return (
+              <motion.article
+                key={person.name}
+                initial={isEditorMode ? false : "hidden"}
+                whileInView="visible"
+                viewport={viewportOnce}
+                variants={fadeUp}
+                transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.06 }}
+                className="p-6 sm:p-8 flex flex-col gap-5 min-w-0 bg-[var(--bg-elevated)]/40"
+              >
+                <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2.5">
+                  <span className="eyebrow">{person.roleLabel}</span>
+                  <span className="font-mono text-[10px] text-[var(--text-tertiary)]">
+                    0{idx + 1}
+                  </span>
+                </div>
+
+                <div
+                  style={mediaCss.containerStyle}
+                  className={`relative w-full overflow-hidden bg-[var(--muted)] ${
+                    mediaCss.hasAspectOverride ? "" : "aspect-[4/5]"
+                  }`}
+                >
+                  <Image
+                    src={person.photo}
+                    alt={person.name}
+                    fill
+                    style={mediaCss.imgStyle}
+                    className="object-cover object-top"
+                    sizes="(max-width: 768px) 90vw, 44vw"
+                    placeholder={getBlurDataURL(person.photo) ? "blur" : "empty"}
+                    blurDataURL={getBlurDataURL(person.photo)}
+                  />
+                </div>
+
+                <div className="space-y-1.5 min-w-0">
+                  <h3 className="font-display text-2xl sm:text-[1.75rem] font-semibold tracking-tight text-[var(--text-primary)] break-words">
+                    {person.name}
+                  </h3>
+                  <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--text-tertiary)]">
+                    {person.parentLabel}
+                  </p>
+                  <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed break-words">
+                    {person.parents}
+                  </p>
+                </div>
+
+                {person.instagram && (
+                  <div className="pt-1">
+                    <a
+                      href={person.instagram}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-editorial inline-flex items-center gap-1.5 min-h-[38px]"
+                    >
+                      <span>Instagram</span>
+                      <ArrowUpRight size={13} />
+                    </a>
+                  </div>
+                )}
+              </motion.article>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function MinimalQuote(props: TemplateQuoteProps) {
+  const { renderMode = "published" } = useInvitationRuntime();
+  const isEditorMode = renderMode === "editor";
+  const text = props.text ?? invitation.quote.quranic;
+  const translation = props.translation ?? invitation.quote.quranicTranslation;
+  const reference = props.reference ?? invitation.quote.quranicReference;
+
+  return (
+    <section
+      data-kn-render-mode={renderMode}
+      className="section bg-[var(--bg-secondary)] overflow-x-clip"
+    >
+      <div className="section-inner">
+        <motion.div
+          initial={isEditorMode ? false : "hidden"}
+          whileInView="visible"
+          viewport={viewportOnce}
+          variants={fadeUp}
+          transition={easeOut}
+          className="grid grid-cols-1 md:grid-cols-[0.25fr_0.75fr] gap-6 md:gap-12 border-t border-b border-[var(--border)] py-8 md:py-12 items-start"
+        >
+          <div className="space-y-2">
+            <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--text-tertiary)] block">
+              [ QUOTE ]
+            </span>
+            {reference && <p className="eyebrow">{reference}</p>}
+          </div>
+
+          <div className="space-y-6 min-w-0">
+            <blockquote
+              dir={props.dir ?? "rtl"}
+              lang={props.lang ?? "ar"}
+              className="font-display text-[clamp(1.35rem,3vw,1.9rem)] leading-[1.85] text-[var(--text-primary)] break-words"
+            >
+              {text}
+            </blockquote>
+            <p className="font-body text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed break-words">
+              {translation}
+            </p>
+          </div>
+        </motion.div>
+      </div>
+    </section>
+  );
+}
+
+export function MinimalCountdown(props: TemplateCountdownProps) {
+  const { renderMode, isEditorMode, displayDate, pastMessage, time } = useCountdownTimer(props);
+
+  return (
+    <section
+      id="countdown"
+      data-kn-render-mode={renderMode}
+      className="section bg-[var(--bg-secondary)] overflow-x-clip"
+    >
+      <div className="section-inner max-w-4xl">
+        {time === null ? (
+          <div className="h-28" aria-hidden="true" />
+        ) : time.isPast ? (
+          <p className="font-display text-2xl font-medium text-[var(--text-primary)]">
+            {pastMessage}
+          </p>
+        ) : (
+          <motion.div
+            initial={isEditorMode ? false : "hidden"}
+            whileInView="visible"
+            viewport={viewportOnce}
+            variants={fadeUp}
+            transition={easeOut}
+            className="space-y-6"
+          >
+            <div className="flex items-center justify-between gap-4">
+              <span className="eyebrow">Hitung Mundur</span>
+              <span className="font-mono text-xs text-[var(--text-tertiary)]">{displayDate}</span>
+            </div>
+            <div
+              role="timer"
+              aria-label="Hitung mundur menuju hari pernikahan"
+              className="grid grid-cols-3 border border-[var(--border)] divide-x divide-[var(--border)] bg-[var(--bg-elevated)]"
+            >
+              {[
+                { value: time.days, label: "Hari" },
+                { value: time.hours, label: "Jam" },
+                { value: time.minutes, label: "Menit" },
+              ].map((cell) => (
+                <div key={cell.label} className="p-4 sm:p-7 flex flex-col items-start min-w-0">
+                  <span className="font-display text-[clamp(2rem,6vw,4.25rem)] font-semibold leading-none tabular-nums tracking-tight text-[var(--text-primary)]">
+                    {String(cell.value).padStart(2, "0")}
+                  </span>
+                  <span className="font-mono text-[10px] sm:text-xs uppercase tracking-[0.16em] text-[var(--text-tertiary)] mt-3">
+                    {cell.label}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </motion.div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function MinimalGuestExtraEvents() {
+  const { extraEvents, calendarHref } = useGuestEvents();
+  return (
+    <div className="mt-8 space-y-6">
+      {extraEvents.map((event) => {
+        const { day, month, year } = splitEventDate(event.dateISO);
+        return (
+          <div
+            key={event.id}
+            data-kn-role="modern-event-row"
+            className="grid grid-cols-1 md:grid-cols-[0.3fr_0.4fr_0.3fr] gap-4 items-start"
+          >
+            <div>
+              <p className="eyebrow">{event.title}</p>
+              <p className="font-display text-xl font-medium tabular-nums text-[var(--text-primary)] mt-1">
+                {String(day).padStart(2, "0")} {month} {year}
+              </p>
+            </div>
+            <div className="min-w-0 space-y-1">
+              <p className="font-body text-sm text-[var(--text-primary)]">{event.time}</p>
+              <p className="font-display text-base font-medium text-[var(--text-primary)] break-words">
+                {event.venue}
+              </p>
+              <p className="font-body text-xs text-[var(--text-secondary)] break-words">
+                {event.address}
+              </p>
+            </div>
+            <div className="md:text-right">
+              <a
+                href={event.mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-editorial inline-flex items-center gap-1.5 min-h-[40px]"
+              >
+                Peta Lokasi
+                <ArrowUpRight size={13} />
+              </a>
+            </div>
+          </div>
+        );
+      })}
+      <div className="pt-4">
+        <a href={calendarHref} className="btn-editorial inline-flex items-center gap-2 min-h-[42px]">
+          <Calendar size={14} aria-hidden="true" />
+          Tambah ke Kalender
+        </a>
+      </div>
+    </div>
+  );
+}
+
+export function MinimalEventDetails(props: TemplateEventDetailsProps) {
+  const {
+    renderMode,
+    isEditorMode,
+    sectionLabel,
+    resolvedItems,
+    enableGuestExtraEvents,
+    resolvedCalendarHref,
+  } = useResolvedEvents(props);
+
+  return (
+    <section
+      id="events"
+      data-kn-render-mode={renderMode}
+      className="section bg-[var(--bg-primary)] overflow-x-clip"
+    >
+      <div className="section-inner">
+        <MinimalIndexHeading index="02" title={sectionLabel} />
+
+        <div>
+          {resolvedItems.map((item, idx) => {
+            const { day, month, year } = splitEventDate(item.dateISO);
+            return (
+              <motion.article
+                key={item.id}
+                data-kn-role="modern-event-row"
+                initial={isEditorMode ? false : "hidden"}
+                whileInView="visible"
+                viewport={viewportOnce}
+                variants={fadeUp}
+                transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.06 }}
+                className="grid grid-cols-1 md:grid-cols-[0.28fr_0.44fr_0.28fr] gap-5 md:gap-8 items-start"
+              >
+                <div className="space-y-1 min-w-0">
+                  <span
+                    data-kn-role="modern-index"
+                    className="font-mono text-xs text-[var(--accent)] block"
+                  >
+                    0{idx + 1} · {item.dayName}
+                  </span>
+                  <p className="font-display text-2xl sm:text-3xl font-semibold tabular-nums text-[var(--text-primary)]">
+                    {String(day).padStart(2, "0")} {month} {year}
+                  </p>
+                </div>
+
+                <div className="space-y-3 min-w-0">
+                  <h3 className="font-display text-xl font-medium text-[var(--text-primary)] break-words">
+                    {item.title}
+                  </h3>
+                  <div className="flex flex-wrap gap-x-6 gap-y-2">
+                    {item.times.map((slot) => (
+                      <div key={`${slot.label}-${slot.value}`}>
+                        <p className="eyebrow">{slot.label}</p>
+                        <p className="font-body text-sm text-[var(--text-primary)] tabular-nums">
+                          {slot.value}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="pt-1">
+                    <p className="font-body text-sm font-medium text-[var(--text-primary)] break-words">
+                      {item.venue}
+                    </p>
+                    <p className="font-body text-xs text-[var(--text-secondary)] leading-relaxed break-words">
+                      {item.address}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="md:text-right">
+                  {item.mapsUrl && (
+                    <a
+                      href={item.mapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-editorial inline-flex items-center gap-1.5 min-h-[42px]"
+                    >
+                      <span>Buka Peta</span>
+                      <ArrowUpRight size={13} />
+                    </a>
+                  )}
+                </div>
+              </motion.article>
+            );
+          })}
+        </div>
+
+        {enableGuestExtraEvents ? (
+          <MinimalGuestExtraEvents />
+        ) : (
+          resolvedCalendarHref && (
+            <div className="mt-8">
+              <a
+                href={resolvedCalendarHref}
+                className="btn-editorial inline-flex items-center gap-2 min-h-[42px]"
+              >
+                <Calendar size={14} aria-hidden="true" />
+                Tambah ke Kalender
+              </a>
+            </div>
+          )
+        )}
+      </div>
+    </section>
+  );
+}
+
+export function MinimalImageBreak({
+  image = invitation.breather.image,
+  caption = invitation.breather.caption,
+  mediaStyle,
+}: TemplateImageBreakProps) {
+  const { renderMode = "published" } = useInvitationRuntime();
+  if (!image) return null;
+  const { imgStyle, containerStyle, hasAspectOverride } = buildMediaStyleCss(mediaStyle);
+
+  return (
+    <section
+      data-kn-render-mode={renderMode}
+      className="section bg-[var(--bg-primary)] overflow-x-clip py-10 sm:py-14"
+    >
+      <div className="section-inner">
+        <div
+          style={containerStyle}
+          className={`relative w-full overflow-hidden border border-[var(--border)] bg-[var(--muted)] ${
+            hasAspectOverride ? "max-h-[75vh]" : "aspect-[4/3] sm:aspect-[16/9]"
+          }`}
+        >
+          <Image
+            src={image}
+            alt={caption ?? ""}
+            fill
+            style={imgStyle}
+            className="object-cover object-center"
+            sizes="(max-width: 1024px) 100vw, 1100px"
+            placeholder={getBlurDataURL(image) ? "blur" : "empty"}
+            blurDataURL={getBlurDataURL(image)}
+          />
+        </div>
+        {caption && (
+          <div className="mt-4 flex items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-3 text-xs">
+            <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--text-tertiary)] shrink-0">
+              [ CAPTION ]
+            </span>
+            <p className="font-body text-sm text-[var(--text-secondary)] text-right break-words">
+              {caption}
+            </p>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export function MinimalGallery(props: TemplateGalleryProps) {
+  const {
+    renderMode,
+    isEditorMode,
+    sectionLabel,
+    gallery,
+    selectedIndex,
+    setSelectedIndex,
+    handlePrevious,
+    handleNext,
+  } = useGalleryLightbox(props);
+
+  return (
+    <section
+      id="gallery"
+      data-kn-render-mode={renderMode}
+      className="section bg-[var(--bg-secondary)] overflow-x-clip"
+    >
+      <div className="section-inner">
+        <MinimalIndexHeading index="03" title={sectionLabel} />
+
+        <div
+          data-kn-role="modern-gallery-grid"
+          className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-5"
+        >
+          {gallery.map((photo, index) => {
+            const mediaCss = buildMediaStyleCss(photo.mediaStyle);
+            const aspectClass = mediaCss.hasAspectOverride
+              ? ""
+              : resolveGalleryAspectClass(photo.aspect, "aspect-square");
+            return (
+              <motion.button
+                key={`${photo.src}-${index}`}
+                type="button"
+                initial={isEditorMode ? false : "hidden"}
+                whileInView="visible"
+                viewport={viewportOnce}
+                variants={fadeUp}
+                transition={{ ...easeOut, delay: isEditorMode ? 0 : index * 0.03 }}
+                onClick={() => setSelectedIndex(index)}
+                aria-label={`Buka foto ${index + 1}: ${photo.alt}`}
+                className="group border border-[var(--border)] bg-[var(--bg-elevated)] p-1.5 text-left cursor-pointer hover:border-[var(--text-primary)] transition-colors"
+              >
+                <div
+                  style={mediaCss.containerStyle}
+                  className={`relative w-full overflow-hidden bg-[var(--muted)] ${aspectClass}`}
+                >
+                  <Image
+                    src={photo.src}
+                    alt={photo.alt}
+                    fill
+                    style={mediaCss.imgStyle}
+                    className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                    sizes="(max-width: 768px) 46vw, 31vw"
+                    placeholder={getBlurDataURL(photo.src) ? "blur" : "empty"}
+                    blurDataURL={getBlurDataURL(photo.src)}
+                  />
+                </div>
+                <div className="flex items-center justify-between pt-2 px-1 text-[10px] font-mono text-[var(--text-tertiary)]">
+                  <span>{String(index + 1).padStart(2, "0")}</span>
+                  <span className="truncate ml-2">{photo.alt}</span>
+                </div>
+              </motion.button>
+            );
+          })}
+        </div>
+      </div>
+
+      {!isEditorMode && (
+        <TemplateGalleryLightbox
+          gallery={gallery}
+          selectedIndex={selectedIndex}
+          onClose={() => setSelectedIndex(null)}
+          onPrev={handlePrevious}
+          onNext={handleNext}
+        />
+      )}
+    </section>
+  );
+}

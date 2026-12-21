@@ -25,10 +25,12 @@ import type {
 } from "./schema";
 
 import type { TemplateComponentOverrides } from "@/src/templates/types";
+import type { InvitationRenderMode } from "@/src/context/InvitationRuntimeContext";
 
 export interface SectionRenderContext {
   document: InvitationDocumentV1;
   guestName?: string;
+  renderMode?: InvitationRenderMode;
   templateOverrides?: TemplateComponentOverrides;
   editorCanvas?: CustomSectionEditorProps;
 }
@@ -79,18 +81,21 @@ export const COMPONENT_REGISTRY: ComponentRegistryMap = {
     description: "Ayat atau kutipan pembuka dengan terjemahan dan sumber.",
     defaultVisible: true,
     supportsGuestContext: false,
-    render: (section) => (
-      <Quote
-        text={section.props.text}
-        translation={section.props.translation}
-        reference={section.props.reference}
-        dir={section.props.dir}
-        lang={section.props.lang}
-        backdropImage={section.props.backdropImage}
-        backdropPosition={section.props.backdropPosition}
-        backdropStyle={section.props.backdropStyle}
-      />
-    ),
+    render: (section, { templateOverrides }) => {
+      const QuoteComp = templateOverrides?.quote ?? Quote;
+      return (
+        <QuoteComp
+          text={section.props.text}
+          translation={section.props.translation}
+          reference={section.props.reference}
+          dir={section.props.dir}
+          lang={section.props.lang}
+          backdropImage={section.props.backdropImage}
+          backdropPosition={section.props.backdropPosition}
+          backdropStyle={section.props.backdropStyle}
+        />
+      );
+    },
   },
   events: {
     type: "events",
@@ -117,14 +122,17 @@ export const COMPONENT_REGISTRY: ComponentRegistryMap = {
     description: "Penghitung waktu otomatis menuju hari pernikahan sesuai zona waktu.",
     defaultVisible: true,
     supportsGuestContext: false,
-    render: (section, { document }) => (
-      <Countdown
-        dateISO={document.wedding.date}
-        displayDate={document.wedding.displayDate}
-        timezone={document.wedding.timezone}
-        pastMessage={section.props.pastMessage}
-      />
-    ),
+    render: (section, { document, templateOverrides }) => {
+      const CountdownComp = templateOverrides?.countdown ?? Countdown;
+      return (
+        <CountdownComp
+          dateISO={document.wedding.date}
+          displayDate={document.wedding.displayDate}
+          timezone={document.wedding.timezone}
+          pastMessage={section.props.pastMessage}
+        />
+      );
+    },
   },
   image_break: {
     type: "image_break",
@@ -132,13 +140,16 @@ export const COMPONENT_REGISTRY: ComponentRegistryMap = {
     description: "Foto layar penuh sebagai jeda visual antar bagian.",
     defaultVisible: true,
     supportsGuestContext: false,
-    render: (section) => (
-      <ImageBreak
-        image={section.props.image}
-        caption={section.props.caption}
-        mediaStyle={section.props.mediaStyle}
-      />
-    ),
+    render: (section, { templateOverrides }) => {
+      const ImageBreakComp = templateOverrides?.imageBreak ?? ImageBreak;
+      return (
+        <ImageBreakComp
+          image={section.props.image}
+          caption={section.props.caption}
+          mediaStyle={section.props.mediaStyle}
+        />
+      );
+    },
   },
   story: {
     type: "story",
@@ -146,17 +157,20 @@ export const COMPONENT_REGISTRY: ComponentRegistryMap = {
     description: "Linimasa perjalanan hubungan pasangan.",
     defaultVisible: true,
     supportsGuestContext: false,
-    render: (section) => (
-      <Story
-        sectionLabel={section.props.sectionLabel}
-        layoutVariant={section.props.layoutVariant}
-        subtitle={section.props.subtitle}
-        backdropImage={section.props.backdropImage}
-        backdropPosition={section.props.backdropPosition}
-        backdropStyle={section.props.backdropStyle}
-        items={section.props.items}
-      />
-    ),
+    render: (section, { templateOverrides }) => {
+      const StoryComp = templateOverrides?.story ?? Story;
+      return (
+        <StoryComp
+          sectionLabel={section.props.sectionLabel}
+          layoutVariant={section.props.layoutVariant}
+          subtitle={section.props.subtitle}
+          backdropImage={section.props.backdropImage}
+          backdropPosition={section.props.backdropPosition}
+          backdropStyle={section.props.backdropStyle}
+          items={section.props.items}
+        />
+      );
+    },
   },
   gallery: {
     type: "gallery",
@@ -181,17 +195,20 @@ export const COMPONENT_REGISTRY: ComponentRegistryMap = {
     description: "Formulir konfirmasi kehadiran tamu.",
     defaultVisible: true,
     supportsGuestContext: true,
-    render: (section, { document, guestName }) => (
-      <RSVP
-        guestName={guestName}
-        sectionLabel={section.props.sectionLabel}
-        subtitle={section.props.deadlineNote}
-        mainEventTitle={section.props.mainEventTitle}
-        mainEventDateISO={document.wedding.date}
-        mainEventDayName={section.props.mainEventDayName}
-        enableGuestExtraEvents={section.props.enableGuestExtraEvents}
-      />
-    ),
+    render: (section, { document, guestName, templateOverrides }) => {
+      const RSVPComp = templateOverrides?.rsvp ?? RSVP;
+      return (
+        <RSVPComp
+          guestName={guestName}
+          sectionLabel={section.props.sectionLabel}
+          subtitle={section.props.deadlineNote}
+          mainEventTitle={section.props.mainEventTitle}
+          mainEventDateISO={document.wedding.date}
+          mainEventDayName={section.props.mainEventDayName}
+          enableGuestExtraEvents={section.props.enableGuestExtraEvents}
+        />
+      );
+    },
   },
   wishes: {
     type: "wishes",
@@ -199,12 +216,15 @@ export const COMPONENT_REGISTRY: ComponentRegistryMap = {
     description: "Dinding ucapan dan formulir kirim doa dari tamu.",
     defaultVisible: true,
     supportsGuestContext: true,
-    render: (section, { guestName }) => (
-      <Wishes
-        guestName={guestName}
-        sectionLabel={section.props.sectionLabel}
-      />
-    ),
+    render: (section, { guestName, templateOverrides }) => {
+      const WishesComp = templateOverrides?.wishes ?? Wishes;
+      return (
+        <WishesComp
+          guestName={guestName}
+          sectionLabel={section.props.sectionLabel}
+        />
+      );
+    },
   },
   catch_the_love: {
     type: "catch_the_love",
@@ -223,16 +243,19 @@ export const COMPONENT_REGISTRY: ComponentRegistryMap = {
     description: "Informasi rekening bank dan e-wallet yang dapat disalin.",
     defaultVisible: true,
     supportsGuestContext: false,
-    render: (section, { document }) => (
-      <DigitalGift
-        sectionLabel={section.props.sectionLabel}
-        note={section.props.note}
-        revealedSubtitle={section.props.revealedSubtitle}
-        brideLabel={getPersonShortName(document.couple.bride)}
-        groomLabel={getPersonShortName(document.couple.groom)}
-        methods={section.props.methods}
-      />
-    ),
+    render: (section, { document, templateOverrides }) => {
+      const DigitalGiftComp = templateOverrides?.digitalGift ?? DigitalGift;
+      return (
+        <DigitalGiftComp
+          sectionLabel={section.props.sectionLabel}
+          note={section.props.note}
+          revealedSubtitle={section.props.revealedSubtitle}
+          brideLabel={getPersonShortName(document.couple.bride)}
+          groomLabel={getPersonShortName(document.couple.groom)}
+          methods={section.props.methods}
+        />
+      );
+    },
   },
   closing: {
     type: "closing",

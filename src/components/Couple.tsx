@@ -9,6 +9,7 @@ import { Ornament } from "@/src/components/ui/Ornament";
 import { CornerFrame } from "@/src/components/ui/CornerFrame";
 import { easeOut, fadeUp, viewportOnce } from "@/src/lib/motion";
 import { buildMediaStyleCss } from "@/src/modules/invitations/styles";
+import { useInvitationRuntime } from "@/src/context/InvitationRuntimeContext";
 import type { CoupleLayoutVariant, MediaStyleData } from "@/src/modules/invitations/schema";
 
 function PersonBlock({
@@ -24,6 +25,7 @@ function PersonBlock({
   delay,
   offsetClass,
   horizontalEditorial = false,
+  isEditorMode = false,
 }: {
   role: string;
   name: string;
@@ -37,6 +39,7 @@ function PersonBlock({
   delay: number;
   offsetClass: string;
   horizontalEditorial?: boolean;
+  isEditorMode?: boolean;
 }) {
   const isLeft = align === "left";
   const isCenter = align === "center";
@@ -133,11 +136,11 @@ function PersonBlock({
 
   return (
     <motion.article
-      initial="hidden"
+      initial={isEditorMode ? false : "hidden"}
       whileInView="visible"
       viewport={viewportOnce}
       variants={fadeUp}
-      transition={{ ...easeOut, delay }}
+      transition={{ ...easeOut, delay: isEditorMode ? 0 : delay }}
       className={`relative flex ${
         horizontalEditorial
           ? "flex-col sm:flex-row items-center sm:items-start gap-8 text-center sm:text-left border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6 md:p-8"
@@ -180,11 +183,17 @@ export function Couple({
   bride: brideProp,
   groom: groomProp,
 }: CoupleProps = {}) {
+  const { renderMode = "published" } = useInvitationRuntime();
+  const isEditorMode = renderMode === "editor";
   const bride = brideProp ?? invitation.couple.bride;
   const groom = groomProp ?? invitation.couple.groom;
 
   return (
-    <section id="couple" className="section bg-[var(--bg-primary)]">
+    <section
+      id="couple"
+      data-kn-render-mode={renderMode}
+      className="section bg-[var(--bg-primary)]"
+    >
       <div className="section-inner">
         <SectionHeader label={sectionLabel} />
 
@@ -202,6 +211,7 @@ export function Couple({
               align="center"
               delay={0}
               offsetClass=""
+              isEditorMode={isEditorMode}
             />
             <div className="flex items-center gap-4" aria-hidden="true">
               <span className="w-14 h-px bg-[var(--border)]" />
@@ -222,6 +232,7 @@ export function Couple({
               align="center"
               delay={0.1}
               offsetClass=""
+              isEditorMode={isEditorMode}
             />
           </div>
         ) : layoutVariant === "editorial" ? (
@@ -239,6 +250,7 @@ export function Couple({
               delay={0}
               offsetClass=""
               horizontalEditorial
+              isEditorMode={isEditorMode}
             />
             <PersonBlock
               role={groomProp?.roleLabel ?? "Mempelai Pria"}
@@ -253,6 +265,7 @@ export function Couple({
               delay={0.1}
               offsetClass=""
               horizontalEditorial
+              isEditorMode={isEditorMode}
             />
           </div>
         ) : (
@@ -270,6 +283,7 @@ export function Couple({
                 align="left"
                 delay={0}
                 offsetClass="md:-mt-6 lg:-mt-10"
+                isEditorMode={isEditorMode}
               />
 
               <div
@@ -297,6 +311,7 @@ export function Couple({
                 align="right"
                 delay={0.12}
                 offsetClass="md:mt-10 lg:mt-16"
+                isEditorMode={isEditorMode}
               />
             </div>
           </div>

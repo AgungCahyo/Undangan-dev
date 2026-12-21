@@ -20,7 +20,11 @@ import {
 } from "lucide-react";
 import { themes } from "@/src/data/theme";
 import { InvitationShell } from "./InvitationShell";
-import { InvitationRuntimeProvider } from "@/src/context/InvitationRuntimeContext";
+import {
+  InvitationRuntimeProvider,
+  resolveInvitationRenderMode,
+  type InvitationRenderMode,
+} from "@/src/context/InvitationRuntimeContext";
 import {
   getSectionDefinition,
   renderRegisteredSection,
@@ -68,6 +72,8 @@ export interface DocumentRendererProps {
    * Keep true for `/i/[slug]` and previews so each invitation stays visually isolated.
    */
   applyDocumentTheme?: boolean;
+  /** Explicit rendering mode across editor canvas, interactive preview, and published invitation. */
+  renderMode?: InvitationRenderMode;
   /** Public live rendering vs interactive visual editor canvas. */
   mode?: "public" | "editor";
   /** Active viewport when previewing responsive overrides in editor mode. */
@@ -76,6 +82,10 @@ export interface DocumentRendererProps {
   selectedSectionId?: string | null;
   /** Triggered when a user clicks a section inside editor mode. */
   onSelectSection?: (sectionId: string) => void;
+  /** Whether the cover is actively selected in editor mode. */
+  isCoverSelected?: boolean;
+  /** Triggered when a user clicks the cover inside editor mode. */
+  onSelectCover?: () => void;
   /** Selected element ID inside a custom section in editor mode. */
   selectedElementId?: string | null;
   /** Multi-selected element IDs inside a custom section in editor mode. */
@@ -112,8 +122,12 @@ export interface DocumentRendererProps {
   skipOpening?: boolean;
   /** Show hidden sections with a subtle indicator in editor mode. */
   showHiddenSections?: boolean;
+  /** Explicit rendering mode: editor | preview | published. */
+  renderMode?: InvitationRenderMode;
   /** Render in preview mode without calling live guest APIs (e.g. template previews). */
   isPreview?: boolean;
+  /** Triggered when clicking the cover inside Visual Editor canvas. */
+  onSelectCover?: () => void;
 }
 
 const LEGACY_BARE_FONT_DEFAULTS = new Set([
@@ -169,10 +183,13 @@ export function DocumentRenderer({
   photoBoothPlacement = "outside",
   autoOpenCamera = false,
   applyDocumentTheme = true,
+  renderMode,
   mode = "public",
   previewViewport = "desktop",
   selectedSectionId,
   onSelectSection,
+  isCoverSelected = false,
+  onSelectCover,
   selectedElementId,
   selectedElementIds,
   onSelectElement,
@@ -193,7 +210,13 @@ export function DocumentRenderer({
   const validated = validateInvitationDocument(rawDocument);
 
   const doc = validated.ok ? validated.document : null;
-  const isEditor = mode === "editor";
+  const resolvedRenderMode = resolveInvitationRenderMode({
+    renderMode,
+    mode,
+    isPreview,
+  });
+  const isEditor = resolvedRenderMode === "editor";
+  const stylesheetMode = isEditor ? "editor" : "public";
 
   const activeTemplate = useMemo(() => {
     if (!doc) return null;
@@ -202,8 +225,12 @@ export function DocumentRenderer({
 
   const templateStylesheet = useMemo(() => {
     if (!activeTemplate) return "";
-    return buildTemplateStylesheet(activeTemplate, { mode, previewViewport });
-  }, [activeTemplate, mode, previewViewport]);
+    return buildTemplateStylesheet(activeTemplate, {
+      mode: stylesheetMode,
+      previewViewport,
+      renderMode: resolvedRenderMode,
+    });
+  }, [activeTemplate, stylesheetMode, previewViewport, resolvedRenderMode]);
 
   const templateOverrides = useMemo(() => {
     if (!activeTemplate) return undefined;
@@ -214,10 +241,10 @@ export function DocumentRenderer({
     if (!doc) return "";
     return buildDocumentSectionStylesheet(doc, {
       scopeId: reactScopeId,
-      mode,
+      mode: stylesheetMode,
       previewViewport,
     });
-  }, [doc, reactScopeId, mode, previewViewport]);
+  }, [doc, reactScopeId, stylesheetMode, previewViewport]);
 
   if (!doc) {
     return (
@@ -249,10 +276,12 @@ export function DocumentRenderer({
       brideShortName={doc.couple.bride.shortName}
       groomShortName={doc.couple.groom.shortName}
       displayDate={doc.wedding.displayDate}
-      isPreview={isPreview || isEditor}
+      renderMode={resolvedRenderMode}
+      isPreview={resolvedRenderMode !== "published"}
     >
       <div
         data-inv-scope={reactScopeId}
+        data-inv-render-mode={resolvedRenderMode}
         data-invitation-schema={doc.schemaVersion}
         data-invitation-theme={doc.theme.name}
         data-kn-template={activeTemplate?.id}
@@ -280,8 +309,12 @@ export function DocumentRenderer({
           guestName={guestName}
           photoBoothPlacement={photoBoothPlacement}
           autoOpenCamera={autoOpenCamera}
+          renderMode={resolvedRenderMode}
           skipOpening={skipOpening}
+          isCoverSelected={isCoverSelected}
+          onSelectCover={onSelectCover}
           disableFloatingChrome={isEditor}
+          templateOverrides={templateOverrides}
         >
           {welcomeSection}
           {renderedSections.map((section, idx) => {
@@ -482,6 +515,7 @@ export function DocumentRenderer({
                   {renderRegisteredSection(section, {
                     document: doc,
                     guestName,
+                    renderMode: resolvedRenderMode,
                     templateOverrides,
                     editorCanvas: isEditor
                       ? {

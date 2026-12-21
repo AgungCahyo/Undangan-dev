@@ -1,0 +1,316 @@
+"use client";
+
+import { CalendarPlus, ExternalLink, MapPin } from "lucide-react";
+import { invitation } from "@/src/data/invitation";
+import { splitEventDate } from "@/src/lib/event-date";
+import { buildMediaStyleCss } from "@/src/modules/invitations/styles";
+import type {
+  TemplateCountdownProps,
+  TemplateCoupleProps,
+  TemplateEventsProps,
+  TemplateImageBreakProps,
+  TemplateQuoteProps,
+} from "@/src/templates/shared/contracts";
+import {
+  useCountdownClock,
+  useResolvedCouple,
+  useResolvedEvents,
+} from "@/src/templates/shared/hooks";
+import { BotanicalCornerStem, BotanicalSectionDivider, BotanicalSprig } from "./BotanicalMotifs";
+
+export function BotanicalCouple(props: TemplateCoupleProps) {
+  const { sectionLabel, layoutVariant, bride, groom } = useResolvedCouple(props);
+  const people = [bride, groom];
+
+  return (
+    <section id="couple" data-kn-template-component="botanical-couple" className="section bg-[var(--bg-primary)]">
+      <div className="section-inner">
+        <div className="text-center max-w-xl mx-auto mb-10 md:mb-14">
+          <p className="eyebrow mb-2">{sectionLabel}</p>
+          <BotanicalSectionDivider />
+        </div>
+
+        <div
+          data-kn-role="botanical-couple-grid"
+          className={
+            layoutVariant === "centered"
+              ? "max-w-lg mx-auto flex flex-col gap-10"
+              : "max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12 items-start"
+          }
+        >
+          {people.map((person, idx) => (
+            <article
+              key={`${person.fullName}-${idx}`}
+              data-kn-role="botanical-card"
+              className="border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6 sm:p-7 flex flex-col items-center text-center"
+            >
+              <div className="relative w-44 sm:w-52 aspect-[3/4] mb-6 overflow-hidden rounded-t-full rounded-b-xl border border-[var(--accent)]/35 bg-[var(--bg-secondary)]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={person.photo}
+                  alt={person.displayName}
+                  referrerPolicy="no-referrer"
+                  style={person.mediaCss.imgStyle}
+                  className="h-full w-full object-cover"
+                />
+              </div>
+
+              <p className="eyebrow mb-2">{person.roleLabel}</p>
+              <h2 className="font-display text-3xl sm:text-4xl text-[var(--text-primary)] leading-tight break-words max-w-full">
+                {person.displayName}
+              </h2>
+              <p className="font-body text-xs sm:text-sm text-[var(--text-tertiary)] mt-1 mb-5 break-words max-w-full">
+                {person.fullName}
+              </p>
+
+              <div className="border-t border-[var(--border-subtle)] pt-4 w-full space-y-1">
+                <p className="font-body text-[11px] uppercase tracking-[0.18em] text-[var(--accent)] mb-1">
+                  {person.parentLabel}
+                </p>
+                {person.parents.map((p) => (
+                  <p key={p} className="font-body text-xs sm:text-sm text-[var(--text-secondary)] break-words">
+                    {p}
+                  </p>
+                ))}
+              </div>
+
+              {person.instagram && (
+                <a
+                  href={person.instagram}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-5 inline-flex items-center gap-1.5 font-body text-xs text-[var(--accent)] hover:underline"
+                >
+                  <span>Instagram</span>
+                  <ExternalLink size={12} aria-hidden="true" />
+                </a>
+              )}
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function BotanicalQuote({
+  text = invitation.quote.quranic,
+  translation = invitation.quote.quranicTranslation,
+  reference = invitation.quote.quranicReference,
+  dir = "rtl",
+  lang = "ar",
+  backdropImage,
+  backdropStyle,
+}: TemplateQuoteProps) {
+  const mediaCss = buildMediaStyleCss(backdropStyle);
+  return (
+    <section
+      data-kn-template-component="botanical-quote"
+      className="relative section bg-[var(--bg-secondary)] overflow-hidden"
+    >
+      {backdropImage && (
+        <div aria-hidden="true" className="absolute inset-0 opacity-15 pointer-events-none">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={backdropImage}
+            alt=""
+            referrerPolicy="no-referrer"
+            style={mediaCss.imgStyle}
+            className="h-full w-full object-cover"
+          />
+        </div>
+      )}
+      <div className="section-inner relative z-10">
+        <div className="max-w-2xl mx-auto border border-[var(--accent)]/25 bg-[var(--bg-elevated)]/92 rounded-[24px] p-7 sm:p-10 text-center space-y-5 relative">
+          <BotanicalCornerStem className="pointer-events-none absolute top-3 left-3 w-10 h-10 text-[var(--accent)]/35" />
+          <BotanicalSprig className="w-12 h-6 mx-auto text-[var(--accent)]" />
+          <blockquote
+            dir={dir}
+            lang={lang}
+            className="font-display text-xl sm:text-2xl md:text-3xl leading-[1.8] text-[var(--text-primary)] break-words"
+          >
+            {text}
+          </blockquote>
+          <p className="font-body text-sm sm:text-base italic text-[var(--text-secondary)] leading-relaxed break-words">
+            {translation}
+          </p>
+          <p className="eyebrow">{reference}</p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function BotanicalEvents(props: TemplateEventsProps) {
+  const { sectionLabel, layoutVariant, items, calendarHref } = useResolvedEvents(props);
+
+  return (
+    <section id="events" data-kn-template-component="botanical-events" className="section bg-[var(--bg-primary)]">
+      <div className="section-inner">
+        <div className="text-center max-w-xl mx-auto mb-10 md:mb-12">
+          <p className="eyebrow mb-2">{sectionLabel}</p>
+          <BotanicalSectionDivider />
+        </div>
+
+        <div
+          data-kn-role="botanical-event-grid"
+          className={
+            layoutVariant === "timeline"
+              ? "max-w-2xl mx-auto space-y-6"
+              : "max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8"
+          }
+        >
+          {items.map((ev) => {
+            const { day, month, year } = splitEventDate(ev.dateISO);
+            return (
+              <article
+                key={ev.id}
+                data-kn-role="botanical-card"
+                className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-8 flex flex-col justify-between text-center gap-6"
+              >
+                <div className="space-y-3">
+                  <span className="eyebrow text-[var(--accent)]">{ev.title}</span>
+                  <div className="inline-flex flex-col items-center justify-center rounded-t-full border border-[var(--accent)]/35 bg-[var(--bg-secondary)] px-6 py-4 mx-auto min-w-[140px]">
+                    <span className="font-body text-[11px] uppercase tracking-[0.2em] text-[var(--text-tertiary)]">
+                      {ev.dayName}
+                    </span>
+                    <span className="font-display text-4xl sm:text-5xl text-[var(--text-primary)] leading-none my-1 tabular-nums">
+                      {String(day).padStart(2, "0")}
+                    </span>
+                    <span className="font-body text-xs text-[var(--text-secondary)]">
+                      {month} {year}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="space-y-2 border-y border-[var(--border-subtle)] py-4">
+                  {ev.times.map((t) => (
+                    <p key={t.label} className="font-body text-sm text-[var(--text-primary)] tabular-nums">
+                      <span className="text-[var(--text-tertiary)]">{t.label}: </span>
+                      {t.value}
+                    </p>
+                  ))}
+                </div>
+
+                <div className="space-y-2 min-w-0">
+                  <p className="font-display text-xl sm:text-2xl text-[var(--text-primary)] break-words">
+                    {ev.venue}
+                  </p>
+                  <p className="font-body text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed break-words">
+                    {ev.address}
+                  </p>
+                </div>
+
+                <div>
+                  <a
+                    href={ev.mapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-editorial inline-flex items-center gap-2 min-h-[42px]"
+                  >
+                    <MapPin size={14} aria-hidden="true" />
+                    <span>Peta Lokasi</span>
+                  </a>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        {calendarHref && (
+          <div className="mt-10 text-center">
+            <a
+              href={calendarHref}
+              className="inline-flex items-center gap-2 font-body text-xs uppercase tracking-[0.18em] text-[var(--accent)] hover:underline"
+            >
+              <CalendarPlus size={15} aria-hidden="true" />
+              <span>Simpan ke Kalender</span>
+            </a>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export function BotanicalCountdown({
+  dateISO = invitation.wedding.date,
+  displayDate = invitation.wedding.displayDate,
+  timezone = invitation.wedding.timezone,
+  pastMessage = "Hari bahagia telah tiba",
+}: TemplateCountdownProps) {
+  const remaining = useCountdownClock({ dateISO, timezone });
+  const units = remaining
+    ? [
+        { label: "Hari", value: remaining.days },
+        { label: "Jam", value: remaining.hours },
+        { label: "Menit", value: remaining.minutes },
+        { label: "Detik", value: remaining.seconds },
+      ]
+    : [];
+
+  return (
+    <section
+      data-kn-template-component="botanical-countdown"
+      className="section bg-[var(--bg-secondary)]"
+    >
+      <div className="section-inner text-center max-w-3xl mx-auto">
+        <p className="eyebrow mb-2">Menuju Hari Bahagia</p>
+        <p className="font-body text-sm text-[var(--text-secondary)] mb-8">{displayDate}</p>
+
+        {remaining && !remaining.isPast ? (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            {units.map((unit) => (
+              <div
+                key={unit.label}
+                className="rounded-t-full rounded-b-2xl border border-[var(--accent)]/35 bg-[var(--bg-elevated)] py-6 px-4 flex flex-col items-center justify-center"
+              >
+                <span className="font-display text-4xl sm:text-5xl text-[var(--text-primary)] tabular-nums leading-none">
+                  {String(unit.value).padStart(2, "0")}
+                </span>
+                <span className="eyebrow mt-3">{unit.label}</span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="font-display italic text-2xl text-[var(--accent)]">{pastMessage}</p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export function BotanicalImageBreak({
+  image = invitation.breather.image,
+  caption = invitation.breather.caption,
+  mediaStyle,
+}: TemplateImageBreakProps) {
+  if (!image) return null;
+  const mediaCss = buildMediaStyleCss(mediaStyle);
+  return (
+    <section data-kn-template-component="botanical-image-break" className="section bg-[var(--bg-primary)]">
+      <div className="section-inner max-w-5xl mx-auto">
+        <figure className="overflow-hidden rounded-[24px] border border-[var(--accent)]/25 bg-[var(--bg-elevated)] p-3">
+          <div
+            style={mediaCss.containerStyle}
+            className="relative w-full aspect-[4/3] sm:aspect-[16/9] overflow-hidden rounded-[18px] bg-[var(--bg-secondary)]"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={image}
+              alt={caption ?? "Foto prewedding"}
+              referrerPolicy="no-referrer"
+              style={mediaCss.imgStyle}
+              className="h-full w-full object-cover"
+            />
+          </div>
+          {caption && (
+            <figcaption className="pt-4 pb-2 text-center font-body text-xs sm:text-sm italic text-[var(--text-secondary)] break-words">
+              {caption}
+            </figcaption>
+          )}
+        </figure>
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,474 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { Check, ChevronLeft, ChevronRight, Copy, Gift, Pin } from "lucide-react";
+import { invitation } from "@/src/data/invitation";
+import { formatEventDate } from "@/src/lib/event-date";
+import { buildMediaStyleCss } from "@/src/modules/invitations/styles";
+import type {
+  TemplateClosingProps,
+  TemplateDigitalGiftProps,
+  TemplateGalleryProps,
+  TemplateRsvpProps,
+  TemplateStoryProps,
+  TemplateWishesProps,
+} from "@/src/templates/shared/contracts";
+import {
+  formatTemplateWishDate,
+  resolveGalleryRatioClass,
+  TemplateGalleryLightbox,
+  useAutoScrollingWishTrack,
+  useDigitalGiftController,
+  useRsvpFormController,
+  useWishesWallController,
+} from "@/src/templates/shared/hooks";
+import { BotanicalSectionDivider, BotanicalSprig } from "./BotanicalMotifs";
+
+export function BotanicalStory(props: TemplateStoryProps) {
+  const sectionLabel = props.sectionLabel ?? "Kisah Kami";
+  const subtitle =
+    props.subtitle ?? "Perjalanan hangat yang tumbuh perlahan menuju satu ikatan";
+  const items: NonNullable<TemplateStoryProps["items"]> = props.items ?? invitation.story;
+
+  return (
+    <section
+      id="story"
+      data-kn-template-component="botanical-story"
+      className="section bg-[var(--bg-secondary)]"
+    >
+      <div className="section-inner max-w-4xl mx-auto">
+        <div className="text-center max-w-xl mx-auto mb-10 md:mb-12">
+          <p className="eyebrow mb-2">{sectionLabel}</p>
+          <p className="font-body text-sm text-[var(--text-secondary)]">{subtitle}</p>
+          <BotanicalSectionDivider />
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {items.map((item, idx) => (
+            <article
+              key={item.id ?? `${item.title}-${idx}`}
+              data-kn-role="botanical-card"
+              className="border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6 space-y-2.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-body text-xs uppercase tracking-[0.18em] text-[var(--accent)]">
+                  {item.date}
+                </span>
+                <BotanicalSprig className="w-7 h-3.5 text-[var(--accent)]/60" />
+              </div>
+              <h3 className="font-display text-2xl text-[var(--text-primary)] break-words">
+                {item.title}
+              </h3>
+              <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed break-words">
+                {item.description}
+              </p>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function BotanicalGallery(props: TemplateGalleryProps) {
+  const sectionLabel = props.sectionLabel ?? "Galeri";
+  const layoutVariant = props.layoutVariant ?? "grid";
+  const items = props.items ?? invitation.gallery;
+  const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
+
+  return (
+    <section
+      id="gallery"
+      data-kn-template-component="botanical-gallery"
+      className="section bg-[var(--bg-primary)]"
+    >
+      <div className="section-inner">
+        <div className="text-center max-w-xl mx-auto mb-10">
+          <p className="eyebrow mb-2">{sectionLabel}</p>
+          <BotanicalSectionDivider />
+        </div>
+
+        <div
+          data-kn-role="botanical-gallery-grid"
+          className={
+            layoutVariant === "carousel"
+              ? "flex overflow-x-auto gap-4 pb-3 snap-x"
+              : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5"
+          }
+        >
+          {items.map((item, idx) => {
+            const mediaCss = buildMediaStyleCss(item.mediaStyle);
+            const isHeroItem = layoutVariant === "grid" && idx === 0;
+            return (
+              <button
+                key={String(item.id)}
+                type="button"
+                data-kn-role="botanical-photo"
+                onClick={() => setSelectedIdx(idx)}
+                style={mediaCss.containerStyle}
+                className={`group relative overflow-hidden bg-[var(--bg-secondary)] border border-[var(--accent)]/25 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${
+                  layoutVariant === "carousel"
+                    ? "w-[78vw] sm:w-[320px] shrink-0 snap-center aspect-[3/4] rounded-t-full rounded-b-2xl"
+                    : isHeroItem
+                      ? "sm:col-span-2 aspect-[16/10] rounded-[20px]"
+                      : `${resolveGalleryRatioClass(item.aspect)} ${
+                          idx % 2 === 1 ? "rounded-t-full rounded-b-2xl" : "rounded-[18px]"
+                        }`
+                }`}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={item.src}
+                  alt={item.alt}
+                  referrerPolicy="no-referrer"
+                  style={mediaCss.imgStyle}
+                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                />
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <TemplateGalleryLightbox
+        items={items}
+        selectedIndex={selectedIdx}
+        onSelectIndex={setSelectedIdx}
+      />
+    </section>
+  );
+}
+
+export function BotanicalRSVP(props: TemplateRsvpProps) {
+  const ctrl = useRsvpFormController(props);
+
+  return (
+    <section
+      id="rsvp"
+      data-kn-template-component="botanical-rsvp"
+      className="section bg-[var(--bg-secondary)]"
+    >
+      <div className="section-inner max-w-xl mx-auto">
+        <div className="text-center mb-8">
+          <p className="eyebrow mb-2">{props.sectionLabel ?? "Konfirmasi Kehadiran"}</p>
+          <p className="font-body text-sm text-[var(--text-secondary)]">
+            {props.subtitle ?? invitation.rsvp.deadlineNote}
+          </p>
+          <BotanicalSectionDivider />
+        </div>
+
+        <form
+          onSubmit={ctrl.handleSubmit}
+          noValidate
+          className="border border-[var(--accent)]/30 bg-[var(--bg-elevated)] rounded-[22px] p-6 sm:p-8 space-y-5"
+        >
+          <div>
+            <label htmlFor="botanical-rsvp-name" className="eyebrow block mb-2">
+              Nama Tamu
+            </label>
+            <input
+              id="botanical-rsvp-name"
+              type="text"
+              value={ctrl.formData.name}
+              onChange={(e) => ctrl.setField("name", e.target.value)}
+              placeholder="Tuliskan nama Anda"
+              className="input-editorial"
+            />
+            {ctrl.errors.name && (
+              <p className="mt-1 text-xs text-red-700 font-body">{ctrl.errors.name}</p>
+            )}
+          </div>
+
+          <div>
+            <p className="eyebrow mb-2">
+              {ctrl.mainEventTitle} · {ctrl.mainEventDayName},{" "}
+              {formatEventDate(ctrl.mainEventDateISO)}
+            </p>
+            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Status kehadiran">
+              {ctrl.attendanceOptions.map((opt) => {
+                const active = ctrl.formData.attendance === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => ctrl.setField("attendance", opt.value)}
+                    className={`min-h-[42px] px-4 rounded-full border font-body text-xs uppercase tracking-[0.14em] transition-colors ${
+                      active
+                        ? "border-[var(--accent)] bg-[var(--accent)] text-white"
+                        : "border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-secondary)]"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+            {ctrl.errors.attendance && (
+              <p className="mt-1 text-xs text-red-700 font-body">{ctrl.errors.attendance}</p>
+            )}
+          </div>
+
+          {ctrl.formData.attendance === "attending" && (
+            <div>
+              <label htmlFor="botanical-rsvp-guests" className="eyebrow block mb-2">
+                Jumlah Tamu Hadir
+              </label>
+              <select
+                id="botanical-rsvp-guests"
+                value={ctrl.formData.guestCount}
+                onChange={(e) => ctrl.setField("guestCount", e.target.value)}
+                className="input-editorial"
+              >
+                {["1", "2", "3", "4"].map((n) => (
+                  <option key={n} value={n}>
+                    {n} Tamu
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {ctrl.submitError && (
+            <p className="text-xs text-amber-800 font-body">{ctrl.submitError}</p>
+          )}
+          {ctrl.submitted && (
+            <p className="text-xs text-emerald-800 font-body">
+              Terima kasih, konfirmasi kehadiran Anda telah tercatat.
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={ctrl.isLoading}
+            className="btn-editorial-filled w-full min-h-[44px]"
+          >
+            {ctrl.isLoading ? "Mengirim..." : "Kirim Konfirmasi"}
+          </button>
+        </form>
+      </div>
+    </section>
+  );
+}
+
+export function BotanicalWishes(props: TemplateWishesProps) {
+  const ctrl = useWishesWallController({ guestName: props.guestName });
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const track = useAutoScrollingWishTrack(scrollerRef);
+  const allWishes = [...ctrl.pinnedWishes, ...ctrl.regularWishes];
+
+  return (
+    <section
+      id="wishes"
+      data-kn-template-component="botanical-wishes"
+      className="section bg-[var(--bg-primary)] overflow-hidden"
+    >
+      <div className="section-inner">
+        <div className="text-center max-w-xl mx-auto mb-8">
+          <p className="eyebrow mb-2">{props.sectionLabel ?? "Ucapan & Doa"}</p>
+          <BotanicalSectionDivider />
+        </div>
+
+        <form
+          onSubmit={ctrl.handleSubmit}
+          className="max-w-xl mx-auto mb-10 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] rounded-[20px] p-6 space-y-4"
+        >
+          <input
+            type="text"
+            value={ctrl.newName}
+            onChange={(e) => ctrl.setNewName(e.target.value)}
+            placeholder="Nama pengirim"
+            maxLength={60}
+            className="input-editorial"
+          />
+          <textarea
+            rows={3}
+            value={ctrl.newWish}
+            onChange={(e) => ctrl.setNewWish(e.target.value)}
+            placeholder="Tuliskan doa restu untuk kedua mempelai..."
+            maxLength={300}
+            className="input-editorial resize-none"
+          />
+          {ctrl.submitError && <p className="text-xs text-amber-800">{ctrl.submitError}</p>}
+          {ctrl.submitted && <p className="text-xs text-emerald-800">Ucapan terkirim.</p>}
+          <button
+            type="submit"
+            disabled={ctrl.isLoading || !ctrl.newName.trim() || !ctrl.newWish.trim()}
+            className="btn-editorial min-h-[42px]"
+          >
+            {ctrl.isLoading ? "Mengirim..." : "Kirim Ucapan"}
+          </button>
+        </form>
+
+        {allWishes.length > 0 && (
+          <div
+            className="relative"
+            onMouseEnter={track.pause}
+            onMouseLeave={track.resume}
+          >
+            <div ref={scrollerRef} className="overflow-x-auto pb-2 [scrollbar-width:none]">
+              <div className="flex w-max gap-4">
+                {[0, 1].map((dupIdx) => (
+                  <div key={dupIdx} className="flex shrink-0 gap-4" aria-hidden={dupIdx === 1}>
+                    {allWishes.map((w) => (
+                      <article
+                        key={`${dupIdx}-${w.id}`}
+                        data-scroll-card=""
+                        className="w-[280px] sm:w-[320px] shrink-0 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] rounded-[18px] p-5 space-y-2"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <h3 className="font-display text-lg text-[var(--text-primary)] truncate">
+                            {w.name}
+                          </h3>
+                          {w.isPinned && <Pin size={13} className="text-[var(--accent)] shrink-0" />}
+                        </div>
+                        <p className="font-body text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed break-words">
+                          {w.message}
+                        </p>
+                        <p className="font-body text-[10px] text-[var(--text-tertiary)]">
+                          {formatTemplateWishDate(w.date)}
+                        </p>
+                      </article>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="flex justify-center gap-2 mt-4">
+              <button
+                type="button"
+                onClick={() => track.scrollByCard(-1)}
+                aria-label="Geser ucapan ke kiri"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg-elevated)]"
+              >
+                <ChevronLeft size={15} />
+              </button>
+              <button
+                type="button"
+                onClick={() => track.scrollByCard(1)}
+                aria-label="Geser ucapan ke kanan"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg-elevated)]"
+              >
+                <ChevronRight size={15} />
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export function BotanicalDigitalGift(props: TemplateDigitalGiftProps) {
+  const gift = useDigitalGiftController(props);
+
+  return (
+    <section
+      id="gift"
+      data-kn-template-component="botanical-digital-gift"
+      className="section bg-[var(--bg-secondary)]"
+    >
+      <div className="section-inner max-w-xl mx-auto text-center">
+        <p className="eyebrow mb-2">{props.sectionLabel ?? "Tanda Kasih"}</p>
+        <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed mb-6 break-words">
+          {props.note ?? invitation.gift.note}
+        </p>
+
+        {!gift.isRevealed ? (
+          <button
+            type="button"
+            onClick={() => gift.setIsRevealed(true)}
+            className="btn-editorial inline-flex items-center gap-2 min-h-[44px]"
+          >
+            <Gift size={15} aria-hidden="true" />
+            <span>Buka Tanda Kasih</span>
+          </button>
+        ) : (
+          <div className="border border-[var(--accent)]/30 bg-[var(--bg-elevated)] rounded-[22px] p-6 space-y-5 text-left">
+            <p className="font-body text-xs text-center text-[var(--text-secondary)]">
+              {props.revealedSubtitle ?? "Rekening & dompet digital kedua mempelai"}
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              {gift.owners.map((o) => (
+                <button
+                  key={o.id}
+                  type="button"
+                  onClick={() => gift.setActiveOwner(o.id)}
+                  className={`min-h-[38px] rounded-full border font-body text-xs transition-colors ${
+                    gift.activeOwner === o.id
+                      ? "border-[var(--accent)] bg-[var(--accent)] text-white"
+                      : "border-[var(--border)] text-[var(--text-secondary)]"
+                  }`}
+                >
+                  {o.name}
+                </button>
+              ))}
+            </div>
+            <div className="space-y-3">
+              {gift.ownerMethods.map((m) => (
+                <div
+                  key={m.id}
+                  className="flex items-center justify-between gap-3 border border-[var(--border-subtle)] bg-[var(--bg-primary)] rounded-xl p-4"
+                >
+                  <div className="min-w-0">
+                    <p className="eyebrow text-[var(--accent)]">{m.label}</p>
+                    <p className="font-mono text-sm sm:text-base text-[var(--text-primary)] truncate">
+                      {m.accountNumber}
+                    </p>
+                    <p className="font-body text-xs text-[var(--text-tertiary)] truncate">
+                      a.n. {m.accountHolder}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void gift.copyValue(m.accountNumber, m.id)}
+                    className="btn-editorial !px-3 !py-2 min-h-[36px] shrink-0 inline-flex items-center gap-1"
+                  >
+                    {gift.copiedId === m.id ? <Check size={13} /> : <Copy size={13} />}
+                    <span>{gift.copiedId === m.id ? "Tersalin" : "Salin"}</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export function BotanicalClosing({
+  eyebrow = "Dengan Segenap Kasih",
+  message = invitation.closing.message,
+  signatureHeading = invitation.closing.couple,
+  familyNote = "",
+  monogram = "AT",
+}: TemplateClosingProps) {
+  return (
+    <section
+      id="closing"
+      data-kn-template-component="botanical-closing"
+      className="section bg-[var(--bg-primary)]"
+    >
+      <div className="section-inner max-w-xl mx-auto text-center space-y-6">
+        <div className="inline-flex h-20 w-20 items-center justify-center rounded-full border border-[var(--accent)]/40 bg-[var(--bg-elevated)] font-display text-2xl text-[var(--accent)]">
+          {monogram}
+        </div>
+        <p className="eyebrow">{eyebrow}</p>
+        <p className="font-body text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed break-words">
+          {message}
+        </p>
+        <BotanicalSprig className="w-12 h-6 mx-auto text-[var(--accent)]" />
+        <p className="font-display text-3xl sm:text-4xl text-[var(--text-primary)] break-words">
+          {signatureHeading}
+        </p>
+        {familyNote && (
+          <p className="font-body text-xs text-[var(--text-tertiary)] break-words">
+            {familyNote}
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}

@@ -1,6 +1,12 @@
+import fs from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
 
 const BASE_URL = process.env.PLAYWRIGHT_BASE_URL || "http://127.0.0.1:3000";
+const FALLBACK_CHROMIUM =
+  "/ms-playwright/chrome-headless-shell-linux64/chrome-headless-shell";
+const resolvedExecutablePath =
+  process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ||
+  (fs.existsSync(FALLBACK_CHROMIUM) ? FALLBACK_CHROMIUM : undefined);
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -11,6 +17,9 @@ export default defineConfig({
   use: {
     baseURL: BASE_URL,
     trace: "on-first-retry",
+    ...(resolvedExecutablePath
+      ? { launchOptions: { executablePath: resolvedExecutablePath } }
+      : {}),
   },
   projects: [
     {

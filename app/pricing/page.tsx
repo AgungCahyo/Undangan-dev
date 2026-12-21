@@ -32,34 +32,34 @@ const FEATURE_ROWS: ReadonlyArray<{
     | "customDomain";
   label: string;
 }> = [
-  { key: "canPublish", label: "Publikasi tautan publik (/i/slug)" },
-  { key: "backgroundMusic", label: "Musik latar & unggah audio kustom" },
-  { key: "syncedLyrics", label: "Lirik musik tersinkron (Lyrics Rail)" },
+  { key: "canPublish", label: "Terbitkan tautan undangan online" },
+  { key: "backgroundMusic", label: "Musik latar & unggah lagu sendiri" },
+  { key: "syncedLyrics", label: "Lirik lagu berjalan" },
   { key: "miniGame", label: "Mini Game Catch the Love" },
   { key: "photoBooth", label: "PhotoBooth tamu di venue" },
-  { key: "photoWall", label: "Layar PhotoWall realtime" },
-  { key: "whatsappBlast", label: "Kirim massal WhatsApp" },
-  { key: "removeBranding", label: `Hapus watermark ${BRAND_NAME}` },
-  { key: "premiumTemplates", label: "Akses seluruh template premium" },
-  { key: "customDomain", label: "Domain pribadi (custom domain)" },
+  { key: "photoWall", label: "Layar PhotoWall langsung" },
+  { key: "whatsappBlast", label: "Kirim undangan WhatsApp massal" },
+  { key: "removeBranding", label: `Tanpa label ${BRAND_NAME}` },
+  { key: "premiumTemplates", label: "Akses seluruh desain pilihan" },
+  { key: "customDomain", label: "Alamat website sendiri" },
 ];
 
 function PlanCard({ pkg }: { pkg: PackageCatalogItem }) {
   const isFree = pkg.priceIdr <= 0;
   const ctaHref = isFree ? "/templates" : "/login?next=%2Fdashboard%2Fbilling";
-  const ctaLabel = isFree ? "Mulai Draft Gratis" : `Pilih ${pkg.name}`;
+  const ctaLabel = isFree ? "Mulai Gratis" : `Pilih ${pkg.name}`;
 
   return (
     <article
-      className={`flex flex-col border bg-[var(--bg-elevated)] p-6 md:p-8 ${
+      className={`min-w-0 flex flex-col border bg-[var(--bg-elevated)] p-6 md:p-7 lg:p-8 ${
         pkg.isFeatured ? "border-[var(--text-primary)]" : "border-[var(--border)]"
       }`}
     >
       <div className="space-y-2 pb-6 border-b border-[var(--border-subtle)]">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="font-display text-3xl text-[var(--text-primary)]">{pkg.name}</h2>
+        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+          <h2 className="font-display text-3xl text-[var(--text-primary)] min-w-0">{pkg.name}</h2>
           {pkg.isFeatured && (
-            <span className="eyebrow text-[var(--accent)] whitespace-nowrap shrink-0">
+            <span className="eyebrow text-[var(--accent)] pt-1.5 leading-tight">
               Paling Populer
             </span>
           )}
@@ -114,10 +114,10 @@ function PlanCard({ pkg }: { pkg: PackageCatalogItem }) {
             ))}
         </ul>
         <a
-          href="#matriks-perbandingan"
-          className="inline-block font-body text-xs text-[var(--text-tertiary)] underline underline-offset-4 hover:text-[var(--text-primary)] pt-1"
+          href="#detail-fitur"
+          className="inline-flex items-center min-h-[36px] font-body text-xs text-[var(--text-tertiary)] underline underline-offset-4 hover:text-[var(--text-primary)]"
         >
-          Lihat perbandingan lengkap
+          Lihat detail fitur
         </a>
       </div>
 
@@ -125,7 +125,7 @@ function PlanCard({ pkg }: { pkg: PackageCatalogItem }) {
         href={ctaHref}
         className={`${
           pkg.isFeatured ? "btn-editorial-filled" : "btn-editorial"
-        } inline-flex items-center justify-center gap-2 whitespace-nowrap`}
+        } inline-flex items-center justify-center gap-2 min-h-[46px] !py-3 whitespace-nowrap`}
       >
         {ctaLabel}
         <ArrowRight size={14} strokeWidth={1.6} />
@@ -136,14 +136,14 @@ function PlanCard({ pkg }: { pkg: PackageCatalogItem }) {
 
 function AddonRow({ pkg }: { pkg: PackageCatalogItem }) {
   const highlights: string[] = [];
-  if (pkg.entitlements.syncedLyrics) highlights.push("Lirik musik tersinkron");
+  if (pkg.entitlements.syncedLyrics) highlights.push("Lirik lagu berjalan");
   if (pkg.entitlements.miniGame) highlights.push("Mini Game Catch the Love");
   if (pkg.entitlements.photoBooth) highlights.push("PhotoBooth tamu");
-  if (pkg.entitlements.photoWall) highlights.push("PhotoWall realtime");
-  if (pkg.entitlements.whatsappBlast) highlights.push("WhatsApp blast");
-  if (pkg.entitlements.removeBranding) highlights.push(`Hapus watermark ${BRAND_NAME}`);
-  if (pkg.entitlements.premiumTemplates) highlights.push("Template premium");
-  if (pkg.entitlements.customDomain) highlights.push("Custom domain pribadi");
+  if (pkg.entitlements.photoWall) highlights.push("PhotoWall langsung");
+  if (pkg.entitlements.whatsappBlast) highlights.push("WhatsApp massal");
+  if (pkg.entitlements.removeBranding) highlights.push(`Tanpa label ${BRAND_NAME}`);
+  if (pkg.entitlements.premiumTemplates) highlights.push("Desain pilihan");
+  if (pkg.entitlements.customDomain) highlights.push("Alamat website sendiri");
   if (pkg.entitlements.maxStorageMb) {
     highlights.push(`Kapasitas media hingga ${pkg.entitlements.maxStorageMb} MB`);
   }
@@ -179,9 +179,9 @@ function AddonRow({ pkg }: { pkg: PackageCatalogItem }) {
         </div>
         <Link
           href="/login?next=%2Fdashboard%2Fbilling"
-          className="btn-editorial !w-auto !py-2 !px-4 whitespace-nowrap shrink-0"
+          className="btn-editorial !w-auto min-h-[44px] !py-2.5 !px-4 inline-flex items-center justify-center whitespace-nowrap shrink-0"
         >
-          Tambah Add-on
+          Tambah Pilihan
         </Link>
       </div>
     </div>
@@ -201,36 +201,42 @@ export default async function PricingPage() {
         <section className="max-w-2xl space-y-4">
           <p className="eyebrow text-[var(--accent)]">Harga Transparan</p>
           <h1 className="font-display text-4xl md:text-5xl font-light tracking-tight leading-[1.1]">
-            Susun draft gratis, bayar hanya saat siap terbit.
+            Coba &amp; rancang gratis. Bayar sekali saat siap dibagikan.
           </h1>
           <p className="font-body text-sm md:text-base text-[var(--text-secondary)] leading-relaxed">
-            Setiap paket dirancang terpisah dari proses penyuntingan. Anda dapat mencoba Visual
-            Studio, menata jadwal acara, dan menguji tampilan sebelum memilih paket publikasi.
+            Pilih desain, lengkapi nama dan jadwal acara, lalu lihat hasilnya terlebih dahulu.
+            Anda hanya memilih paket saat undangan siap ditayangkan ke tamu.
           </p>
         </section>
 
-        <section aria-label="Daftar paket undangan" className="grid gap-6 md:grid-cols-3">
+        <section
+          aria-label="Daftar paket undangan"
+          className="grid gap-6 md:grid-cols-2 lg:grid-cols-3"
+        >
           {plans.map((pkg) => (
             <PlanCard key={pkg.code} pkg={pkg} />
           ))}
         </section>
 
-        {/* Side-by-side comparison matrix */}
+        {/* Collapsible detailed comparison */}
         {plans.length > 0 && (
           <section
-            id="matriks-perbandingan"
-            aria-label="Perbandingan fitur dan kuota paket"
-            className="space-y-4 scroll-mt-24"
+            id="detail-fitur"
+            aria-label="Perbandingan fitur paket"
+            className="scroll-mt-24"
           >
-            <div className="space-y-1 border-b border-[var(--border-subtle)] pb-4">
-              <p className="eyebrow text-[var(--accent)]">Matriks Perbandingan</p>
-              <h2 className="font-display text-3xl text-[var(--text-primary)]">
-                Bandingkan Batas & Fitur Setiap Paket
-              </h2>
-            </div>
-
-            <div className="overflow-x-auto border border-[var(--border)] bg-[var(--bg-elevated)]">
-              <table className="w-full min-w-[600px] border-collapse font-body text-sm">
+            <details className="group border border-[var(--border)] bg-[var(--bg-elevated)]">
+              <summary className="cursor-pointer list-none min-h-[52px] px-5 py-3.5 flex items-center justify-between gap-4 font-body text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]/50 transition-colors">
+                <span>Lihat detail fitur &amp; perbandingan lengkap</span>
+                <span
+                  aria-hidden="true"
+                  className="font-body text-lg font-light text-[var(--text-tertiary)] shrink-0 transition-transform group-open:rotate-45"
+                >
+                  +
+                </span>
+              </summary>
+              <div className="border-t border-[var(--border-subtle)] overflow-x-auto">
+                <table className="w-full min-w-[600px] border-collapse font-body text-sm">
                 <thead>
                   <tr className="border-b border-[var(--border)] bg-[var(--bg-secondary)]">
                     <th scope="col" className="px-4 py-3 text-left font-medium text-[var(--text-primary)]">
@@ -303,19 +309,20 @@ export default async function PricingPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+              </div>
+            </details>
           </section>
         )}
 
         {addons.length > 0 && (
-          <section aria-label="Daftar add-on opsional" className="space-y-6">
+          <section aria-label="Tambahan opsional" className="space-y-6">
             <div className="space-y-1 border-b border-[var(--border-subtle)] pb-4">
               <p className="eyebrow text-[var(--accent)]">Opsional</p>
               <h2 className="font-display text-3xl text-[var(--text-primary)]">
-                Add-on Acara & Domain
+                Tambahan Opsional
               </h2>
               <p className="font-body text-sm text-[var(--text-secondary)]">
-                Lengkapi paket aktif Anda sesuai kebutuhan hari perayaan.
+                Lengkapi paket Anda sesuai kebutuhan hari acara, seperti alamat website sendiri.
               </p>
             </div>
             <div className="space-y-4">
@@ -329,20 +336,19 @@ export default async function PricingPage() {
         <section className="border-t border-[var(--border-subtle)] pt-10 grid gap-8 md:grid-cols-3">
           <div className="space-y-2">
             <h3 className="font-display text-2xl text-[var(--text-primary)]">
-              Draft Terpisah dari Publikasi
+              Aman Sebelum Ditayangkan
             </h3>
             <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
-              Perubahan di Visual Studio disimpan sebagai draft hingga Anda selesai memeriksa
-              checklist kesiapan dan menekan tombol Publikasikan.
+              Setiap perubahan tersimpan otomatis dan belum terlihat oleh tamu sampai Anda menekan
+              tombol Tayangkan.
             </p>
           </div>
           <div className="space-y-2">
             <h3 className="font-display text-2xl text-[var(--text-primary)]">
-              Verifikasi Pembayaran Aman
+              Pembayaran Terverifikasi
             </h3>
             <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
-              Fitur berbayar hanya diaktifkan setelah pembayaran terverifikasi otomatis oleh sistem
-              atau oleh administrator platform yang berwenang.
+              Fitur berbayar langsung terbuka setelah pembayaran Anda berhasil dikonfirmasi.
             </p>
           </div>
           <div className="space-y-2">
@@ -350,19 +356,18 @@ export default async function PricingPage() {
               Lihat Contoh Langsung
             </h3>
             <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
-              Coba pengalaman tamu pada undangan contoh atau telusuri seluruh pilihan template
-              sebelum membuat akun.
+              Coba buka undangan contoh atau telusuri semua pilihan desain sebelum membuat akun.
             </p>
             <div className="pt-2 flex flex-wrap gap-4">
               <Link
                 href="/templates"
-                className="font-body text-xs uppercase tracking-[0.16em] text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent)]"
+                className="inline-flex items-center min-h-[36px] font-body text-xs uppercase tracking-[0.16em] text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent)]"
               >
-                Lihat Template
+                Lihat Desain
               </Link>
               <Link
                 href="/i/nadia-dimas"
-                className="font-body text-xs uppercase tracking-[0.16em] text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent)]"
+                className="inline-flex items-center min-h-[36px] font-body text-xs uppercase tracking-[0.16em] text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent)]"
               >
                 Buka Contoh
               </Link>

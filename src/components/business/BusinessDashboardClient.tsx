@@ -29,7 +29,7 @@ interface BusinessDashboardClientProps {
 type DashboardTab = "customers" | "orders" | "invitations" | "profile";
 
 const ORDER_STATUS_LABELS: Record<ResellerOrderStatus, string> = {
-  draft_order: "Draft Pesanan",
+  draft_order: "Pesanan Belum Lunas",
   waiting_data: "Menunggu Data",
   review: "Tinjauan",
   ready_to_publish: "Siap Publikasi",
@@ -351,22 +351,22 @@ export function BusinessDashboardClient({ initialData }: BusinessDashboardClient
         <div className="space-y-1.5">
           <p className="font-body text-xs text-[var(--text-tertiary)]">
             <span className="uppercase tracking-[0.16em] text-[var(--accent)]">
-              Mode Bisnis
+              Kelola Layanan Klien
             </span>
             <span aria-hidden="true"> · </span>
             <span>
               {data.workspace.tenantType === "whitelabel"
-                ? "White Label"
+                ? "Merek & Domain Sendiri"
                 : data.workspace.tenantType === "reseller"
-                  ? "Reseller"
-                  : "Personal"}
+                  ? "Mitra"
+                  : "Akun Pribadi"}
             </span>
           </p>
           <h1 className="font-display text-3xl md:text-4xl font-light text-[var(--text-primary)]">
-            {data.workspace.name || "Dashboard Reseller"}
+            {data.workspace.name || "Layanan Klien"}
           </h1>
           <p className="font-body text-sm text-[var(--text-secondary)]">
-            Kelola pelanggan, pesanan klien, estimasi margin, dan tautan pengisian data draft.
+            Kelola klien, pesanan undangan, perkiraan keuntungan, dan link isi data klien.
           </p>
         </div>
 
@@ -400,15 +400,15 @@ export function BusinessDashboardClient({ initialData }: BusinessDashboardClient
               Belum Diaktifkan
             </p>
             <p className="font-body text-sm text-[var(--text-primary)]">
-              Workspace Anda masih bertipe <strong>Personal</strong>. Lengkapi profil usaha untuk
-              mengaktifkan identitas Reseller tanpa mengubah undangan yang sudah ada.
+              Akun Anda saat ini masih untuk penggunaan pribadi. Lengkapi profil usaha untuk mulai
+              mengelola undangan klien tanpa mengubah undangan yang sudah ada.
             </p>
           </div>
           <Link
             href="/business/onboarding"
-            className="btn-editorial-filled inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 !w-auto !py-2.5 !px-5"
+            className="btn-editorial-filled inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 !w-auto !py-2.5 !px-5 min-h-[44px]"
           >
-            Aktifkan Mode Reseller
+            Aktifkan Akun Mitra
             <ArrowRight size={14} aria-hidden="true" />
           </Link>
         </div>
@@ -953,10 +953,10 @@ export function BusinessDashboardClient({ initialData }: BusinessDashboardClient
             <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="font-body text-[11px] uppercase tracking-[0.14em] text-[var(--accent)]">
-                  Model 1 · Reseller-Managed
+                  Saya isikan untuk klien
                 </p>
                 <h2 className="font-display text-2xl font-light text-[var(--text-primary)]">
-                  Undangan di Workspace Anda
+                  Daftar Undangan Klien
                 </h2>
               </div>
               <Link href="/dashboard" className="btn-editorial-sm inline-flex items-center gap-1.5">
@@ -1010,10 +1010,10 @@ export function BusinessDashboardClient({ initialData }: BusinessDashboardClient
             >
               <div>
                 <p className="font-body text-[11px] uppercase tracking-[0.14em] text-[var(--accent)]">
-                  Model 2 · Customer-Assisted
+                  Klien isi sendiri lewat link
                 </p>
                 <h2 className="font-display text-2xl font-light text-[var(--text-primary)]">
-                  Buat Tautan Isi Data Klien
+                  Buat Link Isi Data Klien
                 </h2>
               </div>
               <p className="font-body text-xs text-[var(--text-secondary)] leading-relaxed">
@@ -1086,7 +1086,7 @@ export function BusinessDashboardClient({ initialData }: BusinessDashboardClient
                 className="btn-editorial-filled w-full inline-flex items-center justify-center gap-2 !py-2.5 disabled:opacity-60"
               >
                 <Link2 size={14} aria-hidden="true" />
-                {linkSaving ? "Membuat Tautan..." : "Buat Tautan Sekali Lihat"}
+                {linkSaving ? "Membuat Link..." : "Buat Link Isi Data Klien"}
               </button>
 
               {freshShareUrl ? (
@@ -1205,7 +1205,7 @@ export function BusinessDashboardClient({ initialData }: BusinessDashboardClient
                 Ringkasan Identitas Bisnis
               </h2>
               <p className="font-body text-xs text-[var(--text-secondary)] mt-1">
-                Slug Workspace: <code className="font-mono">{data.workspace.slug}</code>
+                Alamat Akun Bisnis: <code className="font-mono">{data.workspace.slug}</code>
               </p>
             </div>
             <Link href="/business/onboarding" className="btn-editorial-sm">

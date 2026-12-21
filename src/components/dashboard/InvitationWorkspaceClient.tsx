@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   Eye,
-  LayoutGrid,
   Pencil,
   Save,
   Send,
@@ -708,7 +707,7 @@ export function InvitationWorkspaceClient({
               </div>
               <div className="flex items-center gap-3 shrink-0">
                 <Link
-                  href="/dashboard/billing"
+                  href={`/dashboard/billing?invitation=${invitation.id}`}
                   className="font-body text-xs text-[var(--accent)] underline underline-offset-4 whitespace-nowrap"
                 >
                   Lihat Paket Anda
@@ -826,7 +825,7 @@ export function InvitationWorkspaceClient({
               </div>
               <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <Link
-                  href="/dashboard/billing"
+                  href={`/dashboard/billing?invitation=${invitation.id}`}
                   className="border border-amber-800 bg-amber-800 text-white px-3 py-1.5 text-[11px] font-medium whitespace-nowrap hover:bg-amber-900"
                 >
                   Lihat Paket Premium
@@ -898,7 +897,7 @@ export function InvitationWorkspaceClient({
                   </h1>
                   <span className="border border-[var(--border)] px-2 py-0.5 font-body text-[10px] uppercase tracking-[0.14em] text-[var(--text-secondary)] whitespace-nowrap shrink-0">
                     {lifecycleStatus === "published" && (dirty || invitation.hasUnpublishedChanges)
-                      ? `${lifecycleLabel} · Ada Draft Baru`
+                      ? `${lifecycleLabel} · Ada perubahan belum ditayangkan`
                       : lifecycleLabel}
                   </span>
                 </div>
@@ -909,23 +908,23 @@ export function InvitationWorkspaceClient({
                   <button
                     type="button"
                     onClick={() => setShowReadiness((prev) => !prev)}
-                    className={`inline-flex items-center gap-1 font-body text-xs whitespace-nowrap shrink-0 hover:underline ${
+                    className={`inline-flex items-center gap-1 min-h-[32px] font-body text-xs whitespace-nowrap shrink-0 hover:underline ${
                       readiness.ready ? "text-[var(--accent)]" : "text-amber-700"
                     }`}
                   >
                     {readiness.ready ? <CheckCircle2 size={12} /> : <AlertCircle size={12} />}
                     <span className="tabular-nums">
                       {readiness.ready
-                        ? "Cek Kesiapan (Lengkap)"
-                        : `Cek Kesiapan (${readiness.missingCount} belum)`}
+                        ? "Kesiapan lengkap"
+                        : `${readiness.missingCount} hal belum lengkap`}
                     </span>
                   </button>
                   <Link
-                    href="/dashboard/billing"
-                    className="inline-flex items-center gap-1 font-body text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] whitespace-nowrap shrink-0 hover:underline"
+                    href={`/dashboard/billing?invitation=${invitation.id}`}
+                    className="inline-flex items-center gap-1 min-h-[32px] font-body text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] whitespace-nowrap shrink-0 hover:underline"
                   >
                     <CreditCard size={12} />
-                    Paket & Tagihan
+                    Pembayaran
                   </Link>
                 </div>
               </div>
@@ -936,76 +935,59 @@ export function InvitationWorkspaceClient({
                 <button
                   type="button"
                   onClick={() => setViewMode("builder")}
-                  className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 px-3 py-2 font-body text-[11px] uppercase tracking-[0.15em] text-[var(--text-secondary)]"
+                  className="inline-flex items-center gap-1.5 min-h-[40px] whitespace-nowrap shrink-0 px-3.5 py-2 font-body text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 >
-                  <Sparkles size={12} />
-                  Builder
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode("visual")}
-                  className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 px-3 py-2 font-body text-[11px] uppercase tracking-[0.15em] border-l border-[var(--border)] text-[var(--text-secondary)]"
-                >
-                  <LayoutGrid size={12} />
-                  Editor Lanjutan
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode("edit")}
-                  className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 px-3 py-2 font-body text-[11px] uppercase tracking-[0.15em] border-l border-[var(--border)] ${
-                    viewMode === "edit"
-                      ? "bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                      : "text-[var(--text-secondary)]"
-                  }`}
-                >
-                  <Pencil size={12} />
-                  Form Cepat
+                  <Pencil size={13} />
+                  Edit Undangan
                 </button>
                 <button
                   type="button"
                   onClick={() => setViewMode("operations")}
-                  className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 px-3 py-2 font-body text-[11px] uppercase tracking-[0.15em] border-l border-[var(--border)] ${
+                  className={`inline-flex items-center gap-1.5 min-h-[40px] whitespace-nowrap shrink-0 px-3.5 py-2 font-body text-xs border-l border-[var(--border)] ${
                     viewMode === "operations"
-                      ? "bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                      : "text-[var(--text-secondary)]"
+                      ? "bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   }`}
                 >
-                  <Users size={12} />
-                  Operasional
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode("preview")}
-                  className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 px-3 py-2 font-body text-[11px] uppercase tracking-[0.15em] border-l border-[var(--border)] ${
-                    viewMode === "preview"
-                      ? "bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                      : "text-[var(--text-secondary)]"
-                  }`}
-                >
-                  <Eye size={12} />
-                  Pratinjau Draft
+                  <Users size={13} />
+                  Tamu &amp; RSVP
                 </button>
               </div>
 
+              <button
+                type="button"
+                onClick={() => setViewMode("preview")}
+                className={`inline-flex items-center gap-1.5 min-h-[40px] whitespace-nowrap shrink-0 px-3.5 py-2 font-body text-xs border ${
+                  viewMode === "preview"
+                    ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
+                    : "border-[var(--border)] text-[var(--text-primary)] hover:border-[var(--text-primary)]"
+                }`}
+              >
+                <Eye size={13} />
+                Lihat Hasil
+              </button>
+
               {canEdit && (
                 <>
-                  <button
-                    type="button"
-                    onClick={() => void handleSaveDraft()}
-                    disabled={saving || !dirty}
-                    className="btn-editorial inline-flex items-center gap-1.5 !w-auto !py-2 !px-4"
-                  >
-                    <Save size={13} />
-                    {saving ? "Menyimpan..." : dirty ? "Simpan Draft" : "Tersimpan"}
-                  </button>
+                  {(dirty || saving) && (
+                    <button
+                      type="button"
+                      onClick={() => void handleSaveDraft()}
+                      disabled={saving || !dirty}
+                      className="btn-editorial inline-flex items-center gap-1.5 min-h-[40px] !w-auto !py-2 !px-4"
+                    >
+                      <Save size={13} />
+                      {saving ? "Menyimpan..." : "Simpan"}
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => void handlePublish()}
                     disabled={publishing}
-                    className="btn-editorial-filled inline-flex items-center gap-1.5 !w-auto !py-2 !px-4"
+                    className="btn-editorial-filled inline-flex items-center gap-1.5 min-h-[40px] !w-auto !py-2 !px-4"
                   >
                     <Send size={13} />
-                    {publishing ? "Mempublikasikan..." : "Publikasikan"}
+                    {publishing ? "Menayangkan..." : "Tayangkan"}
                   </button>
                 </>
               )}
@@ -1014,9 +996,9 @@ export function InvitationWorkspaceClient({
                 <Link
                   href={`/i/${invitation.slug}`}
                   target="_blank"
-                  className="inline-flex items-center gap-1 font-body text-xs text-[var(--accent)] px-2 py-2 hover:underline"
+                  className="inline-flex items-center gap-1 min-h-[40px] font-body text-xs text-[var(--accent)] px-2 py-2 hover:underline"
                 >
-                  Lihat Publik
+                  Buka Link Online
                   <ExternalLink size={12} />
                 </Link>
               )}
@@ -1050,7 +1032,7 @@ export function InvitationWorkspaceClient({
           canUndo={canUndo(history)}
           canRedo={canRedo(history)}
           banners={workspaceBanners}
-          initialStep={initialTab === "publish" ? "publish" : "template"}
+          initialStep={initialTab === "publish" ? "publish" : "content"}
           onUndo={handleUndo}
           onRedo={handleRedo}
           onUpdateDocument={updateDraft}
@@ -1127,7 +1109,7 @@ export function InvitationWorkspaceClient({
                 Mode Pratinjau Draft — Fitur Premium ({premiumEval.conflicts.map((c) => c.label).join(", ")}) dapat diuji di sini sebelum publikasi.
               </span>
               <Link
-                href="/dashboard/billing"
+                href={`/dashboard/billing?invitation=${invitation.id}`}
                 className="font-medium underline underline-offset-4 hover:text-amber-800 whitespace-nowrap"
               >
                 Aktifkan Paket Premium

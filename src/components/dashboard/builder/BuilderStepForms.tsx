@@ -3,17 +3,13 @@
 import { useState } from "react";
 import { ArrowDown, ArrowUp, Check, ChevronDown, Plus, Trash2 } from "lucide-react";
 import type {
-  CoupleLayoutVariant,
   EventItemData,
-  EventsLayoutVariant,
   GiftMethodData,
   InvitationDocumentV1,
   InvitationSectionType,
   StoryItemData,
-  StoryLayoutVariant,
 } from "@/src/modules/invitations/schema";
 import { createDefaultSection } from "@/src/modules/editor/document-ops";
-import { resolveTemplateDesignSystem } from "@/src/templates/registry";
 import {
   formatIndonesianDayName,
   formatIndonesianDisplayDate,
@@ -105,49 +101,6 @@ function FieldLabel({
           {hint}
         </p>
       )}
-    </div>
-  );
-}
-
-function LayoutVariantPicker<T extends string>({
-  label,
-  options,
-  value,
-  disabled,
-  onChange,
-}: {
-  label: string;
-  options: ReadonlyArray<{ value: T; label: string }>;
-  value: T | undefined;
-  disabled?: boolean;
-  onChange: (next: T) => void;
-}) {
-  if (options.length <= 1) return null;
-  const activeVal = value ?? options[0]?.value;
-  return (
-    <div className="space-y-2 border-t border-[var(--border-subtle)] pt-4">
-      <p className="font-body text-xs font-semibold text-[var(--text-primary)]">{label}</p>
-      <div className="flex flex-wrap gap-2">
-        {options.map((opt) => {
-          const active = activeVal === opt.value;
-          return (
-            <button
-              key={opt.value}
-              type="button"
-              disabled={disabled}
-              aria-pressed={active}
-              onClick={() => onChange(opt.value)}
-              className={`min-h-[40px] px-3.5 py-2 border font-body text-xs transition-colors ${
-                active
-                  ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
-                  : "border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--border)]"
-              }`}
-            >
-              {opt.label}
-            </button>
-          );
-        })}
-      </div>
     </div>
   );
 }
@@ -297,8 +250,6 @@ export function BuilderStepForms({
   onToggleSection,
   onUpdateDocument,
 }: BuilderStepFormsProps) {
-  const activeTemplate = resolveTemplateDesignSystem(doc);
-  const coupleSection = doc.sections.find((s) => s.type === "couple");
   const quoteSection = doc.sections.find((s) => s.type === "quote");
   const eventsSection = doc.sections.find((s) => s.type === "events");
   const storySection = doc.sections.find((s) => s.type === "story");
@@ -704,25 +655,6 @@ export function BuilderStepForms({
                           );
                         })}
                       </div>
-
-                      {coupleSection && coupleSection.type === "couple" && (
-                        <LayoutVariantPicker<CoupleLayoutVariant>
-                          label="Variasi Susunan Mempelai"
-                          options={activeTemplate.capabilities?.coupleLayouts ?? []}
-                          value={coupleSection.props.layoutVariant}
-                          disabled={!canEdit}
-                          onChange={(next) =>
-                            onUpdateDocument((d) => ({
-                              ...d,
-                              sections: d.sections.map((s) =>
-                                s.id === coupleSection.id && s.type === "couple"
-                                  ? { ...s, props: { ...s.props, layoutVariant: next } }
-                                  : s
-                              ),
-                            }))
-                          }
-                        />
-                      )}
                     </div>
                   )}
 
@@ -1132,23 +1064,6 @@ export function BuilderStepForms({
                                 Tambah Acara Lain
                               </button>
                             )}
-
-                            <LayoutVariantPicker<EventsLayoutVariant>
-                              label="Gaya Tampilan Acara"
-                              options={activeTemplate.capabilities?.eventsLayouts ?? []}
-                              value={eventsSection.props.layoutVariant}
-                              disabled={!canEdit}
-                              onChange={(next) =>
-                                onUpdateDocument((d) => ({
-                                  ...d,
-                                  sections: d.sections.map((s) =>
-                                    s.id === eventsSection.id && s.type === "events"
-                                      ? { ...s, props: { ...s.props, layoutVariant: next } }
-                                      : s
-                                  ),
-                                }))
-                              }
-                            />
                           </>
                         )
                       )}
@@ -1328,23 +1243,6 @@ export function BuilderStepForms({
                                 Tambah Momen Cerita
                               </button>
                             )}
-
-                            <LayoutVariantPicker<StoryLayoutVariant>
-                              label="Gaya Tampilan Cerita"
-                              options={activeTemplate.capabilities?.storyLayouts ?? []}
-                              value={storySection.props.layoutVariant}
-                              disabled={!canEdit}
-                              onChange={(next) =>
-                                onUpdateDocument((d) => ({
-                                  ...d,
-                                  sections: d.sections.map((s) =>
-                                    s.id === storySection.id && s.type === "story"
-                                      ? { ...s, props: { ...s.props, layoutVariant: next } }
-                                      : s
-                                  ),
-                                }))
-                              }
-                            />
                           </>
                         )
                       )}

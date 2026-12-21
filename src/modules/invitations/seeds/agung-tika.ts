@@ -22,7 +22,7 @@ export const agungTikaDocument: InvitationDocumentV1 = parseInvitationDocument({
   },
   theme: {
     name: "gold",
-    allowGuestThemeSwitch: true,
+    allowGuestThemeSwitch: false,
     fonts: {
       display: fonts.display,
       body: fonts.body,

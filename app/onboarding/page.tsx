@@ -56,7 +56,7 @@ export default async function OnboardingPage({
     metaName ||
     auth.user.email?.split("@")[0] ||
     "";
-  const initialWorkspaceName = activeWs?.name || `${initialFullName || "Pengguna"} Workspace`;
+  const initialWorkspaceName = activeWs?.name || initialFullName || "Pengguna";
   const initialTemplateKey: StarterTemplateKey = matchedTemplate?.key ?? TEMPLATE_KEYS[0];
 
   return (
@@ -64,6 +64,7 @@ export default async function OnboardingPage({
       initialFullName={initialFullName}
       initialWorkspaceName={initialWorkspaceName}
       initialTemplateKey={initialTemplateKey}
+      hasPreselectedTemplate={Boolean(matchedTemplate)}
       userEmail={auth.user.email ?? ""}
       hasExistingInvitations={hasExistingInvitations}
     />

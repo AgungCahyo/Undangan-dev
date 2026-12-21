@@ -28,6 +28,7 @@ interface BillingClientProps {
   workspaceName: string;
   userEmail?: string;
   invitations: Array<{ id: string; title: string; slug: string }>;
+  initialInvitationId?: string;
   schemaReady: boolean;
   enforcementEnabled: boolean;
   packages: PackageCatalogItem[];
@@ -59,15 +60,15 @@ function summarizeFeatures(pkg: PackageCatalogItem): string[] {
   if (typeof f.maxGuests === "number") rows.push(`Kuota ${f.maxGuests.toLocaleString("id-ID")} tamu`);
   if (typeof f.maxStorageMb === "number") rows.push(`Penyimpanan ${f.maxStorageMb} MB`);
   if (f.canPublish) rows.push("Terbitkan undangan dengan tautan pribadi");
-  if (f.backgroundMusic) rows.push("Musik latar (koleksi KalaNikah & unggah audio sendiri)");
-  if (f.syncedLyrics) rows.push("Lirik musik tersinkron (Lyrics Rail)");
+  if (f.backgroundMusic) rows.push("Musik latar (koleksi KalaNikah & unggah lagu sendiri)");
+  if (f.syncedLyrics) rows.push("Lirik lagu berjalan");
   if (f.miniGame) rows.push("Mini Game interaktif Catch the Love");
   if (f.photoBooth) rows.push("PhotoBooth untuk tamu");
   if (f.photoWall) rows.push("Layar foto langsung di lokasi acara");
   if (f.whatsappBlast) rows.push("Kirim undangan WhatsApp terjadwal");
   if (f.removeBranding) rows.push("Tanpa label KalaNikah");
   if (f.premiumTemplates) rows.push("Akses semua desain pilihan");
-  if (f.customDomain) rows.push("Tautan domain pribadi");
+  if (f.customDomain) rows.push("Alamat website sendiri");
   return rows;
 }
 
@@ -76,6 +77,7 @@ export function BillingClient({
   workspaceName,
   userEmail,
   invitations,
+  initialInvitationId,
   schemaReady,
   enforcementEnabled,
   packages,
@@ -85,7 +87,7 @@ export function BillingClient({
 }: BillingClientProps) {
   const [orders, setOrders] = useState<OrderRecord[]>(initialOrders);
   const [selectedInvitationId, setSelectedInvitationId] = useState<string>(
-    invitations[0]?.id ?? ""
+    initialInvitationId ?? invitations[0]?.id ?? ""
   );
   const selectedInvitation = invitations.find((i) => i.id === selectedInvitationId) ?? null;
   const activeEntitlements =
@@ -188,21 +190,21 @@ export function BillingClient({
         <section className="space-y-5">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
             <div className="space-y-1">
-              <p className="eyebrow">
-                {selectedInvitation ? `${workspaceName} · /i/${selectedInvitation.slug}` : workspaceName}
+              <p className="eyebrow text-[var(--accent)]">
+                {selectedInvitation ? `Pembayaran untuk: ${selectedInvitation.title}` : "Pembayaran"}
               </p>
               <h1 className="font-display text-3xl sm:text-4xl font-light text-[var(--text-primary)]">
-                Paket &amp; Tagihan
+                Pembayaran &amp; Status Undangan
               </h1>
               <p className="font-body text-xs text-[var(--text-tertiary)]">
                 {enforcementEnabled
-                  ? "Kuota dan fitur di bawah berlaku khusus untuk undangan yang dipilih."
+                  ? "Paket yang Anda pilih berlaku khusus untuk undangan di samping."
                   : "Masa pengenalan — fitur utama tersedia untuk diuji."}
               </p>
             </div>
             <div className="w-full md:w-72 shrink-0">
               <label htmlFor="billing-target-invitation" className="eyebrow block mb-1">
-                Undangan Tujuan Aktivasi
+                Pilih Undangan
               </label>
               {invitations.length > 0 ? (
                 <select
@@ -219,50 +221,38 @@ export function BillingClient({
                 </select>
               ) : (
                 <p className="font-body text-xs text-[var(--text-tertiary)] pt-1">
-                  Belum ada undangan aktif.{" "}
+                  Belum ada undangan.{" "}
                   <Link href="/dashboard" className="underline text-[var(--accent)]">
-                    Buat draft dulu
+                    Buat undangan dulu
                   </Link>
                 </p>
               )}
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-6 gap-y-4 border-b border-[var(--border-subtle)] pb-5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-4 border-b border-[var(--border-subtle)] pb-5">
             <div className="space-y-0.5">
-              <p className="font-body text-xs text-[var(--text-tertiary)]">Batas Undangan</p>
-              <p className="font-display text-3xl tabular-nums text-[var(--text-primary)]">
-                {activeEntitlements.maxInvitations}
+              <p className="font-body text-xs text-[var(--text-tertiary)]">Status Tayang</p>
+              <p className="font-display text-2xl text-[var(--text-primary)] pt-1">
+                {activeEntitlements.canPublish ? "Siap Tayang" : "Belum Tayang"}
               </p>
             </div>
             <div className="space-y-0.5">
-              <p className="font-body text-xs text-[var(--text-tertiary)]">Kuota Tamu</p>
+              <p className="font-body text-xs text-[var(--text-tertiary)]">Maks. Tamu</p>
               <p className="font-display text-3xl tabular-nums text-[var(--text-primary)]">
                 {activeEntitlements.maxGuests.toLocaleString("id-ID")}
               </p>
             </div>
             <div className="space-y-0.5">
-              <p className="font-body text-xs text-[var(--text-tertiary)]">Penyimpanan Media</p>
+              <p className="font-body text-xs text-[var(--text-tertiary)]">Ruang Foto &amp; Audio</p>
               <p className="font-display text-3xl tabular-nums text-[var(--text-primary)]">
                 {activeEntitlements.maxStorageMb} MB
               </p>
             </div>
             <div className="space-y-0.5">
-              <p className="font-body text-xs text-[var(--text-tertiary)]">Publikasi Live</p>
-              <p className="font-display text-2xl text-[var(--text-primary)] pt-1">
-                {activeEntitlements.canPublish ? "Aktif" : "Mode Draft"}
-              </p>
-            </div>
-            <div className="space-y-0.5">
-              <p className="font-body text-xs text-[var(--text-tertiary)]">Musik Latar</p>
-              <p className="font-display text-2xl text-[var(--text-primary)] pt-1">
-                {activeEntitlements.backgroundMusic ? "Aktif" : "Nonaktif"}
-              </p>
-            </div>
-            <div className="space-y-0.5">
               <p className="font-body text-xs text-[var(--text-tertiary)]">Lirik &amp; Mini Game</p>
               <p className="font-display text-xl text-[var(--text-primary)] pt-1">
-                {activeEntitlements.syncedLyrics || activeEntitlements.miniGame ? "Premium Aktif" : "Pratinjau"}
+                {activeEntitlements.syncedLyrics || activeEntitlements.miniGame ? "Aktif" : "Belum Aktif"}
               </p>
             </div>
           </div>
@@ -273,22 +263,25 @@ export function BillingClient({
             <div className="space-y-1">
               <h2 className="font-display text-2xl text-[var(--text-primary)]">Pilih Paket</h2>
               <p className="font-body text-sm text-[var(--text-secondary)]">
-                Harga transparan dan seluruh fitur paket aktif otomatis setelah pembayaran terkonfirmasi.
+                Seluruh fitur paket terbuka otomatis setelah pembayaran Anda terkonfirmasi.
               </p>
             </div>
-            <div className="w-full sm:w-72">
-              <label htmlFor="billing-payment-note" className="eyebrow block mb-1">
-                Catatan Pembayaran (Opsional)
-              </label>
-              <input
-                id="billing-payment-note"
-                type="text"
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="Nama pengirim / referensi transfer"
-                className="input-editorial"
-              />
-            </div>
+            <details className="w-full sm:w-auto">
+              <summary className="cursor-pointer font-body text-xs text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)] py-2">
+                Tambah catatan transfer (opsional)
+              </summary>
+              <div className="mt-2 sm:w-72">
+                <input
+                  id="billing-payment-note"
+                  type="text"
+                  aria-label="Catatan pembayaran"
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder="Nama pengirim / referensi transfer"
+                  className="input-editorial"
+                />
+              </div>
+            </details>
           </div>
 
           <div className="grid gap-5 md:grid-cols-3">
@@ -438,38 +431,38 @@ export function BillingClient({
             )}
           </div>
 
-          <aside className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4 h-fit">
-            <div className="flex items-center gap-2">
+          <details className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 h-fit">
+            <summary className="cursor-pointer list-none flex items-center gap-2 font-display text-lg text-[var(--text-primary)]">
               <Globe size={15} className="text-[var(--accent)]" />
-              <h3 className="font-display text-xl text-[var(--text-primary)]">
-                Periksa Domain Pribadi
-              </h3>
-            </div>
-            <p className="font-body text-xs text-[var(--text-secondary)]">
-              Cek apakah alamat domain pribadi Anda siap dipakai untuk undangan ini.
-            </p>
-            <form onSubmit={handleValidateDomain} className="space-y-3">
-              <input
-                type="text"
-                value={domainDraft}
-                onChange={(e) => setDomainDraft(e.target.value)}
-                placeholder="mis. nadia-dimas.id"
-                className="input-editorial"
-              />
-              <button type="submit" className="btn-editorial whitespace-nowrap">
-                Periksa Format Domain
-              </button>
-            </form>
-            {domainCheck && (
-              <p
-                className={`font-body text-xs ${
-                  domainCheck.ok ? "text-emerald-800" : "text-red-700"
-                }`}
-              >
-                {domainCheck.text}
+              <span>Pakai Alamat Website Sendiri?</span>
+            </summary>
+            <div className="pt-4 space-y-3">
+              <p className="font-body text-xs text-[var(--text-secondary)]">
+                Cek format alamat website pribadi yang ingin Anda gunakan.
               </p>
-            )}
-          </aside>
+              <form onSubmit={handleValidateDomain} className="space-y-3">
+                <input
+                  type="text"
+                  value={domainDraft}
+                  onChange={(e) => setDomainDraft(e.target.value)}
+                  placeholder="mis. nadia-dimas.id"
+                  className="input-editorial"
+                />
+                <button type="submit" className="btn-editorial whitespace-nowrap">
+                  Periksa Format Alamat
+                </button>
+              </form>
+              {domainCheck && (
+                <p
+                  className={`font-body text-xs ${
+                    domainCheck.ok ? "text-emerald-800" : "text-red-700"
+                  }`}
+                >
+                  {domainCheck.text}
+                </p>
+              )}
+            </div>
+          </details>
         </section>
       </main>
 
@@ -478,9 +471,11 @@ export function BillingClient({
         title={confirmPkg ? `Buat pesanan ${confirmPkg.name}?` : "Buat pesanan?"}
         description={
           confirmPkg
-            ? `Total tagihan: ${formatIdr(confirmPkg.priceIdr)} (${getBillingCycleLabel(
+            ? `Untuk undangan: ${selectedInvitation?.title ?? "—"}. Total: ${formatIdr(
+                confirmPkg.priceIdr
+              )} (${getBillingCycleLabel(
                 confirmPkg.billingCycle
-              )}). Pesanan akan tercatat dengan status Menunggu Verifikasi — hak akses fitur hanya aktif setelah pembayaran terverifikasi.`
+              )}). Fitur paket akan langsung terbuka setelah pembayaran Anda dikonfirmasi.`
             : ""
         }
         confirmLabel="Ya, Buat Pesanan"

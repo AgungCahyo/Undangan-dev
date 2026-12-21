@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
+  LayoutTemplate,
   Camera,
   Check,
   Clock,
@@ -12,6 +13,7 @@ import {
   Pause,
   Play,
   ScrollText,
+  SlidersHorizontal,
   Sparkles,
   Upload,
 } from "lucide-react";
@@ -31,7 +33,13 @@ import {
   type CuratedMusicTrack,
   type MusicPlayerPresetId,
 } from "@/src/modules/invitations/music-library";
-import type { InvitationDocumentV1 } from "@/src/modules/invitations/schema";
+import { resolveTemplateDesignSystem } from "@/src/templates/registry";
+import type {
+  CoupleLayoutVariant,
+  EventsLayoutVariant,
+  InvitationDocumentV1,
+  StoryLayoutVariant,
+} from "@/src/modules/invitations/schema";
 import {
   fetchMediaLibraryCached,
   getCachedMediaLibrary,
@@ -61,6 +69,51 @@ interface BuilderPersonalizationStepProps {
     updater: (prev: InvitationDocumentV1) => InvitationDocumentV1,
     coalesceKey?: string
   ) => void;
+  onOpenTemplateGallery?: () => void;
+  onOpenVisualStudio?: () => void;
+}
+
+function LayoutVariantPicker<T extends string>({
+  label,
+  options,
+  value,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  options: ReadonlyArray<{ value: T; label: string }>;
+  value: T | undefined;
+  disabled?: boolean;
+  onChange: (next: T) => void;
+}) {
+  if (options.length <= 1) return null;
+  const activeVal = value ?? options[0]?.value;
+  return (
+    <div className="space-y-2">
+      <p className="font-body text-xs font-semibold text-[var(--text-primary)]">{label}</p>
+      <div className="flex flex-wrap gap-2">
+        {options.map((opt) => {
+          const active = activeVal === opt.value;
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              disabled={disabled}
+              aria-pressed={active}
+              onClick={() => onChange(opt.value)}
+              className={`min-h-[40px] px-3.5 py-2 border font-body text-xs transition-colors ${
+                active
+                  ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
+                  : "border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--border)]"
+              }`}
+            >
+              {opt.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
 }
 
 const SIMPLE_PLAYER_LOOKS: ReadonlyArray<{
@@ -179,7 +232,17 @@ export function BuilderPersonalizationStep({
   miniGameEntitled,
   photoBoothEntitled,
   onUpdateDocument,
+  onOpenTemplateGallery,
+  onOpenVisualStudio,
 }: BuilderPersonalizationStepProps) {
+  const activeTemplate = resolveTemplateDesignSystem(doc);
+  const coupleSection = doc.sections.find((s) => s.type === "couple");
+  const eventsSection = doc.sections.find((s) => s.type === "events");
+  const storySection = doc.sections.find((s) => s.type === "story");
+  const hasLayoutOptions =
+    (coupleSection?.type === "couple" && (activeTemplate.capabilities?.coupleLayouts?.length ?? 0) > 1) ||
+    (eventsSection?.type === "events" && (activeTemplate.capabilities?.eventsLayouts?.length ?? 0) > 1) ||
+    (storySection?.type === "story" && (activeTemplate.capabilities?.storyLayouts?.length ?? 0) > 1);
   const [musicSourceTab, setMusicSourceTab] = useState<"library" | "upload">(() =>
     doc.audio?.sourceType === "custom" ? "upload" : "library"
   );
@@ -473,17 +536,115 @@ export function BuilderPersonalizationStep({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1.5 max-w-2xl">
           <h2 className="font-display text-2xl sm:text-3xl font-light text-[var(--text-primary)]">
-            Personalisasi &amp; Fitur Interaktif
+            Tampilan &amp; Musik
           </h2>
           <p className="font-body text-sm text-[var(--text-secondary)]">
-            Aktifkan musik latar, lirik lagu, hingga fitur interaktif untuk membuat pengalaman
-            tamu semakin berkesan.
+            Ganti desain undangan, pilih musik latar, dan atur fitur tambahan sesuai kebutuhan acara Anda.
           </p>
         </div>
         <p className="font-body text-xs text-[var(--text-tertiary)] shrink-0 tabular-nums">
           {activeFeatureSummary.length} fitur tambahan aktif
         </p>
       </div>
+
+      {/* Desain Undangan & Tata Letak */}
+      <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-4 sm:p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-start gap-3 min-w-0">
+            <span
+              aria-hidden="true"
+              className="hidden sm:inline-flex mt-0.5 h-9 w-9 shrink-0 items-center justify-center border border-[var(--accent)]/50 bg-[var(--accent)]/10 text-[var(--accent)]"
+            >
+              <LayoutTemplate size={17} />
+            </span>
+            <div className="min-w-0">
+              <p className="font-body text-[11px] text-[var(--text-tertiary)]">
+                Desain undangan aktif
+              </p>
+              <h3 className="font-display text-xl text-[var(--text-primary)] leading-snug">
+                {activeTemplate.displayName}
+              </h3>
+              <p className="font-body text-xs text-[var(--text-secondary)]">
+                {activeTemplate.tagline} · Data dan foto tetap aman saat ganti desain.
+              </p>
+            </div>
+          </div>
+          {onOpenTemplateGallery && (
+            <button
+              type="button"
+              onClick={onOpenTemplateGallery}
+              className="min-h-[42px] px-4 inline-flex items-center justify-center gap-1.5 border border-[var(--text-primary)] bg-[var(--bg-primary)] font-body text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--text-primary)] hover:text-[var(--bg-primary)] transition-colors whitespace-nowrap"
+            >
+              <LayoutTemplate size={14} aria-hidden="true" />
+              Ganti Desain
+            </button>
+          )}
+        </div>
+
+        {hasLayoutOptions && (
+          <details className="border-t border-[var(--border-subtle)] pt-3">
+            <summary className="cursor-pointer font-body text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] min-h-[36px] flex items-center">
+              Atur gaya susunan mempelai, acara &amp; cerita (opsional)
+            </summary>
+            <div className="pt-3 space-y-4">
+              {coupleSection && coupleSection.type === "couple" && (
+                <LayoutVariantPicker<CoupleLayoutVariant>
+                  label="Variasi Susunan Mempelai"
+                  options={activeTemplate.capabilities?.coupleLayouts ?? []}
+                  value={coupleSection.props.layoutVariant}
+                  disabled={!canEdit}
+                  onChange={(next) =>
+                    onUpdateDocument((d) => ({
+                      ...d,
+                      sections: d.sections.map((s) =>
+                        s.id === coupleSection.id && s.type === "couple"
+                          ? { ...s, props: { ...s.props, layoutVariant: next } }
+                          : s
+                      ),
+                    }))
+                  }
+                />
+              )}
+              {eventsSection && eventsSection.type === "events" && (
+                <LayoutVariantPicker<EventsLayoutVariant>
+                  label="Gaya Tampilan Acara"
+                  options={activeTemplate.capabilities?.eventsLayouts ?? []}
+                  value={eventsSection.props.layoutVariant}
+                  disabled={!canEdit}
+                  onChange={(next) =>
+                    onUpdateDocument((d) => ({
+                      ...d,
+                      sections: d.sections.map((s) =>
+                        s.id === eventsSection.id && s.type === "events"
+                          ? { ...s, props: { ...s.props, layoutVariant: next } }
+                          : s
+                      ),
+                    }))
+                  }
+                />
+              )}
+              {storySection && storySection.type === "story" && (
+                <LayoutVariantPicker<StoryLayoutVariant>
+                  label="Gaya Tampilan Cerita"
+                  options={activeTemplate.capabilities?.storyLayouts ?? []}
+                  value={storySection.props.layoutVariant}
+                  disabled={!canEdit}
+                  onChange={(next) =>
+                    onUpdateDocument((d) => ({
+                      ...d,
+                      sections: d.sections.map((s) =>
+                        s.id === storySection.id && s.type === "story"
+                          ? { ...s, props: { ...s.props, layoutVariant: next } }
+                          : s
+                      ),
+                    }))
+                  }
+                />
+              )}
+            </div>
+          </details>
+        )}
+      </section>
 
       <div className="space-y-4">
         {/* 1. MUSIK LATAR (Selalu Gratis) */}
@@ -871,7 +1032,7 @@ export function BuilderPersonalizationStep({
                   </span>
                 </p>
                 <Link
-                  href="/dashboard/billing"
+                  href={`/dashboard/billing?invitation=${invitationId}`}
                   className="min-h-[36px] px-3 shrink-0 inline-flex items-center justify-center bg-amber-800 text-white font-medium hover:bg-amber-900 whitespace-nowrap"
                 >
                   Lihat Paket Premium
@@ -908,7 +1069,7 @@ export function BuilderPersonalizationStep({
                   </span>
                 </p>
                 <Link
-                  href="/dashboard/billing"
+                  href={`/dashboard/billing?invitation=${invitationId}`}
                   className="min-h-[36px] px-3 shrink-0 inline-flex items-center justify-center bg-amber-800 text-white font-medium hover:bg-amber-900 whitespace-nowrap"
                 >
                   Lihat Paket Premium
@@ -1024,6 +1185,29 @@ export function BuilderPersonalizationStep({
           </p>
         </FeatureCardShell>
       </div>
+
+      {onOpenVisualStudio && (
+        <section className="border border-dashed border-[var(--border)] bg-[var(--bg-secondary)]/40 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-0.5 min-w-0">
+            <p className="font-body text-xs font-semibold text-[var(--text-primary)] inline-flex items-center gap-1.5">
+              <SlidersHorizontal size={13} aria-hidden="true" />
+              Mode Desain Lanjutan (Atur tata letak bebas)
+            </p>
+            <p className="font-body text-xs text-[var(--text-secondary)]">
+              Opsional: atur font, warna, jarak antar bagian, dan urutan tampilan secara mendetail.
+            </p>
+          </div>
+          <button
+            type="button"
+            data-testid="open-advanced-editor"
+            onClick={onOpenVisualStudio}
+            className="min-h-[42px] px-4 shrink-0 inline-flex items-center justify-center gap-1.5 border border-[var(--border)] bg-[var(--bg-elevated)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)] transition-colors whitespace-nowrap"
+          >
+            <SlidersHorizontal size={13} aria-hidden="true" />
+            Buka Mode Lanjutan
+          </button>
+        </section>
+      )}
     </div>
   );
 }

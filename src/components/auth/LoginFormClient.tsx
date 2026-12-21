@@ -113,10 +113,8 @@ export function LoginFormClient({
   const [notice, setNotice] = useState<string | null>(null);
 
   const registerNextTarget = selectedTemplate
-    ? `/onboarding?template=${encodeURIComponent(selectedTemplate)}`
-    : nextPath === "/dashboard"
-      ? "/onboarding"
-      : nextPath;
+    ? `/dashboard?template=${encodeURIComponent(selectedTemplate)}`
+    : nextPath;
 
   const emailInvalid = emailTouched && email.trim().length > 0 && !EMAIL_RE.test(email.trim());
   const confirmMismatch =
@@ -268,19 +266,19 @@ export function LoginFormClient({
             {BRAND_NAME}
           </Link>
           <h1 className="font-display text-3xl font-light text-[var(--text-primary)]">
-            {mode === "signup" ? "Daftar Akun Baru" : "Masuk ke Ruang Kerja"}
+            {mode === "signup" ? "Daftar Akun Baru" : `Masuk ke ${BRAND_NAME}`}
           </h1>
           <p className="font-body text-sm text-[var(--text-secondary)]">
             {mode === "signup"
-              ? "Cukup isi nama, email, dan kata sandi untuk mulai menyusun draft undangan."
-              : "Kelola draft undangan, desain Visual Studio, tamu, dan tagihan Anda."}
+              ? "Isi nama, email, dan kata sandi untuk langsung mulai membuat undangan Anda."
+              : "Lanjutkan undangan pernikahan Anda."}
           </p>
         </header>
 
         {selectedTemplate ? (
           <InlineFeedback
             kind="info"
-            message={`Template "${selectedTemplate.replace(/-/g, " ")}" tersimpan dan akan siap dipakai setelah Anda ${
+            message={`Desain "${selectedTemplate.replace(/-/g, " ")}" sudah dipilih dan siap dipakai setelah Anda ${
               mode === "signup" ? "selesai mendaftar" : "masuk"
             }.`}
           />
@@ -391,7 +389,7 @@ export function LoginFormClient({
                 {mode === "signin" && (
                   <Link
                     href="/forgot-password"
-                    className="font-body text-xs text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)]"
+                    className="inline-flex items-center min-h-[36px] font-body text-xs text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)]"
                   >
                     Lupa kata sandi?
                   </Link>

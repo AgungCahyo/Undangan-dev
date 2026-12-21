@@ -1174,7 +1174,7 @@ export function VisualEditorStudio({
                 }
                 title="Buka panel Struktur"
                 aria-label="Buka panel Struktur"
-                className={`h-8 px-2 border inline-flex items-center gap-1 font-body text-[11px] transition-colors ${
+                className={`min-h-[36px] px-2.5 border inline-flex items-center gap-1 font-body text-[11px] transition-colors ${
                   overlayDrawer === "layers"
                     ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
                     : "border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-secondary)]"
@@ -1191,7 +1191,7 @@ export function VisualEditorStudio({
                 }
                 title="Buka panel Properti"
                 aria-label="Buka panel Properti"
-                className={`h-8 px-2 border inline-flex items-center gap-1 font-body text-[11px] transition-colors ${
+                className={`min-h-[36px] px-2.5 border inline-flex items-center gap-1 font-body text-[11px] transition-colors ${
                   overlayDrawer === "inspector"
                     ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
                     : "border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-secondary)]"
@@ -1210,7 +1210,7 @@ export function VisualEditorStudio({
               disabled={!canEdit || !canUndo}
               onClick={onUndo}
               aria-label="Urungkan"
-              className="w-7 h-8 inline-flex items-center justify-center text-[var(--text-secondary)] disabled:opacity-35"
+              className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-[var(--text-secondary)] disabled:opacity-35"
             >
               <Undo2 size={13} />
             </button>
@@ -1219,7 +1219,7 @@ export function VisualEditorStudio({
               disabled={!canEdit || !canRedo}
               onClick={onRedo}
               aria-label="Ulangi"
-              className="w-7 h-8 border-l border-[var(--border)] inline-flex items-center justify-center text-[var(--text-secondary)] disabled:opacity-35"
+              className="min-w-[36px] min-h-[36px] border-l border-[var(--border)] inline-flex items-center justify-center text-[var(--text-secondary)] disabled:opacity-35"
             >
               <Redo2 size={13} />
             </button>
@@ -1267,7 +1267,7 @@ export function VisualEditorStudio({
               disabled={saving}
               onClick={onManualSave}
               title={autosaveState === "error" ? "Coba simpan ulang" : "Simpan draft (Ctrl/Cmd+S)"}
-              className="h-8 px-2.5 inline-flex items-center gap-1 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-[11px] font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)] disabled:opacity-50 transition-colors"
+              className="min-h-[36px] px-2.5 inline-flex items-center gap-1 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-[11px] font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)] disabled:opacity-50 transition-colors"
             >
               <Save size={12} />
               <span className="hidden sm:inline">
@@ -1285,12 +1285,12 @@ export function VisualEditorStudio({
                     stopAllActiveAudio();
                     workspaceChrome.onOpenViewMode("builder");
                   }}
-                  title="Kembali ke Form Builder"
-                  aria-label="Kembali ke Form Builder"
-                  className="h-8 px-2.5 inline-flex items-center gap-1 font-body text-[11px] font-medium text-[var(--accent)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
+                  title="Kembali ke Edit Undangan"
+                  aria-label="Kembali ke Edit Undangan"
+                  className="min-h-[36px] px-2.5 inline-flex items-center gap-1 font-body text-[11px] font-medium text-[var(--accent)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
                 >
                   <FileText size={12} />
-                  <span>Builder</span>
+                  <span>Edit Undangan</span>
                 </button>
                 <button
                   type="button"
@@ -1298,12 +1298,12 @@ export function VisualEditorStudio({
                     stopAllActiveAudio();
                     workspaceChrome.onOpenViewMode("edit");
                   }}
-                  title="Buka Form Cepat"
-                  aria-label="Buka Form Cepat"
-                  className="h-8 px-2 border-l border-[var(--border)] inline-flex items-center gap-1 font-body text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
+                  title="Form Cepat"
+                  aria-label="Form Cepat"
+                  className="min-h-[36px] px-2.5 border-l border-[var(--border)] inline-flex items-center gap-1 font-body text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
                 >
                   <Pencil size={12} />
-                  <span className="hidden 2xl:inline">Form</span>
+                  <span className="hidden 2xl:inline">Form Cepat</span>
                 </button>
                 <button
                   type="button"
@@ -1311,12 +1311,12 @@ export function VisualEditorStudio({
                     stopAllActiveAudio();
                     workspaceChrome.onOpenViewMode("operations");
                   }}
-                  title="Buka Operasional (Tamu, RSVP, QR)"
-                  aria-label="Buka Operasional"
-                  className="h-8 px-2 border-l border-[var(--border)] inline-flex items-center gap-1 font-body text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
+                  title="Tamu & RSVP"
+                  aria-label="Tamu & RSVP"
+                  className="min-h-[36px] px-2.5 border-l border-[var(--border)] inline-flex items-center gap-1 font-body text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
                 >
                   <Users size={12} />
-                  <span className="hidden 2xl:inline">Tamu</span>
+                  <span className="hidden 2xl:inline">Tamu &amp; RSVP</span>
                 </button>
               </div>
 
@@ -1326,12 +1326,12 @@ export function VisualEditorStudio({
                   stopAllActiveAudio();
                   workspaceChrome.onOpenViewMode("preview");
                 }}
-                title="Pratinjau Draft Penuh"
-                aria-label="Pratinjau Draft Penuh"
-                className="h-8 px-2.5 inline-flex items-center gap-1 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-[11px] text-[var(--text-primary)] hover:border-[var(--text-primary)] transition-colors"
+                title="Lihat Hasil"
+                aria-label="Lihat Hasil"
+                className="min-h-[36px] px-2.5 inline-flex items-center gap-1 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-[11px] text-[var(--text-primary)] hover:border-[var(--text-primary)] transition-colors"
               >
                 <Eye size={13} />
-                <span className="hidden sm:inline">Pratinjau</span>
+                <span className="hidden sm:inline">Lihat Hasil</span>
               </button>
 
               {canEdit && (
@@ -1339,10 +1339,10 @@ export function VisualEditorStudio({
                   type="button"
                   disabled={workspaceChrome.publishing}
                   onClick={workspaceChrome.onPublish}
-                  className="h-8 px-3 inline-flex items-center gap-1.5 bg-[var(--text-primary)] text-[var(--bg-primary)] font-body text-[11px] font-medium hover:opacity-90 disabled:opacity-50 transition-opacity whitespace-nowrap"
+                  className="min-h-[36px] px-3 inline-flex items-center gap-1.5 bg-[var(--text-primary)] text-[var(--bg-primary)] font-body text-[11px] font-medium hover:opacity-90 disabled:opacity-50 transition-opacity whitespace-nowrap"
                 >
                   <Send size={12} />
-                  <span>{workspaceChrome.publishing ? "Proses..." : "Publikasikan"}</span>
+                  <span>{workspaceChrome.publishing ? "Proses..." : "Tayangkan"}</span>
                 </button>
               )}
 
@@ -1350,9 +1350,9 @@ export function VisualEditorStudio({
                 <Link
                   href={`/i/${workspaceChrome.slug}`}
                   target="_blank"
-                  title="Buka undangan publik"
-                  aria-label="Buka undangan publik"
-                  className="hidden sm:inline-flex items-center justify-center w-8 h-8 border border-[var(--border-subtle)] text-[var(--accent)] hover:border-[var(--accent)] transition-colors"
+                  title="Buka undangan online"
+                  aria-label="Buka undangan online"
+                  className="hidden sm:inline-flex items-center justify-center min-w-[36px] min-h-[36px] border border-[var(--border-subtle)] text-[var(--accent)] hover:border-[var(--accent)] transition-colors"
                 >
                   <ExternalLink size={13} />
                 </Link>

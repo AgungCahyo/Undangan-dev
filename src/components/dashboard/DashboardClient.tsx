@@ -10,6 +10,7 @@ import {
   CopyPlus,
   ExternalLink,
   Link2,
+  MoreVertical,
   Pencil,
   Plus,
   RotateCcw,
@@ -58,7 +59,7 @@ function getInvitationStatus(inv: DashboardInvitationSummary): {
     return {
       label: "Diarsipkan",
       tone: "neutral",
-      nextAction: "Undangan tidak tayang publik; data tamu & riwayat tetap tersimpan",
+      nextAction: "Tersimpan di arsip — bisa dibuka lagi kapan saja",
     };
   }
   if (inv.status === "suspended") {
@@ -70,22 +71,22 @@ function getInvitationStatus(inv: DashboardInvitationSummary): {
   }
   if (inv.status === "published" && inv.hasUnpublishedChanges) {
     return {
-      label: "Terbit · Ada Perubahan Belum Terbit",
+      label: "Ada Perubahan Belum Ditayangkan",
       tone: "warning",
-      nextAction: "Tinjau perubahan draft & terbitkan ulang",
+      nextAction: "Tinjau perubahan lalu tekan Tayangkan Perubahan",
     };
   }
   if (inv.status === "published") {
     return {
-      label: "Terbit",
+      label: "Aktif (Online)",
       tone: "success",
       nextAction: "Siap dibagikan ke tamu & pantau RSVP",
     };
   }
   return {
-    label: "Draft",
+    label: "Belum Tayang",
     tone: "neutral",
-    nextAction: "Lengkapi desain & checklist untuk menerbitkan",
+    nextAction: "Lengkapi data & foto, lalu tayangkan saat siap",
   };
 }
 
@@ -115,6 +116,9 @@ export function DashboardClient({
   const [starterKey, setStarterKey] = useState<StarterTemplateKey>(
     initialTemplateKey ?? "botanical-sage"
   );
+  const [showTemplateChoices, setShowTemplateChoices] = useState(!initialTemplateKey);
+  const selectedStarter =
+    STARTER_TEMPLATES.find((t) => t.key === starterKey) ?? STARTER_TEMPLATES[0]!;
   const [brideName, setBrideName] = useState("");
   const [groomName, setGroomName] = useState("");
   const [title, setTitle] = useState("");
@@ -330,7 +334,7 @@ export function DashboardClient({
     <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col">
       <WorkspaceHeader
         active="invitations"
-        workspaceName={activeWorkspace?.name || "Ruang Kerja Undangan"}
+        workspaceName={activeWorkspace?.name || "Undangan Saya"}
         userEmail={userEmail}
       />
 
@@ -339,52 +343,54 @@ export function DashboardClient({
           <InlineFeedback kind="warning" message={`Konfigurasi database diperlukan: ${schemaError}`} />
         ) : (
           <>
-            {/* Compact unboxed workspace summary strip */}
-            <section
-              aria-label="Ringkasan ruang kerja"
-              className="grid grid-cols-2 sm:grid-cols-4 gap-4 border-b border-[var(--border-subtle)] pb-6"
-            >
-              <div>
-                <p className="eyebrow text-[10px]">Total Undangan</p>
-                <p className="font-display text-3xl text-[var(--text-primary)] tabular-nums mt-0.5">
-                  {stats.total}
-                </p>
-              </div>
-              <div>
-                <p className="eyebrow text-[10px]">Terbit Publik</p>
-                <p className="font-display text-3xl text-[var(--status-success)] tabular-nums mt-0.5">
-                  {stats.published}
-                </p>
-              </div>
-              <div>
-                <p className="eyebrow text-[10px]">Draft</p>
-                <p className="font-display text-3xl text-[var(--text-secondary)] tabular-nums mt-0.5">
-                  {stats.draft}
-                </p>
-              </div>
-              <div>
-                <p className="eyebrow text-[10px]">Draft Belum Terbit</p>
-                <p className="font-display text-3xl text-[var(--status-warning)] tabular-nums mt-0.5">
-                  {stats.pendingChanges}
-                </p>
-              </div>
-            </section>
+            {/* Compact summary strip */}
+            {invitations.length > 0 && (
+              <section
+                aria-label="Ringkasan undangan"
+                className="grid grid-cols-2 sm:grid-cols-4 gap-4 border-b border-[var(--border-subtle)] pb-6"
+              >
+                <div>
+                  <p className="eyebrow text-[10px]">Total Undangan</p>
+                  <p className="font-display text-3xl text-[var(--text-primary)] tabular-nums mt-0.5">
+                    {stats.total}
+                  </p>
+                </div>
+                <div>
+                  <p className="eyebrow text-[10px]">Aktif (Online)</p>
+                  <p className="font-display text-3xl text-[var(--status-success)] tabular-nums mt-0.5">
+                    {stats.published}
+                  </p>
+                </div>
+                <div>
+                  <p className="eyebrow text-[10px]">Belum Tayang</p>
+                  <p className="font-display text-3xl text-[var(--text-secondary)] tabular-nums mt-0.5">
+                    {stats.draft}
+                  </p>
+                </div>
+                <div>
+                  <p className="eyebrow text-[10px]">Perlu Ditayangkan</p>
+                  <p className="font-display text-3xl text-[var(--status-warning)] tabular-nums mt-0.5">
+                    {stats.pendingChanges}
+                  </p>
+                </div>
+              </section>
+            )}
 
             {/* Primary action bar */}
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div className="space-y-1">
                 <h1 className="font-display text-3xl sm:text-4xl font-light text-[var(--text-primary)]">
-                  Daftar Undangan Anda
+                  Undangan Saya
                 </h1>
                 <p className="font-body text-sm text-[var(--text-secondary)]">
-                  Suntingan tersimpan otomatis sebagai draft dan hanya tayang ke tamu setelah Anda
-                  menekan Publikasikan.
+                  Semua perubahan tersimpan otomatis dan belum terlihat tamu sampai Anda menekan
+                  Tayangkan.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowCreate((prev) => !prev)}
-                className="btn-editorial-filled inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 !w-auto !py-2.5 !px-5 min-h-[40px]"
+                className="btn-editorial-filled inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 !w-auto !py-2.5 !px-5 min-h-[44px]"
               >
                 <Plus size={15} strokeWidth={1.8} aria-hidden="true" />
                 {showCreate ? "Tutup Form" : "Buat Undangan"}
@@ -420,41 +426,71 @@ export function DashboardClient({
                 </div>
 
                 <form onSubmit={handleCreate} className="space-y-6">
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {STARTER_TEMPLATES.map((tpl) => {
-                      const active = starterKey === tpl.key;
-                      const palette = themes[tpl.theme];
-                      return (
-                        <button
-                          key={tpl.key}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => setStarterKey(tpl.key)}
-                          className={`text-left border p-4 transition-colors ${
-                            active
-                              ? "border-[var(--text-primary)] bg-[var(--bg-secondary)]"
-                              : "border-[var(--border-subtle)] bg-[var(--bg-primary)] hover:border-[var(--border)]"
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-2 mb-1">
-                            <span className="font-display text-lg text-[var(--text-primary)]">
-                              {tpl.label}
-                            </span>
-                            <span className="inline-flex items-center gap-1.5 font-body text-[11px] text-[var(--text-tertiary)]">
-                              <span
-                                aria-hidden="true"
-                                className="h-2.5 w-2.5 border border-[var(--border)]"
-                                style={{ backgroundColor: palette.accent }}
-                              />
-                              {palette.label}
-                            </span>
-                          </div>
-                          <p className="font-body text-xs text-[var(--text-secondary)] leading-relaxed">
-                            {tpl.description}
-                          </p>
-                        </button>
-                      );
-                    })}
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-3">
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          aria-hidden="true"
+                          className="h-3 w-3 border border-[var(--border)] shrink-0"
+                          style={{ backgroundColor: themes[selectedStarter.theme].accent }}
+                        />
+                        <span className="font-body text-xs text-[var(--text-secondary)]">
+                          Desain terpilih:{" "}
+                          <strong className="text-[var(--text-primary)]">
+                            {selectedStarter.label}
+                          </strong>
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowTemplateChoices((prev) => !prev)}
+                        className="inline-flex items-center min-h-[32px] font-body text-xs text-[var(--accent)] underline underline-offset-4"
+                      >
+                        {showTemplateChoices ? "Sembunyikan pilihan" : "Ganti desain"}
+                      </button>
+                    </div>
+
+                    {showTemplateChoices && (
+                      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        {STARTER_TEMPLATES.map((tpl) => {
+                          const active = starterKey === tpl.key;
+                          const palette = themes[tpl.theme];
+                          return (
+                            <button
+                              key={tpl.key}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() => {
+                                setStarterKey(tpl.key);
+                                setShowTemplateChoices(false);
+                              }}
+                              className={`text-left border p-4 transition-colors ${
+                                active
+                                  ? "border-[var(--text-primary)] bg-[var(--bg-secondary)]"
+                                  : "border-[var(--border-subtle)] bg-[var(--bg-primary)] hover:border-[var(--border)]"
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-2 mb-1">
+                                <span className="font-display text-lg text-[var(--text-primary)]">
+                                  {tpl.label}
+                                </span>
+                                <span className="inline-flex items-center gap-1.5 font-body text-[11px] text-[var(--text-tertiary)]">
+                                  <span
+                                    aria-hidden="true"
+                                    className="h-2.5 w-2.5 border border-[var(--border)]"
+                                    style={{ backgroundColor: palette.accent }}
+                                  />
+                                  {palette.label}
+                                </span>
+                              </div>
+                              <p className="font-body text-xs text-[var(--text-secondary)] leading-relaxed">
+                                {tpl.description}
+                              </p>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
 
                   <div className="grid gap-4 sm:grid-cols-2">
@@ -574,9 +610,9 @@ export function DashboardClient({
                 <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter status undangan">
                   {(
                     [
-                      ["all", "Aktif"],
-                      ["published", "Terbit"],
-                      ["draft", "Draft"],
+                      ["all", "Semua"],
+                      ["published", "Aktif (Online)"],
+                      ["draft", "Belum Tayang"],
                       ...(stats.archived > 0 ? ([["archived", `Diarsipkan (${stats.archived})`]] as const) : []),
                     ] as ReadonlyArray<readonly ["all" | "published" | "draft" | "archived", string]>
                   ).map(([key, label]) => (
@@ -585,7 +621,7 @@ export function DashboardClient({
                       type="button"
                       aria-pressed={statusFilter === key}
                       onClick={() => setStatusFilter(key)}
-                      className={`px-3 py-1.5 min-h-[36px] font-body text-xs border transition-colors ${
+                      className={`px-3 py-1.5 min-h-[38px] font-body text-xs border transition-colors ${
                         statusFilter === key
                           ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
                           : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border)]"
@@ -607,7 +643,7 @@ export function DashboardClient({
                       type="search"
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
-                      placeholder="Cari judul atau slug..."
+                      placeholder="Cari nama pasangan atau link..."
                       aria-label="Cari undangan"
                       className="input-box pl-9"
                     />
@@ -617,21 +653,39 @@ export function DashboardClient({
             ) : null}
 
             {invitations.length === 0 ? (
-              <EmptyState
-                eyebrow="Mulai Pertama"
-                title="Belum ada undangan di ruang kerja ini"
-                description="Pilih salah satu template siap pakai di atas untuk menyusun draft undangan pernikahan Anda dalam hitungan menit."
-                action={
-                  <button
-                    type="button"
-                    onClick={() => setShowCreate(true)}
-                    className="btn-editorial-filled !w-auto !py-2.5 !px-5 inline-flex items-center gap-2"
-                  >
-                    <Plus size={14} aria-hidden="true" />
-                    Buat Undangan Pertama
-                  </button>
-                }
-              />
+              <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-10 space-y-6">
+                <div className="space-y-1.5 max-w-xl">
+                  <p className="eyebrow text-[var(--accent)]">Langkah Pertama</p>
+                  <h2 className="font-display text-3xl font-light text-[var(--text-primary)]">
+                    Belum ada undangan
+                  </h2>
+                  <p className="font-body text-sm text-[var(--text-secondary)]">
+                    Mulai gratis dalam 3 langkah mudah—semua data tersimpan otomatis.
+                  </p>
+                </div>
+                <ol className="grid gap-4 sm:grid-cols-3 border-y border-[var(--border-subtle)] py-5 font-body text-xs text-[var(--text-secondary)]">
+                  <li>
+                    <strong className="block text-[var(--text-primary)] mb-0.5">1. Pilih Desain</strong>
+                    Tentukan tampilan favorit Anda.
+                  </li>
+                  <li>
+                    <strong className="block text-[var(--text-primary)] mb-0.5">2. Isi Data &amp; Foto</strong>
+                    Lengkapi nama, acara, dan lagu.
+                  </li>
+                  <li>
+                    <strong className="block text-[var(--text-primary)] mb-0.5">3. Tayangkan</strong>
+                    Cek hasil &amp; bagikan ke WhatsApp.
+                  </li>
+                </ol>
+                <button
+                  type="button"
+                  onClick={() => setShowCreate(true)}
+                  className="btn-editorial-filled !w-auto !py-3 !px-6 min-h-[46px] inline-flex items-center gap-2"
+                >
+                  <Plus size={15} aria-hidden="true" />
+                  Buat Undangan Pertama
+                </button>
+              </section>
             ) : filtered.length === 0 ? (
               <EmptyState
                 title="Tidak ada undangan yang cocok"
@@ -734,128 +788,140 @@ export function DashboardClient({
                             type="button"
                             disabled={restoringId === inv.id}
                             onClick={() => void handleRestore(inv)}
-                            className="btn-editorial-filled !w-auto !py-2 !px-4 inline-flex items-center gap-1.5 min-h-[38px]"
+                            className="btn-editorial-filled !w-auto !py-2 !px-4 inline-flex items-center gap-1.5 min-h-[42px]"
                           >
                             <RotateCcw size={13} strokeWidth={1.7} aria-hidden="true" />
-                            {restoringId === inv.id ? "Memulihkan..." : "Pulihkan ke Draft"}
+                            {restoringId === inv.id ? "Memulihkan..." : "Buka Kembali"}
                           </button>
                         ) : (
                           <>
                             <Link
                               href={`/dashboard/${inv.id}`}
-                              className="btn-editorial-filled !w-auto !py-2 !px-4 inline-flex items-center gap-1.5 min-h-[38px]"
+                              className="btn-editorial-filled !w-auto !py-2 !px-4 inline-flex items-center gap-1.5 min-h-[42px]"
                             >
                               <Pencil size={13} strokeWidth={1.7} aria-hidden="true" />
-                              Edit Undangan
+                              Lanjutkan Edit
                             </Link>
                             <Link
                               href={`/dashboard/${inv.id}?tab=operations`}
-                              className="btn-editorial-sm min-h-[38px]"
+                              className="btn-editorial-sm min-h-[42px]"
                             >
                               <Users size={13} strokeWidth={1.7} aria-hidden="true" />
                               Kelola Tamu
                             </Link>
+
+                            <details className="relative ml-auto">
+                              <summary
+                                aria-label="Aksi lainnya"
+                                className="list-none cursor-pointer btn-editorial-sm min-h-[42px] !px-3 inline-flex items-center gap-1"
+                              >
+                                <MoreVertical size={14} aria-hidden="true" />
+                                <span>Lainnya</span>
+                              </summary>
+                              <div className="absolute right-0 mt-1.5 z-20 w-56 border border-[var(--border)] bg-[var(--bg-elevated)] shadow-md py-1.5 flex flex-col">
+                                {inv.status === "published" ? (
+                                  <>
+                                    <Link
+                                      href={`/i/${inv.slug}`}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="px-3.5 py-2.5 inline-flex items-center gap-2 font-body text-xs text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
+                                    >
+                                      <ExternalLink size={13} aria-hidden="true" />
+                                      Lihat Contoh Online
+                                    </Link>
+                                    <button
+                                      type="button"
+                                      onClick={() => void handleCopyLink(inv)}
+                                      className="px-3.5 py-2.5 text-left inline-flex items-center gap-2 font-body text-xs text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
+                                    >
+                                      {isCopied ? (
+                                        <>
+                                          <Check size={13} className="text-[var(--status-success)]" aria-hidden="true" />
+                                          Link Tersalin
+                                        </>
+                                      ) : (
+                                        <>
+                                          <Copy size={13} aria-hidden="true" />
+                                          Salin Link
+                                        </>
+                                      )}
+                                    </button>
+                                  </>
+                                ) : inv.status === "draft" ? (
+                                  <Link
+                                    href={`/dashboard/${inv.id}?tab=publish`}
+                                    className="px-3.5 py-2.5 inline-flex items-center gap-2 font-body text-xs text-[var(--accent)] font-medium hover:bg-[var(--bg-secondary)]"
+                                  >
+                                    Tayangkan Undangan
+                                  </Link>
+                                ) : null}
+
+                                {!inv.isLegacyRoot ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setConfirmArchiveId(null);
+                                      setEditingSlugId(editingSlugId === inv.id ? null : inv.id);
+                                      setSlugDraft(inv.slug);
+                                    }}
+                                    className="px-3.5 py-2.5 text-left inline-flex items-center gap-2 font-body text-xs text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
+                                  >
+                                    <Link2 size={13} aria-hidden="true" />
+                                    Ubah Alamat Link
+                                  </button>
+                                ) : null}
+
+                                <button
+                                  type="button"
+                                  disabled={duplicatingId === inv.id}
+                                  onClick={() => void handleDuplicate(inv)}
+                                  className="px-3.5 py-2.5 text-left inline-flex items-center gap-2 font-body text-xs text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] disabled:opacity-60"
+                                >
+                                  <CopyPlus size={13} aria-hidden="true" />
+                                  {duplicatingId === inv.id ? "Menyalin..." : "Salin sebagai Undangan Baru"}
+                                </button>
+
+                                {!inv.isLegacyRoot ? (
+                                  confirmArchiveId === inv.id ? (
+                                    <div className="px-3.5 py-2 border-t border-[var(--border-subtle)] space-y-2">
+                                      <p className="font-body text-[11px] text-[var(--text-secondary)]">
+                                        Simpan ke arsip? Bisa dibuka lagi kapan saja.
+                                      </p>
+                                      <div className="flex items-center gap-1.5">
+                                        <button
+                                          type="button"
+                                          disabled={archivingId === inv.id}
+                                          onClick={() => void handleArchive(inv)}
+                                          className="flex-1 px-2.5 py-1.5 min-h-[34px] border border-red-700 bg-red-700 text-white font-body text-[11px] font-medium hover:bg-red-800 disabled:opacity-60"
+                                        >
+                                          {archivingId === inv.id ? "Proses..." : "Ya, Arsipkan"}
+                                        </button>
+                                        <button
+                                          type="button"
+                                          disabled={archivingId === inv.id}
+                                          onClick={() => setConfirmArchiveId(null)}
+                                          className="btn-editorial-sm min-h-[34px] !px-2.5 text-[11px]"
+                                        >
+                                          Batal
+                                        </button>
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => setConfirmArchiveId(inv.id)}
+                                      className="px-3.5 py-2.5 text-left inline-flex items-center gap-2 font-body text-xs text-red-700 hover:bg-red-50 border-t border-[var(--border-subtle)] mt-1"
+                                    >
+                                      <Archive size={13} aria-hidden="true" />
+                                      Simpan ke Arsip
+                                    </button>
+                                  )
+                                ) : null}
+                              </div>
+                            </details>
                           </>
                         )}
-
-                        {inv.status === "published" ? (
-                          <>
-                            <Link
-                              href={`/i/${inv.slug}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="btn-editorial-sm min-h-[38px]"
-                            >
-                              <ExternalLink size={13} strokeWidth={1.7} aria-hidden="true" />
-                              Pratinjau
-                            </Link>
-                            <button
-                              type="button"
-                              onClick={() => void handleCopyLink(inv)}
-                              className="btn-editorial-sm min-h-[38px]"
-                            >
-                              {isCopied ? (
-                                <>
-                                  <Check size={13} className="text-[var(--status-success)]" aria-hidden="true" />
-                                  Tersalin
-                                </>
-                              ) : (
-                                <>
-                                  <Copy size={13} aria-hidden="true" />
-                                  Salin Link
-                                </>
-                              )}
-                            </button>
-                          </>
-                        ) : inv.status === "draft" ? (
-                          <Link
-                            href={`/dashboard/${inv.id}?tab=publish`}
-                            className="font-body text-xs text-[var(--accent)] underline underline-offset-4 hover:opacity-80 px-1 py-2"
-                          >
-                            Cek Publikasi
-                          </Link>
-                        ) : null}
-
-                        <div className="ml-auto flex flex-wrap items-center gap-2">
-                          {!inv.isLegacyRoot && inv.status !== "archived" ? (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setConfirmArchiveId(null);
-                                setEditingSlugId(editingSlugId === inv.id ? null : inv.id);
-                                setSlugDraft(inv.slug);
-                              }}
-                              className="inline-flex items-center gap-1 font-body text-[11px] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] px-1.5 py-2"
-                            >
-                              <Link2 size={12} strokeWidth={1.7} aria-hidden="true" />
-                              Ubah Tautan
-                            </button>
-                          ) : null}
-
-                          {inv.status !== "archived" ? (
-                            <button
-                              type="button"
-                              disabled={duplicatingId === inv.id}
-                              onClick={() => void handleDuplicate(inv)}
-                              className="inline-flex items-center gap-1 font-body text-[11px] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] px-1.5 py-2 disabled:opacity-60"
-                            >
-                              <CopyPlus size={12} strokeWidth={1.7} aria-hidden="true" />
-                              {duplicatingId === inv.id ? "Menyalin..." : "Duplikasi"}
-                            </button>
-                          ) : null}
-
-                          {!inv.isLegacyRoot && inv.status !== "archived" ? (
-                            confirmArchiveId === inv.id ? (
-                              <div className="flex items-center gap-1.5">
-                                <button
-                                  type="button"
-                                  disabled={archivingId === inv.id}
-                                  onClick={() => void handleArchive(inv)}
-                                  className="px-2.5 py-1.5 min-h-[34px] border border-red-700 bg-red-700 text-white font-body text-[11px] font-medium hover:bg-red-800 disabled:opacity-60"
-                                >
-                                  {archivingId === inv.id ? "Mengarsipkan..." : "Ya, Arsipkan"}
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={archivingId === inv.id}
-                                  onClick={() => setConfirmArchiveId(null)}
-                                  className="btn-editorial-sm min-h-[34px] !px-2.5 text-[11px]"
-                                >
-                                  Batal
-                                </button>
-                              </div>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => setConfirmArchiveId(inv.id)}
-                                className="inline-flex items-center gap-1 font-body text-[11px] text-[var(--text-tertiary)] hover:text-red-700 px-1.5 py-2"
-                              >
-                                <Archive size={12} strokeWidth={1.7} aria-hidden="true" />
-                                Arsipkan
-                              </button>
-                            )
-                          ) : null}
-                        </div>
                       </div>
                     </article>
                   );

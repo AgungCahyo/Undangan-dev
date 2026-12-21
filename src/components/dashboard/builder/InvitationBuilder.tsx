@@ -17,7 +17,6 @@ import {
   MessageCircle,
   Monitor,
   Send,
-  SlidersHorizontal,
   Smartphone,
   Sparkles,
   Users,
@@ -96,12 +95,11 @@ const BUILDER_STEPS: ReadonlyArray<{
   shortLabel: string;
   Icon: typeof LayoutTemplate;
 }> = [
-  { id: "template", stepNum: 1, label: "Template", shortLabel: "Tema", Icon: LayoutTemplate },
-  { id: "content", stepNum: 2, label: "Isi Data", shortLabel: "Data", Icon: FileText },
-  { id: "photos", stepNum: 3, label: "Foto", shortLabel: "Foto", Icon: ImagePlus },
-  { id: "personalization", stepNum: 4, label: "Personalisasi", shortLabel: "Fitur", Icon: Sparkles },
-  { id: "preview", stepNum: 5, label: "Pratinjau", shortLabel: "Lihat", Icon: Eye },
-  { id: "publish", stepNum: 6, label: "Publikasikan", shortLabel: "Terbit", Icon: Send },
+  { id: "content", stepNum: 1, label: "Data Acara", shortLabel: "Data", Icon: FileText },
+  { id: "photos", stepNum: 2, label: "Foto", shortLabel: "Foto", Icon: ImagePlus },
+  { id: "personalization", stepNum: 3, label: "Tampilan & Musik", shortLabel: "Tampilan", Icon: Sparkles },
+  { id: "preview", stepNum: 4, label: "Lihat Hasil", shortLabel: "Lihat", Icon: Eye },
+  { id: "publish", stepNum: 5, label: "Tayangkan", shortLabel: "Tayang", Icon: Send },
 ];
 
 export function InvitationBuilder({
@@ -124,7 +122,7 @@ export function InvitationBuilder({
   dirty,
   publishing,
   banners,
-  initialStep = "template",
+  initialStep = "content",
   onUpdateDocument,
   onDisablePremiumNonDestructive,
   onPublish,
@@ -196,9 +194,10 @@ export function InvitationBuilder({
             ? "Perlu muat ulang"
             : dirty
               ? "Menunggu simpan"
-              : "Tersimpan";
+              : "Tersimpan otomatis";
 
-  const stepIndex = BUILDER_STEPS.findIndex((s) => s.id === step);
+  const activeNavId: BuilderStepId = step === "template" ? "personalization" : step;
+  const stepIndex = BUILDER_STEPS.findIndex((s) => s.id === activeNavId);
   const prevStep = stepIndex > 0 ? BUILDER_STEPS[stepIndex - 1] : null;
   const nextStep =
     stepIndex >= 0 && stepIndex < BUILDER_STEPS.length - 1
@@ -281,31 +280,40 @@ export function InvitationBuilder({
             </div>
           </div>
 
-          {/* Right: Discreet Advanced Editor access */}
-          <button
-            type="button"
-            data-testid="open-advanced-editor"
-            onClick={() => {
-              stopAllActiveAudio({ resetTime: true });
-              onOpenVisualStudio();
-            }}
-            className="min-h-[38px] px-2.5 sm:px-3 inline-flex items-center gap-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-body text-xs whitespace-nowrap transition-colors shrink-0"
-          >
-            <SlidersHorizontal size={13} aria-hidden="true" />
-            <span className="hidden sm:inline">Editor Lanjutan</span>
-            <span className="sm:hidden">Lanjutan</span>
-          </button>
+          {/* Right: Quick Lihat Hasil & Tamu shortcut */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => goToStep("preview")}
+              className="hidden sm:inline-flex min-h-[38px] px-3 items-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-primary)] hover:border-[var(--text-primary)] font-body text-xs whitespace-nowrap transition-colors"
+            >
+              <Eye size={13} aria-hidden="true" />
+              Lihat
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                stopAllActiveAudio({ resetTime: true });
+                onOpenOperations();
+              }}
+              className="min-h-[38px] px-2.5 sm:px-3 inline-flex items-center gap-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-body text-xs whitespace-nowrap transition-colors shrink-0"
+            >
+              <Users size={13} aria-hidden="true" />
+              <span className="hidden sm:inline">Tamu &amp; RSVP</span>
+              <span className="sm:hidden">Tamu</span>
+            </button>
+          </div>
         </div>
 
-        {/* Compact 6-Step Progress Navigation */}
+        {/* Compact 5-Step Progress Navigation */}
         <nav
           aria-label="Langkah pembuatan undangan"
           className="border-t border-[var(--border-subtle)] bg-[var(--bg-primary)]"
         >
-          <div className="max-w-6xl mx-auto px-0.5 sm:px-6 grid grid-cols-6">
+          <div className="max-w-6xl mx-auto px-0.5 sm:px-6 grid grid-cols-5">
             {BUILDER_STEPS.map((item) => {
               const Icon = item.Icon;
-              const active = step === item.id;
+              const active = activeNavId === item.id;
               const passed = item.stepNum < stepIndex + 1;
               return (
                 <button
@@ -355,16 +363,24 @@ export function InvitationBuilder({
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
               <div className="space-y-1.5 max-w-2xl">
+                <button
+                  type="button"
+                  onClick={() => goToStep("personalization")}
+                  className="inline-flex items-center gap-1.5 min-h-[36px] font-body text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                >
+                  <ArrowLeft size={13} aria-hidden="true" />
+                  Kembali ke Tampilan &amp; Musik
+                </button>
                 <h2 className="font-display text-2xl sm:text-3xl font-light text-[var(--text-primary)]">
                   Pilih Desain Undangan Anda
                 </h2>
                 <p className="font-body text-sm text-[var(--text-secondary)]">
                   Pilih tampilan yang paling sesuai dengan nuansa acara Anda. Data nama, acara,
-                  dan foto Anda tetap aman saat berganti template.
+                  dan foto Anda tetap aman saat berganti desain.
                 </p>
               </div>
               <p className="font-body text-xs text-[var(--text-tertiary)] shrink-0">
-                {TEMPLATE_DESIGN_SYSTEM_LIST.length} template siap pakai · Aktif:{" "}
+                {TEMPLATE_DESIGN_SYSTEM_LIST.length} desain siap pakai · Aktif:{" "}
                 <span className="font-medium text-[var(--text-primary)]">
                   {activeTemplate.displayName}
                 </span>
@@ -492,10 +508,10 @@ export function InvitationBuilder({
                           {isSelected ? (
                             <>
                               <Check size={13} aria-hidden="true" />
-                              Template Aktif
+                              Desain Aktif
                             </>
                           ) : (
-                            "Gunakan Template"
+                            "Pakai Desain Ini"
                           )}
                         </button>
                         <button
@@ -508,7 +524,7 @@ export function InvitationBuilder({
                           className="min-h-[42px] px-3.5 inline-flex items-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--text-primary)] transition-colors whitespace-nowrap"
                         >
                           <Eye size={13} aria-hidden="true" />
-                          Pratinjau
+                          Lihat Contoh
                         </button>
                       </div>
                     </div>
@@ -644,7 +660,7 @@ export function InvitationBuilder({
           />
         )}
 
-        {/* STEP 4 — PERSONALISASI (Feature-card interface for music, lyrics, mini game & interactive features) */}
+        {/* STEP 3 — TAMPILAN & MUSIK */}
         {step === "personalization" && (
           <BuilderPersonalizationStep
             invitationId={invitationId}
@@ -654,6 +670,11 @@ export function InvitationBuilder({
             miniGameEntitled={miniGameEntitled}
             photoBoothEntitled={photoBoothEntitled}
             onUpdateDocument={onUpdateDocument}
+            onOpenTemplateGallery={() => goToStep("template")}
+            onOpenVisualStudio={() => {
+              stopAllActiveAudio({ resetTime: true });
+              onOpenVisualStudio();
+            }}
           />
         )}
 
@@ -851,7 +872,7 @@ export function InvitationBuilder({
                   <p className="leading-relaxed text-amber-900">{premiumMessage}</p>
                   <div className="flex flex-wrap gap-2">
                     <Link
-                      href="/dashboard/billing"
+                      href={`/dashboard/billing?invitation=${invitationId}`}
                       className="min-h-[40px] px-3.5 inline-flex items-center bg-amber-800 text-white font-medium hover:bg-amber-900"
                     >
                       Lihat Paket Premium
@@ -862,7 +883,7 @@ export function InvitationBuilder({
                         onClick={onDisablePremiumNonDestructive}
                         className="min-h-[40px] px-3.5 inline-flex items-center border border-amber-700 bg-white text-amber-950 font-medium hover:bg-amber-100"
                       >
-                        Terbitkan Tanpa Fitur Premium
+                        Tayangkan Tanpa Fitur Premium
                       </button>
                     )}
                   </div>
@@ -880,10 +901,10 @@ export function InvitationBuilder({
                   >
                     <Send size={15} />
                     {publishing
-                      ? "Sedang Menerbitkan..."
+                      ? "Sedang Menayangkan..."
                       : isPublished
-                        ? "Perbarui Undangan Publik"
-                        : "Publikasikan Undangan Sekarang"}
+                        ? "Perbarui Undangan Online"
+                        : "Tayangkan Undangan Sekarang"}
                   </button>
                   <button
                     type="button"
@@ -891,7 +912,7 @@ export function InvitationBuilder({
                     className="min-h-[48px] px-5 inline-flex items-center justify-center gap-2 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-sm text-[var(--text-primary)] hover:border-[var(--text-primary)] transition-colors"
                   >
                     <Eye size={15} />
-                    Pratinjau Akhir
+                    Lihat Hasil Akhir
                   </button>
                 </div>
               )}
@@ -906,7 +927,7 @@ export function InvitationBuilder({
                 <p className="font-body text-xs text-[var(--text-secondary)] mt-0.5">
                   {isPublished
                     ? "Undangan Anda sudah aktif dan dapat dibuka oleh seluruh tamu."
-                    : "Alamat undangan ini akan aktif segera setelah Anda menekan tombol Publikasikan."}
+                    : "Alamat undangan ini akan aktif segera setelah Anda menekan tombol Tayangkan."}
                 </p>
               </div>
 
@@ -1102,7 +1123,7 @@ export function InvitationBuilder({
                     onClick={() => handleSelectTemplate(templatePreviewId)}
                     className="min-h-[38px] px-3.5 bg-[var(--text-primary)] text-[var(--bg-primary)] font-body text-xs font-medium hover:opacity-90 whitespace-nowrap"
                   >
-                    Gunakan Template Ini
+                    Pakai Desain Ini
                   </button>
                 )}
                 <button

@@ -191,7 +191,7 @@ export function InvitationShell({
   const hasGameSection = doc
     ? doc.sections.some((section) => section.visible && section.type === "catch_the_love")
     : true;
-  const showThemeMenu = doc ? doc.theme.allowGuestThemeSwitch : true;
+  const showThemeMenu = doc ? doc.theme.allowGuestThemeSwitch : false;
 
   // Handle deep-link ?camera=open (published public page only)
   useCameraDeepLink(

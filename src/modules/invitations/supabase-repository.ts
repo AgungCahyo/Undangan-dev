@@ -269,7 +269,7 @@ export async function ensurePersonalWorkspaceForUser(
       .from("workspaces")
       .insert({
         owner_id: auth.user.id,
-        name: `${displayName} Workspace`,
+        name: displayName,
         slug: slugBase,
       })
       .select("id, name, slug")

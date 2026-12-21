@@ -13,7 +13,6 @@ const NAV_LINKS = [
   { href: "/templates", label: "Template", key: "templates" as const },
   { href: "/i/nadia-dimas", label: "Contoh", key: undefined },
   { href: "/pricing", label: "Harga", key: "pricing" as const },
-  { href: "/business", label: "Untuk Bisnis", key: "business" as const },
 ];
 
 /**
@@ -66,9 +65,9 @@ export function PublicHeader({ active }: PublicHeaderProps) {
         <div className="flex items-center gap-2 shrink-0">
           <Link
             href="/login"
-            className="hidden sm:inline-flex items-center justify-center btn-editorial-filled whitespace-nowrap shrink-0 !w-auto !py-2 !px-4"
+            className="hidden sm:inline-flex items-center justify-center btn-editorial-filled whitespace-nowrap shrink-0 !w-auto !py-2 !px-4 min-h-[40px]"
           >
-            Masuk / Daftar
+            Masuk
           </Link>
           <button
             type="button"

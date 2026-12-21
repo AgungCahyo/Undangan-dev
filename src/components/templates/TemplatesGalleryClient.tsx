@@ -80,12 +80,11 @@ export function TemplatesGalleryClient({
         <section className="max-w-2xl space-y-3">
           <p className="eyebrow text-[var(--accent)]">Siap Pakai & Dapat Disesuaikan</p>
           <h1 className="font-display text-3xl sm:text-4xl font-light text-[var(--text-primary)]">
-            Koleksi Template Undangan
+            Pilih Desain Undangan
           </h1>
           <p className="font-body text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
-            Pilih desain yang sesuai dengan suasana acara Anda. Pilihan template tetap tersimpan
-            saat Anda masuk atau mendaftar, dan seluruh warna, foto, serta urutan bagian dapat
-            diubah di Visual Studio.
+            Pilih tampilan yang paling cocok dengan suasana acara Anda. Warna, foto, dan lagu tetap
+            bisa diubah kapan saja setelahnya.
           </p>
         </section>
 
@@ -256,16 +255,16 @@ export function TemplatesGalleryClient({
                   <div className="px-5 py-4 border-t border-[var(--border-subtle)] flex items-center justify-between gap-3">
                     <Link
                       href={`/templates/${item.slug}`}
-                      className="btn-editorial-sm min-h-[40px]"
+                      className="btn-editorial-sm min-h-[44px]"
                     >
                       <Eye size={13} aria-hidden="true" />
-                      Pratinjau
+                      Lihat Contoh
                     </Link>
                     <Link
                       href={`/dashboard?template=${encodeURIComponent(item.slug)}`}
-                      className="btn-editorial-filled inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 !w-auto !py-2.5 !px-4 min-h-[40px]"
+                      className="btn-editorial-filled inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 !w-auto !py-2.5 !px-4 min-h-[44px]"
                     >
-                      Gunakan Template
+                      Pilih Desain Ini
                       <ArrowRight size={13} aria-hidden="true" />
                     </Link>
                   </div>

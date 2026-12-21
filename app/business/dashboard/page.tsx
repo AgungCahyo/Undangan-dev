@@ -38,6 +38,7 @@ export default async function BusinessDashboardPage() {
         active="business"
         workspaceName={activeWs.name}
         userEmail={auth.user.email ?? undefined}
+        tenantType={overviewRes.data.workspace.tenantType}
       />
       <main>
         <BusinessDashboardClient initialData={overviewRes.data} />

@@ -24,7 +24,12 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function DashboardBillingPage() {
+export default async function DashboardBillingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ invitation?: string }>;
+}) {
+  const { invitation: requestedInvitationId } = await searchParams;
   const auth = await getAuthenticatedUser();
   if (!auth) {
     redirect("/login?next=%2Fdashboard%2Fbilling");
@@ -53,6 +58,11 @@ export default async function DashboardBillingPage() {
     slug: inv.slug,
   }));
 
+  const matchedInitialInvitationId =
+    requestedInvitationId && activeInvitations.some((inv) => inv.id === requestedInvitationId)
+      ? requestedInvitationId
+      : activeInvitations[0]?.id;
+
   const invEntitlementEntries = await Promise.all(
     activeInvitations.map(async (inv) => {
       const res = await getInvitationEntitlements(auth.supabase, inv.id, activeWs.id, {
@@ -71,6 +81,7 @@ export default async function DashboardBillingPage() {
       workspaceName={activeWs.name}
       userEmail={auth.user.email ?? undefined}
       invitations={workspaceInvitations}
+      initialInvitationId={matchedInitialInvitationId}
       schemaReady={entitlementsRes.schemaReady && ordersRes.schemaReady && packagesRes.fromDatabase}
       enforcementEnabled={isBillingEnforcementEnabled()}
       packages={packagesRes.packages}

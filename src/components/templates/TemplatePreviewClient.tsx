@@ -85,10 +85,10 @@ export function TemplatePreviewClient({
 
             <Link
               href={`/dashboard?template=${encodeURIComponent(slug)}`}
-              className="btn-editorial-filled inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 !w-auto !py-2 !px-3 lg:!px-4 min-h-[36px] sm:min-h-[38px]"
+              className="btn-editorial-filled inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 !w-auto !py-2 !px-3 lg:!px-4 min-h-[38px] sm:min-h-[40px]"
             >
-              <span className="lg:hidden">Gunakan</span>
-              <span className="hidden lg:inline">Gunakan Template</span>
+              <span className="lg:hidden">Pakai</span>
+              <span className="hidden lg:inline">Pakai Desain Ini</span>
               <ArrowRight size={13} aria-hidden="true" />
             </Link>
           </div>

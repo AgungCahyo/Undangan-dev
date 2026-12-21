@@ -38,6 +38,7 @@ export default async function BusinessOnboardingPage() {
         active="business"
         workspaceName={activeWs.name}
         userEmail={auth.user.email ?? undefined}
+        tenantType={tenantType}
       />
       <main>
         <BusinessOnboardingClient

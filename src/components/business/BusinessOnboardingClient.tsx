@@ -83,20 +83,20 @@ export function BusinessOnboardingClient({
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-12 md:py-16">
       <div className="mb-8 space-y-2">
         <p className="font-body text-xs tracking-[0.18em] uppercase text-[var(--accent)]">
-          Aktivasi Workspace Bisnis
+          Profil Usaha Mitra
         </p>
         <h1 className="font-display text-3xl md:text-4xl font-light text-[var(--text-primary)]">
-          {isAlreadyBusiness ? "Perbarui Profil Bisnis Reseller" : "Aktifkan Mode Reseller"}
+          {isAlreadyBusiness ? "Perbarui Profil Usaha" : "Aktifkan Layanan untuk Klien"}
         </h1>
         <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
-          Seluruh undangan, daftar tamu, dan pesanan Anda tetap berada di dalam satu workspace
-          yang terisolasi aman. Anda tidak kehilangan undangan yang sudah dibuat sebelumnya.
+          Seluruh undangan, daftar tamu, dan pesanan klien tetap tersimpan rapi di akun Anda.
+          Undangan yang sudah dibuat sebelumnya tidak akan berubah.
         </p>
       </div>
 
       {!canManage ? (
         <div className="border border-amber-300 bg-amber-50 p-5 font-body text-sm text-amber-900 space-y-3">
-          <p>Hanya pemilik workspace yang dapat mengaktifkan atau mengubah profil bisnis ini.</p>
+          <p>Hanya pemilik akun yang dapat mengaktifkan atau mengubah profil usaha ini.</p>
           <Link href="/dashboard" className="btn-editorial-sm inline-flex">
             Kembali ke Dashboard
           </Link>
@@ -252,8 +252,8 @@ export function BusinessOnboardingClient({
               {saving
                 ? "Menyimpan..."
                 : isAlreadyBusiness
-                  ? "Simpan & Buka Dashboard"
-                  : "Aktifkan Workspace Reseller"}
+                  ? "Simpan & Buka Layanan Klien"
+                  : "Aktifkan Akun Mitra"}
               <ArrowRight size={14} aria-hidden="true" />
             </button>
           </div>

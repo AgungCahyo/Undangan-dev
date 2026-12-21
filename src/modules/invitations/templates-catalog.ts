@@ -13,6 +13,15 @@ export type StarterTemplateKey =
 
 export type TemplateCategory = "editorial" | "botanical" | "minimal" | "classic";
 
+export type TemplateTier = "free" | "premium";
+
+export const TEMPLATE_CATEGORY_LABELS: Record<TemplateCategory, string> = {
+  botanical: "Botanical",
+  editorial: "Editorial",
+  minimal: "Minimalis",
+  classic: "Klasik",
+};
+
 export interface TemplateCatalogItem {
   key: StarterTemplateKey;
   slug: StarterTemplateKey;
@@ -20,6 +29,7 @@ export interface TemplateCatalogItem {
   tagline: string;
   description: string;
   category: TemplateCategory;
+  tier: TemplateTier;
   theme: ThemeName;
   previewImage: string;
   highlights: readonly string[];
@@ -213,6 +223,7 @@ export const TEMPLATE_CATALOG: readonly TemplateCatalogItem[] = [
     tagline: "Alami, intim & tenang",
     description: "Palet hijau lembut dengan susunan section ringkas untuk konsep garden atau intimate wedding.",
     category: "botanical",
+    tier: "free",
     theme: "sage",
     previewImage: "/images/gallery-0.jpg",
     highlights: ["Tema Sage", "Susunan Ringkas", "RSVP & Galeri"],
@@ -225,6 +236,7 @@ export const TEMPLATE_CATALOG: readonly TemplateCatalogItem[] = [
     tagline: "Klasik hangat & lengkap",
     description: "Desain editorial penuh dengan kutipan pembuka, kisah cinta, countdown, RSVP, ucapan, dan tanda kasih.",
     category: "editorial",
+    tier: "premium",
     theme: "gold",
     previewImage: "/images/gallery-1.jpg",
     highlights: ["Tema Gold", "12 Bagian Lengkap", "PhotoBooth & Tanda Kasih"],
@@ -237,6 +249,7 @@ export const TEMPLATE_CATALOG: readonly TemplateCatalogItem[] = [
     tagline: "Bersih & modern kontemporer",
     description: "Nuansa gading hangat dengan tipografi tegas dan jarak antarbagian yang lapang.",
     category: "minimal",
+    tier: "free",
     theme: "ivory",
     previewImage: "/images/gallery-2.jpg",
     highlights: ["Tema Ivory", "Tipografi Lapang", "RSVP & Ucapan"],
@@ -249,6 +262,7 @@ export const TEMPLATE_CATALOG: readonly TemplateCatalogItem[] = [
     tagline: "Romantis bernuansa hangat",
     description: "Aksen tembaga mawar yang lembut untuk resepsi indoor maupun akad nikah bernuansa hangat.",
     category: "editorial",
+    tier: "free",
     theme: "rose-gold",
     previewImage: "/images/gallery-3.jpg",
     highlights: ["Tema Rose Gold", "PhotoBooth Aktif", "Musik Latar"],
@@ -261,6 +275,7 @@ export const TEMPLATE_CATALOG: readonly TemplateCatalogItem[] = [
     tagline: "Formal malam & elegan",
     description: "Kombinasi biru laut dalam dan kertas pucat yang cocok untuk resepsi malam atau pesta formal.",
     category: "minimal",
+    tier: "premium",
     theme: "navy",
     previewImage: "/images/gallery-4.jpg",
     highlights: ["Tema Navy", "Acara & Peta", "PhotoBooth Aktif"],
@@ -273,6 +288,7 @@ export const TEMPLATE_CATALOG: readonly TemplateCatalogItem[] = [
     tagline: "Mewah & seremonial adat",
     description: "Nuansa merah anggur berwibawa dengan kelengkapan bagian untuk resepsi keluarga besar.",
     category: "classic",
+    tier: "premium",
     theme: "burgundy",
     previewImage: "/images/gallery-5.jpg",
     highlights: ["Tema Burgundy", "12 Bagian Lengkap", "Rekening Tanda Kasih"],

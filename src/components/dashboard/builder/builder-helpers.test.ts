@@ -73,7 +73,7 @@ describe("builder-helpers", () => {
         rotate: 90,
         aspectRatio: "4/5",
       })
-    ).toBe("Zoom 135% · Putar 90° · Rasio 4:5 · Fokus khusus");
+    ).toBe("Diperbesar · Diputar 90° · Bingkai 4:5 · Fokus disesuaikan");
   });
 
   it("maps readiness keys to the correct builder step and form section", () => {

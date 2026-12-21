@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -223,6 +224,108 @@ function SectionEnableToggle({
   );
 }
 
+function ParentsPairInputs({
+  side,
+  person,
+  canEdit,
+  onUpdateDocument,
+}: {
+  side: "bride" | "groom";
+  person: InvitationDocumentV1["couple"]["bride"];
+  canEdit: boolean;
+  onUpdateDocument: BuilderStepFormsProps["onUpdateDocument"];
+}) {
+  const [emptyFather, setEmptyFather] = useState(false);
+  const [emptyMother, setEmptyMother] = useState(false);
+
+  const fatherVal = emptyFather ? "" : (person.parents[0] ?? "");
+  const motherVal = emptyMother ? "" : (person.parents[1] ?? "");
+
+  const syncParents = (nextFather: string, nextMother: string, key: string) => {
+    const rest = person.parents.slice(2);
+    const cleaned = [nextFather, nextMother, ...rest].filter(
+      (line) => line.trim().length > 0
+    );
+    if (cleaned.length === 0) return;
+    onUpdateDocument(
+      (d) => ({
+        ...d,
+        couple: {
+          ...d.couple,
+          [side]: {
+            ...d.couple[side],
+            parents: cleaned,
+          },
+        },
+      }),
+      key
+    );
+  };
+
+  return (
+    <>
+      <div>
+        <FieldLabel
+          htmlFor={`b-${side}-father`}
+          hint="Contoh: Bp. Budi Santoso"
+        >
+          Nama Ayah
+        </FieldLabel>
+        <input
+          id={`b-${side}-father`}
+          type="text"
+          disabled={!canEdit}
+          value={fatherVal}
+          placeholder="Bp. ..."
+          onChange={(e) => {
+            const val = e.target.value;
+            setEmptyFather(val.length === 0);
+            if (val.trim().length > 0) {
+              syncParents(val, motherVal, `builder:${side}:father`);
+            }
+          }}
+          onBlur={() => {
+            if (emptyFather && motherVal.trim().length > 0) {
+              setEmptyFather(false);
+              syncParents("", motherVal, `builder:${side}:father`);
+            }
+          }}
+          className="input-box !min-h-[44px] !text-base sm:!text-sm"
+        />
+      </div>
+      <div>
+        <FieldLabel
+          htmlFor={`b-${side}-mother`}
+          hint="Contoh: Ibu Siti Aminah"
+        >
+          Nama Ibu
+        </FieldLabel>
+        <input
+          id={`b-${side}-mother`}
+          type="text"
+          disabled={!canEdit}
+          value={motherVal}
+          placeholder="Ibu ..."
+          onChange={(e) => {
+            const val = e.target.value;
+            setEmptyMother(val.length === 0);
+            if (val.trim().length > 0) {
+              syncParents(fatherVal, val, `builder:${side}:mother`);
+            }
+          }}
+          onBlur={() => {
+            if (emptyMother && fatherVal.trim().length > 0) {
+              setEmptyMother(false);
+              syncParents(fatherVal, "", `builder:${side}:mother`);
+            }
+          }}
+          className="input-box !min-h-[44px] !text-base sm:!text-sm"
+        />
+      </div>
+    </>
+  );
+}
+
 export function BuilderStepForms({
   invitationId,
   doc,
@@ -334,21 +437,25 @@ export function BuilderStepForms({
   };
 
   const completedCount = SECTION_META.filter((m) => isFormSectionComplete(doc, m.key)).length;
+  const progressPct = Math.round((completedCount / SECTION_META.length) * 100);
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
-        <div>
-          <h2 className="font-display text-2xl text-[var(--text-primary)]">
-            Lengkapi Data Undangan
-          </h2>
-          <p className="font-body text-xs text-[var(--text-secondary)] mt-0.5">
-            Ketuk tiap bagian untuk mengisi. Perubahan langsung terlihat di pratinjau.
-          </p>
+      <div className="border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-3 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-body text-xs text-[var(--text-secondary)]">
+            Kelengkapan pengisian data
+          </span>
+          <span className="font-body text-xs font-medium text-[var(--text-primary)] tabular-nums">
+            {completedCount} dari {SECTION_META.length} bagian siap
+          </span>
         </div>
-        <span className="font-body text-xs text-[var(--text-secondary)] tabular-nums">
-          {completedCount} dari {SECTION_META.length} bagian siap
-        </span>
+        <div className="h-1.5 w-full bg-[var(--border-subtle)] overflow-hidden">
+          <div
+            className="h-full bg-[var(--accent)] transition-all duration-300"
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
       </div>
 
       <div className="space-y-2.5">
@@ -368,7 +475,10 @@ export function BuilderStepForms({
               <button
                 type="button"
                 aria-expanded={isOpen}
-                onClick={() => onToggleSection(meta.key)}
+                onClick={(e) => {
+                  onToggleSection(meta.key);
+                  e.currentTarget.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                }}
                 className="w-full min-h-[60px] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-[var(--bg-primary)]/70 transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0">
@@ -718,80 +828,12 @@ export function BuilderStepForms({
                                 className="input-box !min-h-[44px]"
                               />
                             </div>
-                            <div>
-                              <FieldLabel
-                                htmlFor={`b-${side}-father`}
-                                hint="Contoh: Bp. Budi Santoso"
-                              >
-                                Nama Ayah
-                              </FieldLabel>
-                              <input
-                                id={`b-${side}-father`}
-                                type="text"
-                                disabled={!canEdit}
-                                value={person.parents[0] ?? ""}
-                                placeholder="Bp. ..."
-                                onChange={(e) => {
-                                  const father = e.target.value;
-                                  const mother = person.parents[1] ?? "";
-                                  const rest = person.parents.slice(2);
-                                  const nextParents = [father, mother, ...rest].filter(
-                                    (line, idx) => idx === 0 || line.length > 0
-                                  );
-                                  onUpdateDocument(
-                                    (d) => ({
-                                      ...d,
-                                      couple: {
-                                        ...d.couple,
-                                        [side]: {
-                                          ...d.couple[side],
-                                          parents: nextParents.length > 0 ? nextParents : [" "],
-                                        },
-                                      },
-                                    }),
-                                    `builder:${side}:father`
-                                  );
-                                }}
-                                className="input-box !min-h-[44px]"
-                              />
-                            </div>
-                            <div>
-                              <FieldLabel
-                                htmlFor={`b-${side}-mother`}
-                                hint="Contoh: Ibu Siti Aminah"
-                              >
-                                Nama Ibu
-                              </FieldLabel>
-                              <input
-                                id={`b-${side}-mother`}
-                                type="text"
-                                disabled={!canEdit}
-                                value={person.parents[1] ?? ""}
-                                placeholder="Ibu ..."
-                                onChange={(e) => {
-                                  const father = person.parents[0] || "Bp.";
-                                  const mother = e.target.value;
-                                  const rest = person.parents.slice(2);
-                                  const nextParents = mother
-                                    ? [father, mother, ...rest]
-                                    : [father, ...rest];
-                                  onUpdateDocument(
-                                    (d) => ({
-                                      ...d,
-                                      couple: {
-                                        ...d.couple,
-                                        [side]: {
-                                          ...d.couple[side],
-                                          parents: nextParents,
-                                        },
-                                      },
-                                    }),
-                                    `builder:${side}:mother`
-                                  );
-                                }}
-                                className="input-box !min-h-[44px]"
-                              />
-                            </div>
+                            <ParentsPairInputs
+                              side={side}
+                              person={person}
+                              canEdit={canEdit}
+                              onUpdateDocument={onUpdateDocument}
+                            />
                           </div>
                         );
                       })}
@@ -1777,6 +1819,7 @@ export function BuilderStepForms({
                                       <FieldLabel>Nomor Rekening / HP</FieldLabel>
                                       <input
                                         type="text"
+                                        inputMode="tel"
                                         disabled={!canEdit}
                                         value={m.accountNumber}
                                         placeholder="1234567890"
@@ -1790,7 +1833,7 @@ export function BuilderStepForms({
                                             `builder:gift:${m.id}:num`
                                           )
                                         }
-                                        className="input-box !min-h-[42px] tabular-nums"
+                                        className="input-box !min-h-[44px] !text-base sm:!text-sm tabular-nums"
                                       />
                                     </div>
                                     <div>
@@ -1920,6 +1963,7 @@ export function BuilderStepForms({
                               </FieldLabel>
                               <input
                                 type="tel"
+                                inputMode="tel"
                                 disabled={!canEdit}
                                 value={rsvpSection.props.waNumber ?? ""}
                                 placeholder="6281234567890"
@@ -1942,7 +1986,7 @@ export function BuilderStepForms({
                                     "builder:rsvp:wa"
                                   )
                                 }
-                                className="input-box !min-h-[44px] tabular-nums"
+                                className="input-box !min-h-[44px] !text-base sm:!text-sm tabular-nums"
                               />
                             </div>
                           </div>

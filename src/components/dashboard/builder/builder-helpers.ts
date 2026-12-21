@@ -143,16 +143,16 @@ export function getPhotoAdjustmentSummary(mediaStyle?: {
   if (!mediaStyle) return "Otomatis";
   const parts: string[] = [];
   if (mediaStyle.scale && mediaStyle.scale > 1) {
-    parts.push(`Zoom ${Math.round(mediaStyle.scale * 100)}%`);
+    parts.push("Diperbesar");
   }
   if (mediaStyle.rotate && mediaStyle.rotate !== 0) {
-    parts.push(`Putar ${mediaStyle.rotate}°`);
+    parts.push(`Diputar ${mediaStyle.rotate}°`);
   }
   if (mediaStyle.aspectRatio && mediaStyle.aspectRatio !== "auto") {
-    parts.push(`Rasio ${mediaStyle.aspectRatio.replace("/", ":")}`);
+    parts.push(`Bingkai ${mediaStyle.aspectRatio.replace("/", ":")}`);
   }
   if (mediaStyle.objectPosition && mediaStyle.objectPosition !== "50% 50%") {
-    parts.push("Fokus khusus");
+    parts.push("Fokus disesuaikan");
   }
   return parts.length > 0 ? parts.join(" · ") : "Otomatis";
 }

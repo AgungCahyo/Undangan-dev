@@ -92,7 +92,7 @@ export function InvitationWorkspaceClient({
           : "visual"
   );
   const [activeTab, setActiveTab] = useState<
-    "general" | "couple" | "sections" | "media" | "revisions"
+    "general" | "music" | "couple" | "sections" | "media" | "revisions"
   >("general");
   const [pickerState, setPickerState] = useState<{
     currentUrl: string;
@@ -1020,6 +1020,7 @@ export function InvitationWorkspaceClient({
             {(
               [
                 ["general", "Umum & Fitur"],
+                ["music", "Musik"],
                 ["couple", "Mempelai"],
                 ["sections", "Acara & Konten"],
                 ["media", "Media & Foto"],
@@ -1234,15 +1235,19 @@ export function InvitationWorkspaceClient({
                     ))}
                   </div>
                 </div>
-
-                <MusicStudioPanel
-                  invitationId={invitation.id}
-                  document={draftDoc}
-                  canEdit={canEdit}
-                  syncedLyricsEntitled={detail.entitlements.syncedLyrics}
-                  onUpdateDocument={updateDraft}
-                />
               </div>
+            </section>
+          )}
+
+          {activeTab === "music" && (
+            <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 md:p-8 max-w-2xl">
+              <MusicStudioPanel
+                invitationId={invitation.id}
+                document={draftDoc}
+                canEdit={canEdit}
+                syncedLyricsEntitled={detail.entitlements.syncedLyrics}
+                onUpdateDocument={updateDraft}
+              />
             </section>
           )}
 

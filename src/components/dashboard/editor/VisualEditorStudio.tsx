@@ -27,6 +27,7 @@ import {
   Maximize2,
   Minus,
   Monitor,
+  Music,
   PanelLeftOpen,
   PanelRightOpen,
   Pencil,
@@ -84,6 +85,7 @@ import type {
   SectionStyleFields,
 } from "@/src/modules/invitations/schema";
 import { LayersPanel } from "./LayersPanel";
+import type { GlobalTab } from "./GlobalInspectorPanel";
 import { PropertiesInspector } from "./PropertiesInspector";
 import {
   COLLAPSED_RAIL_WIDTH,
@@ -196,6 +198,10 @@ export function VisualEditorStudio({
   const [viewport, setViewport] = useState<EditorViewport>("desktop");
   const [canvasScreen, setCanvasScreen] = useState<"content" | "cover">("content");
   const [overlayDrawer, setOverlayDrawer] = useState<OverlayDrawer>("none");
+  const [requestedGlobalTab, setRequestedGlobalTab] = useState<{
+    tab: GlobalTab;
+    nonce: number;
+  } | null>(null);
   const [zoom, setZoom] = useState<number>(1);
   const [showHidden, setShowHidden] = useState<boolean>(true);
   const [panToolActive, setPanToolActive] = useState<boolean>(false);
@@ -203,6 +209,18 @@ export function VisualEditorStudio({
   const [isPanning, setIsPanning] = useState<boolean>(false);
   const [activeResizeSide, setActiveResizeSide] = useState<"left" | "right" | null>(null);
   const [workspaceWidth, setWorkspaceWidth] = useState<number>(0);
+
+  const handleOpenMusicPanel = () => {
+    setSelectedSectionId(null);
+    setSelectedElementId(null);
+    setSelectedElementIds([]);
+    setRequestedGlobalTab((prev) => ({ tab: "music", nonce: (prev?.nonce ?? 0) + 1 }));
+    if (isDesktop) {
+      setRightCollapsed(false);
+    } else {
+      setOverlayDrawer("inspector");
+    }
+  };
 
   const workspaceRef = useRef<HTMLDivElement>(null);
   const canvasScrollRef = useRef<HTMLDivElement>(null);
@@ -893,6 +911,7 @@ export function VisualEditorStudio({
       viewport={viewport}
       canEdit={canEdit}
       entitlements={entitlements}
+      requestedGlobalTab={requestedGlobalTab}
       onCollapse={() => {
         if (isDesktop) setRightCollapsed(true);
         else setOverlayDrawer("none");
@@ -1053,6 +1072,21 @@ export function VisualEditorStudio({
               Sampul
             </button>
           </div>
+
+          {/* 1-Click Musik Shortcut */}
+          <button
+            type="button"
+            onClick={handleOpenMusicPanel}
+            title="Pilih & atur musik latar undangan"
+            className={`h-8 px-2.5 inline-flex items-center gap-1.5 border font-body text-[11px] whitespace-nowrap transition-colors ${
+              !selectedSectionId && requestedGlobalTab?.tab === "music" && (!isDesktop ? overlayDrawer === "inspector" : !prefs.rightCollapsed)
+                ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
+                : "border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--text-primary)]"
+            }`}
+          >
+            <Music size={12} aria-hidden="true" />
+            <span>Musik</span>
+          </button>
 
           {/* Viewport Switcher */}
           <div
@@ -1274,34 +1308,45 @@ export function VisualEditorStudio({
       )}
 
       {/* Mobile Slim Screen & Mode Sub-bar */}
-      <div className="md:hidden shrink-0 h-9 border-b border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 flex items-center justify-between gap-2">
-        <div className="inline-flex border border-[var(--border)] bg-[var(--bg-elevated)]">
+      <div className="md:hidden shrink-0 h-10 border-b border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          <div className="inline-flex border border-[var(--border)] bg-[var(--bg-elevated)]">
+            <button
+              type="button"
+              aria-pressed={canvasScreen === "content"}
+              onClick={() => setCanvasScreen("content")}
+              className={`px-2.5 py-1 font-body text-[11px] ${
+                canvasScreen === "content"
+                  ? "bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
+                  : "text-[var(--text-secondary)]"
+              }`}
+            >
+              Isi
+            </button>
+            <button
+              type="button"
+              aria-pressed={canvasScreen === "cover"}
+              onClick={() => {
+                setCanvasScreen("cover");
+                setSelectedSectionId(null);
+              }}
+              className={`px-2.5 py-1 border-l border-[var(--border)] font-body text-[11px] ${
+                canvasScreen === "cover"
+                  ? "bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
+                  : "text-[var(--text-secondary)]"
+              }`}
+            >
+              Sampul
+            </button>
+          </div>
+
           <button
             type="button"
-            aria-pressed={canvasScreen === "content"}
-            onClick={() => setCanvasScreen("content")}
-            className={`px-2.5 py-1 font-body text-[11px] ${
-              canvasScreen === "content"
-                ? "bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
-                : "text-[var(--text-secondary)]"
-            }`}
+            onClick={handleOpenMusicPanel}
+            className="h-7 px-2 inline-flex items-center gap-1 border border-[var(--border)] bg-[var(--bg-elevated)] font-body text-[11px] text-[var(--text-primary)]"
           >
-            Isi
-          </button>
-          <button
-            type="button"
-            aria-pressed={canvasScreen === "cover"}
-            onClick={() => {
-              setCanvasScreen("cover");
-              setSelectedSectionId(null);
-            }}
-            className={`px-2.5 py-1 border-l border-[var(--border)] font-body text-[11px] ${
-              canvasScreen === "cover"
-                ? "bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
-                : "text-[var(--text-secondary)]"
-            }`}
-          >
-            Sampul
+            <Music size={12} aria-hidden="true" />
+            <span>Musik</span>
           </button>
         </div>
 

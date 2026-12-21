@@ -26,8 +26,11 @@ import {
   detectImageMimeFromBytes,
 } from "@/src/lib/validation/media";
 import {
+  applyPlayerPresetToAudio,
   CURATED_MUSIC_LIBRARY,
   filterCuratedMusicTracks,
+  MUSIC_CATEGORY_FILTERS,
+  resolvePlayerPreset,
 } from "./music-library";
 
 describe("InvitationDocumentV1 schema & seeds", () => {
@@ -353,5 +356,53 @@ describe("Starter templates & auth redirect safety", () => {
       audio: { ...withMusic.audio, volume: 2.5 },
     };
     expect(validateInvitationDocument(badVolume).ok).toBe(false);
+  });
+
+  it("supports wedding-friendly category filters and visual player presets", () => {
+    expect(MUSIC_CATEGORY_FILTERS.map((f) => f.id)).toEqual([
+      "all",
+      "romantic",
+      "classic",
+      "instrumental",
+      "modern",
+      "traditional",
+      "with-lyrics",
+    ]);
+
+    expect(filterCuratedMusicTracks("all").length).toBe(CURATED_MUSIC_LIBRARY.length);
+    expect(filterCuratedMusicTracks("romantic").length).toBeGreaterThanOrEqual(2);
+    expect(filterCuratedMusicTracks("classic").length).toBeGreaterThanOrEqual(1);
+    expect(filterCuratedMusicTracks("instrumental").length).toBeGreaterThanOrEqual(2);
+    expect(filterCuratedMusicTracks("modern").length).toBeGreaterThanOrEqual(1);
+    expect(filterCuratedMusicTracks("traditional")).toEqual([]);
+
+    // Default floating-bar maps cleanly to bottom-bar preset
+    expect(
+      resolvePlayerPreset({ playerStyle: "minimal", playerPosition: "floating-bar" })
+    ).toBe("bottom-bar");
+
+    // Selecting Vinyl from bottom-bar automatically docks to bottom-right so it renders
+    const vinylApplied = applyPlayerPresetToAudio(
+      { playerStyle: "hidden" as const, playerPosition: "floating-bar" as const },
+      "vinyl"
+    );
+    expect(vinylApplied.playerStyle).toBe("vinyl");
+    expect(vinylApplied.playerPosition).toBe("bottom-right");
+    expect(resolvePlayerPreset(vinylApplied)).toBe("vinyl");
+
+    // Switching from Vinyl at top-right to Editorial Card keeps top-right corner
+    const cardApplied = applyPlayerPresetToAudio(
+      { playerStyle: "vinyl" as const, playerPosition: "top-right" as const },
+      "editorial-card"
+    );
+    expect(cardApplied.playerStyle).toBe("editorial-card");
+    expect(cardApplied.playerPosition).toBe("top-right");
+    expect(resolvePlayerPreset(cardApplied)).toBe("editorial-card");
+
+    // Selecting Bottom Player docks inside FloatingBar
+    const bottomBarApplied = applyPlayerPresetToAudio(cardApplied, "bottom-bar");
+    expect(bottomBarApplied.playerStyle).toBe("hidden");
+    expect(bottomBarApplied.playerPosition).toBe("floating-bar");
+    expect(resolvePlayerPreset(bottomBarApplied)).toBe("bottom-bar");
   });
 });

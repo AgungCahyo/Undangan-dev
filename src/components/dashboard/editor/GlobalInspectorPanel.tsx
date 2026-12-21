@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ImagePlus, Palette, PanelRightClose, Settings2, SlidersHorizontal, Sparkles } from "lucide-react";
+import { ImagePlus, Music, Palette, PanelRightClose, Settings2, SlidersHorizontal, Sparkles } from "lucide-react";
 import { themeNames, themes, type ThemeName } from "@/src/data/theme";
 import {
   GLOBAL_BODY_FONT_PRESETS,
@@ -16,11 +16,14 @@ import {
 import { MediaStyleControlGroup } from "./SectionStyleControls";
 import { MusicStudioPanel } from "./MusicStudioPanel";
 
+export type GlobalTab = "cover" | "theme" | "music" | "general" | "features";
+
 interface GlobalInspectorPanelProps {
   invitationId: string;
   document: InvitationDocumentV1;
   canEdit: boolean;
   syncedLyricsEntitled?: boolean;
+  requestedTab?: { tab: GlobalTab; nonce: number } | null;
   onUpdateDocument: (
     updater: (prev: InvitationDocumentV1) => InvitationDocumentV1,
     coalesceKey?: string
@@ -30,19 +33,25 @@ interface GlobalInspectorPanelProps {
   embedded?: boolean;
 }
 
-type GlobalTab = "cover" | "theme" | "general" | "features";
-
 export function GlobalInspectorPanel({
   invitationId,
   document: doc,
   canEdit,
   syncedLyricsEntitled = false,
+  requestedTab = null,
   onUpdateDocument,
   onOpenMediaPicker,
   onCollapse,
   embedded = false,
 }: GlobalInspectorPanelProps) {
-  const [tab, setTab] = useState<GlobalTab>("cover");
+  const [tab, setTab] = useState<GlobalTab>(() => requestedTab?.tab ?? "cover");
+  const [prevRequestedNonce, setPrevRequestedNonce] = useState<number | null>(
+    () => requestedTab?.nonce ?? null
+  );
+  if (requestedTab && requestedTab.nonce !== prevRequestedNonce) {
+    setPrevRequestedNonce(requestedTab.nonce);
+    setTab(requestedTab.tab);
+  }
   const [switchedTemplateNotice, setSwitchedTemplateNotice] = useState<string | null>(null);
 
   const updateCoverMediaStyle = (patch: Partial<MediaStyleData>) => {
@@ -82,11 +91,12 @@ export function GlobalInspectorPanel({
         )}
       </div>
 
-      <div className="shrink-0 grid grid-cols-4 border-b border-[var(--border-subtle)]">
+      <div className="shrink-0 grid grid-cols-5 border-b border-[var(--border-subtle)]">
         {(
           [
             ["cover", "Sampul", ImagePlus],
             ["theme", "Tema", Palette],
+            ["music", "Musik", Music],
             ["general", "Umum", Settings2],
             ["features", "Fitur", Sparkles],
           ] as const
@@ -596,6 +606,16 @@ export function GlobalInspectorPanel({
           </>
         )}
 
+        {tab === "music" && (
+          <MusicStudioPanel
+            invitationId={invitationId}
+            document={doc}
+            canEdit={canEdit}
+            syncedLyricsEntitled={syncedLyricsEntitled}
+            onUpdateDocument={onUpdateDocument}
+          />
+        )}
+
         {tab === "features" && (
           <div className="space-y-3">
             <p className="eyebrow text-[var(--accent)]">Fitur Interaktif</p>
@@ -631,14 +651,6 @@ export function GlobalInspectorPanel({
                 />
               </label>
             ))}
-
-            <MusicStudioPanel
-              invitationId={invitationId}
-              document={doc}
-              canEdit={canEdit}
-              syncedLyricsEntitled={syncedLyricsEntitled}
-              onUpdateDocument={onUpdateDocument}
-            />
           </div>
         )}
       </div>

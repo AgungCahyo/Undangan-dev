@@ -40,7 +40,7 @@ import {
   type EditorViewport,
 } from "@/src/modules/invitations/styles";
 import { CustomSectionInspector } from "./CustomSectionInspector";
-import { GlobalInspectorPanel } from "./GlobalInspectorPanel";
+import { GlobalInspectorPanel, type GlobalTab } from "./GlobalInspectorPanel";
 import {
   MediaStyleControlGroup,
   SectionAppearancePanel,
@@ -56,6 +56,7 @@ interface PropertiesInspectorProps {
   viewport: EditorViewport;
   canEdit: boolean;
   entitlements?: EntitlementsMap;
+  requestedGlobalTab?: { tab: GlobalTab; nonce: number } | null;
   onChangeViewport: (vp: EditorViewport) => void;
   onSelectElement?: (sectionId: string, elementId: string | null) => void;
   onAddCustomElement?: (
@@ -110,6 +111,7 @@ export function PropertiesInspector({
   viewport,
   canEdit,
   entitlements,
+  requestedGlobalTab = null,
   onChangeViewport,
   onSelectElement,
   onAddCustomElement,
@@ -151,6 +153,7 @@ export function PropertiesInspector({
         document={doc}
         canEdit={canEdit}
         syncedLyricsEntitled={entitlements?.syncedLyrics ?? false}
+        requestedTab={requestedGlobalTab}
         onUpdateDocument={onUpdateDocument}
         onOpenMediaPicker={onOpenMediaPicker}
         onCollapse={onCollapse}

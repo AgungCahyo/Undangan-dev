@@ -7,10 +7,13 @@ import {
   Archive,
   Check,
   Copy,
+  CopyPlus,
   ExternalLink,
+  Link2,
   LogOut,
   Pencil,
   Plus,
+  RotateCcw,
   Search,
   Sparkles,
   Users,
@@ -103,7 +106,13 @@ export function DashboardClient({
   const [statusFilter, setStatusFilter] = useState<"all" | "published" | "draft" | "archived">("all");
   const [confirmArchiveId, setConfirmArchiveId] = useState<string | null>(null);
   const [archivingId, setArchivingId] = useState<string | null>(null);
+  const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
+  const [restoringId, setRestoringId] = useState<string | null>(null);
+  const [editingSlugId, setEditingSlugId] = useState<string | null>(null);
+  const [slugDraft, setSlugDraft] = useState("");
+  const [savingSlugId, setSavingSlugId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [starterKey, setStarterKey] = useState<StarterTemplateKey>(
     initialTemplateKey ?? "botanical-sage"
   );
@@ -216,10 +225,104 @@ export function DashboardClient({
         prev.map((item) => (item.id === inv.id ? { ...item, status: "archived" } : item))
       );
       setConfirmArchiveId(null);
+      setNotice(`Undangan "${inv.title}" diarsipkan. Anda dapat memulihkannya kapan saja dari tab Diarsipkan.`);
     } catch (err) {
       setError(getErrorMessage(err, "Gagal mengarsipkan undangan."));
     } finally {
       setArchivingId(null);
+    }
+  };
+
+  const handleRestore = async (inv: DashboardInvitationSummary) => {
+    if (restoringId) return;
+    setRestoringId(inv.id);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch(`/api/dashboard/invitations/${inv.id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "restore" }),
+      });
+      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        throw new Error(json.error || "Gagal memulihkan undangan.");
+      }
+      setInvitations((prev) =>
+        prev.map((item) => (item.id === inv.id ? { ...item, status: "draft" } : item))
+      );
+      setNotice(`Undangan "${inv.title}" dipulihkan sebagai Draft.`);
+    } catch (err) {
+      setError(getErrorMessage(err, "Gagal memulihkan undangan."));
+    } finally {
+      setRestoringId(null);
+    }
+  };
+
+  const handleDuplicate = async (inv: DashboardInvitationSummary) => {
+    if (duplicatingId) return;
+    setDuplicatingId(inv.id);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch(`/api/dashboard/invitations/${inv.id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "duplicate" }),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        invitation?: DashboardInvitationSummary;
+        error?: string;
+      };
+      if (!res.ok || !json.invitation) {
+        throw new Error(json.error || "Gagal menduplikasi undangan.");
+      }
+      setInvitations((prev) => [json.invitation!, ...prev]);
+      setStatusFilter("all");
+      setNotice(
+        `Salinan draft "${json.invitation.title}" berhasil dibuat (/i/${json.invitation.slug}). Data tamu & paket tidak ikut disalin.`
+      );
+    } catch (err) {
+      setError(getErrorMessage(err, "Gagal menduplikasi undangan."));
+    } finally {
+      setDuplicatingId(null);
+    }
+  };
+
+  const handleSaveSlug = async (inv: DashboardInvitationSummary) => {
+    const clean = slugDraft.trim().toLowerCase();
+    if (!clean || savingSlugId) return;
+    setSavingSlugId(inv.id);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch(`/api/dashboard/invitations/${inv.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug: clean }),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        slug?: string;
+        previousSlug?: string;
+        error?: string;
+      };
+      if (!res.ok || !json.slug) {
+        throw new Error(json.error || "Gagal memperbarui alamat tautan.");
+      }
+      setInvitations((prev) =>
+        prev.map((item) => (item.id === inv.id ? { ...item, slug: json.slug! } : item))
+      );
+      setEditingSlugId(null);
+      setSlugDraft("");
+      setNotice(
+        inv.status === "published" && json.previousSlug && json.previousSlug !== json.slug
+          ? `Alamat tautan diubah ke /i/${json.slug}. Tautan lama /i/${json.previousSlug} otomatis dialihkan.`
+          : `Alamat tautan berhasil diubah ke /i/${json.slug}.`
+      );
+    } catch (err) {
+      setError(getErrorMessage(err, "Gagal memperbarui alamat tautan."));
+    } finally {
+      setSavingSlugId(null);
     }
   };
 
@@ -499,6 +602,10 @@ export function DashboardClient({
               </section>
             )}
 
+            {notice && !showCreate ? (
+              <InlineFeedback kind="success" message={notice} onDismiss={() => setNotice(null)} />
+            ) : null}
+
             {error && !showCreate ? (
               <InlineFeedback kind="error" message={error} onDismiss={() => setError(null)} />
             ) : null}
@@ -610,23 +717,88 @@ export function DashboardClient({
                             {status.nextAction}
                           </p>
                         </div>
+
+                        {editingSlugId === inv.id && !inv.isLegacyRoot ? (
+                          <form
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              void handleSaveSlug(inv);
+                            }}
+                            className="pt-2 space-y-2 border-t border-[var(--border-subtle)]"
+                          >
+                            <label
+                              htmlFor={`slug-edit-${inv.id}`}
+                              className="eyebrow block text-[10px]"
+                            >
+                              Alamat Tautan Baru (/i/...)
+                            </label>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <input
+                                id={`slug-edit-${inv.id}`}
+                                type="text"
+                                value={slugDraft}
+                                onChange={(e) => setSlugDraft(e.target.value.toLowerCase())}
+                                maxLength={81}
+                                placeholder="nama-pasangan"
+                                className="input-box font-mono text-xs flex-1 min-w-[160px]"
+                              />
+                              <button
+                                type="submit"
+                                disabled={savingSlugId === inv.id || !slugDraft.trim()}
+                                className="btn-editorial-filled !w-auto !py-2 !px-3 min-h-[36px] text-xs"
+                              >
+                                {savingSlugId === inv.id ? "Menyimpan..." : "Simpan"}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={savingSlugId === inv.id}
+                                onClick={() => {
+                                  setEditingSlugId(null);
+                                  setSlugDraft("");
+                                }}
+                                className="btn-editorial-sm min-h-[36px] !px-3 text-xs"
+                              >
+                                Batal
+                              </button>
+                            </div>
+                            {inv.status === "published" ? (
+                              <p className="font-body text-[11px] text-[var(--text-tertiary)]">
+                                Tautan lama /i/{inv.slug} akan dialihkan otomatis ke tautan baru.
+                              </p>
+                            ) : null}
+                          </form>
+                        ) : null}
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2 pt-4 border-t border-[var(--border-subtle)]">
-                        <Link
-                          href={`/dashboard/${inv.id}`}
-                          className="btn-editorial-filled !w-auto !py-2 !px-4 inline-flex items-center gap-1.5 min-h-[38px]"
-                        >
-                          <Pencil size={13} strokeWidth={1.7} aria-hidden="true" />
-                          Edit Undangan
-                        </Link>
-                        <Link
-                          href={`/dashboard/${inv.id}?tab=operations`}
-                          className="btn-editorial-sm min-h-[38px]"
-                        >
-                          <Users size={13} strokeWidth={1.7} aria-hidden="true" />
-                          Kelola Tamu
-                        </Link>
+                        {inv.status === "archived" ? (
+                          <button
+                            type="button"
+                            disabled={restoringId === inv.id}
+                            onClick={() => void handleRestore(inv)}
+                            className="btn-editorial-filled !w-auto !py-2 !px-4 inline-flex items-center gap-1.5 min-h-[38px]"
+                          >
+                            <RotateCcw size={13} strokeWidth={1.7} aria-hidden="true" />
+                            {restoringId === inv.id ? "Memulihkan..." : "Pulihkan ke Draft"}
+                          </button>
+                        ) : (
+                          <>
+                            <Link
+                              href={`/dashboard/${inv.id}`}
+                              className="btn-editorial-filled !w-auto !py-2 !px-4 inline-flex items-center gap-1.5 min-h-[38px]"
+                            >
+                              <Pencil size={13} strokeWidth={1.7} aria-hidden="true" />
+                              Edit Undangan
+                            </Link>
+                            <Link
+                              href={`/dashboard/${inv.id}?tab=operations`}
+                              className="btn-editorial-sm min-h-[38px]"
+                            >
+                              <Users size={13} strokeWidth={1.7} aria-hidden="true" />
+                              Kelola Tamu
+                            </Link>
+                          </>
+                        )}
 
                         {inv.status === "published" ? (
                           <>
@@ -666,37 +838,66 @@ export function DashboardClient({
                           </Link>
                         ) : null}
 
-                        {!inv.isLegacyRoot && inv.status !== "archived" ? (
-                          confirmArchiveId === inv.id ? (
-                            <div className="ml-auto flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                disabled={archivingId === inv.id}
-                                onClick={() => void handleArchive(inv)}
-                                className="px-2.5 py-1.5 min-h-[34px] border border-red-700 bg-red-700 text-white font-body text-[11px] font-medium hover:bg-red-800 disabled:opacity-60"
-                              >
-                                {archivingId === inv.id ? "Mengarsipkan..." : "Ya, Arsipkan"}
-                              </button>
-                              <button
-                                type="button"
-                                disabled={archivingId === inv.id}
-                                onClick={() => setConfirmArchiveId(null)}
-                                className="btn-editorial-sm min-h-[34px] !px-2.5 text-[11px]"
-                              >
-                                Batal
-                              </button>
-                            </div>
-                          ) : (
+                        <div className="ml-auto flex flex-wrap items-center gap-2">
+                          {!inv.isLegacyRoot && inv.status !== "archived" ? (
                             <button
                               type="button"
-                              onClick={() => setConfirmArchiveId(inv.id)}
-                              className="ml-auto inline-flex items-center gap-1 font-body text-[11px] text-[var(--text-tertiary)] hover:text-red-700 px-2 py-2"
+                              onClick={() => {
+                                setConfirmArchiveId(null);
+                                setEditingSlugId(editingSlugId === inv.id ? null : inv.id);
+                                setSlugDraft(inv.slug);
+                              }}
+                              className="inline-flex items-center gap-1 font-body text-[11px] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] px-1.5 py-2"
                             >
-                              <Archive size={12} strokeWidth={1.7} aria-hidden="true" />
-                              Arsipkan
+                              <Link2 size={12} strokeWidth={1.7} aria-hidden="true" />
+                              Ubah Tautan
                             </button>
-                          )
-                        ) : null}
+                          ) : null}
+
+                          {inv.status !== "archived" ? (
+                            <button
+                              type="button"
+                              disabled={duplicatingId === inv.id}
+                              onClick={() => void handleDuplicate(inv)}
+                              className="inline-flex items-center gap-1 font-body text-[11px] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] px-1.5 py-2 disabled:opacity-60"
+                            >
+                              <CopyPlus size={12} strokeWidth={1.7} aria-hidden="true" />
+                              {duplicatingId === inv.id ? "Menyalin..." : "Duplikasi"}
+                            </button>
+                          ) : null}
+
+                          {!inv.isLegacyRoot && inv.status !== "archived" ? (
+                            confirmArchiveId === inv.id ? (
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  disabled={archivingId === inv.id}
+                                  onClick={() => void handleArchive(inv)}
+                                  className="px-2.5 py-1.5 min-h-[34px] border border-red-700 bg-red-700 text-white font-body text-[11px] font-medium hover:bg-red-800 disabled:opacity-60"
+                                >
+                                  {archivingId === inv.id ? "Mengarsipkan..." : "Ya, Arsipkan"}
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={archivingId === inv.id}
+                                  onClick={() => setConfirmArchiveId(null)}
+                                  className="btn-editorial-sm min-h-[34px] !px-2.5 text-[11px]"
+                                >
+                                  Batal
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmArchiveId(inv.id)}
+                                className="inline-flex items-center gap-1 font-body text-[11px] text-[var(--text-tertiary)] hover:text-red-700 px-1.5 py-2"
+                              >
+                                <Archive size={12} strokeWidth={1.7} aria-hidden="true" />
+                                Arsipkan
+                              </button>
+                            )
+                          ) : null}
+                        </div>
                       </div>
                     </article>
                   );

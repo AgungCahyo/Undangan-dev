@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import { resolvePublishedInvitationBySlug } from "@/src/modules/invitations/public-loader";
+import { notFound, permanentRedirect } from "next/navigation";
+import {
+  resolvePublishedInvitationBySlug,
+  resolvePublishedSlugRedirect,
+} from "@/src/modules/invitations/public-loader";
 import { DocumentInvitationView } from "@/src/components/invitation/DocumentInvitationView";
 
 export const dynamic = "force-dynamic";
@@ -37,6 +40,10 @@ export default async function PublishedInvitationPage({ params }: PageProps) {
   const resolved = await resolvePublishedInvitationBySlug(slug);
 
   if (!resolved) {
+    const redirectTarget = await resolvePublishedSlugRedirect(slug);
+    if (redirectTarget) {
+      permanentRedirect(`/i/${encodeURIComponent(redirectTarget)}`);
+    }
     notFound();
   }
 

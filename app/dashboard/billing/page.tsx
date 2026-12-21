@@ -6,10 +6,12 @@ import {
   listUserInvitations,
 } from "@/src/modules/invitations/supabase-repository";
 import {
+  getInvitationEntitlements,
   getWorkspaceEntitlements,
   listActivePackages,
   listWorkspaceOrders,
 } from "@/src/modules/billing/supabase-billing";
+import type { EntitlementsMap } from "@/src/modules/billing/packages-catalog";
 import { isBillingEnforcementEnabled } from "@/src/modules/billing/entitlements";
 import { BillingClient } from "@/src/components/dashboard/billing/BillingClient";
 
@@ -41,11 +43,27 @@ export default async function DashboardBillingPage() {
     listUserInvitations(auth.supabase),
   ]);
 
-  const workspaceInvitations = invRes.ok
-    ? invRes.data
-        .filter((inv) => inv.workspaceId === activeWs.id && inv.status !== "archived")
-        .map((inv) => ({ id: inv.id, title: inv.title, slug: inv.slug }))
+  const activeInvitations = invRes.ok
+    ? invRes.data.filter((inv) => inv.workspaceId === activeWs.id && inv.status !== "archived")
     : [];
+
+  const workspaceInvitations = activeInvitations.map((inv) => ({
+    id: inv.id,
+    title: inv.title,
+    slug: inv.slug,
+  }));
+
+  const invEntitlementEntries = await Promise.all(
+    activeInvitations.map(async (inv) => {
+      const res = await getInvitationEntitlements(auth.supabase, inv.id, activeWs.id, {
+        isLegacyRoot: inv.isLegacyRoot,
+      });
+      return [inv.id, res.effective] as const;
+    })
+  );
+  const entitlementsByInvitationId: Record<string, EntitlementsMap> = Object.fromEntries(
+    invEntitlementEntries
+  );
 
   return (
     <BillingClient
@@ -56,6 +74,7 @@ export default async function DashboardBillingPage() {
       enforcementEnabled={isBillingEnforcementEnabled()}
       packages={packagesRes.packages}
       entitlements={entitlementsRes.effective}
+      entitlementsByInvitationId={entitlementsByInvitationId}
       initialOrders={ordersRes.orders}
     />
   );

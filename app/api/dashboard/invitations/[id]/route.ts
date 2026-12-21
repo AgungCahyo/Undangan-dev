@@ -6,8 +6,10 @@ import { requireWorkspaceRole } from "@/src/server/auth";
 import { UUID_RE } from "@/src/lib/validation/public-inputs";
 import {
   archiveWorkspaceInvitation,
+  duplicateWorkspaceInvitation,
   getUserInvitationDetail,
   publishInvitationDraft,
+  restoreArchivedInvitation,
   revertInvitationDraftToRevision,
   saveInvitationDraft,
   updateInvitationSlug,
@@ -36,9 +38,16 @@ const patchSchema = z.union([
   }),
 ]);
 
-const postSchema = z.object({
-  action: z.enum(["publish", "archive"]),
-});
+const postSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("publish") }),
+  z.object({ action: z.literal("archive") }),
+  z.object({ action: z.literal("restore") }),
+  z.object({
+    action: z.literal("duplicate"),
+    slug: z.string().trim().min(2).max(81).optional(),
+    title: z.string().trim().min(1).max(120).optional(),
+  }),
+]);
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -114,6 +123,21 @@ export async function POST(req: Request, { params }: RouteContext) {
     const archived = await archiveWorkspaceInvitation(auth.ctx, id);
     if (!archived.ok) return fail(archived.error, archived.status);
     return NextResponse.json({ ok: true, ...archived.data });
+  }
+
+  if (parsed.data.action === "restore") {
+    const restored = await restoreArchivedInvitation(auth.ctx, id);
+    if (!restored.ok) return fail(restored.error, restored.status);
+    return NextResponse.json({ ok: true, ...restored.data });
+  }
+
+  if (parsed.data.action === "duplicate") {
+    const dup = await duplicateWorkspaceInvitation(auth.ctx, id, {
+      slug: parsed.data.slug,
+      title: parsed.data.title,
+    });
+    if (!dup.ok) return fail(dup.error, dup.status);
+    return NextResponse.json({ ok: true, invitation: dup.data }, { status: 201 });
   }
 
   const { data: invMeta } = await auth.ctx.supabase

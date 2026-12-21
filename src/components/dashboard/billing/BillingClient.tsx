@@ -30,6 +30,7 @@ interface BillingClientProps {
   enforcementEnabled: boolean;
   packages: PackageCatalogItem[];
   entitlements: EntitlementsMap;
+  entitlementsByInvitationId?: Record<string, EntitlementsMap>;
   initialOrders: OrderRecord[];
 }
 
@@ -76,12 +77,16 @@ export function BillingClient({
   enforcementEnabled,
   packages,
   entitlements,
+  entitlementsByInvitationId,
   initialOrders,
 }: BillingClientProps) {
   const [orders, setOrders] = useState<OrderRecord[]>(initialOrders);
   const [selectedInvitationId, setSelectedInvitationId] = useState<string>(
     invitations[0]?.id ?? ""
   );
+  const selectedInvitation = invitations.find((i) => i.id === selectedInvitationId) ?? null;
+  const activeEntitlements =
+    (selectedInvitationId && entitlementsByInvitationId?.[selectedInvitationId]) || entitlements;
   const [creatingCode, setCreatingCode] = useState<string | null>(null);
   const [confirmPkg, setConfirmPkg] = useState<PackageCatalogItem | null>(null);
   const [note, setNote] = useState("");
@@ -201,13 +206,15 @@ export function BillingClient({
         <section className="space-y-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
             <div>
-              <p className="eyebrow">{workspaceName}</p>
+              <p className="eyebrow">
+                {selectedInvitation ? `${workspaceName} · /i/${selectedInvitation.slug}` : workspaceName}
+              </p>
               <h2 className="font-display text-2xl text-[var(--text-primary)]">
-                Paket &amp; Kuota Anda
+                Paket &amp; Kuota {selectedInvitation ? "Undangan Terpilih" : "Anda"}
               </h2>
             </div>
             <p className="font-body text-xs text-[var(--text-tertiary)]">
-              {enforcementEnabled ? "Berlaku sesuai paket aktif" : "Masa pengenalan — fitur utama tersedia"}
+              {enforcementEnabled ? "Berlaku sesuai paket aktif per undangan" : "Masa pengenalan — fitur utama tersedia"}
             </p>
           </div>
 
@@ -215,37 +222,37 @@ export function BillingClient({
             <div className="p-5 space-y-1">
               <p className="font-body text-xs text-[var(--text-tertiary)]">Batas Undangan</p>
               <p className="font-display text-3xl tabular-nums text-[var(--text-primary)]">
-                {entitlements.maxInvitations}
+                {activeEntitlements.maxInvitations}
               </p>
             </div>
             <div className="p-5 space-y-1">
               <p className="font-body text-xs text-[var(--text-tertiary)]">Kuota Tamu</p>
               <p className="font-display text-3xl tabular-nums text-[var(--text-primary)]">
-                {entitlements.maxGuests.toLocaleString("id-ID")}
+                {activeEntitlements.maxGuests.toLocaleString("id-ID")}
               </p>
             </div>
             <div className="p-5 space-y-1">
               <p className="font-body text-xs text-[var(--text-tertiary)]">Penyimpanan Media</p>
               <p className="font-display text-3xl tabular-nums text-[var(--text-primary)]">
-                {entitlements.maxStorageMb} MB
+                {activeEntitlements.maxStorageMb} MB
               </p>
             </div>
             <div className="p-5 space-y-1">
               <p className="font-body text-xs text-[var(--text-tertiary)]">Publikasi Live</p>
               <p className="font-display text-2xl text-[var(--text-primary)] pt-1">
-                {entitlements.canPublish ? "Aktif" : "Mode Draft"}
+                {activeEntitlements.canPublish ? "Aktif" : "Mode Draft"}
               </p>
             </div>
             <div className="p-5 space-y-1">
               <p className="font-body text-xs text-[var(--text-tertiary)]">Musik Latar</p>
               <p className="font-display text-2xl text-[var(--text-primary)] pt-1">
-                {entitlements.backgroundMusic ? "Aktif" : "Nonaktif"}
+                {activeEntitlements.backgroundMusic ? "Aktif" : "Nonaktif"}
               </p>
             </div>
             <div className="p-5 space-y-1">
               <p className="font-body text-xs text-[var(--text-tertiary)]">Lirik &amp; Mini Game</p>
               <p className="font-display text-xl text-[var(--text-primary)] pt-1">
-                {entitlements.syncedLyrics || entitlements.miniGame ? "Premium Aktif" : "Pratinjau"}
+                {activeEntitlements.syncedLyrics || activeEntitlements.miniGame ? "Premium Aktif" : "Pratinjau"}
               </p>
             </div>
           </div>

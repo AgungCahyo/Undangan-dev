@@ -1,5 +1,6 @@
 import "server-only";
 
+import { randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AuthContext } from "@/src/server/auth";
 import { serviceClient } from "@/src/server/db";
@@ -11,6 +12,7 @@ import {
 import {
   buildStarterInvitationDocument,
   INVITATION_SLUG_RE,
+  normalizeInvitationSlug,
   validateInvitationSlug,
   type StarterTemplateKey,
 } from "./starter";
@@ -118,6 +120,51 @@ export async function getPublishedInvitationDocumentFromDb(slug: string): Promis
     slug: inv.slug as string,
     document: applyEntitlementsForPublicRender(validated.document, entRes.effective),
   };
+}
+
+/**
+ * Resolves a historical published slug stored in `slug_redirects` (migration 025)
+ * to the invitation's current published slug. Returns `null` for drafts, archived
+ * invitations, self-loops, or unknown slugs.
+ */
+export async function getSlugRedirectTargetFromDb(slug: string): Promise<string | null> {
+  const normalized = slug.trim().toLowerCase();
+  if (!INVITATION_SLUG_RE.test(normalized)) return null;
+
+  const db = serviceClient();
+  if (!db) return null;
+
+  const { data: redir, error: redirErr } = await db
+    .from("slug_redirects")
+    .select("invitation_id")
+    .eq("old_slug", normalized)
+    .is("domain_id", null)
+    .maybeSingle();
+
+  if (redirErr) {
+    if (!isMissingRelationError(redirErr)) {
+      console.warn("Failed loading slug redirect:", redirErr.message);
+    }
+    return null;
+  }
+
+  if (!redir?.invitation_id) return null;
+
+  const { data: inv, error: invErr } = await db
+    .from("invitations")
+    .select("slug, status")
+    .eq("id", redir.invitation_id)
+    .eq("status", "published")
+    .maybeSingle();
+
+  if (invErr || !inv?.slug) return null;
+
+  const targetSlug = String(inv.slug).trim().toLowerCase();
+  if (!targetSlug || targetSlug === normalized || !INVITATION_SLUG_RE.test(targetSlug)) {
+    return null;
+  }
+
+  return targetSlug;
 }
 
 /**
@@ -871,7 +918,7 @@ export async function updateInvitationSlug(
 
   const { data: inv, error: invErr } = await auth.supabase
     .from("invitations")
-    .select("id, workspace_id, slug, status, is_legacy_root")
+    .select("id, workspace_id, domain_id, slug, status, is_legacy_root")
     .eq("id", invitationId)
     .maybeSingle();
 
@@ -906,20 +953,44 @@ export async function updateInvitationSlug(
   }
 
   const adminDb = serviceClient();
-  if (adminDb && inv.status === "published") {
-    const { error: redirErr } = await adminDb.from("slug_redirects").upsert(
-      {
-        old_slug: previousSlug,
-        invitation_id: invitationId,
-      },
-      { onConflict: "old_slug", ignoreDuplicates: false }
-    );
-    if (redirErr && !isMissingRelationError(redirErr)) {
-      // Fallback insert without assumption about expression index conflict target.
-      await adminDb
+  const domainId = (inv.domain_id as string | null) ?? null;
+  if (adminDb) {
+    // Clear any stale redirect pointing away from the newly reclaimed slug to avoid loops.
+    let clearQuery = adminDb.from("slug_redirects").delete().eq("old_slug", nextSlug);
+    clearQuery = domainId ? clearQuery.eq("domain_id", domainId) : clearQuery.is("domain_id", null);
+    await clearQuery.then(() => undefined, () => undefined);
+
+    if (inv.status === "published") {
+      let existingQuery = adminDb
         .from("slug_redirects")
-        .insert({ old_slug: previousSlug, invitation_id: invitationId })
-        .then(() => undefined, () => undefined);
+        .select("id")
+        .eq("old_slug", previousSlug)
+        .limit(1);
+      existingQuery = domainId
+        ? existingQuery.eq("domain_id", domainId)
+        : existingQuery.is("domain_id", null);
+
+      const { data: existingRedir, error: lookupErr } = await existingQuery.maybeSingle();
+      if (!lookupErr) {
+        if (existingRedir?.id) {
+          await adminDb
+            .from("slug_redirects")
+            .update({ invitation_id: invitationId })
+            .eq("id", existingRedir.id)
+            .then(() => undefined, () => undefined);
+        } else {
+          await adminDb
+            .from("slug_redirects")
+            .insert({
+              domain_id: domainId,
+              old_slug: previousSlug,
+              invitation_id: invitationId,
+            })
+            .then(() => undefined, () => undefined);
+        }
+      } else if (!isMissingRelationError(lookupErr)) {
+        console.warn("Failed checking slug redirect:", lookupErr.message);
+      }
     }
   }
 
@@ -939,4 +1010,177 @@ export async function updateInvitationSlug(
   }
 
   return { ok: true, data: { id: invitationId, slug: nextSlug, previousSlug } };
+}
+
+/**
+ * Restores an archived invitation back to `draft` without auto-publishing it.
+ */
+export async function restoreArchivedInvitation(
+  auth: AuthContext,
+  invitationId: string
+): Promise<RepoMutationResult<{ id: string; status: "draft" }>> {
+  const { data: inv, error: invErr } = await auth.supabase
+    .from("invitations")
+    .select("id, workspace_id, slug, status")
+    .eq("id", invitationId)
+    .maybeSingle();
+
+  if (invErr || !inv) {
+    return { ok: false, status: 404, error: "Undangan tidak ditemukan." };
+  }
+
+  if (inv.status !== "archived") {
+    return {
+      ok: false,
+      status: 400,
+      error: "Hanya undangan yang diarsipkan yang dapat dipulihkan ke draft.",
+    };
+  }
+
+  const now = new Date().toISOString();
+  const { error: updErr } = await auth.supabase
+    .from("invitations")
+    .update({ status: "draft", updated_at: now })
+    .eq("id", invitationId);
+
+  if (updErr) {
+    return { ok: false, status: 500, error: "Gagal memulihkan undangan." };
+  }
+
+  const adminDb = serviceClient();
+  if (adminDb) {
+    await adminDb
+      .from("audit_logs")
+      .insert({
+        actor_user_id: auth.user.id,
+        workspace_id: inv.workspace_id,
+        invitation_id: invitationId,
+        action: "invitation.restored",
+        target_type: "invitation",
+        target_id: invitationId,
+        diff: { from: "archived", to: "draft", slug: inv.slug },
+      })
+      .then(() => undefined, () => undefined);
+  }
+
+  return { ok: true, data: { id: invitationId, status: "draft" } };
+}
+
+/**
+ * Duplicates an existing invitation's latest draft document into a fresh independent
+ * draft invitation inside the same workspace. Never copies guests, RSVPs, orders,
+ * or paid entitlements from the source invitation.
+ */
+export async function duplicateWorkspaceInvitation(
+  auth: AuthContext,
+  sourceInvitationId: string,
+  options?: { slug?: string; title?: string }
+): Promise<RepoMutationResult<DashboardInvitationSummary>> {
+  const { data: source, error: srcErr } = await auth.supabase
+    .from("invitations")
+    .select(
+      "id, workspace_id, slug, title, event_timezone, primary_event_date, template_id, template_version_id, draft_revision_id"
+    )
+    .eq("id", sourceInvitationId)
+    .maybeSingle();
+
+  if (srcErr || !source || !source.draft_revision_id) {
+    return { ok: false, status: 404, error: "Undangan sumber tidak ditemukan." };
+  }
+
+  const sourceDoc = await fetchRevisionDocument(
+    auth.supabase,
+    sourceInvitationId,
+    source.draft_revision_id as string
+  );
+  if (!sourceDoc) {
+    return { ok: false, status: 400, error: "Dokumen draft sumber tidak valid untuk diduplikasi." };
+  }
+
+  const rand = randomBytes(2).toString("hex");
+  const baseSlug = options?.slug?.trim()
+    ? normalizeInvitationSlug(options.slug)
+    : normalizeInvitationSlug(`${String(source.slug).slice(0, 60)}-copy-${rand}`);
+  const slugCheck = validateInvitationSlug(baseSlug);
+  if (!slugCheck.ok) {
+    return { ok: false, status: 400, error: slugCheck.error };
+  }
+
+  const clonedDoc = structuredClone(sourceDoc);
+  const nextTitle = (options?.title?.trim() || `${String(source.title)} (Salinan)`).slice(0, 120);
+  clonedDoc.meta.title = nextTitle;
+  delete clonedDoc.meta.url;
+
+  const { data: createdInv, error: invErr } = await auth.supabase
+    .from("invitations")
+    .insert({
+      workspace_id: source.workspace_id,
+      slug: slugCheck.slug,
+      status: "draft",
+      is_legacy_root: false,
+      title: nextTitle,
+      event_timezone: clonedDoc.wedding.timezone,
+      primary_event_date: clonedDoc.wedding.date,
+      template_id: source.template_id,
+      template_version_id: source.template_version_id,
+    })
+    .select(
+      "id, workspace_id, slug, title, status, is_legacy_root, primary_event_date, event_timezone, draft_revision_id, published_revision_id, published_at, updated_at"
+    )
+    .single();
+
+  if (invErr || !createdInv) {
+    if (invErr?.code === "23505") {
+      return { ok: false, status: 409, error: `Slug "${slugCheck.slug}" sudah digunakan.` };
+    }
+    return { ok: false, status: 500, error: "Gagal menduplikasi undangan." };
+  }
+
+  const { data: rev, error: revErr } = await auth.supabase
+    .from("invitation_revisions")
+    .insert({
+      invitation_id: createdInv.id,
+      revision_number: 1,
+      schema_version: clonedDoc.schemaVersion,
+      document: clonedDoc,
+      kind: "template_fork",
+      created_by: auth.user.id,
+    })
+    .select("id")
+    .single();
+
+  if (revErr || !rev) {
+    return { ok: false, status: 500, error: "Gagal menyimpan revisi awal salinan undangan." };
+  }
+
+  const { data: linkedInv, error: linkErr } = await auth.supabase
+    .from("invitations")
+    .update({ draft_revision_id: rev.id, updated_at: new Date().toISOString() })
+    .eq("id", createdInv.id)
+    .select(
+      "id, workspace_id, slug, title, status, is_legacy_root, primary_event_date, event_timezone, draft_revision_id, published_revision_id, published_at, updated_at"
+    )
+    .single();
+
+  if (linkErr || !linkedInv) {
+    return { ok: false, status: 500, error: "Gagal menautkan revisi awal salinan undangan." };
+  }
+
+  const adminDb = serviceClient();
+  if (adminDb) {
+    await adminDb
+      .from("audit_logs")
+      .insert({
+        actor_user_id: auth.user.id,
+        workspace_id: source.workspace_id,
+        invitation_id: linkedInv.id,
+        action: "invitation.duplicated",
+        target_type: "invitation",
+        target_id: String(linkedInv.id),
+        diff: { sourceInvitationId, slug: slugCheck.slug },
+      })
+      .then(() => undefined, () => undefined);
+  }
+
+  return { ok: true, data: mapInvitationRow(linkedInv as Record<string, unknown>) };
 }

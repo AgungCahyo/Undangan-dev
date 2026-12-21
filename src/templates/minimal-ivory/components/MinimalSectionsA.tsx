@@ -106,7 +106,7 @@ export function MinimalCouple(props: TemplateCoupleProps) {
                       href={person.instagram}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="btn-editorial inline-flex items-center gap-1.5 min-h-[38px]"
+                      className="btn-editorial inline-flex items-center gap-1.5 min-h-[44px]"
                     >
                       <span>Instagram</span>
                       <ArrowUpRight size={13} />
@@ -193,9 +193,9 @@ export function MinimalCountdown(props: TemplateCountdownProps) {
             transition={easeOut}
             className="space-y-6"
           >
-            <div className="flex items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="eyebrow">Hitung Mundur</span>
-              <span className="font-mono text-xs text-[var(--text-tertiary)]">{displayDate}</span>
+              <span className="font-mono text-xs text-[var(--text-tertiary)] break-words">{displayDate}</span>
             </div>
             <div
               role="timer"
@@ -207,11 +207,11 @@ export function MinimalCountdown(props: TemplateCountdownProps) {
                 { value: time.hours, label: "Jam" },
                 { value: time.minutes, label: "Menit" },
               ].map((cell) => (
-                <div key={cell.label} className="p-4 sm:p-7 flex flex-col items-start min-w-0">
-                  <span className="font-display text-[clamp(2rem,6vw,4.25rem)] font-semibold leading-none tabular-nums tracking-tight text-[var(--text-primary)]">
+                <div key={cell.label} className="p-3 sm:p-7 flex flex-col items-center sm:items-start min-w-0">
+                  <span className="font-display text-[clamp(1.75rem,6vw,4.25rem)] font-semibold leading-none tabular-nums tracking-tight text-[var(--text-primary)]">
                     {String(cell.value).padStart(2, "0")}
                   </span>
-                  <span className="font-mono text-[10px] sm:text-xs uppercase tracking-[0.16em] text-[var(--text-tertiary)] mt-3">
+                  <span className="font-mono text-[10px] sm:text-xs uppercase tracking-[0.12em] sm:tracking-[0.16em] text-[var(--text-tertiary)] mt-2.5 sm:mt-3">
                     {cell.label}
                   </span>
                 </div>
@@ -256,7 +256,7 @@ function MinimalGuestExtraEvents() {
                 href={event.mapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-editorial inline-flex items-center gap-1.5 min-h-[40px]"
+                className="btn-editorial inline-flex items-center gap-1.5 min-h-[44px]"
               >
                 Peta Lokasi
                 <ArrowUpRight size={13} />
@@ -266,7 +266,7 @@ function MinimalGuestExtraEvents() {
         );
       })}
       <div className="pt-4">
-        <a href={calendarHref} className="btn-editorial inline-flex items-center gap-2 min-h-[42px]">
+        <a href={calendarHref} className="btn-editorial inline-flex items-center gap-2 min-h-[44px]">
           <Calendar size={14} aria-hidden="true" />
           Tambah ke Kalender
         </a>
@@ -350,7 +350,7 @@ export function MinimalEventDetails(props: TemplateEventDetailsProps) {
                       href={item.mapsUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="btn-editorial inline-flex items-center gap-1.5 min-h-[42px]"
+                      className="btn-editorial inline-flex items-center gap-1.5 min-h-[44px]"
                     >
                       <span>Buka Peta</span>
                       <ArrowUpRight size={13} />
@@ -369,7 +369,7 @@ export function MinimalEventDetails(props: TemplateEventDetailsProps) {
             <div className="mt-8">
               <a
                 href={resolvedCalendarHref}
-                className="btn-editorial inline-flex items-center gap-2 min-h-[42px]"
+                className="btn-editorial inline-flex items-center gap-2 min-h-[44px]"
               >
                 <Calendar size={14} aria-hidden="true" />
                 Tambah ke Kalender
@@ -415,11 +415,11 @@ export function MinimalImageBreak({
           />
         </div>
         {caption && (
-          <div className="mt-4 flex items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-3 text-xs">
+          <div className="mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-4 border-b border-[var(--border-subtle)] pb-3 text-xs">
             <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--text-tertiary)] shrink-0">
               [ CAPTION ]
             </span>
-            <p className="font-body text-sm text-[var(--text-secondary)] text-right break-words">
+            <p className="font-body text-sm text-[var(--text-secondary)] text-left sm:text-right break-words">
               {caption}
             </p>
           </div>

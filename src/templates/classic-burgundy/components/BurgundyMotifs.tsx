@@ -2,8 +2,8 @@
 
 export function BurgundyRoyalCornerFrame() {
   return (
-    <div className="pointer-events-none absolute inset-3 sm:inset-5 z-10 overflow-hidden" aria-hidden="true">
-      <div className="h-full w-full border border-[var(--accent)]/55 p-1.5">
+    <div className="pointer-events-none fixed sm:absolute inset-2.5 top-[calc(var(--kn-preview-header-h,0px)+0.625rem)] sm:inset-5 z-10 overflow-visible" aria-hidden="true">
+      <div className="h-full w-full border border-[var(--accent)]/55 p-1 sm:p-1.5">
         <div className="h-full w-full border border-[var(--accent)]/35 relative">
           <span className="absolute -top-1.5 -left-1.5 h-3 w-3 border-t-2 border-l-2 border-[var(--accent)]" />
           <span className="absolute -top-1.5 -right-1.5 h-3 w-3 border-t-2 border-r-2 border-[var(--accent)]" />
@@ -20,7 +20,7 @@ export function BurgundyRoyalDivider({ className = "" }: { className?: string })
     <svg
       viewBox="0 0 200 24"
       fill="none"
-      className={`h-5 w-44 text-[var(--accent)] ${className}`}
+      className={`h-5 w-36 sm:w-44 max-w-full text-[var(--accent)] ${className}`}
       aria-hidden="true"
     >
       <path d="M4 10H78M122 10H196" stroke="currentColor" strokeOpacity="0.65" strokeWidth="1" />

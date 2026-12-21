@@ -66,12 +66,12 @@ export function CoastalOpening(props: TemplateOpeningProps) {
       data-inv-cover-layout={layoutVariant}
       data-inv-cover-monogram={showMonogram ? "visible" : "hidden"}
       data-kn-role="gala-cover-stage"
-      className="relative z-10 flex h-full min-h-[inherit] w-full flex-col justify-between px-4 py-7 sm:px-10 md:px-14 max-w-6xl mx-auto"
+      className="relative z-10 flex h-full min-h-[inherit] w-full flex-col justify-between px-4 pt-[calc(var(--kn-preview-header-h,0px)+0.5rem)] pb-2 sm:px-10 sm:py-7 md:px-14 max-w-6xl mx-auto"
     >
       {/* Top Gala Navy Header Strip */}
       <div
         data-kn-role="gala-date-band"
-        className="w-full px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[10px] font-display uppercase tracking-[0.26em]"
+        className="w-full px-3 sm:px-4 py-1.5 sm:py-2.5 flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 text-[10px] font-display uppercase tracking-[0.16em] sm:tracking-[0.26em]"
       >
         <span style={secondaryTextStyle}>{resolvedCover.label}</span>
         <span style={secondaryTextStyle}>{displayDate}</span>
@@ -80,19 +80,21 @@ export function CoastalOpening(props: TemplateOpeningProps) {
       {/* Main Split Gala Stage */}
       <div
         data-kn-role="gala-cover-grid"
-        className={`my-auto py-8 w-full ${
+        className={`my-auto py-2 sm:py-8 w-full ${
           isEditorial
-            ? "grid grid-cols-1 md:grid-cols-[1.05fr_0.95fr] gap-8 md:gap-12 items-center"
-            : "flex flex-col items-center text-center gap-6"
+            ? "grid grid-cols-1 md:grid-cols-[1.05fr_0.95fr] gap-2.5 sm:gap-8 md:gap-12 items-center"
+            : "flex flex-col items-center text-center gap-2.5 sm:gap-6"
         }`}
       >
         <div
           data-kn-role="gala-cover-photo"
           className={`w-full ${
-            isEditorial ? "md:order-2 max-w-[320px] mx-auto" : "max-w-[230px] sm:max-w-[270px]"
+            isEditorial
+              ? "md:order-2 max-w-[120px] sm:max-w-[240px] md:max-w-[320px] mx-auto"
+              : "max-w-[120px] sm:max-w-[240px]"
           }`}
         >
-          <div data-kn-role="gala-card" className="p-2">
+          <div data-kn-role="gala-card" className="p-1 sm:p-2">
             <div className="relative aspect-[3/4] w-full overflow-hidden bg-[var(--muted)]">
               <Image
                 src={resolvedCover.image}
@@ -101,7 +103,7 @@ export function CoastalOpening(props: TemplateOpeningProps) {
                 priority
                 style={mediaCss.imgStyle}
                 className="object-cover object-center"
-                sizes="(max-width: 768px) 270px, 340px"
+                sizes="(max-width: 768px) 220px, 340px"
                 placeholder={getBlurDataURL(resolvedCover.image) ? "blur" : "empty"}
                 blurDataURL={getBlurDataURL(resolvedCover.image)}
               />
@@ -111,14 +113,14 @@ export function CoastalOpening(props: TemplateOpeningProps) {
 
         <div
           data-kn-role="gala-cover-copy"
-          className={`min-w-0 w-full flex flex-col gap-4 ${
+          className={`min-w-0 w-full flex flex-col gap-2 sm:gap-4 ${
             isEditorial
               ? "md:order-1 items-center text-center md:items-start md:text-left"
               : "items-center text-center"
           }`}
         >
           {showMonogram && (
-            <span className="inline-flex items-center px-3.5 py-1.5 border border-[var(--text-primary)] font-display text-xs uppercase tracking-[0.28em] text-[var(--text-primary)]">
+            <span className="inline-flex items-center px-3 py-1 sm:px-3.5 sm:py-1.5 border border-[var(--text-primary)] font-display text-[11px] sm:text-xs uppercase tracking-[0.24em] sm:tracking-[0.28em] text-[var(--text-primary)]">
               {monogram}
             </span>
           )}
@@ -126,11 +128,11 @@ export function CoastalOpening(props: TemplateOpeningProps) {
           <h1
             data-kn-role="gala-cover-title"
             style={headingFontStyle}
-            className="font-display text-[clamp(1.65rem,5.2vw,3.9rem)] font-medium uppercase leading-[1.14] tracking-[0.06em] text-[var(--text-primary)] break-words max-w-full"
+            className="font-display text-[clamp(1.35rem,5.2vw,3.9rem)] font-medium uppercase leading-[1.12] tracking-[0.05em] sm:tracking-[0.06em] text-[var(--text-primary)] break-words max-w-full"
           >
-            <span className="block sm:inline">{brideHeading}</span>
-            <span className="mx-2 sm:mx-3 text-[var(--accent)] font-normal">&amp;</span>
-            <span className="block sm:inline">{groomHeading}</span>
+            <span className="inline sm:inline">{brideHeading}</span>
+            <span className="mx-1.5 sm:mx-3 text-[var(--accent)] font-normal">&amp;</span>
+            <span className="inline sm:inline">{groomHeading}</span>
           </h1>
 
           {showFlourish && (
@@ -140,11 +142,11 @@ export function CoastalOpening(props: TemplateOpeningProps) {
           )}
 
           {showGuestName && (
-            <div className="border border-[var(--border)] bg-[var(--bg-elevated)] px-5 py-3 max-w-sm">
-              <p className="font-display text-[10px] uppercase tracking-[0.22em] text-[var(--text-tertiary)]">
+            <div className="border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-2 sm:px-5 sm:py-3 max-w-full sm:max-w-sm">
+              <p className="font-display text-[10px] uppercase tracking-[0.2em] sm:tracking-[0.22em] text-[var(--text-tertiary)]">
                 {resolvedCover.guestGreetingLabel ?? "Kepada Yth."}
               </p>
-              <p className="font-display text-base uppercase tracking-[0.08em] text-[var(--text-primary)] mt-1 break-words">
+              <p className="font-display text-sm sm:text-base uppercase tracking-[0.08em] text-[var(--text-primary)] mt-0.5 sm:mt-1 break-words">
                 {props.guestName}
               </p>
             </div>
@@ -154,7 +156,7 @@ export function CoastalOpening(props: TemplateOpeningProps) {
             type="button"
             onClick={handleEnter}
             aria-label="Buka undangan"
-            className="btn-editorial-filled max-w-full min-h-[46px] px-5 sm:px-8 py-3 mt-1 text-center break-words"
+            className="btn-editorial-filled max-w-full min-h-[44px] sm:min-h-[46px] px-5 sm:px-8 py-2.5 sm:py-3 mt-0.5 sm:mt-1 text-center break-words"
           >
             {resolvedCover.openHint ?? "Buka Undangan"}
           </button>
@@ -162,7 +164,7 @@ export function CoastalOpening(props: TemplateOpeningProps) {
       </div>
 
       {/* Bottom Rule */}
-      <div className="w-full border-t border-[var(--text-primary)]/25 pt-2.5 flex justify-between font-display text-[10px] uppercase tracking-[0.22em] text-[var(--text-tertiary)]">
+      <div className="w-full border-t border-[var(--text-primary)]/25 pt-1.5 sm:pt-2.5 flex flex-wrap items-center justify-between gap-2 font-display text-[10px] uppercase tracking-[0.16em] sm:tracking-[0.22em] text-[var(--text-tertiary)]">
         <span>Formal Gala Reception</span>
         <span>Coastal Navy</span>
       </div>

@@ -40,7 +40,7 @@ function ThemePanel() {
         </button>
       )}
 
-      <div className="grid grid-cols-7 gap-x-2 gap-y-3 justify-items-center">
+      <div className="grid grid-cols-5 sm:grid-cols-7 gap-2.5 justify-items-center">
         {themeNames.map((name) => {
           const selected = name === currentTheme;
           return (
@@ -51,7 +51,7 @@ function ThemePanel() {
               title={themes[name].label}
               aria-label={themes[name].label}
               aria-pressed={selected && mode === "manual"}
-              className={`w-6 h-6 rounded-full border transition-transform hover:scale-110 ${
+              className={`w-8 h-8 rounded-full border transition-transform hover:scale-110 ${
                 selected
                   ? "ring-1 ring-offset-2 ring-[var(--text-primary)] ring-offset-[var(--bg-primary)] border-transparent"
                   : "border-[var(--border)]"
@@ -102,7 +102,7 @@ export function ThemeMenuButton() {
         <div
           role="dialog"
           aria-label="Pilihan tema"
-          className="absolute bottom-full left-1/2 -translate-x-1/2 mb-4 w-[min(19rem,calc(100vw-2rem))] border border-[var(--border)] bg-[var(--bg-primary)] p-4 shadow-[0_12px_30px_-14px_rgba(0,0,0,0.35)]"
+          className="fixed sm:absolute bottom-[calc(4.75rem+env(safe-area-inset-bottom))] sm:bottom-full left-1/2 -translate-x-1/2 sm:mb-4 w-[min(19rem,calc(100vw-1.5rem))] border border-[var(--border)] bg-[var(--bg-primary)] p-4 shadow-[0_12px_30px_-14px_rgba(0,0,0,0.35)] z-50"
         >
           <ThemePanel />
         </div>

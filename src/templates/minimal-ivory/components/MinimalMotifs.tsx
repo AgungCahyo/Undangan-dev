@@ -3,7 +3,7 @@
 export function MinimalArchitecturalGridFrame() {
   return (
     <div
-      className="pointer-events-none absolute inset-4 sm:inset-6 z-10 border border-[var(--border)]/70"
+      className="pointer-events-none absolute inset-2.5 top-[calc(var(--kn-preview-header-h,0px)+0.625rem)] sm:inset-6 z-10 border border-[var(--border)]/70"
       aria-hidden="true"
     >
       <span className="absolute -top-px -left-px h-2.5 w-2.5 border-t-2 border-l-2 border-[var(--text-primary)]" />

@@ -139,7 +139,7 @@ export function BurgundyRSVP(props: TemplateRSVPProps) {
                           {row.date}
                         </p>
                       </div>
-                      <div className="inline-flex gap-2 shrink-0" role="radiogroup" aria-label={row.title}>
+                      <div className="flex flex-wrap gap-2 sm:inline-flex sm:shrink-0" role="radiogroup" aria-label={row.title}>
                         {ATTENDANCE_OPTIONS.map((opt) => {
                           const active = val === opt.value;
                           return (
@@ -153,7 +153,7 @@ export function BurgundyRSVP(props: TemplateRSVPProps) {
                                   ? rsvp.setMainAttendance(active ? "" : opt.value)
                                   : rsvp.setExtraEventAttendance(row.id, active ? null : opt.value)
                               }
-                              className={`px-4 py-2 min-h-[42px] font-display text-xs uppercase tracking-[0.18em] border-2 transition-colors ${
+                              className={`flex-1 sm:flex-none px-3 sm:px-4 py-2 min-h-[44px] font-display text-xs uppercase tracking-[0.14em] sm:tracking-[0.18em] border-2 transition-colors ${
                                 active
                                   ? "bg-[var(--accent)] border-[var(--accent)] text-[#faf6f0]"
                                   : "border-[var(--accent)]/40 text-[var(--text-secondary)]"
@@ -192,7 +192,7 @@ export function BurgundyRSVP(props: TemplateRSVPProps) {
                         role="radio"
                         aria-checked={active}
                         onClick={() => rsvp.setGuestCount(count)}
-                        className={`h-10 w-10 border font-display text-lg tabular-nums transition-colors ${
+                        className={`h-11 w-11 border font-display text-lg tabular-nums transition-colors ${
                           active
                             ? "bg-[var(--accent)] border-[var(--accent)] text-[#faf6f0]"
                             : "border-[var(--accent)]/40 text-[var(--text-secondary)]"
@@ -382,17 +382,17 @@ export function BurgundyWishes(props: TemplateWishesProps) {
                 type="button"
                 onClick={() => scrollByCard(-1)}
                 aria-label="Ucapan sebelumnya"
-                className="h-9 w-9 border border-[var(--accent)]/50 flex items-center justify-center bg-[var(--bg-elevated)]"
+                className="h-11 w-11 border border-[var(--accent)]/50 flex items-center justify-center bg-[var(--bg-elevated)]"
               >
-                <ChevronLeft size={15} />
+                <ChevronLeft size={16} />
               </button>
               <button
                 type="button"
                 onClick={() => scrollByCard(1)}
                 aria-label="Ucapan berikutnya"
-                className="h-9 w-9 border border-[var(--accent)]/50 flex items-center justify-center bg-[var(--bg-elevated)]"
+                className="h-11 w-11 border border-[var(--accent)]/50 flex items-center justify-center bg-[var(--bg-elevated)]"
               >
-                <ChevronRight size={15} />
+                <ChevronRight size={16} />
               </button>
             </div>
           </div>
@@ -445,7 +445,7 @@ export function BurgundyDigitalGift(props: TemplateDigitalGiftProps) {
                   subtitle={gift.revealedSubtitle}
                 />
 
-                <div role="tablist" aria-label="Pilih mempelai" className="inline-flex gap-3">
+                <div role="tablist" aria-label="Pilih mempelai" className="flex flex-wrap justify-center gap-2.5 sm:gap-3 max-w-full">
                   {gift.owners.map((owner) => {
                     const active = owner.id === gift.activeOwner;
                     return (
@@ -458,7 +458,7 @@ export function BurgundyDigitalGift(props: TemplateDigitalGiftProps) {
                           gift.setActiveOwner(owner.id);
                           gift.setCopied(null);
                         }}
-                        className={`px-5 py-2 min-h-[40px] font-display text-xs uppercase tracking-[0.2em] border-2 ${
+                        className={`px-4 sm:px-5 py-2 min-h-[44px] font-display text-xs uppercase tracking-[0.16em] sm:tracking-[0.2em] border-2 break-words ${
                           active
                             ? "bg-[var(--accent)] border-[var(--accent)] text-[#faf6f0]"
                             : "border-[var(--accent)]/40 text-[var(--text-secondary)]"

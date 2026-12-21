@@ -155,7 +155,7 @@ export function RoseRSVP(props: TemplateRSVPProps) {
                       </p>
                       <p className="font-body text-xs text-[var(--text-tertiary)]">{row.date}</p>
                     </div>
-                    <div className="inline-flex gap-2 shrink-0" role="radiogroup" aria-label={row.title}>
+                    <div className="flex flex-wrap gap-2 sm:inline-flex sm:shrink-0" role="radiogroup" aria-label={row.title}>
                       {ATTENDANCE_OPTIONS.map((opt) => {
                         const active = val === opt.value;
                         return (
@@ -169,7 +169,7 @@ export function RoseRSVP(props: TemplateRSVPProps) {
                                 ? rsvp.setMainAttendance(active ? "" : opt.value)
                                 : rsvp.setExtraEventAttendance(row.id, active ? null : opt.value)
                             }
-                            className={`rounded-md px-4 py-2 min-h-[40px] text-xs font-body border transition-colors ${
+                            className={`flex-1 min-w-[92px] sm:flex-none rounded-md px-3.5 sm:px-4 py-2 min-h-[44px] text-xs font-body border transition-colors ${
                               active
                                 ? "bg-[var(--accent)] border-[var(--accent)] text-white"
                                 : "border-[var(--accent)]/35 text-[var(--text-secondary)]"
@@ -208,7 +208,7 @@ export function RoseRSVP(props: TemplateRSVPProps) {
                       role="radio"
                       aria-checked={active}
                       onClick={() => rsvp.setGuestCount(count)}
-                      className={`h-10 w-10 rounded-md border font-display text-lg tabular-nums transition-colors ${
+                      className={`h-11 w-11 rounded-md border font-display text-lg tabular-nums transition-colors ${
                         active
                           ? "bg-[var(--accent)] border-[var(--accent)] text-white"
                           : "border-[var(--accent)]/35 text-[var(--text-secondary)]"
@@ -319,7 +319,7 @@ export function RoseWishes(props: TemplateWishesProps) {
               <button
                 type="submit"
                 disabled={w.isLoading || !w.newName.trim() || !w.newWish.trim()}
-                className="btn-editorial-filled min-h-[42px] px-6"
+                className="btn-editorial-filled min-h-[44px] px-6"
               >
                 {w.isLoading ? "Mengirim..." : "Kirim Ucapan"}
               </button>
@@ -398,17 +398,17 @@ export function RoseWishes(props: TemplateWishesProps) {
                 type="button"
                 onClick={() => scrollByCard(-1)}
                 aria-label="Ucapan sebelumnya"
-                className="h-9 w-9 rounded-full border border-[var(--accent)]/35 flex items-center justify-center text-[var(--text-secondary)]"
+                className="h-11 w-11 rounded-full border border-[var(--accent)]/35 flex items-center justify-center text-[var(--text-secondary)]"
               >
-                <ChevronLeft size={15} />
+                <ChevronLeft size={16} />
               </button>
               <button
                 type="button"
                 onClick={() => scrollByCard(1)}
                 aria-label="Ucapan berikutnya"
-                className="h-9 w-9 rounded-full border border-[var(--accent)]/35 flex items-center justify-center text-[var(--text-secondary)]"
+                className="h-11 w-11 rounded-full border border-[var(--accent)]/35 flex items-center justify-center text-[var(--text-secondary)]"
               >
-                <ChevronRight size={15} />
+                <ChevronRight size={16} />
               </button>
             </div>
           </div>
@@ -467,7 +467,7 @@ export function RoseDigitalGift(props: TemplateDigitalGiftProps) {
                   {gift.revealedSubtitle}
                 </p>
               </div>
-              <div role="tablist" aria-label="Pilih mempelai" className="inline-flex gap-3">
+              <div role="tablist" aria-label="Pilih mempelai" className="flex flex-wrap justify-center gap-2.5 sm:gap-3">
                 {gift.owners.map((owner) => {
                   const active = owner.id === gift.activeOwner;
                   return (
@@ -480,7 +480,7 @@ export function RoseDigitalGift(props: TemplateDigitalGiftProps) {
                         gift.setActiveOwner(owner.id);
                         gift.setCopied(null);
                       }}
-                      className={`rounded-md px-5 py-2 min-h-[40px] text-xs font-body border ${
+                      className={`rounded-md px-5 py-2 min-h-[44px] text-xs font-body border ${
                         active
                           ? "bg-[var(--accent)] border-[var(--accent)] text-white"
                           : "border-[var(--accent)]/35 text-[var(--text-secondary)]"
@@ -504,7 +504,7 @@ export function RoseDigitalGift(props: TemplateDigitalGiftProps) {
                   <button
                     type="button"
                     onClick={() => gift.handleCopy(gift.bank!.accountNumber, "bank")}
-                    className="btn-editorial"
+                    className="btn-editorial min-h-[44px]"
                   >
                     {gift.copied === "bank" ? "Tersalin" : "Salin Nomor"}
                   </button>
@@ -523,7 +523,7 @@ export function RoseDigitalGift(props: TemplateDigitalGiftProps) {
                   <button
                     type="button"
                     onClick={() => gift.handleCopy(gift.ewallet!.accountNumber, "ewallet")}
-                    className="btn-editorial"
+                    className="btn-editorial min-h-[44px]"
                   >
                     {gift.copied === "ewallet" ? "Tersalin" : "Salin Nomor"}
                   </button>
@@ -534,7 +534,7 @@ export function RoseDigitalGift(props: TemplateDigitalGiftProps) {
                 <button
                   type="button"
                   onClick={() => gift.setIsRevealed(false)}
-                  className="text-xs italic text-[var(--text-tertiary)] underline underline-offset-4"
+                  className="text-xs italic text-[var(--text-tertiary)] underline underline-offset-4 min-h-[44px] inline-flex items-center"
                 >
                   Sembunyikan
                 </button>

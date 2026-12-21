@@ -2,7 +2,7 @@
 
 export function CoastalGalaCornerBorder() {
   return (
-    <div className="pointer-events-none absolute inset-3 sm:inset-5 z-10 overflow-hidden" aria-hidden="true">
+    <div className="pointer-events-none absolute inset-2 top-[calc(var(--kn-preview-header-h,0px)+0.5rem)] sm:inset-5 z-10 overflow-hidden" aria-hidden="true">
       <div className="h-full w-full border border-[var(--text-primary)]/45 relative">
         <div className="h-[calc(100%-10px)] w-[calc(100%-10px)] m-[5px] border border-[var(--accent)]/40" />
       </div>

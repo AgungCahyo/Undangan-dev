@@ -407,7 +407,7 @@ export function CatchTheLove({ guestName }: { guestName?: string } = {}) {
             ))}
           </div>
 
-          <div className="relative p-3 text-[var(--accent)]">
+          <div className="relative p-2 sm:p-3 text-[var(--accent)]">
             <CornerFrame />
             <div className="relative border border-[var(--border)] bg-[var(--bg-primary)] select-none shadow-[0_18px_40px_-24px_color-mix(in_srgb,var(--accent)_70%,transparent)]">
               <canvas
@@ -424,45 +424,54 @@ export function CatchTheLove({ guestName }: { guestName?: string } = {}) {
                 aria-label="Area permainan: geser keranjang untuk menangkap hati merah dan menghindari hati hitam"
               />
 
+              {phase === "playing" && (
+                <p
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-2 inset-x-2 text-center font-body text-[11px] text-[var(--text-tertiary)]"
+                >
+                  Geser jari atau pakai panah kiri/kanan
+                </p>
+              )}
+
               {phase !== "playing" && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 bg-[var(--bg-primary)]/85 backdrop-blur-[2px] px-8 text-center">
+                <div className="absolute inset-0 overflow-y-auto flex flex-col items-center justify-center gap-3 sm:gap-5 bg-[var(--bg-primary)]/88 backdrop-blur-[2px] px-4 py-4 sm:px-8 text-center">
                   {phase === "idle" ? (
                     <>
-                      <Heart size={28} fill={RED} stroke="none" className="animate-pulse" aria-hidden />
-                      <p className="font-display text-3xl text-[var(--text-primary)]">Catch the Love</p>
-                      <ul className="font-body text-sm text-[var(--text-secondary)] space-y-2">
-                        <li className="flex items-center justify-center gap-2">
-                          <Heart size={14} fill={RED} stroke="none" /> +{GAME.RED_POINTS}
+                      <Heart size={24} fill={RED} stroke="none" className="animate-pulse shrink-0 sm:w-7 sm:h-7" aria-hidden />
+                      <p className="font-display text-2xl sm:text-3xl leading-tight text-[var(--text-primary)]">Catch the Love</p>
+                      <ul className="font-body text-xs sm:text-sm text-[var(--text-secondary)] flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 max-w-[240px]">
+                        <li className="flex items-center justify-center gap-1.5">
+                          <Heart size={13} fill={RED} stroke="none" /> +{GAME.RED_POINTS}
                         </li>
-                        <li className="flex items-center justify-center gap-2">
-                          <Heart size={14} fill={BLACK} stroke="none" /> −{GAME.BLACK_PENALTY}
+                        <li className="flex items-center justify-center gap-1.5">
+                          <Heart size={13} fill={BLACK} stroke="none" /> −{GAME.BLACK_PENALTY}
                         </li>
-                        <li className="flex items-center justify-center gap-2">
+                        <li className="flex items-center justify-center gap-1.5">
                           <span
                             aria-hidden
-                            className="inline-block w-3.5 h-3.5 rounded-full"
+                            className="inline-block w-3 h-3 rounded-full"
                             style={{ background: GOLD }}
                           />+{GAME.BONUS_SECONDS}s
                         </li>
-                        <li>Waktu {GAME.DURATION} detik</li>
+                        <li className="w-full text-[var(--text-tertiary)]">Waktu {GAME.DURATION} detik · Geser untuk bermain</li>
                       </ul>
-                      <button type="button" onClick={start} className="btn-editorial-filled !w-auto !px-10">
+                      <button type="button" onClick={start} className="btn-editorial-filled !w-auto min-h-[44px] !py-2.5 !px-7 sm:!px-10 shrink-0">
                         Mulai Bermain
                       </button>
                     </>
                   ) : (
                     <>
                       <p className="eyebrow">Waktu habis</p>
-                      <p className="font-display text-6xl tabular-nums text-[var(--text-primary)] leading-none">
+                      <p className="font-display text-5xl sm:text-6xl tabular-nums text-[var(--text-primary)] leading-none">
                         {score}
                       </p>
-                      <p className="font-body text-sm text-[var(--text-secondary)]">
+                      <p className="font-body text-xs sm:text-sm text-[var(--text-secondary)]">
                         {newRecord ? "Rekor baru! 🎉" : `Skor tertinggi: ${best}`}
                       </p>
 
                       {needsName && score > 0 && (
                         <form
-                          className="w-full flex flex-col items-center gap-3"
+                          className="w-full max-w-[260px] flex flex-col items-center gap-2.5"
                           onSubmit={(e) => {
                             e.preventDefault();
                             void save(playerName, score);
@@ -479,7 +488,7 @@ export function CatchTheLove({ guestName }: { guestName?: string } = {}) {
                           <button
                             type="submit"
                             disabled={!playerName.trim() || saveState === "saving"}
-                            className="btn-editorial"
+                            className="btn-editorial min-h-[40px]"
                           >
                             {saveState === "saving" ? "Menyimpan…" : "Simpan skor"}
                           </button>
@@ -492,7 +501,7 @@ export function CatchTheLove({ guestName }: { guestName?: string } = {}) {
                         <p className="eyebrow">Menyimpan skor…</p>
                       )}
                       {saveState === "error" && (
-                        <p className="font-body text-xs text-[var(--text-secondary)]">
+                        <p className="font-body text-xs text-[var(--text-secondary)] break-words">
                           {saveError}{" "}
                           <button
                             type="button"
@@ -504,7 +513,7 @@ export function CatchTheLove({ guestName }: { guestName?: string } = {}) {
                         </p>
                       )}
 
-                      <button type="button" onClick={start} className="btn-editorial">
+                      <button type="button" onClick={start} className="btn-editorial min-h-[40px]">
                         Main lagi
                       </button>
                     </>

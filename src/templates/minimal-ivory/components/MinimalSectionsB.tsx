@@ -133,7 +133,11 @@ export function MinimalRSVP(props: TemplateRSVPProps) {
                       </p>
                       <p className="font-mono text-[11px] text-[var(--text-tertiary)]">{row.date}</p>
                     </div>
-                    <div className="inline-flex border border-[var(--border)] rounded-[4px] overflow-hidden shrink-0" role="radiogroup" aria-label={row.title}>
+                    <div
+                      className="flex flex-wrap gap-2 sm:gap-0 sm:inline-flex sm:border sm:border-[var(--border)] sm:rounded-[4px] sm:overflow-hidden sm:shrink-0"
+                      role="radiogroup"
+                      aria-label={row.title}
+                    >
                       {ATTENDANCE_OPTIONS.map((opt, idx) => {
                         const active = val === opt.value;
                         return (
@@ -147,11 +151,11 @@ export function MinimalRSVP(props: TemplateRSVPProps) {
                                 ? rsvp.setMainAttendance(active ? "" : opt.value)
                                 : rsvp.setExtraEventAttendance(row.id, active ? null : opt.value)
                             }
-                            className={`px-3.5 py-2 min-h-[40px] font-display text-xs font-semibold uppercase tracking-wider transition-colors ${
-                              idx > 0 ? "border-l border-[var(--border)]" : ""
+                            className={`flex-1 min-w-[92px] sm:flex-none px-3 sm:px-3.5 py-2 min-h-[44px] border border-[var(--border)] rounded-[4px] sm:rounded-none sm:border-0 font-display text-xs font-semibold uppercase tracking-wider transition-colors ${
+                              idx > 0 ? "sm:border-l sm:border-[var(--border)]" : ""
                             } ${
                               active
-                                ? "bg-[var(--text-primary)] text-[var(--bg-primary)]"
+                                ? "bg-[var(--text-primary)] text-[var(--bg-primary)] border-[var(--text-primary)]"
                                 : "text-[var(--text-secondary)]"
                             }`}
                           >
@@ -188,7 +192,7 @@ export function MinimalRSVP(props: TemplateRSVPProps) {
                       role="radio"
                       aria-checked={active}
                       onClick={() => rsvp.setGuestCount(count)}
-                      className={`h-10 w-10 rounded-[4px] border font-mono text-sm tabular-nums transition-colors ${
+                      className={`h-11 w-11 rounded-[4px] border font-mono text-sm tabular-nums transition-colors ${
                         active
                           ? "bg-[var(--text-primary)] border-[var(--text-primary)] text-[var(--bg-primary)]"
                           : "border-[var(--border)] text-[var(--text-secondary)]"
@@ -286,7 +290,7 @@ export function MinimalWishes(props: TemplateWishesProps) {
               <button
                 type="submit"
                 disabled={w.isLoading || !w.newName.trim() || !w.newWish.trim()}
-                className="btn-editorial-filled min-h-[42px] px-5"
+                className="btn-editorial-filled min-h-[44px] px-5"
               >
                 {w.isLoading ? "Mengirim..." : "Kirim Ucapan"}
               </button>
@@ -363,17 +367,17 @@ export function MinimalWishes(props: TemplateWishesProps) {
                 type="button"
                 onClick={() => scrollByCard(-1)}
                 aria-label="Ucapan sebelumnya"
-                className="h-9 w-9 border border-[var(--border)] flex items-center justify-center bg-[var(--bg-elevated)]"
+                className="h-11 w-11 border border-[var(--border)] flex items-center justify-center bg-[var(--bg-elevated)]"
               >
-                <ChevronLeft size={14} />
+                <ChevronLeft size={16} />
               </button>
               <button
                 type="button"
                 onClick={() => scrollByCard(1)}
                 aria-label="Ucapan berikutnya"
-                className="h-9 w-9 border border-[var(--border)] flex items-center justify-center bg-[var(--bg-elevated)]"
+                className="h-11 w-11 border border-[var(--border)] flex items-center justify-center bg-[var(--bg-elevated)]"
               >
-                <ChevronRight size={14} />
+                <ChevronRight size={16} />
               </button>
             </div>
           </div>
@@ -423,7 +427,7 @@ export function MinimalDigitalGift(props: TemplateDigitalGiftProps) {
               className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-8 space-y-6"
             >
               <p className="font-body text-sm text-[var(--text-secondary)]">{gift.revealedSubtitle}</p>
-              <div role="tablist" aria-label="Pilih mempelai" className="inline-flex border border-[var(--border)]">
+              <div role="tablist" aria-label="Pilih mempelai" className="flex flex-wrap gap-2 sm:gap-0 sm:inline-flex sm:border sm:border-[var(--border)]">
                 {gift.owners.map((owner, idx) => {
                   const active = owner.id === gift.activeOwner;
                   return (
@@ -436,11 +440,11 @@ export function MinimalDigitalGift(props: TemplateDigitalGiftProps) {
                         gift.setActiveOwner(owner.id);
                         gift.setCopied(null);
                       }}
-                      className={`px-4 py-2 min-h-[40px] font-display text-xs uppercase tracking-wider ${
-                        idx > 0 ? "border-l border-[var(--border)]" : ""
+                      className={`flex-1 sm:flex-none px-4 py-2 min-h-[44px] border border-[var(--border)] sm:border-0 font-display text-xs uppercase tracking-wider ${
+                        idx > 0 ? "sm:border-l sm:border-[var(--border)]" : ""
                       } ${
                         active
-                          ? "bg-[var(--text-primary)] text-[var(--bg-primary)]"
+                          ? "bg-[var(--text-primary)] text-[var(--bg-primary)] border-[var(--text-primary)]"
                           : "text-[var(--text-secondary)]"
                       }`}
                     >
@@ -463,7 +467,7 @@ export function MinimalDigitalGift(props: TemplateDigitalGiftProps) {
                     <button
                       type="button"
                       onClick={() => gift.handleCopy(gift.bank!.accountNumber, "bank")}
-                      className="btn-editorial"
+                      className="btn-editorial min-h-[44px]"
                     >
                       {gift.copied === "bank" ? "Tersalin" : "Salin Nomor"}
                     </button>
@@ -482,7 +486,7 @@ export function MinimalDigitalGift(props: TemplateDigitalGiftProps) {
                     <button
                       type="button"
                       onClick={() => gift.handleCopy(gift.ewallet!.accountNumber, "ewallet")}
-                      className="btn-editorial"
+                      className="btn-editorial min-h-[44px]"
                     >
                       {gift.copied === "ewallet" ? "Tersalin" : "Salin Nomor"}
                     </button>
@@ -494,7 +498,7 @@ export function MinimalDigitalGift(props: TemplateDigitalGiftProps) {
                 <button
                   type="button"
                   onClick={() => gift.setIsRevealed(false)}
-                  className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-tertiary)] underline"
+                  className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-tertiary)] underline min-h-[44px] inline-flex items-center"
                 >
                   Sembunyikan
                 </button>

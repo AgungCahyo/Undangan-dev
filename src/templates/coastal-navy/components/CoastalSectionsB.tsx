@@ -150,7 +150,7 @@ export function CoastalRSVP(props: TemplateRSVPProps) {
                         </p>
                         <p className="font-body text-xs text-[var(--text-tertiary)]">{row.date}</p>
                       </div>
-                      <div className="inline-flex border border-[var(--text-primary)] shrink-0" role="radiogroup" aria-label={row.title}>
+                      <div className="flex flex-wrap gap-2 sm:gap-0 sm:inline-flex sm:border sm:border-[var(--text-primary)] sm:shrink-0" role="radiogroup" aria-label={row.title}>
                         {ATTENDANCE_OPTIONS.map((opt, idx) => {
                           const active = val === opt.value;
                           return (
@@ -164,8 +164,8 @@ export function CoastalRSVP(props: TemplateRSVPProps) {
                                   ? rsvp.setMainAttendance(active ? "" : opt.value)
                                   : rsvp.setExtraEventAttendance(row.id, active ? null : opt.value)
                               }
-                              className={`px-4 py-2 min-h-[40px] font-display text-[11px] uppercase tracking-[0.18em] transition-colors ${
-                                idx > 0 ? "border-l border-[var(--text-primary)]" : ""
+                              className={`flex-1 min-w-[92px] sm:flex-none px-3 sm:px-4 py-2 min-h-[44px] border border-[var(--text-primary)] sm:border-0 font-display text-[11px] uppercase tracking-[0.14em] sm:tracking-[0.18em] transition-colors ${
+                                idx > 0 ? "sm:border-l sm:border-[var(--text-primary)]" : ""
                               } ${
                                 active
                                   ? "bg-[var(--text-primary)] text-[var(--bg-primary)]"
@@ -205,7 +205,7 @@ export function CoastalRSVP(props: TemplateRSVPProps) {
                         role="radio"
                         aria-checked={active}
                         onClick={() => rsvp.setGuestCount(count)}
-                        className={`h-10 w-10 border font-display text-base tabular-nums transition-colors ${
+                        className={`h-11 w-11 border font-display text-base tabular-nums transition-colors ${
                           active
                             ? "bg-[var(--text-primary)] border-[var(--text-primary)] text-[var(--bg-primary)]"
                             : "border-[var(--border)] text-[var(--text-secondary)]"
@@ -312,7 +312,7 @@ export function CoastalWishes(props: TemplateWishesProps) {
               <button
                 type="submit"
                 disabled={w.isLoading || !w.newName.trim() || !w.newWish.trim()}
-                className="btn-editorial-filled min-h-[42px] px-6"
+                className="btn-editorial-filled min-h-[44px] px-6"
               >
                 {w.isLoading ? "Mengirim..." : "Kirim Ucapan"}
               </button>
@@ -394,17 +394,17 @@ export function CoastalWishes(props: TemplateWishesProps) {
                 type="button"
                 onClick={() => scrollByCard(-1)}
                 aria-label="Ucapan sebelumnya"
-                className="h-9 w-9 border border-[var(--text-primary)] flex items-center justify-center bg-[var(--bg-elevated)]"
+                className="h-11 w-11 border border-[var(--text-primary)] flex items-center justify-center bg-[var(--bg-elevated)]"
               >
-                <ChevronLeft size={15} />
+                <ChevronLeft size={16} />
               </button>
               <button
                 type="button"
                 onClick={() => scrollByCard(1)}
                 aria-label="Ucapan berikutnya"
-                className="h-9 w-9 border border-[var(--text-primary)] flex items-center justify-center bg-[var(--bg-elevated)]"
+                className="h-11 w-11 border border-[var(--text-primary)] flex items-center justify-center bg-[var(--bg-elevated)]"
               >
-                <ChevronRight size={15} />
+                <ChevronRight size={16} />
               </button>
             </div>
           </div>
@@ -459,7 +459,7 @@ export function CoastalDigitalGift(props: TemplateDigitalGiftProps) {
                   {gift.revealedSubtitle}
                 </p>
 
-                <div role="tablist" aria-label="Pilih mempelai" className="inline-flex border border-[var(--text-primary)]">
+                <div role="tablist" aria-label="Pilih mempelai" className="flex flex-wrap justify-center gap-2 sm:gap-0 sm:inline-flex sm:border sm:border-[var(--text-primary)]">
                   {gift.owners.map((owner, idx) => {
                     const active = owner.id === gift.activeOwner;
                     return (
@@ -472,8 +472,8 @@ export function CoastalDigitalGift(props: TemplateDigitalGiftProps) {
                           gift.setActiveOwner(owner.id);
                           gift.setCopied(null);
                         }}
-                        className={`px-5 py-2 min-h-[40px] font-display text-xs uppercase tracking-[0.2em] ${
-                          idx > 0 ? "border-l border-[var(--text-primary)]" : ""
+                        className={`flex-1 sm:flex-none px-5 py-2 min-h-[44px] border border-[var(--text-primary)] sm:border-0 font-display text-xs uppercase tracking-[0.2em] ${
+                          idx > 0 ? "sm:border-l sm:border-[var(--text-primary)]" : ""
                         } ${
                           active
                             ? "bg-[var(--text-primary)] text-[var(--bg-primary)]"
@@ -498,7 +498,7 @@ export function CoastalDigitalGift(props: TemplateDigitalGiftProps) {
                     <button
                       type="button"
                       onClick={() => gift.handleCopy(gift.bank!.accountNumber, "bank")}
-                      className="btn-editorial"
+                      className="btn-editorial min-h-[44px]"
                     >
                       {gift.copied === "bank" ? "Tersalin" : "Salin Nomor"}
                     </button>
@@ -517,7 +517,7 @@ export function CoastalDigitalGift(props: TemplateDigitalGiftProps) {
                     <button
                       type="button"
                       onClick={() => gift.handleCopy(gift.ewallet!.accountNumber, "ewallet")}
-                      className="btn-editorial"
+                      className="btn-editorial min-h-[44px]"
                     >
                       {gift.copied === "ewallet" ? "Tersalin" : "Salin Nomor"}
                     </button>
@@ -528,7 +528,7 @@ export function CoastalDigitalGift(props: TemplateDigitalGiftProps) {
                   <button
                     type="button"
                     onClick={() => gift.setIsRevealed(false)}
-                    className="font-display text-xs uppercase tracking-[0.2em] text-[var(--text-tertiary)] underline"
+                    className="font-display text-xs uppercase tracking-[0.2em] text-[var(--text-tertiary)] underline min-h-[44px] inline-flex items-center"
                   >
                     Sembunyikan
                   </button>

@@ -51,12 +51,12 @@ export function MinimalOpening(props: TemplateOpeningProps) {
     <div
       data-inv-cover-layout={layoutVariant}
       data-inv-cover-monogram={showMonogram ? "visible" : "hidden"}
-      className={`relative z-10 flex h-full min-h-[inherit] flex-col justify-between px-6 py-9 sm:px-10 sm:py-12 max-w-6xl mx-auto ${
+      className={`relative z-10 flex h-full min-h-[inherit] flex-col justify-between px-4 pt-[calc(var(--kn-preview-header-h,0px)+0.5rem)] pb-2 sm:px-10 sm:py-12 max-w-6xl mx-auto ${
         isCentered ? "items-center text-center" : ""
       }`}
     >
       {/* Top Swiss Hairline Meta Row */}
-      <div className="w-full flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3.5 text-[11px] font-mono uppercase tracking-[0.16em] text-[var(--text-tertiary)]">
+      <div className="w-full flex flex-wrap items-center justify-between gap-1.5 sm:gap-3 border-b border-[var(--border)] pb-1.5 sm:pb-3.5 text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.12em] sm:tracking-[0.16em] text-[var(--text-tertiary)]">
         <span style={secondaryTextStyle}>{resolvedCover.label}</span>
         <span style={secondaryTextStyle}>{displayDate}</span>
       </div>
@@ -64,19 +64,23 @@ export function MinimalOpening(props: TemplateOpeningProps) {
       {/* Main Split Architectural Stage */}
       <div
         data-kn-role="minimal-cover-grid"
-        className={`my-auto py-8 w-full ${
+        className={`my-auto py-2 sm:py-8 w-full ${
           isCentered
-            ? "flex flex-col items-center gap-6 max-w-lg mx-auto"
-            : "grid grid-cols-1 md:grid-cols-[1fr_1.05fr] gap-8 md:gap-12 items-center"
+            ? "flex flex-col items-center gap-2.5 sm:gap-6 max-w-lg mx-auto"
+            : "grid grid-cols-1 md:grid-cols-[1fr_1.05fr] gap-2.5 sm:gap-8 md:gap-12 items-center"
         }`}
       >
         <div
           data-kn-role="minimal-cover-photo"
           className={`w-full ${
-            isCentered ? "max-w-[260px]" : isEditorial ? "md:order-2" : ""
+            isCentered
+              ? "max-w-[125px] sm:max-w-[260px]"
+              : isEditorial
+                ? "max-w-[125px] mx-auto sm:max-w-[260px] md:max-w-none md:mx-0 md:order-2"
+                : "max-w-[125px] mx-auto sm:max-w-[260px] md:max-w-none md:mx-0"
           }`}
         >
-          <div className="border border-[var(--border)] p-1.5 bg-[var(--bg-elevated)]">
+          <div className="border border-[var(--border)] p-1 sm:p-1.5 bg-[var(--bg-elevated)]">
             <div className="relative aspect-[4/5] w-full overflow-hidden bg-[var(--muted)]">
               <Image
                 src={resolvedCover.image}
@@ -85,7 +89,7 @@ export function MinimalOpening(props: TemplateOpeningProps) {
                 priority
                 style={mediaCss.imgStyle}
                 className="object-cover object-center"
-                sizes="(max-width: 768px) 85vw, 45vw"
+                sizes="(max-width: 768px) 60vw, 45vw"
                 placeholder={getBlurDataURL(resolvedCover.image) ? "blur" : "empty"}
                 blurDataURL={getBlurDataURL(resolvedCover.image)}
               />
@@ -95,12 +99,12 @@ export function MinimalOpening(props: TemplateOpeningProps) {
 
         <div
           data-kn-role="minimal-cover-copy"
-          className={`min-w-0 flex flex-col gap-5 ${
+          className={`min-w-0 flex flex-col gap-2 sm:gap-5 ${
             isCentered ? "items-center text-center" : "items-start text-left"
           }`}
         >
           {showMonogram && (
-            <span className="inline-flex items-center px-3 py-1 border border-[var(--border)] font-mono text-xs tracking-[0.2em] text-[var(--text-primary)]">
+            <span className="inline-flex items-center px-2.5 py-0.5 sm:px-3 sm:py-1 border border-[var(--border)] font-mono text-[11px] sm:text-xs tracking-[0.2em] text-[var(--text-primary)]">
               {monogram}
             </span>
           )}
@@ -108,19 +112,19 @@ export function MinimalOpening(props: TemplateOpeningProps) {
           <h1
             data-kn-role="minimal-cover-title"
             style={headingFontStyle}
-            className="font-display text-[clamp(1.85rem,5.4vw,4.35rem)] font-semibold leading-[1.04] tracking-[-0.035em] text-[var(--text-primary)] break-words max-w-full"
+            className="font-display text-[clamp(1.45rem,5.4vw,4.35rem)] font-semibold leading-[1.06] tracking-[-0.03em] text-[var(--text-primary)] break-words max-w-full"
           >
-            <span className="block">{brideHeading}</span>
-            <span className="block text-[var(--accent)] font-normal text-[0.7em] my-1">&amp;</span>
-            <span className="block">{groomHeading}</span>
+            <span className="inline sm:block">{brideHeading}</span>
+            <span className="inline sm:block text-[var(--accent)] font-normal text-[0.72em] mx-1.5 sm:mx-0 sm:my-1">&amp;</span>
+            <span className="inline sm:block">{groomHeading}</span>
           </h1>
 
           {showFlourish && (
-            <span className="w-16 h-px bg-[var(--text-primary)]" aria-hidden="true" />
+            <span className="w-12 sm:w-16 h-px bg-[var(--text-primary)]" aria-hidden="true" />
           )}
 
           {showGuestName && (
-            <div className="border-t border-[var(--border)] pt-3 w-full max-w-sm">
+            <div className="border-t border-[var(--border)] pt-2 sm:pt-3 w-full max-w-sm">
               <p
                 style={secondaryTextStyle}
                 className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--text-tertiary)]"
@@ -129,7 +133,7 @@ export function MinimalOpening(props: TemplateOpeningProps) {
               </p>
               <p
                 style={secondaryTextStyle}
-                className="font-display text-lg font-medium text-[var(--text-primary)] mt-1 break-words"
+                className="font-display text-base sm:text-lg font-medium text-[var(--text-primary)] mt-0.5 sm:mt-1 break-words"
               >
                 {props.guestName}
               </p>
@@ -140,7 +144,7 @@ export function MinimalOpening(props: TemplateOpeningProps) {
             type="button"
             onClick={handleEnter}
             aria-label="Buka undangan"
-            className="btn-editorial-filled inline-flex items-center gap-2 min-h-[44px] px-6 py-2.5"
+            className="btn-editorial-filled inline-flex items-center gap-2 min-h-[44px] px-5 sm:px-6 py-2 sm:py-2.5"
           >
             <span>Buka Undangan</span>
             <ArrowUpRight size={15} aria-hidden="true" />
@@ -148,7 +152,7 @@ export function MinimalOpening(props: TemplateOpeningProps) {
 
           <p
             style={secondaryTextStyle}
-            className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--text-tertiary)]"
+            className="font-mono text-[10px] uppercase tracking-[0.12em] sm:tracking-[0.14em] text-[var(--text-tertiary)]"
             aria-hidden="true"
           >
             {resolvedCover.openHint ?? "Ketuk untuk melanjutkan"}
@@ -157,7 +161,7 @@ export function MinimalOpening(props: TemplateOpeningProps) {
       </div>
 
       {/* Bottom Swiss Rule */}
-      <div className="w-full border-t border-[var(--border)] pt-3 flex items-center justify-between font-mono text-[10px] text-[var(--text-tertiary)] uppercase tracking-[0.14em]">
+      <div className="w-full border-t border-[var(--border)] pt-1.5 sm:pt-3 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-[var(--text-tertiary)] uppercase tracking-[0.12em] sm:tracking-[0.14em]">
         <span>KalaNikah // Modern Grid</span>
         <span>00 / COVER</span>
       </div>

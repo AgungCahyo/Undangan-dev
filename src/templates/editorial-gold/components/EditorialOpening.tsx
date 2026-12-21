@@ -68,21 +68,21 @@ export function EditorialOpening(props: TemplateOpeningProps) {
       data-inv-cover-layout={layoutVariant}
       data-inv-cover-monogram={showMonogram ? "visible" : "hidden"}
       data-kn-role="editorial-cover-stage"
-      className={`relative z-10 flex h-full min-h-[inherit] w-full flex-col justify-between px-5 py-8 sm:px-10 md:px-14 max-w-6xl mx-auto ${
+      className={`relative z-10 flex h-full min-h-[inherit] w-full flex-col justify-between px-5 pt-[calc(var(--kn-preview-header-h,0px)+1.25rem)] pb-6 sm:px-10 sm:py-8 md:px-14 max-w-6xl mx-auto ${
         isCentered ? "items-center text-center" : ""
       }`}
     >
       {/* Top Exhibition Broadsheet Header */}
       <div
-        className={`flex flex-wrap items-center gap-3 pt-2 ${
-          isCentered ? "justify-center" : "justify-between w-full border-b border-[var(--border)]/60 pb-4"
+        className={`flex flex-wrap items-center gap-2 sm:gap-3 pt-1 sm:pt-2 ${
+          isCentered ? "justify-center" : "justify-between w-full border-b border-[var(--border)]/60 pb-3 sm:pb-4"
         }`}
       >
         <span style={secondaryTextStyle} className="eyebrow">
           {resolvedCover.label}
         </span>
         {!isCentered && (
-          <span style={secondaryTextStyle} className="font-mono text-[10px] tracking-[0.24em] text-[var(--text-tertiary)] uppercase">
+          <span style={secondaryTextStyle} className="font-mono text-[10px] tracking-[0.2em] sm:tracking-[0.24em] text-[var(--text-tertiary)] uppercase">
             {displayDate}
           </span>
         )}
@@ -91,17 +91,17 @@ export function EditorialOpening(props: TemplateOpeningProps) {
       {/* Bottom Split Broadsheet Stage */}
       <div
         data-kn-role="editorial-cover-inner"
-        className={`mt-auto pt-12 flex flex-col gap-7 w-full ${
+        className={`mt-auto pt-6 sm:pt-12 flex flex-col gap-5 sm:gap-7 w-full ${
           isCentered
             ? "items-center text-center"
             : isEditorialMinimal
-              ? "md:flex-row md:items-end md:justify-between border-t border-[var(--border)]/60 pt-8"
+              ? "md:flex-row md:items-end md:justify-between border-t border-[var(--border)]/60 pt-5 sm:pt-8"
               : "md:grid md:grid-cols-[1.2fr_auto] md:items-end md:gap-12"
         }`}
       >
         <div
           data-kn-role="editorial-cover-copy"
-          className={`min-w-0 space-y-4 ${isCentered ? "text-center" : "text-left"}`}
+          className={`min-w-0 space-y-3 sm:space-y-4 ${isCentered ? "text-center" : "text-left"}`}
         >
           <h1
             data-kn-role="editorial-cover-title"
@@ -120,9 +120,9 @@ export function EditorialOpening(props: TemplateOpeningProps) {
 
           {showFlourish && (
             <div className={`flex items-center gap-3 ${isCentered ? "justify-center" : ""}`} aria-hidden="true">
-              <span className="w-14 h-px bg-[var(--accent)]" />
+              <span className="w-10 sm:w-14 h-px bg-[var(--accent)]" />
               <span className="h-1.5 w-1.5 rotate-45 bg-[var(--accent)]" />
-              <span className="w-14 h-px bg-[var(--accent)]" />
+              <span className="w-10 sm:w-14 h-px bg-[var(--accent)]" />
             </div>
           )}
 
@@ -133,11 +133,11 @@ export function EditorialOpening(props: TemplateOpeningProps) {
           )}
 
           {showGuestName && (
-            <div className="pt-2">
+            <div className="pt-1 sm:pt-2">
               <p style={secondaryTextStyle} className="font-body text-xs text-[var(--text-tertiary)]">
                 {resolvedCover.guestGreetingLabel ?? "Kepada Yth. Bapak/Ibu/Saudara/i"}
               </p>
-              <p style={secondaryTextStyle} className="font-display text-xl text-[var(--text-primary)] break-words">
+              <p style={secondaryTextStyle} className="font-display text-lg sm:text-xl text-[var(--text-primary)] break-words">
                 {props.guestName}
               </p>
             </div>
@@ -153,7 +153,7 @@ export function EditorialOpening(props: TemplateOpeningProps) {
               type="button"
               onClick={handleEnter}
               aria-label="Buka undangan"
-              className="h-20 w-20 sm:h-22 sm:w-22 rounded-full cursor-pointer transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]"
+              className="h-[4.5rem] w-[4.5rem] sm:h-[5.5rem] sm:w-[5.5rem] rounded-full cursor-pointer transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]"
             >
               <EditorialWaxSealBadge monogram={monogram} split={isEntering && !isEditorMode} />
             </button>
@@ -169,7 +169,7 @@ export function EditorialOpening(props: TemplateOpeningProps) {
           )}
           <span
             style={secondaryTextStyle}
-            className="font-display text-xs italic text-[var(--text-tertiary)]"
+            className="font-display text-xs italic text-[var(--text-tertiary)] text-center md:text-right"
             aria-hidden="true"
           >
             {resolvedCover.openHint ?? "Ketuk segel untuk membuka"}

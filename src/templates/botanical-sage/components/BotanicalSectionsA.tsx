@@ -44,7 +44,7 @@ export function BotanicalCouple(props: TemplateCoupleProps) {
               data-kn-role="botanical-card"
               className="border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6 sm:p-7 flex flex-col items-center text-center"
             >
-              <div className="relative w-44 sm:w-52 aspect-[3/4] mb-6 overflow-hidden rounded-t-full rounded-b-xl border border-[var(--accent)]/35 bg-[var(--bg-secondary)]">
+              <div className="relative w-[min(11rem,68vw)] sm:w-52 aspect-[3/4] mb-6 overflow-hidden rounded-t-full rounded-b-xl border border-[var(--accent)]/35 bg-[var(--bg-secondary)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={person.photo}
@@ -79,7 +79,7 @@ export function BotanicalCouple(props: TemplateCoupleProps) {
                   href={person.instagram}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-5 inline-flex items-center gap-1.5 font-body text-xs text-[var(--accent)] hover:underline"
+                  className="mt-5 inline-flex items-center gap-1.5 min-h-[44px] px-2 font-body text-xs text-[var(--accent)] hover:underline"
                 >
                   <span>Instagram</span>
                   <ExternalLink size={12} aria-hidden="true" />
@@ -121,8 +121,8 @@ export function BotanicalQuote({
         </div>
       )}
       <div className="section-inner relative z-10">
-        <div className="max-w-2xl mx-auto border border-[var(--accent)]/25 bg-[var(--bg-elevated)]/92 rounded-[24px] p-7 sm:p-10 text-center space-y-5 relative">
-          <BotanicalCornerStem className="pointer-events-none absolute top-3 left-3 w-10 h-10 text-[var(--accent)]/35" />
+        <div className="max-w-2xl mx-auto border border-[var(--accent)]/25 bg-[var(--bg-elevated)]/92 rounded-[24px] px-6 pt-9 pb-7 sm:p-10 text-center space-y-5 relative">
+          <BotanicalCornerStem className="pointer-events-none absolute top-2.5 left-2.5 w-7 h-7 sm:top-3 sm:left-3 sm:w-10 sm:h-10 text-[var(--accent)]/35" />
           <BotanicalSprig className="w-12 h-6 mx-auto text-[var(--accent)]" />
           <blockquote
             dir={dir}
@@ -171,7 +171,7 @@ export function BotanicalEvents(props: TemplateEventDetailsProps) {
               >
                 <div className="space-y-3">
                   <span className="eyebrow text-[var(--accent)]">{ev.title}</span>
-                  <div className="inline-flex flex-col items-center justify-center rounded-t-full border border-[var(--accent)]/35 bg-[var(--bg-secondary)] px-6 py-4 mx-auto min-w-[140px]">
+                  <div className="inline-flex flex-col items-center justify-center rounded-t-full border border-[var(--accent)]/35 bg-[var(--bg-secondary)] px-5 sm:px-6 py-4 mx-auto min-w-[130px] max-w-full">
                     <span className="font-body text-[11px] uppercase tracking-[0.2em] text-[var(--text-tertiary)]">
                       {ev.dayName}
                     </span>
@@ -207,7 +207,7 @@ export function BotanicalEvents(props: TemplateEventDetailsProps) {
                     href={ev.mapsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="btn-editorial inline-flex items-center gap-2 min-h-[42px]"
+                    className="btn-editorial inline-flex items-center gap-2 min-h-[44px]"
                   >
                     <MapPin size={14} aria-hidden="true" />
                     <span>Peta Lokasi</span>
@@ -222,7 +222,7 @@ export function BotanicalEvents(props: TemplateEventDetailsProps) {
           <div className="mt-10 text-center">
             <a
               href={resolvedCalendarHref}
-              className="inline-flex items-center gap-2 font-body text-xs uppercase tracking-[0.18em] text-[var(--accent)] hover:underline"
+              className="inline-flex items-center gap-2 min-h-[44px] px-3 font-body text-xs uppercase tracking-[0.18em] text-[var(--accent)] hover:underline"
             >
               <CalendarPlus size={15} aria-hidden="true" />
               <span>Simpan ke Kalender</span>
@@ -259,7 +259,7 @@ export function BotanicalCountdown(props: TemplateCountdownProps) {
             {units.map((unit) => (
               <div
                 key={unit.label}
-                className="rounded-t-full rounded-b-2xl border border-[var(--accent)]/35 bg-[var(--bg-elevated)] py-6 px-4 flex flex-col items-center justify-center"
+                className="rounded-t-full rounded-b-2xl border border-[var(--accent)]/35 bg-[var(--bg-elevated)] py-5 px-3 sm:py-6 sm:px-4 flex flex-col items-center justify-center min-w-0"
               >
                 <span className="font-display text-4xl sm:text-5xl text-[var(--text-primary)] tabular-nums leading-none">
                   {String(unit.value).padStart(2, "0")}

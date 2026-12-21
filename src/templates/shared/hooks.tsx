@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { invitation } from "@/src/data/invitation";
 import { brideNickname, groomFirstName } from "@/src/data/couple";
@@ -328,6 +329,8 @@ export function resolveGalleryAspectClass(
   return defaultAspectClass;
 }
 
+const emptySubscribe = () => () => {};
+
 export function TemplateGalleryLightbox({
   gallery,
   selectedIndex,
@@ -341,7 +344,16 @@ export function TemplateGalleryLightbox({
   onPrev: () => void;
   onNext: () => void;
 }) {
-  return (
+  const touchStartX = useRef<number | null>(null);
+  const isClient = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+
+  if (!isClient) return null;
+
+  return createPortal(
     <AnimatePresence>
       {selectedIndex !== null && gallery[selectedIndex] && (
         <motion.div
@@ -350,11 +362,19 @@ export function TemplateGalleryLightbox({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.25 }}
           onClick={onClose}
-          className="fixed inset-0 bg-[var(--overlay)]/92 z-50 flex items-center justify-center p-4 md:p-10"
+          className="fixed inset-0 bg-[color-mix(in_srgb,var(--overlay,#0a0a0a)_96%,transparent)] z-[100] flex flex-col items-center justify-center p-3 pt-[max(3.5rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] md:p-10"
           role="dialog"
           aria-modal="true"
           aria-label="Photo gallery lightbox"
         >
+          <button
+            type="button"
+            onClick={onClose}
+            className="fixed top-[max(0.75rem,env(safe-area-inset-top))] right-[max(0.75rem,env(safe-area-inset-right))] z-[101] min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full bg-black/50 text-[var(--background,#f7f3ee)] hover:bg-black/70 transition-colors"
+            aria-label="Tutup galeri"
+          >
+            <X size={24} strokeWidth={1.5} />
+          </button>
           <motion.div
             initial="hidden"
             animate="visible"
@@ -362,17 +382,21 @@ export function TemplateGalleryLightbox({
             variants={scaleIn}
             transition={easeOut}
             onClick={(e) => e.stopPropagation()}
+            onTouchStart={(e) => {
+              touchStartX.current = e.touches[0]?.clientX ?? null;
+            }}
+            onTouchEnd={(e) => {
+              if (touchStartX.current === null) return;
+              const delta = (e.changedTouches[0]?.clientX ?? touchStartX.current) - touchStartX.current;
+              touchStartX.current = null;
+              if (Math.abs(delta) > 48) {
+                if (delta > 0) onPrev();
+                else onNext();
+              }
+            }}
             className="relative w-full max-w-4xl"
           >
-            <button
-              type="button"
-              onClick={onClose}
-              className="absolute -top-11 right-0 min-h-[40px] min-w-[40px] inline-flex items-center justify-center text-[var(--background)]/80 hover:text-[var(--background)] transition-colors"
-              aria-label="Tutup galeri"
-            >
-              <X size={24} strokeWidth={1.5} />
-            </button>
-            <div className="relative w-full aspect-[4/5] md:aspect-[3/2] max-h-[75vh] bg-[var(--muted)]">
+            <div className="relative w-full aspect-[4/5] md:aspect-[3/2] max-h-[68vh] sm:max-h-[75vh] bg-transparent">
               <Image
                 src={gallery[selectedIndex].src}
                 alt={gallery[selectedIndex].alt}
@@ -383,23 +407,23 @@ export function TemplateGalleryLightbox({
                 priority
               />
             </div>
-            <div className="flex items-center justify-between mt-4 md:mt-6 gap-4">
+            <div className="flex items-center justify-between mt-4 md:mt-6 gap-2 sm:gap-4">
               <button
                 type="button"
                 onClick={onPrev}
-                className="inline-flex items-center gap-2 min-h-[44px] px-2 text-xs uppercase tracking-[0.2em] text-[var(--background)]/75 hover:text-[var(--background)] transition-colors"
+                className="inline-flex items-center gap-1.5 min-h-[44px] px-3 text-xs uppercase tracking-[0.2em] text-[var(--background,#f7f3ee)]/90 hover:text-[var(--background,#f7f3ee)] transition-colors"
               >
                 <ChevronLeft size={16} strokeWidth={1.5} />
                 Prev
               </button>
-              <span className="text-[11px] uppercase tracking-[0.25em] text-[var(--background)]/65 tabular-nums">
+              <span className="text-[11px] uppercase tracking-[0.25em] text-[var(--background,#f7f3ee)]/80 tabular-nums">
                 {String(selectedIndex + 1).padStart(2, "0")} /{" "}
                 {String(gallery.length).padStart(2, "0")}
               </span>
               <button
                 type="button"
                 onClick={onNext}
-                className="inline-flex items-center gap-2 min-h-[44px] px-2 text-xs uppercase tracking-[0.2em] text-[var(--background)]/75 hover:text-[var(--background)] transition-colors"
+                className="inline-flex items-center gap-1.5 min-h-[44px] px-3 text-xs uppercase tracking-[0.2em] text-[var(--background,#f7f3ee)]/90 hover:text-[var(--background,#f7f3ee)] transition-colors"
               >
                 Next
                 <ChevronRight size={16} strokeWidth={1.5} />
@@ -408,7 +432,8 @@ export function TemplateGalleryLightbox({
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }
 

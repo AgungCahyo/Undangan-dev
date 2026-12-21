@@ -66,18 +66,18 @@ export function RoseOpening(props: TemplateOpeningProps) {
       data-inv-cover-layout={layoutVariant}
       data-inv-cover-monogram={showMonogram ? "visible" : "hidden"}
       data-kn-role="romantic-cover-stage"
-      className={`relative z-10 flex h-full min-h-[inherit] w-full flex-col justify-center px-4 py-8 sm:px-10 max-w-5xl mx-auto ${
+      className={`relative z-10 flex h-full min-h-[inherit] w-full flex-col justify-center px-5 pt-[calc(var(--kn-preview-header-h,0px)+0.75rem)] pb-3 sm:px-10 sm:py-8 max-w-5xl mx-auto ${
         isEditorial
           ? "lg:grid lg:grid-cols-[0.95fr_1.05fr] lg:items-center lg:gap-12"
-          : "items-center text-center gap-6"
+          : "items-center text-center gap-2.5 sm:gap-6"
       }`}
     >
       {/* Framed Romantic Linen Inset */}
-      <div className={`w-full flex justify-center ${isEditorial ? "mb-6 lg:mb-0" : ""}`}>
+      <div className={`w-full flex justify-center ${isEditorial ? "mb-2 lg:mb-0" : ""}`}>
         <div
           data-kn-role="romantic-frame"
           className={`w-full ${
-            isEditorial ? "max-w-[270px] sm:max-w-[330px]" : "max-w-[220px] sm:max-w-[260px]"
+            isEditorial ? "max-w-[145px] sm:max-w-[270px] lg:max-w-[330px]" : "max-w-[145px] sm:max-w-[240px]"
           }`}
         >
           <div className="relative aspect-[4/5] w-full overflow-hidden rounded-md bg-[var(--muted)]">
@@ -88,7 +88,7 @@ export function RoseOpening(props: TemplateOpeningProps) {
               priority
               style={mediaCss.imgStyle}
               className="object-cover object-center"
-              sizes="(max-width: 768px) 260px, 340px"
+              sizes="(max-width: 768px) 220px, 340px"
               placeholder={getBlurDataURL(resolvedCover.image) ? "blur" : "empty"}
               blurDataURL={getBlurDataURL(resolvedCover.image)}
             />
@@ -99,7 +99,7 @@ export function RoseOpening(props: TemplateOpeningProps) {
       {/* Romantic Copy & Monogram Seal */}
       <div
         data-kn-role="romantic-cover-copy"
-        className={`min-w-0 w-full flex flex-col gap-3.5 ${
+        className={`min-w-0 w-full flex flex-col gap-2.5 sm:gap-3.5 ${
           isEditorial
             ? "items-center text-center lg:items-start lg:text-left"
             : "items-center text-center"
@@ -135,11 +135,11 @@ export function RoseOpening(props: TemplateOpeningProps) {
         </p>
 
         {showGuestName && (
-          <div className="mt-1 rounded-xl border border-[var(--accent)]/30 bg-[var(--bg-elevated)]/85 px-5 py-2.5 max-w-sm">
+          <div className="mt-1 rounded-xl border border-[var(--accent)]/30 bg-[var(--bg-elevated)]/85 px-4 sm:px-5 py-2 sm:py-2.5 max-w-full sm:max-w-sm">
             <p className="font-body text-[11px] italic text-[var(--text-tertiary)]">
               {resolvedCover.guestGreetingLabel ?? "Kepada Yth. Bapak/Ibu/Saudara/i"}
             </p>
-            <p className="font-display text-lg text-[var(--text-primary)] break-words">
+            <p className="font-display text-base sm:text-lg text-[var(--text-primary)] break-words">
               {props.guestName}
             </p>
           </div>

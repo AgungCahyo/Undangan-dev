@@ -108,7 +108,7 @@ export function CoastalCouple(props: TemplateCoupleProps) {
                       href={person.instagram}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="btn-editorial min-h-[40px]"
+                      className="btn-editorial min-h-[44px]"
                     >
                       Instagram
                     </a>
@@ -192,7 +192,7 @@ export function CoastalCountdown(props: TemplateCountdownProps) {
             className="overflow-hidden"
           >
             <div data-kn-role="gala-date-band" className="px-4 py-2.5">
-              <p className="font-display text-xs uppercase tracking-[0.26em]">{displayDate}</p>
+              <p className="font-display text-xs uppercase tracking-[0.18em] sm:tracking-[0.26em] break-words">{displayDate}</p>
             </div>
             <div
               role="timer"
@@ -205,10 +205,10 @@ export function CoastalCountdown(props: TemplateCountdownProps) {
                 { value: time.minutes, label: "Menit" },
               ].map((cell) => (
                 <div key={cell.label} className="px-2 sm:px-6 flex flex-col items-center min-w-0">
-                  <span className="font-display text-[clamp(2rem,6vw,4rem)] leading-none tabular-nums text-[var(--text-primary)]">
+                  <span className="font-display text-[clamp(1.85rem,6vw,4rem)] leading-none tabular-nums text-[var(--text-primary)]">
                     {String(cell.value).padStart(2, "0")}
                   </span>
-                  <span className="eyebrow mt-3">{cell.label}</span>
+                  <span className="eyebrow mt-3 !tracking-[0.16em] sm:!tracking-[0.28em]">{cell.label}</span>
                 </div>
               ))}
             </div>
@@ -255,7 +255,7 @@ function CoastalGuestExtraEvents() {
                   href={event.mapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn-editorial inline-flex items-center gap-1.5 min-h-[40px]"
+                  className="btn-editorial inline-flex items-center gap-1.5 min-h-[44px]"
                 >
                   <MapPin size={13} aria-hidden="true" />
                   Buka Peta
@@ -354,7 +354,7 @@ export function CoastalEventDetails(props: TemplateEventDetailsProps) {
                         href={item.mapsUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="btn-editorial inline-flex items-center gap-1.5 min-h-[42px]"
+                        className="btn-editorial inline-flex items-center gap-1.5 min-h-[44px]"
                       >
                         <MapPin size={13} aria-hidden="true" />
                         Buka Peta Lokasi

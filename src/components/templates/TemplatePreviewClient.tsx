@@ -24,20 +24,23 @@ export function TemplatePreviewClient({
   const designSystem = resolveTemplateDesignSystem(document);
 
   return (
-    <div className="min-h-screen bg-[var(--bg-secondary)] text-[var(--text-primary)] flex flex-col">
+    <div
+      style={{ "--kn-preview-header-h": "53px" } as React.CSSProperties}
+      className="min-h-screen bg-[var(--bg-secondary)] text-[var(--text-primary)] flex flex-col"
+    >
       <header className="sticky top-0 z-[60] border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/95 backdrop-blur-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex flex-nowrap items-center justify-between gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
             <Link
               href="/templates"
-              className="btn-editorial-sm min-h-[36px] shrink-0"
+              className="btn-editorial-sm min-h-[36px] min-w-[36px] !px-2.5 sm:!px-3.5 shrink-0"
               aria-label="Kembali ke semua template"
             >
               <ArrowLeft size={14} aria-hidden="true" />
               <span className="hidden sm:inline">Semua Template</span>
             </Link>
             <div className="min-w-0">
-              <p className="font-display text-lg sm:text-xl leading-tight truncate text-[var(--text-primary)]">
+              <p className="font-display text-base sm:text-xl leading-tight truncate text-[var(--text-primary)]">
                 {label}
               </p>
               <p className="font-body text-xs text-[var(--text-tertiary)] truncate hidden sm:block">
@@ -82,9 +85,10 @@ export function TemplatePreviewClient({
 
             <Link
               href={`/dashboard?template=${encodeURIComponent(slug)}`}
-              className="btn-editorial-filled inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 !w-auto !py-2 !px-4 min-h-[38px]"
+              className="btn-editorial-filled inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 !w-auto !py-2 !px-3 lg:!px-4 min-h-[36px] sm:min-h-[38px]"
             >
-              Gunakan Template
+              <span className="lg:hidden">Gunakan</span>
+              <span className="hidden lg:inline">Gunakan Template</span>
               <ArrowRight size={13} aria-hidden="true" />
             </Link>
           </div>

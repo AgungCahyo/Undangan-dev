@@ -8,10 +8,10 @@ import { formatSecondsMmSs } from "@/src/modules/invitations/music-library";
 const POSITION_CLASSES = {
   "floating-bar": "",
   "bottom-left":
-    "fixed left-3 md:left-6 bottom-[max(4.75rem,env(safe-area-inset-bottom))] lg:bottom-8 z-40",
+    "fixed left-3 md:left-6 bottom-[calc(5rem+env(safe-area-inset-bottom))] lg:bottom-8 z-40",
   "bottom-right":
-    "fixed right-3 md:right-6 bottom-[max(4.75rem,env(safe-area-inset-bottom))] lg:bottom-8 z-40",
-  "top-right": "fixed right-3 md:right-6 top-[max(1rem,env(safe-area-inset-top))] z-40",
+    "fixed right-3 md:right-6 bottom-[calc(5rem+env(safe-area-inset-bottom))] lg:bottom-8 z-40",
+  "top-right": "fixed right-3 md:right-6 top-[calc(var(--kn-preview-header-h,0px)+max(1rem,env(safe-area-inset-top)))] z-40",
 } as const;
 
 /**
@@ -64,23 +64,23 @@ export function FloatingMusicWidget() {
   if (playerPosition === "floating-bar" || playerStyle === "hidden") {
     if (!autoplayBlocked || isPlaying) return null;
     return (
-      <div className="fixed inset-x-0 bottom-[max(4.75rem,env(safe-area-inset-bottom))] md:bottom-24 z-40 flex justify-center pointer-events-none px-4">
-        <div className="pointer-events-auto inline-flex items-center gap-2 border border-[var(--border)] bg-[var(--bg-elevated)]/95 backdrop-blur-md px-3 py-2 shadow-lg">
+      <div className="fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-24 z-40 flex justify-center pointer-events-none px-3">
+        <div className="pointer-events-auto inline-flex items-center max-w-[calc(100vw-1.5rem)] gap-1 border border-[var(--border)] bg-[var(--bg-elevated)]/95 backdrop-blur-md px-2.5 py-1 shadow-lg">
           <button
             type="button"
             onClick={toggleMusic}
-            className="inline-flex items-center gap-2 font-body text-xs font-medium text-[var(--text-primary)] hover:text-[var(--accent)] min-h-[36px] px-1 whitespace-nowrap"
+            className="inline-flex items-center gap-2 font-body text-xs font-medium text-[var(--text-primary)] hover:text-[var(--accent)] min-h-[40px] px-1 min-w-0"
           >
             <Play size={14} className="text-[var(--accent)] shrink-0" />
-            <span>Putar Musik · {trackTitle}</span>
+            <span className="truncate max-w-[190px] sm:max-w-[260px]">Putar Musik · {trackTitle}</span>
           </button>
           <button
             type="button"
             onClick={dismissAutoplayPrompt}
             aria-label="Tutup pengingat musik"
-            className="p-1 text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+            className="min-h-[40px] min-w-[36px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)] shrink-0"
           >
-            <X size={13} />
+            <X size={14} />
           </button>
         </div>
       </div>

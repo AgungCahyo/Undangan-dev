@@ -108,7 +108,7 @@ export function EditorialCouple(props: TemplateCoupleProps) {
                         href={person.instagram}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="btn-editorial inline-flex min-h-[36px] items-center"
+                        className="btn-editorial inline-flex min-h-[44px] items-center"
                       >
                         Instagram
                       </a>
@@ -210,7 +210,7 @@ export function EditorialCountdown(props: TemplateCountdownProps) {
                   <span className="font-display text-[clamp(2.25rem,6.5vw,4.5rem)] tabular-nums leading-none text-[var(--text-primary)]">
                     {String(cell.value).padStart(2, "0")}
                   </span>
-                  <span className="eyebrow mt-3">{cell.label}</span>
+                  <span className="eyebrow mt-3 !tracking-[0.18em] sm:!tracking-[0.24em]">{cell.label}</span>
                 </div>
               ))}
             </div>
@@ -252,7 +252,7 @@ function EditorialGuestExtraEvents() {
                   href={event.mapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn-editorial inline-flex items-center gap-1.5 min-h-[40px]"
+                  className="btn-editorial inline-flex items-center gap-1.5 min-h-[44px]"
                 >
                   <MapPin size={13} aria-hidden="true" />
                   Buka Peta
@@ -263,7 +263,7 @@ function EditorialGuestExtraEvents() {
         );
       })}
       <div className="pt-8 text-center">
-        <a href={calendarHref} className="btn-editorial inline-flex items-center gap-2 min-h-[40px]">
+        <a href={calendarHref} className="btn-editorial inline-flex items-center gap-2 min-h-[44px]">
           <Calendar size={14} aria-hidden="true" />
           Tambah ke Kalender
         </a>
@@ -347,7 +347,7 @@ export function EditorialEventDetails(props: TemplateEventDetailsProps) {
                         href={item.mapsUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="btn-editorial inline-flex items-center gap-1.5 min-h-[40px]"
+                        className="btn-editorial inline-flex items-center gap-1.5 min-h-[44px]"
                       >
                         <MapPin size={13} aria-hidden="true" />
                         Lihat Lokasi
@@ -367,7 +367,7 @@ export function EditorialEventDetails(props: TemplateEventDetailsProps) {
             <div className="mt-10 border-t border-[var(--border-subtle)] pt-8 text-center">
               <a
                 href={resolvedCalendarHref}
-                className="btn-editorial inline-flex items-center gap-2 min-h-[40px]"
+                className="btn-editorial inline-flex items-center gap-2 min-h-[44px]"
               >
                 <Calendar size={14} aria-hidden="true" />
                 Tambah ke Kalender
@@ -414,11 +414,11 @@ export function EditorialImageBreak({
         />
       </div>
       {caption && (
-        <div className="max-w-3xl mx-auto px-6 py-8 md:py-11 flex items-center justify-between gap-6 border-b border-[var(--border-subtle)]">
+        <div className="max-w-3xl mx-auto px-5 sm:px-6 py-6 sm:py-8 md:py-11 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-6 border-b border-[var(--border-subtle)]">
           <span className="font-mono text-[10px] tracking-[0.24em] text-[var(--accent)] shrink-0">
             CATATAN
           </span>
-          <p className="font-display italic text-base md:text-lg text-[var(--text-secondary)] text-right break-words">
+          <p className="font-display italic text-base md:text-lg text-[var(--text-secondary)] text-left sm:text-right break-words">
             {caption}
           </p>
         </div>

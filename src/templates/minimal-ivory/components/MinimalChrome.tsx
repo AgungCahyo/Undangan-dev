@@ -21,7 +21,7 @@ export function MinimalFooter({
   return (
     <footer
       data-kn-template-component="minimal-footer"
-      className="bg-[var(--bg-primary)] pt-8 pb-24 md:pb-28 border-t border-[var(--border)]"
+      className="bg-[var(--bg-primary)] pt-8 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-28 border-t border-[var(--border)]"
     >
       <div className="section-inner flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] font-mono text-[var(--text-tertiary)] uppercase tracking-[0.14em]">
         <p>&copy; {year} {coupleLabel}</p>
@@ -44,9 +44,9 @@ export function MinimalFooter({
 
 const POSITIONS = {
   "floating-bar": "",
-  "bottom-left": "fixed left-3 md:left-6 bottom-[max(4.75rem,env(safe-area-inset-bottom))] lg:bottom-8 z-40",
-  "bottom-right": "fixed right-3 md:right-6 bottom-[max(4.75rem,env(safe-area-inset-bottom))] lg:bottom-8 z-40",
-  "top-right": "fixed right-3 md:right-6 top-[max(1rem,env(safe-area-inset-top))] z-40",
+  "bottom-left": "fixed left-3 md:left-6 bottom-[calc(5rem+env(safe-area-inset-bottom))] lg:bottom-8 z-40",
+  "bottom-right": "fixed right-3 md:right-6 bottom-[calc(5rem+env(safe-area-inset-bottom))] lg:bottom-8 z-40",
+  "top-right": "fixed right-3 md:right-6 top-[calc(var(--kn-preview-header-h,0px)+max(0.75rem,env(safe-area-inset-top)))] z-40",
 } as const;
 
 export function MinimalMusicWidget() {
@@ -72,23 +72,23 @@ export function MinimalMusicWidget() {
   if (playerPosition === "floating-bar" || playerStyle === "hidden") {
     if (!autoplayBlocked || isPlaying) return null;
     return (
-      <div className="fixed inset-x-0 bottom-[max(4.75rem,env(safe-area-inset-bottom))] md:bottom-24 z-40 flex justify-center pointer-events-none px-4">
-        <div className="pointer-events-auto inline-flex items-center gap-2 rounded-[4px] border border-[var(--text-primary)] bg-[var(--bg-elevated)] px-3 py-1.5 shadow-md">
+      <div className="fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-24 z-40 flex justify-center pointer-events-none px-3">
+        <div className="pointer-events-auto inline-flex items-center gap-1 max-w-[calc(100vw-1.5rem)] rounded-[4px] border border-[var(--text-primary)] bg-[var(--bg-elevated)] pl-3 pr-1 py-1 shadow-md">
           <button
             type="button"
             onClick={toggleMusic}
-            className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-[var(--text-primary)] min-h-[36px]"
+            className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-[var(--text-primary)] min-h-[40px] min-w-0"
           >
             <Play size={13} className="shrink-0" />
-            <span>Play · {trackTitle}</span>
+            <span className="truncate">Play · {trackTitle}</span>
           </button>
           <button
             type="button"
             onClick={dismissAutoplayPrompt}
             aria-label="Tutup pengingat musik"
-            className="p-1 text-[var(--text-tertiary)]"
+            className="min-h-[40px] min-w-[40px] shrink-0 inline-flex items-center justify-center text-[var(--text-tertiary)]"
           >
-            <X size={13} />
+            <X size={14} />
           </button>
         </div>
       </div>
@@ -148,7 +148,7 @@ export function MinimalMusicWidget() {
           type="button"
           onClick={() => setLiveVolume(volume > 0 ? 0 : 0.75)}
           aria-label={volume === 0 ? "Nyalakan suara" : "Bisukan suara"}
-          className="p-2 text-[var(--text-secondary)]"
+          className="min-h-[40px] min-w-[40px] shrink-0 inline-flex items-center justify-center text-[var(--text-secondary)]"
         >
           {volume === 0 ? <VolumeX size={15} /> : <Volume2 size={15} />}
         </button>

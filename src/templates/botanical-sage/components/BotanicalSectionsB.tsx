@@ -49,7 +49,7 @@ export function BotanicalStory(props: TemplateStoryProps) {
             <article
               key={item.id ?? `${item.title}-${idx}`}
               data-kn-role="botanical-card"
-              className="border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6 space-y-2.5"
+              className="border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 sm:p-6 space-y-2.5"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-body text-xs uppercase tracking-[0.18em] text-[var(--accent)]">
@@ -171,7 +171,7 @@ export function BotanicalRSVP(props: TemplateRSVPProps) {
         <form
           onSubmit={ctrl.handleSubmit}
           noValidate
-          className="border border-[var(--accent)]/30 bg-[var(--bg-elevated)] rounded-[22px] p-6 sm:p-8 space-y-5"
+          className="border border-[var(--accent)]/30 bg-[var(--bg-elevated)] rounded-[22px] p-4 sm:p-8 space-y-5"
         >
           <div>
             <label htmlFor="botanical-rsvp-name" className="eyebrow block mb-2">
@@ -195,7 +195,7 @@ export function BotanicalRSVP(props: TemplateRSVPProps) {
               {ctrl.mainEventTitle} · {ctrl.mainEventDayName},{" "}
               {formatEventDate(ctrl.mainEventDateISO)}
             </p>
-            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Status kehadiran">
+            <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2" role="radiogroup" aria-label="Status kehadiran">
               {ctrl.attendanceOptions.map((opt) => {
                 const active = ctrl.formData.attendance === opt.value;
                 return (
@@ -205,7 +205,7 @@ export function BotanicalRSVP(props: TemplateRSVPProps) {
                     role="radio"
                     aria-checked={active}
                     onClick={() => ctrl.setField("attendance", opt.value)}
-                    className={`min-h-[42px] px-4 rounded-full border font-body text-xs uppercase tracking-[0.14em] transition-colors ${
+                    className={`min-h-[44px] px-3 sm:px-4 rounded-full border font-body text-[11px] sm:text-xs uppercase tracking-[0.08em] sm:tracking-[0.14em] whitespace-nowrap transition-colors ${
                       active
                         ? "border-[var(--accent)] bg-[var(--accent)] text-white"
                         : "border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-secondary)]"
@@ -282,7 +282,7 @@ export function BotanicalWishes(props: TemplateWishesProps) {
 
         <form
           onSubmit={ctrl.handleSubmit}
-          className="max-w-xl mx-auto mb-10 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] rounded-[20px] p-6 space-y-4"
+          className="max-w-xl mx-auto mb-10 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] rounded-[20px] p-4 sm:p-6 space-y-4"
         >
           <input
             type="text"
@@ -305,7 +305,7 @@ export function BotanicalWishes(props: TemplateWishesProps) {
           <button
             type="submit"
             disabled={ctrl.isLoading || !ctrl.newName.trim() || !ctrl.newWish.trim()}
-            className="btn-editorial min-h-[42px]"
+            className="btn-editorial min-h-[44px]"
           >
             {ctrl.isLoading ? "Mengirim..." : "Kirim Ucapan"}
           </button>
@@ -345,22 +345,22 @@ export function BotanicalWishes(props: TemplateWishesProps) {
                 ))}
               </div>
             </div>
-            <div className="flex justify-center gap-2 mt-4">
+            <div className="flex justify-center gap-3 mt-4">
               <button
                 type="button"
                 onClick={() => scrollByCard(-1)}
                 aria-label="Geser ucapan ke kiri"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg-elevated)]"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg-elevated)]"
               >
-                <ChevronLeft size={15} />
+                <ChevronLeft size={16} />
               </button>
               <button
                 type="button"
                 onClick={() => scrollByCard(1)}
                 aria-label="Geser ucapan ke kanan"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg-elevated)]"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg-elevated)]"
               >
-                <ChevronRight size={15} />
+                <ChevronRight size={16} />
               </button>
             </div>
           </div>
@@ -395,7 +395,7 @@ export function BotanicalDigitalGift(props: TemplateDigitalGiftProps) {
             <span>Buka Tanda Kasih</span>
           </button>
         ) : (
-          <div className="border border-[var(--accent)]/30 bg-[var(--bg-elevated)] rounded-[22px] p-6 space-y-5 text-left">
+          <div className="border border-[var(--accent)]/30 bg-[var(--bg-elevated)] rounded-[22px] p-4 sm:p-6 space-y-5 text-left">
             <p className="font-body text-xs text-center text-[var(--text-secondary)]">
               {props.revealedSubtitle ?? "Rekening & dompet digital kedua mempelai"}
             </p>
@@ -405,7 +405,7 @@ export function BotanicalDigitalGift(props: TemplateDigitalGiftProps) {
                   key={o.id}
                   type="button"
                   onClick={() => gift.setActiveOwner(o.id)}
-                  className={`min-h-[38px] rounded-full border font-body text-xs transition-colors ${
+                  className={`min-h-[44px] px-2 rounded-full border font-body text-xs transition-colors break-words ${
                     gift.activeOwner === o.id
                       ? "border-[var(--accent)] bg-[var(--accent)] text-white"
                       : "border-[var(--border)] text-[var(--text-secondary)]"
@@ -419,21 +419,21 @@ export function BotanicalDigitalGift(props: TemplateDigitalGiftProps) {
               {gift.ownerMethods.map((m) => (
                 <div
                   key={m.id}
-                  className="flex items-center justify-between gap-3 border border-[var(--border-subtle)] bg-[var(--bg-primary)] rounded-xl p-4"
+                  className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border border-[var(--border-subtle)] bg-[var(--bg-primary)] rounded-xl p-4"
                 >
                   <div className="min-w-0">
                     <p className="eyebrow text-[var(--accent)]">{m.label}</p>
-                    <p className="font-mono text-sm sm:text-base text-[var(--text-primary)] truncate">
+                    <p className="font-mono text-sm sm:text-base text-[var(--text-primary)] break-all">
                       {m.accountNumber}
                     </p>
-                    <p className="font-body text-xs text-[var(--text-tertiary)] truncate">
+                    <p className="font-body text-xs text-[var(--text-tertiary)] break-words">
                       a.n. {m.accountHolder}
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => void gift.copyValue(m.accountNumber, m.id)}
-                    className="btn-editorial !px-3 !py-2 min-h-[36px] shrink-0 inline-flex items-center gap-1"
+                    className="btn-editorial !px-3.5 !py-2 min-h-[44px] shrink-0 inline-flex items-center justify-center gap-1.5 self-start sm:self-center"
                   >
                     {gift.copiedId === m.id ? <Check size={13} /> : <Copy size={13} />}
                     <span>{gift.copiedId === m.id ? "Tersalin" : "Salin"}</span>

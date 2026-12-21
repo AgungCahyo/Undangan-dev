@@ -92,7 +92,7 @@ export function BurgundyCouple(props: TemplateCoupleProps) {
                 href={person.instagram}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-editorial inline-flex min-h-[38px]"
+                className="btn-editorial inline-flex min-h-[44px]"
               >
                 Instagram
               </a>
@@ -229,7 +229,7 @@ export function BurgundyCountdown(props: TemplateCountdownProps) {
                     <span className="font-display text-[clamp(2rem,6vw,4.1rem)] leading-none tabular-nums text-[var(--text-primary)]">
                       {String(cell.value).padStart(2, "0")}
                     </span>
-                    <span className="eyebrow mt-3">{cell.label}</span>
+                    <span className="eyebrow mt-3 !tracking-[0.16em] sm:!tracking-[0.3em]">{cell.label}</span>
                   </div>
                 ))}
               </div>
@@ -269,7 +269,7 @@ function BurgundyGuestExtraEvents() {
                   href={event.mapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn-editorial inline-flex items-center gap-1.5 min-h-[42px]"
+                  className="btn-editorial inline-flex items-center gap-1.5 min-h-[44px]"
                 >
                   <MapPin size={13} aria-hidden="true" />
                   Buka Peta
@@ -280,7 +280,7 @@ function BurgundyGuestExtraEvents() {
         );
       })}
       <div className="text-center pt-2">
-        <a href={calendarHref} className="btn-editorial inline-flex items-center gap-2 min-h-[42px]">
+        <a href={calendarHref} className="btn-editorial inline-flex items-center gap-2 min-h-[44px]">
           <Calendar size={14} aria-hidden="true" />
           Simpan ke Kalender
         </a>
@@ -370,7 +370,7 @@ export function BurgundyEventDetails(props: TemplateEventDetailsProps) {
                         href={item.mapsUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="btn-editorial inline-flex items-center gap-1.5 min-h-[42px]"
+                        className="btn-editorial inline-flex items-center gap-1.5 min-h-[44px]"
                       >
                         <MapPin size={13} aria-hidden="true" />
                         Buka Peta Lokasi
@@ -390,7 +390,7 @@ export function BurgundyEventDetails(props: TemplateEventDetailsProps) {
             <div className="mt-10 text-center">
               <a
                 href={resolvedCalendarHref}
-                className="btn-editorial inline-flex items-center gap-2 min-h-[42px]"
+                className="btn-editorial inline-flex items-center gap-2 min-h-[44px]"
               >
                 <Calendar size={14} aria-hidden="true" />
                 Simpan ke Kalender

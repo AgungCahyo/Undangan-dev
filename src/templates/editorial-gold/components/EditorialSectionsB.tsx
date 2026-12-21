@@ -139,7 +139,11 @@ export function EditorialRSVP(props: TemplateRSVPProps) {
                       </p>
                       <p className="font-body text-xs text-[var(--text-tertiary)]">{row.date}</p>
                     </div>
-                    <div className="inline-flex border border-[var(--border)] shrink-0" role="radiogroup" aria-label={row.title}>
+                    <div
+                      className="flex flex-wrap gap-2 sm:gap-0 sm:inline-flex sm:border sm:border-[var(--border)] sm:shrink-0"
+                      role="radiogroup"
+                      aria-label={row.title}
+                    >
                       {ATTENDANCE_OPTIONS.map((opt, idx) => {
                         const active = val === opt.value;
                         return (
@@ -153,11 +157,11 @@ export function EditorialRSVP(props: TemplateRSVPProps) {
                                 ? rsvp.setMainAttendance(active ? "" : opt.value)
                                 : rsvp.setExtraEventAttendance(row.id, active ? null : opt.value)
                             }
-                            className={`px-4 py-2.5 min-h-[42px] font-body text-[11px] uppercase tracking-[0.18em] transition-colors ${
-                              idx > 0 ? "border-l border-[var(--border)]" : ""
+                            className={`flex-1 min-w-[92px] sm:flex-none px-3 sm:px-4 py-2.5 min-h-[44px] border border-[var(--border)] sm:border-0 font-body text-[11px] uppercase tracking-[0.14em] sm:tracking-[0.18em] transition-colors ${
+                              idx > 0 ? "sm:border-l sm:border-[var(--border)]" : ""
                             } ${
                               active
-                                ? "bg-[var(--text-primary)] text-[var(--bg-primary)]"
+                                ? "bg-[var(--text-primary)] text-[var(--bg-primary)] border-[var(--text-primary)]"
                                 : "text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
                             }`}
                           >
@@ -194,7 +198,7 @@ export function EditorialRSVP(props: TemplateRSVPProps) {
                       role="radio"
                       aria-checked={active}
                       onClick={() => rsvp.setGuestCount(count)}
-                      className={`min-h-[40px] px-2 font-display text-2xl tabular-nums border-b transition-colors ${
+                      className={`min-h-[44px] min-w-[44px] px-2 font-display text-2xl tabular-nums border-b transition-colors ${
                         active
                           ? "border-[var(--text-primary)] text-[var(--text-primary)]"
                           : "border-transparent text-[var(--text-tertiary)]"
@@ -296,7 +300,7 @@ export function EditorialWishes(props: TemplateWishesProps) {
               <button
                 type="submit"
                 disabled={w.isLoading || !w.newName.trim() || !w.newWish.trim()}
-                className="btn-editorial min-h-[40px]"
+                className="btn-editorial min-h-[44px]"
               >
                 {w.isLoading ? "Mengirim..." : "Kirim Ucapan"}
               </button>
@@ -370,21 +374,39 @@ export function EditorialWishes(props: TemplateWishesProps) {
                 ))}
               </div>
             </div>
+            <div className="mt-3 flex justify-end gap-2 sm:hidden">
+              <button
+                type="button"
+                onClick={() => scrollByCard(-1)}
+                aria-label="Ucapan sebelumnya"
+                className="h-11 w-11 flex items-center justify-center border border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-secondary)]"
+              >
+                <ChevronLeft size={16} />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollByCard(1)}
+                aria-label="Ucapan berikutnya"
+                className="h-11 w-11 flex items-center justify-center border border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-secondary)]"
+              >
+                <ChevronRight size={16} />
+              </button>
+            </div>
             <button
               type="button"
               onClick={() => scrollByCard(-1)}
               aria-label="Ucapan sebelumnya"
-              className="hidden sm:flex absolute -left-4 top-1/2 -translate-y-1/2 h-8 w-8 items-center justify-center border border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-secondary)]"
+              className="hidden sm:flex absolute left-1 lg:-left-12 top-1/2 -translate-y-1/2 h-10 w-10 items-center justify-center border border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-secondary)]"
             >
-              <ChevronLeft size={14} />
+              <ChevronLeft size={15} />
             </button>
             <button
               type="button"
               onClick={() => scrollByCard(1)}
               aria-label="Ucapan berikutnya"
-              className="hidden sm:flex absolute -right-4 top-1/2 -translate-y-1/2 h-8 w-8 items-center justify-center border border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-secondary)]"
+              className="hidden sm:flex absolute right-1 lg:-right-12 top-1/2 -translate-y-1/2 h-10 w-10 items-center justify-center border border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-secondary)]"
             >
-              <ChevronRight size={14} />
+              <ChevronRight size={15} />
             </button>
           </div>
         ) : null}
@@ -416,7 +438,7 @@ export function EditorialDigitalGift(props: TemplateDigitalGiftProps) {
               <button
                 type="button"
                 onClick={() => gift.setIsRevealed(true)}
-                className="btn-editorial min-h-[42px]"
+                className="btn-editorial min-h-[44px]"
               >
                 Lihat Rekening
               </button>
@@ -434,7 +456,7 @@ export function EditorialDigitalGift(props: TemplateDigitalGiftProps) {
                 subtitle={gift.revealedSubtitle}
               />
 
-              <div role="tablist" aria-label="Pilih mempelai" className="flex justify-center gap-10">
+              <div role="tablist" aria-label="Pilih mempelai" className="flex flex-wrap justify-center gap-x-6 gap-y-2 sm:gap-10">
                 {gift.owners.map((owner) => {
                   const active = owner.id === gift.activeOwner;
                   return (
@@ -447,7 +469,7 @@ export function EditorialDigitalGift(props: TemplateDigitalGiftProps) {
                         gift.setActiveOwner(owner.id);
                         gift.setCopied(null);
                       }}
-                      className={`eyebrow pb-1.5 border-b min-h-[36px] ${
+                      className={`eyebrow px-2 pb-1.5 border-b min-h-[44px] ${
                         active
                           ? "text-[var(--text-primary)] border-[var(--text-primary)]"
                           : "border-transparent text-[var(--text-tertiary)]"
@@ -471,7 +493,7 @@ export function EditorialDigitalGift(props: TemplateDigitalGiftProps) {
                   <button
                     type="button"
                     onClick={() => gift.handleCopy(gift.bank!.accountNumber, "bank")}
-                    className="btn-editorial mt-2"
+                    className="btn-editorial mt-2 min-h-[44px]"
                   >
                     {gift.copied === "bank" ? "Tersalin" : "Salin Nomor"}
                   </button>
@@ -490,7 +512,7 @@ export function EditorialDigitalGift(props: TemplateDigitalGiftProps) {
                   <button
                     type="button"
                     onClick={() => gift.handleCopy(gift.ewallet!.accountNumber, "ewallet")}
-                    className="btn-editorial mt-2"
+                    className="btn-editorial mt-2 min-h-[44px]"
                   >
                     {gift.copied === "ewallet" ? "Tersalin" : "Salin Nomor"}
                   </button>
@@ -501,7 +523,7 @@ export function EditorialDigitalGift(props: TemplateDigitalGiftProps) {
                 <button
                   type="button"
                   onClick={() => gift.setIsRevealed(false)}
-                  className="btn-editorial text-[var(--text-tertiary)]"
+                  className="btn-editorial text-[var(--text-tertiary)] min-h-[44px]"
                 >
                   Sembunyikan
                 </button>

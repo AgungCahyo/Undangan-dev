@@ -101,7 +101,7 @@ export function RoseCouple(props: TemplateCoupleProps) {
                 {/* Overlapping Romantic Linen Name Card */}
                 <div
                   data-kn-role="romantic-offset-panel"
-                  className="-mt-7 relative z-10 w-[90%] max-w-[280px] px-5 py-4 space-y-1.5 shadow-sm"
+                  className="-mt-7 relative z-10 w-[92%] sm:w-[90%] max-w-[280px] px-4 sm:px-5 py-4 space-y-1.5 shadow-sm min-w-0"
                 >
                   <p className="eyebrow">{person.roleLabel}</p>
                   <h3 className="font-display text-2xl italic text-[var(--text-primary)] leading-tight break-words">
@@ -115,7 +115,7 @@ export function RoseCouple(props: TemplateCoupleProps) {
                       href={person.instagram}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-block pt-1 text-xs italic text-[var(--accent)] hover:underline underline-offset-4"
+                      className="inline-flex items-center min-h-[44px] px-2 pt-1 text-xs italic text-[var(--accent)] hover:underline underline-offset-4"
                     >
                       Instagram
                     </a>
@@ -216,7 +216,7 @@ export function RoseCountdown(props: TemplateCountdownProps) {
                   <span className="font-display italic text-[clamp(2rem,6vw,3.75rem)] leading-none tabular-nums text-[var(--text-primary)]">
                     {String(cell.value).padStart(2, "0")}
                   </span>
-                  <span className="eyebrow mt-2.5 text-[10px] sm:text-xs">{cell.label}</span>
+                  <span className="eyebrow mt-2.5 text-[10px] sm:text-xs !tracking-[0.14em] sm:!tracking-[0.2em]">{cell.label}</span>
                 </div>
               ))}
             </div>
@@ -258,7 +258,7 @@ function RoseGuestExtraEvents() {
                 href={event.mapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-editorial inline-flex items-center gap-1.5 min-h-[42px]"
+                className="btn-editorial inline-flex items-center gap-1.5 min-h-[44px]"
               >
                 <MapPin size={13} aria-hidden="true" />
                 Peta Lokasi
@@ -268,7 +268,7 @@ function RoseGuestExtraEvents() {
         );
       })}
       <div className="text-center pt-2">
-        <a href={calendarHref} className="btn-editorial inline-flex items-center gap-2 min-h-[42px]">
+        <a href={calendarHref} className="btn-editorial inline-flex items-center gap-2 min-h-[44px]">
           <Calendar size={14} aria-hidden="true" />
           Tambah ke Kalender
         </a>
@@ -358,7 +358,7 @@ export function RoseEventDetails(props: TemplateEventDetailsProps) {
                       href={item.mapsUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="btn-editorial inline-flex items-center gap-1.5 min-h-[42px]"
+                      className="btn-editorial inline-flex items-center gap-1.5 min-h-[44px]"
                     >
                       <MapPin size={13} aria-hidden="true" />
                       Buka Peta
@@ -377,7 +377,7 @@ export function RoseEventDetails(props: TemplateEventDetailsProps) {
             <div className="mt-10 text-center">
               <a
                 href={resolvedCalendarHref}
-                className="btn-editorial inline-flex items-center gap-2 min-h-[42px]"
+                className="btn-editorial inline-flex items-center gap-2 min-h-[44px]"
               >
                 <Calendar size={14} aria-hidden="true" />
                 Tambah ke Kalender

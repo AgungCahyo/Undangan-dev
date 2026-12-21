@@ -66,21 +66,21 @@ export function BurgundyOpening(props: TemplateOpeningProps) {
       data-inv-cover-layout={layoutVariant}
       data-inv-cover-monogram={showMonogram ? "visible" : "hidden"}
       data-kn-role="luxury-cover-stage"
-      className={`relative z-10 flex h-full min-h-[inherit] w-full flex-col justify-center px-4 py-8 sm:px-12 max-w-5xl mx-auto ${
+      className={`relative z-10 my-auto flex min-h-0 w-full flex-col justify-center px-5 py-3 sm:px-12 sm:py-8 max-w-5xl mx-auto ${
         isEditorial
           ? "lg:grid lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-12"
-          : "items-center text-center gap-5"
+          : "items-center text-center gap-2 sm:gap-5"
       }`}
     >
       {/* Double-Matted Royal Portrait Frame */}
       <div
         data-kn-role="luxury-cover-photo"
-        className={`w-full flex justify-center ${isEditorial ? "mb-6 lg:mb-0" : ""}`}
+        className={`w-full flex justify-center ${isEditorial ? "mb-2 sm:mb-6 lg:mb-0" : ""}`}
       >
         <div
           data-kn-role="luxury-double-frame"
           className={`w-full ${
-            isEditorial ? "max-w-[270px] sm:max-w-[320px]" : "max-w-[215px] sm:max-w-[250px]"
+            isEditorial ? "max-w-[116px] sm:max-w-[290px] lg:max-w-[320px]" : "max-w-[116px] sm:max-w-[240px]"
           }`}
         >
           <div data-kn-role="luxury-double-inner" className="p-1.5">
@@ -104,7 +104,7 @@ export function BurgundyOpening(props: TemplateOpeningProps) {
       {/* Royal Ceremonial Copy & Wax Seal */}
       <div
         data-kn-role="luxury-cover-copy"
-        className={`min-w-0 w-full flex flex-col gap-3.5 ${
+        className={`min-w-0 w-full flex flex-col gap-2.5 sm:gap-3.5 ${
           isEditorial
             ? "items-center text-center lg:items-start lg:text-left"
             : "items-center text-center"
@@ -117,10 +117,10 @@ export function BurgundyOpening(props: TemplateOpeningProps) {
         <h1
           data-kn-role="luxury-cover-title"
           style={headingFontStyle}
-          className="font-display text-[clamp(1.7rem,5.5vw,4.15rem)] font-medium leading-[1.1] text-[var(--text-primary)] break-words max-w-full"
+          className="font-display text-[clamp(1.6rem,5.5vw,4.15rem)] font-medium leading-[1.1] text-[var(--text-primary)] break-words max-w-full"
         >
           <span className="inline-block max-w-full">{brideHeading}</span>
-          <span className="mx-2 text-[var(--accent)] italic font-normal">&amp;</span>
+          <span className="mx-1.5 sm:mx-2 text-[var(--accent)] italic font-normal">&amp;</span>
           <span className="inline-block max-w-full">{groomHeading}</span>
         </h1>
 
@@ -132,30 +132,30 @@ export function BurgundyOpening(props: TemplateOpeningProps) {
 
         <p
           style={secondaryTextStyle}
-          className="font-body text-base sm:text-lg italic text-[var(--text-secondary)]"
+          className="font-body text-sm sm:text-lg italic text-[var(--text-secondary)]"
         >
           {displayDate}
         </p>
 
         {showGuestName && (
-          <div data-kn-role="luxury-double-frame" className="mt-1 max-w-sm">
-            <div data-kn-role="luxury-double-inner" className="px-5 py-2.5 text-center">
-              <p className="font-body text-xs uppercase tracking-[0.18em] text-[var(--text-tertiary)]">
+          <div data-kn-role="luxury-double-frame" className="mt-0.5 sm:mt-1 max-w-full sm:max-w-sm">
+            <div data-kn-role="luxury-double-inner" className="px-4 py-2 sm:px-5 sm:py-2.5 text-center">
+              <p className="font-body text-[11px] sm:text-xs uppercase tracking-[0.18em] text-[var(--text-tertiary)]">
                 {resolvedCover.guestGreetingLabel ?? "Kepada Yth."}
               </p>
-              <p className="font-display text-xl text-[var(--text-primary)] mt-0.5 break-words">
+              <p className="font-display text-lg sm:text-xl text-[var(--text-primary)] mt-0.5 break-words">
                 {props.guestName}
               </p>
             </div>
           </div>
         )}
 
-        <div className="mt-2 flex w-full max-w-full flex-col items-center lg:items-start gap-2">
+        <div className={`mt-1.5 sm:mt-2 flex w-full max-w-full flex-col gap-2 ${isEditorial ? "items-center lg:items-start" : "items-center"}`}>
           <button
             type="button"
             onClick={handleEnter}
             aria-label="Buka undangan"
-            className="btn-editorial-filled inline-flex max-w-full flex-wrap items-center justify-center gap-2 sm:gap-3 min-h-[46px] px-4 sm:px-7 py-2.5 text-center"
+            className="btn-editorial-filled inline-flex max-w-full flex-wrap items-center justify-center gap-2 sm:gap-3 min-h-[44px] sm:min-h-[46px] !w-auto px-4 sm:px-7 py-2 sm:py-2.5 text-center"
           >
             {showMonogram && (
               <span className="font-display text-sm sm:text-base tracking-[0.14em] border-r border-current/30 pr-2 sm:pr-3">
@@ -212,7 +212,7 @@ export function BurgundyOpening(props: TemplateOpeningProps) {
       initial={reduceMotion ? { opacity: 1 } : { opacity: 1 }}
       animate={reduceMotion ? { opacity: isEntering ? 0 : 1 } : { opacity: isEntering ? 0 : 1, scale: isEntering ? 0.98 : 1 }}
       transition={{ duration: reduceMotion ? 0.35 : 0.9, ease: [0.25, 0.46, 0.45, 0.94] }}
-      className="fixed inset-0 z-50 overflow-y-auto overflow-x-hidden bg-[var(--bg-primary)]"
+      className="fixed inset-0 z-50 flex flex-col overflow-y-auto overflow-x-hidden bg-[var(--bg-primary)] pt-[calc(var(--kn-preview-header-h,0px)+0.75rem)] sm:pt-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
     >
       {backgroundBackdrop}
       {showCornerFrame && <BurgundyRoyalCornerFrame />}

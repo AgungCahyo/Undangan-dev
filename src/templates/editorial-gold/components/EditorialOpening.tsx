@@ -67,7 +67,8 @@ export function EditorialOpening(props: TemplateOpeningProps) {
     <div
       data-inv-cover-layout={layoutVariant}
       data-inv-cover-monogram={showMonogram ? "visible" : "hidden"}
-      className={`relative z-10 flex h-full min-h-[inherit] flex-col justify-between px-6 py-10 sm:px-10 md:px-14 max-w-6xl mx-auto ${
+      data-kn-role="editorial-cover-stage"
+      className={`relative z-10 flex h-full min-h-[inherit] w-full flex-col justify-between px-5 py-8 sm:px-10 md:px-14 max-w-6xl mx-auto ${
         isCentered ? "items-center text-center" : ""
       }`}
     >
@@ -89,7 +90,8 @@ export function EditorialOpening(props: TemplateOpeningProps) {
 
       {/* Bottom Split Broadsheet Stage */}
       <div
-        className={`mt-auto pt-12 flex flex-col gap-7 ${
+        data-kn-role="editorial-cover-inner"
+        className={`mt-auto pt-12 flex flex-col gap-7 w-full ${
           isCentered
             ? "items-center text-center"
             : isEditorialMinimal
@@ -97,10 +99,14 @@ export function EditorialOpening(props: TemplateOpeningProps) {
               : "md:grid md:grid-cols-[1.2fr_auto] md:items-end md:gap-12"
         }`}
       >
-        <div className={`min-w-0 space-y-4 ${isCentered ? "text-center" : "text-left"}`}>
+        <div
+          data-kn-role="editorial-cover-copy"
+          className={`min-w-0 space-y-4 ${isCentered ? "text-center" : "text-left"}`}
+        >
           <h1
+            data-kn-role="editorial-cover-title"
             style={headingFontStyle}
-            className="font-display text-[clamp(2.5rem,7vw,5rem)] font-medium leading-[0.98] tracking-[-0.025em] text-[var(--text-primary)] break-words"
+            className="font-display text-[clamp(2rem,7vw,5rem)] font-medium leading-[1.02] tracking-[-0.025em] text-[var(--text-primary)] break-words max-w-full"
           >
             <span className="block sm:inline">{brideHeading}</span>
             <span
@@ -138,7 +144,10 @@ export function EditorialOpening(props: TemplateOpeningProps) {
           )}
         </div>
 
-        <div className="flex flex-col items-center md:items-end gap-2 shrink-0">
+        <div
+          data-kn-role="editorial-cover-cta"
+          className="flex flex-col items-center md:items-end gap-2 shrink-0"
+        >
           {showMonogram ? (
             <button
               type="button"

@@ -31,6 +31,7 @@ export function BotanicalOpening(props: TemplateOpeningProps) {
     <div
       data-inv-cover-layout={layoutVariant}
       data-inv-cover-monogram={showMonogram ? "visible" : "hidden"}
+      data-kn-role="botanical-cover-stage"
       className={`relative z-10 w-full max-w-4xl border border-[var(--accent)]/25 bg-[var(--bg-elevated)]/92 p-5 sm:p-8 md:p-10 shadow-sm ${
         isSplit
           ? "grid grid-cols-1 md:grid-cols-[0.92fr_1.08fr] gap-6 md:gap-10 items-center text-center md:text-left"
@@ -39,6 +40,7 @@ export function BotanicalOpening(props: TemplateOpeningProps) {
     >
       {/* Arch Botanical Frame */}
       <div
+        data-kn-role="botanical-cover-photo"
         className={`relative overflow-hidden border border-[var(--accent)]/35 bg-[var(--bg-secondary)] shrink-0 ${
           isSplit
             ? "w-full max-w-[300px] mx-auto aspect-[3/4] rounded-t-full rounded-b-2xl"
@@ -68,6 +70,7 @@ export function BotanicalOpening(props: TemplateOpeningProps) {
 
       {/* Invitation Typography Stack */}
       <div
+        data-kn-role="botanical-cover-copy"
         className={`min-w-0 flex flex-col ${
           isSplit ? "items-center md:items-start" : "items-center"
         }`}
@@ -83,12 +86,13 @@ export function BotanicalOpening(props: TemplateOpeningProps) {
         </p>
 
         <h1
-          className="font-display text-[clamp(2.2rem,5.5vw,4rem)] leading-[1.05] text-[var(--text-primary)] break-words max-w-full"
+          data-kn-role="botanical-cover-title"
+          className="font-display text-[clamp(1.85rem,5.5vw,4rem)] leading-[1.08] text-[var(--text-primary)] break-words max-w-full"
           style={headingFontStyle}
         >
-          {brideHeading}
-          <span className="mx-3 font-normal italic text-[var(--accent)]">&amp;</span>
-          {groomHeading}
+          <span className="inline-block max-w-full">{brideHeading}</span>
+          <span className="mx-2 font-normal italic text-[var(--accent)]">&amp;</span>
+          <span className="inline-block max-w-full">{groomHeading}</span>
         </h1>
 
         {showFlourish && (

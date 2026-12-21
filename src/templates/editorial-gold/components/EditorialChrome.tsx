@@ -12,6 +12,7 @@ import type {
   TemplateFloatingBarProps,
   TemplateFooterProps,
 } from "@/src/templates/shared/contracts";
+import { useInvitationRuntime } from "@/src/context/InvitationRuntimeContext";
 import { scrollToGameSection, useMusicWidgetAudioProgress } from "@/src/templates/shared/hooks";
 
 export function EditorialFooter({
@@ -20,7 +21,10 @@ export function EditorialFooter({
 }: TemplateFooterProps) {
   const year = new Date().getFullYear();
   return (
-    <footer className="bg-[var(--bg-primary)] pt-8 pb-24 md:pb-28 border-t border-[var(--border-subtle)]">
+    <footer
+      data-kn-template-component="editorial-footer"
+      className="bg-[var(--bg-primary)] pt-8 pb-24 md:pb-28 border-t border-[var(--border-subtle)]"
+    >
       <div className="section-inner text-center space-y-2">
         <p className="font-body text-[11px] uppercase tracking-[0.2em] text-[var(--text-tertiary)]">
           &copy; {year} {coupleLabel}
@@ -49,8 +53,8 @@ export function EditorialFooter({
 
 const POSITIONS = {
   "floating-bar": "",
-  "bottom-left": "fixed left-3 md:left-6 bottom-[max(4.75rem,env(safe-area-inset-bottom))] md:bottom-8 z-40",
-  "bottom-right": "fixed right-3 md:right-6 bottom-[max(4.75rem,env(safe-area-inset-bottom))] md:bottom-8 z-40",
+  "bottom-left": "fixed left-3 md:left-6 bottom-[max(4.75rem,env(safe-area-inset-bottom))] lg:bottom-8 z-40",
+  "bottom-right": "fixed right-3 md:right-6 bottom-[max(4.75rem,env(safe-area-inset-bottom))] lg:bottom-8 z-40",
   "top-right": "fixed right-3 md:right-6 top-[max(1rem,env(safe-area-inset-top))] z-40",
 } as const;
 
@@ -104,7 +108,7 @@ export function EditorialMusicWidget() {
 
   if (playerStyle === "minimal") {
     return (
-      <div className={`${posClass} pointer-events-auto`}>
+      <div data-kn-template-component="editorial-music-widget" className={`${posClass} pointer-events-auto`}>
         <button
           type="button"
           onClick={toggleMusic}
@@ -121,7 +125,7 @@ export function EditorialMusicWidget() {
 
   if (playerStyle === "vinyl") {
     return (
-      <div className={`${posClass} pointer-events-auto`}>
+      <div data-kn-template-component="editorial-music-widget" className={`${posClass} pointer-events-auto`}>
         <button
           type="button"
           onClick={toggleMusic}
@@ -144,6 +148,7 @@ export function EditorialMusicWidget() {
 
   return (
     <div
+      data-kn-template-component="editorial-music-widget"
       className={`${posClass} pointer-events-auto w-[min(17.5rem,calc(100vw-1.5rem))] border border-[var(--border)] bg-[var(--bg-elevated)]/95 backdrop-blur-md shadow-lg p-3 space-y-2`}
       role="region"
       aria-label={`Pemutar musik ${trackTitle}`}
@@ -199,15 +204,21 @@ export function EditorialFloatingBar({
   showPhotoBooth = true,
   showMusicButton = true,
 }: TemplateFloatingBarProps) {
+  const { renderMode = "published" } = useInvitationRuntime();
+  const isEditorMode = renderMode === "editor";
+
   return (
-    <div className="fixed inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] md:bottom-8 z-40 flex justify-center pointer-events-none">
+    <div
+      data-kn-template-component="editorial-floating-bar"
+      className="fixed inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] md:bottom-8 z-40 flex justify-center px-3 pointer-events-none"
+    >
       <motion.div
-        initial={{ opacity: 0, y: 16 }}
+        initial={isEditorMode ? false : { opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6, delay: 0.8 }}
+        transition={isEditorMode ? { duration: 0 } : { duration: 0.6, delay: 0.8 }}
         role="toolbar"
         aria-label="Kontrol undangan"
-        className="pointer-events-auto flex items-center border border-[var(--border)] bg-[var(--bg-primary)]/90 backdrop-blur-md shadow-md"
+        className="pointer-events-auto flex items-center max-w-full border border-[var(--border)] bg-[var(--bg-primary)]/90 backdrop-blur-md shadow-md"
       >
         <AutoScroll enabled />
         {showMusicButton && (

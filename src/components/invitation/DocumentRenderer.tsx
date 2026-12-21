@@ -86,6 +86,8 @@ export interface DocumentRendererProps {
   isCoverSelected?: boolean;
   /** Triggered when a user clicks the cover inside editor mode. */
   onSelectCover?: () => void;
+  /** Triggered when a user clicks the floating bar or floating music widget inside editor mode. */
+  onSelectFloatingChrome?: (target: "music" | "features") => void;
   /** Selected element ID inside a custom section in editor mode. */
   selectedElementId?: string | null;
   /** Multi-selected element IDs inside a custom section in editor mode. */
@@ -186,6 +188,7 @@ export function DocumentRenderer({
   onSelectSection,
   isCoverSelected = false,
   onSelectCover,
+  onSelectFloatingChrome,
   selectedElementId,
   selectedElementIds,
   onSelectElement,
@@ -309,7 +312,7 @@ export function DocumentRenderer({
           skipOpening={skipOpening}
           isCoverSelected={isCoverSelected}
           onSelectCover={onSelectCover}
-          disableFloatingChrome={isEditor}
+          onSelectFloatingChrome={onSelectFloatingChrome}
           templateOverrides={templateOverrides}
         >
           {welcomeSection}

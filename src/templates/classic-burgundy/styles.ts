@@ -122,6 +122,16 @@ export const classicBurgundyResponsiveCss = `
   ${NS} {
     --section-y: 4.75rem;
   }
+  ${NS} [data-kn-role="luxury-couple-grid"] {
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+    max-width: 28rem;
+    margin-inline: auto;
+  }
+  ${NS} [data-kn-role="luxury-gallery-grid"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
 }
 
 @media (max-width: 640px) {
@@ -130,23 +140,62 @@ export const classicBurgundyResponsiveCss = `
   }
   ${NS} [data-kn-role="luxury-gallery-grid"] {
     grid-template-columns: 1fr;
-    gap: 1.5rem;
+    gap: 1.25rem;
   }
 }
 
 ${NS}[data-inv-viewport="tablet"] {
   --section-y: 4.75rem;
 }
+${NS}[data-inv-viewport="tablet"] [data-kn-role="luxury-couple-grid"] {
+  grid-template-columns: 1fr;
+  gap: 2.5rem;
+  max-width: 28rem;
+  margin-inline: auto;
+}
+${NS}[data-inv-viewport="tablet"] [data-kn-role="luxury-gallery-grid"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
 
 ${NS}[data-inv-viewport="mobile"] {
   --section-y: 3.5rem;
 }
+${NS}[data-inv-viewport="mobile"] .section-inner {
+  padding-inline: 1rem;
+}
 ${NS}[data-inv-viewport="mobile"] [data-kn-role="luxury-couple-grid"] {
   grid-template-columns: 1fr;
-  gap: 2.5rem;
+  gap: 2.25rem;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="luxury-events-grid"] {
+  grid-template-columns: 1fr;
 }
 ${NS}[data-inv-viewport="mobile"] [data-kn-role="luxury-gallery-grid"] {
   grid-template-columns: 1fr;
-  gap: 1.5rem;
+  gap: 1.25rem;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="luxury-cover-stage"] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1.25rem;
+  padding: 2rem 1rem;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="luxury-cover-photo"] {
+  max-width: 225px;
+  margin-bottom: 0;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="luxury-cover-copy"] {
+  align-items: center;
+  text-align: center;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="luxury-cover-title"] {
+  font-size: 1.85rem;
+  line-height: 1.12;
+}
+${NS}[data-inv-viewport="tablet"] [data-kn-role="luxury-cover-title"] {
+  font-size: 2.65rem;
 }
 `;

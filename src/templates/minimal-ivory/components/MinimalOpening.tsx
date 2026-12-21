@@ -63,6 +63,7 @@ export function MinimalOpening(props: TemplateOpeningProps) {
 
       {/* Main Split Architectural Stage */}
       <div
+        data-kn-role="minimal-cover-grid"
         className={`my-auto py-8 w-full ${
           isCentered
             ? "flex flex-col items-center gap-6 max-w-lg mx-auto"
@@ -70,6 +71,7 @@ export function MinimalOpening(props: TemplateOpeningProps) {
         }`}
       >
         <div
+          data-kn-role="minimal-cover-photo"
           className={`w-full ${
             isCentered ? "max-w-[260px]" : isEditorial ? "md:order-2" : ""
           }`}
@@ -92,6 +94,7 @@ export function MinimalOpening(props: TemplateOpeningProps) {
         </div>
 
         <div
+          data-kn-role="minimal-cover-copy"
           className={`min-w-0 flex flex-col gap-5 ${
             isCentered ? "items-center text-center" : "items-start text-left"
           }`}
@@ -103,8 +106,9 @@ export function MinimalOpening(props: TemplateOpeningProps) {
           )}
 
           <h1
+            data-kn-role="minimal-cover-title"
             style={headingFontStyle}
-            className="font-display text-[clamp(2.25rem,5.4vw,4.35rem)] font-semibold leading-[1.02] tracking-[-0.035em] text-[var(--text-primary)] break-words max-w-full"
+            className="font-display text-[clamp(1.85rem,5.4vw,4.35rem)] font-semibold leading-[1.04] tracking-[-0.035em] text-[var(--text-primary)] break-words max-w-full"
           >
             <span className="block">{brideHeading}</span>
             <span className="block text-[var(--accent)] font-normal text-[0.7em] my-1">&amp;</span>

@@ -5,6 +5,7 @@ import { Camera, Gamepad2 } from "lucide-react";
 import { AutoScroll } from "@/src/components/AutoScroll";
 import { MusicPlayer } from "@/src/components/MusicPlayer";
 import { ThemeMenuButton } from "@/src/components/ThemeSwitcher";
+import { useInvitationRuntime } from "@/src/context/InvitationRuntimeContext";
 import { OPEN_PHOTOBOOTH_EVENT, PAUSE_AUTOSCROLL_EVENT } from "@/src/lib/floating-bar";
 
 /**
@@ -66,15 +67,21 @@ export function FloatingBar({
   showPhotoBooth = true,
   showMusicButton = true,
 }: FloatingBarProps = {}) {
+  const { renderMode = "published" } = useInvitationRuntime();
+  const isEditorMode = renderMode === "editor";
+
   return (
-    <div className="fixed inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] md:bottom-8 z-40 flex justify-center pointer-events-none">
+    <div
+      data-kn-template-component="default-floating-bar"
+      className="fixed inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] md:bottom-8 z-40 flex justify-center px-3 pointer-events-none"
+    >
       <motion.div
-        initial={{ opacity: 0, y: 16 }}
+        initial={isEditorMode ? false : { opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6, delay: 1, ease: [0.25, 0.1, 0.25, 1] }}
+        transition={isEditorMode ? { duration: 0 } : { duration: 0.6, delay: 1, ease: [0.25, 0.1, 0.25, 1] }}
         role="toolbar"
         aria-label="Kontrol undangan"
-        className="pointer-events-auto flex items-center border border-[var(--border)] bg-[var(--bg-primary)]/90 backdrop-blur-md shadow-[0_12px_30px_-14px_rgba(0,0,0,0.35)]"
+        className="pointer-events-auto flex items-center max-w-full border border-[var(--border)] bg-[var(--bg-primary)]/90 backdrop-blur-md shadow-[0_12px_30px_-14px_rgba(0,0,0,0.35)]"
       >
         <AutoScroll enabled />
         {showMusicButton && (

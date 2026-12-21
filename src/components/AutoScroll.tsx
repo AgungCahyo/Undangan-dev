@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { PauseCircle, PlayCircle } from "lucide-react";
+import { useInvitationRuntime } from "@/src/context/InvitationRuntimeContext";
 import { BAR_BUTTON, PAUSE_AUTOSCROLL_EVENT } from "@/src/lib/floating-bar";
 
 // Slow, readable pace — roughly 33px/sec at 60fps.
@@ -19,12 +20,15 @@ interface AutoScrollProps {
  * would expect — it never fights the reader's own input.
  */
 export function AutoScroll({ enabled }: AutoScrollProps) {
+  const { renderMode = "published" } = useInvitationRuntime();
+  const isEditorMode = renderMode === "editor";
+  const active = enabled && !isEditorMode;
   const [isOn, setIsOn] = useState(true);
   const rafRef = useRef<number | null>(null);
 
   // The scroll loop itself
   useEffect(() => {
-    if (!enabled || !isOn) return;
+    if (!active || !isOn) return;
 
     const tick = () => {
       const maxScroll =
@@ -43,11 +47,11 @@ export function AutoScroll({ enabled }: AutoScrollProps) {
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
-  }, [enabled, isOn]);
+  }, [active, isOn]);
 
   // Hand control back to the guest the moment they scroll themselves
   useEffect(() => {
-    if (!enabled || !isOn) return;
+    if (!active || !isOn) return;
 
     const pause = () => setIsOn(false);
 
@@ -57,14 +61,15 @@ export function AutoScroll({ enabled }: AutoScrollProps) {
       window.removeEventListener("wheel", pause);
       window.removeEventListener("touchmove", pause);
     };
-  }, [enabled, isOn]);
+  }, [active, isOn]);
 
   // Pihak lain (mini game) bisa menghentikan auto-scroll lewat event.
   useEffect(() => {
+    if (isEditorMode) return;
     const pause = () => setIsOn(false);
     window.addEventListener(PAUSE_AUTOSCROLL_EVENT, pause);
     return () => window.removeEventListener(PAUSE_AUTOSCROLL_EVENT, pause);
-  }, []);
+  }, [isEditorMode]);
 
   if (!enabled) return null;
 

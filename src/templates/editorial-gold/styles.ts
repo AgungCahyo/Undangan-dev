@@ -86,6 +86,9 @@ export const editorialGoldResponsiveCss = `
   ${NS} {
     --section-y: 4.5rem;
   }
+  ${NS} [data-kn-role="editorial-gallery-grid"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 640px) {
@@ -95,16 +98,73 @@ export const editorialGoldResponsiveCss = `
   ${NS} .eyebrow {
     letter-spacing: 0.24em;
   }
+  ${NS} [data-kn-role="editorial-gallery-grid"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.875rem;
+  }
 }
 
 ${NS}[data-inv-viewport="tablet"] {
   --section-y: 4.5rem;
 }
+${NS}[data-inv-viewport="tablet"] [data-kn-role="editorial-couple-grid"] {
+  gap: 2.25rem;
+}
+${NS}[data-inv-viewport="tablet"] [data-kn-role="editorial-gallery-grid"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 
 ${NS}[data-inv-viewport="mobile"] {
-  --section-y: 3.5rem;
+  --section-y: 3.25rem;
+}
+${NS}[data-inv-viewport="mobile"] .section-inner {
+  padding-inline: 1rem;
 }
 ${NS}[data-inv-viewport="mobile"] .eyebrow {
   letter-spacing: 0.24em;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="editorial-couple-grid"] {
+  grid-template-columns: 1fr;
+  gap: 2.25rem;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="editorial-plate"] {
+  grid-template-columns: 1fr;
+  margin-top: 0;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="editorial-event-row"] {
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="editorial-story-row"] {
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="editorial-gallery-grid"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.875rem;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="editorial-cover-stage"] {
+  padding: 2rem 1.125rem;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="editorial-cover-inner"] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1.5rem;
+  padding-top: 2.5rem;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="editorial-cover-copy"] {
+  text-align: center;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="editorial-cover-title"] {
+  font-size: 2.2rem;
+  line-height: 1.08;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="editorial-cover-cta"] {
+  align-items: center;
+}
+${NS}[data-inv-viewport="tablet"] [data-kn-role="editorial-cover-title"] {
+  font-size: 3.1rem;
 }
 `;

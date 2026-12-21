@@ -157,6 +157,13 @@ export const botanicalSageResponsiveCss = `
   ${NS} [data-kn-role="botanical-couple-grid"] {
     gap: 2.5rem;
   }
+  ${NS} [data-kn-role="botanical-gallery-grid"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  ${NS} [data-kn-role="botanical-photo"]:first-child {
+    grid-column: span 2 / span 2;
+  }
 }
 
 @media (max-width: 640px) {
@@ -171,11 +178,17 @@ export const botanicalSageResponsiveCss = `
     margin-inline: auto;
   }
   ${NS} [data-kn-role="botanical-card"] {
-    padding: 1.75rem 1.25rem;
+    padding: 1.5rem 1.125rem;
+  }
+  ${NS} [data-kn-role="botanical-countdown-grid"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   ${NS} [data-kn-role="botanical-gallery-grid"] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.75rem;
+  }
+  ${NS} [data-kn-role="botanical-photo"]:first-child {
+    grid-column: span 2 / span 2;
   }
 }
 
@@ -183,28 +196,70 @@ ${NS}[data-inv-viewport="tablet"] {
   --section-y: 4.25rem;
 }
 ${NS}[data-inv-viewport="tablet"] [data-kn-role="botanical-couple-grid"] {
-  gap: 2.5rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.25rem;
+}
+${NS}[data-inv-viewport="tablet"] [data-kn-role="botanical-gallery-grid"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+${NS}[data-inv-viewport="tablet"] [data-kn-role="botanical-photo"]:first-child {
+  grid-column: span 2 / span 2;
 }
 
 ${NS}[data-inv-viewport="mobile"] {
   --section-y: 3.25rem;
 }
 ${NS}[data-inv-viewport="mobile"] .section-inner {
-  padding-inline: 1.125rem;
+  padding-inline: 1rem;
 }
 ${NS}[data-inv-viewport="mobile"] [data-kn-role="botanical-couple-grid"] {
   grid-template-columns: 1fr;
-  gap: 2.25rem;
+  gap: 2rem;
 }
 ${NS}[data-inv-viewport="mobile"] [data-kn-role="botanical-arch"] {
   max-width: 240px;
   margin-inline: auto;
 }
-${NS}[data-inv-viewport="mobile"] [data-kn-role="botanical-events-grid"] {
+${NS}[data-inv-viewport="mobile"] [data-kn-role="botanical-card"] {
+  padding: 1.5rem 1.125rem;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="botanical-event-grid"] {
   grid-template-columns: 1fr;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="botanical-story-grid"] {
+  grid-template-columns: 1fr;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="botanical-countdown-grid"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 ${NS}[data-inv-viewport="mobile"] [data-kn-role="botanical-gallery-grid"] {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="botanical-photo"]:first-child {
+  grid-column: span 2 / span 2;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="botanical-cover-stage"] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1.25rem;
+  padding: 1.5rem 1.125rem;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="botanical-cover-photo"] {
+  max-width: 220px;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="botanical-cover-copy"] {
+  align-items: center;
+  text-align: center;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="botanical-cover-title"] {
+  font-size: 2rem;
+  line-height: 1.1;
+}
+${NS}[data-inv-viewport="tablet"] [data-kn-role="botanical-cover-title"] {
+  font-size: 2.75rem;
 }
 `;

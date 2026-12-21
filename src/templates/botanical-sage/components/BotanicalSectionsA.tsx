@@ -255,7 +255,7 @@ export function BotanicalCountdown(props: TemplateCountdownProps) {
         <p className="font-body text-sm text-[var(--text-secondary)] mb-8">{displayDate}</p>
 
         {remaining && !remaining.isPast ? (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div data-kn-role="botanical-countdown-grid" className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
             {units.map((unit) => (
               <div
                 key={unit.label}

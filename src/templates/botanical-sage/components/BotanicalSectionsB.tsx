@@ -44,7 +44,7 @@ export function BotanicalStory(props: TemplateStoryProps) {
           <BotanicalSectionDivider />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div data-kn-role="botanical-story-grid" className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {items.map((item, idx) => (
             <article
               key={item.id ?? `${item.title}-${idx}`}
@@ -325,7 +325,7 @@ export function BotanicalWishes(props: TemplateWishesProps) {
                       <article
                         key={`${dupIdx}-${w.id}`}
                         data-scroll-card=""
-                        className="w-[280px] sm:w-[320px] shrink-0 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] rounded-[18px] p-5 space-y-2"
+                        className="w-[min(82vw,320px)] shrink-0 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] rounded-[18px] p-5 space-y-2"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <h3 className="font-display text-lg text-[var(--text-primary)] truncate">

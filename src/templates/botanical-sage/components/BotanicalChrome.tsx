@@ -49,10 +49,10 @@ export function BotanicalMusicWidget() {
 
   const posClass =
     playerPosition === "top-right"
-      ? "fixed top-4 right-4 z-40"
+      ? "fixed top-[max(1rem,env(safe-area-inset-top))] right-3 md:right-4 z-40 pointer-events-auto"
       : playerPosition === "bottom-left"
-        ? "fixed bottom-20 left-4 z-40"
-        : "fixed bottom-20 right-4 z-40";
+        ? "fixed bottom-[max(4.75rem,env(safe-area-inset-bottom))] lg:bottom-8 left-3 md:left-4 z-40 pointer-events-auto"
+        : "fixed bottom-[max(4.75rem,env(safe-area-inset-bottom))] lg:bottom-8 right-3 md:right-4 z-40 pointer-events-auto";
 
   return (
     <div data-kn-template-component="botanical-music-widget" className={posClass}>
@@ -88,9 +88,13 @@ export function BotanicalFloatingBar({
   return (
     <div
       data-kn-template-component="botanical-floating-bar"
-      className="fixed inset-x-0 bottom-5 z-40 flex justify-center px-4 pointer-events-none"
+      className="fixed inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] md:bottom-6 z-40 flex justify-center px-3 pointer-events-none"
     >
-      <div className="relative pointer-events-auto inline-flex items-center gap-1 rounded-full border border-[var(--accent)]/35 bg-[var(--bg-elevated)]/95 px-2.5 py-1.5 shadow-lg backdrop-blur-md">
+      <div
+        role="toolbar"
+        aria-label="Kontrol undangan"
+        className="relative pointer-events-auto inline-flex items-center max-w-full gap-1 rounded-full border border-[var(--accent)]/35 bg-[var(--bg-elevated)]/95 px-2.5 py-1.5 shadow-lg backdrop-blur-md"
+      >
         {themeOpen && showThemeMenu && (
           <div className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 w-60 border border-[var(--border)] bg-[var(--bg-elevated)] rounded-2xl p-3 shadow-xl">
             <p className="eyebrow mb-2">Palet Warna</p>

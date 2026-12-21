@@ -45,6 +45,7 @@ export function EditorialCouple(props: TemplateCoupleProps) {
         <EditorialFolioHeader folio="01" title={sectionLabel} />
 
         <div
+          data-kn-role="editorial-couple-grid"
           className={
             isPortraitStack
               ? "grid grid-cols-1 gap-12 max-w-md mx-auto"
@@ -304,6 +305,7 @@ export function EditorialEventDetails(props: TemplateEventDetailsProps) {
                 viewport={viewportOnce}
                 variants={fadeUp}
                 transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.08 }}
+                data-kn-role="editorial-event-row"
                 className={
                   isMinimal
                     ? "py-8 text-center space-y-4"
@@ -450,6 +452,7 @@ export function EditorialGallery(props: TemplateGalleryProps) {
         <EditorialFolioHeader folio="03" title={sectionLabel} />
 
         <div
+          data-kn-role="editorial-gallery-grid"
           className={
             isUniform
               ? "grid grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6"

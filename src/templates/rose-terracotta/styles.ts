@@ -127,6 +127,13 @@ export const roseTerracottaResponsiveCss = `
   ${NS} {
     --section-y: 4.5rem;
   }
+  ${NS} [data-kn-role="romantic-gallery-grid"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+  ${NS} [data-kn-role="romantic-photo"]:first-child {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (max-width: 640px) {
@@ -140,24 +147,68 @@ export const roseTerracottaResponsiveCss = `
     grid-template-columns: 1fr;
     gap: 1.25rem;
   }
+  ${NS} [data-kn-role="romantic-photo"] {
+    grid-column: auto;
+  }
 }
 
 ${NS}[data-inv-viewport="tablet"] {
   --section-y: 4.5rem;
 }
+${NS}[data-inv-viewport="tablet"] [data-kn-role="romantic-gallery-grid"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+${NS}[data-inv-viewport="tablet"] [data-kn-role="romantic-photo"]:first-child {
+  grid-column: 1 / -1;
+}
 
 ${NS}[data-inv-viewport="mobile"] {
   --section-y: 3.25rem;
 }
+${NS}[data-inv-viewport="mobile"] .section-inner {
+  padding-inline: 1rem;
+}
 ${NS}[data-inv-viewport="mobile"] [data-kn-role="romantic-couple-grid"] {
   grid-template-columns: 1fr;
-  gap: 2.5rem;
+  gap: 2rem;
 }
 ${NS}[data-inv-viewport="mobile"] [data-kn-role="romantic-couple-stagger"] {
   margin-top: 0;
 }
+${NS}[data-inv-viewport="mobile"] [data-kn-role="romantic-events-grid"] {
+  grid-template-columns: 1fr;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="romantic-story-grid"] {
+  grid-template-columns: 1fr;
+}
 ${NS}[data-inv-viewport="mobile"] [data-kn-role="romantic-gallery-grid"] {
   grid-template-columns: 1fr;
   gap: 1.25rem;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="romantic-photo"] {
+  grid-column: auto !important;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="romantic-cover-stage"] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1.5rem;
+  padding: 2rem 1rem;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="romantic-cover-copy"] {
+  align-items: center;
+  text-align: center;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="romantic-cover-title"] {
+  font-size: 1.95rem;
+  line-height: 1.12;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="romantic-cover-cta"] {
+  align-items: center;
+}
+${NS}[data-inv-viewport="tablet"] [data-kn-role="romantic-cover-title"] {
+  font-size: 2.7rem;
 }
 `;

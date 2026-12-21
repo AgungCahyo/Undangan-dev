@@ -52,6 +52,7 @@ export function EditorialStory(props: TemplateStoryProps) {
               viewport={viewportOnce}
               variants={fadeUp}
               transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.08 }}
+              data-kn-role="editorial-story-row"
               className="py-8 md:py-10 grid grid-cols-1 md:grid-cols-[0.3fr_0.7fr] gap-4 md:gap-10 items-baseline min-w-0"
             >
               <div className="flex items-baseline gap-3">

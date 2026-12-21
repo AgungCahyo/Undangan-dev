@@ -20,7 +20,10 @@ export function RoseFooter({
 }: TemplateFooterProps) {
   const year = new Date().getFullYear();
   return (
-    <footer className="bg-[var(--bg-primary)] pt-8 pb-24 md:pb-28 text-center">
+    <footer
+      data-kn-template-component="rose-footer"
+      className="bg-[var(--bg-primary)] pt-8 pb-24 md:pb-28 text-center"
+    >
       <div className="section-inner space-y-3">
         <div className="flex justify-center">
           <RoseDiamondFlourish />
@@ -52,8 +55,8 @@ export function RoseFooter({
 
 const POSITIONS = {
   "floating-bar": "",
-  "bottom-left": "fixed left-3 md:left-6 bottom-[max(4.75rem,env(safe-area-inset-bottom))] md:bottom-8 z-40",
-  "bottom-right": "fixed right-3 md:right-6 bottom-[max(4.75rem,env(safe-area-inset-bottom))] md:bottom-8 z-40",
+  "bottom-left": "fixed left-3 md:left-6 bottom-[max(4.75rem,env(safe-area-inset-bottom))] lg:bottom-8 z-40",
+  "bottom-right": "fixed right-3 md:right-6 bottom-[max(4.75rem,env(safe-area-inset-bottom))] lg:bottom-8 z-40",
   "top-right": "fixed right-3 md:right-6 top-[max(1rem,env(safe-area-inset-top))] z-40",
 } as const;
 
@@ -107,7 +110,7 @@ export function RoseMusicWidget() {
 
   if (playerStyle === "minimal") {
     return (
-      <div className={`${posClass} pointer-events-auto`}>
+      <div data-kn-template-component="rose-music-widget" className={`${posClass} pointer-events-auto`}>
         <button
           type="button"
           onClick={toggleMusic}
@@ -124,7 +127,7 @@ export function RoseMusicWidget() {
 
   if (playerStyle === "vinyl") {
     return (
-      <div className={`${posClass} pointer-events-auto`}>
+      <div data-kn-template-component="rose-music-widget" className={`${posClass} pointer-events-auto`}>
         <button
           type="button"
           onClick={toggleMusic}
@@ -147,6 +150,7 @@ export function RoseMusicWidget() {
 
   return (
     <div
+      data-kn-template-component="rose-music-widget"
       className={`${posClass} pointer-events-auto w-[min(17.5rem,calc(100vw-1.5rem))] rounded-xl border border-[var(--accent)]/35 bg-[var(--bg-elevated)]/95 backdrop-blur-md shadow-md p-3.5 space-y-2`}
       role="region"
       aria-label={`Pemutar musik ${trackTitle}`}
@@ -203,11 +207,14 @@ export function RoseFloatingBar({
   showMusicButton = true,
 }: TemplateFloatingBarProps) {
   return (
-    <div className="fixed inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] md:bottom-8 z-40 flex justify-center pointer-events-none px-4">
+    <div
+      data-kn-template-component="rose-floating-bar"
+      className="fixed inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] md:bottom-8 z-40 flex justify-center px-3 pointer-events-none"
+    >
       <div
         role="toolbar"
         aria-label="Kontrol undangan"
-        className="pointer-events-auto flex items-center rounded-xl border border-[var(--accent)]/40 bg-[var(--bg-elevated)]/92 backdrop-blur-md shadow-lg px-1"
+        className="pointer-events-auto flex items-center max-w-full rounded-xl border border-[var(--accent)]/40 bg-[var(--bg-elevated)]/92 backdrop-blur-md shadow-lg px-1"
       >
         <AutoScroll enabled />
         {showMusicButton && <MusicPlayer />}

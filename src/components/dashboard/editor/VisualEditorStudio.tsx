@@ -243,6 +243,18 @@ export function VisualEditorStudio({
     }
   };
 
+  const handleSelectFloatingChrome = (target: "music" | "features") => {
+    setSelectedSectionId(null);
+    setSelectedElementId(null);
+    setSelectedElementIds([]);
+    setRequestedGlobalTab((prev) => ({ tab: target, nonce: (prev?.nonce ?? 0) + 1 }));
+    if (isDesktop) {
+      setRightCollapsed(false);
+    } else {
+      setOverlayDrawer("inspector");
+    }
+  };
+
   const workspaceRef = useRef<HTMLDivElement>(null);
   const canvasScrollRef = useRef<HTMLDivElement>(null);
   const resizeDragRef = useRef<{
@@ -1489,7 +1501,11 @@ export function VisualEditorStudio({
               />
             )}
 
-            <div className="min-w-full w-max mx-auto flex flex-col items-center">
+            <div
+              className={`mx-auto flex flex-col items-center ${
+                viewport === "desktop" && zoom <= 1 ? "w-full max-w-full min-w-0" : "min-w-full w-max"
+              }`}
+            >
               {viewport !== "desktop" && (
                 <div className="mb-2 px-2.5 py-0.5 border border-[var(--border)] bg-[var(--bg-elevated)] font-body text-[10px] uppercase tracking-[0.12em] text-[var(--text-tertiary)] tabular-nums">
                   {viewport} · {VIEWPORT_WIDTH_PX[viewport]}px
@@ -1512,7 +1528,7 @@ export function VisualEditorStudio({
                 }}
               >
                 <div
-                  className="bg-[var(--bg-primary)] border border-[var(--border)] shadow-sm overflow-x-hidden w-full"
+                  className="relative isolate z-0 bg-[var(--bg-primary)] border border-[var(--border)] shadow-sm overflow-x-clip w-full"
                   style={
                     viewport !== "desktop"
                       ? { width: frameWidth, maxWidth: frameWidth }
@@ -1533,6 +1549,7 @@ export function VisualEditorStudio({
                     skipOpening={canvasScreen === "content"}
                     isCoverSelected={canvasScreen === "cover" && selectedSectionId === null}
                     onSelectCover={handleSelectCover}
+                    onSelectFloatingChrome={handleSelectFloatingChrome}
                     selectedSectionId={selectedSectionId}
                     selectedElementId={selectedElementId}
                     selectedElementIds={selectedElementIds}

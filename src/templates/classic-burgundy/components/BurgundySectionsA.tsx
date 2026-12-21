@@ -309,6 +309,7 @@ export function BurgundyEventDetails(props: TemplateEventDetailsProps) {
         <BurgundySectionHeader title={sectionLabel} />
 
         <div
+          data-kn-role="luxury-events-grid"
           className={
             resolvedItems.length > 1
               ? "grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8"

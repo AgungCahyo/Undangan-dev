@@ -41,7 +41,7 @@ export function CoastalStory(props: TemplateStoryProps) {
       <div className="section-inner max-w-4xl">
         <CoastalSectionBanner title={sectionLabel} subtitle={props.subtitle} />
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div data-kn-role="gala-story-grid" className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {items.map((item, idx) => (
             <motion.article
               key={item.id ?? item.title}

@@ -65,14 +65,18 @@ export function BurgundyOpening(props: TemplateOpeningProps) {
     <div
       data-inv-cover-layout={layoutVariant}
       data-inv-cover-monogram={showMonogram ? "visible" : "hidden"}
-      className={`relative z-10 flex h-full min-h-[inherit] flex-col justify-center px-6 py-10 sm:px-12 max-w-5xl mx-auto ${
+      data-kn-role="luxury-cover-stage"
+      className={`relative z-10 flex h-full min-h-[inherit] w-full flex-col justify-center px-4 py-8 sm:px-12 max-w-5xl mx-auto ${
         isEditorial
           ? "lg:grid lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-12"
           : "items-center text-center gap-5"
       }`}
     >
       {/* Double-Matted Royal Portrait Frame */}
-      <div className={`w-full flex justify-center ${isEditorial ? "mb-6 lg:mb-0" : ""}`}>
+      <div
+        data-kn-role="luxury-cover-photo"
+        className={`w-full flex justify-center ${isEditorial ? "mb-6 lg:mb-0" : ""}`}
+      >
         <div
           data-kn-role="luxury-double-frame"
           className={`w-full ${
@@ -99,7 +103,8 @@ export function BurgundyOpening(props: TemplateOpeningProps) {
 
       {/* Royal Ceremonial Copy & Wax Seal */}
       <div
-        className={`min-w-0 flex flex-col gap-3.5 ${
+        data-kn-role="luxury-cover-copy"
+        className={`min-w-0 w-full flex flex-col gap-3.5 ${
           isEditorial
             ? "items-center text-center lg:items-start lg:text-left"
             : "items-center text-center"
@@ -110,12 +115,13 @@ export function BurgundyOpening(props: TemplateOpeningProps) {
         </p>
 
         <h1
+          data-kn-role="luxury-cover-title"
           style={headingFontStyle}
-          className="font-display text-[clamp(2.25rem,5.5vw,4.15rem)] font-medium leading-[1.08] text-[var(--text-primary)] break-words max-w-full"
+          className="font-display text-[clamp(1.7rem,5.5vw,4.15rem)] font-medium leading-[1.1] text-[var(--text-primary)] break-words max-w-full"
         >
-          <span>{brideHeading}</span>
-          <span className="mx-3 text-[var(--accent)] italic font-normal">&amp;</span>
-          <span>{groomHeading}</span>
+          <span className="inline-block max-w-full">{brideHeading}</span>
+          <span className="mx-2 text-[var(--accent)] italic font-normal">&amp;</span>
+          <span className="inline-block max-w-full">{groomHeading}</span>
         </h1>
 
         {showFlourish && (
@@ -144,19 +150,19 @@ export function BurgundyOpening(props: TemplateOpeningProps) {
           </div>
         )}
 
-        <div className="mt-2 flex flex-col items-center lg:items-start gap-2">
+        <div className="mt-2 flex w-full max-w-full flex-col items-center lg:items-start gap-2">
           <button
             type="button"
             onClick={handleEnter}
             aria-label="Buka undangan"
-            className="btn-editorial-filled inline-flex items-center gap-3 min-h-[46px] px-7 py-2.5"
+            className="btn-editorial-filled inline-flex max-w-full flex-wrap items-center justify-center gap-2 sm:gap-3 min-h-[46px] px-4 sm:px-7 py-2.5 text-center"
           >
             {showMonogram && (
-              <span className="font-display text-base tracking-[0.16em] border-r border-current/30 pr-3">
+              <span className="font-display text-sm sm:text-base tracking-[0.14em] border-r border-current/30 pr-2 sm:pr-3">
                 {monogram}
               </span>
             )}
-            <span>{resolvedCover.openHint ?? "Buka Undangan"}</span>
+            <span className="break-words">{resolvedCover.openHint ?? "Buka Undangan"}</span>
           </button>
         </div>
       </div>

@@ -20,7 +20,10 @@ export function BurgundyFooter({
 }: TemplateFooterProps) {
   const year = new Date().getFullYear();
   return (
-    <footer className="bg-[var(--bg-primary)] pt-8 pb-24 md:pb-28 text-center">
+    <footer
+      data-kn-template-component="burgundy-footer"
+      className="bg-[var(--bg-primary)] pt-8 pb-24 md:pb-28 text-center"
+    >
       <div className="section-inner space-y-3">
         <BurgundyRoyalDivider className="mx-auto" />
         <p className="font-display text-xs tracking-[0.14em] uppercase text-[var(--text-tertiary)]">
@@ -50,8 +53,8 @@ export function BurgundyFooter({
 
 const POSITIONS = {
   "floating-bar": "",
-  "bottom-left": "fixed left-3 md:left-6 bottom-[max(4.75rem,env(safe-area-inset-bottom))] md:bottom-8 z-40",
-  "bottom-right": "fixed right-3 md:right-6 bottom-[max(4.75rem,env(safe-area-inset-bottom))] md:bottom-8 z-40",
+  "bottom-left": "fixed left-3 md:left-6 bottom-[max(4.75rem,env(safe-area-inset-bottom))] lg:bottom-8 z-40",
+  "bottom-right": "fixed right-3 md:right-6 bottom-[max(4.75rem,env(safe-area-inset-bottom))] lg:bottom-8 z-40",
   "top-right": "fixed right-3 md:right-6 top-[max(1rem,env(safe-area-inset-top))] z-40",
 } as const;
 
@@ -105,7 +108,7 @@ export function BurgundyMusicWidget() {
 
   if (playerStyle === "minimal" || playerStyle === "vinyl") {
     return (
-      <div className={`${posClass} pointer-events-auto`}>
+      <div data-kn-template-component="burgundy-music-widget" className={`${posClass} pointer-events-auto`}>
         <button
           type="button"
           onClick={toggleMusic}
@@ -128,6 +131,7 @@ export function BurgundyMusicWidget() {
 
   return (
     <div
+      data-kn-template-component="burgundy-music-widget"
       data-kn-role="luxury-double-frame"
       className={`${posClass} pointer-events-auto w-[min(17.5rem,calc(100vw-1.5rem))]`}
       role="region"
@@ -187,11 +191,14 @@ export function BurgundyFloatingBar({
   showMusicButton = true,
 }: TemplateFloatingBarProps) {
   return (
-    <div className="fixed inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] md:bottom-8 z-40 flex justify-center pointer-events-none">
+    <div
+      data-kn-template-component="burgundy-floating-bar"
+      className="fixed inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] md:bottom-8 z-40 flex justify-center px-3 pointer-events-none"
+    >
       <div
         role="toolbar"
         aria-label="Kontrol undangan"
-        className="pointer-events-auto flex items-center border-[3px] border-double border-[var(--accent)] bg-[var(--bg-elevated)]/95 backdrop-blur-md shadow-lg"
+        className="pointer-events-auto flex items-center max-w-full border-[3px] border-double border-[var(--accent)] bg-[var(--bg-elevated)]/95 backdrop-blur-md shadow-lg"
       >
         <AutoScroll enabled />
         {showMusicButton && (

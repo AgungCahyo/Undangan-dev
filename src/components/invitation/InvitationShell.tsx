@@ -37,11 +37,57 @@ interface InvitationShellProps {
   isCoverSelected?: boolean;
   /** Editor-only cover click callback. */
   onSelectCover?: () => void;
+  /** Editor-only callback when user clicks floating chrome (bar / music widget) inside canvas. */
+  onSelectFloatingChrome?: (target: "music" | "features") => void;
   /** When true, omits viewport-fixed floating chrome (LyricsRail / FloatingBar). */
   disableFloatingChrome?: boolean;
   /** Independent React component collection for the active template design system. */
   templateOverrides?: TemplateComponentOverrides;
 }
+
+const EDITOR_FLOATING_STYLES = `
+  [data-inv-editor-floating-layer="true"] .fixed {
+    position: absolute !important;
+    z-index: 30 !important;
+  }
+  [data-inv-editor-floating-anchor="bottom"] [data-kn-floating-role="bar"] > * {
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 1rem !important;
+    padding-inline: 0.75rem !important;
+  }
+  [data-inv-editor-floating-anchor="bottom"] [data-kn-floating-role="music"] > * {
+    bottom: 4.75rem !important;
+    max-width: calc(100% - 1.5rem) !important;
+  }
+  [data-inv-editor-floating-anchor="bottom"][data-has-floating-bar="false"] [data-kn-floating-role="music"] > * {
+    bottom: 1rem !important;
+  }
+  [data-inv-editor-floating-anchor="top"] [data-kn-floating-role="music"] > * {
+    top: 0.75rem !important;
+    right: 0.75rem !important;
+    max-width: calc(100% - 1.5rem) !important;
+  }
+  [data-inv-viewport="mobile"] [data-inv-editor-floating-anchor="bottom"] [data-kn-floating-role="music"][data-kn-floating-pos="bottom-left"] > * {
+    left: 0.75rem !important;
+    right: auto !important;
+  }
+  [data-inv-viewport="mobile"] [data-inv-editor-floating-anchor="bottom"] [data-kn-floating-role="music"][data-kn-floating-pos="bottom-right"] > * {
+    right: 0.75rem !important;
+    left: auto !important;
+  }
+  [data-inv-editor-floating-layer="true"] [data-kn-floating-role="music"] [role="region"] {
+    max-width: calc(100% - 1.5rem) !important;
+  }
+  [data-inv-editor-floating-layer="true"] [data-kn-floating-role="bar"] [role="toolbar"] {
+    cursor: pointer;
+    transition: box-shadow 150ms ease;
+  }
+  [data-inv-editor-floating-layer="true"] [data-kn-floating-role="bar"] [role="toolbar"]:hover,
+  [data-inv-editor-floating-layer="true"] [data-kn-floating-role="music"] > *:hover {
+    box-shadow: 0 0 0 2px var(--accent), 0 10px 24px -10px rgba(0,0,0,0.3) !important;
+  }
+`;
 
 export function InvitationShell({
   children,
@@ -53,6 +99,7 @@ export function InvitationShell({
   skipOpening = false,
   isCoverSelected = false,
   onSelectCover,
+  onSelectFloatingChrome,
   disableFloatingChrome = false,
   templateOverrides,
 }: InvitationShellProps) {
@@ -66,9 +113,10 @@ export function InvitationShell({
 
   const isGuestPage = photoBoothPlacement === "inside";
   const showPhotoBooth =
-    !disableFloatingChrome && !isEditorMode && (doc ? doc.features.photoBooth : true);
+    !disableFloatingChrome && (doc ? doc.features.photoBooth : true);
+  const mountPhotoBoothModal = showPhotoBooth && !isEditorMode;
   const showFloatingBar =
-    !disableFloatingChrome && !isEditorMode && (doc ? doc.features.floatingBar : true);
+    !disableFloatingChrome && (doc ? doc.features.floatingBar : true);
 
   const musicEnabled = doc
     ? doc.features.backgroundMusic !== false && Boolean(doc.audio?.src?.trim())
@@ -84,6 +132,16 @@ export function InvitationShell({
     !showFloatingBar && rawPlayerPosition === "floating-bar" ? "bottom-right" : rawPlayerPosition;
   const showMusicInBar =
     musicEnabled && (effectivePlayerPosition === "floating-bar" || playerStyle === "hidden");
+
+  const showStandaloneMusicWidget =
+    !disableFloatingChrome &&
+    musicEnabled &&
+    effectivePlayerPosition !== "floating-bar" &&
+    playerStyle !== "hidden";
+  const showTopMusicWidget =
+    showStandaloneMusicWidget && effectivePlayerPosition === "top-right";
+  const showBottomMusicWidget =
+    showStandaloneMusicWidget && effectivePlayerPosition !== "top-right";
 
   const showLyricsRail =
     !disableFloatingChrome &&
@@ -102,7 +160,7 @@ export function InvitationShell({
   useCameraDeepLink(
     setShowOpening,
     setAutoOpenCamera,
-    effectiveRenderMode === "published" && !isGuestPage && showPhotoBooth
+    effectiveRenderMode === "published" && !isGuestPage && mountPhotoBoothModal
   );
 
   const OpeningComp = templateOverrides?.opening ?? Opening;
@@ -122,7 +180,7 @@ export function InvitationShell({
           lyricsText={doc?.audio?.lyricsText}
         />
       )}
-      {!disableFloatingChrome && !isEditorMode && musicEnabled && <MusicWidgetComp />}
+      {!disableFloatingChrome && musicEnabled && <MusicWidgetComp />}
       {showFloatingBar && (
         <FloatingBarComp
           showThemeMenu={showThemeMenu}
@@ -133,6 +191,23 @@ export function InvitationShell({
       )}
     </>
   );
+
+  const handleEditorFloatingBarClickCapture = (e: React.MouseEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement | null;
+    const label = target?.closest("button")?.getAttribute("aria-label") ?? "";
+    const isMusicButton =
+      (label.includes("Jeda ") || label.includes("Putar ")) &&
+      !label.toLowerCase().includes("auto scroll");
+    e.preventDefault();
+    e.stopPropagation();
+    onSelectFloatingChrome?.(isMusicButton ? "music" : "features");
+  };
+
+  const handleEditorMusicWidgetClickCapture = (e: React.MouseEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    onSelectFloatingChrome?.("music");
+  };
 
   const openingVisible = isEditorMode ? !skipOpening : !skipOpening && showOpening;
 
@@ -163,7 +238,74 @@ export function InvitationShell({
             displayDate={doc?.wedding.displayDate}
           />
         ) : (
-          <main>{children}</main>
+          <div className="relative" data-inv-editor-floating-layer="true">
+            {!disableFloatingChrome && (
+              <style
+                data-inv-editor-floating-style=""
+                dangerouslySetInnerHTML={{ __html: EDITOR_FLOATING_STYLES }}
+              />
+            )}
+
+            {showTopMusicWidget && (
+              <div
+                data-inv-editor-floating-anchor="top"
+                className="sticky top-0 inset-x-0 h-0 z-30 pointer-events-none"
+              >
+                <div className="relative w-full h-0">
+                  <div
+                    data-kn-floating-role="music"
+                    data-kn-floating-pos={effectivePlayerPosition}
+                    onClickCapture={handleEditorMusicWidgetClickCapture}
+                    title="Klik untuk mengatur pemutar musik"
+                  >
+                    <MusicWidgetComp />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <main>{children}</main>
+
+            <FooterComp
+              coupleLabel={doc?.couple.displayPair}
+              maker={doc ? (doc.maker ?? null) : undefined}
+            />
+
+            {(showBottomMusicWidget || showFloatingBar) && (
+              <div
+                data-inv-editor-floating-anchor="bottom"
+                data-has-floating-bar={showFloatingBar ? "true" : "false"}
+                className="sticky bottom-0 inset-x-0 h-0 z-30 pointer-events-none"
+              >
+                <div className="relative w-full h-0">
+                  {showBottomMusicWidget && (
+                    <div
+                      data-kn-floating-role="music"
+                      data-kn-floating-pos={effectivePlayerPosition}
+                      onClickCapture={handleEditorMusicWidgetClickCapture}
+                      title="Klik untuk mengatur pemutar musik"
+                    >
+                      <MusicWidgetComp />
+                    </div>
+                  )}
+                  {showFloatingBar && (
+                    <div
+                      data-kn-floating-role="bar"
+                      onClickCapture={handleEditorFloatingBarClickCapture}
+                      title="Klik untuk mengatur menu melayang"
+                    >
+                      <FloatingBarComp
+                        showThemeMenu={showThemeMenu}
+                        showGameButton={hasGameSection}
+                        showPhotoBooth={showPhotoBooth}
+                        showMusicButton={showMusicInBar}
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
         )
       ) : (
         <>
@@ -190,12 +332,12 @@ export function InvitationShell({
                 transition={{ duration: skipOpening ? 0.2 : 0.8, ease: [0.25, 0.1, 0.25, 1] }}
               >
                 {children}
-                {isGuestPage && showPhotoBooth && (
+                {isGuestPage && mountPhotoBoothModal && (
                   <PhotoBooth guestName={guestName} autoOpen={autoOpenCamera} />
                 )}
                 {isGuestPage && chrome}
               </motion.main>
-              {!isGuestPage && showPhotoBooth && <PhotoBooth autoOpen={autoOpenCamera} />}
+              {!isGuestPage && mountPhotoBoothModal && <PhotoBooth autoOpen={autoOpenCamera} />}
               {!isGuestPage && chrome}
             </>
           )}

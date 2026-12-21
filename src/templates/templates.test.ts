@@ -17,6 +17,7 @@ import {
 import { validateInvitationDocument } from "@/src/modules/invitations/schema";
 import { buildDocumentSectionStylesheet } from "@/src/modules/invitations/styles";
 import { DocumentRenderer } from "@/src/components/invitation/DocumentRenderer";
+import { ThemeProvider } from "@/src/hooks/useTheme";
 import { Opening } from "@/src/components/Opening";
 import { Couple } from "@/src/components/Couple";
 import { Quote } from "@/src/components/Quote";
@@ -213,29 +214,41 @@ describe("Independent template design systems", () => {
       });
 
       const bodyHtml = renderToStaticMarkup(
-        createElement(DocumentRenderer, {
-          document: doc,
-          invitationSlug: "nadia-dimas",
-          renderMode: "editor",
-          mode: "editor",
-          skipOpening: true,
-          applyDocumentTheme: true,
-        })
+        createElement(
+          ThemeProvider,
+          null,
+          createElement(DocumentRenderer, {
+            document: doc,
+            invitationSlug: "nadia-dimas",
+            renderMode: "editor",
+            mode: "editor",
+            skipOpening: true,
+            applyDocumentTheme: true,
+          })
+        )
       );
 
       expect(bodyHtml).toContain(`data-kn-template="${tpl.id}"`);
+      expect(bodyHtml).toContain('data-inv-editor-floating-layer="true"');
+      expect(bodyHtml).not.toContain("<audio");
       expect(bodyHtml).toContain("Nadia");
       expect(bodyHtml).toContain("Dimas");
       bodyHtmlByTemplate.set(tpl.id, bodyHtml);
     }
 
-    // Verify all 6 produce distinct component DOM markers
+    // Verify all 6 produce distinct component DOM markers and floating chrome
     expect(bodyHtmlByTemplate.get("botanical-sage")).toContain('data-kn-role="botanical-couple-grid"');
+    expect(bodyHtmlByTemplate.get("botanical-sage")).toContain('data-kn-template-component="botanical-floating-bar"');
     expect(bodyHtmlByTemplate.get("editorial-gold")).toContain('data-kn-role="editorial-plate"');
+    expect(bodyHtmlByTemplate.get("editorial-gold")).toContain('data-kn-template-component="editorial-floating-bar"');
     expect(bodyHtmlByTemplate.get("minimal-ivory")).toContain('data-kn-role="modern-couple-grid"');
+    expect(bodyHtmlByTemplate.get("minimal-ivory")).toContain('data-kn-template-component="minimal-floating-bar"');
     expect(bodyHtmlByTemplate.get("rose-terracotta")).toContain('data-kn-role="romantic-couple-grid"');
+    expect(bodyHtmlByTemplate.get("rose-terracotta")).toContain('data-kn-template-component="rose-floating-bar"');
     expect(bodyHtmlByTemplate.get("coastal-navy")).toContain('data-kn-role="gala-couple-grid"');
+    expect(bodyHtmlByTemplate.get("coastal-navy")).toContain('data-kn-template-component="coastal-floating-bar"');
     expect(bodyHtmlByTemplate.get("classic-burgundy")).toContain('data-kn-role="luxury-couple-grid"');
+    expect(bodyHtmlByTemplate.get("classic-burgundy")).toContain('data-kn-template-component="burgundy-floating-bar"');
   });
 
   it("switches template design systems without losing user content, music, photos, or Visual Studio overrides", () => {

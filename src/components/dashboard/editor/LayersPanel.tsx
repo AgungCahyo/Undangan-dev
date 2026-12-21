@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import {
   DndContext,
   KeyboardSensor,
@@ -535,6 +535,7 @@ export function LayersPanel({
   onCollapse,
   embedded = false,
 }: LayersPanelProps) {
+  const dndContextId = useId();
   const [query, setQuery] = useState("");
   const [filterMode, setFilterMode] = useState<"all" | "hidden">("all");
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -690,6 +691,7 @@ export function LayersPanel({
           </div>
         ) : (
           <DndContext
+            id={dndContextId}
             sensors={sensors}
             collisionDetection={closestCenter}
             onDragEnd={handleDragEnd}

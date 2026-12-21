@@ -8,9 +8,9 @@ import { formatSecondsMmSs } from "@/src/modules/invitations/music-library";
 const POSITION_CLASSES = {
   "floating-bar": "",
   "bottom-left":
-    "fixed left-3 md:left-6 bottom-[max(4.75rem,env(safe-area-inset-bottom))] md:bottom-8 z-40",
+    "fixed left-3 md:left-6 bottom-[max(4.75rem,env(safe-area-inset-bottom))] lg:bottom-8 z-40",
   "bottom-right":
-    "fixed right-3 md:right-6 bottom-[max(4.75rem,env(safe-area-inset-bottom))] md:bottom-8 z-40",
+    "fixed right-3 md:right-6 bottom-[max(4.75rem,env(safe-area-inset-bottom))] lg:bottom-8 z-40",
   "top-right": "fixed right-3 md:right-6 top-[max(1rem,env(safe-area-inset-top))] z-40",
 } as const;
 

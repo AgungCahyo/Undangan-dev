@@ -594,6 +594,36 @@ export const templateRefSchema = z.object({
   variant: z.string().trim().max(40).optional(),
 });
 
+export const audioPlayerPositionSchema = z.enum([
+  "floating-bar",
+  "bottom-left",
+  "bottom-right",
+  "top-right",
+]);
+
+export const audioPlayerStyleSchema = z.enum([
+  "minimal",
+  "vinyl",
+  "editorial-card",
+  "hidden",
+]);
+
+export const invitationAudioSchema = z.object({
+  src: safeUrlSchema,
+  sourceType: z.enum(["library", "custom"]).optional(),
+  libraryTrackId: z.string().trim().min(1).max(64).optional(),
+  title: z.string().trim().max(120).optional(),
+  artist: z.string().trim().max(120).optional(),
+  volume: z.number().min(0).max(1).default(0.75),
+  startAtSec: z.number().min(0).max(600).default(0),
+  loop: z.boolean().default(true),
+  autoplayOnOpen: z.boolean().default(true),
+  playerPosition: audioPlayerPositionSchema.default("floating-bar"),
+  playerStyle: audioPlayerStyleSchema.default("minimal"),
+  lyricsSrc: optionalSafeUrlSchema,
+  lyricsText: z.string().max(12000).optional(),
+});
+
 export const invitationDocumentV1Schema = z
   .object({
     schemaVersion: z.literal(INVITATION_SCHEMA_VERSION),
@@ -635,17 +665,18 @@ export const invitationDocumentV1Schema = z
     }),
     features: z
       .object({
+        backgroundMusic: z.boolean().default(true),
         photoBooth: z.boolean().default(true),
         floatingBar: z.boolean().default(true),
         lyricsRail: z.boolean().default(true),
       })
-      .default({ photoBooth: true, floatingBar: true, lyricsRail: true }),
-    audio: z
-      .object({
-        src: safeUrlSchema,
-        lyricsSrc: optionalSafeUrlSchema,
-      })
-      .optional(),
+      .default({
+        backgroundMusic: true,
+        photoBooth: true,
+        floatingBar: true,
+        lyricsRail: true,
+      }),
+    audio: invitationAudioSchema.optional(),
     maker: z
       .object({
         name: z.string().trim().min(1).max(80),
@@ -669,6 +700,9 @@ export const invitationDocumentV1Schema = z
     });
   });
 
+export type AudioPlayerPosition = z.infer<typeof audioPlayerPositionSchema>;
+export type AudioPlayerStyle = z.infer<typeof audioPlayerStyleSchema>;
+export type InvitationAudioConfig = z.infer<typeof invitationAudioSchema>;
 export type TemplateRefData = z.infer<typeof templateRefSchema>;
 export type FontFamilyToken = z.infer<typeof fontFamilyTokenSchema>;
 export type MediaStyleData = z.infer<typeof mediaStyleSchema>;

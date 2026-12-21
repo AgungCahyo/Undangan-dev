@@ -6,11 +6,13 @@ import { MusicProvider } from "@/src/context/MusicContext";
 import { Opening } from "@/src/components/Opening";
 import { Footer } from "@/src/components/Footer";
 import { FloatingBar } from "@/src/components/FloatingBar";
+import { FloatingMusicWidget } from "@/src/components/FloatingMusicWidget";
 import { LyricsRail } from "@/src/components/LyricsRail";
 import { PhotoBooth } from "@/src/components/PhotoBooth";
 import { useCameraDeepLink } from "@/src/hooks/useCameraDeepLink";
 
 import type { InvitationDocumentV1 } from "@/src/modules/invitations/schema";
+import { findMusicLibraryTrackBySrc } from "@/src/modules/invitations/music-library";
 
 interface InvitationShellProps {
   children: React.ReactNode;
@@ -43,14 +45,33 @@ export function InvitationShell({
   const isGuestPage = photoBoothPlacement === "inside";
   const showPhotoBooth = !disableFloatingChrome && (doc ? doc.features.photoBooth : true);
   const showFloatingBar = !disableFloatingChrome && (doc ? doc.features.floatingBar : true);
+
+  const musicEnabled = doc
+    ? doc.features.backgroundMusic !== false && Boolean(doc.audio?.src?.trim())
+    : true;
+  const audioSrc = doc ? (musicEnabled ? (doc.audio?.src ?? null) : null) : undefined;
+  const matchedPreset = findMusicLibraryTrackBySrc(doc?.audio?.src);
+  const trackTitle = doc?.audio?.title?.trim() || matchedPreset?.title || "Musik Latar Undangan";
+  const artist = doc?.audio?.artist?.trim() || matchedPreset?.artist || "KalaNikah";
+  const rawPlayerPosition = doc?.audio?.playerPosition ?? "floating-bar";
+  const playerStyle = doc?.audio?.playerStyle ?? "minimal";
+  // Ensure guests always have a clear Play/Pause control even when FloatingBar is turned off.
+  const effectivePlayerPosition =
+    !showFloatingBar && rawPlayerPosition === "floating-bar" ? "bottom-right" : rawPlayerPosition;
+  const showMusicInBar =
+    musicEnabled && (effectivePlayerPosition === "floating-bar" || playerStyle === "hidden");
+
   const showLyricsRail =
     !disableFloatingChrome &&
-    (doc ? doc.features.lyricsRail && Boolean(doc.audio?.lyricsSrc) : true);
+    musicEnabled &&
+    (doc
+      ? doc.features.lyricsRail &&
+        Boolean(doc.audio?.lyricsSrc?.trim() || doc.audio?.lyricsText?.trim())
+      : true);
   const hasGameSection = doc
     ? doc.sections.some((section) => section.visible && section.type === "catch_the_love")
     : true;
   const showThemeMenu = doc ? doc.theme.allowGuestThemeSwitch : true;
-  const audioSrc = doc ? (doc.audio?.src ?? null) : undefined;
 
   // Handle deep-link ?camera=open (public page only)
   useCameraDeepLink(setShowOpening, setAutoOpenCamera, !isGuestPage && showPhotoBooth);
@@ -61,12 +82,19 @@ export function InvitationShell({
         coupleLabel={doc?.couple.displayPair}
         maker={doc ? (doc.maker ?? null) : undefined}
       />
-      {showLyricsRail && <LyricsRail lyricsSrc={doc?.audio?.lyricsSrc} />}
+      {showLyricsRail && (
+        <LyricsRail
+          lyricsSrc={doc?.audio?.lyricsSrc}
+          lyricsText={doc?.audio?.lyricsText}
+        />
+      )}
+      {!disableFloatingChrome && musicEnabled && <FloatingMusicWidget />}
       {showFloatingBar && (
         <FloatingBar
           showThemeMenu={showThemeMenu}
           showGameButton={hasGameSection}
           showPhotoBooth={showPhotoBooth}
+          showMusicButton={showMusicInBar}
         />
       )}
     </>
@@ -75,7 +103,17 @@ export function InvitationShell({
   const openingVisible = !skipOpening && showOpening;
 
   return (
-    <MusicProvider audioSrc={audioSrc}>
+    <MusicProvider
+      audioSrc={audioSrc}
+      volume={doc?.audio?.volume ?? 0.75}
+      startAtSec={doc?.audio?.startAtSec ?? 0}
+      loop={doc?.audio?.loop ?? true}
+      autoplayOnOpen={doc?.audio?.autoplayOnOpen ?? true}
+      trackTitle={trackTitle}
+      artist={artist}
+      playerStyle={playerStyle}
+      playerPosition={effectivePlayerPosition}
+    >
       <AnimatePresence mode="wait">
         {openingVisible && (
           <Opening

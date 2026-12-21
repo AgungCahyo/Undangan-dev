@@ -17,6 +17,7 @@ import {
   CheckCircle2,
   AlertCircle,
   CreditCard,
+  Sparkles,
   X,
 } from "lucide-react";
 import { themeNames, type ThemeName } from "@/src/data/theme";
@@ -44,7 +45,13 @@ import { getErrorMessage } from "@/src/lib/errors";
 import { InvitationOperationsPanel } from "./operations/InvitationOperationsPanel";
 import { MediaLibraryPanel } from "./media/MediaLibraryPanel";
 import { InvitationContentEditors } from "./editor/InvitationContentEditors";
+import { MusicStudioPanel } from "./editor/MusicStudioPanel";
 import { VisualEditorStudio, type AutosaveState } from "./editor/VisualEditorStudio";
+import {
+  disablePremiumFeaturesNonDestructively,
+  evaluatePremiumPublishConflicts,
+  type PremiumFeatureConflict,
+} from "@/src/modules/billing/premium-features";
 
 interface InvitationWorkspaceClientProps {
   initialDetail: DashboardInvitationDetail;
@@ -103,10 +110,14 @@ export function InvitationWorkspaceClient({
   } | null>(null);
   const [feedback, setFeedback] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [showReadiness, setShowReadiness] = useState(initialTab === "publish");
+  const [premiumPublishConflicts, setPremiumPublishConflicts] = useState<
+    PremiumFeatureConflict[] | null
+  >(null);
 
   const canEdit = detail.role === "owner" || detail.role === "editor";
   const { invitation } = detail;
   const readiness = evaluatePublicationReadiness(draftDoc, invitation.slug);
+  const premiumEval = evaluatePremiumPublishConflicts(draftDoc, detail.entitlements);
   const lifecycleStatus = derivePublicationLifecycleStatus({
     dbStatus: invitation.status,
     ready: readiness.ready,
@@ -499,6 +510,15 @@ export function InvitationWorkspaceClient({
       return;
     }
 
+    if (!premiumEval.allowed) {
+      setPremiumPublishConflicts(premiumEval.conflicts);
+      setFeedback({
+        kind: "err",
+        text: premiumEval.message,
+      });
+      return;
+    }
+
     if (dirty || autosaveState === "pending") {
       const savedOk = await handleSaveDraft();
       if (!savedOk) return;
@@ -513,14 +533,25 @@ export function InvitationWorkspaceClient({
       });
       const json = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
+        code?: string;
+        conflicts?: PremiumFeatureConflict[];
         publishedRevisionId?: string;
         publishedAt?: string;
         error?: string;
       };
+      if (res.status === 403 && json.code === "PREMIUM_ENTITLEMENT_REQUIRED") {
+        setPremiumPublishConflicts(json.conflicts ?? premiumEval.conflicts);
+        setFeedback({
+          kind: "err",
+          text: json.error || premiumEval.message,
+        });
+        return;
+      }
       if (!res.ok || !json.ok || !json.publishedRevisionId) {
         throw new Error(json.error || "Gagal mempublikasikan undangan.");
       }
 
+      setPremiumPublishConflicts(null);
       draftRevisionRef.current = json.publishedRevisionId;
       setDetail((prev) => ({
         ...prev,
@@ -697,6 +728,53 @@ export function InvitationWorkspaceClient({
         </div>
       )}
 
+      {((premiumPublishConflicts && premiumPublishConflicts.length > 0 && !premiumEval.allowed) ||
+        (showReadiness && !premiumEval.allowed)) && (
+        <div className="border-b border-amber-300 bg-amber-50 px-5 py-3">
+          <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3 font-body text-xs text-amber-950">
+            <div className="space-y-1 max-w-3xl">
+              <p className="font-medium inline-flex items-center gap-1.5">
+                <Sparkles size={13} className="text-amber-700 shrink-0" />
+                Fitur Premium Aktif Memerlukan Paket Premium untuk Publikasi:
+                {" "}
+                {(premiumPublishConflicts ?? premiumEval.conflicts)
+                  .map((c) => c.label)
+                  .join(" · ")}
+              </p>
+              <p className="text-[11px] text-amber-900 leading-relaxed">
+                Anda bebas menguji fitur ini di pratinjau. Jika ingin langsung menerbitkan tanpa
+                upgrade, nonaktifkan sementara — seluruh pengaturan lagu, lirik, dan mini game
+                Anda tetap tersimpan utuh.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <Link
+                href="/dashboard/billing"
+                className="border border-amber-800 bg-amber-800 text-white px-3 py-1.5 text-[11px] font-medium whitespace-nowrap hover:bg-amber-900"
+              >
+                Lihat Paket Premium
+              </Link>
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    updateDraft(disablePremiumFeaturesNonDestructively);
+                    setPremiumPublishConflicts(null);
+                    setFeedback({
+                      kind: "ok",
+                      text: "Fitur Premium dinonaktifkan sementara (pengaturan tetap tersimpan). Anda sekarang dapat menerbitkan undangan.",
+                    });
+                  }}
+                  className="border border-amber-700 bg-white text-amber-950 px-3 py-1.5 text-[11px] font-medium whitespace-nowrap hover:bg-amber-100"
+                >
+                  Nonaktifkan Sementara &amp; Pertahankan Data
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {feedback && (
         <div
           role={feedback.kind === "err" ? "alert" : "status"}
@@ -865,6 +943,7 @@ export function InvitationWorkspaceClient({
           invitationSlug={invitation.slug}
           invitationId={invitation.id}
           canEdit={canEdit}
+          entitlements={detail.entitlements}
           canUndo={canUndo(history)}
           canRedo={canRedo(history)}
           undoCount={history.past.length}
@@ -903,13 +982,27 @@ export function InvitationWorkspaceClient({
           }
         />
       ) : viewMode === "preview" ? (
-        <div className="flex-1 bg-[var(--bg-secondary)]">
+        <div className="flex-1 bg-[var(--bg-secondary)] flex flex-col">
+          {!premiumEval.allowed && (
+            <div className="border-b border-amber-300 bg-amber-50 px-5 py-2 text-center font-body text-xs text-amber-950 flex flex-wrap items-center justify-center gap-3">
+              <span>
+                Mode Pratinjau Draft — Fitur Premium ({premiumEval.conflicts.map((c) => c.label).join(", ")}) dapat diuji di sini sebelum publikasi.
+              </span>
+              <Link
+                href="/dashboard/billing"
+                className="font-medium underline underline-offset-4 hover:text-amber-800 whitespace-nowrap"
+              >
+                Aktifkan Paket Premium
+              </Link>
+            </div>
+          )}
           <DocumentRenderer
             document={draftDoc}
             invitationSlug={invitation.slug}
             invitationId={invitation.id}
             guestName="Tamu Undangan"
             photoBoothPlacement="outside"
+            isPreview
             applyDocumentTheme
           />
         </div>
@@ -1103,43 +1196,52 @@ export function InvitationWorkspaceClient({
                 </div>
               </div>
 
-              <div className="md:col-span-2 border-t border-[var(--border-subtle)] pt-5 space-y-3">
-                <p className="eyebrow text-[var(--accent)]">Pengaturan Fitur Undangan</p>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {(
-                    [
-                      ["photoBooth", "Aktifkan PhotoBooth Tamu", draftDoc.features.photoBooth],
-                      ["floatingBar", "Tampilkan Bar Navigasi Bawah", draftDoc.features.floatingBar],
-                      ["lyricsRail", "Tampilkan Lirik Musik Latar", draftDoc.features.lyricsRail],
+              <div className="md:col-span-2 border-t border-[var(--border-subtle)] pt-5 space-y-5">
+                <div className="space-y-3">
+                  <p className="eyebrow text-[var(--accent)]">Pengaturan Fitur Undangan</p>
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    {(
                       [
-                        "themeSwitch",
-                        "Izinkan Tamu Ganti Tema Warna",
-                        draftDoc.theme.allowGuestThemeSwitch,
-                      ],
-                    ] as const
-                  ).map(([key, label, checked]) => (
-                    <label
-                      key={key}
-                      className="flex items-center justify-between gap-3 border border-[var(--border-subtle)] px-4 py-3 cursor-pointer"
-                    >
-                      <span className="font-body text-sm text-[var(--text-primary)]">{label}</span>
-                      <input
-                        type="checkbox"
-                        disabled={!canEdit}
-                        checked={checked}
-                        onChange={(e) => {
-                          const nextVal = e.target.checked;
-                          updateDraft((d) =>
-                            key === "themeSwitch"
-                              ? { ...d, theme: { ...d.theme, allowGuestThemeSwitch: nextVal } }
-                              : { ...d, features: { ...d.features, [key]: nextVal } }
-                          );
-                        }}
-                        className="h-4 w-4 accent-[var(--accent)]"
-                      />
-                    </label>
-                  ))}
+                        ["photoBooth", "Aktifkan PhotoBooth Tamu", draftDoc.features.photoBooth],
+                        ["floatingBar", "Tampilkan Bar Navigasi Bawah", draftDoc.features.floatingBar],
+                        [
+                          "themeSwitch",
+                          "Izinkan Tamu Ganti Tema Warna",
+                          draftDoc.theme.allowGuestThemeSwitch,
+                        ],
+                      ] as const
+                    ).map(([key, label, checked]) => (
+                      <label
+                        key={key}
+                        className="flex items-center justify-between gap-3 border border-[var(--border-subtle)] px-4 py-3 cursor-pointer"
+                      >
+                        <span className="font-body text-sm text-[var(--text-primary)]">{label}</span>
+                        <input
+                          type="checkbox"
+                          disabled={!canEdit}
+                          checked={checked}
+                          onChange={(e) => {
+                            const nextVal = e.target.checked;
+                            updateDraft((d) =>
+                              key === "themeSwitch"
+                                ? { ...d, theme: { ...d.theme, allowGuestThemeSwitch: nextVal } }
+                                : { ...d, features: { ...d.features, [key]: nextVal } }
+                            );
+                          }}
+                          className="h-4 w-4 accent-[var(--accent)]"
+                        />
+                      </label>
+                    ))}
+                  </div>
                 </div>
+
+                <MusicStudioPanel
+                  invitationId={invitation.id}
+                  document={draftDoc}
+                  canEdit={canEdit}
+                  musicEntitled={detail.entitlements.musicLyrics}
+                  onUpdateDocument={updateDraft}
+                />
               </div>
             </section>
           )}
@@ -1323,9 +1425,17 @@ export function InvitationWorkspaceClient({
                       <div>
                         <p className="font-body text-sm text-[var(--text-primary)]">
                           {SECTION_LABELS[section.type] ?? section.type}
+                          {section.type === "catch_the_love" && (
+                            <span className="ml-2 font-body text-[10px] font-medium uppercase tracking-[0.12em] text-amber-800">
+                              · Premium
+                            </span>
+                          )}
                         </p>
                         <p className="font-body text-xs text-[var(--text-tertiary)]">
                           ID: {section.id}
+                          {section.type === "catch_the_love" && !detail.entitlements.miniGame
+                            ? " · Pratinjau gratis; publikasi memerlukan paket Premium"
+                            : ""}
                         </p>
                       </div>
                       <input

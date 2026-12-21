@@ -69,6 +69,8 @@ export function mergeEntitlements(
     if (f.removeBranding) effective.removeBranding = true;
     if (f.premiumTemplates) effective.premiumTemplates = true;
     if (f.customDomain) effective.customDomain = true;
+    if (f.musicLyrics) effective.musicLyrics = true;
+    if (f.miniGame) effective.miniGame = true;
   }
 
   return effective;

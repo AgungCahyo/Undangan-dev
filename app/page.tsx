@@ -427,6 +427,10 @@ export default async function KalaNikahHomePage() {
                   a: "Tidak. Tamu cukup membuka tautan atau memindai QR PhotoBooth langsung dari peramban ponsel. Foto yang Anda setujui di halaman moderasi dapat langsung tampil pada layar PhotoWall acara.",
                 },
                 {
+                  q: "Apakah saya bisa mencoba fitur Musik Latar, Lirik, dan Mini Game sebelum berlangganan?",
+                  a: "Bisa. Musik latar, lirik tersinkron, dan Mini Game Catch the Love dapat dikonfigurasi dan diuji bebas di pratinjau Visual Studio. Publikasi undangan publik dan unggah berkas audio kustom memerlukan paket Premium; jika paket berubah atau berakhir, seluruh pengaturan Anda tetap tersimpan utuh tanpa terhapus.",
+                },
+                {
                   q: "Apakah saya bisa mengubah template setelah membuat undangan?",
                   a: "Bisa. Anda dapat menyesuaikan tema warna, tipografi, urutan bagian, foto sampul, dan isi konten kapan saja melalui Visual Studio tanpa kehilangan daftar tamu maupun RSVP.",
                 },

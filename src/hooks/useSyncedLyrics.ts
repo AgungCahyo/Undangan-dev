@@ -6,22 +6,54 @@ import { useMusic } from "@/src/context/MusicContext";
 
 interface UseSyncedLyricsResult {
   activeLine: LyricLine | null;
-  /** True once the .lrc file has been fetched and parsed into at least one line */
+  /** True once lyrics (URL or inline text) have been parsed into at least one line */
   isReady: boolean;
   isPlaying: boolean;
 }
 
+export interface UseSyncedLyricsOptions {
+  lyricsSrc?: string;
+  lyricsText?: string;
+  offsetSeconds?: number;
+}
+
+function adjustParsedLines(rawText: string, offsetSeconds: number): LyricLine[] | null {
+  const parsed = parseLRC(rawText);
+  const adjusted = parsed
+    .map((line) => ({ ...line, time: Math.max(0, line.time + offsetSeconds) }))
+    .sort((a, b) => a.time - b.time);
+  return adjusted.length > 0 ? adjusted : null;
+}
+
 export function useSyncedLyrics(
-  lrcPath: string | undefined,
-  offsetSeconds: number = 0
+  sourceOrPath: string | UseSyncedLyricsOptions | undefined,
+  offsetSecondsArg: number = 0
 ): UseSyncedLyricsResult {
+  const lyricsSrc =
+    typeof sourceOrPath === "string" ? sourceOrPath : sourceOrPath?.lyricsSrc;
+  const lyricsText =
+    typeof sourceOrPath === "string" ? undefined : sourceOrPath?.lyricsText;
+  const offsetSeconds =
+    typeof sourceOrPath === "string"
+      ? offsetSecondsArg
+      : (sourceOrPath?.offsetSeconds ?? offsetSecondsArg);
+
   const { audioRef, isPlaying } = useMusic();
   const [lines, setLines] = useState<LyricLine[] | null>(null);
   const [activeIndex, setActiveIndex] = useState(-1);
 
-  // Load & parse the .lrc file once per path.
+  // Load & parse inline lyrics first; otherwise fetch the .lrc file once per path.
   useEffect(() => {
-    if (!lrcPath) {
+    const inline = lyricsText?.trim();
+    if (inline) {
+      const nextLines = adjustParsedLines(inline, offsetSeconds);
+      startTransition(() => {
+        setLines(nextLines);
+      });
+      return;
+    }
+
+    if (!lyricsSrc) {
       startTransition(() => {
         setLines(null);
       });
@@ -30,20 +62,16 @@ export function useSyncedLyrics(
 
     let cancelled = false;
 
-    fetch(lrcPath)
+    fetch(lyricsSrc)
       .then((res) => (res.ok ? res.text() : Promise.reject(new Error("lyrics file not found"))))
       .then((text) => {
         if (cancelled) return;
-        const parsed = parseLRC(text);
-        const adjusted = parsed
-          .map((line) => ({ ...line, time: Math.max(0, line.time + offsetSeconds) }))
-          .sort((a, b) => a.time - b.time);
+        const nextLines = adjustParsedLines(text, offsetSeconds);
         startTransition(() => {
-          setLines(adjusted.length > 0 ? adjusted : null);
+          setLines(nextLines);
         });
       })
       .catch(() => {
-        // Missing/empty lyrics file — fail silently, the rail just won't render.
         if (!cancelled) {
           startTransition(() => {
             setLines(null);
@@ -54,11 +82,9 @@ export function useSyncedLyrics(
     return () => {
       cancelled = true;
     };
-  }, [lrcPath, offsetSeconds]);
+  }, [lyricsSrc, lyricsText, offsetSeconds]);
 
-  // Track playback position directly on the <audio> element (bypasses React
-  // state for currentTime itself, so this doesn't re-render on every tick
-  // except when the active line actually changes).
+  // Track playback position directly on the <audio> element.
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio || !lines || lines.length === 0) {

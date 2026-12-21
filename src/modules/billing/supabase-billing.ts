@@ -807,6 +807,8 @@ export async function platformAdminManageInvitation(
         removeBranding: true,
         premiumTemplates: true,
         customDomain: true,
+        musicLyrics: true,
+        miniGame: true,
       },
       is_active: true,
       granted_by: actorUserId,

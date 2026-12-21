@@ -1,19 +1,23 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
   ArrowDown,
   ArrowUp,
   Copy,
+  ExternalLink,
   ImagePlus,
   Lock,
   PanelRightClose,
   Plus,
   RotateCcw,
   SlidersHorizontal,
+  Sparkles,
   Trash2,
   Unlock,
 } from "lucide-react";
+import type { EntitlementsMap } from "@/src/modules/billing/packages-catalog";
 import { getSectionDefinition } from "@/src/modules/invitations/registry";
 import type {
   CoupleLayoutVariant,
@@ -44,12 +48,14 @@ import {
 } from "./SectionStyleControls";
 
 interface PropertiesInspectorProps {
+  invitationId: string;
   document: InvitationDocumentV1;
   selectedSectionId: string | null;
   selectedElementId?: string | null;
   selectedElementIds?: string[];
   viewport: EditorViewport;
   canEdit: boolean;
+  entitlements?: EntitlementsMap;
   onChangeViewport: (vp: EditorViewport) => void;
   onSelectElement?: (sectionId: string, elementId: string | null) => void;
   onAddCustomElement?: (
@@ -96,12 +102,14 @@ interface PropertiesInspectorProps {
 type InspectorTab = "content" | "appearance" | "layout" | "advanced";
 
 export function PropertiesInspector({
+  invitationId,
   document: doc,
   selectedSectionId,
   selectedElementId = null,
   selectedElementIds = [],
   viewport,
   canEdit,
+  entitlements,
   onChangeViewport,
   onSelectElement,
   onAddCustomElement,
@@ -139,8 +147,10 @@ export function PropertiesInspector({
   if (!section) {
     return (
       <GlobalInspectorPanel
+        invitationId={invitationId}
         document={doc}
         canEdit={canEdit}
+        musicEntitled={entitlements?.musicLyrics ?? false}
         onUpdateDocument={onUpdateDocument}
         onOpenMediaPicker={onOpenMediaPicker}
         onCollapse={onCollapse}
@@ -1442,19 +1452,53 @@ export function PropertiesInspector({
       case "catch_the_love":
         return (
           <div className="space-y-3 border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="eyebrow text-[var(--accent)]">Mini Game Catch the Love</span>
+              <span className="font-body text-[10px] font-medium uppercase tracking-[0.12em] text-amber-800">
+                Premium
+              </span>
+            </div>
+
+            {!(entitlements?.miniGame ?? false) && (
+              <div className="border border-amber-300 bg-amber-50 p-2.5 space-y-1.5">
+                <div className="flex items-start gap-2">
+                  <Sparkles size={13} className="text-amber-700 mt-0.5 shrink-0" />
+                  <p className="font-body text-[11px] text-amber-950 leading-relaxed">
+                    <strong>Pratinjau Bebas, Terbit dengan Premium.</strong> Anda dapat menguji mini
+                    game di editor & pratinjau. Untuk menampilkan dan menyimpan skor tamu saat
+                    undangan diterbitkan, diperlukan paket Premium.
+                  </p>
+                </div>
+                <Link
+                  href="/dashboard/billing"
+                  className="inline-flex items-center gap-1 pl-5 font-body text-[11px] font-medium text-amber-950 underline underline-offset-4"
+                >
+                  Lihat Paket Premium
+                  <ExternalLink size={11} />
+                </Link>
+              </div>
+            )}
+
             <p className="font-body text-xs text-[var(--text-secondary)] leading-relaxed">
-              Mini game interaktif <strong>Catch the Love</strong> berjalan otomatis untuk tamu undangan. Gunakan tab <strong>Tampilan</strong> dan <strong>Tata Letak</strong> di atas untuk menyesuaikan latar, warna, tipografi, dan jarak bagian ini.
+              Mini game interaktif <strong>Catch the Love</strong> berjalan otomatis untuk tamu
+              undangan. Gunakan tab <strong>Tampilan</strong> dan <strong>Tata Letak</strong> di
+              atas untuk menyesuaikan latar, warna, tipografi, dan jarak bagian ini.
             </p>
             <label className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-2.5 cursor-pointer">
-              <span className="font-body text-xs text-[var(--text-primary)]">
-                Tampilkan di undangan
-              </span>
+              <div>
+                <span className="block font-body text-xs text-[var(--text-primary)]">
+                  Tampilkan di undangan
+                </span>
+                <span className="block font-body text-[10px] text-[var(--text-tertiary)]">
+                  Menonaktifkan tidak menghapus pengaturan tampilan bagian ini.
+                </span>
+              </div>
               <input
                 type="checkbox"
                 disabled={!canEdit}
                 checked={section.visible}
                 onChange={() => onToggleVisibility(section.id)}
-                className="h-4 w-4 accent-[var(--accent)]"
+                className="h-4 w-4 accent-[var(--accent)] shrink-0"
               />
             </label>
           </div>

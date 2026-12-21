@@ -57,12 +57,14 @@ export interface FloatingBarProps {
   showThemeMenu?: boolean;
   showGameButton?: boolean;
   showPhotoBooth?: boolean;
+  showMusicButton?: boolean;
 }
 
 export function FloatingBar({
   showThemeMenu = true,
   showGameButton = true,
   showPhotoBooth = true,
+  showMusicButton = true,
 }: FloatingBarProps = {}) {
   return (
     <div className="fixed inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] md:bottom-8 z-40 flex justify-center pointer-events-none">
@@ -75,8 +77,12 @@ export function FloatingBar({
         className="pointer-events-auto flex items-center border border-[var(--border)] bg-[var(--bg-primary)]/90 backdrop-blur-md shadow-[0_12px_30px_-14px_rgba(0,0,0,0.35)]"
       >
         <AutoScroll enabled />
-        <Divider />
-        <MusicPlayer />
+        {showMusicButton && (
+          <>
+            <Divider />
+            <MusicPlayer />
+          </>
+        )}
         {showThemeMenu && (
           <>
             <Divider />

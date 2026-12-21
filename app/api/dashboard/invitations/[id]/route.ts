@@ -15,6 +15,8 @@ import {
   checkCanPublish,
   isBillingEnforcementEnabled,
 } from "@/src/modules/billing/entitlements";
+import { evaluatePremiumPublishConflicts } from "@/src/modules/billing/premium-features";
+import { validateInvitationDocument } from "@/src/modules/invitations/schema";
 
 export const dynamic = "force-dynamic";
 
@@ -93,18 +95,49 @@ export async function POST(req: Request, { params }: RouteContext) {
     return fail("Aksi publikasi tidak valid.", 400);
   }
 
+  const { data: invMeta } = await auth.ctx.supabase
+    .from("invitations")
+    .select("is_legacy_root, draft_revision_id")
+    .eq("id", id)
+    .maybeSingle();
+
+  const entRes = await getWorkspaceEntitlements(auth.ctx.supabase, auth.workspaceId, {
+    isLegacyRoot: Boolean(invMeta?.is_legacy_root),
+  });
+
   if (isBillingEnforcementEnabled()) {
-    const { data: invMeta } = await auth.ctx.supabase
-      .from("invitations")
-      .select("is_legacy_root")
-      .eq("id", id)
-      .maybeSingle();
-    const entRes = await getWorkspaceEntitlements(auth.ctx.supabase, auth.workspaceId, {
-      isLegacyRoot: Boolean(invMeta?.is_legacy_root),
-    });
     const gate = checkCanPublish(entRes.effective, true);
     if (!gate.allowed) {
       return fail(gate.reason ?? "Paket aktif belum mendukung publikasi undangan.", 402);
+    }
+  }
+
+  if (invMeta?.draft_revision_id) {
+    const { data: revRow } = await auth.ctx.supabase
+      .from("invitation_revisions")
+      .select("document")
+      .eq("id", invMeta.draft_revision_id)
+      .eq("invitation_id", id)
+      .maybeSingle();
+
+    if (revRow?.document) {
+      const validatedDraft = validateInvitationDocument(revRow.document);
+      if (validatedDraft.ok) {
+        const premiumEval = evaluatePremiumPublishConflicts(
+          validatedDraft.document,
+          entRes.effective
+        );
+        if (!premiumEval.allowed) {
+          return NextResponse.json(
+            {
+              error: premiumEval.message,
+              code: "PREMIUM_ENTITLEMENT_REQUIRED",
+              conflicts: premiumEval.conflicts,
+            },
+            { status: 403 }
+          );
+        }
+      }
     }
   }
 

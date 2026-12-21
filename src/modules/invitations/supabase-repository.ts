@@ -14,6 +14,12 @@ import {
   type StarterTemplateKey,
 } from "./starter";
 
+import {
+  getWorkspaceEntitlements,
+} from "@/src/modules/billing/supabase-billing";
+import { applyEntitlementsForPublicRender } from "@/src/modules/billing/premium-features";
+import type { EntitlementsMap } from "@/src/modules/billing/packages-catalog";
+
 export interface WorkspaceSummary {
   id: string;
   name: string;
@@ -50,6 +56,7 @@ export interface DashboardInvitationDetail {
   publishedDocument: InvitationDocumentV1 | null;
   revisions: RevisionSummary[];
   role: string;
+  entitlements: EntitlementsMap;
 }
 
 export type RepoMutationResult<T> =
@@ -60,6 +67,7 @@ export type RepoMutationResult<T> =
  * Reads ONLY the published snapshot (`status = 'published'` + `published_revision_id`)
  * for `/i/[slug]`. Uses serviceClient because migration 020 removes direct `anon`
  * SELECT on `invitations`, while strictly guaranteeing drafts never leak publicly.
+ * Applies active workspace entitlements non-destructively at render time.
  */
 export async function getPublishedInvitationDocumentFromDb(slug: string): Promise<{
   id: string;
@@ -74,7 +82,7 @@ export async function getPublishedInvitationDocumentFromDb(slug: string): Promis
 
   const { data: inv, error: invErr } = await db
     .from("invitations")
-    .select("id, slug, status, published_revision_id")
+    .select("id, workspace_id, is_legacy_root, slug, status, published_revision_id")
     .eq("slug", normalized)
     .eq("status", "published")
     .maybeSingle();
@@ -100,10 +108,14 @@ export async function getPublishedInvitationDocumentFromDb(slug: string): Promis
   const validated = validateInvitationDocument(rev.document);
   if (!validated.ok) return null;
 
+  const entRes = await getWorkspaceEntitlements(db, String(inv.workspace_id), {
+    isLegacyRoot: Boolean(inv.is_legacy_root),
+  });
+
   return {
     id: inv.id as string,
     slug: inv.slug as string,
-    document: validated.document,
+    document: applyEntitlementsForPublicRender(validated.document, entRes.effective),
   };
 }
 
@@ -368,9 +380,12 @@ export async function getUserInvitationDetail(
   }
 
   const draftRevId = summary.draftRevisionId ?? (revs?.[0]?.id as string | undefined) ?? null;
-  const [draftDoc, publishedDoc] = await Promise.all([
+  const [draftDoc, publishedDoc, entRes] = await Promise.all([
     fetchRevisionDocument(auth.supabase, invitationId, draftRevId),
     fetchRevisionDocument(auth.supabase, invitationId, summary.publishedRevisionId),
+    getWorkspaceEntitlements(auth.supabase, summary.workspaceId, {
+      isLegacyRoot: summary.isLegacyRoot,
+    }),
   ]);
 
   if (!draftDoc) {
@@ -394,6 +409,7 @@ export async function getUserInvitationDetail(
         createdAt: r.created_at as string,
       })),
       role,
+      entitlements: entRes.effective,
     },
   };
 }

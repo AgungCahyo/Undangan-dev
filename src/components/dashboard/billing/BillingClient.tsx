@@ -55,6 +55,8 @@ function summarizeFeatures(pkg: PackageCatalogItem): string[] {
   if (typeof f.maxGuests === "number") rows.push(`Kuota ${f.maxGuests.toLocaleString("id-ID")} tamu`);
   if (typeof f.maxStorageMb === "number") rows.push(`Penyimpanan ${f.maxStorageMb} MB`);
   if (f.canPublish) rows.push("Terbitkan undangan dengan tautan pribadi");
+  if (f.musicLyrics) rows.push("Musik latar kustom (upload audio) & lirik tersinkron");
+  if (f.miniGame) rows.push("Mini Game interaktif Catch the Love");
   if (f.photoBooth) rows.push("PhotoBooth untuk tamu");
   if (f.photoWall) rows.push("Layar foto langsung di lokasi acara");
   if (f.whatsappBlast) rows.push("Kirim undangan WhatsApp terjadwal");
@@ -195,7 +197,7 @@ export function BillingClient({
             </p>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 border border-[var(--border)] bg-[var(--bg-elevated)] divide-y md:divide-y-0 md:divide-x divide-[var(--border-subtle)]">
+          <div className="grid grid-cols-2 md:grid-cols-6 border border-[var(--border)] bg-[var(--bg-elevated)] divide-y md:divide-y-0 md:divide-x divide-[var(--border-subtle)]">
             <div className="p-5 space-y-1">
               <p className="font-body text-xs text-[var(--text-tertiary)]">Batas Undangan</p>
               <p className="font-display text-3xl tabular-nums text-[var(--text-primary)]">
@@ -218,6 +220,18 @@ export function BillingClient({
               <p className="font-body text-xs text-[var(--text-tertiary)]">Publikasi Live</p>
               <p className="font-display text-2xl text-[var(--text-primary)] pt-1">
                 {entitlements.canPublish ? "Aktif" : "Mode Draft"}
+              </p>
+            </div>
+            <div className="p-5 space-y-1">
+              <p className="font-body text-xs text-[var(--text-tertiary)]">Musik &amp; Lirik</p>
+              <p className="font-display text-2xl text-[var(--text-primary)] pt-1">
+                {entitlements.musicLyrics ? "Aktif" : "Pratinjau"}
+              </p>
+            </div>
+            <div className="p-5 space-y-1">
+              <p className="font-body text-xs text-[var(--text-tertiary)]">Mini Game</p>
+              <p className="font-display text-2xl text-[var(--text-primary)] pt-1">
+                {entitlements.miniGame ? "Aktif" : "Pratinjau"}
               </p>
             </div>
           </div>

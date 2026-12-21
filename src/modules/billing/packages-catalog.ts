@@ -11,6 +11,8 @@ export const entitlementsSchema = z.object({
   removeBranding: z.boolean().default(false),
   premiumTemplates: z.boolean().default(false),
   customDomain: z.boolean().default(false),
+  musicLyrics: z.boolean().default(false),
+  miniGame: z.boolean().default(false),
 });
 
 export type EntitlementsMap = z.infer<typeof entitlementsSchema>;
@@ -48,6 +50,8 @@ export const FREE_DRAFT_ENTITLEMENTS: EntitlementsMap = {
   removeBranding: false,
   premiumTemplates: false,
   customDomain: false,
+  musicLyrics: false,
+  miniGame: false,
 };
 
 export const FULL_LEGACY_ENTITLEMENTS: EntitlementsMap = {
@@ -61,6 +65,8 @@ export const FULL_LEGACY_ENTITLEMENTS: EntitlementsMap = {
   removeBranding: true,
   premiumTemplates: true,
   customDomain: true,
+  musicLyrics: true,
+  miniGame: true,
 };
 
 export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
@@ -96,6 +102,8 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
       removeBranding: false,
       premiumTemplates: false,
       customDomain: false,
+      musicLyrics: false,
+      miniGame: false,
     },
     isActive: true,
     isFeatured: false,
@@ -105,7 +113,7 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
     id: "seed-premium",
     code: "premium",
     name: "Premium",
-    tagline: "Untuk perayaan lengkap dengan PhotoWall, WA Blast, dan semua template.",
+    tagline: "Untuk perayaan lengkap dengan Musik & Lirik Kustom, Mini Game, PhotoWall, dan WA Blast.",
     kind: "plan",
     priceIdr: 299000,
     billingCycle: "one_time",
@@ -120,6 +128,8 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
       removeBranding: true,
       premiumTemplates: true,
       customDomain: true,
+      musicLyrics: true,
+      miniGame: true,
     },
     isActive: true,
     isFeatured: true,

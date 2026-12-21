@@ -3,6 +3,7 @@ import { fail } from "@/src/server/http";
 import { serviceClient } from "@/src/server/db";
 import { enforceRateLimit } from "@/src/server/rate-limit";
 import { readInvitationSlugParam, resolveInvitationScope } from "@/src/server/invitation-scope";
+import { getWorkspaceEntitlements } from "@/src/modules/billing/supabase-billing";
 import { GAME } from "@/src/lib/catch-love";
 
 /**
@@ -33,6 +34,25 @@ const MAX_SCORE = MAX_RED * GAME.RED_POINTS;
 
 const cleanName = (v: unknown) =>
   typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, 40) : "";
+
+async function ensureMiniGameEntitled(
+  db: NonNullable<ReturnType<typeof serviceClient>>,
+  invitationId: string | null
+): Promise<boolean> {
+  if (!invitationId) return true;
+  const { data: inv } = await db
+    .from("invitations")
+    .select("workspace_id, is_legacy_root")
+    .eq("id", invitationId)
+    .maybeSingle();
+
+  if (!inv || inv.is_legacy_root) return true;
+
+  const ent = await getWorkspaceEntitlements(db, String(inv.workspace_id), {
+    isLegacyRoot: false,
+  });
+  return ent.effective.miniGame;
+}
 
 async function topScores(
   db: NonNullable<ReturnType<typeof serviceClient>>,
@@ -67,6 +87,10 @@ export async function GET(req: Request) {
     requirePublished: Boolean(slug),
   });
   if (!scope.ok) return fail(scope.error, scope.status);
+
+  if (!(await ensureMiniGameEntitled(db, scope.invitationId))) {
+    return fail("Mini Game Catch the Love memerlukan paket Premium aktif.", 403);
+  }
 
   try {
     return NextResponse.json({ scores: await topScores(db, scope.invitationId) });
@@ -103,6 +127,10 @@ export async function POST(req: Request) {
     requirePublished: Boolean(rawSlug),
   });
   if (!scope.ok) return fail(scope.error, scope.status);
+
+  if (!(await ensureMiniGameEntitled(db, scope.invitationId))) {
+    return fail("Mini Game Catch the Love memerlukan paket Premium aktif.", 403);
+  }
 
   const nameKey = name.toLowerCase();
   try {

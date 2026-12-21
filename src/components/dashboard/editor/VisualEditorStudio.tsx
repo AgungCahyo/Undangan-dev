@@ -98,6 +98,8 @@ import {
   useStudioPanelPrefs,
 } from "./useStudioPanelPrefs";
 
+import type { EntitlementsMap } from "@/src/modules/billing/packages-catalog";
+
 export type AutosaveState = "idle" | "pending" | "saving" | "saved" | "error" | "conflict";
 
 export interface StudioWorkspaceChrome {
@@ -120,6 +122,7 @@ interface VisualEditorStudioProps {
   invitationSlug: string;
   invitationId: string;
   canEdit: boolean;
+  entitlements?: EntitlementsMap;
   canUndo: boolean;
   canRedo: boolean;
   undoCount: number;
@@ -149,6 +152,7 @@ export function VisualEditorStudio({
   invitationSlug,
   invitationId,
   canEdit,
+  entitlements,
   canUndo,
   canRedo,
   undoCount,
@@ -848,6 +852,7 @@ export function VisualEditorStudio({
       selectedElementIds={selectedElementIds}
       savedCompositions={doc.savedCompositions ?? []}
       canEdit={canEdit}
+      miniGameEntitled={entitlements?.miniGame ?? false}
       onCollapse={() => {
         if (isDesktop) setLeftCollapsed(true);
         else setOverlayDrawer("none");
@@ -880,12 +885,14 @@ export function VisualEditorStudio({
   const inspectorNode = (
     <PropertiesInspector
       embedded
+      invitationId={invitationId}
       document={doc}
       selectedSectionId={selectedSectionId}
       selectedElementId={selectedElementId}
       selectedElementIds={selectedElementIds}
       viewport={viewport}
       canEdit={canEdit}
+      entitlements={entitlements}
       onCollapse={() => {
         if (isDesktop) setRightCollapsed(true);
         else setOverlayDrawer("none");

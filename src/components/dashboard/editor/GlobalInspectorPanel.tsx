@@ -14,10 +14,13 @@ import {
   resolveTemplateDesignSystem,
 } from "@/src/templates/registry";
 import { MediaStyleControlGroup } from "./SectionStyleControls";
+import { MusicStudioPanel } from "./MusicStudioPanel";
 
 interface GlobalInspectorPanelProps {
+  invitationId: string;
   document: InvitationDocumentV1;
   canEdit: boolean;
+  musicEntitled?: boolean;
   onUpdateDocument: (
     updater: (prev: InvitationDocumentV1) => InvitationDocumentV1,
     coalesceKey?: string
@@ -30,8 +33,10 @@ interface GlobalInspectorPanelProps {
 type GlobalTab = "cover" | "theme" | "general" | "features";
 
 export function GlobalInspectorPanel({
+  invitationId,
   document: doc,
   canEdit,
+  musicEntitled = false,
   onUpdateDocument,
   onOpenMediaPicker,
   onCollapse,
@@ -598,7 +603,6 @@ export function GlobalInspectorPanel({
               [
                 ["photoBooth", "PhotoBooth Tamu", doc.features.photoBooth],
                 ["floatingBar", "Tombol Menu Bawah", doc.features.floatingBar],
-                ["lyricsRail", "Tampilkan Lirik Musik", doc.features.lyricsRail],
                 [
                   "themeSwitch",
                   "Izinkan Tamu Ganti Tema",
@@ -628,62 +632,13 @@ export function GlobalInspectorPanel({
               </label>
             ))}
 
-            <div className="border-t border-[var(--border-subtle)] pt-3 space-y-2">
-              <p className="eyebrow text-[var(--accent)]">Musik Latar (Opsional)</p>
-              <div>
-                <label className="font-body text-[10px] uppercase tracking-[0.12em] text-[var(--text-tertiary)] block mb-1">
-                  Tautan Musik Latar
-                </label>
-                <input
-                  type="text"
-                  disabled={!canEdit}
-                  value={doc.audio?.src ?? ""}
-                  placeholder="/music/wedding.mp3 atau https://..."
-                  onChange={(e) => {
-                    const src = e.target.value;
-                    onUpdateDocument(
-                      (d) => ({
-                        ...d,
-                        audio: src.trim()
-                          ? { src, ...(d.audio?.lyricsSrc ? { lyricsSrc: d.audio.lyricsSrc } : {}) }
-                          : undefined,
-                      }),
-                      "global:audio:src"
-                    );
-                  }}
-                  className="input-box !text-xs"
-                />
-              </div>
-              {doc.audio?.src && (
-                <div>
-                  <label className="font-body text-[10px] uppercase tracking-[0.12em] text-[var(--text-tertiary)] block mb-1">
-                    Tautan Lirik (opsional)
-                  </label>
-                  <input
-                    type="text"
-                    disabled={!canEdit}
-                    value={doc.audio?.lyricsSrc ?? ""}
-                    placeholder="/music/lyrics.lrc"
-                    onChange={(e) => {
-                      const lyricsSrc = e.target.value;
-                      onUpdateDocument(
-                        (d) => ({
-                          ...d,
-                          audio: d.audio
-                            ? {
-                                src: d.audio.src,
-                                ...(lyricsSrc.trim() ? { lyricsSrc } : {}),
-                              }
-                            : undefined,
-                        }),
-                        "global:audio:lyrics"
-                      );
-                    }}
-                    className="input-box !text-xs"
-                  />
-                </div>
-              )}
-            </div>
+            <MusicStudioPanel
+              invitationId={invitationId}
+              document={doc}
+              canEdit={canEdit}
+              musicEntitled={musicEntitled}
+              onUpdateDocument={onUpdateDocument}
+            />
           </div>
         )}
       </div>

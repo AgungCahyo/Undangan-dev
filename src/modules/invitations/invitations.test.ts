@@ -21,7 +21,14 @@ import {
 } from "./starter";
 import { safeRedirectPath } from "@/src/lib/safe-redirect";
 import { buildICSContent, getDocumentCalendarEvents } from "@/src/lib/calendar";
-import { detectImageMimeFromBytes } from "@/src/lib/validation/media";
+import {
+  detectAudioMimeFromBytes,
+  detectImageMimeFromBytes,
+} from "@/src/lib/validation/media";
+import {
+  CURATED_MUSIC_LIBRARY,
+  filterCuratedMusicTracks,
+} from "./music-library";
 
 describe("InvitationDocumentV1 schema & seeds", () => {
   it("validates seeded Agung & Ayu document faithfully against legacy data", () => {
@@ -298,5 +305,53 @@ describe("Starter templates & auth redirect safety", () => {
     expect(detectImageMimeFromBytes(png)).toBe("image/png");
     expect(detectImageMimeFromBytes(webp)).toBe("image/webp");
     expect(detectImageMimeFromBytes(svgText)).toBeNull();
+  });
+
+  it("verifies uploaded audio magic bytes and rejects non-audio payloads", () => {
+    const mp3Id3 = new Uint8Array([0x49, 0x44, 0x33, 0x03, 0, 0, 0, 0, 0, 0, 0, 0]);
+    const mp3Sync = new Uint8Array([0xff, 0xfb, 0x90, 0x64, 0, 0, 0, 0, 0, 0, 0, 0]);
+    const wav = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x41, 0x56, 0x45]);
+    const ogg = new Uint8Array([0x4f, 0x67, 0x67, 0x53, 0, 0, 0, 0, 0, 0, 0, 0]);
+    const m4a = new Uint8Array([0, 0, 0, 0x20, 0x66, 0x74, 0x79, 0x70, 0x4d, 0x34, 0x41, 0x20]);
+    const htmlPayload = new TextEncoder().encode("<script>alert(1)</script>");
+
+    expect(detectAudioMimeFromBytes(mp3Id3)).toBe("audio/mpeg");
+    expect(detectAudioMimeFromBytes(mp3Sync)).toBe("audio/mpeg");
+    expect(detectAudioMimeFromBytes(wav)).toBe("audio/wav");
+    expect(detectAudioMimeFromBytes(ogg)).toBe("audio/ogg");
+    expect(detectAudioMimeFromBytes(m4a)).toBe("audio/mp4");
+    expect(detectAudioMimeFromBytes(htmlPayload)).toBeNull();
+  });
+
+  it("validates custom music configuration and curated music + synced lyrics list", () => {
+    expect(CURATED_MUSIC_LIBRARY.length).toBeGreaterThanOrEqual(3);
+    const withLyrics = filterCuratedMusicTracks("with-lyrics");
+    expect(withLyrics.length).toBeGreaterThanOrEqual(1);
+    expect(withLyrics.every((t) => Boolean(t.defaultLyricsSrc))).toBe(true);
+
+    const withMusic = {
+      ...nadiaDimasDocument,
+      features: { ...nadiaDimasDocument.features, backgroundMusic: true, lyricsRail: true },
+      audio: {
+        src: "/audio/wedding3.mp3",
+        sourceType: "library" as const,
+        libraryTrackId: "kalanikah-you-and-me",
+        title: "You and Me",
+        volume: 0.65,
+        startAtSec: 15,
+        loop: true,
+        autoplayOnOpen: true,
+        playerPosition: "bottom-right" as const,
+        playerStyle: "editorial-card" as const,
+        lyricsSrc: "/lyrics/wedding3.lrc",
+      },
+    };
+    expect(validateInvitationDocument(withMusic).ok).toBe(true);
+
+    const badVolume = {
+      ...withMusic,
+      audio: { ...withMusic.audio, volume: 2.5 },
+    };
+    expect(validateInvitationDocument(badVolume).ok).toBe(false);
   });
 });

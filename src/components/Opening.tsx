@@ -77,7 +77,7 @@ export function Opening({
 
   const handleEnter = () => {
     setIsEntering(true);
-    startMusic();
+    startMusic({ fromOpening: true });
     setTimeout(onEnter, reduceMotion ? 400 : 950);
   };
 

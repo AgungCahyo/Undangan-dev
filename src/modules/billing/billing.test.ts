@@ -17,6 +17,12 @@ import {
   normalizeAndValidateCustomDomain,
 } from "./custom-domain";
 import { DEFAULT_PACKAGES, formatIdr } from "./packages-catalog";
+import {
+  applyEntitlementsForPublicRender,
+  disablePremiumFeaturesNonDestructively,
+  evaluatePremiumPublishConflicts,
+} from "./premium-features";
+import { nadiaDimasDocument } from "../invitations/seeds/nadia-dimas";
 
 describe("billing entitlements", () => {
   it("defaults to free draft and merges plan + addon grants without counting expired rows", () => {
@@ -75,6 +81,87 @@ describe("billing entitlements", () => {
     expect(checkCanAddGuests(free, 20, 6, true).allowed).toBe(false);
 
     expect(checkCanUseFeature(free, "photoWall", "PhotoWall", true).allowed).toBe(false);
+    expect(checkCanUseFeature(free, "musicLyrics", "Musik & Lirik", true).allowed).toBe(false);
+    expect(checkCanUseFeature(free, "miniGame", "Mini Game", true).allowed).toBe(false);
+  });
+
+  it("enforces Premium musicLyrics and miniGame entitlements without deleting saved configuration", () => {
+    const free = mergeEntitlements([]);
+    const standard = mergeEntitlements([
+      {
+        isActive: true,
+        features: DEFAULT_PACKAGES.find((p) => p.code === "standard")!.entitlements,
+      },
+    ]);
+    const premium = mergeEntitlements([
+      {
+        isActive: true,
+        features: DEFAULT_PACKAGES.find((p) => p.code === "premium")!.entitlements,
+      },
+    ]);
+
+    expect(standard.musicLyrics).toBe(false);
+    expect(standard.miniGame).toBe(false);
+    expect(premium.musicLyrics).toBe(true);
+    expect(premium.miniGame).toBe(true);
+
+    // Document with active curated music, lyrics, and mini-game
+    const docWithPremium = structuredClone(nadiaDimasDocument);
+    docWithPremium.features.backgroundMusic = true;
+    docWithPremium.features.lyricsRail = true;
+    docWithPremium.audio = {
+      src: "/audio/wedding3.mp3",
+      sourceType: "library",
+      libraryTrackId: "kalanikah-you-and-me",
+      title: "You and Me",
+      volume: 0.8,
+      startAtSec: 12,
+      loop: true,
+      autoplayOnOpen: true,
+      playerPosition: "bottom-right",
+      playerStyle: "vinyl",
+      lyricsSrc: "/lyrics/wedding3.lrc",
+    };
+    if (docWithPremium.sections.some((s) => s.type === "catch_the_love")) {
+      docWithPremium.sections = docWithPremium.sections.map((s) =>
+        s.type === "catch_the_love" ? { ...s, visible: true } : s
+      );
+    } else {
+      docWithPremium.sections.push({
+        id: "catch-the-love-1",
+        type: "catch_the_love",
+        visible: true,
+        props: {},
+      });
+    }
+
+    const standardEval = evaluatePremiumPublishConflicts(docWithPremium, standard);
+    expect(standardEval.allowed).toBe(false);
+    expect(standardEval.conflicts.map((c) => c.featureKey)).toEqual(["musicLyrics", "miniGame"]);
+
+    expect(evaluatePremiumPublishConflicts(docWithPremium, premium).allowed).toBe(true);
+
+    // Non-destructive disable preserves user audio config & mini-game section for future re-upgrade
+    const disabledForPublish = disablePremiumFeaturesNonDestructively(docWithPremium);
+    expect(evaluatePremiumPublishConflicts(disabledForPublish, standard).allowed).toBe(true);
+    expect(disabledForPublish.audio?.src).toBe("/audio/wedding3.mp3");
+    expect(disabledForPublish.audio?.volume).toBe(0.8);
+    expect(disabledForPublish.audio?.startAtSec).toBe(12);
+    expect(disabledForPublish.audio?.playerStyle).toBe("vinyl");
+
+    // Runtime downgrade sanitization strips playback/game for guests without mutating source document
+    const publicDowngraded = applyEntitlementsForPublicRender(docWithPremium, free);
+    expect(publicDowngraded.features.backgroundMusic).toBe(false);
+    expect(publicDowngraded.features.lyricsRail).toBe(false);
+    expect(publicDowngraded.audio).toBeUndefined();
+    expect(
+      publicDowngraded.sections.some((s) => s.type === "catch_the_love" && s.visible)
+    ).toBe(false);
+    // Stored source doc untouched
+    expect(docWithPremium.audio?.src).toBe("/audio/wedding3.mp3");
+    expect(
+      docWithPremium.sections.some((s) => s.type === "catch_the_love" && s.visible)
+    ).toBe(true);
   });
 });
 

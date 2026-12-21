@@ -57,6 +57,7 @@ interface LayersPanelProps {
   selectedElementIds?: string[];
   savedCompositions?: readonly SavedCompositionData[];
   canEdit: boolean;
+  miniGameEntitled?: boolean;
   onSelectSection: (sectionId: string | null) => void;
   onSelectElement?: (sectionId: string, elementId: string, additive: boolean) => void;
   onReorder: (activeId: string, overId: string) => void;
@@ -212,6 +213,11 @@ function SortableLayerRow({
             >
               {def.label}
             </p>
+            {section.type === "catch_the_love" && (
+              <span className="font-body text-[9px] uppercase tracking-[0.08em] text-amber-800 shrink-0">
+                · Premium
+              </span>
+            )}
             {isLocked && (
               <Lock size={10} className="text-amber-700 shrink-0" aria-label="Terkunci" />
             )}
@@ -789,6 +795,7 @@ export function LayersPanel({
                   .filter((t) => REGISTERED_SECTION_TYPES.includes(t))
                   .map((type) => {
                     const def = getSectionDefinition(type);
+                    const isPremiumSection = type === "catch_the_love";
                     return (
                       <button
                         key={type}
@@ -799,11 +806,20 @@ export function LayersPanel({
                         }}
                         className="w-full text-left border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-2 hover:border-[var(--accent)] transition-colors"
                       >
-                        <p className="font-body text-xs font-medium text-[var(--text-primary)]">
-                          {def.label}
-                        </p>
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="font-body text-xs font-medium text-[var(--text-primary)]">
+                            {def.label}
+                          </p>
+                          {isPremiumSection && (
+                            <span className="font-body text-[9px] uppercase tracking-[0.1em] text-amber-800 shrink-0">
+                              Premium
+                            </span>
+                          )}
+                        </div>
                         <p className="font-body text-[10px] text-[var(--text-tertiary)] line-clamp-2">
-                          {def.description}
+                          {isPremiumSection
+                            ? `${def.description} (Pratinjau bebas · Terbit butuh Premium)`
+                            : def.description}
                         </p>
                       </button>
                     );

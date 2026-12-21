@@ -67,7 +67,7 @@ function makeMinimalIvoryDocument(): InvitationDocumentV1 {
     displayDate: "18 April 2027",
     timezone: "Asia/Jakarta",
   };
-  base.features = { photoBooth: true, floatingBar: true, lyricsRail: false };
+  base.features = { ...base.features, photoBooth: true, floatingBar: true, lyricsRail: false };
   return parseInvitationDocument(base);
 }
 
@@ -112,7 +112,7 @@ function makeRoseTerracottaDocument(): InvitationDocumentV1 {
     displayDate: "22 Mei 2027",
     timezone: "Asia/Jakarta",
   };
-  base.features = { photoBooth: true, floatingBar: true, lyricsRail: false };
+  base.features = { ...base.features, photoBooth: true, floatingBar: true, lyricsRail: false };
   return parseInvitationDocument(base);
 }
 
@@ -157,7 +157,7 @@ function makeCoastalNavyDocument(): InvitationDocumentV1 {
     displayDate: "10 Juli 2027",
     timezone: "Asia/Makassar",
   };
-  base.features = { photoBooth: true, floatingBar: true, lyricsRail: false };
+  base.features = { ...base.features, photoBooth: true, floatingBar: true, lyricsRail: false };
   return parseInvitationDocument(base);
 }
 

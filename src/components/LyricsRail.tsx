@@ -6,10 +6,15 @@ import { useSyncedLyrics } from "../hooks/useSyncedLyrics";
 
 export function LyricsRail({
   lyricsSrc = invitation.audio.lyricsSrc,
+  lyricsText,
 }: {
   lyricsSrc?: string;
+  lyricsText?: string;
 } = {}) {
-  const { activeLine, isReady, isPlaying } = useSyncedLyrics(lyricsSrc ?? "");
+  const { activeLine, isReady, isPlaying } = useSyncedLyrics({
+    lyricsSrc: lyricsSrc ?? "",
+    lyricsText,
+  });
 
   if (!isReady || !isPlaying || !activeLine) return null;
 

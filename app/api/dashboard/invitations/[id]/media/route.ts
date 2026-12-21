@@ -6,10 +6,16 @@ import { enforceRateLimit } from "@/src/server/rate-limit";
 import { UUID_RE } from "@/src/lib/validation/public-inputs";
 import {
   CURATED_STUDIO_MEDIA,
+  detectAudioMimeFromBytes,
   detectImageMimeFromBytes,
+  extensionForAudioMime,
   extensionForImageMime,
+  isAudioMime,
+  MAX_AUDIO_BYTES,
   MAX_MEDIA_BYTES,
 } from "@/src/lib/validation/media";
+import { CURATED_MUSIC_LIBRARY } from "@/src/modules/invitations/music-library";
+import { getWorkspaceEntitlements } from "@/src/modules/billing/supabase-billing";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +53,7 @@ export async function GET(_req: Request, { params }: RouteContext) {
     return fail("Gagal memuat perpustakaan media.", 500);
   }
 
-  const assets = (data ?? []).map((row) => ({
+  const allAssets = (data ?? []).map((row) => ({
     id: row.id as string,
     storagePath: row.storage_path as string,
     mimeType: row.mime_type as string,
@@ -59,8 +65,10 @@ export async function GET(_req: Request, { params }: RouteContext) {
 
   return NextResponse.json(
     {
-      assets,
+      assets: allAssets.filter((a) => !isAudioMime(a.mimeType)),
+      audioAssets: allAssets.filter((a) => isAudioMime(a.mimeType)),
       presets: CURATED_STUDIO_MEDIA,
+      musicPresets: CURATED_MUSIC_LIBRARY,
     },
     { headers: { "Cache-Control": "private, no-store" } }
   );
@@ -80,26 +88,20 @@ export async function POST(req: Request, { params }: RouteContext) {
   if (!form) return fail("Payload multipart/form-data tidak valid.", 400);
 
   const file = form.get("file");
+  const rawKind = form.get("kind");
   const rawAlt = form.get("altText");
   const altText =
     typeof rawAlt === "string" ? rawAlt.replace(/\s+/g, " ").trim().slice(0, 160) : "";
 
   if (!(file instanceof File)) {
-    return fail("Berkas gambar wajib dilampirkan.", 400);
-  }
-  if (file.size <= 0 || file.size > MAX_MEDIA_BYTES) {
-    return fail("Ukuran gambar harus di antara 1 byte hingga 5 MB.", 400);
+    return fail("Berkas media wajib dilampirkan.", 400);
   }
 
-  const buffer = Buffer.from(await file.arrayBuffer());
-  const detectedMime = detectImageMimeFromBytes(buffer);
-  if (!detectedMime) {
-    return fail("Format berkas harus berupa gambar JPEG, PNG, atau WEBP yang valid.", 400);
-  }
+  const wantsAudio = rawKind === "audio" || file.type.toLowerCase().startsWith("audio/");
 
   const { data: invRow, error: invErr } = await auth.ctx.supabase
     .from("invitations")
-    .select("workspace_id")
+    .select("workspace_id, is_legacy_root")
     .eq("id", id)
     .maybeSingle();
 
@@ -107,8 +109,72 @@ export async function POST(req: Request, { params }: RouteContext) {
     return fail("Undangan tidak ditemukan.", 404);
   }
 
-  const ext = extensionForImageMime(detectedMime);
-  const storagePath = `invitations/${id}/media/${randomUUID()}.${ext}`;
+  const entRes = await getWorkspaceEntitlements(auth.ctx.supabase, String(invRow.workspace_id), {
+    isLegacyRoot: Boolean(invRow.is_legacy_root),
+  });
+
+  if (wantsAudio && !entRes.effective.musicLyrics) {
+    return fail(
+      "Unggah audio kustom termasuk fitur Premium. Tingkatkan ke paket Premium untuk mengunggah musik pribadi.",
+      403
+    );
+  }
+
+  const maxAllowedBytes = wantsAudio ? MAX_AUDIO_BYTES : MAX_MEDIA_BYTES;
+  if (file.size <= 0 || file.size > maxAllowedBytes) {
+    return fail(
+      wantsAudio
+        ? "Ukuran berkas audio harus antara 1 byte hingga 10 MB."
+        : "Ukuran gambar harus di antara 1 byte hingga 5 MB.",
+      400
+    );
+  }
+
+  const buffer = Buffer.from(await file.arrayBuffer());
+
+  let detectedMime: string | null = null;
+  let storageFolder = "media";
+  let ext = "";
+
+  if (wantsAudio) {
+    const audioMime = detectAudioMimeFromBytes(buffer);
+    if (!audioMime) {
+      return fail(
+        "Format berkas audio harus berupa MP3, M4A, WAV, atau OGG yang valid.",
+        400
+      );
+    }
+    detectedMime = audioMime;
+    storageFolder = "audio";
+    ext = extensionForAudioMime(audioMime);
+  } else {
+    const imageMime = detectImageMimeFromBytes(buffer);
+    if (!imageMime) {
+      return fail(
+        "Format berkas harus berupa gambar JPEG, PNG, atau WEBP yang valid.",
+        400
+      );
+    }
+    detectedMime = imageMime;
+    storageFolder = "media";
+    ext = extensionForImageMime(imageMime);
+  }
+
+  // Enforce workspace storage quota cleanly when uploading audio or new media
+  const { data: usageRows } = await auth.ctx.supabase
+    .from("invitation_assets")
+    .select("byte_size")
+    .eq("workspace_id", invRow.workspace_id);
+  const usedBytes = (usageRows ?? []).reduce((sum, r) => sum + Number(r.byte_size ?? 0), 0);
+  const quotaBytes = Math.max(1, entRes.effective.maxStorageMb) * 1024 * 1024;
+  if (wantsAudio && usedBytes + buffer.length > quotaBytes) {
+    return fail(
+      `Kuota penyimpanan workspace (${entRes.effective.maxStorageMb} MB) sudah penuh.`,
+      403
+    );
+  }
+
+  const storagePath = `invitations/${id}/${storageFolder}/${randomUUID()}.${ext}`;
 
   const { error: uploadErr } = await auth.ctx.supabase.storage
     .from(BUCKET)
@@ -122,11 +188,20 @@ export async function POST(req: Request, { params }: RouteContext) {
     const msg = uploadErr.message?.toLowerCase() ?? "";
     if (msg.includes("bucket") && msg.includes("not found")) {
       return fail(
-        "Bucket storage 'invitation-media' belum aktif. Jalankan migrasi 021 terlebih dahulu.",
+        "Bucket storage 'invitation-media' belum aktif. Jalankan migrasi 021 & 024 terlebih dahulu.",
         503
       );
     }
-    return fail("Gagal mengunggah gambar ke storage.", 500);
+    if (msg.includes("mime") || msg.includes("type")) {
+      return fail(
+        "Tipe berkas audio belum diizinkan pada storage. Jalankan migrasi 024 terlebih dahulu.",
+        503
+      );
+    }
+    return fail(
+      wantsAudio ? "Gagal mengunggah audio ke storage." : "Gagal mengunggah gambar ke storage.",
+      500
+    );
   }
 
   const { data: assetRow, error: assetErr } = await auth.ctx.supabase
@@ -137,7 +212,7 @@ export async function POST(req: Request, { params }: RouteContext) {
       storage_path: storagePath,
       mime_type: detectedMime,
       byte_size: buffer.length,
-      alt_text: altText,
+      alt_text: altText || (wantsAudio ? file.name.replace(/\.[^.]+$/, "").slice(0, 120) : ""),
       created_by: auth.ctx.user.id,
     })
     .select("id, storage_path, mime_type, byte_size, alt_text, created_at")

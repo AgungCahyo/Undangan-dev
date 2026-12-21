@@ -20,6 +20,8 @@ export const metadata: Metadata = {
 const FEATURE_ROWS: ReadonlyArray<{
   key:
     | "canPublish"
+    | "musicLyrics"
+    | "miniGame"
     | "photoBooth"
     | "photoWall"
     | "whatsappBlast"
@@ -29,6 +31,8 @@ const FEATURE_ROWS: ReadonlyArray<{
   label: string;
 }> = [
   { key: "canPublish", label: "Publikasi tautan publik (/i/slug)" },
+  { key: "musicLyrics", label: "Musik latar kustom & lirik tersinkron" },
+  { key: "miniGame", label: "Mini Game Catch the Love" },
   { key: "photoBooth", label: "PhotoBooth tamu di venue" },
   { key: "photoWall", label: "Layar PhotoWall realtime" },
   { key: "whatsappBlast", label: "Kirim massal WhatsApp" },
@@ -128,6 +132,8 @@ function PlanCard({ pkg }: { pkg: PackageCatalogItem }) {
 
 function AddonRow({ pkg }: { pkg: PackageCatalogItem }) {
   const highlights: string[] = [];
+  if (pkg.entitlements.musicLyrics) highlights.push("Musik kustom & lirik");
+  if (pkg.entitlements.miniGame) highlights.push("Mini Game Catch the Love");
   if (pkg.entitlements.photoBooth) highlights.push("PhotoBooth tamu");
   if (pkg.entitlements.photoWall) highlights.push("PhotoWall realtime");
   if (pkg.entitlements.whatsappBlast) highlights.push("WhatsApp blast");

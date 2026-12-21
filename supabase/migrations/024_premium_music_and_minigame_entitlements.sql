@@ -5,18 +5,20 @@
 -- PREREQUISITE: Migrations 021 & 022 applied.
 -- ============================================================================
 
--- 1) Categorize Music & Lyrics (`musicLyrics`) and Mini Game (`miniGame`)
---    within package entitlements without disturbing existing package codes.
+-- 1) Keep backgroundMusic available for all plans; gate syncedLyrics and miniGame as Premium.
+--    Remove any earlier combined `musicLyrics` key if migration 024 was run previously.
 update public.packages
 set
-  entitlements = coalesce(entitlements, '{}'::jsonb) || '{"musicLyrics": false, "miniGame": false}'::jsonb,
+  entitlements = (coalesce(entitlements, '{}'::jsonb) - 'musicLyrics')
+    || '{"backgroundMusic": true, "syncedLyrics": false, "miniGame": false}'::jsonb,
   updated_at = now()
 where code in ('free-draft', 'standard');
 
 update public.packages
 set
-  tagline = 'Untuk perayaan lengkap dengan Musik & Lirik Kustom, Mini Game, PhotoWall, dan WA Blast.',
-  entitlements = coalesce(entitlements, '{}'::jsonb) || '{"musicLyrics": true, "miniGame": true}'::jsonb,
+  tagline = 'Untuk perayaan lengkap dengan Lirik Tersinkron, Mini Game, PhotoWall, dan WA Blast.',
+  entitlements = (coalesce(entitlements, '{}'::jsonb) - 'musicLyrics')
+    || '{"backgroundMusic": true, "syncedLyrics": true, "miniGame": true}'::jsonb,
   updated_at = now()
 where code = 'premium';
 

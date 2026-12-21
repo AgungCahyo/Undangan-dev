@@ -1,11 +1,11 @@
 import type { EntitlementsMap } from "./packages-catalog";
 import type { InvitationDocumentV1 } from "@/src/modules/invitations/schema";
 
-export type PremiumFeatureKey = "musicLyrics" | "miniGame";
+export type PremiumFeatureKey = "syncedLyrics" | "miniGame";
 
 export interface PremiumFeatureConflict {
   featureKey: PremiumFeatureKey;
-  code: "PREMIUM_MUSIC_REQUIRED" | "PREMIUM_MINIGAME_REQUIRED";
+  code: "PREMIUM_LYRICS_REQUIRED" | "PREMIUM_MINIGAME_REQUIRED";
   label: string;
   reason: string;
 }
@@ -26,6 +26,7 @@ export function isLyricsRailActive(doc: InvitationDocumentV1): boolean {
   return (
     doc.features.backgroundMusic !== false &&
     doc.features.lyricsRail === true &&
+    Boolean(doc.audio?.src?.trim()) &&
     Boolean(doc.audio?.lyricsSrc?.trim() || doc.audio?.lyricsText?.trim())
   );
 }
@@ -37,8 +38,8 @@ export function isMiniGameActive(doc: InvitationDocumentV1): boolean {
 
 /**
  * Evaluates whether the document tries to publish active Premium features
- * without corresponding workspace entitlements.
- * Note: Draft preview remains allowed for all users.
+ * (`syncedLyrics` or `miniGame`) without corresponding workspace entitlements.
+ * Background music itself is free for every plan and never blocks publishing.
  */
 export function evaluatePremiumPublishConflicts(
   doc: InvitationDocumentV1,
@@ -46,13 +47,13 @@ export function evaluatePremiumPublishConflicts(
 ): PremiumPublishEvaluation {
   const conflicts: PremiumFeatureConflict[] = [];
 
-  if (!entitlements.musicLyrics && (isBackgroundMusicActive(doc) || isLyricsRailActive(doc))) {
+  if (!entitlements.syncedLyrics && isLyricsRailActive(doc)) {
     conflicts.push({
-      featureKey: "musicLyrics",
-      code: "PREMIUM_MUSIC_REQUIRED",
-      label: "Musik Latar & Lirik Tersinkron",
+      featureKey: "syncedLyrics",
+      code: "PREMIUM_LYRICS_REQUIRED",
+      label: "Lirik Musik Tersinkron",
       reason:
-        "Musik latar dan lirik tersinkron termasuk fitur Premium. Tingkatkan ke paket Premium atau nonaktifkan sementara sebelum menerbitkan (pengaturan lagu Anda tetap tersimpan).",
+        "Tampilan lirik tersinkron termasuk fitur Premium. Anda tetap dapat memutar dan menerbitkan musik latar secara gratis dengan menonaktifkan tampilan lirik sementara.",
     });
   }
 
@@ -74,14 +75,14 @@ export function evaluatePremiumPublishConflicts(
   return {
     allowed: false,
     conflicts,
-    message: `Undangan Anda masih mengaktifkan fitur Premium (${names}). Tingkatkan ke paket Premium untuk menerbitkannya, atau nonaktifkan sementara agar tetap bisa terbit tanpa menghapus pengaturan yang sudah dibuat.`,
+    message: `Undangan Anda masih mengaktifkan fitur Premium (${names}). Musik latar tetap dapat diterbitkan gratis; tingkatkan ke paket Premium atau nonaktifkan sementara fitur tersebut sebelum menerbitkan.`,
   };
 }
 
 /**
- * Non-destructive helper for editor UX: turns off active Premium flags while
- * keeping every audio track, volume, start offset, player style, lyrics, and
- * mini-game section configuration intact in the draft document.
+ * Non-destructive helper for editor UX: turns off active Premium flags
+ * (`lyricsRail` and `catch_the_love` visibility) while keeping background music
+ * active and preserving all audio, lyrics, and mini-game configuration intact.
  */
 export function disablePremiumFeaturesNonDestructively(
   doc: InvitationDocumentV1
@@ -89,7 +90,6 @@ export function disablePremiumFeaturesNonDestructively(
   const next = structuredClone(doc);
   next.features = {
     ...next.features,
-    backgroundMusic: false,
     lyricsRail: false,
   };
   next.sections = next.sections.map((section) =>
@@ -100,34 +100,30 @@ export function disablePremiumFeaturesNonDestructively(
 
 /**
  * Runtime view sanitizer for public `/i/[slug]` rendering.
- * Enforces plan expiration / downgrade cleanly without mutating or deleting
- * persisted `draft_document` or `published_document` JSON in the database.
+ * Enforces plan expiration / downgrade cleanly without mutating stored documents
+ * and without ever disabling or stripping background music playback.
  */
 export function applyEntitlementsForPublicRender(
   doc: InvitationDocumentV1,
   entitlements: EntitlementsMap
 ): InvitationDocumentV1 {
-  const needsMusicStrip =
-    !entitlements.musicLyrics &&
-    (doc.features.backgroundMusic !== false || doc.features.lyricsRail || Boolean(doc.audio));
+  const needsLyricsStrip = !entitlements.syncedLyrics && doc.features.lyricsRail === true;
   const needsGameStrip = !entitlements.miniGame && isMiniGameActive(doc);
 
-  if (!needsMusicStrip && !needsGameStrip) {
+  if (!needsLyricsStrip && !needsGameStrip) {
     return doc;
   }
 
   const runtimeView = structuredClone(doc);
 
-  if (!entitlements.musicLyrics) {
+  if (needsLyricsStrip) {
     runtimeView.features = {
       ...runtimeView.features,
-      backgroundMusic: false,
       lyricsRail: false,
     };
-    runtimeView.audio = undefined;
   }
 
-  if (!entitlements.miniGame) {
+  if (needsGameStrip) {
     runtimeView.sections = runtimeView.sections.map((section) =>
       section.type === "catch_the_love" ? { ...section, visible: false } : section
     );

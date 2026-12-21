@@ -81,11 +81,12 @@ describe("billing entitlements", () => {
     expect(checkCanAddGuests(free, 20, 6, true).allowed).toBe(false);
 
     expect(checkCanUseFeature(free, "photoWall", "PhotoWall", true).allowed).toBe(false);
-    expect(checkCanUseFeature(free, "musicLyrics", "Musik & Lirik", true).allowed).toBe(false);
+    expect(checkCanUseFeature(free, "backgroundMusic", "Musik Latar", true).allowed).toBe(true);
+    expect(checkCanUseFeature(free, "syncedLyrics", "Lirik Tersinkron", true).allowed).toBe(false);
     expect(checkCanUseFeature(free, "miniGame", "Mini Game", true).allowed).toBe(false);
   });
 
-  it("enforces Premium musicLyrics and miniGame entitlements without deleting saved configuration", () => {
+  it("keeps background music free while enforcing Premium syncedLyrics and miniGame without removing music on downgrade", () => {
     const free = mergeEntitlements([]);
     const standard = mergeEntitlements([
       {
@@ -100,16 +101,21 @@ describe("billing entitlements", () => {
       },
     ]);
 
-    expect(standard.musicLyrics).toBe(false);
+    expect(free.backgroundMusic).toBe(true);
+    expect(free.syncedLyrics).toBe(false);
+    expect(free.miniGame).toBe(false);
+    expect(standard.backgroundMusic).toBe(true);
+    expect(standard.syncedLyrics).toBe(false);
     expect(standard.miniGame).toBe(false);
-    expect(premium.musicLyrics).toBe(true);
+    expect(premium.backgroundMusic).toBe(true);
+    expect(premium.syncedLyrics).toBe(true);
     expect(premium.miniGame).toBe(true);
 
-    // Document with active curated music, lyrics, and mini-game
-    const docWithPremium = structuredClone(nadiaDimasDocument);
-    docWithPremium.features.backgroundMusic = true;
-    docWithPremium.features.lyricsRail = true;
-    docWithPremium.audio = {
+    // 1) Free & Standard CAN publish invitations with background music active (no lyrics rail)
+    const docMusicOnly = structuredClone(nadiaDimasDocument);
+    docMusicOnly.features.backgroundMusic = true;
+    docMusicOnly.features.lyricsRail = false;
+    docMusicOnly.audio = {
       src: "/audio/wedding3.mp3",
       sourceType: "library",
       libraryTrackId: "kalanikah-you-and-me",
@@ -122,6 +128,13 @@ describe("billing entitlements", () => {
       playerStyle: "vinyl",
       lyricsSrc: "/lyrics/wedding3.lrc",
     };
+
+    expect(evaluatePremiumPublishConflicts(docMusicOnly, free).allowed).toBe(true);
+    expect(evaluatePremiumPublishConflicts(docMusicOnly, standard).allowed).toBe(true);
+
+    // 2) Enabling syncedLyrics + miniGame blocks Free/Standard publish, passes on Premium
+    const docWithPremium = structuredClone(docMusicOnly);
+    docWithPremium.features.lyricsRail = true;
     if (docWithPremium.sections.some((s) => s.type === "catch_the_love")) {
       docWithPremium.sections = docWithPremium.sections.map((s) =>
         s.type === "catch_the_love" ? { ...s, visible: true } : s
@@ -135,30 +148,37 @@ describe("billing entitlements", () => {
       });
     }
 
+    const freeEval = evaluatePremiumPublishConflicts(docWithPremium, free);
+    expect(freeEval.allowed).toBe(false);
+    expect(freeEval.conflicts.map((c) => c.featureKey)).toEqual(["syncedLyrics", "miniGame"]);
+
     const standardEval = evaluatePremiumPublishConflicts(docWithPremium, standard);
     expect(standardEval.allowed).toBe(false);
-    expect(standardEval.conflicts.map((c) => c.featureKey)).toEqual(["musicLyrics", "miniGame"]);
+    expect(standardEval.conflicts.map((c) => c.featureKey)).toEqual(["syncedLyrics", "miniGame"]);
 
     expect(evaluatePremiumPublishConflicts(docWithPremium, premium).allowed).toBe(true);
 
-    // Non-destructive disable preserves user audio config & mini-game section for future re-upgrade
+    // 3) Non-destructive pause turns off lyricsRail & mini-game while KEEPING backgroundMusic active
     const disabledForPublish = disablePremiumFeaturesNonDestructively(docWithPremium);
-    expect(evaluatePremiumPublishConflicts(disabledForPublish, standard).allowed).toBe(true);
+    expect(evaluatePremiumPublishConflicts(disabledForPublish, free).allowed).toBe(true);
+    expect(disabledForPublish.features.backgroundMusic).toBe(true);
+    expect(disabledForPublish.features.lyricsRail).toBe(false);
     expect(disabledForPublish.audio?.src).toBe("/audio/wedding3.mp3");
     expect(disabledForPublish.audio?.volume).toBe(0.8);
     expect(disabledForPublish.audio?.startAtSec).toBe(12);
     expect(disabledForPublish.audio?.playerStyle).toBe("vinyl");
 
-    // Runtime downgrade sanitization strips playback/game for guests without mutating source document
+    // 4) Runtime downgrade keeps background music playing & audio intact while hiding synced lyrics and mini-game
     const publicDowngraded = applyEntitlementsForPublicRender(docWithPremium, free);
-    expect(publicDowngraded.features.backgroundMusic).toBe(false);
+    expect(publicDowngraded.features.backgroundMusic).toBe(true);
     expect(publicDowngraded.features.lyricsRail).toBe(false);
-    expect(publicDowngraded.audio).toBeUndefined();
+    expect(publicDowngraded.audio?.src).toBe("/audio/wedding3.mp3");
+    expect(publicDowngraded.audio?.playerPosition).toBe("bottom-right");
     expect(
       publicDowngraded.sections.some((s) => s.type === "catch_the_love" && s.visible)
     ).toBe(false);
-    // Stored source doc untouched
-    expect(docWithPremium.audio?.src).toBe("/audio/wedding3.mp3");
+    // Stored source doc completely untouched
+    expect(docWithPremium.features.lyricsRail).toBe(true);
     expect(
       docWithPremium.sections.some((s) => s.type === "catch_the_love" && s.visible)
     ).toBe(true);

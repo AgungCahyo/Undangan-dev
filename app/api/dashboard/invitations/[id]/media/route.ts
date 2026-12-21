@@ -113,13 +113,6 @@ export async function POST(req: Request, { params }: RouteContext) {
     isLegacyRoot: Boolean(invRow.is_legacy_root),
   });
 
-  if (wantsAudio && !entRes.effective.musicLyrics) {
-    return fail(
-      "Unggah audio kustom termasuk fitur Premium. Tingkatkan ke paket Premium untuk mengunggah musik pribadi.",
-      403
-    );
-  }
-
   const maxAllowedBytes = wantsAudio ? MAX_AUDIO_BYTES : MAX_MEDIA_BYTES;
   if (file.size <= 0 || file.size > maxAllowedBytes) {
     return fail(

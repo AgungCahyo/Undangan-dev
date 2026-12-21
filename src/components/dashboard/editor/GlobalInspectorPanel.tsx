@@ -20,7 +20,7 @@ interface GlobalInspectorPanelProps {
   invitationId: string;
   document: InvitationDocumentV1;
   canEdit: boolean;
-  musicEntitled?: boolean;
+  syncedLyricsEntitled?: boolean;
   onUpdateDocument: (
     updater: (prev: InvitationDocumentV1) => InvitationDocumentV1,
     coalesceKey?: string
@@ -36,7 +36,7 @@ export function GlobalInspectorPanel({
   invitationId,
   document: doc,
   canEdit,
-  musicEntitled = false,
+  syncedLyricsEntitled = false,
   onUpdateDocument,
   onOpenMediaPicker,
   onCollapse,
@@ -636,7 +636,7 @@ export function GlobalInspectorPanel({
               invitationId={invitationId}
               document={doc}
               canEdit={canEdit}
-              musicEntitled={musicEntitled}
+              syncedLyricsEntitled={syncedLyricsEntitled}
               onUpdateDocument={onUpdateDocument}
             />
           </div>

@@ -150,7 +150,7 @@ export function PropertiesInspector({
         invitationId={invitationId}
         document={doc}
         canEdit={canEdit}
-        musicEntitled={entitlements?.musicLyrics ?? false}
+        syncedLyricsEntitled={entitlements?.syncedLyrics ?? false}
         onUpdateDocument={onUpdateDocument}
         onOpenMediaPicker={onOpenMediaPicker}
         onCollapse={onCollapse}

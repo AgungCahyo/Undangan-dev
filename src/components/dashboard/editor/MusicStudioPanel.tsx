@@ -42,7 +42,7 @@ interface MusicStudioPanelProps {
   invitationId: string;
   document: InvitationDocumentV1;
   canEdit: boolean;
-  musicEntitled: boolean;
+  syncedLyricsEntitled: boolean;
   onUpdateDocument: (
     updater: (prev: InvitationDocumentV1) => InvitationDocumentV1,
     coalesceKey?: string
@@ -61,7 +61,7 @@ export function MusicStudioPanel({
   invitationId,
   document: doc,
   canEdit,
-  musicEntitled,
+  syncedLyricsEntitled,
   onUpdateDocument,
 }: MusicStudioPanelProps) {
   const [sourceTab, setSourceTab] = useState<MusicSourceTab>(() =>
@@ -207,7 +207,7 @@ export function MusicStudioPanel({
       features: {
         ...prev.features,
         backgroundMusic: true,
-        lyricsRail: Boolean(track.defaultLyricsSrc),
+        lyricsRail: syncedLyricsEntitled ? Boolean(track.defaultLyricsSrc) : false,
       },
       audio: {
         volume: prev.audio?.volume ?? 0.75,
@@ -229,7 +229,7 @@ export function MusicStudioPanel({
   };
 
   const handleUploadAudioFile = async (file: File) => {
-    if (!canEdit || !musicEntitled || uploading) return;
+    if (!canEdit || uploading) return;
     setUploading(true);
     setUploadError(null);
     setUploadSuccess(null);
@@ -311,32 +311,10 @@ export function MusicStudioPanel({
           <Music size={13} className="text-[var(--accent)] shrink-0" />
           <p className="eyebrow text-[var(--accent)] truncate">Musik Latar & Lirik</p>
         </div>
-        <span className="font-body text-[10px] font-medium uppercase tracking-[0.12em] text-amber-800 shrink-0">
-          Premium
+        <span className="font-body text-[10px] text-[var(--text-tertiary)] shrink-0">
+          Musik Gratis · Lirik Premium
         </span>
       </div>
-
-      {!musicEntitled && (
-        <div className="border border-amber-300 bg-amber-50/90 p-2.5 space-y-1.5">
-          <div className="flex items-start gap-2">
-            <Sparkles size={13} className="text-amber-700 mt-0.5 shrink-0" />
-            <p className="font-body text-[11px] text-amber-950 leading-relaxed">
-              <strong>Pratinjau Bebas, Terbit dengan Premium.</strong> Anda dapat memilih lagu,
-              mengatur pemutar, dan mengujinya di pratinjau. Publikasi dengan musik aktif atau
-              unggah audio pribadi memerlukan paket Premium.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3 pl-5">
-            <Link
-              href="/dashboard/billing"
-              className="inline-flex items-center gap-1 font-body text-[11px] font-medium text-amber-900 underline underline-offset-4 hover:text-amber-950 whitespace-nowrap"
-            >
-              Lihat Paket Premium
-              <ExternalLink size={11} />
-            </Link>
-          </div>
-        </div>
-      )}
 
       {/* Non-destructive Master Enable/Disable Switch */}
       <label className="flex items-center justify-between gap-3 border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 cursor-pointer">
@@ -440,8 +418,8 @@ export function MusicStudioPanel({
                           {track.title}
                         </p>
                         {track.hasSyncedLyrics && (
-                          <span className="font-body text-[9px] font-medium uppercase tracking-[0.1em] text-[var(--accent)]">
-                            · Lirik Tersinkron
+                          <span className="font-body text-[9px] font-medium uppercase tracking-[0.1em] text-amber-800">
+                            · Lirik Premium
                           </span>
                         )}
                       </div>
@@ -503,7 +481,7 @@ export function MusicStudioPanel({
               ref={fileInputRef}
               type="file"
               accept=".mp3,.m4a,.wav,.ogg,audio/mpeg,audio/mp4,audio/wav,audio/ogg"
-              disabled={!canEdit || !musicEntitled || uploading}
+              disabled={!canEdit || uploading}
               onChange={(e) => {
                 const f = e.target.files?.[0];
                 if (f) void handleUploadAudioFile(f);
@@ -511,29 +489,15 @@ export function MusicStudioPanel({
               className="hidden"
             />
 
-            {musicEntitled ? (
-              <button
-                type="button"
-                disabled={!canEdit || uploading}
-                onClick={() => fileInputRef.current?.click()}
-                className="btn-editorial-sm w-full"
-              >
-                <Upload size={12} />
-                {uploading ? "Mengunggah audio..." : "Pilih & Unggah Berkas Audio"}
-              </button>
-            ) : (
-              <div className="border border-dashed border-amber-300 bg-amber-50 p-2 text-center space-y-1">
-                <p className="font-body text-[11px] text-amber-900">
-                  Unggah audio pribadi tersedia pada paket <strong>Premium</strong>.
-                </p>
-                <Link
-                  href="/dashboard/billing"
-                  className="inline-flex items-center gap-1 font-body text-[11px] font-medium text-amber-950 underline"
-                >
-                  Tingkatkan ke Premium
-                </Link>
-              </div>
-            )}
+            <button
+              type="button"
+              disabled={!canEdit || uploading}
+              onClick={() => fileInputRef.current?.click()}
+              className="btn-editorial-sm w-full"
+            >
+              <Upload size={12} />
+              {uploading ? "Mengunggah audio..." : "Pilih & Unggah Berkas Audio"}
+            </button>
 
             {uploadError && (
               <p role="alert" className="font-body text-[11px] text-red-700">
@@ -799,13 +763,20 @@ export function MusicStudioPanel({
               }`}
             >
               <div>
-                <span className="block font-body text-[11px] text-[var(--text-primary)]">
-                  Tampilkan Lirik Berjalan (Lyrics Rail)
-                </span>
+                <div className="flex items-center gap-1.5">
+                  <span className="block font-body text-[11px] text-[var(--text-primary)]">
+                    Tampilkan Lirik Berjalan (Lyrics Rail)
+                  </span>
+                  <span className="font-body text-[9px] font-medium uppercase tracking-[0.1em] text-amber-800">
+                    · Premium
+                  </span>
+                </div>
                 <span className="block font-body text-[10px] text-[var(--text-tertiary)]">
                   {hasCuratedSyncedLyrics
-                    ? "Lirik tersinkron telah disiapkan oleh KalaNikah untuk lagu ini."
-                    : "Tersedia otomatis untuk lagu berlabel Lirik Tersinkron di Koleksi KalaNikah."}
+                    ? syncedLyricsEntitled
+                      ? "Lirik tersinkron telah disiapkan oleh KalaNikah untuk lagu ini."
+                      : "Pratinjau lirik diizinkan; publikasi undangan dengan lirik aktif memerlukan paket Premium (musik tetap dapat diterbitkan gratis)."
+                    : "Tersedia otomatis untuk lagu berlabel Lirik Premium di Koleksi KalaNikah."}
                 </span>
               </div>
               <input
@@ -821,6 +792,24 @@ export function MusicStudioPanel({
                 className="mt-0.5 h-3.5 w-3.5 accent-[var(--accent)] shrink-0"
               />
             </label>
+            {hasCuratedSyncedLyrics && !syncedLyricsEntitled && (
+              <div className="border border-amber-300 bg-amber-50/80 p-2 flex items-start gap-2">
+                <Sparkles size={12} className="text-amber-700 mt-0.5 shrink-0" />
+                <div className="space-y-1">
+                  <p className="font-body text-[10px] text-amber-950 leading-relaxed">
+                    Audio lagu ini tetap bisa dipakai gratis, namun menampilkan lirik tersinkron
+                    di halaman publik membutuhkan paket Premium.
+                  </p>
+                  <Link
+                    href="/dashboard/billing"
+                    className="inline-flex items-center gap-1 font-body text-[10px] font-medium text-amber-900 underline underline-offset-4 hover:text-amber-950 whitespace-nowrap"
+                  >
+                    Lihat Paket Premium
+                    <ExternalLink size={10} />
+                  </Link>
+                </div>
+              </div>
+            )}
           </div>
           <p className="font-body text-[10px] text-[var(--text-tertiary)] leading-relaxed">
             Di browser HP/desktop, pemutaran otomatis dimulai saat tamu mengetuk tombol pembuka

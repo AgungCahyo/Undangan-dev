@@ -742,9 +742,9 @@ export function InvitationWorkspaceClient({
                   .join(" · ")}
               </p>
               <p className="text-[11px] text-amber-900 leading-relaxed">
-                Anda bebas menguji fitur ini di pratinjau. Jika ingin langsung menerbitkan tanpa
-                upgrade, nonaktifkan sementara — seluruh pengaturan lagu, lirik, dan mini game
-                Anda tetap tersimpan utuh.
+                Musik latar tetap dapat diterbitkan gratis. Jika ingin langsung menerbitkan tanpa
+                upgrade, nonaktifkan Lirik Tersinkron &amp; Mini Game sementara — seluruh pengaturan
+                lagu, lirik, dan mini game Anda tetap tersimpan utuh.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -762,7 +762,7 @@ export function InvitationWorkspaceClient({
                     setPremiumPublishConflicts(null);
                     setFeedback({
                       kind: "ok",
-                      text: "Fitur Premium dinonaktifkan sementara (pengaturan tetap tersimpan). Anda sekarang dapat menerbitkan undangan.",
+                      text: "Fitur Premium dinonaktifkan sementara (musik latar & seluruh pengaturan tetap tersimpan). Anda sekarang dapat menerbitkan undangan.",
                     });
                   }}
                   className="border border-amber-700 bg-white text-amber-950 px-3 py-1.5 text-[11px] font-medium whitespace-nowrap hover:bg-amber-100"
@@ -1239,7 +1239,7 @@ export function InvitationWorkspaceClient({
                   invitationId={invitation.id}
                   document={draftDoc}
                   canEdit={canEdit}
-                  musicEntitled={detail.entitlements.musicLyrics}
+                  syncedLyricsEntitled={detail.entitlements.syncedLyrics}
                   onUpdateDocument={updateDraft}
                 />
               </div>

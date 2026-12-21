@@ -20,7 +20,8 @@ export const metadata: Metadata = {
 const FEATURE_ROWS: ReadonlyArray<{
   key:
     | "canPublish"
-    | "musicLyrics"
+    | "backgroundMusic"
+    | "syncedLyrics"
     | "miniGame"
     | "photoBooth"
     | "photoWall"
@@ -31,7 +32,8 @@ const FEATURE_ROWS: ReadonlyArray<{
   label: string;
 }> = [
   { key: "canPublish", label: "Publikasi tautan publik (/i/slug)" },
-  { key: "musicLyrics", label: "Musik latar kustom & lirik tersinkron" },
+  { key: "backgroundMusic", label: "Musik latar & unggah audio kustom" },
+  { key: "syncedLyrics", label: "Lirik musik tersinkron (Lyrics Rail)" },
   { key: "miniGame", label: "Mini Game Catch the Love" },
   { key: "photoBooth", label: "PhotoBooth tamu di venue" },
   { key: "photoWall", label: "Layar PhotoWall realtime" },
@@ -132,7 +134,7 @@ function PlanCard({ pkg }: { pkg: PackageCatalogItem }) {
 
 function AddonRow({ pkg }: { pkg: PackageCatalogItem }) {
   const highlights: string[] = [];
-  if (pkg.entitlements.musicLyrics) highlights.push("Musik kustom & lirik");
+  if (pkg.entitlements.syncedLyrics) highlights.push("Lirik musik tersinkron");
   if (pkg.entitlements.miniGame) highlights.push("Mini Game Catch the Love");
   if (pkg.entitlements.photoBooth) highlights.push("PhotoBooth tamu");
   if (pkg.entitlements.photoWall) highlights.push("PhotoWall realtime");

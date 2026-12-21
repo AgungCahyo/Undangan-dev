@@ -55,7 +55,8 @@ function summarizeFeatures(pkg: PackageCatalogItem): string[] {
   if (typeof f.maxGuests === "number") rows.push(`Kuota ${f.maxGuests.toLocaleString("id-ID")} tamu`);
   if (typeof f.maxStorageMb === "number") rows.push(`Penyimpanan ${f.maxStorageMb} MB`);
   if (f.canPublish) rows.push("Terbitkan undangan dengan tautan pribadi");
-  if (f.musicLyrics) rows.push("Musik latar kustom (upload audio) & lirik tersinkron");
+  if (f.backgroundMusic) rows.push("Musik latar (koleksi KalaNikah & unggah audio sendiri)");
+  if (f.syncedLyrics) rows.push("Lirik musik tersinkron (Lyrics Rail)");
   if (f.miniGame) rows.push("Mini Game interaktif Catch the Love");
   if (f.photoBooth) rows.push("PhotoBooth untuk tamu");
   if (f.photoWall) rows.push("Layar foto langsung di lokasi acara");
@@ -223,15 +224,15 @@ export function BillingClient({
               </p>
             </div>
             <div className="p-5 space-y-1">
-              <p className="font-body text-xs text-[var(--text-tertiary)]">Musik &amp; Lirik</p>
+              <p className="font-body text-xs text-[var(--text-tertiary)]">Musik Latar</p>
               <p className="font-display text-2xl text-[var(--text-primary)] pt-1">
-                {entitlements.musicLyrics ? "Aktif" : "Pratinjau"}
+                {entitlements.backgroundMusic ? "Aktif" : "Nonaktif"}
               </p>
             </div>
             <div className="p-5 space-y-1">
-              <p className="font-body text-xs text-[var(--text-tertiary)]">Mini Game</p>
-              <p className="font-display text-2xl text-[var(--text-primary)] pt-1">
-                {entitlements.miniGame ? "Aktif" : "Pratinjau"}
+              <p className="font-body text-xs text-[var(--text-tertiary)]">Lirik &amp; Mini Game</p>
+              <p className="font-display text-xl text-[var(--text-primary)] pt-1">
+                {entitlements.syncedLyrics || entitlements.miniGame ? "Premium Aktif" : "Pratinjau"}
               </p>
             </div>
           </div>

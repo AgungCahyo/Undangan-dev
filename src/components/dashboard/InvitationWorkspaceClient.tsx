@@ -979,6 +979,8 @@ export function InvitationWorkspaceClient({
           hasUnpublishedChanges={dirty || invitation.hasUnpublishedChanges}
           lifecycleLabel={lifecycleLabel}
           syncedLyricsEntitled={detail.entitlements.syncedLyrics}
+          miniGameEntitled={detail.entitlements.miniGame}
+          photoBoothEntitled={detail.entitlements.photoBooth}
           readiness={readiness}
           premiumAllowed={premiumEval.allowed}
           premiumConflicts={premiumPublishConflicts ?? premiumEval.conflicts}

@@ -86,6 +86,8 @@ export function BuilderE2EHarness({
           hasUnpublishedChanges={!isPublished && history.past.length > 0}
           lifecycleLabel={isPublished ? "Terbit" : "Draft"}
           syncedLyricsEntitled
+          miniGameEntitled
+          photoBoothEntitled
           readiness={readiness}
           premiumAllowed
           premiumConflicts={[]}

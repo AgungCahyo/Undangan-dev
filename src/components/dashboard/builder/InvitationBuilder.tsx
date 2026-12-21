@@ -4,14 +4,11 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
-  ArrowDown,
   ArrowLeft,
   ArrowRight,
-  ArrowUp,
   Check,
   CheckCircle2,
   Copy,
-  Crop,
   ExternalLink,
   Eye,
   FileText,
@@ -19,12 +16,10 @@ import {
   LayoutTemplate,
   MessageCircle,
   Monitor,
-  Palette,
   Send,
   SlidersHorizontal,
   Smartphone,
   Sparkles,
-  Trash2,
   Users,
   X,
 } from "lucide-react";
@@ -46,11 +41,12 @@ import type { PremiumFeatureConflict } from "@/src/modules/billing/premium-featu
 import { stopAllActiveAudio } from "@/src/lib/audio-coordinator";
 import type { AutosaveState } from "@/src/components/dashboard/editor/VisualEditorStudio";
 import { BuilderStepForms } from "./BuilderStepForms";
+import { BuilderPhotosStep } from "./BuilderPhotosStep";
+import { BuilderPersonalizationStep } from "./BuilderPersonalizationStep";
 import { PhotoEditorModal, type PhotoEditorTarget } from "./PhotoEditorModal";
 import {
   buildPublicInvitationUrl,
   buildWhatsAppShareUrl,
-  getPhotoAdjustmentSummary,
   mapReadinessKeyToTarget,
   type BuilderStepId,
   type FormSectionKey,
@@ -65,6 +61,8 @@ interface InvitationBuilderProps {
   hasUnpublishedChanges: boolean;
   lifecycleLabel: string;
   syncedLyricsEntitled: boolean;
+  miniGameEntitled?: boolean;
+  photoBoothEntitled?: boolean;
   readiness: PublicationReadinessResult;
   premiumAllowed: boolean;
   premiumConflicts: PremiumFeatureConflict[];
@@ -95,13 +93,14 @@ const BUILDER_STEPS: ReadonlyArray<{
   stepNum: number;
   label: string;
   shortLabel: string;
-  Icon: typeof Palette;
+  Icon: typeof LayoutTemplate;
 }> = [
   { id: "template", stepNum: 1, label: "Template", shortLabel: "Tema", Icon: LayoutTemplate },
   { id: "content", stepNum: 2, label: "Isi Data", shortLabel: "Data", Icon: FileText },
   { id: "photos", stepNum: 3, label: "Foto", shortLabel: "Foto", Icon: ImagePlus },
-  { id: "preview", stepNum: 4, label: "Pratinjau", shortLabel: "Lihat", Icon: Eye },
-  { id: "publish", stepNum: 5, label: "Publikasikan", shortLabel: "Terbit", Icon: Send },
+  { id: "personalization", stepNum: 4, label: "Personalisasi", shortLabel: "Fitur", Icon: Sparkles },
+  { id: "preview", stepNum: 5, label: "Pratinjau", shortLabel: "Lihat", Icon: Eye },
+  { id: "publish", stepNum: 6, label: "Publikasikan", shortLabel: "Terbit", Icon: Send },
 ];
 
 export function InvitationBuilder({
@@ -113,6 +112,8 @@ export function InvitationBuilder({
   hasUnpublishedChanges,
   lifecycleLabel,
   syncedLyricsEntitled,
+  miniGameEntitled = false,
+  photoBoothEntitled = false,
   readiness,
   premiumAllowed,
   premiumConflicts,
@@ -145,8 +146,6 @@ export function InvitationBuilder({
   const [copiedLink, setCopiedLink] = useState(false);
 
   const activeTemplate = resolveTemplateDesignSystem(doc);
-  const gallerySection = doc.sections.find((s) => s.type === "gallery");
-  const imageBreakSections = doc.sections.filter((s) => s.type === "image_break");
 
   useEffect(() => {
     return () => {
@@ -296,12 +295,12 @@ export function InvitationBuilder({
           </button>
         </div>
 
-        {/* Compact 5-Step Progress Navigation */}
+        {/* Compact 6-Step Progress Navigation */}
         <nav
           aria-label="Langkah pembuatan undangan"
           className="border-t border-[var(--border-subtle)] bg-[var(--bg-primary)]"
         >
-          <div className="max-w-6xl mx-auto px-1 sm:px-6 grid grid-cols-5">
+          <div className="max-w-6xl mx-auto px-0.5 sm:px-6 grid grid-cols-6">
             {BUILDER_STEPS.map((item) => {
               const Icon = item.Icon;
               const active = step === item.id;
@@ -314,7 +313,7 @@ export function InvitationBuilder({
                   aria-selected={active}
                   data-testid={`builder-step-tab-${item.id}`}
                   onClick={() => goToStep(item.id)}
-                  className={`min-h-[44px] px-1 sm:px-2 flex items-center justify-center gap-1.5 border-b-2 font-body transition-colors ${
+                  className={`min-h-[44px] px-0.5 sm:px-2 flex items-center justify-center gap-1.5 border-b-2 font-body transition-colors ${
                     active
                       ? "border-[var(--text-primary)] text-[var(--text-primary)] bg-[var(--bg-elevated)] font-semibold"
                       : passed
@@ -322,7 +321,7 @@ export function InvitationBuilder({
                         : "border-transparent text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
                   }`}
                 >
-                  <span className="hidden xs:inline-flex items-center justify-center shrink-0">
+                  <span className="hidden md:inline-flex items-center justify-center shrink-0">
                     {passed && !active ? (
                       <Check size={12} className="text-[var(--accent)]" aria-hidden="true" />
                     ) : (
@@ -558,15 +557,11 @@ export function InvitationBuilder({
               </div>
 
               <BuilderStepForms
-                invitationId={invitationId}
                 doc={doc}
                 canEdit={canEdit}
-                syncedLyricsEntitled={syncedLyricsEntitled}
                 openSection={openSection}
                 onToggleSection={(key) => setOpenSection(key)}
                 onUpdateDocument={onUpdateDocument}
-                onOpenPhotoEditor={(target) => setPhotoEditorTarget(target)}
-                onOpenMediaPicker={onOpenMediaPicker}
               />
             </div>
 
@@ -636,437 +631,31 @@ export function InvitationBuilder({
           </div>
         )}
 
-        {/* STEP 3 — FOTO (Full clean photo workspace without permanent preview cramping) */}
+        {/* STEP 3 — FOTO (Single centralized hub for all cover, couple, banner, and gallery photos) */}
         {step === "photos" && (
-          <div className="max-w-5xl mx-auto space-y-8">
-            <div className="space-y-1.5">
-              <h2 className="font-display text-2xl sm:text-3xl font-light text-[var(--text-primary)]">
-                Unggah &amp; Atur Foto Undangan
-              </h2>
-              <p className="font-body text-sm text-[var(--text-secondary)] max-w-2xl">
-                Pilih foto terbaik Anda. Ketuk &ldquo;Sesuaikan Foto&rdquo; pada foto mana pun
-                untuk mengganti, memotong, memperbesar, atau memposisikan wajah agar tidak
-                terpotong.
-              </p>
-            </div>
-
-            {/* Primary Couple & Cover Photos */}
-            <section className="space-y-3.5">
-              <h3 className="font-body text-xs font-semibold uppercase tracking-[0.12em] text-[var(--text-secondary)]">
-                Foto Utama
-              </h3>
-              <div className="grid gap-4 sm:gap-5 grid-cols-1 sm:grid-cols-3">
-                <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-3.5 space-y-3">
-                  <div className="aspect-[4/5] overflow-hidden bg-[var(--muted)] border border-[var(--border-subtle)]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={doc.cover.image}
-                      alt="Foto sampul"
-                      referrerPolicy="no-referrer"
-                      style={{
-                        objectFit: "cover",
-                        objectPosition: doc.cover.mediaStyle?.objectPosition ?? "50% 50%",
-                        transform: `scale(${doc.cover.mediaStyle?.scale ?? 1})${doc.cover.mediaStyle?.rotate ? ` rotate(${doc.cover.mediaStyle.rotate}deg)` : ""}`,
-                      }}
-                      className="h-full w-full"
-                    />
-                  </div>
-                  <div>
-                    <p className="font-body text-sm font-semibold text-[var(--text-primary)]">
-                      Sampul Pembuka
-                    </p>
-                    <p className="font-body text-xs text-[var(--text-tertiary)] truncate">
-                      {getPhotoAdjustmentSummary(doc.cover.mediaStyle)}
-                    </p>
-                  </div>
-                  {canEdit && (
-                    <button
-                      type="button"
-                      data-testid="adjust-cover-photo"
-                      onClick={() =>
-                        setPhotoEditorTarget({
-                          id: "cover",
-                          label: "Foto Sampul Pembuka",
-                          description: "Tampil pertama kali saat tamu membuka undangan",
-                          url: doc.cover.image,
-                          mediaStyle: doc.cover.mediaStyle,
-                          recommendedAspect: "4/5",
-                          onSave: (nextUrl, nextStyle) => {
-                            onUpdateDocument((d) => ({
-                              ...d,
-                              cover: {
-                                ...d.cover,
-                                image: nextUrl,
-                                mediaStyle: nextStyle,
-                              },
-                            }));
-                            setPhotoEditorTarget(null);
-                          },
-                        })
-                      }
-                      className="min-h-[44px] w-full inline-flex items-center justify-center gap-1.5 border border-[var(--text-primary)] bg-[var(--bg-primary)] font-body text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--text-primary)] hover:text-[var(--bg-primary)] transition-colors"
-                    >
-                      <Crop size={14} />
-                      Sesuaikan Foto
-                    </button>
-                  )}
-                </div>
-
-                {(["bride", "groom"] as const).map((side) => {
-                  const person = doc.couple[side];
-                  const title =
-                    side === "bride"
-                      ? `Potret ${person.shortName || "Wanita"}`
-                      : `Potret ${person.shortName || "Pria"}`;
-                  return (
-                    <div
-                      key={side}
-                      className="border border-[var(--border)] bg-[var(--bg-elevated)] p-3.5 space-y-3"
-                    >
-                      <div className="aspect-[4/5] overflow-hidden bg-[var(--muted)] border border-[var(--border-subtle)]">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={person.photo}
-                          alt={title}
-                          referrerPolicy="no-referrer"
-                          style={{
-                            objectFit: "cover",
-                            objectPosition: person.mediaStyle?.objectPosition ?? "50% 25%",
-                            transform: `scale(${person.mediaStyle?.scale ?? 1})${person.mediaStyle?.rotate ? ` rotate(${person.mediaStyle.rotate}deg)` : ""}`,
-                          }}
-                          className="h-full w-full"
-                        />
-                      </div>
-                      <div>
-                        <p className="font-body text-sm font-semibold text-[var(--text-primary)] truncate">
-                          {title}
-                        </p>
-                        <p className="font-body text-xs text-[var(--text-tertiary)] truncate">
-                          {getPhotoAdjustmentSummary(person.mediaStyle)}
-                        </p>
-                      </div>
-                      {canEdit && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setPhotoEditorTarget({
-                              id: side,
-                              label: title,
-                              description: "Tampil pada bagian profil mempelai",
-                              url: person.photo,
-                              mediaStyle: person.mediaStyle,
-                              recommendedAspect: "4/5",
-                              onSave: (nextUrl, nextStyle) => {
-                                onUpdateDocument((d) => ({
-                                  ...d,
-                                  couple: {
-                                    ...d.couple,
-                                    [side]: {
-                                      ...d.couple[side],
-                                      photo: nextUrl,
-                                      mediaStyle: nextStyle,
-                                    },
-                                  },
-                                }));
-                                setPhotoEditorTarget(null);
-                              },
-                            })
-                          }
-                          className="min-h-[44px] w-full inline-flex items-center justify-center gap-1.5 border border-[var(--text-primary)] bg-[var(--bg-primary)] font-body text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--text-primary)] hover:text-[var(--bg-primary)] transition-colors"
-                        >
-                          <Crop size={14} />
-                          Sesuaikan Foto
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* Optional Image Break Photos */}
-            {imageBreakSections.length > 0 && (
-              <section className="space-y-3.5 border-t border-[var(--border-subtle)] pt-6">
-                <h3 className="font-body text-xs font-semibold uppercase tracking-[0.12em] text-[var(--text-secondary)]">
-                  Foto Jeda / Banner
-                </h3>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  {imageBreakSections.map((sec, idx) => {
-                    if (sec.type !== "image_break") return null;
-                    return (
-                      <div
-                        key={sec.id}
-                        className="border border-[var(--border)] bg-[var(--bg-elevated)] p-3.5 space-y-3"
-                      >
-                        <div className="aspect-[16/9] overflow-hidden bg-[var(--muted)] border border-[var(--border-subtle)]">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={sec.props.image}
-                            alt={sec.props.caption || `Banner #${idx + 1}`}
-                            referrerPolicy="no-referrer"
-                            style={{
-                              objectFit: "cover",
-                              objectPosition: sec.props.mediaStyle?.objectPosition ?? "50% 50%",
-                              transform: `scale(${sec.props.mediaStyle?.scale ?? 1})${sec.props.mediaStyle?.rotate ? ` rotate(${sec.props.mediaStyle.rotate}deg)` : ""}`,
-                            }}
-                            className="h-full w-full"
-                          />
-                        </div>
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="min-w-0">
-                            <p className="font-body text-sm font-semibold text-[var(--text-primary)] truncate">
-                              Foto Banner #{idx + 1}
-                            </p>
-                            <p className="font-body text-xs text-[var(--text-tertiary)] truncate">
-                              {getPhotoAdjustmentSummary(sec.props.mediaStyle)}
-                            </p>
-                          </div>
-                          {canEdit && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setPhotoEditorTarget({
-                                  id: sec.id,
-                                  label: `Foto Banner #${idx + 1}`,
-                                  description: "Foto lebar pemisah antar bagian",
-                                  url: sec.props.image,
-                                  mediaStyle: sec.props.mediaStyle,
-                                  recommendedAspect: "16/9",
-                                  onSave: (nextUrl, nextStyle) => {
-                                    onUpdateDocument((d) => ({
-                                      ...d,
-                                      sections: d.sections.map((s) =>
-                                        s.id === sec.id && s.type === "image_break"
-                                          ? {
-                                              ...s,
-                                              props: {
-                                                ...s.props,
-                                                image: nextUrl,
-                                                mediaStyle: nextStyle,
-                                              },
-                                            }
-                                          : s
-                                      ),
-                                    }));
-                                    setPhotoEditorTarget(null);
-                                  },
-                                })
-                              }
-                              className="min-h-[40px] px-3.5 inline-flex items-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)] whitespace-nowrap"
-                            >
-                              <Crop size={13} />
-                              Sesuaikan
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-            )}
-
-            {/* Gallery Photos */}
-            {gallerySection && gallerySection.type === "gallery" && (
-              <section className="space-y-3.5 border-t border-[var(--border-subtle)] pt-6">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h3 className="font-body text-xs font-semibold uppercase tracking-[0.12em] text-[var(--text-secondary)]">
-                      Galeri Foto ({gallerySection.props.items.length})
-                    </h3>
-                    <p className="font-body text-xs text-[var(--text-tertiary)] mt-0.5">
-                      Urutkan atau sesuaikan bingkai foto agar terlihat rapi di{" "}
-                      {activeTemplate.displayName}.
-                    </p>
-                  </div>
-                  {canEdit && gallerySection.props.items.length < 24 && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onOpenMediaPicker("", (selectedUrl) => {
-                          onUpdateDocument((d) => ({
-                            ...d,
-                            sections: d.sections.map((s) =>
-                              s.id === gallerySection.id && s.type === "gallery"
-                                ? {
-                                    ...s,
-                                    props: {
-                                      ...s.props,
-                                      items: [
-                                        ...s.props.items,
-                                        {
-                                          id: `gal-${Date.now()}`,
-                                          src: selectedUrl,
-                                          alt: doc.couple.displayPair,
-                                          aspect: "square",
-                                        },
-                                      ],
-                                    },
-                                  }
-                                : s
-                            ),
-                          }));
-                        })
-                      }
-                      className="min-h-[44px] px-4 inline-flex items-center gap-1.5 bg-[var(--text-primary)] text-[var(--bg-primary)] font-body text-xs font-medium hover:opacity-90 transition-opacity"
-                    >
-                      <ImagePlus size={14} />
-                      Tambah Foto
-                    </button>
-                  )}
-                </div>
-
-                <div className="grid gap-3.5 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
-                  {gallerySection.props.items.map((item, idx) => (
-                    <div
-                      key={String(item.id)}
-                      className="border border-[var(--border)] bg-[var(--bg-elevated)] p-2.5 space-y-2.5"
-                    >
-                      <div className="aspect-square overflow-hidden bg-[var(--muted)] border border-[var(--border-subtle)]">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={item.src}
-                          alt={item.alt}
-                          referrerPolicy="no-referrer"
-                          style={{
-                            objectFit: "cover",
-                            objectPosition: item.mediaStyle?.objectPosition ?? "50% 50%",
-                            transform: `scale(${item.mediaStyle?.scale ?? 1})${item.mediaStyle?.rotate ? ` rotate(${item.mediaStyle.rotate}deg)` : ""}`,
-                          }}
-                          className="h-full w-full"
-                        />
-                      </div>
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="font-body text-xs font-medium text-[var(--text-secondary)] truncate">
-                          #{idx + 1} · {getPhotoAdjustmentSummary(item.mediaStyle)}
-                        </span>
-                        {canEdit && (
-                          <div className="inline-flex items-center shrink-0">
-                            <button
-                              type="button"
-                              disabled={idx === 0}
-                              aria-label="Geser ke atas"
-                              onClick={() => {
-                                const next = [...gallerySection.props.items];
-                                [next[idx - 1], next[idx]] = [next[idx]!, next[idx - 1]!];
-                                onUpdateDocument((d) => ({
-                                  ...d,
-                                  sections: d.sections.map((s) =>
-                                    s.id === gallerySection.id && s.type === "gallery"
-                                      ? { ...s, props: { ...s.props, items: next } }
-                                      : s
-                                  ),
-                                }));
-                              }}
-                              className="min-h-[34px] min-w-[28px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)] disabled:opacity-30"
-                            >
-                              <ArrowUp size={13} />
-                            </button>
-                            <button
-                              type="button"
-                              disabled={idx === gallerySection.props.items.length - 1}
-                              aria-label="Geser ke bawah"
-                              onClick={() => {
-                                const next = [...gallerySection.props.items];
-                                [next[idx + 1], next[idx]] = [next[idx]!, next[idx + 1]!];
-                                onUpdateDocument((d) => ({
-                                  ...d,
-                                  sections: d.sections.map((s) =>
-                                    s.id === gallerySection.id && s.type === "gallery"
-                                      ? { ...s, props: { ...s.props, items: next } }
-                                      : s
-                                  ),
-                                }));
-                              }}
-                              className="min-h-[34px] min-w-[28px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)] disabled:opacity-30"
-                            >
-                              <ArrowDown size={13} />
-                            </button>
-                            {gallerySection.props.items.length > 1 && (
-                              <button
-                                type="button"
-                                aria-label="Hapus foto"
-                                onClick={() =>
-                                  onUpdateDocument((d) => ({
-                                    ...d,
-                                    sections: d.sections.map((s) =>
-                                      s.id === gallerySection.id && s.type === "gallery"
-                                        ? {
-                                            ...s,
-                                            props: {
-                                              ...s.props,
-                                              items: s.props.items.filter((_, i) => i !== idx),
-                                            },
-                                          }
-                                        : s
-                                    ),
-                                  }))
-                                }
-                                className="min-h-[34px] min-w-[28px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-red-700"
-                              >
-                                <Trash2 size={13} />
-                              </button>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                      {canEdit && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setPhotoEditorTarget({
-                              id: `gallery-${item.id}`,
-                              label: `Foto Galeri #${idx + 1}`,
-                              url: item.src,
-                              mediaStyle: item.mediaStyle,
-                              recommendedAspect:
-                                item.aspect === "tall"
-                                  ? "4/5"
-                                  : item.aspect === "wide"
-                                    ? "16/10"
-                                    : "1/1",
-                              onSave: (nextUrl, nextStyle) => {
-                                onUpdateDocument((d) => ({
-                                  ...d,
-                                  sections: d.sections.map((s) =>
-                                    s.id === gallerySection.id && s.type === "gallery"
-                                      ? {
-                                          ...s,
-                                          props: {
-                                            ...s.props,
-                                            items: s.props.items.map((g, i) =>
-                                              i === idx
-                                                ? {
-                                                    ...g,
-                                                    src: nextUrl,
-                                                    mediaStyle: nextStyle,
-                                                  }
-                                                : g
-                                            ),
-                                          },
-                                        }
-                                      : s
-                                  ),
-                                }));
-                                setPhotoEditorTarget(null);
-                              },
-                            })
-                          }
-                          className="min-h-[40px] w-full inline-flex items-center justify-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-xs text-[var(--text-primary)] hover:border-[var(--text-primary)] transition-colors"
-                        >
-                          <Crop size={12} />
-                          Sesuaikan
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )}
-          </div>
+          <BuilderPhotosStep
+            doc={doc}
+            canEdit={canEdit}
+            onUpdateDocument={onUpdateDocument}
+            onOpenPhotoEditor={(target) => setPhotoEditorTarget(target)}
+            onOpenMediaPicker={onOpenMediaPicker}
+          />
         )}
 
-        {/* STEP 4 — PRATINJAU (Authentic interactive recipient preview) */}
+        {/* STEP 4 — PERSONALISASI (Feature-card interface for music, lyrics, mini game & interactive features) */}
+        {step === "personalization" && (
+          <BuilderPersonalizationStep
+            invitationId={invitationId}
+            doc={doc}
+            canEdit={canEdit}
+            syncedLyricsEntitled={syncedLyricsEntitled}
+            miniGameEntitled={miniGameEntitled}
+            photoBoothEntitled={photoBoothEntitled}
+            onUpdateDocument={onUpdateDocument}
+          />
+        )}
+
+        {/* STEP 5 — PRATINJAU (Authentic interactive recipient preview) */}
         {step === "preview" && (
           <div className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3 border border-[var(--border)] bg-[var(--bg-elevated)] p-3.5 sm:px-5">
@@ -1174,7 +763,7 @@ export function InvitationBuilder({
           </div>
         )}
 
-        {/* STEP 5 — PUBLIKASIKAN */}
+        {/* STEP 6 — PUBLIKASIKAN */}
         {step === "publish" && (
           <div className="max-w-3xl mx-auto space-y-6">
             <div className="space-y-1.5">
@@ -1383,9 +972,11 @@ export function InvitationBuilder({
               ? "max-w-3xl mx-auto"
               : step === "photos"
                 ? "max-w-5xl mx-auto"
-                : step === "publish"
-                  ? "max-w-3xl mx-auto"
-                  : ""
+                : step === "personalization"
+                  ? "max-w-4xl mx-auto"
+                  : step === "publish"
+                    ? "max-w-3xl mx-auto"
+                    : ""
           }`}
         >
           {prevStep ? (

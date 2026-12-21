@@ -34,15 +34,12 @@ describe("builder-helpers", () => {
     expect(decoded).toContain("https://kalanikah.id/i/nadia-dimas");
   });
 
-  it("evaluates completion for all 10 form sections", () => {
+  it("evaluates completion for all 7 content form sections", () => {
     const keys = [
       "couple",
       "parents",
       "events",
-      "couple_photos",
-      "gallery",
       "story",
-      "music",
       "gift",
       "rsvp",
       "closing",

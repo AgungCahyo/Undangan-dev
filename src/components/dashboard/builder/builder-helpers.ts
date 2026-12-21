@@ -1,15 +1,18 @@
 import type { InvitationDocumentV1 } from "@/src/modules/invitations/schema";
 
-export type BuilderStepId = "template" | "content" | "photos" | "preview" | "publish";
+export type BuilderStepId =
+  | "template"
+  | "content"
+  | "photos"
+  | "personalization"
+  | "preview"
+  | "publish";
 
 export type FormSectionKey =
   | "couple"
   | "parents"
   | "events"
-  | "couple_photos"
-  | "gallery"
   | "story"
-  | "music"
   | "gift"
   | "rsvp"
   | "closing";
@@ -94,24 +97,10 @@ export function isFormSectionComplete(
         )
       );
     }
-    case "couple_photos":
-      return (
-        doc.cover.image.trim().length > 0 &&
-        doc.couple.bride.photo.trim().length > 0 &&
-        doc.couple.groom.photo.trim().length > 0
-      );
-    case "gallery": {
-      const sec = doc.sections.find((s) => s.type === "gallery");
-      return sec?.type === "gallery" ? sec.props.items.length > 0 : true;
-    }
     case "story": {
       const sec = doc.sections.find((s) => s.type === "story");
       return sec?.type === "story" ? sec.props.items.length > 0 : true;
     }
-    case "music":
-      return doc.features.backgroundMusic
-        ? Boolean(doc.audio?.src?.trim())
-        : true;
     case "gift": {
       const sec = doc.sections.find((s) => s.type === "digital_gift");
       return sec?.type === "digital_gift" && sec.visible

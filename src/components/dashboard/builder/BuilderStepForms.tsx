@@ -1,22 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import {
-  ArrowDown,
-  ArrowUp,
-  Check,
-  ChevronDown,
-  Crop,
-  ImagePlus,
-  Plus,
-  Trash2,
-} from "lucide-react";
+import { Check, ChevronDown, Plus, Trash2 } from "lucide-react";
 import type {
   CoupleLayoutVariant,
   EventItemData,
   EventsLayoutVariant,
-  GalleryItemData,
-  GalleryLayoutVariant,
   GiftMethodData,
   InvitationDocumentV1,
   InvitationSectionType,
@@ -25,30 +14,23 @@ import type {
 } from "@/src/modules/invitations/schema";
 import { createDefaultSection } from "@/src/modules/editor/document-ops";
 import { resolveTemplateDesignSystem } from "@/src/templates/registry";
-import { MusicStudioPanel } from "@/src/components/dashboard/editor/MusicStudioPanel";
-import type { PhotoEditorTarget } from "./PhotoEditorModal";
 import {
   formatIndonesianDayName,
   formatIndonesianDisplayDate,
-  getPhotoAdjustmentSummary,
   initialFromName,
   isFormSectionComplete,
   type FormSectionKey,
 } from "./builder-helpers";
 
 interface BuilderStepFormsProps {
-  invitationId: string;
   doc: InvitationDocumentV1;
   canEdit: boolean;
-  syncedLyricsEntitled: boolean;
   openSection: FormSectionKey;
   onToggleSection: (key: FormSectionKey) => void;
   onUpdateDocument: (
     updater: (prev: InvitationDocumentV1) => InvitationDocumentV1,
     coalesceKey?: string
   ) => void;
-  onOpenPhotoEditor: (target: PhotoEditorTarget) => void;
-  onOpenMediaPicker: (currentUrl: string, onSelect: (url: string) => void) => void;
 }
 
 const SECTION_META: ReadonlyArray<{
@@ -76,46 +58,28 @@ const SECTION_META: ReadonlyArray<{
     subtitle: "Akad, resepsi, waktu & lokasi Google Maps",
   },
   {
-    key: "couple_photos",
-    order: "4",
-    title: "Foto Pasangan",
-    subtitle: "Foto sampul & potret kedua mempelai",
-  },
-  {
-    key: "gallery",
-    order: "5",
-    title: "Galeri Foto",
-    subtitle: "Tambah, urutkan & sesuaikan foto kenangan",
-  },
-  {
     key: "story",
-    order: "6",
+    order: "4",
     title: "Cerita Cinta",
     subtitle: "Momen penting perjalanan hubungan Anda",
   },
   {
-    key: "music",
-    order: "7",
-    title: "Musik Latar",
-    subtitle: "Pilih lagu kurasi atau unggah audio pribadi",
-  },
-  {
     key: "gift",
-    order: "8",
+    order: "5",
     title: "Hadiah Digital",
     subtitle: "Nomor rekening bank atau e-wallet",
   },
   {
     key: "rsvp",
-    order: "9",
+    order: "6",
     title: "RSVP dan Ucapan",
     subtitle: "Konfirmasi kehadiran & pesan doa tamu",
   },
   {
     key: "closing",
-    order: "10",
-    title: "Penutup",
-    subtitle: "Kutipan pembuka, pesan penutup & fitur tambahan",
+    order: "7",
+    title: "Kutipan & Penutup",
+    subtitle: "Kutipan pembuka & ucapan terima kasih",
   },
 ];
 
@@ -327,22 +291,16 @@ function ParentsPairInputs({
 }
 
 export function BuilderStepForms({
-  invitationId,
   doc,
   canEdit,
-  syncedLyricsEntitled,
   openSection,
   onToggleSection,
   onUpdateDocument,
-  onOpenPhotoEditor,
-  onOpenMediaPicker,
 }: BuilderStepFormsProps) {
   const activeTemplate = resolveTemplateDesignSystem(doc);
   const coupleSection = doc.sections.find((s) => s.type === "couple");
   const quoteSection = doc.sections.find((s) => s.type === "quote");
   const eventsSection = doc.sections.find((s) => s.type === "events");
-  const countdownSection = doc.sections.find((s) => s.type === "countdown");
-  const gallerySection = doc.sections.find((s) => s.type === "gallery");
   const storySection = doc.sections.find((s) => s.type === "story");
   const giftSection = doc.sections.find((s) => s.type === "digital_gift");
   const rsvpSection = doc.sections.find((s) => s.type === "rsvp");
@@ -392,18 +350,6 @@ export function BuilderStepForms({
       }),
       coalesceKey
     );
-  };
-
-  const updateGalleryItems = (nextItems: GalleryItemData[]) => {
-    if (!gallerySection) return;
-    onUpdateDocument((d) => ({
-      ...d,
-      sections: d.sections.map((s) =>
-        s.id === gallerySection.id && s.type === "gallery"
-          ? { ...s, props: { ...s.props, items: nextItems } }
-          : s
-      ),
-    }));
   };
 
   const updateStoryItems = (nextItems: StoryItemData[], coalesceKey?: string) => {
@@ -1173,347 +1119,7 @@ export function BuilderStepForms({
                     </div>
                   )}
 
-                  {/* 4. FOTO PASANGAN */}
-                  {meta.key === "couple_photos" && (
-                    <div className="space-y-4">
-                      <p className="font-body text-xs text-[var(--text-secondary)]">
-                        Pilih foto terbaik Anda. Klik &ldquo;Sesuaikan&rdquo; untuk memotong,
-                        memperbesar, memutar, atau menggeser fokus wajah.
-                      </p>
-                      <div className="grid gap-3.5 sm:grid-cols-3">
-                        {/* Cover Photo */}
-                        <div className="border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3 space-y-2.5">
-                          <div className="aspect-[4/5] w-full overflow-hidden bg-[var(--muted)]">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={doc.cover.image}
-                              alt="Foto sampul undangan"
-                              referrerPolicy="no-referrer"
-                              style={{
-                                objectFit: "cover",
-                                objectPosition: doc.cover.mediaStyle?.objectPosition ?? "50% 50%",
-                                transform: `scale(${doc.cover.mediaStyle?.scale ?? 1})${doc.cover.mediaStyle?.rotate ? ` rotate(${doc.cover.mediaStyle.rotate}deg)` : ""}`,
-                              }}
-                              className="h-full w-full"
-                            />
-                          </div>
-                          <div>
-                            <p className="font-body text-xs font-semibold text-[var(--text-primary)]">
-                              Foto Sampul
-                            </p>
-                            <p className="font-body text-[11px] text-[var(--text-tertiary)] truncate">
-                              {getPhotoAdjustmentSummary(doc.cover.mediaStyle)}
-                            </p>
-                          </div>
-                          {canEdit && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                onOpenPhotoEditor({
-                                  id: "cover",
-                                  label: "Foto Sampul Pembuka",
-                                  url: doc.cover.image,
-                                  mediaStyle: doc.cover.mediaStyle,
-                                  recommendedAspect: "4/5",
-                                  onSave: (nextUrl, nextStyle) =>
-                                    onUpdateDocument((d) => ({
-                                      ...d,
-                                      cover: {
-                                        ...d.cover,
-                                        image: nextUrl,
-                                        mediaStyle: nextStyle,
-                                      },
-                                    })),
-                                })
-                              }
-                              className="min-h-[40px] w-full inline-flex items-center justify-center gap-1.5 border border-[var(--border)] bg-[var(--bg-elevated)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)]"
-                            >
-                              <Crop size={13} />
-                              Sesuaikan
-                            </button>
-                          )}
-                        </div>
-
-                        {/* Bride & Groom Portraits */}
-                        {(["bride", "groom"] as const).map((side) => {
-                          const person = doc.couple[side];
-                          const label =
-                            side === "bride" ? "Mempelai Wanita" : "Mempelai Pria";
-                          return (
-                            <div
-                              key={side}
-                              className="border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3 space-y-2.5"
-                            >
-                              <div className="aspect-[4/5] w-full overflow-hidden bg-[var(--muted)]">
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img
-                                  src={person.photo}
-                                  alt={label}
-                                  referrerPolicy="no-referrer"
-                                  style={{
-                                    objectFit: "cover",
-                                    objectPosition: person.mediaStyle?.objectPosition ?? "50% 25%",
-                                    transform: `scale(${person.mediaStyle?.scale ?? 1})${person.mediaStyle?.rotate ? ` rotate(${person.mediaStyle.rotate}deg)` : ""}`,
-                                  }}
-                                  className="h-full w-full"
-                                />
-                              </div>
-                              <div>
-                                <p className="font-body text-xs font-semibold text-[var(--text-primary)]">
-                                  {label}
-                                </p>
-                                <p className="font-body text-[11px] text-[var(--text-tertiary)] truncate">
-                                  {getPhotoAdjustmentSummary(person.mediaStyle)}
-                                </p>
-                              </div>
-                              {canEdit && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    onOpenPhotoEditor({
-                                      id: side,
-                                      label: `Foto ${label}`,
-                                      url: person.photo,
-                                      mediaStyle: person.mediaStyle,
-                                      recommendedAspect: "4/5",
-                                      onSave: (nextUrl, nextStyle) =>
-                                        onUpdateDocument((d) => ({
-                                          ...d,
-                                          couple: {
-                                            ...d.couple,
-                                            [side]: {
-                                              ...d.couple[side],
-                                              photo: nextUrl,
-                                              mediaStyle: nextStyle,
-                                            },
-                                          },
-                                        })),
-                                    })
-                                  }
-                                  className="min-h-[40px] w-full inline-flex items-center justify-center gap-1.5 border border-[var(--border)] bg-[var(--bg-elevated)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)]"
-                                >
-                                  <Crop size={13} />
-                                  Sesuaikan
-                                </button>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* 5. GALERI FOTO */}
-                  {meta.key === "gallery" && (
-                    <div className="space-y-4">
-                      {!gallerySection ? (
-                        <div className="border border-dashed border-[var(--border)] p-5 text-center space-y-3">
-                          <p className="font-body text-xs text-[var(--text-secondary)]">
-                            Bagian galeri foto belum aktif di template ini.
-                          </p>
-                          {canEdit && (
-                            <button
-                              type="button"
-                              onClick={() => ensureSectionVisible("gallery")}
-                              className="btn-editorial-filled !w-auto !py-2.5 !px-5 min-h-[44px]"
-                            >
-                              Aktifkan Galeri Foto
-                            </button>
-                          )}
-                        </div>
-                      ) : (
-                        gallerySection.type === "gallery" && (
-                          <>
-                            <SectionEnableToggle
-                              label="Tampilkan galeri foto di undangan"
-                              checked={gallerySection.visible}
-                              disabled={!canEdit}
-                              onChange={(v) =>
-                                toggleSectionVisibilityById(gallerySection.id, v)
-                              }
-                            />
-
-                            <div className="grid gap-3 sm:grid-cols-2">
-                              {gallerySection.props.items.map((item, idx) => (
-                                <div
-                                  key={String(item.id)}
-                                  className="border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3 flex gap-3 items-start"
-                                >
-                                  <div className="w-20 h-20 shrink-0 overflow-hidden bg-[var(--muted)] border border-[var(--border-subtle)]">
-                                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    <img
-                                      src={item.src}
-                                      alt={item.alt}
-                                      referrerPolicy="no-referrer"
-                                      style={{
-                                        objectFit: "cover",
-                                        objectPosition:
-                                          item.mediaStyle?.objectPosition ?? "50% 50%",
-                                        transform: `scale(${item.mediaStyle?.scale ?? 1})${item.mediaStyle?.rotate ? ` rotate(${item.mediaStyle.rotate}deg)` : ""}`,
-                                      }}
-                                      className="h-full w-full"
-                                    />
-                                  </div>
-                                  <div className="flex-1 min-w-0 space-y-2">
-                                    <div className="flex items-center justify-between gap-1">
-                                      <span className="font-body text-[11px] font-medium text-[var(--text-secondary)] tabular-nums">
-                                        Foto #{idx + 1}
-                                      </span>
-                                      {canEdit && (
-                                        <div className="inline-flex items-center gap-0.5">
-                                          <button
-                                            type="button"
-                                            disabled={idx === 0}
-                                            aria-label="Geser foto ke atas"
-                                            onClick={() => {
-                                              const next = [...gallerySection.props.items];
-                                              [next[idx - 1], next[idx]] = [
-                                                next[idx]!,
-                                                next[idx - 1]!,
-                                              ];
-                                              updateGalleryItems(next);
-                                            }}
-                                            className="p-1 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] disabled:opacity-30"
-                                          >
-                                            <ArrowUp size={13} />
-                                          </button>
-                                          <button
-                                            type="button"
-                                            disabled={
-                                              idx === gallerySection.props.items.length - 1
-                                            }
-                                            aria-label="Geser foto ke bawah"
-                                            onClick={() => {
-                                              const next = [...gallerySection.props.items];
-                                              [next[idx + 1], next[idx]] = [
-                                                next[idx]!,
-                                                next[idx + 1]!,
-                                              ];
-                                              updateGalleryItems(next);
-                                            }}
-                                            className="p-1 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] disabled:opacity-30"
-                                          >
-                                            <ArrowDown size={13} />
-                                          </button>
-                                          {gallerySection.props.items.length > 1 && (
-                                            <button
-                                              type="button"
-                                              aria-label="Hapus foto galeri"
-                                              onClick={() =>
-                                                updateGalleryItems(
-                                                  gallerySection.props.items.filter(
-                                                    (_, i) => i !== idx
-                                                  )
-                                                )
-                                              }
-                                              className="p-1 text-[var(--text-tertiary)] hover:text-red-700"
-                                            >
-                                              <Trash2 size={13} />
-                                            </button>
-                                          )}
-                                        </div>
-                                      )}
-                                    </div>
-                                    <input
-                                      type="text"
-                                      disabled={!canEdit}
-                                      value={item.alt}
-                                      placeholder="Keterangan singkat"
-                                      onChange={(e) =>
-                                        updateGalleryItems(
-                                          gallerySection.props.items.map((g, i) =>
-                                            i === idx ? { ...g, alt: e.target.value } : g
-                                          )
-                                        )
-                                      }
-                                      className="input-box !min-h-[36px] !py-1 !text-xs"
-                                    />
-                                    {canEdit && (
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          onOpenPhotoEditor({
-                                            id: `gallery-${item.id}`,
-                                            label: `Foto Galeri #${idx + 1}`,
-                                            url: item.src,
-                                            mediaStyle: item.mediaStyle,
-                                            recommendedAspect:
-                                              item.aspect === "tall"
-                                                ? "4/5"
-                                                : item.aspect === "wide"
-                                                  ? "16/10"
-                                                  : "1/1",
-                                            onSave: (nextUrl, nextStyle) =>
-                                              updateGalleryItems(
-                                                gallerySection.props.items.map((g, i) =>
-                                                  i === idx
-                                                    ? {
-                                                        ...g,
-                                                        src: nextUrl,
-                                                        mediaStyle: nextStyle,
-                                                      }
-                                                    : g
-                                                )
-                                              ),
-                                          })
-                                        }
-                                        className="min-h-[36px] w-full inline-flex items-center justify-center gap-1.5 border border-[var(--border)] bg-[var(--bg-elevated)] font-body text-[11px] font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)]"
-                                      >
-                                        <Crop size={12} />
-                                        Sesuaikan / Ganti
-                                      </button>
-                                    )}
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-
-                            {canEdit && gallerySection.props.items.length < 24 && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  onOpenMediaPicker("", (selectedUrl) => {
-                                    updateGalleryItems([
-                                      ...gallerySection.props.items,
-                                      {
-                                        id: `gal-${Date.now()}`,
-                                        src: selectedUrl,
-                                        alt: doc.couple.displayPair,
-                                        aspect: "square",
-                                      },
-                                    ]);
-                                  })
-                                }
-                                className="min-h-[44px] w-full sm:w-auto px-4 inline-flex items-center justify-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)]"
-                              >
-                                <ImagePlus size={14} />
-                                Tambah Foto ke Galeri
-                              </button>
-                            )}
-
-                            <LayoutVariantPicker<GalleryLayoutVariant>
-                              label="Susunan Galeri"
-                              options={activeTemplate.capabilities?.galleryLayouts ?? []}
-                              value={gallerySection.props.layoutVariant}
-                              disabled={!canEdit}
-                              onChange={(next) =>
-                                onUpdateDocument((d) => ({
-                                  ...d,
-                                  sections: d.sections.map((s) =>
-                                    s.id === gallerySection.id && s.type === "gallery"
-                                      ? { ...s, props: { ...s.props, layoutVariant: next } }
-                                      : s
-                                  ),
-                                }))
-                              }
-                            />
-                          </>
-                        )
-                      )}
-                    </div>
-                  )}
-
-                  {/* 6. CERITA CINTA */}
+                  {/* 4. CERITA CINTA */}
                   {meta.key === "story" && (
                     <div className="space-y-4">
                       {!storySection ? (
@@ -1679,18 +1285,7 @@ export function BuilderStepForms({
                     </div>
                   )}
 
-                  {/* 7. MUSIK LATAR */}
-                  {meta.key === "music" && (
-                    <MusicStudioPanel
-                      invitationId={invitationId}
-                      document={doc}
-                      canEdit={canEdit}
-                      syncedLyricsEntitled={syncedLyricsEntitled}
-                      onUpdateDocument={onUpdateDocument}
-                    />
-                  )}
-
-                  {/* 8. HADIAH DIGITAL */}
+                  {/* 5. HADIAH DIGITAL */}
                   {meta.key === "gift" && (
                     <div className="space-y-4">
                       {!giftSection ? (
@@ -2015,7 +1610,7 @@ export function BuilderStepForms({
                     </div>
                   )}
 
-                  {/* 10. PENUTUP & FITUR OPSIONAL */}
+                  {/* 7. KUTIPAN & PENUTUP */}
                   {meta.key === "closing" && (
                     <div className="space-y-5">
                       {quoteSection && quoteSection.type === "quote" && (
@@ -2186,46 +1781,6 @@ export function BuilderStepForms({
                           </div>
                         </div>
                       )}
-
-                      <div className="space-y-2.5 border-t border-[var(--border-subtle)] pt-4">
-                        <p className="font-body text-xs font-semibold text-[var(--text-primary)]">
-                          Fitur Opsional Lainnya
-                        </p>
-                        {countdownSection && (
-                          <SectionEnableToggle
-                            label="Hitung mundur menuju hari H"
-                            checked={countdownSection.visible}
-                            disabled={!canEdit}
-                            onChange={(v) =>
-                              toggleSectionVisibilityById(countdownSection.id, v)
-                            }
-                          />
-                        )}
-                        <SectionEnableToggle
-                          label="PhotoBooth untuk tamu"
-                          description="Tamu dapat mengambil foto berbingkai di hari acara"
-                          checked={doc.features.photoBooth}
-                          disabled={!canEdit}
-                          onChange={(v) =>
-                            onUpdateDocument((d) => ({
-                              ...d,
-                              features: { ...d.features, photoBooth: v },
-                            }))
-                          }
-                        />
-                        <SectionEnableToggle
-                          label="Menu navigasi bawah"
-                          description="Memudahkan tamu melompat antar bagian undangan"
-                          checked={doc.features.floatingBar}
-                          disabled={!canEdit}
-                          onChange={(v) =>
-                            onUpdateDocument((d) => ({
-                              ...d,
-                              features: { ...d.features, floatingBar: v },
-                            }))
-                          }
-                        />
-                      </div>
                     </div>
                   )}
                 </div>

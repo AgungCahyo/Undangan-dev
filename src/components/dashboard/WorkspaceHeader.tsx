@@ -57,7 +57,7 @@ export function WorkspaceHeader({
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/95 backdrop-blur-sm">
+    <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 min-h-16 py-2.5 flex flex-wrap md:flex-nowrap items-center justify-between gap-x-6 gap-y-2.5">
         {/* Zone 1: Brand + quiet business name when in partner mode */}
         <div className="flex items-center gap-3 min-w-0 shrink-0">

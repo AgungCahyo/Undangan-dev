@@ -672,7 +672,8 @@ export function DashboardClient({
                             src={preview.coverImage}
                             alt={`Sampul ${inv.title}`}
                             loading="lazy"
-                            className="h-full w-full object-cover"
+                            decoding="async"
+                            className="h-full w-full object-cover object-[50%_22%]"
                           />
                         ) : (
                           <div className="h-full w-full min-h-[120px] flex flex-col items-center justify-center p-4 text-center">

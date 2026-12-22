@@ -7,6 +7,7 @@ import { TEMPLATE_CATALOG } from "@/src/modules/invitations/templates-catalog";
 import { listActivePackages } from "@/src/modules/billing/supabase-billing";
 import { formatIdr, getBillingCycleLabel } from "@/src/modules/billing/packages-catalog";
 import { themes } from "@/src/data/theme";
+import { resolvePreviewImageUrl } from "@/src/lib/image-optimization";
 import { BRAND_META_SUFFIX, BRAND_NAME } from "@/src/config/brand";
 
 export const dynamic = "force-dynamic";
@@ -107,8 +108,12 @@ export default async function KalaNikahHomePage() {
               <div className="relative h-full min-h-[300px] lg:min-h-[460px] overflow-hidden border border-[var(--border)] bg-[var(--bg-secondary)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src="/images/gallery-0.jpg"
+                  src={resolvePreviewImageUrl("/images/gallery-0.jpg", 828)}
                   alt="Contoh tampilan undangan pernikahan digital KalaNikah"
+                  width={828}
+                  height={1242}
+                  fetchPriority="high"
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   className="h-full w-full object-cover"
                 />
@@ -180,10 +185,14 @@ export default async function KalaNikahHomePage() {
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
-                          src={item.previewImage}
+                          src={resolvePreviewImageUrl(item.previewImage, 640)}
                           alt={`Contoh desain ${item.label}`}
+                          width={640}
+                          height={480}
+                          loading="lazy"
+                          decoding="async"
                           referrerPolicy="no-referrer"
-                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                          className="h-full w-full object-cover object-[50%_22%] transition-transform duration-300 group-hover:scale-[1.03]"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent flex flex-col justify-end p-5 text-white">
                           <p className="font-display italic text-2xl leading-tight">

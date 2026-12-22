@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { getErrorMessage } from "@/src/lib/errors";
 import { formatIdr, RESELLER_CREDIT_PRICING } from "@/src/modules/billing/packages-catalog";
-import { TEMPLATE_CATALOG } from "@/src/modules/invitations/templates-catalog";
+import { STARTER_TEMPLATE_OPTIONS } from "@/src/modules/invitations/template-options";
 import type { InvitationEditLinkSummary } from "@/src/modules/reseller/supabase-reseller";
 import type { ResellerWorkspaceStatus, WorkspaceTenantType } from "@/src/server/reseller-auth";
 import {
@@ -79,7 +79,7 @@ export function BusinessDashboardClient({
   const [brideName, setBrideName] = useState("");
   const [groomName, setGroomName] = useState("");
   const [weddingDate, setWeddingDate] = useState("");
-  const [starterKey, setStarterKey] = useState<string>(TEMPLATE_CATALOG[0]?.key ?? "botanical-sage");
+  const [starterKey, setStarterKey] = useState<string>(STARTER_TEMPLATE_OPTIONS[0]?.key ?? "botanical-sage");
   const [creating, setCreating] = useState(false);
 
   // Free customer-assisted edit link state
@@ -780,7 +780,7 @@ export function BusinessDashboardClient({
                   className="input-box"
                   disabled={isSuspended}
                 >
-                  {TEMPLATE_CATALOG.map((tpl) => (
+                  {STARTER_TEMPLATE_OPTIONS.map((tpl) => (
                     <option key={tpl.key} value={tpl.key}>
                       {tpl.label}
                     </option>

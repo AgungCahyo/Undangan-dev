@@ -3,13 +3,9 @@ import { nadiaDimasDocument } from "./seeds/nadia-dimas";
 import { parseInvitationDocument, type InvitationDocumentV1 } from "./schema";
 import type { ThemeName } from "@/src/data/theme";
 
-export type StarterTemplateKey =
-  | "botanical-sage"
-  | "editorial-gold"
-  | "minimal-ivory"
-  | "rose-terracotta"
-  | "coastal-navy"
-  | "classic-burgundy";
+import type { StarterTemplateKey } from "./template-options";
+
+export type { StarterTemplateKey };
 
 export type TemplateCategory = "editorial" | "botanical" | "minimal" | "classic";
 
@@ -301,7 +297,10 @@ export const TEMPLATE_KEYS = TEMPLATE_CATALOG.map((t) => t.key) as [
   ...StarterTemplateKey[],
 ];
 
+const TEMPLATE_CATALOG_BY_SLUG = new Map<string, TemplateCatalogItem>(
+  TEMPLATE_CATALOG.map((item) => [item.slug, item])
+);
+
 export function getTemplateCatalogItem(slug: string): TemplateCatalogItem | null {
-  const normalized = slug.trim().toLowerCase();
-  return TEMPLATE_CATALOG.find((t) => t.slug === normalized) ?? null;
+  return TEMPLATE_CATALOG_BY_SLUG.get(slug.trim().toLowerCase()) ?? null;
 }

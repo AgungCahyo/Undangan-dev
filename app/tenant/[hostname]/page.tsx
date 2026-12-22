@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { BRAND_NAME } from "@/src/config/brand";
+import { resolvePreviewImageUrl } from "@/src/lib/image-optimization";
 import { resolveActiveDomainByHostname } from "@/src/modules/whitelabel/supabase-whitelabel";
 
 export const dynamic = "force-dynamic";
@@ -119,9 +120,13 @@ export default async function TenantStorefrontPage({ params }: TenantPageProps) 
                 <div className="aspect-[4/3] bg-[var(--bg-primary)] overflow-hidden border-b border-[var(--border-subtle)]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={item.previewImage}
+                    src={resolvePreviewImageUrl(item.previewImage, 640)}
                     alt={`Pratinjau desain ${item.label}`}
-                    className="h-full w-full object-cover"
+                    width={640}
+                    height={480}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover object-[50%_22%]"
                   />
                 </div>
                 <div className="p-5 flex-1 flex flex-col justify-between gap-4">

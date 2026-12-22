@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { memo, useDeferredValue, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Eye, Search, X } from "lucide-react";
 import { themes } from "@/src/data/theme";
+import { resolvePreviewImageUrl } from "@/src/lib/image-optimization";
 import type {
   TemplateCategory,
   TemplateTier,
@@ -44,6 +45,90 @@ const TIER_FILTERS: Array<{ key: "all" | TemplateTier; label: string }> = [
   { key: "premium", label: "Premium" },
 ];
 
+const TemplateGalleryCard = memo(function TemplateGalleryCard({
+  item,
+  priority,
+}: {
+  item: PublicTemplateSummary;
+  priority: boolean;
+}) {
+  const palette = themes[item.theme];
+  const imgSrc = resolvePreviewImageUrl(item.previewImage, 640);
+  return (
+    <article className="border border-[var(--border)] bg-[var(--bg-elevated)] flex flex-col justify-between transition-colors hover:border-[var(--accent)]">
+      <div>
+        <div
+          className="relative aspect-[4/3] overflow-hidden border-b border-[var(--border-subtle)]"
+          style={{ backgroundColor: palette.bgSecondary }}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={imgSrc}
+            alt={`Pratinjau template ${item.label}`}
+            width={640}
+            height={480}
+            loading={priority ? "eager" : "lazy"}
+            fetchPriority={priority ? "high" : undefined}
+            decoding="async"
+            referrerPolicy="no-referrer"
+            className="h-full w-full object-cover object-[50%_22%]"
+          />
+          <div
+            className="absolute inset-0 flex flex-col justify-end p-5 text-white pointer-events-none"
+            style={{
+              background: `linear-gradient(to top, ${palette.overlay}d9 0%, ${palette.overlay}40 45%, transparent 75%)`,
+            }}
+          >
+            <p className="font-display text-2xl italic leading-tight">
+              {item.displayPair}
+            </p>
+          </div>
+        </div>
+
+        <div className="p-5 space-y-2.5">
+          <p className="font-body text-xs text-[var(--text-tertiary)]">
+            <span className={item.tier === "premium" ? "text-[var(--accent)] font-medium" : ""}>
+              {item.tier === "premium" ? "Premium" : "Gratis"}
+            </span>
+            <span aria-hidden="true"> · </span>
+            <span className="capitalize">{item.category}</span>
+            <span aria-hidden="true"> · </span>
+            <span>{palette.label}</span>
+          </p>
+          <h2 className="font-display text-2xl text-[var(--text-primary)]">
+            {item.label}
+          </h2>
+          <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
+            {item.description}
+          </p>
+          {item.fontPairing ? (
+            <p className="font-body text-xs text-[var(--text-tertiary)]">
+              {item.fontPairing}
+            </p>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="px-5 py-4 border-t border-[var(--border-subtle)] flex items-center justify-between gap-3">
+        <Link
+          href={`/templates/${item.slug}`}
+          className="btn-editorial-sm min-h-[44px]"
+        >
+          <Eye size={13} aria-hidden="true" />
+          Lihat Contoh
+        </Link>
+        <Link
+          href={`/dashboard?template=${encodeURIComponent(item.slug)}`}
+          className="btn-editorial-filled inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 !w-auto !py-2.5 !px-4 min-h-[44px]"
+        >
+          Pilih Desain Ini
+          <ArrowRight size={13} aria-hidden="true" />
+        </Link>
+      </div>
+    </article>
+  );
+});
+
 export function TemplatesGalleryClient({
   items,
 }: {
@@ -52,9 +137,10 @@ export function TemplatesGalleryClient({
   const [category, setCategory] = useState<"all" | TemplateCategory>("all");
   const [tierFilter, setTierFilter] = useState<"all" | TemplateTier>("all");
   const [query, setQuery] = useState("");
+  const deferredQuery = useDeferredValue(query);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = deferredQuery.trim().toLowerCase();
     return items.filter((item) => {
       if (category !== "all" && item.category !== category) return false;
       if (tierFilter !== "all" && item.tier !== tierFilter) return false;
@@ -68,7 +154,7 @@ export function TemplatesGalleryClient({
         (item.tier === "free" ? "gratis free" : "premium").includes(q)
       );
     });
-  }, [items, category, tierFilter, query]);
+  }, [items, category, tierFilter, deferredQuery]);
 
   const hasActiveFilter = category !== "all" || tierFilter !== "all" || query.trim().length > 0;
 
@@ -197,80 +283,9 @@ export function TemplatesGalleryClient({
           />
         ) : (
           <div className="grid gap-6 sm:gap-8 md:grid-cols-2 lg:grid-cols-3">
-            {filtered.map((item) => {
-              const palette = themes[item.theme];
-              return (
-                <article
-                  key={item.slug}
-                  className="border border-[var(--border)] bg-[var(--bg-elevated)] flex flex-col justify-between transition-colors hover:border-[var(--accent)]"
-                >
-                  <div>
-                    <div
-                      className="relative aspect-[4/3] overflow-hidden border-b border-[var(--border-subtle)]"
-                      style={{ backgroundColor: palette.bgSecondary }}
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={item.previewImage}
-                        alt={`Pratinjau template ${item.label}`}
-                        referrerPolicy="no-referrer"
-                        className="h-full w-full object-cover"
-                      />
-                      <div
-                        className="absolute inset-0 flex flex-col justify-end p-5 text-white pointer-events-none"
-                        style={{
-                          background: `linear-gradient(to top, ${palette.overlay}d9 0%, ${palette.overlay}40 45%, transparent 75%)`,
-                        }}
-                      >
-                        <p className="font-display text-2xl italic leading-tight">
-                          {item.displayPair}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="p-5 space-y-2.5">
-                      <p className="font-body text-xs text-[var(--text-tertiary)]">
-                        <span className={item.tier === "premium" ? "text-[var(--accent)] font-medium" : ""}>
-                          {item.tier === "premium" ? "Premium" : "Gratis"}
-                        </span>
-                        <span aria-hidden="true"> · </span>
-                        <span className="capitalize">{item.category}</span>
-                        <span aria-hidden="true"> · </span>
-                        <span>{palette.label}</span>
-                      </p>
-                      <h2 className="font-display text-2xl text-[var(--text-primary)]">
-                        {item.label}
-                      </h2>
-                      <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
-                        {item.description}
-                      </p>
-                      {item.fontPairing ? (
-                        <p className="font-body text-xs text-[var(--text-tertiary)]">
-                          {item.fontPairing}
-                        </p>
-                      ) : null}
-                    </div>
-                  </div>
-
-                  <div className="px-5 py-4 border-t border-[var(--border-subtle)] flex items-center justify-between gap-3">
-                    <Link
-                      href={`/templates/${item.slug}`}
-                      className="btn-editorial-sm min-h-[44px]"
-                    >
-                      <Eye size={13} aria-hidden="true" />
-                      Lihat Contoh
-                    </Link>
-                    <Link
-                      href={`/dashboard?template=${encodeURIComponent(item.slug)}`}
-                      className="btn-editorial-filled inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 !w-auto !py-2.5 !px-4 min-h-[44px]"
-                    >
-                      Pilih Desain Ini
-                      <ArrowRight size={13} aria-hidden="true" />
-                    </Link>
-                  </div>
-                </article>
-              );
-            })}
+            {filtered.map((item, idx) => (
+              <TemplateGalleryCard key={item.slug} item={item} priority={idx < 3} />
+            ))}
           </div>
         )}
       </main>

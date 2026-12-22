@@ -903,7 +903,7 @@ export function InvitationWorkspaceClient({
         <header
           className={`sticky top-0 ${
             viewMode === "preview" ? "z-[60]" : "z-30"
-          } border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/95 backdrop-blur-sm`}
+          } border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]`}
         >
           <div className="max-w-6xl mx-auto px-5 py-4 flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-4 min-w-0">
@@ -1788,7 +1788,7 @@ export function InvitationWorkspaceClient({
           role="dialog"
           aria-modal="true"
           aria-label="Pemilih Media Undangan"
-          className="fixed inset-0 z-[80] bg-black/50 backdrop-blur-xs overflow-y-auto p-4 sm:p-8"
+          className="fixed inset-0 z-[80] bg-black/65 overflow-y-auto p-4 sm:p-8"
         >
           <div className="max-w-3xl mx-auto bg-[var(--bg-primary)] border border-[var(--border)] p-5 sm:p-6">
             <MediaLibraryPanel

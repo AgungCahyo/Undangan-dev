@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useEffect, useMemo, useState, type ReactNode } from "react";
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -107,6 +107,137 @@ const BUILDER_STEPS: ReadonlyArray<{
   { id: "preview", stepNum: 4, label: "Lihat Hasil", shortLabel: "Lihat", Icon: Eye },
   { id: "publish", stepNum: 5, label: "Tayangkan", shortLabel: "Tayang", Icon: Send },
 ];
+
+const BuilderTemplateCard = memo(function BuilderTemplateCard({
+  tpl,
+  isSelected,
+  canEdit,
+  priority,
+  onSelect,
+  onPreview,
+}: {
+  tpl: (typeof TEMPLATE_DESIGN_SYSTEM_LIST)[number];
+  isSelected: boolean;
+  canEdit: boolean;
+  priority: boolean;
+  onSelect: (id: TemplateId) => void;
+  onPreview: (id: TemplateId) => void;
+}) {
+  const catalog = getTemplateCatalogItem(tpl.id);
+  const palette = themes[tpl.appearance.defaultTheme];
+  const categoryLabel = TEMPLATE_CATEGORY_LABELS[tpl.category];
+  const tierLabel = catalog?.tier === "premium" ? "Premium" : "Gratis";
+
+  return (
+    <article
+      data-testid={`template-card-${tpl.id}`}
+      className={`border bg-[var(--bg-elevated)] flex flex-col transition-colors ${
+        isSelected
+          ? "border-[var(--text-primary)] ring-1 ring-[var(--text-primary)]/20"
+          : "border-[var(--border)] hover:border-[var(--text-secondary)]"
+      }`}
+    >
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-[var(--bg-secondary)] border-b border-[var(--border-subtle)]">
+        {catalog?.previewImage ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={resolvePreviewImageUrl(catalog.previewImage, 640)}
+            alt={`Pratinjau template ${tpl.displayName}`}
+            width={640}
+            height={480}
+            loading={priority ? "eager" : "lazy"}
+            decoding="async"
+            referrerPolicy="no-referrer"
+            className="h-full w-full object-cover object-[50%_22%]"
+          />
+        ) : null}
+
+        {isSelected && (
+          <div className="absolute top-3 right-3 inline-flex items-center gap-1 bg-[var(--text-primary)] text-[var(--bg-primary)] px-2.5 py-1 font-body text-[11px] font-medium shadow-xs">
+            <Check size={12} aria-hidden="true" />
+            Dipilih
+          </div>
+        )}
+      </div>
+
+      <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2 font-body text-[11px] text-[var(--text-tertiary)]">
+            <span>
+              {categoryLabel}
+              <span aria-hidden="true"> · </span>
+              <span
+                className={
+                  catalog?.tier === "premium"
+                    ? "font-medium text-[var(--accent)]"
+                    : "text-[var(--text-secondary)] font-medium"
+                }
+              >
+                {tierLabel}
+              </span>
+            </span>
+            <span className="inline-flex items-center gap-1 shrink-0">
+              <span
+                aria-hidden="true"
+                className="h-2.5 w-2.5 border border-[var(--border)]"
+                style={{ backgroundColor: palette?.bgPrimary }}
+              />
+              <span
+                aria-hidden="true"
+                className="h-2.5 w-2.5 border border-[var(--border)]"
+                style={{ backgroundColor: palette?.accent }}
+              />
+            </span>
+          </div>
+
+          <div>
+            <h3 className="font-display text-2xl text-[var(--text-primary)] leading-snug">
+              {tpl.displayName}
+            </h3>
+            <p className="font-body text-xs text-[var(--text-secondary)] font-medium mt-0.5">
+              {tpl.tagline}
+            </p>
+          </div>
+
+          <p className="font-body text-xs text-[var(--text-secondary)] leading-relaxed line-clamp-2">
+            {tpl.description}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 pt-3 border-t border-[var(--border-subtle)]">
+          <button
+            type="button"
+            disabled={!canEdit}
+            aria-pressed={isSelected}
+            onClick={() => onSelect(tpl.id)}
+            className={`min-h-[42px] flex-1 px-3 inline-flex items-center justify-center gap-1.5 font-body text-xs font-medium border transition-colors ${
+              isSelected
+                ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
+                : "border-[var(--text-primary)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--text-primary)] hover:text-[var(--bg-primary)]"
+            }`}
+          >
+            {isSelected ? (
+              <>
+                <Check size={13} aria-hidden="true" />
+                Desain Aktif
+              </>
+            ) : (
+              "Pakai Desain Ini"
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => onPreview(tpl.id)}
+            className="min-h-[42px] px-3.5 inline-flex items-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--text-primary)] transition-colors whitespace-nowrap"
+          >
+            <Eye size={13} aria-hidden="true" />
+            Lihat Contoh
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+});
 
 export function InvitationBuilder({
   invitationId,
@@ -223,20 +354,29 @@ export function InvitationBuilder({
     }
   };
 
-  const handleSelectTemplate = (targetId: TemplateId) => {
-    if (!canEdit) return;
-    const target = TEMPLATE_DESIGN_SYSTEM_LIST.find((t) => t.id === targetId);
-    onUpdateDocument((d) =>
-      applyTemplateToDocument(d, targetId, {
-        syncThemePalette: true,
-        resetGlobalFonts: true,
-      })
-    );
-    setTemplateNotice(
-      `Desain diubah ke ${target?.displayName ?? targetId}. Semua data dan foto Anda tetap aman.`
-    );
-    setTemplatePreviewId(null);
-  };
+  const handleSelectTemplate = useCallback(
+    (targetId: TemplateId) => {
+      if (!canEdit) return;
+      const target = TEMPLATE_DESIGN_SYSTEM_LIST.find((t) => t.id === targetId);
+      onUpdateDocument((d) =>
+        applyTemplateToDocument(d, targetId, {
+          syncThemePalette: true,
+          resetGlobalFonts: true,
+        })
+      );
+      setTemplateNotice(
+        `Desain diubah ke ${target?.displayName ?? targetId}. Semua data dan foto Anda tetap aman.`
+      );
+      setTemplatePreviewId(null);
+    },
+    [canEdit, onUpdateDocument]
+  );
+
+  const handleOpenTemplatePreview = useCallback((targetId: TemplateId) => {
+    setTemplateModalDevice("mobile");
+    setTemplateModalScreen("content");
+    setTemplatePreviewId(targetId);
+  }, []);
 
   const handleCopyPublicLink = async () => {
     try {
@@ -257,7 +397,7 @@ export function InvitationBuilder({
   return (
     <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col">
       {/* Simplified Sticky Header + 5-Step Progress Navigation */}
-      <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg-elevated)]/95 backdrop-blur-xs">
+      <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg-elevated)]">
         <div className="max-w-6xl mx-auto px-3 sm:px-6 h-12 sm:h-14 flex items-center justify-between gap-3">
           {/* Left: Back + Project Title + Quiet Autosave Status */}
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
@@ -419,129 +559,17 @@ export function InvitationBuilder({
             )}
 
             <div className="grid gap-5 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-              {TEMPLATE_DESIGN_SYSTEM_LIST.map((tpl) => {
-                const isSelected = activeTemplate.id === tpl.id;
-                const catalog = getTemplateCatalogItem(tpl.id);
-                const palette = themes[tpl.appearance.defaultTheme];
-                const categoryLabel = TEMPLATE_CATEGORY_LABELS[tpl.category];
-                const tierLabel = catalog?.tier === "premium" ? "Premium" : "Gratis";
-
-                return (
-                  <article
-                    key={tpl.id}
-                    data-testid={`template-card-${tpl.id}`}
-                    className={`border bg-[var(--bg-elevated)] flex flex-col transition-colors ${
-                      isSelected
-                        ? "border-[var(--text-primary)] ring-1 ring-[var(--text-primary)]/20"
-                        : "border-[var(--border)] hover:border-[var(--text-secondary)]"
-                    }`}
-                  >
-                    {/* Clean consistent 4:3 thumbnail — no overlaid text clipping portraits */}
-                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-[var(--bg-secondary)] border-b border-[var(--border-subtle)]">
-                      {catalog?.previewImage ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={resolvePreviewImageUrl(catalog.previewImage, 640)}
-                          alt={`Pratinjau template ${tpl.displayName}`}
-                          loading="lazy"
-                          decoding="async"
-                          referrerPolicy="no-referrer"
-                          className="h-full w-full object-cover object-[50%_22%]"
-                        />
-                      ) : null}
-
-                      {/* Subtle top-right active marker when selected */}
-                      {isSelected && (
-                        <div className="absolute top-3 right-3 inline-flex items-center gap-1 bg-[var(--text-primary)] text-[var(--bg-primary)] px-2.5 py-1 font-body text-[11px] font-medium shadow-xs">
-                          <Check size={12} aria-hidden="true" />
-                          Dipilih
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
-                      <div className="space-y-2">
-                        {/* Unboxed metadata row: Category · Free/Premium + Color Swatch */}
-                        <div className="flex items-center justify-between gap-2 font-body text-[11px] text-[var(--text-tertiary)]">
-                          <span>
-                            {categoryLabel}
-                            <span aria-hidden="true"> · </span>
-                            <span
-                              className={
-                                catalog?.tier === "premium"
-                                  ? "font-medium text-[var(--accent)]"
-                                  : "text-[var(--text-secondary)] font-medium"
-                              }
-                            >
-                              {tierLabel}
-                            </span>
-                          </span>
-                          <span className="inline-flex items-center gap-1 shrink-0">
-                            <span
-                              aria-hidden="true"
-                              className="h-2.5 w-2.5 border border-[var(--border)]"
-                              style={{ backgroundColor: palette?.bgPrimary }}
-                            />
-                            <span
-                              aria-hidden="true"
-                              className="h-2.5 w-2.5 border border-[var(--border)]"
-                              style={{ backgroundColor: palette?.accent }}
-                            />
-                          </span>
-                        </div>
-
-                        <div>
-                          <h3 className="font-display text-2xl text-[var(--text-primary)] leading-snug">
-                            {tpl.displayName}
-                          </h3>
-                          <p className="font-body text-xs text-[var(--text-secondary)] font-medium mt-0.5">
-                            {tpl.tagline}
-                          </p>
-                        </div>
-
-                        <p className="font-body text-xs text-[var(--text-secondary)] leading-relaxed line-clamp-2">
-                          {tpl.description}
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-2 pt-3 border-t border-[var(--border-subtle)]">
-                        <button
-                          type="button"
-                          disabled={!canEdit}
-                          aria-pressed={isSelected}
-                          onClick={() => handleSelectTemplate(tpl.id)}
-                          className={`min-h-[42px] flex-1 px-3 inline-flex items-center justify-center gap-1.5 font-body text-xs font-medium border transition-colors ${
-                            isSelected
-                              ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                              : "border-[var(--text-primary)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--text-primary)] hover:text-[var(--bg-primary)]"
-                          }`}
-                        >
-                          {isSelected ? (
-                            <>
-                              <Check size={13} aria-hidden="true" />
-                              Desain Aktif
-                            </>
-                          ) : (
-                            "Pakai Desain Ini"
-                          )}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setTemplateModalDevice("mobile");
-                            setTemplateModalScreen("content");
-                            setTemplatePreviewId(tpl.id);
-                          }}
-                          className="min-h-[42px] px-3.5 inline-flex items-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--text-primary)] transition-colors whitespace-nowrap"
-                        >
-                          <Eye size={13} aria-hidden="true" />
-                          Lihat Contoh
-                        </button>
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
+              {TEMPLATE_DESIGN_SYSTEM_LIST.map((tpl, idx) => (
+                <BuilderTemplateCard
+                  key={tpl.id}
+                  tpl={tpl}
+                  isSelected={activeTemplate.id === tpl.id}
+                  canEdit={canEdit}
+                  priority={idx < 3}
+                  onSelect={handleSelectTemplate}
+                  onPreview={handleOpenTemplatePreview}
+                />
+              ))}
             </div>
           </div>
         )}
@@ -1118,7 +1146,7 @@ export function InvitationBuilder({
           role="dialog"
           aria-modal="true"
           aria-label={`Pratinjau template ${templatePreviewMeta.sys.displayName}`}
-          className="fixed inset-0 z-[65] bg-black/60 backdrop-blur-xs flex flex-col p-2 sm:p-6"
+          className="fixed inset-0 z-[65] bg-black/70 flex flex-col p-2 sm:p-6"
         >
           <div className="max-w-5xl w-full mx-auto flex-1 min-h-0 bg-[var(--bg-elevated)] border border-[var(--border)] flex flex-col overflow-hidden">
             <header className="shrink-0 px-4 sm:px-5 py-3 border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
@@ -1252,7 +1280,7 @@ export function InvitationBuilder({
           role="dialog"
           aria-modal="true"
           aria-label="Pratinjau undangan sementara"
-          className="fixed inset-0 z-[65] bg-black/60 backdrop-blur-xs flex flex-col p-2 sm:p-6"
+          className="fixed inset-0 z-[65] bg-black/70 flex flex-col p-2 sm:p-6"
         >
           <div className="max-w-md w-full mx-auto flex-1 min-h-0 bg-[var(--bg-elevated)] border border-[var(--border)] flex flex-col overflow-hidden">
             <header className="shrink-0 px-4 py-3 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2">

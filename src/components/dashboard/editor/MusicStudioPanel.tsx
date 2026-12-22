@@ -1,12 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, type DragEvent } from "react";
-import Link from "next/link";
 import {
   Check,
   ChevronDown,
   Disc3,
-  ExternalLink,
   Music,
   Pause,
   Play,
@@ -971,21 +969,6 @@ export function MusicStudioPanel({
                   className="mt-1 h-4 w-4 accent-[var(--accent)] shrink-0"
                 />
               </label>
-
-              {hasCuratedSyncedLyrics && !syncedLyricsEntitled && (
-                <div className="border-t border-[var(--border-subtle)] pt-2 flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-body text-[10px] text-amber-900">
-                    Musik tetap gratis diterbitkan tanpa lirik.
-                  </span>
-                  <Link
-                    href="/dashboard/billing"
-                    className="inline-flex items-center gap-1 font-body text-[11px] font-medium text-amber-900 underline underline-offset-4 hover:text-amber-950 whitespace-nowrap"
-                  >
-                    Lihat Paket Premium
-                    <ExternalLink size={10} />
-                  </Link>
-                </div>
-              )}
             </div>
           </InspectorCollapsible>
 

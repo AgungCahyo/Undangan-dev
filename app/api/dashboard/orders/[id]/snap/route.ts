@@ -3,6 +3,7 @@ import { fail } from "@/src/server/http";
 import { requireUser } from "@/src/server/auth";
 import { enforceRateLimit } from "@/src/server/rate-limit";
 import { UUID_RE } from "@/src/lib/validation/public-inputs";
+import { sanitizeDashboardReturnPath } from "@/src/modules/billing/midtrans";
 import { createOrGetOrderSnapToken } from "@/src/modules/billing/supabase-billing";
 
 export const dynamic = "force-dynamic";
@@ -29,8 +30,14 @@ export async function POST(req: Request, { params }: RouteContext) {
   const auth = await requireUser();
   if (auth.res || !auth.ctx) return auth.res;
 
+  const body = (await req.json().catch(() => null)) as { returnPath?: unknown } | null;
+  const safeReturnPath =
+    sanitizeDashboardReturnPath(
+      typeof body?.returnPath === "string" ? body.returnPath : null
+    ) ?? "/dashboard/billing";
+
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "").trim().replace(/\/+$/, "");
-  const finishUrl = siteUrl ? `${siteUrl}/dashboard/billing` : null;
+  const finishUrl = siteUrl ? `${siteUrl}${safeReturnPath}` : null;
 
   const result = await createOrGetOrderSnapToken(auth.ctx, id, { finishUrl });
   if (!result.ok) {

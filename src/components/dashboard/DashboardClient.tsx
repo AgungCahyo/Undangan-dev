@@ -15,6 +15,7 @@ import {
   Plus,
   RotateCcw,
   Search,
+  Send,
   Sparkles,
   Users,
   X,
@@ -37,12 +38,14 @@ import {
   InlineFeedback,
   StatusText,
 } from "@/src/components/ui/primitives";
+import type { DashboardInvitationPreview } from "@/app/dashboard/page";
 
 interface DashboardClientProps {
   userEmail: string;
   workspaces: WorkspaceSummary[];
   initialInvitations: DashboardInvitationSummary[];
   entitlementsByInvitationId?: Record<string, EntitlementsMap>;
+  previewByInvitationId?: Record<string, DashboardInvitationPreview>;
   orders?: CustomerStatusOrderInput[];
   schemaError?: string;
   initialTemplateKey?: StarterTemplateKey;
@@ -61,6 +64,7 @@ export function DashboardClient({
   workspaces,
   initialInvitations,
   entitlementsByInvitationId,
+  previewByInvitationId,
   orders = [],
   schemaError,
   initialTemplateKey,
@@ -98,16 +102,10 @@ export function DashboardClient({
 
   const activeWorkspace = workspaces[0];
 
-  const stats = useMemo(() => {
-    const active = invitations.filter((i) => i.status !== "archived");
-    const published = active.filter((i) => i.status === "published").length;
-    const draft = active.filter((i) => i.status === "draft").length;
-    const archived = invitations.length - active.length;
-    const pendingChanges = active.filter(
-      (i) => i.status === "published" && i.hasUnpublishedChanges
-    ).length;
-    return { total: active.length, published, draft, archived, pendingChanges };
-  }, [invitations]);
+  const archivedCount = useMemo(
+    () => invitations.filter((i) => i.status === "archived").length,
+    [invitations]
+  );
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -311,48 +309,15 @@ export function DashboardClient({
           <InlineFeedback kind="warning" message={`Konfigurasi database diperlukan: ${schemaError}`} />
         ) : (
           <>
-            {/* Compact summary strip */}
-            {invitations.length > 0 && (
-              <section
-                aria-label="Ringkasan undangan"
-                className="grid grid-cols-2 sm:grid-cols-4 gap-4 border-b border-[var(--border-subtle)] pb-6"
-              >
-                <div>
-                  <p className="eyebrow text-[10px]">Total Undangan</p>
-                  <p className="font-display text-3xl text-[var(--text-primary)] tabular-nums mt-0.5">
-                    {stats.total}
-                  </p>
-                </div>
-                <div>
-                  <p className="eyebrow text-[10px]">Aktif (Online)</p>
-                  <p className="font-display text-3xl text-[var(--status-success)] tabular-nums mt-0.5">
-                    {stats.published}
-                  </p>
-                </div>
-                <div>
-                  <p className="eyebrow text-[10px]">Belum Tayang</p>
-                  <p className="font-display text-3xl text-[var(--text-secondary)] tabular-nums mt-0.5">
-                    {stats.draft}
-                  </p>
-                </div>
-                <div>
-                  <p className="eyebrow text-[10px]">Perlu Ditayangkan</p>
-                  <p className="font-display text-3xl text-[var(--status-warning)] tabular-nums mt-0.5">
-                    {stats.pendingChanges}
-                  </p>
-                </div>
-              </section>
-            )}
-
-            {/* Primary action bar */}
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div className="space-y-1">
+            {/* Calm header & primary action */}
+            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-6">
+              <div className="space-y-1 max-w-2xl">
                 <h1 className="font-display text-3xl sm:text-4xl font-light text-[var(--text-primary)]">
                   Undangan Saya
                 </h1>
                 <p className="font-body text-sm text-[var(--text-secondary)]">
-                  Semua perubahan tersimpan otomatis dan belum terlihat tamu sampai Anda menekan
-                  Tayangkan.
+                  Susun undangan gratis sepuasnya — pilih paket dan bayar hanya saat undangan siap
+                  diterbitkan untuk tamu.
                 </p>
               </div>
               <button
@@ -579,9 +544,9 @@ export function DashboardClient({
                   {(
                     [
                       ["all", "Semua"],
-                      ["published", "Aktif (Online)"],
-                      ["draft", "Belum Tayang"],
-                      ...(stats.archived > 0 ? ([["archived", `Diarsipkan (${stats.archived})`]] as const) : []),
+                      ["published", "Aktif"],
+                      ["draft", "Draft"],
+                      ...(archivedCount > 0 ? ([["archived", `Diarsipkan (${archivedCount})`]] as const) : []),
                     ] as ReadonlyArray<readonly ["all" | "published" | "draft" | "archived", string]>
                   ).map(([key, label]) => (
                     <button
@@ -641,8 +606,8 @@ export function DashboardClient({
                     Lengkapi nama, acara, dan lagu.
                   </li>
                   <li>
-                    <strong className="block text-[var(--text-primary)] mb-0.5">3. Tayangkan</strong>
-                    Cek hasil &amp; bagikan ke WhatsApp.
+                    <strong className="block text-[var(--text-primary)] mb-0.5">3. Terbitkan</strong>
+                    Pilih paket &amp; bagikan ke WhatsApp.
                   </li>
                 </ol>
                 <button
@@ -672,173 +637,268 @@ export function DashboardClient({
                 }
               />
             ) : (
-              <div className="grid gap-5 md:grid-cols-2">
+              <div className="grid gap-5">
                 {filtered.map((inv) => {
                   const customerStatus = deriveCustomerInvitationStatus({
                     invitation: inv,
                     entitlements: entitlementsByInvitationId?.[inv.id],
                     orders,
                   });
+                  const preview = previewByInvitationId?.[inv.id];
                   const statusLabel =
-                    customerStatus.statusKey === "active" && inv.hasUnpublishedChanges
-                      ? "Aktif · Perubahan Belum Tayang"
-                      : customerStatus.statusLabel;
+                    customerStatus.statusKey === "free_draft"
+                      ? "Draft"
+                      : customerStatus.statusKey === "paid_ready"
+                        ? "Siap Diterbitkan"
+                        : customerStatus.statusKey === "active" && inv.hasUnpublishedChanges
+                          ? "Aktif · Perubahan Belum Tayang"
+                          : customerStatus.statusLabel;
                   const statusTone =
                     customerStatus.statusKey === "active" && inv.hasUnpublishedChanges
                       ? "warning"
                       : customerStatus.tone;
                   const isCopied = copiedId === inv.id;
+
                   return (
                     <article
                       key={inv.id}
-                      className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 sm:p-6 flex flex-col justify-between gap-5"
+                      className="border border-[var(--border)] bg-[var(--bg-elevated)] overflow-hidden flex flex-col sm:flex-row"
                     >
-                      <div className="space-y-2.5">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <StatusText tone={statusTone} label={statusLabel} />
-                          <span className="font-mono text-[11px] text-[var(--text-tertiary)] truncate">
-                            {inv.isLegacyRoot ? "/agung-tika" : `/i/${inv.slug}`}
-                          </span>
-                        </div>
-                        <div>
-                          <h3 className="font-display text-2xl text-[var(--text-primary)] leading-snug">
-                            {inv.title}
-                          </h3>
-                          <p className="font-body text-xs text-[var(--text-secondary)] mt-1">
-                            <span className="font-medium text-[var(--text-primary)]">
-                              Paket {customerStatus.packageLabel}
+                      {/* Thumbnail / Preview */}
+                      <div className="sm:w-44 md:w-48 shrink-0 bg-[var(--bg-secondary)] border-b sm:border-b-0 sm:border-r border-[var(--border-subtle)] relative aspect-[16/9] sm:aspect-auto">
+                        {preview?.coverImage ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={preview.coverImage}
+                            alt={`Sampul ${inv.title}`}
+                            loading="lazy"
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <div className="h-full w-full min-h-[120px] flex flex-col items-center justify-center p-4 text-center">
+                            <span
+                              className="h-2.5 w-2.5 mb-2 border border-[var(--border)]"
+                              style={{ backgroundColor: preview?.accentColor ?? "var(--accent)" }}
+                            />
+                            <span className="font-display text-lg text-[var(--text-primary)] line-clamp-2">
+                              {preview?.coupleLabel ?? inv.title}
                             </span>
-                            {customerStatus.hasCustomDomainAddon ? " + Custom Domain" : ""}
-                            {" · "}
-                            {customerStatus.validitySummary}
-                          </p>
-                          <p className="font-body text-xs text-[var(--text-tertiary)] mt-0.5">
-                            {inv.primaryEventDate ? `Tanggal acara: ${inv.primaryEventDate} · ` : ""}
-                            {customerStatus.nextActionHint}
-                          </p>
-                        </div>
-
-                        {editingSlugId === inv.id && !inv.isLegacyRoot ? (
-                          <form
-                            onSubmit={(e) => {
-                              e.preventDefault();
-                              void handleSaveSlug(inv);
-                            }}
-                            className="pt-2 space-y-2 border-t border-[var(--border-subtle)]"
-                          >
-                            <label
-                              htmlFor={`slug-edit-${inv.id}`}
-                              className="eyebrow block text-[10px]"
-                            >
-                              Alamat Tautan Baru (/i/...)
-                            </label>
-                            <div className="flex flex-wrap items-center gap-2">
-                              <input
-                                id={`slug-edit-${inv.id}`}
-                                type="text"
-                                value={slugDraft}
-                                onChange={(e) => setSlugDraft(e.target.value.toLowerCase())}
-                                maxLength={81}
-                                placeholder="nama-pasangan"
-                                className="input-box font-mono text-xs flex-1 min-w-[160px]"
-                              />
-                              <button
-                                type="submit"
-                                disabled={savingSlugId === inv.id || !slugDraft.trim()}
-                                className="btn-editorial-filled !w-auto !py-2 !px-3 min-h-[36px] text-xs"
-                              >
-                                {savingSlugId === inv.id ? "Menyimpan..." : "Simpan"}
-                              </button>
-                              <button
-                                type="button"
-                                disabled={savingSlugId === inv.id}
-                                onClick={() => {
-                                  setEditingSlugId(null);
-                                  setSlugDraft("");
-                                }}
-                                className="btn-editorial-sm min-h-[36px] !px-3 text-xs"
-                              >
-                                Batal
-                              </button>
-                            </div>
-                            {inv.status === "published" ? (
-                              <p className="font-body text-[11px] text-[var(--text-tertiary)]">
-                                Tautan lama /i/{inv.slug} akan dialihkan otomatis ke tautan baru.
-                              </p>
-                            ) : null}
-                          </form>
-                        ) : null}
+                          </div>
+                        )}
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2 pt-4 border-t border-[var(--border-subtle)]">
-                        {inv.status === "archived" ? (
-                          <button
-                            type="button"
-                            disabled={restoringId === inv.id}
-                            onClick={() => void handleRestore(inv)}
-                            className="btn-editorial-filled !w-auto !py-2 !px-4 inline-flex items-center gap-1.5 min-h-[42px]"
-                          >
-                            <RotateCcw size={13} strokeWidth={1.7} aria-hidden="true" />
-                            {restoringId === inv.id ? "Memulihkan..." : "Buka Kembali"}
-                          </button>
-                        ) : (
-                          <>
-                            <Link
-                              href={`/dashboard/${inv.id}`}
+                      {/* Card body & CTAs */}
+                      <div className="flex-1 min-w-0 p-5 flex flex-col justify-between gap-4">
+                        <div className="space-y-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <StatusText tone={statusTone} label={statusLabel} />
+                            <span className="font-mono text-[11px] text-[var(--text-tertiary)] truncate">
+                              {inv.isLegacyRoot ? "/agung-tika" : `/i/${inv.slug}`}
+                            </span>
+                          </div>
+
+                          <div>
+                            <h2 className="font-display text-2xl text-[var(--text-primary)] leading-snug">
+                              {inv.title}
+                            </h2>
+                            <p className="font-body text-xs text-[var(--text-secondary)] mt-1">
+                              {customerStatus.hasPaidPlan ? (
+                                <>
+                                  <span className="font-medium text-[var(--text-primary)]">
+                                    Paket {customerStatus.packageLabel}
+                                  </span>
+                                  {customerStatus.hasCustomDomainAddon ? " + Domain Pribadi" : ""}
+                                  {" · "}
+                                  {customerStatus.validitySummary}
+                                </>
+                              ) : (
+                                <>
+                                  {preview?.templateLabel ? `${preview.templateLabel} · ` : ""}
+                                  {customerStatus.validitySummary}
+                                </>
+                              )}
+                            </p>
+                            {inv.primaryEventDate ? (
+                              <p className="font-body text-xs text-[var(--text-tertiary)] mt-0.5">
+                                Acara: {inv.primaryEventDate}
+                                {customerStatus.statusKey !== "free_draft"
+                                  ? ` · ${customerStatus.nextActionHint}`
+                                  : ""}
+                              </p>
+                            ) : customerStatus.statusKey !== "free_draft" ? (
+                              <p className="font-body text-xs text-[var(--text-tertiary)] mt-0.5">
+                                {customerStatus.nextActionHint}
+                              </p>
+                            ) : null}
+                          </div>
+
+                          {editingSlugId === inv.id && !inv.isLegacyRoot ? (
+                            <form
+                              onSubmit={(e) => {
+                                e.preventDefault();
+                                void handleSaveSlug(inv);
+                              }}
+                              className="pt-2 space-y-2 border-t border-[var(--border-subtle)]"
+                            >
+                              <label
+                                htmlFor={`slug-edit-${inv.id}`}
+                                className="eyebrow block text-[10px]"
+                              >
+                                Alamat Tautan Baru (/i/...)
+                              </label>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <input
+                                  id={`slug-edit-${inv.id}`}
+                                  type="text"
+                                  value={slugDraft}
+                                  onChange={(e) => setSlugDraft(e.target.value.toLowerCase())}
+                                  maxLength={81}
+                                  placeholder="nama-pasangan"
+                                  className="input-box font-mono text-xs flex-1 min-w-[160px]"
+                                />
+                                <button
+                                  type="submit"
+                                  disabled={savingSlugId === inv.id || !slugDraft.trim()}
+                                  className="btn-editorial-filled !w-auto !py-2 !px-3 min-h-[36px] text-xs"
+                                >
+                                  {savingSlugId === inv.id ? "Menyimpan..." : "Simpan"}
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={savingSlugId === inv.id}
+                                  onClick={() => {
+                                    setEditingSlugId(null);
+                                    setSlugDraft("");
+                                  }}
+                                  className="btn-editorial-sm min-h-[36px] !px-3 text-xs"
+                                >
+                                  Batal
+                                </button>
+                              </div>
+                              {inv.status === "published" ? (
+                                <p className="font-body text-[11px] text-[var(--text-tertiary)]">
+                                  Tautan lama /i/{inv.slug} akan dialihkan otomatis ke tautan baru.
+                                </p>
+                              ) : null}
+                            </form>
+                          ) : null}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-[var(--border-subtle)]">
+                          {inv.status === "archived" ? (
+                            <button
+                              type="button"
+                              disabled={restoringId === inv.id}
+                              onClick={() => void handleRestore(inv)}
                               className="btn-editorial-filled !w-auto !py-2 !px-4 inline-flex items-center gap-1.5 min-h-[42px]"
                             >
-                              <Pencil size={13} strokeWidth={1.7} aria-hidden="true" />
-                              Lanjutkan Edit
-                            </Link>
-                            <Link
-                              href={`/dashboard/${inv.id}?tab=operations`}
-                              className="btn-editorial-sm min-h-[42px]"
-                            >
-                              <Users size={13} strokeWidth={1.7} aria-hidden="true" />
-                              Kelola Tamu
-                            </Link>
-                            {(customerStatus.statusKey === "pending_payment" ||
-                              customerStatus.statusKey === "paid_ready" ||
-                              customerStatus.statusKey === "expiring_soon" ||
-                              customerStatus.statusKey === "expired") && (
-                              <Link
-                                href={`/dashboard/billing?invitation=${inv.id}`}
-                                className="btn-editorial-sm min-h-[42px] text-[var(--accent)] border-[var(--accent)]/50"
-                              >
-                                {customerStatus.statusKey === "pending_payment"
-                                  ? "Lanjutkan Pembayaran"
-                                  : customerStatus.statusKey === "paid_ready"
-                                    ? "Terbitkan"
-                                    : "Perpanjang"}
-                              </Link>
-                            )}
-
-                            <details className="relative ml-auto">
-                              <summary
-                                aria-label="Aksi lainnya"
-                                className="list-none cursor-pointer btn-editorial-sm min-h-[42px] !px-3 inline-flex items-center gap-1"
-                              >
-                                <MoreVertical size={14} aria-hidden="true" />
-                                <span>Lainnya</span>
-                              </summary>
-                              <div className="absolute right-0 mt-1.5 z-20 w-56 border border-[var(--border)] bg-[var(--bg-elevated)] shadow-md py-1.5 flex flex-col">
+                              <RotateCcw size={13} strokeWidth={1.7} aria-hidden="true" />
+                              {restoringId === inv.id ? "Memulihkan..." : "Buka Kembali"}
+                            </button>
+                          ) : (
+                            <>
+                              {/* Primary CTA per exact status rule */}
+                              {customerStatus.statusKey === "pending_payment" ? (
+                                <Link
+                                  href={`/dashboard/${inv.id}/publish`}
+                                  className="btn-editorial-filled !w-auto !py-2 !px-4 inline-flex items-center gap-1.5 min-h-[42px]"
+                                >
+                                  Lanjutkan Pembayaran
+                                </Link>
+                              ) : customerStatus.statusKey === "paid_ready" ? (
+                                <Link
+                                  href={`/dashboard/${inv.id}/publish`}
+                                  className="btn-editorial-filled !w-auto !py-2 !px-4 inline-flex items-center gap-1.5 min-h-[42px]"
+                                >
+                                  <Send size={13} strokeWidth={1.7} aria-hidden="true" />
+                                  Terbitkan Undangan
+                                </Link>
+                              ) : customerStatus.statusKey === "expiring_soon" ? (
                                 <Link
                                   href={`/dashboard/billing?invitation=${inv.id}`}
-                                  className="px-3.5 py-2.5 inline-flex items-center gap-2 font-body text-xs text-[var(--accent)] font-medium hover:bg-[var(--bg-secondary)]"
+                                  className="btn-editorial-filled !w-auto !py-2 !px-4 inline-flex items-center gap-1.5 min-h-[42px]"
                                 >
-                                  Paket &amp; Pembayaran
+                                  Perpanjang Masa Aktif
                                 </Link>
-                                {inv.status === "published" ? (
-                                  <>
-                                    <Link
-                                      href={`/i/${inv.slug}`}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="px-3.5 py-2.5 inline-flex items-center gap-2 font-body text-xs text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
-                                    >
-                                      <ExternalLink size={13} aria-hidden="true" />
-                                      Lihat Undangan
-                                    </Link>
+                              ) : customerStatus.statusKey === "expired" ? (
+                                <Link
+                                  href={`/dashboard/billing?invitation=${inv.id}`}
+                                  className="btn-editorial-filled !w-auto !py-2 !px-4 inline-flex items-center gap-1.5 min-h-[42px]"
+                                >
+                                  Aktifkan Kembali
+                                </Link>
+                              ) : customerStatus.statusKey === "active" ? (
+                                <Link
+                                  href={`/dashboard/${inv.id}`}
+                                  className="btn-editorial-filled !w-auto !py-2 !px-4 inline-flex items-center gap-1.5 min-h-[42px]"
+                                >
+                                  <Pencil size={13} strokeWidth={1.7} aria-hidden="true" />
+                                  Kelola Undangan
+                                </Link>
+                              ) : (
+                                <Link
+                                  href={`/dashboard/${inv.id}`}
+                                  className="btn-editorial-filled !w-auto !py-2 !px-4 inline-flex items-center gap-1.5 min-h-[42px]"
+                                >
+                                  <Pencil size={13} strokeWidth={1.7} aria-hidden="true" />
+                                  Lanjutkan Edit
+                                </Link>
+                              )}
+
+                              {/* Contextual secondary CTAs */}
+                              {customerStatus.statusKey === "free_draft" && (
+                                <Link
+                                  href={`/dashboard/${inv.id}/publish`}
+                                  className="btn-editorial-sm min-h-[42px] text-[var(--accent)] border-[var(--accent)]/50"
+                                >
+                                  <Send size={13} strokeWidth={1.7} aria-hidden="true" />
+                                  Terbitkan Undangan
+                                </Link>
+                              )}
+
+                              {(customerStatus.statusKey === "pending_payment" ||
+                                customerStatus.statusKey === "paid_ready" ||
+                                customerStatus.statusKey === "expiring_soon" ||
+                                customerStatus.statusKey === "expired") && (
+                                <Link
+                                  href={`/dashboard/${inv.id}`}
+                                  className="btn-editorial-sm min-h-[42px]"
+                                >
+                                  <Pencil size={13} strokeWidth={1.7} aria-hidden="true" />
+                                  Edit Undangan
+                                </Link>
+                              )}
+
+                              {inv.status === "published" && (
+                                <Link
+                                  href={`/i/${inv.slug}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="btn-editorial-sm min-h-[42px]"
+                                >
+                                  <ExternalLink size={13} strokeWidth={1.7} aria-hidden="true" />
+                                  Lihat Undangan
+                                </Link>
+                              )}
+
+                              <Link
+                                href={`/dashboard/${inv.id}?tab=operations`}
+                                className="btn-editorial-sm min-h-[42px]"
+                              >
+                                <Users size={13} strokeWidth={1.7} aria-hidden="true" />
+                                Tamu &amp; RSVP
+                              </Link>
+
+                              <details className="relative ml-auto">
+                                <summary
+                                  aria-label="Aksi lainnya"
+                                  className="list-none cursor-pointer btn-editorial-sm min-h-[42px] !px-3 inline-flex items-center gap-1"
+                                >
+                                  <MoreVertical size={14} aria-hidden="true" />
+                                  <span>Lainnya</span>
+                                </summary>
+                                <div className="absolute right-0 mt-1.5 z-20 w-56 border border-[var(--border)] bg-[var(--bg-elevated)] shadow-md py-1.5 flex flex-col">
+                                  {inv.status === "published" ? (
                                     <button
                                       type="button"
                                       onClick={() => void handleCopyLink(inv)}
@@ -852,85 +912,85 @@ export function DashboardClient({
                                       ) : (
                                         <>
                                           <Copy size={13} aria-hidden="true" />
-                                          Salin Link
+                                          Salin Link Publik
                                         </>
                                       )}
                                     </button>
-                                  </>
-                                ) : inv.status === "draft" ? (
+                                  ) : null}
+
                                   <Link
-                                    href={`/dashboard/${inv.id}?tab=publish`}
+                                    href={`/dashboard/billing?invitation=${inv.id}`}
                                     className="px-3.5 py-2.5 inline-flex items-center gap-2 font-body text-xs text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
                                   >
-                                    Terbitkan Undangan
+                                    Status Paket &amp; Pembayaran
                                   </Link>
-                                ) : null}
 
-                                {!inv.isLegacyRoot ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setConfirmArchiveId(null);
-                                      setEditingSlugId(editingSlugId === inv.id ? null : inv.id);
-                                      setSlugDraft(inv.slug);
-                                    }}
-                                    className="px-3.5 py-2.5 text-left inline-flex items-center gap-2 font-body text-xs text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
-                                  >
-                                    <Link2 size={13} aria-hidden="true" />
-                                    Ubah Alamat Link
-                                  </button>
-                                ) : null}
-
-                                <button
-                                  type="button"
-                                  disabled={duplicatingId === inv.id}
-                                  onClick={() => void handleDuplicate(inv)}
-                                  className="px-3.5 py-2.5 text-left inline-flex items-center gap-2 font-body text-xs text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] disabled:opacity-60"
-                                >
-                                  <CopyPlus size={13} aria-hidden="true" />
-                                  {duplicatingId === inv.id ? "Menyalin..." : "Salin sebagai Undangan Baru"}
-                                </button>
-
-                                {!inv.isLegacyRoot ? (
-                                  confirmArchiveId === inv.id ? (
-                                    <div className="px-3.5 py-2 border-t border-[var(--border-subtle)] space-y-2">
-                                      <p className="font-body text-[11px] text-[var(--text-secondary)]">
-                                        Simpan ke arsip? Bisa dibuka lagi kapan saja.
-                                      </p>
-                                      <div className="flex items-center gap-1.5">
-                                        <button
-                                          type="button"
-                                          disabled={archivingId === inv.id}
-                                          onClick={() => void handleArchive(inv)}
-                                          className="flex-1 px-2.5 py-1.5 min-h-[34px] border border-red-700 bg-red-700 text-white font-body text-[11px] font-medium hover:bg-red-800 disabled:opacity-60"
-                                        >
-                                          {archivingId === inv.id ? "Proses..." : "Ya, Arsipkan"}
-                                        </button>
-                                        <button
-                                          type="button"
-                                          disabled={archivingId === inv.id}
-                                          onClick={() => setConfirmArchiveId(null)}
-                                          className="btn-editorial-sm min-h-[34px] !px-2.5 text-[11px]"
-                                        >
-                                          Batal
-                                        </button>
-                                      </div>
-                                    </div>
-                                  ) : (
+                                  {!inv.isLegacyRoot ? (
                                     <button
                                       type="button"
-                                      onClick={() => setConfirmArchiveId(inv.id)}
-                                      className="px-3.5 py-2.5 text-left inline-flex items-center gap-2 font-body text-xs text-red-700 hover:bg-red-50 border-t border-[var(--border-subtle)] mt-1"
+                                      onClick={() => {
+                                        setConfirmArchiveId(null);
+                                        setEditingSlugId(editingSlugId === inv.id ? null : inv.id);
+                                        setSlugDraft(inv.slug);
+                                      }}
+                                      className="px-3.5 py-2.5 text-left inline-flex items-center gap-2 font-body text-xs text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
                                     >
-                                      <Archive size={13} aria-hidden="true" />
-                                      Simpan ke Arsip
+                                      <Link2 size={13} aria-hidden="true" />
+                                      Ubah Alamat Link
                                     </button>
-                                  )
-                                ) : null}
-                              </div>
-                            </details>
-                          </>
-                        )}
+                                  ) : null}
+
+                                  <button
+                                    type="button"
+                                    disabled={duplicatingId === inv.id}
+                                    onClick={() => void handleDuplicate(inv)}
+                                    className="px-3.5 py-2.5 text-left inline-flex items-center gap-2 font-body text-xs text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] disabled:opacity-60"
+                                  >
+                                    <CopyPlus size={13} aria-hidden="true" />
+                                    {duplicatingId === inv.id ? "Menyalin..." : "Salin sebagai Undangan Baru"}
+                                  </button>
+
+                                  {!inv.isLegacyRoot ? (
+                                    confirmArchiveId === inv.id ? (
+                                      <div className="px-3.5 py-2 border-t border-[var(--border-subtle)] space-y-2">
+                                        <p className="font-body text-[11px] text-[var(--text-secondary)]">
+                                          Simpan ke arsip? Bisa dibuka lagi kapan saja.
+                                        </p>
+                                        <div className="flex items-center gap-1.5">
+                                          <button
+                                            type="button"
+                                            disabled={archivingId === inv.id}
+                                            onClick={() => void handleArchive(inv)}
+                                            className="flex-1 px-2.5 py-1.5 min-h-[34px] border border-red-700 bg-red-700 text-white font-body text-[11px] font-medium hover:bg-red-800 disabled:opacity-60"
+                                          >
+                                            {archivingId === inv.id ? "Proses..." : "Ya, Arsipkan"}
+                                          </button>
+                                          <button
+                                            type="button"
+                                            disabled={archivingId === inv.id}
+                                            onClick={() => setConfirmArchiveId(null)}
+                                            className="btn-editorial-sm min-h-[34px] !px-2.5 text-[11px]"
+                                          >
+                                            Batal
+                                          </button>
+                                        </div>
+                                      </div>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        onClick={() => setConfirmArchiveId(inv.id)}
+                                        className="px-3.5 py-2.5 text-left inline-flex items-center gap-2 font-body text-xs text-red-700 hover:bg-red-50 border-t border-[var(--border-subtle)] mt-1"
+                                      >
+                                        <Archive size={13} aria-hidden="true" />
+                                        Simpan ke Arsip
+                                      </button>
+                                    )
+                                  ) : null}
+                                </div>
+                              </details>
+                            </>
+                          )}
+                        </div>
                       </div>
                     </article>
                   );

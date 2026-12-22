@@ -161,7 +161,7 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
     code: "premium",
     name: "Premium",
     tagline:
-      "Semua fitur Basic plus template premium, lirik tersinkron, Mini Game, PhotoWall venue, dan ruang media 1.000 MB.",
+      "Semua fitur Basic plus template premium, lirik tersinkron, Mini Game, PhotoWall venue, tanpa label KalaNikah, dan ruang media 1.000 MB.",
     kind: "plan",
     priceIdr: 89000,
     billingCycle: "annual",
@@ -173,7 +173,7 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
       photoBooth: true,
       photoWall: true,
       whatsappBlast: false,
-      removeBranding: false,
+      removeBranding: true,
       premiumTemplates: true,
       customDomain: false,
       backgroundMusic: true,

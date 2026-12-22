@@ -1453,7 +1453,7 @@ export async function platformAdminManageInvitation(
         photoBooth: true,
         photoWall: true,
         whatsappBlast: false,
-        removeBranding: false,
+        removeBranding: true,
         premiumTemplates: true,
         customDomain: false,
         backgroundMusic: true,

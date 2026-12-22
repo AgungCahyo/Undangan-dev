@@ -27,6 +27,7 @@ const FEATURE_ROWS: ReadonlyArray<{
     | "miniGame"
     | "photoBooth"
     | "photoWall"
+    | "removeBranding"
     | "premiumTemplates";
   label: string;
 }> = [
@@ -37,12 +38,13 @@ const FEATURE_ROWS: ReadonlyArray<{
   { key: "syncedLyrics", label: "Lirik lagu tersinkronisasi" },
   { key: "miniGame", label: "Mini Game interaktif Catch the Love" },
   { key: "photoWall", label: "Layar PhotoWall langsung di lokasi acara" },
+  { key: "removeBranding", label: "Tanpa label KalaNikah di kaki undangan" },
 ];
 
 function PlanCard({ pkg }: { pkg: PackageCatalogItem }) {
   const isFree = pkg.priceIdr <= 0;
-  const ctaHref = isFree ? "/templates" : "/login?next=%2Fdashboard%2Fbilling";
-  const ctaLabel = isFree ? "Mulai Gratis" : `Pilih ${pkg.name}`;
+  const ctaHref = isFree ? "/templates" : "/login?next=%2Fdashboard";
+  const ctaLabel = isFree ? "Mulai Gratis" : `Mulai dengan ${pkg.name}`;
 
   const highlights = isFree
     ? [
@@ -53,9 +55,9 @@ function PlanCard({ pkg }: { pkg: PackageCatalogItem }) {
     : [
         "Jumlah tamu & link tamu tidak dibatasi",
         "Bebas edit konten, foto & ganti template selama masa aktif",
-        ...FEATURE_ROWS.filter((row) => Boolean(pkg.entitlements[row.key]))
-          .slice(0, 4)
-          .map((row) => row.label),
+        ...FEATURE_ROWS.filter((row) => Boolean(pkg.entitlements[row.key])).map(
+          (row) => row.label
+        ),
       ];
 
   return (
@@ -104,7 +106,7 @@ function PlanCard({ pkg }: { pkg: PackageCatalogItem }) {
 
       <div className="py-5 space-y-3 flex-1">
         <ul className="space-y-2.5">
-          {highlights.slice(0, 5).map((label) => (
+          {highlights.slice(0, 7).map((label) => (
             <li
               key={label}
               className="flex items-start gap-2.5 font-body text-sm text-[var(--text-primary)]"

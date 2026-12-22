@@ -35,7 +35,7 @@ where code = 'basic';
 -- 2) Update canonical `premium` plan (Rp89.000 / 12 months from first publish)
 update public.packages
 set
-  tagline = 'Semua fitur Basic plus template premium, lirik tersinkron, Mini Game, PhotoWall venue, dan ruang media 1.000 MB.',
+  tagline = 'Semua fitur Basic plus template premium, lirik tersinkron, Mini Game, PhotoWall venue, tanpa label KalaNikah, dan ruang media 1.000 MB.',
   entitlements = jsonb_build_object(
     'maxInvitations', 1,
     'maxGuests', null,
@@ -44,7 +44,7 @@ set
     'photoBooth', true,
     'photoWall', true,
     'whatsappBlast', false,
-    'removeBranding', false,
+    'removeBranding', true,
     'premiumTemplates', true,
     'customDomain', false,
     'backgroundMusic', true,

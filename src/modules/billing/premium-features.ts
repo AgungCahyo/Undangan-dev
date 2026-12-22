@@ -126,8 +126,14 @@ export function applyEntitlementsForPublicRender(
 ): InvitationDocumentV1 {
   const needsLyricsStrip = !entitlements.syncedLyrics && doc.features.lyricsRail === true;
   const needsGameStrip = !entitlements.miniGame && isMiniGameActive(doc);
+  const makerName = doc.maker?.name?.trim().toLowerCase() ?? "";
+  const isDefaultKalaNikahMaker =
+    !doc.maker || makerName === "" || makerName === "kalanikah" || makerName === "undanganku";
+  const needsBrandingStrip =
+    entitlements.removeBranding === true && Boolean(doc.maker) && isDefaultKalaNikahMaker;
+  const needsBrandingAdd = !entitlements.removeBranding && !doc.maker;
 
-  if (!needsLyricsStrip && !needsGameStrip) {
+  if (!needsLyricsStrip && !needsGameStrip && !needsBrandingStrip && !needsBrandingAdd) {
     return doc;
   }
 
@@ -144,6 +150,12 @@ export function applyEntitlementsForPublicRender(
     runtimeView.sections = runtimeView.sections.map((section) =>
       section.type === "catch_the_love" ? { ...section, visible: false } : section
     );
+  }
+
+  if (needsBrandingStrip) {
+    delete runtimeView.maker;
+  } else if (needsBrandingAdd) {
+    runtimeView.maker = { name: "KalaNikah" };
   }
 
   return runtimeView;

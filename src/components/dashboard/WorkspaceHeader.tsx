@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { BRAND_NAME } from "@/src/config/brand";
 
-export type WorkspaceSection = "invitations" | "billing" | "business";
+export type WorkspaceSection = "invitations" | "billing" | "account" | "business";
 
 interface WorkspaceHeaderProps {
   active: WorkspaceSection;
@@ -21,13 +21,14 @@ const PERSONAL_LINKS: ReadonlyArray<{
   label: string;
 }> = [
   { key: "invitations", href: "/dashboard", label: "Undangan Saya" },
-  { key: "billing", href: "/dashboard/billing", label: "Pembayaran" },
+  { key: "billing", href: "/dashboard/billing", label: "Paket & Pembayaran" },
+  { key: "account", href: "/dashboard/account", label: "Pengaturan Akun" },
 ];
 
 /**
  * Unified authenticated navigation header shared across
- * /dashboard, /dashboard/billing, /business/dashboard, and /business/onboarding.
- * Keeps personal couple accounts focused on their own invitations and billing,
+ * /dashboard, /dashboard/billing, /dashboard/account, /business/dashboard, and /business/onboarding.
+ * Keeps personal couple accounts focused on their own invitations, payments, and account,
  * showing the business partner tab only when relevant.
  */
 export function WorkspaceHeader({

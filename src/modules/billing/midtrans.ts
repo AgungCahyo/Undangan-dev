@@ -78,6 +78,20 @@ export function isValidMidtransRedirectUrl(rawUrl: string): boolean {
   }
 }
 
+const DASHBOARD_RETURN_PATH_RE =
+  /^\/dashboard(\/[a-zA-Z0-9_-]+)*(\?[a-zA-Z0-9_=&-]+)?$/;
+
+/**
+ * Restricts Snap finish redirects to safe internal `/dashboard...` paths only,
+ * preventing open-redirect injection into payment callback URLs.
+ */
+export function sanitizeDashboardReturnPath(raw?: string | null): string | null {
+  if (!raw || typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!DASHBOARD_RETURN_PATH_RE.test(trimmed)) return null;
+  return trimmed;
+}
+
 export interface CreateSnapTransactionInput {
   orderCode: string;
   grossAmountIdr: number;

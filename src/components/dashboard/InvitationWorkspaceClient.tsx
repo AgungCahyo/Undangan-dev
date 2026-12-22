@@ -15,8 +15,6 @@ import {
   ImagePlus,
   CheckCircle2,
   AlertCircle,
-  CreditCard,
-  Sparkles,
   X,
 } from "lucide-react";
 import { themeNames, type ThemeName } from "@/src/data/theme";
@@ -605,6 +603,15 @@ export function InvitationWorkspaceClient({
       if (!savedOk) return;
     }
 
+    if (
+      invitation.status === "draft" &&
+      !detail.entitlements.canPublish &&
+      !invitation.isLegacyRoot
+    ) {
+      router.push(`/dashboard/${invitation.id}/publish`);
+      return;
+    }
+
     setPublishing(true);
     setBillingBlockedError(null);
     try {
@@ -624,11 +631,7 @@ export function InvitationWorkspaceClient({
         error?: string;
       };
       if (res.status === 402) {
-        const msg =
-          json.error ||
-          "Pilih paket Basic atau Premium terlebih dahulu untuk menerbitkan undangan ini.";
-        setBillingBlockedError(msg);
-        setFeedback({ kind: "err", text: msg });
+        router.push(`/dashboard/${invitation.id}/publish`);
         return;
       }
       if (res.status === 403 && json.code === "PREMIUM_ENTITLEMENT_REQUIRED") {
@@ -730,10 +733,10 @@ export function InvitationWorkspaceClient({
               </div>
               <div className="flex items-center gap-3 shrink-0">
                 <Link
-                  href={`/dashboard/billing?invitation=${invitation.id}`}
+                  href={`/dashboard/${invitation.id}/publish`}
                   className="font-body text-xs text-[var(--accent)] underline underline-offset-4 whitespace-nowrap"
                 >
-                  Lihat Paket Anda
+                  Halaman Publikasi
                 </Link>
                 <button
                   type="button"
@@ -832,26 +835,24 @@ export function InvitationWorkspaceClient({
           (c) => c.featureKey === "syncedLyrics" || c.featureKey === "miniGame"
         );
         return (
-          <div className="border-b border-amber-300 bg-amber-50 px-5 py-3">
-            <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3 font-body text-xs text-amber-950">
+          <div className="border-b border-[var(--border)] bg-[var(--bg-elevated)] px-5 py-3">
+            <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3 font-body text-xs text-[var(--text-primary)]">
               <div className="space-y-1 max-w-3xl">
-                <p className="font-medium inline-flex items-center gap-1.5">
-                  <Sparkles size={13} className="text-amber-700 shrink-0" />
-                  Item Premium Memerlukan Paket Premium untuk Publikasi:{" "}
-                  {activeConflicts.map((c) => c.label).join(" · ")}
+                <p className="font-medium">
+                  Draft menggunakan fitur Premium: {activeConflicts.map((c) => c.label).join(" · ")}
                 </p>
-                <p className="text-[11px] text-amber-900 leading-relaxed">
+                <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
                   {hasTemplateConflict
-                    ? "Tingkatkan ke paket Premium untuk menerbitkan template pilihan ini, atau beralih ke template Gratis (data undangan Anda tetap tersimpan)."
-                    : "Musik latar tetap dapat diterbitkan gratis. Jika ingin langsung menerbitkan tanpa upgrade, nonaktifkan Lirik Tersinkron & Mini Game sementara — seluruh pengaturan lagu, lirik, dan mini game Anda tetap tersimpan utuh."}
+                    ? "Anda bebas mendesain template ini di editor. Paket Premium diperlukan saat akan diterbitkan, atau gunakan template Gratis."
+                    : "Musik latar tetap gratis. Anda bisa menonaktifkan Lirik Tersinkron & Mini Game sementara tanpa menghapus pengaturannya."}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <Link
-                  href={`/dashboard/billing?invitation=${invitation.id}`}
-                  className="border border-amber-800 bg-amber-800 text-white px-3 py-1.5 text-[11px] font-medium whitespace-nowrap hover:bg-amber-900"
+                  href={`/dashboard/${invitation.id}/publish`}
+                  className="btn-editorial-sm min-h-[34px] text-[11px] whitespace-nowrap"
                 >
-                  Lihat Paket Premium
+                  Lanjut ke Publikasi
                 </Link>
                 {canEdit && hasToggleableFeatureConflict && (
                   <button
@@ -861,12 +862,12 @@ export function InvitationWorkspaceClient({
                       setPremiumPublishConflicts(null);
                       setFeedback({
                         kind: "ok",
-                        text: "Fitur Premium dinonaktifkan sementara (musik latar & seluruh pengaturan tetap tersimpan). Anda sekarang dapat menerbitkan undangan.",
+                        text: "Fitur Premium dinonaktifkan sementara (musik latar & seluruh pengaturan tetap tersimpan).",
                       });
                     }}
-                    className="border border-amber-700 bg-white text-amber-950 px-3 py-1.5 text-[11px] font-medium whitespace-nowrap hover:bg-amber-100"
+                    className="btn-editorial-sm min-h-[34px] text-[11px] whitespace-nowrap"
                   >
-                    Nonaktifkan Sementara &amp; Pertahankan Data
+                    Nonaktifkan Sementara
                   </button>
                 )}
               </div>
@@ -942,13 +943,6 @@ export function InvitationWorkspaceClient({
                         : `${readiness.missingCount} hal belum lengkap`}
                     </span>
                   </button>
-                  <Link
-                    href={`/dashboard/billing?invitation=${invitation.id}`}
-                    className="inline-flex items-center gap-1 min-h-[32px] font-body text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] whitespace-nowrap shrink-0 hover:underline"
-                  >
-                    <CreditCard size={12} />
-                    Pembayaran
-                  </Link>
                 </div>
               </div>
             </div>
@@ -1131,19 +1125,6 @@ export function InvitationWorkspaceClient({
         />
       ) : viewMode === "preview" ? (
         <div className="flex-1 bg-[var(--bg-secondary)] flex flex-col">
-          {!premiumEval.allowed && (
-            <div className="border-b border-amber-300 bg-amber-50 px-5 py-2 text-center font-body text-xs text-amber-950 flex flex-wrap items-center justify-center gap-3">
-              <span>
-                Mode Pratinjau Draft — Fitur Premium ({premiumEval.conflicts.map((c) => c.label).join(", ")}) dapat diuji di sini sebelum publikasi.
-              </span>
-              <Link
-                href={`/dashboard/billing?invitation=${invitation.id}`}
-                className="font-medium underline underline-offset-4 hover:text-amber-800 whitespace-nowrap"
-              >
-                Aktifkan Paket Premium
-              </Link>
-            </div>
-          )}
           <DocumentRenderer
             document={draftDoc}
             invitationSlug={invitation.slug}

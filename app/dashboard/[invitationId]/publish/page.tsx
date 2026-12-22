@@ -1,0 +1,108 @@
+import type { Metadata } from "next";
+import { notFound, redirect } from "next/navigation";
+import { requireWorkspaceRole } from "@/src/server/auth";
+import { UUID_RE } from "@/src/lib/validation/public-inputs";
+import {
+  ensurePersonalWorkspaceForUser,
+  getUserInvitationDetail,
+} from "@/src/modules/invitations/supabase-repository";
+import { evaluatePublicationReadiness } from "@/src/modules/invitations/readiness";
+import { evaluatePremiumPublishConflicts } from "@/src/modules/billing/premium-features";
+import {
+  listActivePackages,
+  listWorkspaceOrders,
+} from "@/src/modules/billing/supabase-billing";
+import { isCustomerVisiblePackage } from "@/src/modules/billing/packages-catalog";
+import { getMidtransPublicClientConfig } from "@/src/modules/billing/midtrans";
+import { getTemplateCatalogItem } from "@/src/modules/invitations/templates-catalog";
+import { resolvePreviewImageUrl } from "@/src/lib/image-optimization";
+import { PublishConfirmationClient } from "@/src/components/dashboard/billing/PublishConfirmationClient";
+import { BRAND_META_SUFFIX } from "@/src/config/brand";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: `Terbitkan Undangan — ${BRAND_META_SUFFIX}`,
+  robots: { index: false, follow: false },
+};
+
+export default async function DashboardInvitationPublishPage({
+  params,
+}: {
+  params: Promise<{ invitationId: string }>;
+}) {
+  const { invitationId } = await params;
+
+  if (!UUID_RE.test(invitationId)) {
+    notFound();
+  }
+
+  const access = await requireWorkspaceRole(invitationId, ["owner", "editor"]);
+  if (access.res) {
+    if (access.res.status === 401 || access.res.status === 500) {
+      redirect(`/login?next=${encodeURIComponent(`/dashboard/${invitationId}/publish`)}`);
+    }
+    notFound();
+  }
+
+  const [detailRes, wsRes, packagesRes, ordersRes] = await Promise.all([
+    getUserInvitationDetail(access.ctx, invitationId, access.role),
+    ensurePersonalWorkspaceForUser(access.ctx),
+    listActivePackages(false),
+    listWorkspaceOrders(access.ctx.supabase, access.workspaceId),
+  ]);
+
+  if (!detailRes.ok) {
+    notFound();
+  }
+
+  const detail = detailRes.data;
+  const { invitation, draftDocument, entitlements } = detail;
+  const activeWs = wsRes.ok
+    ? wsRes.data.find((w) => w.id === access.workspaceId) ?? wsRes.data[0]
+    : undefined;
+
+  const readiness = evaluatePublicationReadiness(draftDocument, invitation.slug);
+  const premiumEval = evaluatePremiumPublishConflicts(draftDocument, entitlements);
+  const visiblePackages = packagesRes.packages.filter(isCustomerVisiblePackage);
+  const paidPlans = visiblePackages.filter((p) => p.kind === "plan" && p.priceIdr > 0);
+  const customDomainAddon =
+    visiblePackages.find((p) => p.code === "addon-custom-domain") ?? null;
+
+  const tpl = draftDocument.template?.id
+    ? getTemplateCatalogItem(draftDocument.template.id)
+    : null;
+  const rawCover = draftDocument.cover?.image || tpl?.previewImage || "";
+
+  return (
+    <PublishConfirmationClient
+      workspaceId={access.workspaceId}
+      workspaceName={activeWs?.name ?? "Undangan Saya"}
+      userEmail={access.ctx.user.email ?? undefined}
+      invitation={{
+        id: invitation.id,
+        title: invitation.title,
+        slug: invitation.slug,
+        status: invitation.status,
+        isLegacyRoot: invitation.isLegacyRoot,
+        publishedAt: invitation.publishedAt,
+        expiresAt: invitation.expiresAt ?? null,
+        graceEndsAt: invitation.graceEndsAt ?? null,
+        hasUnpublishedChanges: invitation.hasUnpublishedChanges,
+        renewalCount: invitation.renewalCount ?? 0,
+      }}
+      preview={{
+        coverImage: rawCover ? resolvePreviewImageUrl(rawCover, 640) : "",
+        coupleLabel: draftDocument.couple?.displayPair || invitation.title,
+        templateLabel: tpl?.label ?? "Desain Undangan",
+      }}
+      readiness={readiness}
+      premiumConflicts={premiumEval.conflicts}
+      initialEntitlements={entitlements}
+      initialOrders={ordersRes.orders}
+      plans={paidPlans}
+      customDomainAddon={customDomainAddon}
+      midtransConfig={getMidtransPublicClientConfig()}
+    />
+  );
+}

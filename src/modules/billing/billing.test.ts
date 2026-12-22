@@ -61,7 +61,7 @@ describe("commercial pricing v2 (OD-01..OD-07)", () => {
     expect(premium.entitlements.miniGame).toBe(true);
     expect(premium.entitlements.photoWall).toBe(true);
     expect(premium.entitlements.whatsappBlast).toBe(false);
-    expect(premium.entitlements.removeBranding).toBe(false);
+    expect(premium.entitlements.removeBranding).toBe(true);
     expect(premium.entitlements.customDomain).toBe(false);
 
     expect(standard.isActive).toBe(false);
@@ -242,6 +242,12 @@ describe("billing entitlements", () => {
     expect(
       docWithPremium.sections.some((s) => s.type === "catch_the_love" && s.visible)
     ).toBe(true);
+
+    // 5) removeBranding strips default KalaNikah maker on Premium, keeps it on Free/Basic
+    const docWithMaker = structuredClone(docMusicOnly);
+    docWithMaker.maker = { name: "KalaNikah" };
+    expect(applyEntitlementsForPublicRender(docWithMaker, premium).maker).toBeUndefined();
+    expect(applyEntitlementsForPublicRender(docWithMaker, free).maker?.name).toBe("KalaNikah");
   });
 
   it("enforces order state machine transitions and prevents regressions from paid/refunded", () => {

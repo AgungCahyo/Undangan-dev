@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import Link from "next/link";
 import {
   LayoutTemplate,
   Camera,
@@ -14,7 +13,6 @@ import {
   Play,
   ScrollText,
   SlidersHorizontal,
-  Sparkles,
   Upload,
 } from "lucide-react";
 import {
@@ -1023,21 +1021,10 @@ export function BuilderPersonalizationStep({
             )}
 
             {!syncedLyricsEntitled && (
-              <div className="border border-amber-300 bg-amber-50 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 font-body text-xs text-amber-950">
-                <p className="inline-flex items-start gap-2 leading-relaxed">
-                  <Sparkles size={14} className="text-amber-700 shrink-0 mt-0.5" />
-                  <span>
-                    Anda dapat mencoba pratinjau lirik kapan saja. Musik latar tetap gratis, namun
-                    publikasi dengan lirik tersinkron memerlukan paket Premium.
-                  </span>
-                </p>
-                <Link
-                  href={`/dashboard/billing?invitation=${invitationId}`}
-                  className="min-h-[36px] px-3 shrink-0 inline-flex items-center justify-center bg-amber-800 text-white font-medium hover:bg-amber-900 whitespace-nowrap"
-                >
-                  Lihat Paket Premium
-                </Link>
-              </div>
+              <p className="font-body text-[11px] text-[var(--text-tertiary)]">
+                Lirik tersinkron bebas dicoba saat menyusun draft. Publikasi dengan lirik aktif
+                memerlukan paket Premium (musik latar tanpa lirik tetap gratis).
+              </p>
             )}
           </div>
         </FeatureCardShell>
@@ -1060,21 +1047,10 @@ export function BuilderPersonalizationStep({
               selama 25 detik langsung dari layar HP atau desktop.
             </p>
             {!miniGameEntitled && (
-              <div className="border border-amber-300 bg-amber-50 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 font-body text-xs text-amber-950">
-                <p className="inline-flex items-start gap-2 leading-relaxed">
-                  <Sparkles size={14} className="text-amber-700 shrink-0 mt-0.5" />
-                  <span>
-                    Mini Game Catch the Love tersedia di paket Premium. Anda dapat menyembunyikannya
-                    kapan saja tanpa kehilangan konfigurasi sebelum menerbitkan.
-                  </span>
-                </p>
-                <Link
-                  href={`/dashboard/billing?invitation=${invitationId}`}
-                  className="min-h-[36px] px-3 shrink-0 inline-flex items-center justify-center bg-amber-800 text-white font-medium hover:bg-amber-900 whitespace-nowrap"
-                >
-                  Lihat Paket Premium
-                </Link>
-              </div>
+              <p className="font-body text-[11px] text-[var(--text-tertiary)]">
+                Mini Game bebas dicoba di pratinjau dan memerlukan paket Premium saat undangan
+                diterbitkan.
+              </p>
             )}
           </div>
         </FeatureCardShell>

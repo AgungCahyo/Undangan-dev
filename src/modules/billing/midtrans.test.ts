@@ -100,6 +100,7 @@ import {
   createMidtransSnapTransaction,
   fetchMidtransTransactionStatus,
   isValidMidtransRedirectUrl,
+  sanitizeDashboardReturnPath,
   type MidtransConfig,
 } from "./midtrans";
 import { isMidtransWebhookPayload, parseIncomingWebhookEvent } from "./webhook";
@@ -135,6 +136,18 @@ describe("Midtrans Snap client & URL safety", () => {
     expect(isValidMidtransRedirectUrl("https://midtrans.com.evil.example/pay")).toBe(false);
     expect(isValidMidtransRedirectUrl("javascript:alert(1)")).toBe(false);
     expect(isValidMidtransRedirectUrl("not-a-url")).toBe(false);
+  });
+
+  it("sanitizes Snap finish returnPath strictly to internal /dashboard routes", () => {
+    expect(sanitizeDashboardReturnPath("/dashboard")).toBe("/dashboard");
+    expect(
+      sanitizeDashboardReturnPath("/dashboard/00000000-0000-4000-8000-000000000001/publish?paid=1")
+    ).toBe("/dashboard/00000000-0000-4000-8000-000000000001/publish?paid=1");
+    expect(sanitizeDashboardReturnPath("https://evil.com/dashboard")).toBeNull();
+    expect(sanitizeDashboardReturnPath("//evil.com/dashboard")).toBeNull();
+    expect(sanitizeDashboardReturnPath("/login")).toBeNull();
+    expect(sanitizeDashboardReturnPath("/dashboard/../admin")).toBeNull();
+    expect(sanitizeDashboardReturnPath("javascript:alert(1)")).toBeNull();
   });
 
   it("sends properly authenticated Sandbox Snap transaction requests and returns token", async () => {

@@ -855,7 +855,7 @@ export function InvitationBuilder({
                   Premium khusus untuk undangan ini agar langsung dapat diterbitkan.
                 </p>
                 <Link
-                  href={`/dashboard/billing?invitation=${invitationId}`}
+                  href={`/dashboard/${invitationId}/publish`}
                   className="btn-editorial-filled !w-auto !py-2.5 !px-5 min-h-[42px] inline-flex items-center gap-1.5"
                 >
                   Pilih Paket &amp; Terbitkan
@@ -893,7 +893,7 @@ export function InvitationBuilder({
                         : "Masa aktif 12 bulan dimulai saat undangan diterbitkan"}
                     {" · "}
                     <Link
-                      href={`/dashboard/billing?invitation=${invitationId}`}
+                      href={`/dashboard/${invitationId}/publish`}
                       className="text-[var(--accent)] underline underline-offset-4 hover:opacity-80"
                     >
                       Kelola Paket
@@ -953,10 +953,10 @@ export function InvitationBuilder({
                   <p className="leading-relaxed text-amber-900">{premiumMessage}</p>
                   <div className="flex flex-wrap gap-2">
                     <Link
-                      href={`/dashboard/billing?invitation=${invitationId}`}
+                      href={`/dashboard/${invitationId}/publish`}
                       className="min-h-[40px] px-3.5 inline-flex items-center bg-amber-800 text-white font-medium hover:bg-amber-900"
                     >
-                      Lihat Paket Premium
+                      Pilih Paket &amp; Terbitkan
                     </Link>
                     {canEdit && (
                       <button

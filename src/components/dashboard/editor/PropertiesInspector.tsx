@@ -1,12 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import {
   ArrowDown,
   ArrowUp,
   Copy,
-  ExternalLink,
   FileText,
   ImagePlus,
   Lock,
@@ -16,7 +14,6 @@ import {
   RotateCcw,
   Settings2,
   SlidersHorizontal,
-  Sparkles,
   Trash2,
   Unlock,
   X,
@@ -1513,23 +1510,10 @@ export function PropertiesInspector({
             </div>
 
             {!(entitlements?.miniGame ?? false) && (
-              <div className="border border-amber-300 bg-amber-50 p-2.5 space-y-1.5">
-                <div className="flex items-start gap-2">
-                  <Sparkles size={13} className="text-amber-700 mt-0.5 shrink-0" />
-                  <p className="font-body text-[11px] text-amber-950 leading-relaxed">
-                    <strong>Pratinjau Bebas, Terbit dengan Premium.</strong> Anda dapat menguji mini
-                    game di editor & pratinjau. Untuk menampilkan dan menyimpan skor tamu saat
-                    undangan diterbitkan, diperlukan paket Premium.
-                  </p>
-                </div>
-                <Link
-                  href="/dashboard/billing"
-                  className="inline-flex items-center gap-1 pl-5 font-body text-[11px] font-medium text-amber-950 underline underline-offset-4"
-                >
-                  Lihat Paket Premium
-                  <ExternalLink size={11} />
-                </Link>
-              </div>
+              <p className="font-body text-[11px] text-[var(--text-tertiary)] leading-relaxed border-b border-[var(--border-subtle)] pb-2.5">
+                Bebas dicoba di editor &amp; pratinjau. Menampilkan mini game ke tamu saat terbit
+                memerlukan paket Premium.
+              </p>
             )}
 
             <p className="font-body text-xs text-[var(--text-secondary)] leading-relaxed">

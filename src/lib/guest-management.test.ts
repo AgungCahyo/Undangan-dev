@@ -123,6 +123,18 @@ describe("guest management summary & deduplication", () => {
     expect(summary.walkInResponses).toBe(0);
   });
 
+  it("handles canonical view_count and dual views/view_count guest rows without NaN", () => {
+    const guests = [
+      { id: 1, slug: "tamu-1", name: "Tamu Satu", view_count: 4 },
+      { id: 2, slug: "tamu-2", name: "Tamu Dua", views: 2, view_count: 2 },
+      { id: 3, slug: "tamu-3", name: "Tamu Tiga" },
+    ];
+    const { summary } = computeGuestAttendanceSummary(guests, []);
+    expect(summary.openedCount).toBe(2);
+    expect(summary.totalViews).toBe(6);
+    expect(Number.isNaN(summary.totalViews)).toBe(false);
+  });
+
   it("fetches beyond 1,000 rows without truncation via range pagination", async () => {
     const total = 2450;
     const dataset = Array.from({ length: total }, (_, idx) => ({ id: idx + 1 }));

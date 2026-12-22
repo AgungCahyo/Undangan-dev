@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { fail } from "@/src/server/http";
 import { requireWorkspaceRole } from "@/src/server/auth";
+import { fetchAllRowsPaged } from "@/src/lib/guest-management";
 import { UUID_RE } from "@/src/lib/validation/public-inputs";
 
 export const dynamic = "force-dynamic";
@@ -39,6 +40,16 @@ export interface InvitationAnalyticsPayload {
   };
 }
 
+function isMissingColumnError(
+  err: { code?: string; message?: string } | null | undefined,
+  columnHint?: string
+): boolean {
+  if (!err) return false;
+  const codeMatch = err.code === "42703" || err.code === "PGRST204";
+  if (!columnHint) return codeMatch;
+  return codeMatch && new RegExp(columnHint, "i").test(err.message ?? "");
+}
+
 export async function GET(_req: Request, { params }: RouteContext) {
   const { id } = await params;
   if (!UUID_RE.test(id)) return fail("ID undangan tidak valid.", 400);
@@ -48,21 +59,38 @@ export async function GET(_req: Request, { params }: RouteContext) {
 
   const sb = auth.ctx.supabase;
 
-  const [guestsRes, rsvpRes, wishesRes, photosRes, rundownRes] = await Promise.all([
-    sb
-      .from("guest_links")
-      .select("views, category, side")
-      .eq("invitation_id", id),
-    sb
-      .from("rsvp")
-      .select("attendance, guest_count")
-      .eq("invitation_id", id),
+  const fetchGuestAnalytics = (columns: string) =>
+    fetchAllRowsPaged<Record<string, unknown>>(async (from, to) => {
+      const res = await sb
+        .from("guest_links")
+        .select(columns)
+        .eq("invitation_id", id)
+        .range(from, to);
+      return {
+        data: (res.data ?? null) as Record<string, unknown>[] | null,
+        error: res.error,
+      };
+    });
+
+  const [guestsInitial, rsvpRes, wishesRes, photosRes, rundownRes] = await Promise.all([
+    fetchGuestAnalytics("view_count, category, category_key, side"),
+    fetchAllRowsPaged<{ attendance: string; guest_count: number | null }>(async (from, to) => {
+      const res = await sb
+        .from("rsvp_guests")
+        .select("attendance, guest_count")
+        .eq("invitation_id", id)
+        .range(from, to);
+      return {
+        data: (res.data ?? null) as { attendance: string; guest_count: number | null }[] | null,
+        error: res.error,
+      };
+    }),
     sb
       .from("wishes")
       .select("status, is_pinned")
       .eq("invitation_id", id),
     sb
-      .from("photos")
+      .from("photobooth_photos")
       .select("status")
       .eq("invitation_id", id),
     sb
@@ -71,23 +99,76 @@ export async function GET(_req: Request, { params }: RouteContext) {
       .eq("invitation_id", id),
   ]);
 
+  let guestsRes = guestsInitial;
+  if (guestsRes.error && isMissingColumnError(guestsRes.error, "category_key")) {
+    guestsRes = await fetchGuestAnalytics("view_count, category, side");
+  }
+  if (guestsRes.error && isMissingColumnError(guestsRes.error, "view_count")) {
+    guestsRes = await fetchGuestAnalytics("views, category, side");
+  }
+
   if (guestsRes.error) {
+    console.error("[dashboard/analytics GET guests]", {
+      invitationId: id,
+      code: guestsRes.error.code,
+      message: guestsRes.error.message,
+    });
+    if (guestsRes.error.code === "42501") {
+      return fail(
+        "Izin akses analitik tamu belum aktif. Jalankan migrasi 023 & 034 di Supabase SQL Editor.",
+        500
+      );
+    }
+    if (isMissingColumnError(guestsRes.error)) {
+      return fail(
+        "Skema tabel daftar tamu belum diperbarui. Jalankan migrasi 034 di Supabase SQL Editor.",
+        500
+      );
+    }
     return fail("Gagal memuat analitik tamu.", 500);
   }
 
-  const guestsRows = guestsRes.data ?? [];
+  if (rsvpRes.error) {
+    console.error("[dashboard/analytics GET rsvp_guests]", {
+      invitationId: id,
+      code: rsvpRes.error.code,
+      message: rsvpRes.error.message,
+    });
+  }
+  if (wishesRes.error) {
+    console.error("[dashboard/analytics GET wishes]", {
+      invitationId: id,
+      code: wishesRes.error.code,
+      message: wishesRes.error.message,
+    });
+  }
+  if (photosRes.error) {
+    console.error("[dashboard/analytics GET photobooth_photos]", {
+      invitationId: id,
+      code: photosRes.error.code,
+      message: photosRes.error.message,
+    });
+  }
+
+  const guestsRows = guestsRes.data;
   const categoryMap = new Map<string, number>();
   let opened = 0;
   let totalViews = 0;
   const bySide = { groom: 0, bride: 0, unspecified: 0 };
 
   for (const row of guestsRows) {
-    const v = Number(row.views ?? 0);
-    if (v > 0) opened += 1;
-    totalViews += v;
+    const v = Number(row.view_count ?? row.views ?? 0);
+    const safeViews = Number.isFinite(v) && v >= 0 ? v : 0;
+    if (safeViews > 0) opened += 1;
+    totalViews += safeViews;
 
-    const cat = typeof row.category === "string" && row.category.trim() ? row.category.trim() : "Umum";
-    categoryMap.set(cat, (categoryMap.get(cat) ?? 0) + 1);
+    const rawCat =
+      typeof row.category_key === "string" && row.category_key.trim()
+        ? row.category_key.trim()
+        : typeof row.category === "string" && row.category.trim()
+          ? row.category.trim()
+          : "Umum";
+    categoryMap.set(rawCat, (categoryMap.get(rawCat) ?? 0) + 1);
 
     if (row.side === "groom") bySide.groom += 1;
     else if (row.side === "bride") bySide.bride += 1;
@@ -98,7 +179,7 @@ export async function GET(_req: Request, { params }: RouteContext) {
     .map(([label, count]) => ({ label, count }))
     .sort((a, b) => b.count - a.count);
 
-  const rsvpRows = rsvpRes.error ? [] : (rsvpRes.data ?? []);
+  const rsvpRows = rsvpRes.error ? [] : rsvpRes.data;
   let attending = 0;
   let notAttending = 0;
   let totalPax = 0;

@@ -130,6 +130,11 @@ function isMissingSourceRefColumn(err: { code?: string; message?: string } | nul
   return err.code === "42703" || /source_ref/i.test(err.message ?? "");
 }
 
+function isOnConflictTargetError(err: { code?: string; message?: string } | null | undefined): boolean {
+  if (!err) return false;
+  return err.code === "42P10" || /no unique or exclusion constraint/i.test(err.message ?? "");
+}
+
 async function grantResellerEntitlementIdempotent(
   db: NonNullable<ReturnType<typeof serviceClient>>,
   input: {
@@ -159,6 +164,35 @@ async function grantResellerEntitlementIdempotent(
     .upsert(payload, { onConflict: "source_ref" });
 
   if (!upsertRes.error) {
+    return { ok: true };
+  }
+
+  // Handle legacy partial unique index (`WHERE source_ref IS NOT NULL`) returning 42P10
+  if (isOnConflictTargetError(upsertRes.error) && !isMissingSourceRefColumn(upsertRes.error)) {
+    const { data: existingByRef, error: refSelErr } = await db
+      .from("entitlements")
+      .select("id")
+      .eq("source_ref", input.sourceRef)
+      .limit(1)
+      .maybeSingle();
+
+    if (refSelErr) {
+      return { ok: false, error: refSelErr.message || "Gagal memeriksa entitlement reseller." };
+    }
+    if (existingByRef?.id) {
+      const { error: refUpdErr } = await db
+        .from("entitlements")
+        .update(payload)
+        .eq("id", existingByRef.id);
+      if (refUpdErr) {
+        return { ok: false, error: refUpdErr.message || "Gagal memperbarui entitlement reseller." };
+      }
+      return { ok: true };
+    }
+    const { error: refInsErr } = await db.from("entitlements").insert(payload);
+    if (refInsErr) {
+      return { ok: false, error: refInsErr.message || "Gagal membuat entitlement reseller." };
+    }
     return { ok: true };
   }
 

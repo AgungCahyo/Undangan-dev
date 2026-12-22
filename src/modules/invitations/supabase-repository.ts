@@ -643,6 +643,7 @@ export async function createWorkspaceInvitation(
     .single();
 
   if (revErr || !rev) {
+    await auth.supabase.from("invitations").delete().eq("id", inv.id);
     return { ok: false, status: 500, error: "Gagal menyimpan revisi awal undangan." };
   }
 
@@ -656,6 +657,7 @@ export async function createWorkspaceInvitation(
     .single();
 
   if (updErr || !updatedInv) {
+    await auth.supabase.from("invitations").delete().eq("id", inv.id);
     return { ok: false, status: 500, error: "Gagal menautkan revisi draft awal." };
   }
 
@@ -1286,6 +1288,7 @@ export async function duplicateWorkspaceInvitation(
     .single();
 
   if (revErr || !rev) {
+    await auth.supabase.from("invitations").delete().eq("id", createdInv.id);
     return { ok: false, status: 500, error: "Gagal menyimpan revisi awal salinan undangan." };
   }
 
@@ -1299,6 +1302,7 @@ export async function duplicateWorkspaceInvitation(
     .single();
 
   if (linkErr || !linkedInv) {
+    await auth.supabase.from("invitations").delete().eq("id", createdInv.id);
     return { ok: false, status: 500, error: "Gagal menautkan revisi awal salinan undangan." };
   }
 

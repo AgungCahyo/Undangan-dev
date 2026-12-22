@@ -677,6 +677,7 @@ export async function resolveInvitationByEditToken(
   ResellerResult<{
     linkId: string;
     invitationId: string;
+    workspaceId: string;
     title: string;
     slug: string;
     expiresAt: string;
@@ -747,6 +748,7 @@ export async function resolveInvitationByEditToken(
     data: {
       linkId: String(link.id),
       invitationId: String(inv.id),
+      workspaceId: String(inv.workspace_id),
       title: String(inv.title),
       slug: String(inv.slug),
       expiresAt,

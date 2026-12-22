@@ -10,7 +10,8 @@ export interface GuestSummaryInput {
   id?: string | number | null;
   slug: string;
   name: string;
-  views: number;
+  views?: number;
+  view_count?: number;
 }
 
 export interface RsvpSummaryInput {
@@ -91,8 +92,10 @@ export function computeGuestAttendanceSummary(
   const rsvpBySlug: Record<string, GuestRsvpMatch> = {};
 
   for (const guest of guests) {
-    if (guest.views > 0) openedCount++;
-    totalViews += guest.views || 0;
+    const rawViews = Number(guest.views ?? guest.view_count ?? 0);
+    const guestViews = Number.isFinite(rawViews) && rawViews > 0 ? rawViews : 0;
+    if (guestViews > 0) openedCount++;
+    totalViews += guestViews;
 
     let match: RsvpSummaryInput | undefined;
     const guestKey =

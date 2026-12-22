@@ -191,10 +191,12 @@ export async function POST(req: Request) {
 
   // Jelaskan kenapa tiap tamu dilewati, supaya admin tahu apa yang harus dibenahi.
   if (unclaimed.length > 0) {
-    const { data: current } = await g.db
+    let diagQuery = g.db
       .from("guest_links")
       .select("slug, phone, wa_status")
       .in("slug", unclaimed);
+    if (scope.invitationId) diagQuery = diagQuery.eq("invitation_id", scope.invitationId);
+    const { data: current } = await diagQuery;
     const bySlug = new Map(
       ((current ?? []) as { slug: string; phone: string | null; wa_status: string }[]).map((c) => [c.slug, c])
     );

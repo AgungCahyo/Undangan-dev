@@ -114,17 +114,24 @@ export async function POST(req: Request, { params }: RouteContext) {
     return fail(applied.error, applied.status);
   }
 
-  await db
+  const { error: assetErr } = await db
     .from("invitation_assets")
     .insert({
+      workspace_id: resolved.data.workspaceId,
       invitation_id: resolved.data.invitationId,
       storage_path: storagePath,
       mime_type: detectedMime,
       byte_size: bytes.byteLength,
       alt_text: altText,
-      uploaded_by: null,
-    })
-    .then(() => undefined, () => undefined);
+      created_by: null,
+    });
+  if (assetErr) {
+    console.warn("[share/edit/media] Failed to record invitation_assets metadata:", {
+      invitationId: resolved.data.invitationId,
+      code: assetErr.code,
+      message: assetErr.message,
+    });
+  }
 
   return NextResponse.json(
     { ok: true, ...applied.data },

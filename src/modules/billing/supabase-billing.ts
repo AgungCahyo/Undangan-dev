@@ -580,7 +580,7 @@ async function grantEntitlementForOrder(
   db: SupabaseClient,
   order: Record<string, unknown>,
   actorUserId: string | null
-) {
+): Promise<{ ok: true } | { ok: false; error: string }> {
   const { data: pkg } = await db
     .from("packages")
     .select("kind, entitlements, billing_cycle")
@@ -595,21 +595,69 @@ async function grantEntitlementForOrder(
     ? new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString()
     : null;
 
-  await db.from("entitlements").upsert(
-    {
-      workspace_id: order.workspace_id,
-      invitation_id: order.invitation_id ?? null,
-      source_type: "order",
-      source_order_id: order.id,
-      package_code: order.package_code,
-      features: pkg?.entitlements ?? {},
-      expires_at: expiresAt,
-      is_active: true,
-      granted_by: actorUserId,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "source_order_id" }
-  );
+  const payload = {
+    workspace_id: order.workspace_id,
+    invitation_id: order.invitation_id ?? null,
+    source_type: "order",
+    source_order_id: order.id,
+    package_code: order.package_code,
+    features: pkg?.entitlements ?? {},
+    expires_at: expiresAt,
+    is_active: true,
+    granted_by: actorUserId,
+    updated_at: new Date().toISOString(),
+  };
+
+  const { error: upsertErr } = await db
+    .from("entitlements")
+    .upsert(payload, { onConflict: "source_order_id" });
+
+  if (!upsertErr) {
+    return { ok: true };
+  }
+
+  // Legacy partial unique index (`WHERE source_order_id IS NOT NULL`) cannot match
+  // PostgREST ON CONFLICT (42P10). Degrade cleanly to select + update/insert.
+  const isConflictTargetErr =
+    upsertErr.code === "42P10" ||
+    /no unique or exclusion constraint/i.test(upsertErr.message ?? "");
+
+  if (!isConflictTargetErr) {
+    console.error("[billing/grantEntitlementForOrder] upsert failed:", {
+      orderId: order.id,
+      code: upsertErr.code,
+      message: upsertErr.message,
+    });
+    return { ok: false, error: upsertErr.message || "Gagal menyimpan entitlement pesanan." };
+  }
+
+  const { data: existing, error: selErr } = await db
+    .from("entitlements")
+    .select("id")
+    .eq("source_order_id", order.id)
+    .limit(1)
+    .maybeSingle();
+
+  if (selErr) {
+    return { ok: false, error: selErr.message || "Gagal memeriksa entitlement pesanan." };
+  }
+
+  if (existing?.id) {
+    const { error: updErr } = await db
+      .from("entitlements")
+      .update(payload)
+      .eq("id", existing.id);
+    if (updErr) {
+      return { ok: false, error: updErr.message || "Gagal memperbarui entitlement pesanan." };
+    }
+    return { ok: true };
+  }
+
+  const { error: insErr } = await db.from("entitlements").insert(payload);
+  if (insErr) {
+    return { ok: false, error: insErr.message || "Gagal membuat entitlement pesanan." };
+  }
+  return { ok: true };
 }
 
 export async function createOrGetOrderSnapToken(
@@ -1147,7 +1195,18 @@ export async function processVerifiedBillingWebhook(
   }
 
   if (event.status === "paid") {
-    await grantEntitlementForOrder(db, order as Record<string, unknown>, null);
+    const entGrant = await grantEntitlementForOrder(db, order as Record<string, unknown>, null);
+    if (!entGrant.ok) {
+      await appendAuditLog(db, {
+        actorUserId: null,
+        workspaceId: String(order.workspace_id),
+        invitationId: order.invitation_id ? String(order.invitation_id) : null,
+        action: "order.entitlement_grant_failed",
+        targetType: "order",
+        targetId: String(order.id),
+        diff: { error: entGrant.error, eventId: event.eventId },
+      });
+    }
     if (String(order.package_code) === "renewal-12m" && order.invitation_id) {
       await applyRenewalForPaidOrder(db, order as Record<string, unknown>, null);
     }
@@ -1354,7 +1413,26 @@ export async function platformAdminTransitionOrder(
   }
 
   if (nextStatus === "paid") {
-    await grantEntitlementForOrder(db, updated as Record<string, unknown>, actorUserId);
+    const entGrant = await grantEntitlementForOrder(db, updated as Record<string, unknown>, actorUserId);
+    if (!entGrant.ok) {
+      await appendAuditLog(db, {
+        actorUserId,
+        workspaceId: String(updated.workspace_id),
+        invitationId: updated.invitation_id ? String(updated.invitation_id) : null,
+        action: "platform_admin.entitlement_grant_failed",
+        targetType: "order",
+        targetId: orderId,
+        diff: { error: entGrant.error },
+      });
+      return {
+        ok: false,
+        status: 500,
+        error: "Status pesanan diubah menjadi lunas, tetapi gagal mengaktifkan hak akses paket.",
+      };
+    }
+    if (String(updated.package_code) === "renewal-12m" && updated.invitation_id) {
+      await applyRenewalForPaidOrder(db, updated as Record<string, unknown>, actorUserId);
+    }
   } else if (nextStatus === "refunded") {
     await db
       .from("entitlements")

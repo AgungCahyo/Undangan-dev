@@ -64,24 +64,43 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: Boolean(rpcOk) });
   }
 
-  // Graceful fallback before migration 032 is applied (strictly scoped by invitation_id).
-  const { data: existing, error: selectErr } = await db
+  // Graceful fallback before migration 032/034 is applied (strictly scoped by invitation_id).
+  let { data: existing, error: selectErr } = await db
     .from("guest_links")
-    .select("id, views, first_viewed_at")
+    .select("id, view_count, first_viewed_at")
     .eq("invitation_id", scope.invitationId)
     .eq("slug", parsed.data.slug)
     .maybeSingle();
+
+  let columnName: "view_count" | "views" = "view_count";
+  if (selectErr && (selectErr.code === "42703" || /view_count/i.test(selectErr.message ?? ""))) {
+    columnName = "views";
+    const legacy = await db
+      .from("guest_links")
+      .select("id, views, first_viewed_at")
+      .eq("invitation_id", scope.invitationId)
+      .eq("slug", parsed.data.slug)
+      .maybeSingle();
+    existing = legacy.data as typeof existing;
+    selectErr = legacy.error;
+  }
 
   if (selectErr || !existing) {
     return NextResponse.json({ ok: false }, { status: 200 });
   }
 
   const now = new Date().toISOString();
-  const row = existing as { id: string; views: number | null; first_viewed_at: string | null };
+  const row = existing as {
+    id: string | number;
+    view_count?: number | null;
+    views?: number | null;
+    first_viewed_at: string | null;
+  };
+  const currentCount = Number(columnName === "view_count" ? row.view_count : row.views) || 0;
   const { error: updErr } = await db
     .from("guest_links")
     .update({
-      views: (row.views ?? 0) + 1,
+      [columnName]: currentCount + 1,
       first_viewed_at: row.first_viewed_at ?? now,
       last_viewed_at: now,
     })

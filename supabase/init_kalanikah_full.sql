@@ -3,12 +3,11 @@
 -- ============================================================================
 -- File      : supabase/init_kalanikah_full.sql
 -- Purpose   : Initialize a BRAND-NEW, EMPTY Supabase PostgreSQL database from
---             scratch for KalaNikah (no dependency on missing migrations
---             001–003 or prior incremental migrations 004–022).
--- Scope     : Multi-tenant SaaS schema + legacy Agung & Tika compatibility,
+--             scratch for KalaNikah (full parity with migrations 001–034).
+-- Scope     : Multi-tenant SaaS + Reseller + Credit Wallet schema,
 --             Auth profile trigger, RLS policies, protective triggers,
---             RPC (`record_guest_view`), Storage buckets & policies,
---             Realtime publication, and safe canonical seed data.
+--             RPCs (`record_guest_view`, `record_guest_view_scoped`, reseller credit
+--             RPCs), Storage buckets & policies, Realtime publication, and seed data.
 -- Idempotent: Safe to re-run (`IF NOT EXISTS`, `CREATE OR REPLACE`,
 --             `DROP ... IF EXISTS`, `ON CONFLICT`).
 -- Security  :
@@ -55,16 +54,26 @@ create table if not exists public.profiles (
 );
 
 create table if not exists public.workspaces (
-  id          uuid primary key default gen_random_uuid(),
-  owner_id    uuid not null references public.profiles (id) on delete restrict,
-  name        text not null check (char_length(btrim(name)) between 1 and 120),
-  slug        text not null unique check (slug ~ '^[a-z0-9][a-z0-9-]{1,62}$'),
-  created_at  timestamptz not null default now(),
-  updated_at  timestamptz not null default now()
+  id                 uuid primary key default gen_random_uuid(),
+  owner_id           uuid not null references public.profiles (id) on delete restrict,
+  name               text not null check (char_length(btrim(name)) between 1 and 120),
+  slug               text not null unique check (slug ~ '^[a-z0-9][a-z0-9-]{1,62}$'),
+  tenant_type        text not null default 'personal'
+    check (tenant_type in ('personal', 'reseller', 'whitelabel')),
+  status             text not null default 'active'
+    check (status in ('active', 'suspended')),
+  business_profile   jsonb not null default '{}'::jsonb,
+  branding           jsonb not null default '{}'::jsonb,
+  default_domain_id  uuid,
+  created_at         timestamptz not null default now(),
+  updated_at         timestamptz not null default now()
 );
 
 create index if not exists workspaces_owner_idx
   on public.workspaces (owner_id);
+
+create index if not exists workspaces_tenant_type_idx
+  on public.workspaces (tenant_type);
 
 create table if not exists public.workspace_members (
   workspace_id  uuid not null references public.workspaces (id) on delete cascade,
@@ -136,7 +145,13 @@ create table if not exists public.invitations (
   draft_revision_id                 uuid,
   published_revision_id             uuid,
   published_at                      timestamptz,
+  first_published_at                timestamptz,
   expires_at                        timestamptz,
+  grace_ends_at                     timestamptz,
+  archived_at                       timestamptz,
+  renewal_count                     integer not null default 0 check (renewal_count >= 0),
+  domain_id                         uuid,
+  customer_id                       uuid,
   settings                          jsonb not null default '{}'::jsonb,
   created_at                        timestamptz not null default now(),
   updated_at                        timestamptz not null default now()
@@ -152,6 +167,14 @@ create index if not exists invitations_workspace_idx
 
 create index if not exists invitations_status_idx
   on public.invitations (status);
+
+create index if not exists invitations_status_expires_idx
+  on public.invitations (status, expires_at)
+  where expires_at is not null;
+
+create index if not exists invitations_status_grace_idx
+  on public.invitations (status, grace_ends_at)
+  where grace_ends_at is not null;
 
 create table if not exists public.invitation_revisions (
   id               uuid primary key default gen_random_uuid(),
@@ -227,7 +250,22 @@ create table if not exists public.invitation_assets (
   invitation_id  uuid references public.invitations (id) on delete cascade,
   storage_path   text not null unique,
   mime_type      text not null
-    check (mime_type in ('image/jpeg', 'image/png', 'image/webp', 'audio/mpeg', 'text/plain')),
+    check (
+      mime_type in (
+        'image/jpeg',
+        'image/png',
+        'image/webp',
+        'audio/mpeg',
+        'audio/mp3',
+        'audio/wav',
+        'audio/x-wav',
+        'audio/ogg',
+        'audio/mp4',
+        'audio/x-m4a',
+        'audio/aac',
+        'text/plain'
+      )
+    ),
   byte_size      bigint not null check (byte_size > 0),
   width          integer,
   height         integer,
@@ -290,6 +328,7 @@ create index if not exists guest_links_invitation_idx
 create table if not exists public.rsvp_guests (
   id               bigint generated always as identity primary key,
   invitation_id    uuid not null references public.invitations (id) on delete cascade,
+  guest_link_id    bigint references public.guest_links (id) on delete set null,
   name             text not null check (char_length(btrim(name)) between 1 and 120),
   attendance       text not null check (attendance in ('attending', 'not-attending')),
   guest_count      integer check (guest_count is null or guest_count between 1 and 20),
@@ -300,6 +339,13 @@ create table if not exists public.rsvp_guests (
 
 create index if not exists rsvp_guests_invitation_idx
   on public.rsvp_guests (invitation_id, created_at desc);
+
+create index if not exists rsvp_guests_invitation_guest_link_idx
+  on public.rsvp_guests (invitation_id, guest_link_id)
+  where guest_link_id is not null;
+
+create index if not exists rsvp_guests_invitation_lower_name_idx
+  on public.rsvp_guests (invitation_id, lower(name));
 
 -- 6.3) Guest wishes & moderation
 create table if not exists public.wishes (
@@ -385,6 +431,7 @@ create table if not exists public.packages (
   is_active      boolean not null default true,
   is_featured    boolean not null default false,
   sort_order     integer not null default 0,
+  price_version  integer not null default 1 check (price_version >= 1),
   created_at     timestamptz not null default now(),
   updated_at     timestamptz not null default now()
 );
@@ -407,6 +454,7 @@ create table if not exists public.orders (
   provider_ref      text unique,
   payment_note      text,
   paid_at           timestamptz,
+  price_version     integer check (price_version is null or price_version >= 1),
   created_by        uuid references public.profiles (id) on delete set null,
   verified_by       uuid references public.profiles (id) on delete set null,
   metadata          jsonb not null default '{}'::jsonb,
@@ -441,6 +489,7 @@ create table if not exists public.entitlements (
   invitation_id    uuid references public.invitations (id) on delete cascade,
   source_type      text not null check (source_type in ('order', 'override', 'legacy')),
   source_order_id  uuid references public.orders (id) on delete set null,
+  source_ref       text,
   package_code     text not null,
   features         jsonb not null default '{}'::jsonb,
   expires_at       timestamptz,
@@ -451,11 +500,33 @@ create table if not exists public.entitlements (
 );
 
 create unique index if not exists entitlements_source_order_unique_idx
-  on public.entitlements (source_order_id)
-  where source_order_id is not null;
+  on public.entitlements (source_order_id);
+
+create unique index if not exists entitlements_source_ref_unique_idx
+  on public.entitlements (source_ref);
 
 create index if not exists entitlements_workspace_active_idx
   on public.entitlements (workspace_id, is_active);
+
+create table if not exists public.invitation_publication_periods (
+  id              uuid primary key default gen_random_uuid(),
+  invitation_id   uuid not null references public.invitations (id) on delete cascade,
+  workspace_id    uuid not null references public.workspaces (id) on delete cascade,
+  period_type     text not null check (period_type in ('initial', 'renewal', 'admin_extension')),
+  source_order_id uuid references public.orders (id) on delete set null,
+  starts_at       timestamptz not null,
+  ends_at         timestamptz not null check (ends_at > starts_at),
+  grace_ends_at   timestamptz not null check (grace_ends_at >= ends_at),
+  created_by      uuid references public.profiles (id) on delete set null,
+  created_at      timestamptz not null default now()
+);
+
+create unique index if not exists inv_pub_periods_source_order_uniq
+  on public.invitation_publication_periods (source_order_id)
+  where source_order_id is not null;
+
+create index if not exists inv_pub_periods_invitation_idx
+  on public.invitation_publication_periods (invitation_id, created_at desc);
 
 create table if not exists public.audit_logs (
   id             bigint generated always as identity primary key,
@@ -474,6 +545,221 @@ create index if not exists audit_logs_workspace_time_idx
 
 create index if not exists audit_logs_created_idx
   on public.audit_logs (created_at desc);
+
+-- ── 7.5) Domains, Slug Redirects, Reseller CRM, Credit Wallet & Applications ─
+create table if not exists public.domains (
+  id                 uuid primary key default gen_random_uuid(),
+  hostname           text not null unique,
+  kind               text not null default 'platform'
+    check (kind in ('platform', 'reseller', 'white_label', 'custom')),
+  workspace_id       uuid references public.workspaces (id) on delete set null,
+  is_primary         boolean not null default false,
+  status             text not null default 'active'
+    check (status in ('pending_verification', 'active', 'disabled')),
+  verification_token text
+    check (verification_token is null or char_length(verification_token) between 16 and 128),
+  verified_at        timestamptz,
+  ssl_status         text not null default 'pending'
+    check (ssl_status in ('pending', 'active', 'failed')),
+  last_checked_at    timestamptz,
+  failure_reason     text
+    check (failure_reason is null or char_length(failure_reason) <= 300),
+  created_at         timestamptz not null default now(),
+  updated_at         timestamptz not null default now()
+);
+
+create index if not exists domains_workspace_status_idx
+  on public.domains (workspace_id, status)
+  where workspace_id is not null;
+
+create index if not exists domains_active_hostname_idx
+  on public.domains (hostname)
+  where status = 'active';
+
+create table if not exists public.slug_redirects (
+  id             uuid primary key default gen_random_uuid(),
+  domain_id      uuid references public.domains (id) on delete cascade,
+  old_slug       text not null,
+  invitation_id  uuid not null references public.invitations (id) on delete cascade,
+  created_at     timestamptz not null default now()
+);
+
+create unique index if not exists slug_redirects_domain_old_slug_idx
+  on public.slug_redirects (
+    coalesce(domain_id, '00000000-0000-0000-0000-000000000000'::uuid),
+    old_slug
+  );
+
+create index if not exists slug_redirects_invitation_idx
+  on public.slug_redirects (invitation_id);
+
+create table if not exists public.customers (
+  id             uuid primary key default gen_random_uuid(),
+  workspace_id   uuid not null references public.workspaces (id) on delete cascade,
+  full_name      text not null check (char_length(btrim(full_name)) between 1 and 120),
+  partner_name   text check (partner_name is null or char_length(partner_name) <= 120),
+  email          text check (email is null or char_length(email) <= 160),
+  phone          text check (phone is null or char_length(phone) <= 40),
+  notes          text not null default '' check (char_length(notes) <= 1000),
+  created_by     uuid references public.profiles (id) on delete set null,
+  created_at     timestamptz not null default now(),
+  updated_at     timestamptz not null default now()
+);
+
+create index if not exists customers_workspace_idx
+  on public.customers (workspace_id, created_at desc);
+
+create table if not exists public.reseller_orders (
+  id                      uuid primary key default gen_random_uuid(),
+  workspace_id            uuid not null references public.workspaces (id) on delete cascade,
+  customer_id             uuid not null references public.customers (id) on delete restrict,
+  invitation_id           uuid references public.invitations (id) on delete set null,
+  sell_price_idr          integer not null default 0 check (sell_price_idr >= 0),
+  platform_cost_idr       integer not null default 0 check (platform_cost_idr >= 0),
+  customer_payment_status text not null default 'unpaid'
+    check (customer_payment_status in ('unpaid', 'paid', 'refunded')),
+  customer_paid_at        timestamptz,
+  order_status            text not null default 'draft_order'
+    check (
+      order_status in (
+        'draft_order',
+        'waiting_data',
+        'review',
+        'ready_to_publish',
+        'published',
+        'completed',
+        'cancelled'
+      )
+    ),
+  notes                   text not null default '' check (char_length(notes) <= 1000),
+  created_by              uuid references public.profiles (id) on delete set null,
+  created_at              timestamptz not null default now(),
+  updated_at              timestamptz not null default now()
+);
+
+create index if not exists reseller_orders_workspace_idx
+  on public.reseller_orders (workspace_id, created_at desc);
+
+create index if not exists reseller_orders_customer_idx
+  on public.reseller_orders (customer_id);
+
+create table if not exists public.invitation_edit_links (
+  id             uuid primary key default gen_random_uuid(),
+  workspace_id   uuid not null references public.workspaces (id) on delete cascade,
+  invitation_id  uuid not null references public.invitations (id) on delete cascade,
+  token_hash     text not null unique check (token_hash ~ '^[a-f0-9]{64}$'),
+  label          text not null default 'Tautan Isi Data' check (char_length(label) <= 120),
+  scopes         text[] not null default array['content']::text[]
+    check (scopes <@ array['content', 'media']::text[] and array_length(scopes, 1) >= 1),
+  expires_at     timestamptz not null,
+  revoked_at     timestamptz,
+  last_used_at   timestamptz,
+  created_by     uuid references public.profiles (id) on delete set null,
+  created_at     timestamptz not null default now()
+);
+
+create index if not exists invitation_edit_links_workspace_idx
+  on public.invitation_edit_links (workspace_id, created_at desc);
+
+create index if not exists invitation_edit_links_invitation_idx
+  on public.invitation_edit_links (invitation_id);
+
+create table if not exists public.tenant_template_settings (
+  workspace_id     uuid not null references public.workspaces (id) on delete cascade,
+  template_key     text not null check (char_length(btrim(template_key)) between 2 and 64),
+  is_enabled       boolean not null default true,
+  display_order    integer not null default 0 check (display_order between 0 and 1000),
+  custom_label     text check (custom_label is null or char_length(custom_label) <= 80),
+  custom_price_idr integer check (custom_price_idr is null or custom_price_idr >= 0),
+  updated_at       timestamptz not null default now(),
+  primary key (workspace_id, template_key)
+);
+
+create index if not exists tenant_template_settings_workspace_order_idx
+  on public.tenant_template_settings (workspace_id, display_order asc);
+
+create table if not exists public.reseller_credit_accounts (
+  workspace_id  uuid primary key references public.workspaces (id) on delete cascade,
+  balance_idr   bigint not null default 0 check (balance_idr >= 0),
+  reserved_idr  bigint not null default 0 check (reserved_idr >= 0),
+  updated_at    timestamptz not null default now(),
+  constraint reseller_credit_reserved_lte_balance check (reserved_idr <= balance_idr)
+);
+
+create table if not exists public.reseller_credit_ledger (
+  id                 uuid primary key default gen_random_uuid(),
+  workspace_id       uuid not null references public.workspaces (id) on delete cascade,
+  entry_type         text not null check (
+    entry_type in ('topup', 'reserve', 'consume', 'release', 'refund', 'adjustment')
+  ),
+  amount_idr         bigint not null check (amount_idr > 0),
+  balance_after_idr  bigint not null check (balance_after_idr >= 0),
+  reserved_after_idr bigint not null check (reserved_after_idr >= 0),
+  reference_type     text not null check (char_length(btrim(reference_type)) between 1 and 60),
+  reference_id       text not null check (char_length(btrim(reference_id)) between 1 and 120),
+  idempotency_key    text not null unique check (char_length(btrim(idempotency_key)) between 4 and 180),
+  note               text not null default '' check (char_length(note) <= 500),
+  actor_user_id      uuid references public.profiles (id) on delete set null,
+  metadata           jsonb not null default '{}'::jsonb,
+  created_at         timestamptz not null default now()
+);
+
+create index if not exists reseller_credit_ledger_ws_idx
+  on public.reseller_credit_ledger (workspace_id, created_at desc);
+
+create index if not exists reseller_credit_ledger_ref_idx
+  on public.reseller_credit_ledger (reference_type, reference_id);
+
+create table if not exists public.reseller_applications (
+  id                uuid primary key default gen_random_uuid(),
+  workspace_id      uuid not null unique references public.workspaces (id) on delete cascade,
+  applicant_user_id uuid not null references public.profiles (id) on delete cascade,
+  business_name     text not null check (char_length(btrim(business_name)) between 2 and 120),
+  city              text not null default '' check (char_length(city) <= 80),
+  whatsapp          text not null default '' check (char_length(whatsapp) <= 30),
+  email             text not null default '' check (char_length(email) <= 160),
+  description       text not null default '' check (char_length(description) <= 500),
+  status            text not null default 'pending'
+    check (status in ('pending', 'approved', 'rejected')),
+  rejection_reason  text check (rejection_reason is null or char_length(rejection_reason) <= 500),
+  reviewed_by       uuid references public.profiles (id) on delete set null,
+  reviewed_at       timestamptz,
+  submitted_at      timestamptz not null default now(),
+  created_at        timestamptz not null default now(),
+  updated_at        timestamptz not null default now()
+);
+
+create index if not exists reseller_applications_status_idx
+  on public.reseller_applications (status, submitted_at desc);
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'workspaces_default_domain_fk') then
+    alter table public.workspaces
+      add constraint workspaces_default_domain_fk
+      foreign key (default_domain_id) references public.domains (id) on delete set null;
+  end if;
+
+  if not exists (select 1 from pg_constraint where conname = 'invitations_domain_fk') then
+    alter table public.invitations
+      add constraint invitations_domain_fk
+      foreign key (domain_id) references public.domains (id) on delete set null;
+  end if;
+
+  if not exists (select 1 from pg_constraint where conname = 'invitations_customer_fk') then
+    alter table public.invitations
+      add constraint invitations_customer_fk
+      foreign key (customer_id) references public.customers (id) on delete set null;
+  end if;
+end $$;
+
+create unique index if not exists invitations_domain_slug_unique_idx
+  on public.invitations (domain_id, slug)
+  where domain_id is not null;
+
+create index if not exists invitations_customer_idx
+  on public.invitations (customer_id)
+  where customer_id is not null;
 
 -- ── 8) Security-Definer Authorization Helpers ───────────────────────────────
 create or replace function public.is_platform_admin()
@@ -623,6 +909,32 @@ create trigger workspaces_protect_immutable_fields
   before update on public.workspaces
   for each row execute function public.workspaces_protect_immutable_fields();
 
+create or replace function public.workspaces_protect_tenant_fields()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+declare
+  v_role text := coalesce(current_setting('role', true), '');
+begin
+  if current_user in ('anon', 'authenticated') or v_role in ('anon', 'authenticated') then
+    if tg_op = 'INSERT' then
+      new.tenant_type := 'personal';
+      new.status := 'active';
+    elsif new.tenant_type is distinct from old.tenant_type
+      or new.status is distinct from old.status then
+      raise exception 'tenant_type and status can only be modified by server administrators';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists workspaces_protect_tenant_fields on public.workspaces;
+create trigger workspaces_protect_tenant_fields
+  before insert or update on public.workspaces
+  for each row execute function public.workspaces_protect_tenant_fields();
+
 -- 9.4) Protect server-controlled fields on `invitations`
 create or replace function public.invitations_protect_server_fields()
 returns trigger
@@ -662,6 +974,53 @@ drop trigger if exists invitations_protect_server_fields on public.invitations;
 create trigger invitations_protect_server_fields
   before insert or update on public.invitations
   for each row execute function public.invitations_protect_server_fields();
+
+create or replace function public.invitations_protect_publication_fields()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+declare
+  v_role text := coalesce(current_setting('role', true), '');
+begin
+  if current_user in ('anon', 'authenticated') or v_role in ('anon', 'authenticated') then
+    if tg_op = 'INSERT' then
+      new.status := 'draft';
+      new.published_revision_id := null;
+      new.published_at := null;
+      new.first_published_at := null;
+      new.expires_at := null;
+      new.grace_ends_at := null;
+      new.is_legacy_root := false;
+    elsif tg_op = 'UPDATE' then
+      if new.workspace_id is distinct from old.workspace_id then
+        raise exception 'workspace_id cannot be modified directly';
+      end if;
+      if new.is_legacy_root is distinct from old.is_legacy_root then
+        raise exception 'is_legacy_root can only be modified by server administrators';
+      end if;
+      if new.published_revision_id is distinct from old.published_revision_id
+        or new.published_at is distinct from old.published_at
+        or new.first_published_at is distinct from old.first_published_at
+        or new.expires_at is distinct from old.expires_at
+        or new.grace_ends_at is distinct from old.grace_ends_at then
+        raise exception 'Publication lifecycle fields can only be modified through server verification';
+      end if;
+      if new.status is distinct from old.status then
+        if new.status = 'published' or new.status = 'suspended' or old.status = 'suspended' then
+          raise exception 'Invitation status transition to/from % requires server verification', new.status;
+        end if;
+      end if;
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists invitations_protect_publication_fields on public.invitations;
+create trigger invitations_protect_publication_fields
+  before insert or update on public.invitations
+  for each row execute function public.invitations_protect_publication_fields();
 
 -- 9.5) Protect server-managed fields on `guest_links`
 create or replace function public.guest_links_protect_server_fields()
@@ -786,9 +1145,76 @@ create trigger entitlements_set_updated_at
   before update on public.entitlements
   for each row execute function public.set_updated_at();
 
--- ── 10) Server-Only RPC Used by `/api/guest-view` ───────────────────────────
--- Preserves exact parameter signature `{ guest_slug }` called in
--- `app/api/guest-view/route.ts` and restricts execution to `service_role`.
+-- 9.8) Reseller workspace integrity & immutable credit ledger guards
+create or replace function public.reseller_orders_check_workspace_integrity()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+declare
+  cust_ws uuid;
+  inv_ws  uuid;
+begin
+  select workspace_id into cust_ws from public.customers where id = new.customer_id;
+  if cust_ws is null or cust_ws <> new.workspace_id then
+    raise exception 'customer_id must belong to the same workspace';
+  end if;
+
+  if new.invitation_id is not null then
+    select workspace_id into inv_ws from public.invitations where id = new.invitation_id;
+    if inv_ws is null or inv_ws <> new.workspace_id then
+      raise exception 'invitation_id must belong to the same workspace';
+    end if;
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists reseller_orders_check_workspace_integrity on public.reseller_orders;
+create trigger reseller_orders_check_workspace_integrity
+  before insert or update on public.reseller_orders
+  for each row execute function public.reseller_orders_check_workspace_integrity();
+
+create or replace function public.invitations_check_customer_workspace()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+declare
+  cust_ws uuid;
+begin
+  if new.customer_id is not null then
+    select workspace_id into cust_ws from public.customers where id = new.customer_id;
+    if cust_ws is null or cust_ws <> new.workspace_id then
+      raise exception 'customer_id must belong to the same workspace as invitation';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists invitations_check_customer_workspace on public.invitations;
+create trigger invitations_check_customer_workspace
+  before insert or update of customer_id, workspace_id on public.invitations
+  for each row execute function public.invitations_check_customer_workspace();
+
+create or replace function public.reseller_credit_ledger_immutable()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  raise exception 'reseller_credit_ledger is append-only; % is not permitted', tg_op;
+end;
+$$;
+
+drop trigger if exists reseller_credit_ledger_no_update on public.reseller_credit_ledger;
+create trigger reseller_credit_ledger_no_update
+  before update or delete on public.reseller_credit_ledger
+  for each row execute function public.reseller_credit_ledger_immutable();
+
+-- ── 10) Server-Only RPCs (`/api/guest-view` & Reseller Credit Wallet) ───────
 create or replace function public.record_guest_view(guest_slug text)
 returns void
 language plpgsql
@@ -812,7 +1238,7 @@ begin
   end if;
 
   update public.guest_links
-     set view_count = view_count + 1,
+     set view_count = coalesce(view_count, 0) + 1,
          first_viewed_at = coalesce(first_viewed_at, now()),
          last_viewed_at = now()
    where invitation_id = v_legacy_id
@@ -820,8 +1246,390 @@ begin
 end;
 $$;
 
+create or replace function public.record_guest_view_scoped(
+  p_invitation_id uuid,
+  p_guest_slug text
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_updated integer;
+begin
+  if p_invitation_id is null or coalesce(trim(p_guest_slug), '') = '' then
+    return false;
+  end if;
+
+  update public.guest_links
+     set view_count = coalesce(view_count, 0) + 1,
+         first_viewed_at = coalesce(first_viewed_at, now()),
+         last_viewed_at = now()
+   where invitation_id = p_invitation_id
+     and slug = btrim(p_guest_slug);
+
+  get diagnostics v_updated = row_count;
+  return v_updated > 0;
+end;
+$$;
+
 revoke execute on function public.record_guest_view(text) from public, anon, authenticated;
 grant execute on function public.record_guest_view(text) to service_role;
+
+revoke all on function public.record_guest_view_scoped(uuid, text) from public, anon, authenticated;
+grant execute on function public.record_guest_view_scoped(uuid, text) to service_role;
+
+create or replace function public.reseller_credit_topup(
+  p_workspace_id    uuid,
+  p_amount_idr      bigint,
+  p_reference_type  text,
+  p_reference_id    text,
+  p_idempotency_key text,
+  p_note            text default '',
+  p_actor_user_id   uuid default null,
+  p_metadata        jsonb default '{}'::jsonb
+)
+returns table (
+  ledger_id         uuid,
+  balance_idr       bigint,
+  reserved_idr      bigint,
+  available_idr     bigint,
+  duplicate         boolean
+)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_existing public.reseller_credit_ledger%rowtype;
+  v_acc      public.reseller_credit_accounts%rowtype;
+  v_ws       public.workspaces%rowtype;
+  v_ledger_id uuid;
+begin
+  if p_amount_idr is null or p_amount_idr <= 0 then
+    raise exception 'amount_idr must be positive';
+  end if;
+
+  select * into v_ws from public.workspaces where id = p_workspace_id;
+  if not found then
+    raise exception 'WORKSPACE_NOT_FOUND';
+  end if;
+  if v_ws.tenant_type not in ('reseller', 'whitelabel') then
+    raise exception 'RESELLER_NOT_APPROVED';
+  end if;
+  if v_ws.status <> 'active' then
+    raise exception 'WORKSPACE_SUSPENDED';
+  end if;
+
+  select * into v_existing
+  from public.reseller_credit_ledger
+  where idempotency_key = p_idempotency_key;
+
+  if found then
+    if v_existing.workspace_id <> p_workspace_id then
+      raise exception 'IDEMPOTENCY_KEY_CONFLICT';
+    end if;
+    select * into v_acc from public.reseller_credit_accounts where workspace_id = p_workspace_id;
+    return query select
+      v_existing.id,
+      coalesce(v_acc.balance_idr, v_existing.balance_after_idr),
+      coalesce(v_acc.reserved_idr, v_existing.reserved_after_idr),
+      coalesce(v_acc.balance_idr - v_acc.reserved_idr, 0::bigint),
+      true;
+    return;
+  end if;
+
+  insert into public.reseller_credit_accounts (workspace_id, balance_idr, reserved_idr)
+  values (p_workspace_id, 0, 0)
+  on conflict (workspace_id) do nothing;
+
+  select * into v_acc
+  from public.reseller_credit_accounts
+  where workspace_id = p_workspace_id
+  for update;
+
+  update public.reseller_credit_accounts
+  set balance_idr = balance_idr + p_amount_idr,
+      updated_at = now()
+  where workspace_id = p_workspace_id
+  returning * into v_acc;
+
+  insert into public.reseller_credit_ledger (
+    workspace_id, entry_type, amount_idr, balance_after_idr, reserved_after_idr,
+    reference_type, reference_id, idempotency_key, note, actor_user_id, metadata
+  ) values (
+    p_workspace_id, 'topup', p_amount_idr, v_acc.balance_idr, v_acc.reserved_idr,
+    p_reference_type, p_reference_id, p_idempotency_key, coalesce(p_note, ''), p_actor_user_id, coalesce(p_metadata, '{}'::jsonb)
+  )
+  returning id into v_ledger_id;
+
+  return query select v_ledger_id, v_acc.balance_idr, v_acc.reserved_idr, (v_acc.balance_idr - v_acc.reserved_idr), false;
+end;
+$$;
+
+create or replace function public.reseller_credit_reserve(
+  p_workspace_id    uuid,
+  p_amount_idr      bigint,
+  p_reference_type  text,
+  p_reference_id    text,
+  p_idempotency_key text,
+  p_note            text default '',
+  p_actor_user_id   uuid default null,
+  p_metadata        jsonb default '{}'::jsonb
+)
+returns table (
+  ledger_id         uuid,
+  balance_idr       bigint,
+  reserved_idr      bigint,
+  available_idr     bigint,
+  duplicate         boolean
+)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_existing public.reseller_credit_ledger%rowtype;
+  v_acc      public.reseller_credit_accounts%rowtype;
+  v_ws       public.workspaces%rowtype;
+  v_ledger_id uuid;
+begin
+  if p_amount_idr is null or p_amount_idr <= 0 then
+    raise exception 'amount_idr must be positive';
+  end if;
+
+  select * into v_ws from public.workspaces where id = p_workspace_id;
+  if not found then
+    raise exception 'WORKSPACE_NOT_FOUND';
+  end if;
+  if v_ws.tenant_type not in ('reseller', 'whitelabel') then
+    raise exception 'RESELLER_NOT_APPROVED';
+  end if;
+  if v_ws.status <> 'active' then
+    raise exception 'WORKSPACE_SUSPENDED';
+  end if;
+
+  select * into v_existing
+  from public.reseller_credit_ledger
+  where idempotency_key = p_idempotency_key;
+
+  if found then
+    if v_existing.workspace_id <> p_workspace_id then
+      raise exception 'IDEMPOTENCY_KEY_CONFLICT';
+    end if;
+    select * into v_acc from public.reseller_credit_accounts where workspace_id = p_workspace_id;
+    return query select
+      v_existing.id,
+      coalesce(v_acc.balance_idr, v_existing.balance_after_idr),
+      coalesce(v_acc.reserved_idr, v_existing.reserved_after_idr),
+      coalesce(v_acc.balance_idr - v_acc.reserved_idr, 0::bigint),
+      true;
+    return;
+  end if;
+
+  select * into v_acc
+  from public.reseller_credit_accounts
+  where workspace_id = p_workspace_id
+  for update;
+
+  if not found or (v_acc.balance_idr - v_acc.reserved_idr) < p_amount_idr then
+    raise exception 'INSUFFICIENT_CREDIT';
+  end if;
+
+  update public.reseller_credit_accounts
+  set reserved_idr = reserved_idr + p_amount_idr,
+      updated_at = now()
+  where workspace_id = p_workspace_id
+  returning * into v_acc;
+
+  insert into public.reseller_credit_ledger (
+    workspace_id, entry_type, amount_idr, balance_after_idr, reserved_after_idr,
+    reference_type, reference_id, idempotency_key, note, actor_user_id, metadata
+  ) values (
+    p_workspace_id, 'reserve', p_amount_idr, v_acc.balance_idr, v_acc.reserved_idr,
+    p_reference_type, p_reference_id, p_idempotency_key, coalesce(p_note, ''), p_actor_user_id, coalesce(p_metadata, '{}'::jsonb)
+  )
+  returning id into v_ledger_id;
+
+  return query select v_ledger_id, v_acc.balance_idr, v_acc.reserved_idr, (v_acc.balance_idr - v_acc.reserved_idr), false;
+end;
+$$;
+
+create or replace function public.reseller_credit_consume(
+  p_workspace_id    uuid,
+  p_amount_idr      bigint,
+  p_reference_type  text,
+  p_reference_id    text,
+  p_idempotency_key text,
+  p_note            text default '',
+  p_actor_user_id   uuid default null,
+  p_metadata        jsonb default '{}'::jsonb
+)
+returns table (
+  ledger_id         uuid,
+  balance_idr       bigint,
+  reserved_idr      bigint,
+  available_idr     bigint,
+  duplicate         boolean
+)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_existing public.reseller_credit_ledger%rowtype;
+  v_acc      public.reseller_credit_accounts%rowtype;
+  v_ws       public.workspaces%rowtype;
+  v_ledger_id uuid;
+begin
+  if p_amount_idr is null or p_amount_idr <= 0 then
+    raise exception 'amount_idr must be positive';
+  end if;
+
+  select * into v_ws from public.workspaces where id = p_workspace_id;
+  if not found then
+    raise exception 'WORKSPACE_NOT_FOUND';
+  end if;
+  if v_ws.tenant_type not in ('reseller', 'whitelabel') then
+    raise exception 'RESELLER_NOT_APPROVED';
+  end if;
+  if v_ws.status <> 'active' then
+    raise exception 'WORKSPACE_SUSPENDED';
+  end if;
+
+  select * into v_existing
+  from public.reseller_credit_ledger
+  where idempotency_key = p_idempotency_key;
+
+  if found then
+    if v_existing.workspace_id <> p_workspace_id then
+      raise exception 'IDEMPOTENCY_KEY_CONFLICT';
+    end if;
+    select * into v_acc from public.reseller_credit_accounts where workspace_id = p_workspace_id;
+    return query select
+      v_existing.id,
+      coalesce(v_acc.balance_idr, v_existing.balance_after_idr),
+      coalesce(v_acc.reserved_idr, v_existing.reserved_after_idr),
+      coalesce(v_acc.balance_idr - v_acc.reserved_idr, 0::bigint),
+      true;
+    return;
+  end if;
+
+  select * into v_acc
+  from public.reseller_credit_accounts
+  where workspace_id = p_workspace_id
+  for update;
+
+  if not found or v_acc.reserved_idr < p_amount_idr or v_acc.balance_idr < p_amount_idr then
+    raise exception 'INVALID_RESERVATION_STATE';
+  end if;
+
+  update public.reseller_credit_accounts
+  set balance_idr = balance_idr - p_amount_idr,
+      reserved_idr = reserved_idr - p_amount_idr,
+      updated_at = now()
+  where workspace_id = p_workspace_id
+  returning * into v_acc;
+
+  insert into public.reseller_credit_ledger (
+    workspace_id, entry_type, amount_idr, balance_after_idr, reserved_after_idr,
+    reference_type, reference_id, idempotency_key, note, actor_user_id, metadata
+  ) values (
+    p_workspace_id, 'consume', p_amount_idr, v_acc.balance_idr, v_acc.reserved_idr,
+    p_reference_type, p_reference_id, p_idempotency_key, coalesce(p_note, ''), p_actor_user_id, coalesce(p_metadata, '{}'::jsonb)
+  )
+  returning id into v_ledger_id;
+
+  return query select v_ledger_id, v_acc.balance_idr, v_acc.reserved_idr, (v_acc.balance_idr - v_acc.reserved_idr), false;
+end;
+$$;
+
+create or replace function public.reseller_credit_release(
+  p_workspace_id    uuid,
+  p_amount_idr      bigint,
+  p_reference_type  text,
+  p_reference_id    text,
+  p_idempotency_key text,
+  p_note            text default '',
+  p_actor_user_id   uuid default null,
+  p_metadata        jsonb default '{}'::jsonb
+)
+returns table (
+  ledger_id         uuid,
+  balance_idr       bigint,
+  reserved_idr      bigint,
+  available_idr     bigint,
+  duplicate         boolean
+)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_existing public.reseller_credit_ledger%rowtype;
+  v_acc      public.reseller_credit_accounts%rowtype;
+  v_ledger_id uuid;
+begin
+  if p_amount_idr is null or p_amount_idr <= 0 then
+    raise exception 'amount_idr must be positive';
+  end if;
+
+  select * into v_existing
+  from public.reseller_credit_ledger
+  where idempotency_key = p_idempotency_key;
+
+  if found then
+    if v_existing.workspace_id <> p_workspace_id then
+      raise exception 'IDEMPOTENCY_KEY_CONFLICT';
+    end if;
+    select * into v_acc from public.reseller_credit_accounts where workspace_id = p_workspace_id;
+    return query select
+      v_existing.id,
+      coalesce(v_acc.balance_idr, v_existing.balance_after_idr),
+      coalesce(v_acc.reserved_idr, v_existing.reserved_after_idr),
+      coalesce(v_acc.balance_idr - v_acc.reserved_idr, 0::bigint),
+      true;
+    return;
+  end if;
+
+  select * into v_acc
+  from public.reseller_credit_accounts
+  where workspace_id = p_workspace_id
+  for update;
+
+  if not found or v_acc.reserved_idr < p_amount_idr then
+    raise exception 'INVALID_RESERVATION_STATE';
+  end if;
+
+  update public.reseller_credit_accounts
+  set reserved_idr = reserved_idr - p_amount_idr,
+      updated_at = now()
+  where workspace_id = p_workspace_id
+  returning * into v_acc;
+
+  insert into public.reseller_credit_ledger (
+    workspace_id, entry_type, amount_idr, balance_after_idr, reserved_after_idr,
+    reference_type, reference_id, idempotency_key, note, actor_user_id, metadata
+  ) values (
+    p_workspace_id, 'release', p_amount_idr, v_acc.balance_idr, v_acc.reserved_idr,
+    p_reference_type, p_reference_id, p_idempotency_key, coalesce(p_note, ''), p_actor_user_id, coalesce(p_metadata, '{}'::jsonb)
+  )
+  returning id into v_ledger_id;
+
+  return query select v_ledger_id, v_acc.balance_idr, v_acc.reserved_idr, (v_acc.balance_idr - v_acc.reserved_idr), false;
+end;
+$$;
+
+revoke all on function public.reseller_credit_topup(uuid, bigint, text, text, text, text, uuid, jsonb) from public, anon, authenticated;
+revoke all on function public.reseller_credit_reserve(uuid, bigint, text, text, text, text, uuid, jsonb) from public, anon, authenticated;
+revoke all on function public.reseller_credit_consume(uuid, bigint, text, text, text, text, uuid, jsonb) from public, anon, authenticated;
+revoke all on function public.reseller_credit_release(uuid, bigint, text, text, text, text, uuid, jsonb) from public, anon, authenticated;
+
+grant execute on function public.reseller_credit_topup(uuid, bigint, text, text, text, text, uuid, jsonb) to service_role;
+grant execute on function public.reseller_credit_reserve(uuid, bigint, text, text, text, text, uuid, jsonb) to service_role;
+grant execute on function public.reseller_credit_consume(uuid, bigint, text, text, text, text, uuid, jsonb) to service_role;
+grant execute on function public.reseller_credit_release(uuid, bigint, text, text, text, text, uuid, jsonb) to service_role;
 
 -- ── 11) Enable Row Level Security (RLS) on Every Public Table ───────────────
 alter table public.profiles enable row level security;
@@ -845,15 +1653,21 @@ alter table public.packages enable row level security;
 alter table public.orders enable row level security;
 alter table public.order_events enable row level security;
 alter table public.entitlements enable row level security;
+alter table public.invitation_publication_periods enable row level security;
 alter table public.audit_logs enable row level security;
+alter table public.domains enable row level security;
+alter table public.slug_redirects enable row level security;
+alter table public.customers enable row level security;
+alter table public.reseller_orders enable row level security;
+alter table public.invitation_edit_links enable row level security;
+alter table public.tenant_template_settings enable row level security;
+alter table public.reseller_credit_accounts enable row level security;
+alter table public.reseller_credit_ledger enable row level security;
+alter table public.reseller_applications enable row level security;
 
 -- ── 11.1) Explicit Schema, Table & Sequence Privileges ─────────────────────
--- PostgreSQL evaluates GRANT privileges BEFORE RLS policies. Explicitly grant
--- least-privilege access so fresh Supabase projects never hit 42501
--- ("permission denied for table ...") even when default privileges are strict.
 grant usage on schema public to anon, authenticated, service_role;
 
--- Reset broad privileges on all application tables before applying exact grants
 revoke all on
   public.profiles,
   public.workspaces,
@@ -876,10 +1690,19 @@ revoke all on
   public.orders,
   public.order_events,
   public.entitlements,
-  public.audit_logs
+  public.invitation_publication_periods,
+  public.audit_logs,
+  public.domains,
+  public.slug_redirects,
+  public.customers,
+  public.reseller_orders,
+  public.invitation_edit_links,
+  public.tenant_template_settings,
+  public.reseller_credit_accounts,
+  public.reseller_credit_ledger,
+  public.reseller_applications
 from anon, authenticated;
 
--- Server-side service_role: full DML (bypasses RLS) + sequences
 grant select, insert, update, delete on
   public.profiles,
   public.workspaces,
@@ -902,7 +1725,17 @@ grant select, insert, update, delete on
   public.orders,
   public.order_events,
   public.entitlements,
-  public.audit_logs
+  public.invitation_publication_periods,
+  public.audit_logs,
+  public.domains,
+  public.slug_redirects,
+  public.customers,
+  public.reseller_orders,
+  public.invitation_edit_links,
+  public.tenant_template_settings,
+  public.reseller_credit_accounts,
+  public.reseller_credit_ledger,
+  public.reseller_applications
 to service_role;
 
 grant usage, select on all sequences in schema public to service_role;
@@ -913,10 +1746,12 @@ grant select on
   public.template_versions,
   public.packages,
   public.wishes,
-  public.photobooth_photos
+  public.photobooth_photos,
+  public.domains,
+  public.tenant_template_settings
 to anon;
 
--- Authenticated users: least-privilege DML matching RLS policies & app code
+-- Authenticated users: least-privilege DML matching RLS policies & server guards
 grant select, update on public.profiles to authenticated;
 grant select, update on public.workspaces to authenticated;
 grant select, insert, update, delete on public.workspace_members to authenticated;
@@ -933,17 +1768,23 @@ grant select, update, delete on public.wishes to authenticated;
 grant select, update, delete on public.photobooth_photos to authenticated;
 grant select, insert, update, delete on public.rundown_items to authenticated;
 grant select on public.game_scores to authenticated;
-grant select, insert, update, delete on public.packages to authenticated;
-grant select, update on public.orders to authenticated;
+grant select on public.packages to authenticated;
+grant select on public.orders to authenticated;
 grant select on public.order_events to authenticated;
-grant select, insert, update, delete on public.entitlements to authenticated;
+grant select on public.entitlements to authenticated;
+grant select on public.invitation_publication_periods to authenticated;
 grant select, insert on public.audit_logs to authenticated;
+grant select on public.domains to authenticated;
+grant select, insert, update, delete on public.customers to authenticated;
+grant select, insert, update, delete on public.reseller_orders to authenticated;
+grant select, insert, update, delete on public.invitation_edit_links to authenticated;
+grant select, insert, update, delete on public.tenant_template_settings to authenticated;
+grant select on public.reseller_credit_accounts to authenticated;
+grant select on public.reseller_credit_ledger to authenticated;
+grant select on public.reseller_applications to authenticated;
 
--- Identity/serial sequences needed for authenticated inserts (e.g. guest_links,
--- rundown_items, audit_logs); RLS still restricts every table write.
 grant usage, select on all sequences in schema public to authenticated;
 
--- Keep future tables/sequences accessible to service_role
 alter default privileges in schema public
   grant select, insert, update, delete on tables to service_role;
 alter default privileges in schema public
@@ -1025,8 +1866,22 @@ create policy "invitations_member_read"
 drop policy if exists "invitations_owner_editor_write" on public.invitations;
 create policy "invitations_owner_editor_write"
   on public.invitations for all to authenticated
-  using (public.has_workspace_role(workspace_id, array['owner', 'editor']))
-  with check (public.has_workspace_role(workspace_id, array['owner', 'editor']));
+  using (
+    public.has_workspace_role(workspace_id, array['owner', 'editor'])
+    and exists (
+      select 1 from public.workspaces w
+       where w.id = workspace_id
+         and w.status = 'active'
+    )
+  )
+  with check (
+    public.has_workspace_role(workspace_id, array['owner', 'editor'])
+    and exists (
+      select 1 from public.workspaces w
+       where w.id = workspace_id
+         and w.status = 'active'
+    )
+  );
 
 drop policy if exists "invitation_revisions_editor_read" on public.invitation_revisions;
 create policy "invitation_revisions_editor_read"
@@ -1225,6 +2080,127 @@ create policy "audit_logs_platform_admin_insert"
   on public.audit_logs for insert to authenticated
   with check (public.is_platform_admin());
 
+-- 12.13) domains, slug_redirects, customers, reseller_orders, invitation_edit_links,
+--        tenant_template_settings, publication_periods, reseller credits & applications
+drop policy if exists domains_select_public_or_member on public.domains;
+create policy domains_select_public_or_member
+  on public.domains for select to anon, authenticated
+  using (
+    kind = 'platform'
+    or (
+      auth.uid() is not null
+      and workspace_id is not null
+      and exists (
+        select 1 from public.workspace_members wm
+        where wm.workspace_id = domains.workspace_id and wm.user_id = auth.uid()
+      )
+    )
+  );
+
+drop policy if exists slug_redirects_deny_client on public.slug_redirects;
+create policy slug_redirects_deny_client
+  on public.slug_redirects for all to anon, authenticated
+  using (false) with check (false);
+
+drop policy if exists customers_select_member on public.customers;
+create policy customers_select_member
+  on public.customers for select to authenticated
+  using (public.is_workspace_member(workspace_id) or public.is_platform_admin());
+
+drop policy if exists customers_write_editor on public.customers;
+create policy customers_write_editor
+  on public.customers for all to authenticated
+  using (public.has_workspace_role(workspace_id, array['owner', 'editor']) or public.is_platform_admin())
+  with check (public.has_workspace_role(workspace_id, array['owner', 'editor']) or public.is_platform_admin());
+
+drop policy if exists reseller_orders_select_member on public.reseller_orders;
+create policy reseller_orders_select_member
+  on public.reseller_orders for select to authenticated
+  using (public.is_workspace_member(workspace_id) or public.is_platform_admin());
+
+drop policy if exists reseller_orders_write_editor on public.reseller_orders;
+create policy reseller_orders_write_editor
+  on public.reseller_orders for all to authenticated
+  using (public.has_workspace_role(workspace_id, array['owner', 'editor']) or public.is_platform_admin())
+  with check (public.has_workspace_role(workspace_id, array['owner', 'editor']) or public.is_platform_admin());
+
+drop policy if exists invitation_edit_links_select_editor on public.invitation_edit_links;
+create policy invitation_edit_links_select_editor
+  on public.invitation_edit_links for select to authenticated
+  using (public.has_workspace_role(workspace_id, array['owner', 'editor']) or public.is_platform_admin());
+
+drop policy if exists invitation_edit_links_write_editor on public.invitation_edit_links;
+create policy invitation_edit_links_write_editor
+  on public.invitation_edit_links for all to authenticated
+  using (public.has_workspace_role(workspace_id, array['owner', 'editor']) or public.is_platform_admin())
+  with check (public.has_workspace_role(workspace_id, array['owner', 'editor']) or public.is_platform_admin());
+
+drop policy if exists tenant_template_settings_select_public_or_member on public.tenant_template_settings;
+create policy tenant_template_settings_select_public_or_member
+  on public.tenant_template_settings for select to anon, authenticated
+  using (
+    (
+      is_enabled = true
+      and exists (
+        select 1 from public.domains d
+        where d.workspace_id = tenant_template_settings.workspace_id
+          and d.status = 'active'
+          and d.kind in ('reseller', 'white_label')
+      )
+    )
+    or (
+      auth.uid() is not null
+      and (public.is_workspace_member(workspace_id) or public.is_platform_admin())
+    )
+  );
+
+drop policy if exists tenant_template_settings_write_editor on public.tenant_template_settings;
+create policy tenant_template_settings_write_editor
+  on public.tenant_template_settings for all to authenticated
+  using (public.has_workspace_role(workspace_id, array['owner', 'editor']) or public.is_platform_admin())
+  with check (public.has_workspace_role(workspace_id, array['owner', 'editor']) or public.is_platform_admin());
+
+drop policy if exists inv_pub_periods_select_member on public.invitation_publication_periods;
+create policy inv_pub_periods_select_member
+  on public.invitation_publication_periods for select to authenticated
+  using (public.is_workspace_member(workspace_id) or public.is_platform_admin());
+
+drop policy if exists reseller_credit_accounts_select_member on public.reseller_credit_accounts;
+create policy reseller_credit_accounts_select_member
+  on public.reseller_credit_accounts for select to authenticated
+  using (
+    (
+      public.is_workspace_member(workspace_id)
+      and exists (
+        select 1 from public.workspaces w
+        where w.id = workspace_id and w.tenant_type in ('reseller', 'whitelabel')
+      )
+    )
+    or public.is_platform_admin()
+  );
+
+drop policy if exists reseller_credit_ledger_select_member on public.reseller_credit_ledger;
+create policy reseller_credit_ledger_select_member
+  on public.reseller_credit_ledger for select to authenticated
+  using (
+    (
+      public.is_workspace_member(workspace_id)
+      and exists (
+        select 1 from public.workspaces w
+        where w.id = workspace_id and w.tenant_type in ('reseller', 'whitelabel')
+      )
+    )
+    or public.is_platform_admin()
+  );
+
+drop policy if exists reseller_applications_select_owner_or_admin on public.reseller_applications;
+create policy reseller_applications_select_owner_or_admin
+  on public.reseller_applications for select to authenticated
+  using (
+    public.has_workspace_role(workspace_id, array['owner', 'editor'])
+    or public.is_platform_admin()
+  );
+
 -- ── 13) Storage Buckets & Policies ──────────────────────────────────────────
 
 -- 13.1) `photobooth` bucket (guest JPEG uploads + public wall display)
@@ -1241,19 +2217,43 @@ on conflict (id) do update set
   file_size_limit = 5242880,
   allowed_mime_types = array['image/jpeg'];
 
--- 13.2) `invitation-media` bucket (tenant Visual Studio images)
+-- 13.2) `invitation-media` bucket (tenant Visual Studio images + background audio)
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
   'invitation-media',
   'invitation-media',
   true,
-  5242880,
-  array['image/jpeg', 'image/png', 'image/webp']
+  15728800,
+  array[
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'audio/mpeg',
+    'audio/mp3',
+    'audio/wav',
+    'audio/x-wav',
+    'audio/ogg',
+    'audio/mp4',
+    'audio/x-m4a',
+    'audio/aac'
+  ]
 )
 on conflict (id) do update set
   public = true,
-  file_size_limit = 5242880,
-  allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp'];
+  file_size_limit = 15728800,
+  allowed_mime_types = array[
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'audio/mpeg',
+    'audio/mp3',
+    'audio/wav',
+    'audio/x-wav',
+    'audio/ogg',
+    'audio/mp4',
+    'audio/x-m4a',
+    'audio/aac'
+  ];
 
 -- Clean legacy duplicate policies if present
 drop policy if exists "photobooth admin delete files" on storage.objects;
@@ -1338,6 +2338,28 @@ create policy "invitation_media_tenant_delete"
     end
   );
 
+drop policy if exists tenant_branding_owner_insert on storage.objects;
+create policy tenant_branding_owner_insert
+  on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'invitation-media'
+    and split_part(name, '/', 1) = 'tenants'
+    and split_part(name, '/', 3) = 'branding'
+    and split_part(name, '/', 2) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    and public.has_workspace_role(split_part(name, '/', 2)::uuid, array['owner'])
+  );
+
+drop policy if exists tenant_branding_owner_delete on storage.objects;
+create policy tenant_branding_owner_delete
+  on storage.objects for delete to authenticated
+  using (
+    bucket_id = 'invitation-media'
+    and split_part(name, '/', 1) = 'tenants'
+    and split_part(name, '/', 3) = 'branding'
+    and split_part(name, '/', 2) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    and public.has_workspace_role(split_part(name, '/', 2)::uuid, array['owner'])
+  );
+
 -- ── 14) Supabase Realtime Publication ───────────────────────────────────────
 do $$
 begin
@@ -1357,19 +2379,23 @@ insert into public.app_settings (key, value)
 values ('photobooth_auto_approve', 'false'::jsonb)
 on conflict (key) do nothing;
 
--- 15.2) Canonical launch packages (matches src/modules/billing/packages-catalog.ts)
-insert into public.packages (code, name, tagline, kind, price_idr, billing_cycle, entitlements, is_active, is_featured, sort_order)
+-- 15.2) Default platform domain & canonical launch packages
+insert into public.domains (hostname, kind, is_primary, status, ssl_status, verified_at)
+values ('kalanikah.id', 'platform', true, 'active', 'active', now())
+on conflict (hostname) do nothing;
+
+insert into public.packages (code, name, tagline, kind, price_idr, billing_cycle, entitlements, is_active, is_featured, sort_order, price_version)
 values
   (
     'free-draft',
     'Draft Gratis',
-    'Untuk mencoba editor & menyusun konsep undangan.',
+    'Buat dan ubah konsep undangan gratis tanpa batas waktu sebelum diterbitkan.',
     'plan',
     0,
     'one_time',
     '{
       "maxInvitations": 1,
-      "maxGuests": 25,
+      "maxGuests": null,
       "maxStorageMb": 25,
       "canPublish": false,
       "photoBooth": false,
@@ -1377,16 +2403,20 @@ values
       "whatsappBlast": false,
       "removeBranding": false,
       "premiumTemplates": false,
-      "customDomain": false
+      "customDomain": false,
+      "backgroundMusic": true,
+      "syncedLyrics": false,
+      "miniGame": false
     }'::jsonb,
     true,
     false,
-    10
+    10,
+    1
   ),
   (
     'standard',
-    'Standard',
-    'Untuk pasangan yang ingin segera menerbitkan undangan elegan.',
+    'Standard (Legacy)',
+    'Paket lama yang diarsipkan untuk menjaga histori pesanan sebelumnya.',
     'plan',
     149000,
     'one_time',
@@ -1400,39 +2430,74 @@ values
       "whatsappBlast": false,
       "removeBranding": false,
       "premiumTemplates": false,
-      "customDomain": false
+      "customDomain": false,
+      "backgroundMusic": true,
+      "syncedLyrics": false,
+      "miniGame": false
+    }'::jsonb,
+    false,
+    false,
+    15,
+    1
+  ),
+  (
+    'basic',
+    'Basic',
+    'Terbitkan undangan 12 bulan dengan tamu tak terbatas, musik latar, galeri, RSVP, PhotoBooth, dan bebas edit.',
+    'plan',
+    49000,
+    'annual',
+    '{
+      "maxInvitations": 1,
+      "maxGuests": null,
+      "maxStorageMb": 200,
+      "canPublish": true,
+      "photoBooth": true,
+      "photoWall": false,
+      "whatsappBlast": false,
+      "removeBranding": false,
+      "premiumTemplates": false,
+      "customDomain": false,
+      "backgroundMusic": true,
+      "syncedLyrics": false,
+      "miniGame": false
     }'::jsonb,
     true,
     false,
-    20
+    20,
+    3
   ),
   (
     'premium',
     'Premium',
-    'Untuk perayaan lengkap dengan PhotoWall, WA Blast, dan semua template.',
+    'Semua fitur Basic plus template premium, lirik tersinkron, Mini Game, PhotoWall venue, tanpa label KalaNikah, dan ruang media 1.000 MB.',
     'plan',
-    299000,
-    'one_time',
+    89000,
+    'annual',
     '{
-      "maxInvitations": 3,
-      "maxGuests": 1500,
+      "maxInvitations": 1,
+      "maxGuests": null,
       "maxStorageMb": 1000,
       "canPublish": true,
       "photoBooth": true,
       "photoWall": true,
-      "whatsappBlast": true,
+      "whatsappBlast": false,
       "removeBranding": true,
       "premiumTemplates": true,
-      "customDomain": true
+      "customDomain": false,
+      "backgroundMusic": true,
+      "syncedLyrics": true,
+      "miniGame": true
     }'::jsonb,
     true,
     true,
-    30
+    30,
+    3
   ),
   (
     'addon-photobooth-wall',
     'Add-on PhotoBooth & Wall',
-    'Aktifkan PhotoBooth dan layar PhotoWall realtime di venue.',
+    'Paket lama yang disatukan ke Basic (PhotoBooth) dan Premium (PhotoWall).',
     'addon',
     99000,
     'one_time',
@@ -1441,14 +2506,15 @@ values
       "photoWall": true,
       "maxStorageMb": 500
     }'::jsonb,
-    true,
     false,
-    40
+    false,
+    40,
+    1
   ),
   (
     'addon-custom-domain',
     'Add-on Custom Domain',
-    'Gunakan domain pribadi (mis. nama-pasangan.id) untuk undangan.',
+    'Opsional — pakai domain pribadi sendiri (tidak menggantikan paket publikasi, aktif 1 tahun terpisah).',
     'addon',
     129000,
     'annual',
@@ -1457,7 +2523,23 @@ values
     }'::jsonb,
     true,
     false,
-    50
+    50,
+    1
+  ),
+  (
+    'renewal-12m',
+    'Perpanjangan 12 Bulan',
+    'Perpanjang masa aktif publikasi undangan selama 12 bulan tambahan.',
+    'addon',
+    29000,
+    'annual',
+    '{
+      "canPublish": true
+    }'::jsonb,
+    true,
+    false,
+    60,
+    2
   )
 on conflict (code) do update set
   name = excluded.name,
@@ -1466,7 +2548,10 @@ on conflict (code) do update set
   price_idr = excluded.price_idr,
   billing_cycle = excluded.billing_cycle,
   entitlements = excluded.entitlements,
+  is_active = excluded.is_active,
+  is_featured = excluded.is_featured,
   sort_order = excluded.sort_order,
+  price_version = excluded.price_version,
   updated_at = now();
 
 -- ============================================================================

@@ -21,9 +21,14 @@ import {
   computeRenewalWindow,
   evaluatePublicationLifecycle,
 } from "./publication-lifecycle";
-import type { BillingWebhookEvent } from "./webhook";
+import {
+  parseIncomingWebhookEvent,
+  verifyMidtransSignature,
+  type BillingWebhookEvent,
+} from "./webhook";
 import {
   createMidtransSnapTransaction,
+  fetchMidtransTransactionStatus,
   getMidtransConfig,
   isValidMidtransRedirectUrl,
   type MidtransEnvironment,
@@ -712,6 +717,139 @@ export async function createOrGetOrderSnapToken(
       redirectUrl: snapRes.redirectUrl,
       environment: snapRes.environment,
       reused: false,
+    },
+  };
+}
+
+export async function syncOrderMidtransStatus(
+  auth: AuthContext,
+  orderId: string
+): Promise<
+  BillingResult<{
+    order: OrderRecord;
+    synced: boolean;
+  }>
+> {
+  const config = getMidtransConfig();
+  if (!config) {
+    return {
+      ok: false,
+      status: 503,
+      error: "Pembayaran otomatis Midtrans belum dikonfigurasi di server.",
+    };
+  }
+
+  const db = serviceClient();
+  if (!db) {
+    return { ok: false, status: 503, error: "Layanan database billing belum dikonfigurasi." };
+  }
+
+  const { data: order, error: orderErr } = await db
+    .from("orders")
+    .select("*")
+    .eq("id", orderId)
+    .maybeSingle();
+
+  if (orderErr) {
+    if (isMissingRelationError(orderErr)) {
+      return { ok: false, status: 503, error: "Skema billing belum tersedia." };
+    }
+    return { ok: false, status: 500, error: "Gagal membaca data pesanan." };
+  }
+  if (!order) {
+    return { ok: false, status: 404, error: "Pesanan tidak ditemukan." };
+  }
+
+  const { data: membership, error: memErr } = await auth.supabase
+    .from("workspace_members")
+    .select("role")
+    .eq("workspace_id", String(order.workspace_id))
+    .eq("user_id", auth.user.id)
+    .maybeSingle();
+
+  if (memErr || !membership || !["owner", "editor"].includes(String(membership.role))) {
+    return {
+      ok: false,
+      status: 403,
+      error: "Anda tidak memiliki izin memeriksa pesanan di workspace ini.",
+    };
+  }
+
+  const currentStatus = String(order.status) as OrderStatus;
+  if (currentStatus !== "pending") {
+    return {
+      ok: true,
+      data: {
+        order: mapOrderRow(order as Record<string, unknown>),
+        synced: false,
+      },
+    };
+  }
+
+  const statusRes = await fetchMidtransTransactionStatus(String(order.order_code), config);
+  if (!statusRes.ok) {
+    return { ok: false, status: statusRes.status, error: statusRes.error };
+  }
+  if (!statusRes.found) {
+    return {
+      ok: true,
+      data: {
+        order: mapOrderRow(order as Record<string, unknown>),
+        synced: false,
+      },
+    };
+  }
+
+  const payload = statusRes.payload;
+  if (
+    typeof payload.signature_key === "string" &&
+    typeof payload.status_code === "string" &&
+    typeof payload.gross_amount === "string" &&
+    typeof payload.order_id === "string"
+  ) {
+    const validSig = verifyMidtransSignature({
+      orderId: payload.order_id,
+      statusCode: payload.status_code,
+      grossAmount: payload.gross_amount,
+      signatureKey: payload.signature_key,
+      serverKey: config.serverKey,
+    });
+    if (!validSig) {
+      return {
+        ok: false,
+        status: 502,
+        error: "Tanda tangan status Midtrans tidak valid.",
+      };
+    }
+  }
+
+  const parsed = parseIncomingWebhookEvent(payload);
+  if (!parsed.ok) {
+    return {
+      ok: true,
+      data: {
+        order: mapOrderRow(order as Record<string, unknown>),
+        synced: false,
+      },
+    };
+  }
+
+  const applyRes = await processVerifiedBillingWebhook(parsed.event);
+  if (!applyRes.ok) {
+    return { ok: false, status: applyRes.status, error: applyRes.error };
+  }
+
+  const { data: refreshed } = await db
+    .from("orders")
+    .select("*")
+    .eq("id", orderId)
+    .maybeSingle();
+
+  return {
+    ok: true,
+    data: {
+      order: mapOrderRow((refreshed ?? order) as Record<string, unknown>),
+      synced: true,
     },
   };
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Check, Globe } from "lucide-react";
 import { WorkspaceHeader } from "@/src/components/dashboard/WorkspaceHeader";
@@ -169,6 +169,7 @@ export function BillingClient({
     (selectedInvitationId && entitlementMap[selectedInvitationId]) || entitlements;
   const [creatingCode, setCreatingCode] = useState<string | null>(null);
   const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
+  const [syncingOrderId, setSyncingOrderId] = useState<string | null>(null);
   const [fallbackPayLink, setFallbackPayLink] = useState<{
     orderCode: string;
     url: string;
@@ -178,6 +179,7 @@ export function BillingClient({
   const [domainDraft, setDomainDraft] = useState("");
   const [domainCheck, setDomainCheck] = useState<{ ok: boolean; text: string } | null>(null);
   const [feedback, setFeedback] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const autoSyncedOrderRef = useRef<string | null>(null);
 
   const plans = packages.filter((p) => p.kind === "plan");
   const addons = packages.filter((p) => p.kind === "addon");
@@ -205,6 +207,120 @@ export function BillingClient({
       // Keep current list on transient network failure.
     }
   };
+
+  const handleSyncOrderStatus = async (
+    order: OrderRecord,
+    options?: { silent?: boolean; retryOnPending?: boolean }
+  ) => {
+    if (!midtransConfig?.configured) return;
+    setSyncingOrderId(order.id);
+
+    const requestSync = async () => {
+      const res = await fetch(`/api/dashboard/orders/${order.id}/sync`, {
+        method: "POST",
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        order?: OrderRecord;
+        error?: string;
+      };
+      if (!res.ok || !json.ok || !json.order) {
+        throw new Error(json.error || "Gagal memeriksa status pembayaran ke Midtrans.");
+      }
+      return json.order;
+    };
+
+    try {
+      let syncedOrder = await requestSync();
+      if (syncedOrder.status === "pending" && options?.retryOnPending) {
+        await new Promise((resolve) => setTimeout(resolve, 1800));
+        syncedOrder = await requestSync();
+      }
+
+      setOrders((prev) => prev.map((o) => (o.id === syncedOrder.id ? syncedOrder : o)));
+      await refreshOrdersAndEntitlements(syncedOrder.invitationId ?? order.invitationId ?? undefined);
+
+      if (syncedOrder.status === "paid") {
+        setFallbackPayLink(null);
+        setFeedback({
+          kind: "ok",
+          text: `Pembayaran ${syncedOrder.orderCode} berhasil diverifikasi (Lunas). Fitur paket kini aktif.`,
+        });
+      } else if (syncedOrder.status === "expired" || syncedOrder.status === "failed") {
+        setFallbackPayLink(null);
+        setFeedback({
+          kind: "err",
+          text: `Pembayaran ${syncedOrder.orderCode} berstatus ${ORDER_STATUS_LABELS[syncedOrder.status]}. Silakan buat pesanan baru jika ingin melanjutkan.`,
+        });
+      } else if (!options?.silent) {
+        setFeedback({
+          kind: "ok",
+          text: `Pesanan ${syncedOrder.orderCode} masih berstatus Menunggu Pembayaran di Midtrans.`,
+        });
+      }
+    } catch (err) {
+      if (!options?.silent) {
+        setFeedback({
+          kind: "err",
+          text: getErrorMessage(err, "Gagal memeriksa status pembayaran."),
+        });
+      }
+    } finally {
+      setSyncingOrderId(null);
+    }
+  };
+
+  useEffect(() => {
+    if (!midtransConfig?.configured) return;
+    const candidate = initialOrders.find(
+      (o) =>
+        o.status === "pending" &&
+        (o.paymentProvider === "midtrans" || Boolean(o.snapToken))
+    );
+    if (!candidate || autoSyncedOrderRef.current === candidate.id) return;
+    autoSyncedOrderRef.current = candidate.id;
+
+    let active = true;
+    void (async () => {
+      try {
+        const res = await fetch(`/api/dashboard/orders/${candidate.id}/sync`, {
+          method: "POST",
+        });
+        const json = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          order?: OrderRecord;
+        };
+        if (!active || !res.ok || !json.ok || !json.order) return;
+        const nextOrder = json.order;
+        setOrders((prev) => prev.map((o) => (o.id === nextOrder.id ? nextOrder : o)));
+        if (nextOrder.status !== "pending") {
+          const targetInv = nextOrder.invitationId ?? selectedInvitationId;
+          const params = new URLSearchParams({ workspaceId });
+          if (targetInv) params.set("invitationId", targetInv);
+          const listRes = await fetch(`/api/dashboard/orders?${params.toString()}`, {
+            cache: "no-store",
+          });
+          const listJson = (await listRes.json().catch(() => ({}))) as {
+            orders?: OrderRecord[];
+            entitlements?: EntitlementsMap;
+          };
+          if (!active) return;
+          if (listRes.ok && Array.isArray(listJson.orders)) {
+            setOrders(listJson.orders);
+          }
+          if (listRes.ok && listJson.entitlements && targetInv) {
+            setEntitlementMap((prev) => ({ ...prev, [targetInv]: listJson.entitlements! }));
+          }
+        }
+      } catch {
+        // Ignore background sync failure on mount; user can still click Cek Status.
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [initialOrders, midtransConfig?.configured, selectedInvitationId, workspaceId]);
 
   const handlePayWithMidtrans = async (order: OrderRecord) => {
     if (!midtransConfig?.configured) {
@@ -257,29 +373,29 @@ export function BillingClient({
         onSuccess: () => {
           setFeedback({
             kind: "ok",
-            text: `Pembayaran ${order.orderCode} dikirim. Status akan berubah menjadi Lunas otomatis setelah verifikasi server selesai.`,
+            text: `Pembayaran ${order.orderCode} dikirim. Memverifikasi status ke server Midtrans...`,
           });
-          void refreshOrdersAndEntitlements(order.invitationId ?? undefined);
+          void handleSyncOrderStatus(order, { silent: true, retryOnPending: true });
         },
         onPending: () => {
           setFeedback({
             kind: "ok",
             text: `Pesanan ${order.orderCode} sedang menunggu penyelesaian pembayaran Anda di Midtrans.`,
           });
-          void refreshOrdersAndEntitlements(order.invitationId ?? undefined);
+          void handleSyncOrderStatus(order, { silent: true });
         },
         onError: () => {
           setFeedback({
             kind: "err",
             text: `Pembayaran untuk ${order.orderCode} tidak berhasil. Anda dapat mencoba membayar ulang dari Riwayat Pesanan.`,
           });
-          void refreshOrdersAndEntitlements(order.invitationId ?? undefined);
+          void handleSyncOrderStatus(order, { silent: true });
         },
         onClose: () => {
           if (safeRedirect) {
             setFallbackPayLink({ orderCode: order.orderCode, url: safeRedirect });
           }
-          void refreshOrdersAndEntitlements(order.invitationId ?? undefined);
+          void handleSyncOrderStatus(order, { silent: true });
         },
       });
     } catch (err) {
@@ -639,14 +755,24 @@ export function BillingClient({
                         {midtransConfig?.configured && (
                           <td className="px-4 py-3 text-right whitespace-nowrap">
                             {order.status === "pending" ? (
-                              <button
-                                type="button"
-                                disabled={payingOrderId === order.id}
-                                onClick={() => void handlePayWithMidtrans(order)}
-                                className="btn-editorial-sm whitespace-nowrap"
-                              >
-                                {payingOrderId === order.id ? "Membuka..." : "Bayar Sekarang"}
-                              </button>
+                              <div className="inline-flex items-center justify-end gap-2">
+                                <button
+                                  type="button"
+                                  disabled={syncingOrderId === order.id || payingOrderId === order.id}
+                                  onClick={() => void handleSyncOrderStatus(order)}
+                                  className="btn-editorial-sm whitespace-nowrap"
+                                >
+                                  {syncingOrderId === order.id ? "Memeriksa..." : "Cek Status"}
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={payingOrderId === order.id || syncingOrderId === order.id}
+                                  onClick={() => void handlePayWithMidtrans(order)}
+                                  className="btn-editorial-sm whitespace-nowrap"
+                                >
+                                  {payingOrderId === order.id ? "Membuka..." : "Bayar Sekarang"}
+                                </button>
+                              </div>
                             ) : (
                               <span className="font-body text-xs text-[var(--text-tertiary)]">—</span>
                             )}

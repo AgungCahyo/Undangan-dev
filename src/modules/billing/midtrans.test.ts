@@ -98,6 +98,7 @@ vi.mock("@/src/server/db", () => ({
 
 import {
   createMidtransSnapTransaction,
+  fetchMidtransTransactionStatus,
   isValidMidtransRedirectUrl,
   type MidtransConfig,
 } from "./midtrans";
@@ -111,6 +112,7 @@ const SANDBOX_CONFIG: MidtransConfig = {
   environment: "sandbox",
   snapApiUrl: "https://app.sandbox.midtrans.com/snap/v1/transactions",
   snapScriptUrl: "https://app.sandbox.midtrans.com/snap/snap.js",
+  statusApiBaseUrl: "https://api.sandbox.midtrans.com/v2",
 };
 
 describe("Midtrans Snap client & URL safety", () => {
@@ -554,5 +556,45 @@ describe("processVerifiedBillingWebhook lifecycle", () => {
     expect(expired.ok).toBe(true);
     expect(mockStore.orders[0]!.status).toBe("expired");
     expect(mockStore.entitlements).toHaveLength(0);
+  });
+
+  it("queries Midtrans Core status API safely and handles 404 or card capture", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ status_code: "404", status_message: "Not found" }), {
+          status: 404,
+        })
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            status_code: "200",
+            order_id: "ORD-261222-7472F6",
+            transaction_id: "tx-cc-7472",
+            transaction_status: "capture",
+            fraud_status: "accept",
+            gross_amount: "49000.00",
+            payment_type: "credit_card",
+          }),
+          { status: 200 }
+        )
+      );
+
+    const notFound = await fetchMidtransTransactionStatus("ORD-261222-7472F6", SANDBOX_CONFIG);
+    expect(notFound).toEqual({ ok: true, found: false });
+
+    const captured = await fetchMidtransTransactionStatus("ORD-261222-7472F6", SANDBOX_CONFIG);
+    expect(captured.ok).toBe(true);
+    if (captured.ok && captured.found) {
+      const parsed = parseIncomingWebhookEvent(captured.payload);
+      expect(parsed.ok && parsed.event.status).toBe("paid");
+    }
+
+    expect(fetchSpy).toHaveBeenNthCalledWith(
+      1,
+      "https://api.sandbox.midtrans.com/v2/ORD-261222-7472F6/status",
+      expect.objectContaining({ method: "GET" })
+    );
   });
 });

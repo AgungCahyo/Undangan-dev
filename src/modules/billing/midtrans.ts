@@ -10,6 +10,7 @@ export interface MidtransConfig {
   environment: MidtransEnvironment;
   snapApiUrl: string;
   snapScriptUrl: string;
+  statusApiBaseUrl: string;
 }
 
 const snapResponseSchema = z.object({
@@ -38,6 +39,9 @@ export function getMidtransConfig(): MidtransConfig | null {
     snapScriptUrl: isProduction
       ? "https://app.midtrans.com/snap/snap.js"
       : "https://app.sandbox.midtrans.com/snap/snap.js",
+    statusApiBaseUrl: isProduction
+      ? "https://api.midtrans.com/v2"
+      : "https://api.sandbox.midtrans.com/v2",
   };
 }
 
@@ -251,5 +255,119 @@ export async function createMidtransSnapTransaction(
     token: parsed.data.token,
     redirectUrl: parsed.data.redirect_url,
     environment: config.environment,
+  };
+}
+
+export type FetchMidtransStatusResult =
+  | {
+      ok: true;
+      found: false;
+    }
+  | {
+      ok: true;
+      found: true;
+      payload: Record<string, unknown>;
+    }
+  | {
+      ok: false;
+      status: number;
+      error: string;
+    };
+
+export async function fetchMidtransTransactionStatus(
+  orderCode: string,
+  configOverride?: MidtransConfig
+): Promise<FetchMidtransStatusResult> {
+  const config = configOverride ?? getMidtransConfig();
+  if (!config) {
+    return {
+      ok: false,
+      status: 503,
+      error: "Pembayaran otomatis Midtrans belum dikonfigurasi di server.",
+    };
+  }
+
+  if (!/^[A-Za-z0-9._-]{1,50}$/.test(orderCode)) {
+    return {
+      ok: false,
+      status: 400,
+      error: "Kode pesanan tidak memenuhi format Midtrans.",
+    };
+  }
+
+  const baseUrl = config.statusApiBaseUrl.replace(/\/+$/, "");
+  const authHeader = `Basic ${Buffer.from(`${config.serverKey}:`, "utf8").toString("base64")}`;
+
+  let response: Response;
+  try {
+    response = await fetch(`${baseUrl}/${encodeURIComponent(orderCode)}/status`, {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        Authorization: authHeader,
+      },
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch {
+    return {
+      ok: false,
+      status: 502,
+      error: "Tidak dapat memeriksa status transaksi ke Midtrans.",
+    };
+  }
+
+  let rawBody: unknown = null;
+  try {
+    rawBody = await response.json();
+  } catch {
+    rawBody = null;
+  }
+
+  if (response.status === 404) {
+    return { ok: true, found: false };
+  }
+
+  if (response.status === 401) {
+    return {
+      ok: false,
+      status: 502,
+      error: "Kredensial Midtrans server tidak valid.",
+    };
+  }
+
+  if (!rawBody || typeof rawBody !== "object") {
+    return {
+      ok: false,
+      status: 502,
+      error: "Respons status Midtrans tidak valid.",
+    };
+  }
+
+  const obj = rawBody as Record<string, unknown>;
+  if (String(obj.status_code ?? "") === "404") {
+    return { ok: true, found: false };
+  }
+
+  if (!response.ok) {
+    return {
+      ok: false,
+      status: 502,
+      error: "Gagal mengambil status transaksi dari Midtrans.",
+    };
+  }
+
+  if (typeof obj.order_id === "string" && obj.order_id !== orderCode) {
+    return {
+      ok: false,
+      status: 502,
+      error: "Kode pesanan dari Midtrans tidak cocok.",
+    };
+  }
+
+  return {
+    ok: true,
+    found: true,
+    payload: obj,
   };
 }

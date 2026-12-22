@@ -17,6 +17,8 @@ import { coastalNavyTemplate } from "./coastal-navy";
 import { coastalNavyComponents } from "./coastal-navy/components";
 import { classicBurgundyTemplate } from "./classic-burgundy";
 import { classicBurgundyComponents } from "./classic-burgundy/components";
+import { classicSignatureTemplate } from "./classic-signature";
+import { classicSignatureComponents } from "./classic-signature/components";
 
 export const TEMPLATE_DESIGN_SYSTEMS: Record<TemplateId, TemplateDesignSystem> = {
   "botanical-sage": botanicalSageTemplate,
@@ -25,6 +27,7 @@ export const TEMPLATE_DESIGN_SYSTEMS: Record<TemplateId, TemplateDesignSystem> =
   "rose-terracotta": roseTerracottaTemplate,
   "coastal-navy": coastalNavyTemplate,
   "classic-burgundy": classicBurgundyTemplate,
+  "classic-signature": classicSignatureTemplate,
 };
 
 export const TEMPLATE_DESIGN_SYSTEM_LIST: readonly TemplateDesignSystem[] = [
@@ -34,6 +37,7 @@ export const TEMPLATE_DESIGN_SYSTEM_LIST: readonly TemplateDesignSystem[] = [
   roseTerracottaTemplate,
   coastalNavyTemplate,
   classicBurgundyTemplate,
+  classicSignatureTemplate,
 ];
 
 const TEMPLATE_COMPONENT_BUNDLES: Record<TemplateId, TemplateComponentOverrides> = {
@@ -43,6 +47,7 @@ const TEMPLATE_COMPONENT_BUNDLES: Record<TemplateId, TemplateComponentOverrides>
   "rose-terracotta": roseTerracottaComponents,
   "coastal-navy": coastalNavyComponents,
   "classic-burgundy": classicBurgundyComponents,
+  "classic-signature": classicSignatureComponents,
 };
 
 const THEME_FALLBACK_TEMPLATE_MAP: Partial<Record<ThemeName, TemplateId>> = {

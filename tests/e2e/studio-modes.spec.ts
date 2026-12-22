@@ -141,7 +141,7 @@ test.describe("Visual Studio Editor vs Preview vs Published Modes", () => {
     expect(telemetry.domAudioCount).toBe(0);
   });
 
-  test("4 & 5 & 8: cover renders inline non-blocking in editor, stays editable via Structure/Properties, across all 6 templates", async ({
+  test("4 & 5 & 8: cover renders inline non-blocking in editor, stays editable via Structure/Properties, across all 7 templates", async ({
     page,
   }) => {
     await installAudioTelemetry(page);
@@ -189,7 +189,7 @@ test.describe("Visual Studio Editor vs Preview vs Published Modes", () => {
     await monogramCheckbox.uncheck();
     await expect(page.locator('[data-inv-cover-monogram="true"]')).toHaveCount(0);
 
-    // Switch across all 6 templates and verify each renders editor mode + inline cover
+    // Switch across all 7 templates and verify each renders editor mode + inline cover
     const templateButtons = [
       /Editorial Gold/i,
       /Botanical Sage/i,
@@ -197,6 +197,7 @@ test.describe("Visual Studio Editor vs Preview vs Published Modes", () => {
       /Rose Gold/i,
       /Coastal Navy/i,
       /Classic Burgundy/i,
+      /Classic Signature/i,
     ];
     await page.getByRole("button", { name: "Tema", exact: true }).click();
     for (const labelRegex of templateButtons) {

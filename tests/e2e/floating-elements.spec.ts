@@ -7,6 +7,7 @@ const TEMPLATES = [
   { id: "rose-terracotta", label: /Rose Gold/i, bar: "rose-floating-bar", music: "rose-music-widget" },
   { id: "coastal-navy", label: /Coastal Navy/i, bar: "coastal-floating-bar", music: "coastal-music-widget" },
   { id: "classic-burgundy", label: /Classic Burgundy/i, bar: "burgundy-floating-bar", music: "burgundy-music-widget" },
+  { id: "classic-signature", label: /Classic Signature/i, bar: "signature-floating-bar", music: "signature-music-widget" },
 ] as const;
 
 const VIEWPORT_BUTTONS = [
@@ -76,7 +77,7 @@ async function checkEditorFloatingGeometry(page: Page, expectedBar: string, expe
 test.describe("Floating Elements in Visual Studio Editor & Preview", () => {
   test.use({ viewport: { width: 1366, height: 860 } });
 
-  test("all 6 templates show scoped floating bar inside editor canvas across Desktop, Tablet, and Mobile simulated viewports", async ({ page }) => {
+  test("all 7 templates show scoped floating bar inside editor canvas across Desktop, Tablet, and Mobile simulated viewports", async ({ page }) => {
     await page.goto("/e2e/studio", { waitUntil: "networkidle" });
     await page.waitForSelector('[data-inv-render-mode="editor"]');
 

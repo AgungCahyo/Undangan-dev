@@ -1,26 +1,34 @@
 import { test, expect } from "@playwright/test";
 
-test.describe("Legacy route smoke tests", () => {
-  test("public home page (/) renders opening cover without console errors", async ({ page }) => {
+test.describe("Root, legacy guest & catch-all security smoke tests", () => {
+  test("public home page (/) renders KalaNikah SaaS landing page without console errors", async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (err) => errors.push(err.message));
 
     const res = await page.goto("/");
     expect(res?.status()).toBe(200);
     await expect(page.locator("body")).toBeVisible();
-    await expect(page.getByText(/THE WEDDING OF/i)).toBeVisible();
+    await expect(page.getByText(/KalaNikah/i).first()).toBeVisible();
     expect(errors).toEqual([]);
   });
 
-  test("personalized guest link (/[guest]) decodes guest name and handles legacy bare slug", async ({ page }) => {
-    const res = await page.goto("/Budi%20Santoso");
+  test("arbitrary bare root slug (/namatamu, /Budi%20Santoso) returns 404 instead of rendering legacy invitation", async ({ page }) => {
+    const resNamatamu = await page.goto("/namatamu");
+    expect(resNamatamu?.status()).toBe(404);
+
+    const resBudi = await page.goto("/Budi%20Santoso");
+    expect(resBudi?.status()).toBe(404);
+  });
+
+  test("explicit /agung-tika/[guest] personalized route decodes guest name", async ({ page }) => {
+    const res = await page.goto("/agung-tika/Budi%20Santoso");
     expect(res?.status()).toBe(200);
     await expect(page.getByText("Budi Santoso")).toBeVisible();
   });
 
   test("malformed percent-encoding in /[guest] does not crash the route", async ({ page }) => {
     const res = await page.goto("/%E0%A4%A");
-    expect(res?.status()).toBeLessThan(500);
+    expect(res?.status()).toBe(404);
   });
 
   test("admin login gate (/admin) renders PIN prompt", async ({ page }) => {
@@ -44,11 +52,11 @@ test.describe("Legacy route smoke tests", () => {
 });
 
 test.describe("DocumentRenderer (/i/[slug]) smoke tests", () => {
-  test("renders published Agung & Ayu document via /i/agung-tika", async ({ page }) => {
+  test("renders published seeded document via /i/agung-tika", async ({ page }) => {
     const res = await page.goto("/i/agung-tika");
     expect(res?.status()).toBe(200);
     await expect(page.getByText(/THE WEDDING OF/i)).toBeVisible();
-    await expect(page.getByText(/Agung Cahyo/i)).toBeVisible();
+    await expect(page.getByText(/Ardian Pratama Putra/i)).toBeVisible();
   });
 
   test("renders independent Nadia & Dimas document via /i/nadia-dimas", async ({ page }) => {
@@ -108,11 +116,16 @@ test.describe("Public Template Gallery (/templates)", () => {
     expect(res?.status()).toBe(200);
     await expect(page.getByRole("heading", { name: /Koleksi Template Undangan/i })).toBeVisible();
     await expect(page.getByRole("heading", { name: /Minimal Ivory/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Classic Signature/i })).toBeVisible();
 
     const previewRes = await page.goto("/templates/minimal-ivory");
     expect(previewRes?.status()).toBe(200);
     await expect(page.getByText(/Clara Wijaya/i)).toBeVisible();
     await expect(page.getByRole("link", { name: /Gunakan Template Ini/i })).toBeVisible();
+
+    const sigRes = await page.goto("/templates/classic-signature");
+    expect(sigRes?.status()).toBe(200);
+    await expect(page.getByText(/Sekarayu Larasati/i)).toBeVisible();
 
     const missing = await page.goto("/templates/does-not-exist");
     expect(missing?.status()).toBe(404);

@@ -104,7 +104,7 @@ export function GuestLinkGenerator() {
         // not (yet) saved stay in the list instead of being wiped by this refresh.
         const saved: GeneratedLink[] = result.data.map((record) => {
           // Link carries the secret token so restricted events can't be unlocked by guessing the name.
-          const url = `${baseUrl || invitation.meta.url}/${buildGuestSegment(record.slug, record.access_token)}`;
+          const url = `${baseUrl || invitation.meta.url}/agung-tika/${buildGuestSegment(record.slug, record.access_token)}`;
           return {
             id: record.slug,
             slug: record.slug,
@@ -166,7 +166,7 @@ export function GuestLinkGenerator() {
 
     const generated: GeneratedLink[] = names.map((name, index) => {
       const encodedName = encodeURIComponent(name);
-      const url = `${baseUrl || invitation.meta.url}/${encodedName}`;
+      const url = `${baseUrl || invitation.meta.url}/agung-tika/${encodedName}`;
       const waText = buildWaMessage(name, url);
       const waLink = `https://api.whatsapp.com/send?text=${waText}`;
 

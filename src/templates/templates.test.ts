@@ -37,8 +37,8 @@ import { FloatingBar } from "@/src/components/FloatingBar";
 import { nadiaDimasDocument } from "@/src/modules/invitations/seeds/nadia-dimas";
 
 describe("Independent template design systems", () => {
-  it("registers all 6 catalog templates with unique IDs, namespaces, capabilities, and distinct archetypes", () => {
-    expect(TEMPLATE_DESIGN_SYSTEM_LIST.length).toBe(6);
+  it("registers all 7 catalog templates with unique IDs, namespaces, capabilities, and distinct archetypes", () => {
+    expect(TEMPLATE_DESIGN_SYSTEM_LIST.length).toBe(7);
 
     const ids = new Set<string>();
     const namespaces = new Set<string>();
@@ -202,11 +202,11 @@ describe("Independent template design systems", () => {
         ).toBe(false);
         seenForSlot.add(comp);
       }
-      expect(seenForSlot.size).toBe(6);
+      expect(seenForSlot.size).toBe(7);
     }
   });
 
-  it("renders identical canonical document differently across all 6 templates via DocumentRenderer", () => {
+  it("renders identical canonical document differently across all 7 templates via DocumentRenderer", () => {
     const bodyHtmlByTemplate = new Map<string, string>();
 
     for (const tpl of TEMPLATE_DESIGN_SYSTEM_LIST) {
@@ -237,7 +237,7 @@ describe("Independent template design systems", () => {
       bodyHtmlByTemplate.set(tpl.id, bodyHtml);
     }
 
-    // Verify all 6 produce distinct component DOM markers and floating chrome
+    // Verify all 7 produce distinct component DOM markers and floating chrome
     expect(bodyHtmlByTemplate.get("botanical-sage")).toContain('data-kn-role="botanical-couple-grid"');
     expect(bodyHtmlByTemplate.get("botanical-sage")).toContain('data-kn-template-component="botanical-floating-bar"');
     expect(bodyHtmlByTemplate.get("editorial-gold")).toContain('data-kn-role="editorial-plate"');
@@ -250,6 +250,8 @@ describe("Independent template design systems", () => {
     expect(bodyHtmlByTemplate.get("coastal-navy")).toContain('data-kn-template-component="coastal-floating-bar"');
     expect(bodyHtmlByTemplate.get("classic-burgundy")).toContain('data-kn-role="luxury-couple-grid"');
     expect(bodyHtmlByTemplate.get("classic-burgundy")).toContain('data-kn-template-component="burgundy-floating-bar"');
+    expect(bodyHtmlByTemplate.get("classic-signature")).toContain('data-kn-role="signature-couple-grid"');
+    expect(bodyHtmlByTemplate.get("classic-signature")).toContain('data-kn-template-component="signature-floating-bar"');
   });
 
   it("switches template design systems without losing user content, music, photos, or Visual Studio overrides", () => {
@@ -342,7 +344,7 @@ describe("Independent template design systems", () => {
     expect(shouldUseUnoptimizedImage("/uploads/custom.jpg")).toBe(true);
   });
 
-  it("preserves preview-vs-production parity for contained mobile/tablet viewports across all 6 templates", () => {
+  it("preserves preview-vs-production parity for contained mobile/tablet viewports across all 7 templates", () => {
     const docWithOverlay = structuredClone(nadiaDimasDocument);
     docWithOverlay.sections[1] = {
       ...docWithOverlay.sections[1]!,
@@ -422,7 +424,7 @@ describe("Independent template design systems", () => {
     }
   });
 
-  it("handles dynamic events, short monogram names, multiple bank/ewallet accounts, custom images, and empty states across all 6 templates", () => {
+  it("handles dynamic events, short monogram names, multiple bank/ewallet accounts, custom images, and empty states across all 7 templates", () => {
     const dynamicDoc = structuredClone(nadiaDimasDocument);
     dynamicDoc.couple.bride = {
       ...dynamicDoc.couple.bride,

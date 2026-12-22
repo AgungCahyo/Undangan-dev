@@ -275,9 +275,10 @@ describe("Starter templates & auth redirect safety", () => {
     expect(fallbackEvents[0]?.title).toBe("Pernikahan Nadia & Dimas");
   });
 
-  it("validates all 6 curated templates and synchronizes wedding date on fork", () => {
-    expect(TEMPLATE_CATALOG.length).toBe(6);
+  it("validates all 7 curated templates and synchronizes wedding date on fork", () => {
+    expect(TEMPLATE_CATALOG.length).toBe(7);
     expect(getTemplateCatalogItem("minimal-ivory")?.theme).toBe("ivory");
+    expect(getTemplateCatalogItem("classic-signature")?.category).toBe("classic");
     expect(getTemplateCatalogItem("unknown-template")).toBeNull();
 
     for (const tpl of TEMPLATE_CATALOG) {

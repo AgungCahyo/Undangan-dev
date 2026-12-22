@@ -51,6 +51,14 @@ const TEMPLATES = [
     expectedMobCouple: 1,
     expectedTabGallery: 2,
   },
+  {
+    id: "classic-signature",
+    label: "Classic Signature",
+    coupleRole: "signature-couple-grid",
+    galleryRole: "signature-gallery-grid",
+    expectedMobCouple: 1,
+    expectedTabGallery: 2,
+  },
 ] as const;
 
 const VIEWPORTS = [
@@ -63,7 +71,7 @@ const VIEWPORTS = [
 
 const SCREENSHOT_DIR = path.join(process.cwd(), "test-results", "template-screenshots");
 
-test.describe("Comprehensive 6-Template Audit & Responsive Verification", () => {
+test.describe("Comprehensive 7-Template Audit & Responsive Verification", () => {
   test.beforeAll(() => {
     fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
   });
@@ -150,7 +158,7 @@ test.describe("Comprehensive 6-Template Audit & Responsive Verification", () => 
     });
   }
 
-  test("Visual Studio simulated viewports (desktop/tablet/mobile) accurately reflow all 6 templates with zero squished items", async ({
+  test("Visual Studio simulated viewports (desktop/tablet/mobile) accurately reflow all 7 templates with zero squished items", async ({
     page,
   }) => {
     test.setTimeout(90_000);

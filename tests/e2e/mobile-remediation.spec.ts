@@ -12,6 +12,7 @@ const TEMPLATES = [
   "rose-terracotta",
   "coastal-navy",
   "classic-burgundy",
+  "classic-signature",
 ] as const;
 
 const WIDTHS = [

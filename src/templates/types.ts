@@ -32,7 +32,8 @@ export type TemplateId =
   | "minimal-ivory"
   | "rose-terracotta"
   | "coastal-navy"
-  | "classic-burgundy";
+  | "classic-burgundy"
+  | "classic-signature";
 
 export type TemplateArchetype =
   | "botanical"
@@ -40,7 +41,8 @@ export type TemplateArchetype =
   | "modern"
   | "romantic"
   | "gala"
-  | "luxury";
+  | "luxury"
+  | "signature";
 
 export interface TemplateTypographyConfig {
   displayFontName: string;
@@ -77,13 +79,34 @@ export interface TemplateMotionConfig {
   easing: string;
   durationBase: string;
   durationFast: string;
-  personality: "flowing" | "editorial" | "crisp" | "tender" | "poised" | "stately";
+  personality: "flowing" | "editorial" | "crisp" | "tender" | "poised" | "stately" | "signature";
 }
 
 export interface TemplateDecorationConfig {
-  motif: "leaf-arch" | "hairline-museum" | "architectural-grid" | "warm-frame" | "gala-rule" | "royal-double";
-  buttonStyle: "pill-soft" | "underline-editorial" | "sharp-outline" | "soft-border" | "gala-bar" | "double-frame";
-  dividerStyle: "botanical" | "gradient-hairline" | "crisp-rule" | "dots" | "accent-bar" | "double-rule";
+  motif:
+    | "leaf-arch"
+    | "hairline-museum"
+    | "architectural-grid"
+    | "warm-frame"
+    | "gala-rule"
+    | "royal-double"
+    | "wax-seal";
+  buttonStyle:
+    | "pill-soft"
+    | "underline-editorial"
+    | "sharp-outline"
+    | "soft-border"
+    | "gala-bar"
+    | "double-frame"
+    | "hairline-seal";
+  dividerStyle:
+    | "botanical"
+    | "gradient-hairline"
+    | "crisp-rule"
+    | "dots"
+    | "accent-bar"
+    | "double-rule"
+    | "ornament-hairline";
   imageTreatment: string;
 }
 

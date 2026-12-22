@@ -157,7 +157,7 @@ describe("Explicit invitation rendering modes", () => {
     expect(publishedHtml).toContain("fixed inset-0 z-50");
   });
 
-  it("propagates rendering context through all 6 templates (including all 6 independent Openings) and preserves Agung & Tika compatibility", () => {
+  it("propagates rendering context through all 7 templates (including all 7 independent Openings) and preserves legacy compatibility", () => {
     for (const tpl of TEMPLATE_DESIGN_SYSTEM_LIST) {
       const tplOpening = getTemplateComponentOverrides(tpl.id).opening;
       const tplEditorCoverHtml = renderToStaticMarkup(

@@ -211,6 +211,65 @@ function makeClassicBurgundyDocument(): InvitationDocumentV1 {
   return parseInvitationDocument(base);
 }
 
+function makeClassicSignatureDocument(): InvitationDocumentV1 {
+  const base = structuredClone(agungTikaDocument);
+  base.meta.title = "Sekar & Damar Wedding";
+  base.meta.description = "Undangan pernikahan Sekarayu Larasati & Damar Kusuma.";
+  base.template = { id: "classic-signature", version: "1.0.0" };
+  base.theme = {
+    name: "gold",
+    allowGuestThemeSwitch: false,
+    fonts: {
+      display: "Cormorant Garamond",
+      body: "DM Sans",
+    },
+  };
+  base.cover = {
+    label: "THE WEDDING OF",
+    image: "/images/gallery-6.jpg",
+    guestGreetingLabel: "Kepada Yth. Bapak/Ibu/Saudara/i",
+    openHint: "Ketuk segel untuk membuka",
+  };
+  base.couple = {
+    bride: {
+      ...base.couple.bride,
+      name: "Sekarayu Larasati",
+      fullName: "Sekarayu Larasati",
+      displayName: "Sekarayu",
+      shortName: "Sekar",
+      monogramInitial: "S",
+      parents: ["Bp. Bambang Wijaya", "Ibu Endah Permata"],
+    },
+    groom: {
+      ...base.couple.groom,
+      name: "Damar Kusuma",
+      fullName: "Damar Kusuma Putra",
+      displayName: "Damar",
+      shortName: "Damar",
+      monogramInitial: "D",
+      parents: ["Bp. Hartono Kusuma", "Ibu Sri Wahyuni"],
+    },
+    displayPair: "Sekar & Damar",
+  };
+  base.wedding = {
+    date: "2027-09-12",
+    displayDate: "12 September 2027",
+    timezone: "Asia/Jakarta",
+  };
+  base.sections = base.sections.map((section) =>
+    section.type === "closing"
+      ? {
+          ...section,
+          props: {
+            ...section.props,
+            signatureHeading: "Sekar & Damar",
+          },
+        }
+      : section
+  );
+  return parseInvitationDocument(base);
+}
+
 export const TEMPLATE_CATALOG: readonly TemplateCatalogItem[] = [
   {
     key: "botanical-sage",
@@ -289,6 +348,20 @@ export const TEMPLATE_CATALOG: readonly TemplateCatalogItem[] = [
     previewImage: "/images/gallery-5.jpg",
     highlights: ["Tema Burgundy", "12 Bagian Lengkap", "Rekening Tanda Kasih"],
     document: makeClassicBurgundyDocument(),
+  },
+  {
+    key: "classic-signature",
+    slug: "classic-signature",
+    label: "Classic Signature",
+    tagline: "Segel lilin & kaligrafi klasik",
+    description:
+      "Desain signature ikonik KalaNikah dengan segel lilin interaktif, kaligrafi Maellen, foto mempelai asimetris, dan 12 bagian lengkap.",
+    category: "classic",
+    tier: "free",
+    theme: "gold",
+    previewImage: "/images/gallery-6.jpg",
+    highlights: ["Segel Lilin Asli", "Kaligrafi Maellen", "12 Bagian Lengkap"],
+    document: makeClassicSignatureDocument(),
   },
 ] as const;
 

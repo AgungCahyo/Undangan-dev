@@ -31,6 +31,11 @@ const TEMPLATES = [
     coupleRole: "luxury-couple-grid",
     displayLabel: "Classic Burgundy",
   },
+  {
+    id: "classic-signature",
+    coupleRole: "signature-couple-grid",
+    displayLabel: "Classic Signature",
+  },
 ] as const;
 
 const VIEWPORTS = [
@@ -41,7 +46,7 @@ const VIEWPORTS = [
 
 test.describe("Independent Template Architecture & Multi-Viewport Responsiveness", () => {
   for (const vp of VIEWPORTS) {
-    test(`renders all 6 independent templates without horizontal overflow at ${vp.name} (${vp.width}x${vp.height})`, async ({
+    test(`renders all 7 independent templates without horizontal overflow at ${vp.name} (${vp.width}x${vp.height})`, async ({
       page,
     }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });

@@ -1,0 +1,213 @@
+const NS = ".kn-tpl-classic-signature";
+
+export const classicSignatureBaseCss = `
+@keyframes kn-tpl-classic-signature-reveal {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+${NS} {
+  --kn-tpl-font-display: var(--font-cormorant), Georgia, "Times New Roman", serif;
+  --kn-tpl-font-body: var(--font-dm-sans), system-ui, sans-serif;
+  --kn-tpl-font-accent: "Maellen", cursive;
+  --font-display: var(--kn-tpl-font-display);
+  --font-body: var(--kn-tpl-font-body);
+  --section-y: clamp(4rem, 10vw, 7rem);
+  --content-max: 72rem;
+  --prose-max: 42rem;
+  font-family: var(--kn-tpl-font-body);
+  font-size: 15px;
+}
+
+${NS} h1,
+${NS} h2,
+${NS} h3,
+${NS} h4 {
+  font-family: var(--kn-tpl-font-display);
+  letter-spacing: -0.015em;
+}
+
+${NS} .section {
+  padding-block: var(--section-y);
+}
+
+${NS} .section-inner {
+  width: 100%;
+  max-width: var(--content-max);
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 4vw, 2.5rem);
+}
+
+${NS} .eyebrow {
+  font-family: var(--kn-tpl-font-body);
+  font-size: 0.65rem;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+
+${NS} .btn-editorial {
+  display: inline-block;
+  font-family: var(--kn-tpl-font-body);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+  border: none;
+  border-bottom: 1px solid var(--text-primary);
+  border-radius: 0;
+  padding: 0 0 0.25rem 0;
+  background: transparent;
+  transition: color 0.4s cubic-bezier(0.25, 0.1, 0.25, 1),
+    border-color 0.4s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+${NS} .btn-editorial:hover:not(:disabled) {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+${NS} .btn-editorial-filled {
+  display: block;
+  width: 100%;
+  padding: 1rem 1.5rem;
+  font-family: var(--kn-tpl-font-body);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+  border: 1px solid var(--text-primary);
+  border-radius: 0;
+  background: transparent;
+  transition: background-color 0.4s cubic-bezier(0.25, 0.1, 0.25, 1),
+    color 0.4s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+${NS} .btn-editorial-filled:hover:not(:disabled) {
+  background-color: var(--text-primary);
+  color: var(--bg-primary);
+}
+
+${NS} .input-editorial {
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  padding-block: 0.875rem;
+  font-family: var(--kn-tpl-font-body);
+  font-size: 0.9375rem;
+  color: var(--text-primary);
+  transition: border-color 0.4s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+${NS} .input-editorial:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+${NS} [data-kn-role="signature-couple-grid"] {
+  animation: kn-tpl-classic-signature-reveal 0.8s cubic-bezier(0.25, 0.1, 0.25, 1) both;
+}
+`;
+
+export const classicSignatureResponsiveCss = `
+@media (max-width: 1024px) {
+  ${NS} {
+    --section-y: 4.25rem;
+  }
+  ${NS} [data-kn-role="signature-couple-grid"] {
+    gap: 2.25rem;
+  }
+  ${NS} [data-kn-role="signature-gallery-grid"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+}
+
+@media (max-width: 640px) {
+  ${NS} {
+    --section-y: 3.25rem;
+  }
+  ${NS} .section-inner {
+    padding-inline: 1rem;
+  }
+  ${NS} .eyebrow {
+    letter-spacing: 0.24em;
+  }
+  ${NS} [data-kn-role="signature-couple-grid"] {
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+  }
+  ${NS} [data-kn-role="signature-couple-divider"] {
+    display: none;
+  }
+  ${NS} [data-kn-role="signature-gallery-grid"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+  ${NS} [data-kn-role="signature-cover-title"] {
+    font-size: 2.25rem;
+    line-height: 1.02;
+  }
+}
+
+${NS}[data-inv-viewport="tablet"] {
+  --section-y: 4.25rem;
+}
+${NS}[data-inv-viewport="tablet"] [data-kn-role="signature-couple-grid"] {
+  gap: 2.25rem;
+}
+${NS}[data-inv-viewport="tablet"] [data-kn-role="signature-gallery-grid"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+${NS}[data-inv-viewport="tablet"] [data-kn-role="signature-gallery-grid"] > * {
+  grid-column: auto;
+  grid-row: auto;
+  min-height: 220px;
+}
+
+${NS}[data-inv-viewport="mobile"] {
+  --section-y: 3.25rem;
+}
+${NS}[data-inv-viewport="mobile"] .section-inner {
+  padding-inline: 1rem;
+}
+${NS}[data-inv-viewport="mobile"] .eyebrow {
+  letter-spacing: 0.24em;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="signature-couple-grid"] {
+  grid-template-columns: 1fr;
+  gap: 2.5rem;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="signature-couple-divider"] {
+  display: none;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="signature-couple-grid"] article {
+  margin-top: 0;
+  align-items: center;
+  text-align: center;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="signature-gallery-grid"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="signature-gallery-grid"] > * {
+  grid-column: auto;
+  grid-row: auto;
+  min-height: 150px;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="signature-events-grid"] {
+  grid-template-columns: 1fr;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="signature-cover-stage"] {
+  padding-inline: 1.25rem;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="signature-cover-title"] {
+  font-size: 2.2rem;
+  line-height: 1.02;
+}
+`;

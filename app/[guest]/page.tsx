@@ -1,15 +1,15 @@
-"use client";
-
-import { motion } from "motion/react";
-import { Flourish } from "@/src/components/ui/Flourish";
-import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
-import { recordGuestView, fetchGuestLinkBySlug, type PublicGuestProfile } from "@/src/lib/guest-link-service";
+import { notFound, permanentRedirect } from "next/navigation";
+import { serviceClient } from "@/src/server/db";
+import { resolveInvitationScope } from "@/src/server/invitation-scope";
+import {
+  resolvePublishedInvitationBySlug,
+  resolvePublishedSlugRedirect,
+} from "@/src/modules/invitations/public-loader";
 import { splitGuestSegment } from "@/src/lib/guest-token";
-import { InvitationShell } from "@/src/components/invitation/InvitationShell";
-import { InvitationSections } from "@/src/components/invitation/InvitationSections";
+import { LegacyRootGuestView } from "@/src/components/invitation/LegacyRootGuestView";
 
-/** Malformed %-sequences in the URL must not crash the page. */
+export const dynamic = "force-dynamic";
+
 function safeDecode(value: string): string {
   try {
     return decodeURIComponent(value);
@@ -18,73 +18,67 @@ function safeDecode(value: string): string {
   }
 }
 
-export default function GuestInvitation() {
-  const params = useParams();
-  // URL segment is "<encoded-name>~<token>" (token optional on legacy links).
-  const rawSegment = typeof params?.guest === "string" ? params.guest : "";
-  const { slug: nameSlug } = splitGuestSegment(rawSegment);
-  const guestParam = nameSlug ? safeDecode(nameSlug) : "";
-  const guestName = guestParam || "Tamu"; // fallback if no name supplied
+export default async function RootSlugOrVerifiedGuestPage({
+  params,
+}: {
+  params: Promise<{ guest: string }>;
+}) {
+  const { guest } = await params;
+  const decodedRaw = safeDecode(guest).trim();
+  const { slug: rawNameSlug, token } = splitGuestSegment(guest);
 
-  const [guestTouch, setGuestTouch] = useState<PublicGuestProfile | null>(null);
+  // 1) Bare root path (no verified ~token): only redirect if it matches a published invitation slug.
+  // Arbitrary segments like /namatamu MUST return HTTP 404 instead of opening the legacy invitation.
+  if (!token) {
+    const candidateSlug = decodedRaw.toLowerCase();
+    if (!candidateSlug) notFound();
 
-  // Fire-and-forget view tracking — lets the admin dashboard show which
-  // guests have opened their invitation. Uses the raw (still-encoded) slug
-  // from the URL so it matches the slug persisted by the link generator.
-  const guestSlug = nameSlug;
-  useEffect(() => {
-    if (guestSlug) {
-      recordGuestView(guestSlug);
-      fetchGuestLinkBySlug(guestSlug).then((result) => {
-        if (result.success && result.data) {
-          setGuestTouch(result.data);
-        }
-      });
+    const published = await resolvePublishedInvitationBySlug(candidateSlug);
+    if (published) {
+      permanentRedirect(`/i/${encodeURIComponent(published.slug)}`);
     }
-  }, [guestSlug]);
 
-  const welcomeSection = (
-    <motion.section
-      initial={{ opacity: 0, y: 24 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.7, delay: 0.2, ease: [0.25, 0.1, 0.25, 1] }}
-      className="flex flex-col items-center px-6 pt-20 pb-6 md:pt-28 md:pb-10 text-center max-w-md mx-auto"
-    >
-      <p className="eyebrow mb-6">Kepada Yth.</p>
+    const redirectSlug = await resolvePublishedSlugRedirect(candidateSlug);
+    if (redirectSlug) {
+      permanentRedirect(`/i/${encodeURIComponent(redirectSlug)}`);
+    }
 
-      <h1 className="font-display capitalize italic text-[clamp(1.75rem,5vw,2.5rem)] leading-tight text-[var(--text-primary)] mb-2">
-        {guestName}
-      </h1>
+    notFound();
+  }
 
-      {guestTouch?.relation ? (
-        <p className="text-xs text-[var(--text-tertiary)] font-body italic mb-6">
-          {guestTouch.relation}
-        </p>
-      ) : (
-        <div className="mb-6" />
-      )}
+  // 2) Legacy root guest link with explicit ~token: render only if verified in Supabase guest_links.
+  const db = serviceClient();
+  if (!db) notFound();
 
-      <Flourish className="mx-auto mb-8 text-[var(--accent-muted)]" />
+  const scope = await resolveInvitationScope(db);
+  if (!scope.ok || !scope.invitationId) notFound();
 
-      {guestTouch?.personal_note ? (
-        <p className="font-display italic text-base md:text-lg text-[var(--text-primary)] leading-relaxed border-l-2 border-[var(--accent)] pl-4 text-left max-w-xs mx-auto">
-          {guestTouch.personal_note}
-        </p>
-      ) : (
-        <p className="font-body text-sm md:text-[0.95rem] text-[var(--text-secondary)] leading-relaxed">
-          Dengan hormat kami mengundang Bapak/Ibu/Saudara/i untuk hadir
-          dan memberikan doa restu pada pernikahan kami.
-        </p>
-      )}
-    </motion.section>
+  const decodedName = safeDecode(rawNameSlug).trim();
+  const slugCandidates = Array.from(
+    new Set([rawNameSlug, encodeURIComponent(decodedName)].filter(Boolean))
   );
 
+  const { data } = await db
+    .from("guest_links")
+    .select("name, slug, relation, personal_note, is_featured")
+    .eq("invitation_id", scope.invitationId)
+    .in("slug", slugCandidates)
+    .eq("access_token", token)
+    .maybeSingle();
+
+  if (!data) notFound();
+
   return (
-    <InvitationShell photoBoothPlacement="inside" guestName={guestName}>
-      <InvitationSections
-        guestName={guestName}
-        welcomeSection={welcomeSection}
-      />
-    </InvitationShell>
+    <LegacyRootGuestView
+      guestName={(data.name as string) || decodedName || "Tamu"}
+      guestSlug={(data.slug as string) || encodeURIComponent(decodedName)}
+      accessToken={token}
+      initialGuestTouch={{
+        name: data.name as string,
+        relation: (data.relation as string | null) ?? null,
+        personal_note: (data.personal_note as string | null) ?? null,
+        is_featured: Boolean(data.is_featured),
+      }}
+    />
   );
 }

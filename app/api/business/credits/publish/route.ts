@@ -6,6 +6,7 @@ import { requireUser } from "@/src/server/auth";
 import { enforceRateLimit } from "@/src/server/rate-limit";
 import { UUID_RE } from "@/src/lib/validation/public-inputs";
 import { ensurePersonalWorkspaceForUser } from "@/src/modules/invitations/supabase-repository";
+import { requireApprovedResellerWorkspace } from "@/src/server/reseller-auth";
 import { publishInvitationWithResellerCredit } from "@/src/modules/reseller/credits";
 
 export const dynamic = "force-dynamic";
@@ -48,6 +49,12 @@ export async function POST(req: Request) {
     : wsRes.data.find((w) => w.role === "owner" || w.role === "editor")?.id;
 
   if (!targetWsId) return fail("Workspace aktif tidak ditemukan.", 404);
+
+  const access = await requireApprovedResellerWorkspace(auth.ctx, targetWsId, {
+    allowedRoles: ["owner", "editor"],
+    requireActive: true,
+  });
+  if (!access.ok) return fail(access.error, access.status);
 
   const res = await publishInvitationWithResellerCredit(auth.ctx, {
     workspaceId: targetWsId,

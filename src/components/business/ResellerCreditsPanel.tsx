@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { RefreshCw, Send, Wallet } from "lucide-react";
+import { RefreshCw, Send, ShieldAlert, Wallet } from "lucide-react";
 import { formatIdr } from "@/src/modules/billing/packages-catalog";
 import {
   RESELLER_CREDIT_TIERS,
@@ -9,11 +9,19 @@ import {
   type ResellerPublishTier,
 } from "@/src/modules/reseller/credit-helpers";
 import type { ResellerCreditSnapshot } from "@/src/modules/reseller/credits";
-import type { ResellerInvitationRow } from "@/src/modules/reseller/supabase-reseller";
+
+export interface SimpleResellerInvitation {
+  id: string;
+  slug: string;
+  title: string;
+  status: string;
+  primaryEventDate: string | null;
+}
 
 interface ResellerCreditsPanelProps {
   workspaceId: string;
-  invitations: ResellerInvitationRow[];
+  accountStatus: "active" | "suspended";
+  invitations: SimpleResellerInvitation[];
   onPublished?: () => Promise<void> | void;
 }
 
@@ -47,15 +55,18 @@ function makeClientRequestId(): string {
 
 export function ResellerCreditsPanel({
   workspaceId,
+  accountStatus,
   invitations,
   onPublished,
 }: ResellerCreditsPanelProps) {
+  const draftInvitations = invitations.filter((inv) => inv.status === "draft");
+
   const [snapshot, setSnapshot] = useState<ResellerCreditSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const [selectedInvId, setSelectedInvId] = useState(invitations[0]?.id ?? "");
+  const [selectedInvId, setSelectedInvId] = useState(draftInvitations[0]?.id ?? "");
   const [selectedTier, setSelectedTier] = useState<ResellerPublishTier>("basic");
   const [publishing, setPublishing] = useState(false);
 
@@ -82,8 +93,9 @@ export function ResellerCreditsPanel({
 
   useEffect(() => {
     let active = true;
-    const url = `/api/business/credits?workspaceId=${encodeURIComponent(workspaceId)}`;
-    fetch(url, { cache: "no-store" })
+    fetch(`/api/business/credits?workspaceId=${encodeURIComponent(workspaceId)}`, {
+      cache: "no-store",
+    })
       .then(async (res) => {
         const body = (await res.json()) as ResellerCreditSnapshot & { error?: string };
         if (!active) return;
@@ -104,8 +116,13 @@ export function ResellerCreditsPanel({
     };
   }, [workspaceId]);
 
+  const effectiveSelectedInvId =
+    selectedInvId && draftInvitations.some((inv) => inv.id === selectedInvId)
+      ? selectedInvId
+      : (draftInvitations[0]?.id ?? "");
+
   const handlePublishWithCredit = async () => {
-    if (!selectedInvId || publishing) return;
+    if (accountStatus === "suspended" || !effectiveSelectedInvId || publishing) return;
     setPublishing(true);
     setError(null);
     setNotice(null);
@@ -115,7 +132,7 @@ export function ResellerCreditsPanel({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           workspaceId,
-          invitationId: selectedInvId,
+          invitationId: effectiveSelectedInvId,
           tier: selectedTier,
           clientRequestId: makeClientRequestId(),
         }),
@@ -131,6 +148,7 @@ export function ResellerCreditsPanel({
         setNotice(
           `Undangan /i/${body.slug} berhasil diterbitkan. Kredit terpakai ${formatIdr(body.costIdr ?? 0)}.`
         );
+        setSelectedInvId("");
         await loadSnapshot();
         await onPublished?.();
       }
@@ -143,9 +161,20 @@ export function ResellerCreditsPanel({
 
   const selectedCost = RESELLER_CREDIT_TIERS[selectedTier].platformCostIdr;
   const availableIdr = snapshot?.availableIdr ?? 0;
+  const isSuspended = accountStatus === "suspended" || snapshot?.workspaceStatus === "suspended";
 
   return (
     <div className="space-y-6">
+      {isSuspended && (
+        <div className="border border-[var(--status-error-border)] bg-[var(--bg-elevated)] px-4 py-3 flex items-start gap-2.5 font-body text-sm text-[var(--status-error)]">
+          <ShieldAlert size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
+          <span>
+            Akun reseller Anda sedang ditangguhkan. Publikasi menggunakan kredit dinonaktifkan
+            hingga akun diaktifkan kembali oleh admin.
+          </span>
+        </div>
+      )}
+
       {/* Balance summary */}
       <div className="grid sm:grid-cols-3 border border-[var(--border)] bg-[var(--bg-elevated)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)]">
         <div className="p-6 space-y-1">
@@ -157,12 +186,12 @@ export function ResellerCreditsPanel({
             {loading ? "…" : availableIdr > 0 ? formatIdr(availableIdr) : "Rp0"}
           </p>
           <p className="font-body text-xs text-[var(--text-secondary)]">
-            Tidak kedaluwarsa selama akun mitra aktif.
+            Tidak kedaluwarsa selama akun reseller aktif.
           </p>
         </div>
         <div className="p-6 space-y-1">
           <p className="font-body text-[11px] uppercase tracking-[0.14em] text-[var(--text-tertiary)]">
-            Saldo Direservasi
+            Saldo Tertahan
           </p>
           <p className="font-display text-3xl font-light text-[var(--text-primary)] tabular-nums">
             {loading ? "…" : (snapshot?.reservedIdr ?? 0) > 0 ? formatIdr(snapshot?.reservedIdr ?? 0) : "Rp0"}
@@ -173,16 +202,16 @@ export function ResellerCreditsPanel({
         </div>
         <div className="p-6 space-y-2">
           <p className="font-body text-[11px] uppercase tracking-[0.14em] text-[var(--text-tertiary)]">
-            Tarif Publikasi Mitra
+            Biaya Publikasi Platform
           </p>
           <div className="font-body text-sm text-[var(--text-primary)] space-y-1 tabular-nums">
             <div className="flex justify-between">
               <span>Basic</span>
-              <span className="font-medium">{formatIdr(RESELLER_CREDIT_TIERS.basic.platformCostIdr)}</span>
+              <span className="font-medium">{formatIdr(RESELLER_CREDIT_PRICING_COST.basic)}</span>
             </div>
             <div className="flex justify-between">
               <span>Premium</span>
-              <span className="font-medium">{formatIdr(RESELLER_CREDIT_TIERS.premium.platformCostIdr)}</span>
+              <span className="font-medium">{formatIdr(RESELLER_CREDIT_PRICING_COST.premium)}</span>
             </div>
           </div>
           <p className="font-body text-[11px] text-[var(--text-tertiary)]">
@@ -191,26 +220,27 @@ export function ResellerCreditsPanel({
         </div>
       </div>
 
-      {notice ? (
+      {notice && (
         <div className="border border-emerald-700/30 bg-emerald-50 px-4 py-3 font-body text-sm text-emerald-900">
           {notice}
         </div>
-      ) : null}
-      {error ? (
+      )}
+      {error && (
         <div className="border border-red-700/30 bg-red-50 px-4 py-3 font-body text-sm text-red-900">
           {error}
         </div>
-      ) : null}
+      )}
 
-      {/* Publish with credit */}
+      {/* Publish draft with credit */}
       <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
           <div>
             <h2 className="font-display text-2xl font-light text-[var(--text-primary)]">
-              Terbitkan dengan Kredit Prabayar
+              Terbitkan Draft dengan Kredit
             </h2>
             <p className="font-body text-xs text-[var(--text-secondary)]">
-              Top-up saldo dilakukan melalui verifikasi admin platform sebelum gateway pembayaran aktif penuh.
+              Penambahan saldo kredit dilakukan secara manual oleh admin KalaNikah setelah transfer
+              terverifikasi.
             </p>
           </div>
           <button
@@ -226,45 +256,53 @@ export function ResellerCreditsPanel({
 
         <div className="grid md:grid-cols-12 gap-4 items-end">
           <div className="md:col-span-5 space-y-1.5">
-            <label htmlFor="rc-invitation" className="block font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]">
-              Pilih Undangan
+            <label
+              htmlFor="rc-invitation"
+              className="block font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]"
+            >
+              Pilih Draft Undangan
             </label>
             <select
               id="rc-invitation"
-              value={selectedInvId}
+              value={effectiveSelectedInvId}
               onChange={(e) => setSelectedInvId(e.target.value)}
-              className="w-full border border-[var(--border)] bg-[var(--bg-primary)] px-3 py-2.5 font-body text-sm text-[var(--text-primary)]"
+              disabled={isSuspended || draftInvitations.length === 0}
+              className="w-full border border-[var(--border)] bg-[var(--bg-primary)] px-3 py-2.5 font-body text-sm text-[var(--text-primary)] disabled:opacity-50"
             >
-              {invitations.length === 0 ? (
-                <option value="">Belum ada undangan</option>
+              {draftInvitations.length === 0 ? (
+                <option value="">Tidak ada draft siap diterbitkan</option>
               ) : (
-                invitations.map((inv) => (
+                draftInvitations.map((inv) => (
                   <option key={inv.id} value={inv.id}>
-                    {inv.title} ({inv.status})
+                    {inv.title} (/i/{inv.slug})
                   </option>
                 ))
               )}
             </select>
           </div>
           <div className="md:col-span-4 space-y-1.5">
-            <label htmlFor="rc-tier" className="block font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]">
+            <label
+              htmlFor="rc-tier"
+              className="block font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]"
+            >
               Paket Publikasi
             </label>
             <select
               id="rc-tier"
               value={selectedTier}
               onChange={(e) => setSelectedTier(e.target.value as ResellerPublishTier)}
-              className="w-full border border-[var(--border)] bg-[var(--bg-primary)] px-3 py-2.5 font-body text-sm text-[var(--text-primary)]"
+              disabled={isSuspended}
+              className="w-full border border-[var(--border)] bg-[var(--bg-primary)] px-3 py-2.5 font-body text-sm text-[var(--text-primary)] disabled:opacity-50"
             >
-              <option value="basic">Basic — {formatIdr(RESELLER_CREDIT_TIERS.basic.platformCostIdr)}</option>
-              <option value="premium">Premium — {formatIdr(RESELLER_CREDIT_TIERS.premium.platformCostIdr)}</option>
+              <option value="basic">Basic — {formatIdr(RESELLER_CREDIT_PRICING_COST.basic)}</option>
+              <option value="premium">Premium — {formatIdr(RESELLER_CREDIT_PRICING_COST.premium)}</option>
             </select>
           </div>
           <div className="md:col-span-3">
             <button
               type="button"
               onClick={() => void handlePublishWithCredit()}
-              disabled={publishing || !selectedInvId || availableIdr < selectedCost}
+              disabled={isSuspended || publishing || !effectiveSelectedInvId || availableIdr < selectedCost}
               className="btn-editorial-filled w-full inline-flex items-center justify-center gap-2 min-h-[42px] disabled:opacity-50"
             >
               <Send size={14} aria-hidden="true" />
@@ -278,12 +316,12 @@ export function ResellerCreditsPanel({
       <div className="border border-[var(--border)] bg-[var(--bg-elevated)]">
         <div className="border-b border-[var(--border-subtle)] px-6 py-4">
           <h3 className="font-display text-xl font-light text-[var(--text-primary)]">
-            Riwayat Mutasi Kredit (Audit Ledger)
+            Riwayat Penggunaan Kredit
           </h3>
         </div>
         {!snapshot || snapshot.ledger.length === 0 ? (
           <p className="p-6 font-body text-sm text-[var(--text-secondary)]">
-            Belum ada riwayat transaksi kredit pada workspace ini.
+            Belum ada riwayat transaksi kredit pada akun ini.
           </p>
         ) : (
           <div className="overflow-x-auto">
@@ -299,7 +337,10 @@ export function ResellerCreditsPanel({
               </thead>
               <tbody className="divide-y divide-[var(--border-subtle)]">
                 {snapshot.ledger.map((row) => {
-                  const isCredit = row.entryType === "topup" || row.entryType === "refund" || row.entryType === "release";
+                  const isCredit =
+                    row.entryType === "topup" ||
+                    row.entryType === "refund" ||
+                    row.entryType === "release";
                   return (
                     <tr key={row.id}>
                       <td className="px-4 py-2.5 text-[var(--text-secondary)] whitespace-nowrap">
@@ -333,3 +374,8 @@ export function ResellerCreditsPanel({
     </div>
   );
 }
+
+const RESELLER_CREDIT_PRICING_COST = {
+  basic: RESELLER_CREDIT_TIERS.basic.platformCostIdr,
+  premium: RESELLER_CREDIT_TIERS.premium.platformCostIdr,
+};

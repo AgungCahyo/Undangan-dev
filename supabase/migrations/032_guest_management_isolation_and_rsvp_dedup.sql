@@ -25,9 +25,62 @@ alter table public.guest_links
 drop index if exists public.guest_links_slug_key;
 
 -- 2) Link RSVP submissions to the verified guest_links record (nullable for walk-ins).
-alter table public.rsvp_guests
-  add column if not exists guest_link_id uuid
-  references public.guest_links(id) on delete set null;
+--    Dynamically match the actual data type of public.guest_links.id (e.g. bigint vs uuid).
+do $$
+declare
+  v_pk_type text;
+  v_existing_type text;
+  v_non_null_count bigint;
+begin
+  select format_type(a.atttypid, a.atttypmod)
+    into v_pk_type
+    from pg_attribute a
+   where a.attrelid = 'public.guest_links'::regclass
+     and a.attname = 'id'
+     and not a.attisdropped;
+
+  if v_pk_type is null then
+    raise exception 'Column public.guest_links.id not found';
+  end if;
+
+  select format_type(a.atttypid, a.atttypmod)
+    into v_existing_type
+    from pg_attribute a
+   where a.attrelid = 'public.rsvp_guests'::regclass
+     and a.attname = 'guest_link_id'
+     and not a.attisdropped;
+
+  if v_existing_type is null then
+    execute format(
+      'alter table public.rsvp_guests add column guest_link_id %s',
+      v_pk_type
+    );
+  elsif v_existing_type <> v_pk_type then
+    execute 'select count(*) from public.rsvp_guests where guest_link_id is not null'
+      into v_non_null_count;
+    if v_non_null_count > 0 then
+      raise exception 'Cannot alter non-empty rsvp_guests.guest_link_id from % to %',
+        v_existing_type, v_pk_type;
+    end if;
+    alter table public.rsvp_guests drop constraint if exists rsvp_guests_guest_link_id_fkey;
+    execute format(
+      'alter table public.rsvp_guests alter column guest_link_id type %s using null::%s',
+      v_pk_type,
+      v_pk_type
+    );
+  end if;
+
+  if not exists (
+    select 1
+      from pg_constraint
+     where conname = 'rsvp_guests_guest_link_id_fkey'
+       and conrelid = 'public.rsvp_guests'::regclass
+  ) then
+    alter table public.rsvp_guests
+      add constraint rsvp_guests_guest_link_id_fkey
+      foreign key (guest_link_id) references public.guest_links(id) on delete set null;
+  end if;
+end $$;
 
 create index if not exists rsvp_guests_invitation_guest_link_idx
   on public.rsvp_guests (invitation_id, guest_link_id)

@@ -21,6 +21,7 @@ import {
   StatusText,
   type StatusTone,
 } from "@/src/components/ui/primitives";
+import { ResellerAdminTab } from "./ResellerAdminTab";
 
 const PAGE_SIZE = 15;
 
@@ -59,7 +60,14 @@ export function PlatformAdminClient({
 }: PlatformAdminClientProps) {
   const [overview, setOverview] = useState<PlatformAdminOverview>(initialOverview);
   const [tab, setTab] = useState<
-    "orders" | "packages" | "invitations" | "workspaces" | "customers" | "entitlements" | "audit"
+    | "orders"
+    | "resellers"
+    | "packages"
+    | "invitations"
+    | "workspaces"
+    | "customers"
+    | "entitlements"
+    | "audit"
   >("orders");
   const [search, setSearch] = useState("");
   const [orderStatusFilter, setOrderStatusFilter] = useState<"all" | OrderRecord["status"]>("all");
@@ -279,6 +287,7 @@ export function PlatformAdminClient({
             {(
               [
                 ["orders", `Pesanan (${overview.orders.length})`],
+                ["resellers", "Reseller & Kredit"],
                 ["packages", `Paket & Harga (${overview.packages.length})`],
                 ["invitations", `Undangan (${overview.invitations.length})`],
                 ["workspaces", `Workspace (${overview.workspaces.length})`],
@@ -338,6 +347,8 @@ export function PlatformAdminClient({
             </div>
           )}
         </div>
+
+        {tab === "resellers" && <ResellerAdminTab />}
 
         {tab === "orders" && (
           <section className="space-y-4">

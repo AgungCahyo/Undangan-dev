@@ -3,6 +3,10 @@ import "server-only";
 import type { AuthContext } from "@/src/server/auth";
 import { serviceClient } from "@/src/server/db";
 import { isMissingRelationError } from "@/src/server/invitation-scope";
+import {
+  isApprovedResellerTenantType,
+  requireApprovedResellerWorkspace,
+} from "@/src/server/reseller-auth";
 import { DEFAULT_PACKAGES } from "@/src/modules/billing/packages-catalog";
 import { mergeEntitlements } from "@/src/modules/billing/entitlements";
 import { evaluatePremiumPublishConflicts } from "@/src/modules/billing/premium-features";
@@ -33,6 +37,7 @@ export interface ResellerCreditLedgerEntry {
 export interface ResellerCreditSnapshot {
   schemaReady: boolean;
   workspaceId: string;
+  workspaceStatus: "active" | "suspended";
   balanceIdr: number;
   reservedIdr: number;
   availableIdr: number;
@@ -78,21 +83,135 @@ function parseRpcRow(data: unknown): {
   };
 }
 
+function mapCreditRpcError(
+  err: { message?: string; code?: string } | null | undefined,
+  fallback: string,
+  costIdr?: number,
+  tier?: ResellerPublishTier
+): { status: number; error: string } {
+  const msg = err?.message ?? "";
+  if (msg.includes("INSUFFICIENT_CREDIT")) {
+    return {
+      status: 402,
+      error: costIdr
+        ? `Saldo kredit tersedia tidak cukup. Dibutuhkan Rp${costIdr.toLocaleString("id-ID")} untuk paket ${tier === "premium" ? "Premium" : "Basic"}.`
+        : "Saldo kredit tersedia tidak cukup.",
+    };
+  }
+  if (msg.includes("RESELLER_NOT_APPROVED")) {
+    return {
+      status: 403,
+      error: "Fitur kredit reseller hanya tersedia untuk akun yang telah disetujui admin.",
+    };
+  }
+  if (msg.includes("WORKSPACE_SUSPENDED")) {
+    return {
+      status: 403,
+      error: "Akun reseller sedang ditangguhkan oleh admin.",
+    };
+  }
+  if (msg.includes("IDEMPOTENCY_KEY_CONFLICT")) {
+    return {
+      status: 409,
+      error: "Kunci permintaan sudah digunakan untuk akun lain.",
+    };
+  }
+  if (msg.includes("WORKSPACE_NOT_FOUND")) {
+    return { status: 404, error: "Workspace reseller tidak ditemukan." };
+  }
+  if (isMissingRelationError(err)) {
+    return { status: 503, error: "Skema kredit reseller belum siap. Jalankan migrasi 030 dan 033." };
+  }
+  return { status: 500, error: fallback };
+}
+
+function isMissingSourceRefColumn(err: { code?: string; message?: string } | null | undefined): boolean {
+  if (!err) return false;
+  return err.code === "42703" || /source_ref/i.test(err.message ?? "");
+}
+
+async function grantResellerEntitlementIdempotent(
+  db: NonNullable<ReturnType<typeof serviceClient>>,
+  input: {
+    workspaceId: string;
+    invitationId: string;
+    tier: ResellerPublishTier;
+    features: Record<string, unknown>;
+    grantedBy: string;
+    sourceRef: string;
+  }
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const packageCode = `reseller-${input.tier}`;
+  const payload = {
+    workspace_id: input.workspaceId,
+    invitation_id: input.invitationId,
+    source_type: "override" as const,
+    source_ref: input.sourceRef,
+    package_code: packageCode,
+    features: input.features,
+    expires_at: null,
+    is_active: true,
+    granted_by: input.grantedBy,
+  };
+
+  const upsertRes = await db
+    .from("entitlements")
+    .upsert(payload, { onConflict: "source_ref" });
+
+  if (!upsertRes.error) {
+    return { ok: true };
+  }
+
+  if (!isMissingSourceRefColumn(upsertRes.error)) {
+    return { ok: false, error: upsertRes.error.message || "Gagal menyimpan entitlement." };
+  }
+
+  // Fallback for databases where migration 033 has not yet added `source_ref`
+  const { data: existing, error: exErr } = await db
+    .from("entitlements")
+    .select("id")
+    .eq("workspace_id", input.workspaceId)
+    .eq("invitation_id", input.invitationId)
+    .eq("source_type", "override")
+    .eq("package_code", packageCode)
+    .eq("is_active", true)
+    .limit(1)
+    .maybeSingle();
+
+  if (exErr) {
+    return { ok: false, error: exErr.message || "Gagal memeriksa entitlement." };
+  }
+  if (existing) {
+    return { ok: true };
+  }
+
+  const fallbackInsert = await db.from("entitlements").insert({
+    workspace_id: input.workspaceId,
+    invitation_id: input.invitationId,
+    source_type: "override",
+    package_code: packageCode,
+    features: input.features,
+    expires_at: null,
+    is_active: true,
+    granted_by: input.grantedBy,
+  });
+
+  if (fallbackInsert.error) {
+    return { ok: false, error: fallbackInsert.error.message || "Gagal membuat entitlement." };
+  }
+  return { ok: true };
+}
+
 export async function getResellerCreditSnapshot(
   auth: AuthContext,
   workspaceId: string,
   limit = 40
 ): Promise<CreditResult<ResellerCreditSnapshot>> {
-  const { data: membership } = await auth.supabase
-    .from("workspace_members")
-    .select("role")
-    .eq("workspace_id", workspaceId)
-    .eq("user_id", auth.user.id)
-    .maybeSingle();
-
-  if (!membership) {
-    return { ok: false, status: 403, error: "Anda tidak memiliki akses ke workspace ini." };
-  }
+  const access = await requireApprovedResellerWorkspace(auth, workspaceId, {
+    allowedRoles: ["owner", "editor", "viewer"],
+    requireActive: false,
+  });
+  if (!access.ok) return access;
 
   const [accRes, ledRes] = await Promise.all([
     auth.supabase
@@ -114,6 +233,7 @@ export async function getResellerCreditSnapshot(
       data: {
         schemaReady: false,
         workspaceId,
+        workspaceStatus: access.data.status,
         balanceIdr: 0,
         reservedIdr: 0,
         availableIdr: 0,
@@ -134,6 +254,7 @@ export async function getResellerCreditSnapshot(
     data: {
       schemaReady: true,
       workspaceId,
+      workspaceStatus: access.data.status,
       balanceIdr,
       reservedIdr,
       availableIdr: Math.max(0, balanceIdr - reservedIdr),
@@ -144,8 +265,8 @@ export async function getResellerCreditSnapshot(
 }
 
 /**
- * Credits a reseller workspace via the atomic `reseller_credit_topup` Postgres RPC.
- * Caller MUST already be verified as a platform admin or verified payment webhook.
+ * Credits an approved & active reseller workspace via the atomic `reseller_credit_topup` RPC.
+ * Caller MUST already be verified as a platform admin.
  */
 export async function adminTopupResellerCredit(input: {
   workspaceId: string;
@@ -170,6 +291,22 @@ export async function adminTopupResellerCredit(input: {
     return { ok: false, status: 503, error: "Konfigurasi service role server belum tersedia." };
   }
 
+  const { data: ws, error: wsErr } = await db
+    .from("workspaces")
+    .select("id, tenant_type, status")
+    .eq("id", input.workspaceId)
+    .maybeSingle();
+
+  if (wsErr || !ws) {
+    return { ok: false, status: 404, error: "Workspace reseller tidak ditemukan." };
+  }
+  if (!isApprovedResellerTenantType(String(ws.tenant_type ?? "personal"))) {
+    return { ok: false, status: 403, error: "Top-up kredit hanya berlaku untuk akun reseller yang sudah disetujui." };
+  }
+  if (ws.status === "suspended") {
+    return { ok: false, status: 403, error: "Tidak dapat menambahkan kredit ke akun reseller yang sedang ditangguhkan." };
+  }
+
   const idempotencyKey = buildResellerCreditIdempotencyKey("topup", input.referenceId);
   const { data, error } = await db.rpc("reseller_credit_topup", {
     p_workspace_id: input.workspaceId,
@@ -183,10 +320,8 @@ export async function adminTopupResellerCredit(input: {
   });
 
   if (error) {
-    if (isMissingRelationError(error)) {
-      return { ok: false, status: 503, error: "Jalankan migrasi 030 terlebih dahulu." };
-    }
-    return { ok: false, status: 500, error: "Gagal menambahkan kredit reseller." };
+    const mapped = mapCreditRpcError(error, "Gagal menambahkan kredit reseller.");
+    return { ok: false, status: mapped.status, error: mapped.error };
   }
 
   const parsed = parseRpcRow(data);
@@ -210,9 +345,15 @@ export async function adminTopupResellerCredit(input: {
 }
 
 /**
- * Atomically reserves prepaid credit, publishes the invitation, grants the
- * scoped `basic` or `premium` entitlement, and finalizes consumption.
- * If publication fails, the reservation is immediately released back to available balance.
+ * Atomically reserves prepaid credit, publishes the invitation, finalizes credit
+ * consumption, and idempotently grants the scoped `basic` or `premium` entitlement.
+ *
+ * Guarantees:
+ * - Blocks personal accounts (`tenant_type !== 'reseller' | 'whitelabel'`)
+ * - Blocks suspended reseller accounts (`workspaces.status === 'suspended'`)
+ * - Safe against repeated requests with the same `clientRequestId` (no double deduction)
+ * - Blocks double-charging an already published invitation
+ * - Releases reserved credit immediately if publication fails
  */
 export async function publishInvitationWithResellerCredit(
   auth: AuthContext,
@@ -232,33 +373,32 @@ export async function publishInvitationWithResellerCredit(
     costIdr: number;
     balanceIdr: number;
     availableIdr: number;
+    duplicate?: boolean;
   }>
 > {
-  const { data: membership } = await auth.supabase
-    .from("workspace_members")
-    .select("role")
-    .eq("workspace_id", input.workspaceId)
-    .eq("user_id", auth.user.id)
-    .maybeSingle();
-
-  if (!membership || !["owner", "editor"].includes(String(membership.role))) {
-    return { ok: false, status: 403, error: "Anda tidak memiliki izin menerbitkan undangan di workspace ini." };
-  }
+  const access = await requireApprovedResellerWorkspace(auth, input.workspaceId, {
+    allowedRoles: ["owner", "editor"],
+    requireActive: true,
+  });
+  if (!access.ok) return access;
 
   const db = serviceClient();
   if (!db) {
     return { ok: false, status: 503, error: "Konfigurasi service role server belum tersedia." };
   }
 
-  const { data: inv } = await db
+  const { data: inv, error: invErr } = await db
     .from("invitations")
-    .select("id, workspace_id, draft_revision_id")
+    .select("id, workspace_id, slug, status, draft_revision_id, published_at, expires_at, grace_ends_at")
     .eq("id", input.invitationId)
     .eq("workspace_id", input.workspaceId)
     .maybeSingle();
 
-  if (!inv || !inv.draft_revision_id) {
+  if (invErr || !inv || !inv.draft_revision_id) {
     return { ok: false, status: 404, error: "Draft undangan tidak ditemukan di workspace ini." };
+  }
+  if (inv.status === "suspended") {
+    return { ok: false, status: 403, error: "Undangan ini sedang ditangguhkan oleh admin platform." };
   }
 
   const fallbackPkg = DEFAULT_PACKAGES.find((p) => p.code === input.tier);
@@ -268,10 +408,75 @@ export async function publishInvitationWithResellerCredit(
     .eq("code", input.tier)
     .maybeSingle();
 
-  const tierFeatures = (pkgRow?.entitlements ?? fallbackPkg?.entitlements ?? { canPublish: true }) as Record<string, unknown>;
+  const tierFeatures = {
+    ...((pkgRow?.entitlements ?? fallbackPkg?.entitlements ?? { canPublish: true }) as Record<string, unknown>),
+    // Custom domain & reseller white-label remain deferred
+    customDomain: false,
+  };
   const targetEntitlements = mergeEntitlements([{ isActive: true, features: tierFeatures }]);
 
-  // Verify draft template/features match the chosen reseller tier BEFORE reserving credit
+  const costIdr = getResellerPublishCostIdr(input.tier);
+  const reserveKey = buildResellerCreditIdempotencyKey("reserve", input.invitationId, input.clientRequestId);
+  const consumeKey = buildResellerCreditIdempotencyKey("consume", input.invitationId, input.clientRequestId);
+  const releaseKey = buildResellerCreditIdempotencyKey("release", input.invitationId, input.clientRequestId);
+  const entitlementSourceRef = `reseller-credit:${input.invitationId}:${input.clientRequestId}`;
+
+  // 1) Fast idempotency check: if this exact clientRequestId was already consumed,
+  //    ensure entitlement exists and return without reserving or deducting again.
+  const { data: existingConsume } = await db
+    .from("reseller_credit_ledger")
+    .select("workspace_id, reference_id, balance_after_idr, reserved_after_idr")
+    .eq("idempotency_key", consumeKey)
+    .maybeSingle();
+
+  if (existingConsume) {
+    if (String(existingConsume.workspace_id) !== input.workspaceId || String(existingConsume.reference_id) !== input.invitationId) {
+      return { ok: false, status: 409, error: "Kunci permintaan sudah digunakan untuk undangan lain." };
+    }
+    const entRes = await grantResellerEntitlementIdempotent(db, {
+      workspaceId: input.workspaceId,
+      invitationId: input.invitationId,
+      tier: input.tier,
+      features: tierFeatures,
+      grantedBy: auth.user.id,
+      sourceRef: entitlementSourceRef,
+    });
+    if (!entRes.ok) {
+      return { ok: false, status: 500, error: "Publikasi sudah tercatat, namun gagal memastikan hak akses. Hubungi admin." };
+    }
+    const { data: walletRow } = await db
+      .from("reseller_credit_accounts")
+      .select("balance_idr, reserved_idr")
+      .eq("workspace_id", input.workspaceId)
+      .maybeSingle();
+    const bal = Number(walletRow?.balance_idr ?? existingConsume.balance_after_idr ?? 0);
+    const resv = Number(walletRow?.reserved_idr ?? existingConsume.reserved_after_idr ?? 0);
+    return {
+      ok: true,
+      data: {
+        slug: String(inv.slug),
+        publishedAt: String(inv.published_at ?? new Date().toISOString()),
+        expiresAt: inv.expires_at ? String(inv.expires_at) : null,
+        graceEndsAt: inv.grace_ends_at ? String(inv.grace_ends_at) : null,
+        tier: input.tier,
+        costIdr,
+        balanceIdr: bal,
+        availableIdr: Math.max(0, bal - resv),
+        duplicate: true,
+      },
+    };
+  }
+
+  // 2) Prevent accidental double charge on an already published invitation
+  if (inv.status === "published") {
+    return {
+      ok: false,
+      status: 409,
+      error: "Undangan ini sudah diterbitkan. Perubahan konten tetap dapat disimpan tanpa memotong kredit lagi.",
+    };
+  }
+
+  // 3) Validate draft template/features match the chosen reseller tier BEFORE reserving credit
   const { data: draftRev } = await db
     .from("invitation_revisions")
     .select("document")
@@ -298,11 +503,7 @@ export async function publishInvitationWithResellerCredit(
     }
   }
 
-  const costIdr = getResellerPublishCostIdr(input.tier);
-  const reserveKey = buildResellerCreditIdempotencyKey("reserve", input.invitationId, input.clientRequestId);
-  const consumeKey = buildResellerCreditIdempotencyKey("consume", input.invitationId, input.clientRequestId);
-  const releaseKey = buildResellerCreditIdempotencyKey("release", input.invitationId, input.clientRequestId);
-
+  // 4) Reserve prepaid credit atomically
   const reserveRes = await db.rpc("reseller_credit_reserve", {
     p_workspace_id: input.workspaceId,
     p_amount_idr: costIdr,
@@ -315,21 +516,16 @@ export async function publishInvitationWithResellerCredit(
   });
 
   if (reserveRes.error) {
-    const msg = reserveRes.error.message ?? "";
-    if (msg.includes("INSUFFICIENT_CREDIT")) {
-      return {
-        ok: false,
-        status: 402,
-        error: `Saldo kredit tersedia tidak cukup. Dibutuhkan Rp${costIdr.toLocaleString("id-ID")} untuk paket ${input.tier === "premium" ? "Premium" : "Basic"}.`,
-      };
-    }
-    if (isMissingRelationError(reserveRes.error)) {
-      return { ok: false, status: 503, error: "Jalankan migrasi 030 terlebih dahulu." };
-    }
-    return { ok: false, status: 500, error: "Gagal mereservasi kredit reseller." };
+    const mapped = mapCreditRpcError(
+      reserveRes.error,
+      "Gagal mereservasi kredit reseller.",
+      costIdr,
+      input.tier
+    );
+    return { ok: false, status: mapped.status, error: mapped.error };
   }
 
-  // Attempt publication; on any failure immediately compensate by releasing the reservation.
+  // 5) Publish draft; on failure immediately release reservation
   const pubRes = await publishInvitationDraft(auth, input.invitationId);
   if (!pubRes.ok) {
     await db.rpc("reseller_credit_release", {
@@ -345,7 +541,7 @@ export async function publishInvitationWithResellerCredit(
     return { ok: false, status: pubRes.status, error: pubRes.error };
   }
 
-  // Finalize consumption atomically
+  // 6) Finalize consumption atomically
   const consumeRes = await db.rpc("reseller_credit_consume", {
     p_workspace_id: input.workspaceId,
     p_amount_idr: costIdr,
@@ -358,20 +554,42 @@ export async function publishInvitationWithResellerCredit(
   });
 
   if (consumeRes.error) {
-    return { ok: false, status: 500, error: "Undangan terbit namun gagal memfinalisasi ledger kredit. Hubungi admin." };
+    const mapped = mapCreditRpcError(
+      consumeRes.error,
+      "Undangan terbit namun gagal memfinalisasi ledger kredit. Hubungi admin."
+    );
+    return { ok: false, status: mapped.status, error: mapped.error };
   }
 
-  // Grant scoped entitlement matching the paid tier (customDomain stays false per OD-07)
-  await db.from("entitlements").insert({
-    workspace_id: input.workspaceId,
-    invitation_id: input.invitationId,
-    source_type: "override",
-    package_code: `reseller-${input.tier}`,
+  // 7) Grant scoped entitlement idempotently and fail loudly if it fails
+  const entRes = await grantResellerEntitlementIdempotent(db, {
+    workspaceId: input.workspaceId,
+    invitationId: input.invitationId,
+    tier: input.tier,
     features: tierFeatures,
-    expires_at: null,
-    is_active: true,
-    granted_by: auth.user.id,
+    grantedBy: auth.user.id,
+    sourceRef: entitlementSourceRef,
   });
+
+  if (!entRes.ok) {
+    await db
+      .from("audit_logs")
+      .insert({
+        actor_user_id: auth.user.id,
+        workspace_id: input.workspaceId,
+        invitation_id: input.invitationId,
+        action: "reseller_credit.entitlement_error",
+        target_type: "invitation",
+        target_id: input.invitationId,
+        diff: { tier: input.tier, sourceRef: entitlementSourceRef, error: entRes.error },
+      })
+      .then(() => undefined, () => undefined);
+    return {
+      ok: false,
+      status: 500,
+      error: "Kredit terpotong dan undangan terbit, namun gagal mengaktifkan hak akses paket. Hubungi admin.",
+    };
+  }
 
   const wallet = parseRpcRow(consumeRes.data);
   return {
@@ -385,6 +603,7 @@ export async function publishInvitationWithResellerCredit(
       costIdr,
       balanceIdr: wallet?.balanceIdr ?? 0,
       availableIdr: wallet?.availableIdr ?? 0,
+      duplicate: wallet?.duplicate ?? false,
     },
   };
 }

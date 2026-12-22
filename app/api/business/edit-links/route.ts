@@ -5,6 +5,7 @@ import { requireUser } from "@/src/server/auth";
 import { enforceRateLimit } from "@/src/server/rate-limit";
 import { UUID_RE } from "@/src/lib/validation/public-inputs";
 import { ensurePersonalWorkspaceForUser } from "@/src/modules/invitations/supabase-repository";
+import { requireApprovedResellerWorkspace } from "@/src/server/reseller-auth";
 import {
   createInvitationEditLink,
   revokeInvitationEditLink,
@@ -53,6 +54,12 @@ export async function POST(req: Request) {
 
   if (!targetWsId) return fail("Workspace aktif tidak ditemukan.", 403);
 
+  const access = await requireApprovedResellerWorkspace(auth.ctx, targetWsId, {
+    allowedRoles: ["owner", "editor"],
+    requireActive: true,
+  });
+  if (!access.ok) return fail(access.error, access.status);
+
   const created = await createInvitationEditLink(auth.ctx, targetWsId, {
     invitationId: parsed.data.invitationId,
     label: parsed.data.label,
@@ -97,6 +104,12 @@ export async function DELETE(req: Request) {
       : wsRes.data[0]?.id;
 
   if (!targetWsId) return fail("Workspace aktif tidak ditemukan.", 403);
+
+  const access = await requireApprovedResellerWorkspace(auth.ctx, targetWsId, {
+    allowedRoles: ["owner", "editor"],
+    requireActive: false,
+  });
+  if (!access.ok) return fail(access.error, access.status);
 
   const revoked = await revokeInvitationEditLink(auth.ctx, targetWsId, parsed.data.linkId);
   if (!revoked.ok) return fail(revoked.error, revoked.status);

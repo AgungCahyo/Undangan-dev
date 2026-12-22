@@ -3,6 +3,7 @@ import { fail } from "@/src/server/http";
 import { requireUser } from "@/src/server/auth";
 import { UUID_RE } from "@/src/lib/validation/public-inputs";
 import { ensurePersonalWorkspaceForUser } from "@/src/modules/invitations/supabase-repository";
+import { requireApprovedResellerWorkspace } from "@/src/server/reseller-auth";
 import { getResellerOverview } from "@/src/modules/reseller/supabase-reseller";
 
 export const dynamic = "force-dynamic";
@@ -22,10 +23,40 @@ export async function GET(req: Request) {
 
   if (!targetWsId) return fail("Workspace aktif tidak ditemukan.", 404);
 
+  const access = await requireApprovedResellerWorkspace(auth.ctx, targetWsId, {
+    allowedRoles: ["owner", "editor", "viewer"],
+    requireActive: false,
+  });
+  if (!access.ok) return fail(access.error, access.status);
+
   const overview = await getResellerOverview(auth.ctx, targetWsId);
   if (!overview.ok) return fail(overview.error, overview.status);
 
-  return NextResponse.json(overview.data, {
-    headers: { "Cache-Control": "private, no-store" },
-  });
+  return NextResponse.json(
+    {
+      schemaReady: overview.data.schemaReady,
+      workspace: {
+        id: overview.data.workspace.id,
+        name: overview.data.workspace.name,
+        slug: overview.data.workspace.slug,
+        tenantType: overview.data.workspace.tenantType,
+        status: overview.data.workspace.status,
+        businessProfile: overview.data.workspace.businessProfile,
+      },
+      stats: {
+        activeInvitations: overview.data.stats.activeInvitations,
+        draftInvitations: overview.data.stats.draftInvitations,
+        totalInvitations: overview.data.invitations.length,
+      },
+      invitations: overview.data.invitations.map((inv) => ({
+        id: inv.id,
+        slug: inv.slug,
+        title: inv.title,
+        status: inv.status,
+        primaryEventDate: inv.primaryEventDate,
+      })),
+      editLinks: overview.data.editLinks,
+    },
+    { headers: { "Cache-Control": "private, no-store" } }
+  );
 }

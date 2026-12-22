@@ -6,6 +6,7 @@ import { getResellerOverview } from "@/src/modules/reseller/supabase-reseller";
 import { WorkspaceHeader } from "@/src/components/dashboard/WorkspaceHeader";
 import { BusinessDashboardClient } from "@/src/components/business/BusinessDashboardClient";
 import { BRAND_META_SUFFIX } from "@/src/config/brand";
+import { isApprovedResellerTenantType } from "@/src/server/reseller-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +33,11 @@ export default async function BusinessDashboardPage() {
     redirect("/dashboard");
   }
 
+  // Strictly block personal accounts from accessing the reseller dashboard.
+  if (!isApprovedResellerTenantType(overviewRes.data.workspace.tenantType)) {
+    redirect("/business/onboarding");
+  }
+
   return (
     <div className="min-h-screen bg-[var(--bg-primary)]">
       <WorkspaceHeader
@@ -41,7 +47,24 @@ export default async function BusinessDashboardPage() {
         tenantType={overviewRes.data.workspace.tenantType}
       />
       <main>
-        <BusinessDashboardClient initialData={overviewRes.data} />
+        <BusinessDashboardClient
+          initialWorkspace={{
+            id: overviewRes.data.workspace.id,
+            name: overviewRes.data.workspace.name,
+            slug: overviewRes.data.workspace.slug,
+            tenantType: overviewRes.data.workspace.tenantType,
+            status: overviewRes.data.workspace.status,
+            businessProfile: overviewRes.data.workspace.businessProfile,
+          }}
+          initialInvitations={overviewRes.data.invitations.map((inv) => ({
+            id: inv.id,
+            slug: inv.slug,
+            title: inv.title,
+            status: inv.status,
+            primaryEventDate: inv.primaryEventDate,
+          }))}
+          initialEditLinks={overviewRes.data.editLinks}
+        />
       </main>
     </div>
   );

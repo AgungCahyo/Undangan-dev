@@ -288,13 +288,13 @@ export async function getResellerOverview(
 }
 
 /**
- * Upgrades a `personal` workspace to `reseller` after verifying workspace owner role.
- * Never downgrades a `whitelabel` workspace or reactivates a `suspended` workspace.
+ * Self-activation is disabled. Reseller accounts must be submitted via
+ * `submitResellerApplication` and approved by a platform administrator.
  */
 export async function activateResellerProfile(
-  auth: AuthContext,
-  workspaceId: string,
-  input: {
+  _auth: AuthContext,
+  _workspaceId: string,
+  _input: {
     businessName: string;
     city?: string;
     whatsapp?: string;
@@ -303,68 +303,14 @@ export async function activateResellerProfile(
     accentColor?: string;
   }
 ): Promise<ResellerResult<{ workspaceId: string; tenantType: string }>> {
-  const mem = await requireWorkspaceMembership(auth, workspaceId, ["owner"]);
-  if (!mem.ok) return mem;
-
-  const db = serviceClient();
-  if (!db) {
-    return { ok: false, status: 503, error: "Konfigurasi database server belum tersedia." };
-  }
-
-  const { data: ws, error: wsErr } = await db
-    .from("workspaces")
-    .select("id, tenant_type, status")
-    .eq("id", workspaceId)
-    .maybeSingle();
-
-  if (wsErr || !ws) {
-    return { ok: false, status: 404, error: "Workspace tidak ditemukan." };
-  }
-  if (ws.status === "suspended") {
-    return { ok: false, status: 403, error: "Workspace sedang ditangguhkan." };
-  }
-
-  const nextTenantType = ws.tenant_type === "whitelabel" ? "whitelabel" : "reseller";
-  const businessProfile = {
-    displayName: input.businessName.trim(),
-    city: input.city?.trim() || "",
-    whatsapp: input.whatsapp?.trim() || "",
-    email: input.email?.trim() || "",
-    description: input.description?.trim() || "",
+  void _auth;
+  void _workspaceId;
+  void _input;
+  return {
+    ok: false,
+    status: 403,
+    error: "Aktivasi reseller mandiri dinonaktifkan. Ajukan pendaftaran untuk ditinjau admin.",
   };
-  const branding = {
-    displayName: input.businessName.trim(),
-    ...(input.accentColor ? { accentColor: input.accentColor.trim() } : {}),
-  };
-
-  const { error: updErr } = await db
-    .from("workspaces")
-    .update({
-      name: input.businessName.trim(),
-      tenant_type: nextTenantType,
-      business_profile: businessProfile,
-      branding,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", workspaceId);
-
-  if (updErr) {
-    return { ok: false, status: 500, error: "Gagal mengaktifkan profil bisnis reseller." };
-  }
-
-  await db
-    .from("audit_logs")
-    .insert({
-      actor_user_id: auth.user.id,
-      workspace_id: workspaceId,
-      action: "workspace.reseller_activated",
-      target_type: "workspace",
-      target_id: workspaceId,
-      diff: { tenantType: nextTenantType, businessName: input.businessName.trim() },
-    })
-    .then(() => undefined, () => undefined);
-
-  return { ok: true, data: { workspaceId, tenantType: nextTenantType } };
 }
 
 export async function createResellerCustomer(

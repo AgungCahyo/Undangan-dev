@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Check, Lock, Users } from "lucide-react";
+import { ArrowRight, Check, Lock } from "lucide-react";
 import { PublicHeader } from "@/src/components/public/PublicHeader";
 import { PublicFooter } from "@/src/components/public/PublicFooter";
-import { MarginSimulatorClient } from "@/src/components/business/MarginSimulatorClient";
 import { BRAND_META_SUFFIX, BRAND_NAME } from "@/src/config/brand";
+import { formatIdr, RESELLER_CREDIT_PRICING } from "@/src/modules/billing/packages-catalog";
 
 export const metadata: Metadata = {
-  title: `Untuk Bisnis & Reseller — ${BRAND_META_SUFFIX}`,
-  description: `Bangun layanan undangan pernikahan digital Anda di atas infrastruktur ${BRAND_NAME} dengan pengelolaan pelanggan, pesanan, dan tautan isi data yang terisolasi aman.`,
+  title: `Program Reseller — ${BRAND_META_SUFFIX}`,
+  description: `Ajukan akun reseller ${BRAND_NAME} untuk membuat dan mengelola undangan pernikahan digital klien dengan sistem kredit prabayar yang sederhana.`,
 };
 
 export default function BusinessLandingPage() {
@@ -25,12 +25,12 @@ export default function BusinessLandingPage() {
                 Program Reseller {BRAND_NAME}
               </p>
               <h1 className="font-display text-4xl sm:text-5xl md:text-6xl font-light leading-[1.08] tracking-tight text-[var(--text-primary)]">
-                Kelola layanan undangan digital klien dari satu platform.
+                Buat dan terbitkan undangan klien dengan biaya platform tetap.
               </h1>
               <p className="font-body text-base md:text-lg text-[var(--text-secondary)] leading-relaxed max-w-[60ch]">
-                Gunakan Visual Studio, enam sistem desain template, dan engine publikasi yang sama
-                untuk menangani banyak pasangan pengantin—lengkap dengan pencatatan pelanggan,
-                pesanan, dan tautan isi data draft yang terisolasi per undangan.
+                Susun draft undangan secara gratis, gunakan kredit prabayar hanya saat undangan
+                diterbitkan, dan tentukan sendiri harga jual kepada pelanggan Anda. Seluruh
+                pengajuan reseller ditinjau terlebih dahulu oleh admin platform.
               </p>
             </div>
             <div className="md:col-span-4 flex flex-col sm:flex-row md:flex-col gap-3 md:items-end">
@@ -38,50 +38,49 @@ export default function BusinessLandingPage() {
                 href="/business/onboarding"
                 className="btn-editorial-filled inline-flex items-center justify-center gap-2 !w-auto !py-3 !px-7 whitespace-nowrap"
               >
-                Aktifkan Mode Reseller
+                Ajukan Jadi Reseller
                 <ArrowRight size={15} aria-hidden="true" />
               </Link>
               <Link
                 href="/business/dashboard"
                 className="btn-editorial-sm inline-flex items-center justify-center min-h-[42px] !px-6 whitespace-nowrap"
               >
-                Buka Dashboard Reseller
+                Dashboard Reseller
               </Link>
             </div>
           </div>
         </section>
 
-        {/* Two Delivery Models */}
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-16 md:py-20 space-y-10">
+        {/* Transparent Platform Cost */}
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-16 md:py-20 space-y-8">
           <div className="max-w-2xl space-y-2">
             <p className="font-body text-xs tracking-[0.18em] uppercase text-[var(--accent)]">
-              Dua Pola Kerja
+              Biaya Platform Reseller
             </p>
             <h2 className="font-display text-3xl md:text-4xl font-light text-[var(--text-primary)]">
-              Sesuaikan alur pengerjaan dengan gaya layanan Anda.
+              Bayar per publikasi, tanpa langganan bulanan.
             </h2>
+            <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
+              Pelanggan membayar langsung kepada Anda. {BRAND_NAME} hanya mengenakan biaya
+              penggunaan platform melalui kredit prabayar ketika undangan berhasil diterbitkan.
+            </p>
           </div>
 
           <div className="grid md:grid-cols-2 border border-[var(--border)] bg-[var(--bg-elevated)] divide-y md:divide-y-0 md:divide-x divide-[var(--border-subtle)]">
             <article className="p-8 space-y-5">
-              <div className="flex items-center justify-between gap-3">
-                <span className="font-body text-[11px] uppercase tracking-[0.16em] text-[var(--accent)]">
-                  Model 1
-                </span>
-                <Users size={18} strokeWidth={1.5} className="text-[var(--text-tertiary)]" aria-hidden="true" />
-              </div>
-              <h3 className="font-display text-2xl md:text-3xl font-light">
-                Reseller-Managed
-              </h3>
-              <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
-                Layanan terima beres. Anda membuat undangan, menyusun tata letak dan galeri di
-                Visual Studio, meninjau hasil akhir, lalu mempublikasikannya atas nama klien.
+              <p className="font-body text-[11px] uppercase tracking-[0.16em] text-[var(--text-tertiary)]">
+                Basic Reseller
+              </p>
+              <p className="font-display text-4xl font-light tabular-nums text-[var(--text-primary)]">
+                {formatIdr(RESELLER_CREDIT_PRICING.basic.platformCostIdr)}
+                <span className="font-body text-sm text-[var(--text-tertiary)]"> / publikasi</span>
               </p>
               <ul className="space-y-2 font-body text-sm text-[var(--text-secondary)]">
                 {[
-                  "Kontrol penuh desain, tema, dan urutan bagian",
-                  "Satu dashboard untuk memantau status seluruh pesanan klien",
-                  "Pencatatan harga jual dan biaya platform terpisah dari tagihan sistem",
+                  "Pembuatan & pengeditan draft gratis",
+                  "Kredit hanya dipotong saat publikasi berhasil",
+                  "Tautan isi data sementara untuk klien (gratis)",
+                  "Jumlah tamu tidak dibatasi",
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
                     <Check size={15} className="text-[var(--accent)] shrink-0 mt-0.5" aria-hidden="true" />
@@ -92,24 +91,19 @@ export default function BusinessLandingPage() {
             </article>
 
             <article className="p-8 space-y-5">
-              <div className="flex items-center justify-between gap-3">
-                <span className="font-body text-[11px] uppercase tracking-[0.16em] text-[var(--accent)]">
-                  Model 2
-                </span>
-                <Lock size={18} strokeWidth={1.5} className="text-[var(--text-tertiary)]" aria-hidden="true" />
-              </div>
-              <h3 className="font-display text-2xl md:text-3xl font-light">
-                Customer-Assisted
-              </h3>
-              <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
-                Bagikan tautan sementara khusus agar pasangan dapat langsung mengisi nama mempelai,
-                tanggal acara, kutipan pembuka, dan pesan penutup pada draft undangan mereka.
+              <p className="font-body text-[11px] uppercase tracking-[0.16em] text-[var(--accent)]">
+                Premium Reseller
+              </p>
+              <p className="font-display text-4xl font-light tabular-nums text-[var(--text-primary)]">
+                {formatIdr(RESELLER_CREDIT_PRICING.premium.platformCostIdr)}
+                <span className="font-body text-sm text-[var(--text-tertiary)]"> / publikasi</span>
               </p>
               <ul className="space-y-2 font-body text-sm text-[var(--text-secondary)]">
                 {[
-                  "Hanya membuka formulir isi data draft satu undangan terkait",
-                  "Tanpa akses ke daftar tamu, tagihan, pesanan, maupun tombol publikasi",
-                  "Memiliki masa berlaku dan dapat dicabut kapan saja dari dashboard",
+                  "Semua cakupan paket Basic reseller",
+                  "Akses fitur & template Premium",
+                  "Kredit hanya dipotong saat publikasi berhasil",
+                  "Jumlah tamu tidak dibatasi",
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
                     <Check size={15} className="text-[var(--accent)] shrink-0 mt-0.5" aria-hidden="true" />
@@ -121,76 +115,63 @@ export default function BusinessLandingPage() {
           </div>
         </section>
 
-        {/* Data Isolation Pillars */}
+        {/* How it works */}
         <section className="border-y border-[var(--border-subtle)] bg-[var(--bg-secondary)]">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 md:py-16 grid sm:grid-cols-3 gap-8">
             <div className="space-y-2">
+              <p className="font-body text-xs uppercase tracking-[0.16em] text-[var(--accent)]">1. Pengajuan</p>
               <h3 className="font-display text-xl font-light text-[var(--text-primary)]">
-                Isolasi Per Workspace
+                Ajukan &amp; Tunggu Persetujuan
               </h3>
               <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
-                Data pelanggan, pesanan, dan undangan bisnis Anda terkunci di workspace sendiri dan
-                tidak dapat dibaca atau diubah lintas akun.
+                Kirim profil usaha singkat Anda. Admin {BRAND_NAME} akan meninjau dan menyetujui
+                pengajuan sebelum fitur reseller aktif.
               </p>
             </div>
             <div className="space-y-2">
+              <p className="font-body text-xs uppercase tracking-[0.16em] text-[var(--accent)]">2. Kredit Prabayar</p>
               <h3 className="font-display text-xl font-light text-[var(--text-primary)]">
-                Hak Akses Per Undangan
+                Top-Up Manual Terverifikasi
               </h3>
               <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
-                Setiap undangan memiliki status publikasi dan kuota fitur sendiri, sehingga pergantian
-                template atau suntingan pada satu klien tidak memengaruhi klien lain.
+                Setelah akun aktif, saldo kredit ditambahkan oleh admin berdasarkan transfer yang
+                terverifikasi dan tercatat rapi di riwayat mutasi.
               </p>
             </div>
             <div className="space-y-2">
+              <p className="font-body text-xs uppercase tracking-[0.16em] text-[var(--accent)] flex items-center gap-1.5">
+                <Lock size={12} aria-hidden="true" /> 3. Isolasi Aman
+              </p>
               <h3 className="font-display text-xl font-light text-[var(--text-primary)]">
-                Tanpa Kehilangan Data Lama
+                Tautan Isi Data Klien Gratis
               </h3>
               <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
-                Mengaktifkan mode Reseller memperbarui profil workspace Anda secara bertahap tanpa
-                mengubah tautan publik atau draft yang sudah ada.
+                Bagikan tautan sementara agar pasangan dapat melengkapi teks atau foto draft tanpa
+                melihat informasi kredit maupun biaya platform.
               </p>
             </div>
           </div>
         </section>
 
-        {/* Example Margin Simulator */}
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-16 md:py-20 space-y-6">
-          <div className="max-w-2xl space-y-2">
-            <p className="font-body text-xs tracking-[0.18em] uppercase text-[var(--accent)]">
-              Transparansi Skema
-            </p>
-            <h2 className="font-display text-3xl md:text-4xl font-light text-[var(--text-primary)]">
-              Simulasikan skenario margin usaha Anda.
-            </h2>
-            <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
-              Tanpa biaya bulanan pada tahap awal. Biaya kredit prabayar platform: Basic Rp25.000
-              dan Premium Rp45.000 per publikasi sukses (draft tidak mengurangi kredit). Anda bebas
-              menentukan harga jual ke klien.
-            </p>
-          </div>
-          <MarginSimulatorClient />
-        </section>
-
-        {/* FAQ */}
-        <section className="border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
+        {/* Simple FAQ */}
+        <section className="bg-[var(--bg-elevated)]">
           <div className="max-w-4xl mx-auto px-4 sm:px-6 py-16 md:py-20 space-y-8">
             <h2 className="font-display text-3xl md:text-4xl font-light text-[var(--text-primary)]">
-              Pertanyaan Umum Program Reseller
+              Pertanyaan Umum
             </h2>
             <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
               {[
                 {
-                  q: "Apakah saya harus membuat akun baru untuk menjadi Reseller?",
-                  a: "Tidak. Akun KalaNikah Anda saat ini dapat langsung ditingkatkan menjadi workspace Reseller melalui halaman aktivasi tanpa kehilangan draft maupun undangan aktif.",
+                  q: "Apakah pengajuan reseller langsung aktif?",
+                  a: "Tidak. Setiap pengajuan wajib ditinjau dan disetujui terlebih dahulu oleh pemilik platform.",
                 },
                 {
-                  q: "Apakah klien yang menerima tautan isi data bisa melihat pesanan lain?",
-                  a: "Tidak. Tautan isi data hanya terikat pada satu undangan tertentu dan hanya mengizinkan pengisian data teks utama pada draft. Klien tidak dapat membuka dashboard, daftar tamu, maupun tombol publikasi.",
+                  q: "Apakah ada komisi atau pemotongan dari harga jual ke klien?",
+                  a: "Tidak ada. Anda bebas menentukan harga jual sendiri, dan pelanggan membayar langsung kepada Anda.",
                 },
                 {
-                  q: "Bagaimana skema biaya reseller dan dukungan domain khusus?",
-                  a: "Reseller menggunakan kredit prabayar tanpa biaya bulanan (Basic Rp25.000 dan Premium Rp45.000 per publikasi berhasil). Layanan custom domain dan White Label ditagih terpisah dari paket publikasi dengan aktivasi maksimal 2 hari kerja setelah DNS valid.",
+                  q: "Apakah membuat draft memotong kredit?",
+                  a: "Tidak. Pembuatan dan pengeditan draft gratis. Kredit prabayar hanya dipotong ketika undangan berhasil diterbitkan.",
                 },
               ].map((item) => (
                 <details key={item.q} className="group py-4">
@@ -210,12 +191,12 @@ export default function BusinessLandingPage() {
               ))}
             </div>
 
-            <div className="pt-4 flex flex-wrap gap-3">
+            <div className="pt-4">
               <Link
                 href="/business/onboarding"
                 className="btn-editorial-filled inline-flex items-center gap-2 !w-auto !py-3 !px-6"
               >
-                Mulai Aktivasi Reseller
+                Ajukan Jadi Reseller
                 <ArrowRight size={14} aria-hidden="true" />
               </Link>
             </div>

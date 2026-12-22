@@ -100,6 +100,29 @@ describe("guest management summary & deduplication", () => {
     expect(summary.unconfirmed).toBe(1);
   });
 
+  it("matches numeric bigint guest_links.id against string or number guest_link_id", () => {
+    const guests = [
+      { id: 42, slug: "rina", name: "Rina", views: 2 },
+      { id: 43, slug: "doni", name: "Doni", views: 0 },
+    ];
+    const rsvps = [
+      {
+        id: 100,
+        guest_link_id: "42",
+        name: "Rina",
+        attendance: "attending",
+        guest_count: 2,
+        created_at: "2027-02-02T10:00:00Z",
+      },
+    ];
+
+    const { rsvpBySlug, summary } = computeGuestAttendanceSummary(guests, rsvps);
+    expect(rsvpBySlug.rina.status).toBe("attending");
+    expect(rsvpBySlug.doni.status).toBe("unconfirmed");
+    expect(summary.attending).toBe(1);
+    expect(summary.walkInResponses).toBe(0);
+  });
+
   it("fetches beyond 1,000 rows without truncation via range pagination", async () => {
     const total = 2450;
     const dataset = Array.from({ length: total }, (_, idx) => ({ id: idx + 1 }));

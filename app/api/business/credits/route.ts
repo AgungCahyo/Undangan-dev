@@ -3,6 +3,7 @@ import { fail } from "@/src/server/http";
 import { requireUser } from "@/src/server/auth";
 import { UUID_RE } from "@/src/lib/validation/public-inputs";
 import { ensurePersonalWorkspaceForUser } from "@/src/modules/invitations/supabase-repository";
+import { requireApprovedResellerWorkspace } from "@/src/server/reseller-auth";
 import { getResellerCreditSnapshot } from "@/src/modules/reseller/credits";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +22,12 @@ export async function GET(req: Request) {
       : wsRes.data[0]?.id;
 
   if (!targetWsId) return fail("Workspace aktif tidak ditemukan.", 404);
+
+  const access = await requireApprovedResellerWorkspace(auth.ctx, targetWsId, {
+    allowedRoles: ["owner", "editor", "viewer"],
+    requireActive: false,
+  });
+  if (!access.ok) return fail(access.error, access.status);
 
   const snap = await getResellerCreditSnapshot(auth.ctx, targetWsId);
   if (!snap.ok) return fail(snap.error, snap.status);

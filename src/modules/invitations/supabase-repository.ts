@@ -932,16 +932,19 @@ export async function publishInvitationDraft(
     updatePayload.grace_ends_at = nextGraceEndsAt;
   }
 
-  const { error: updErr } = await auth.supabase
+  const adminDb = serviceClient();
+  const writerDb = adminDb ?? auth.supabase;
+
+  const { error: updErr } = await writerDb
     .from("invitations")
     .update(updatePayload)
-    .eq("id", invitationId);
+    .eq("id", invitationId)
+    .eq("workspace_id", String(invRow.workspace_id));
 
   if (updErr) {
     return { ok: false, status: 500, error: "Gagal memperbarui status publikasi undangan." };
   }
 
-  const adminDb = serviceClient();
   if (adminDb) {
     await adminDb
       .from("audit_logs")

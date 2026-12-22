@@ -27,7 +27,7 @@ export function readGuestSlug(req: Request): string {
 }
 
 export interface VerifiedGuestLink {
-  id: string;
+  id: string | number;
   slug: string;
   name: string;
   category: GuestCategory;
@@ -66,9 +66,12 @@ export async function resolveVerifiedGuestLink(
     name?: unknown;
     category?: unknown;
   };
-  if (typeof row.id !== "string" || row.slug !== slug) return null;
+  const validId =
+    (typeof row.id === "number" && Number.isFinite(row.id)) ||
+    (typeof row.id === "string" && row.id.trim().length > 0);
+  if (!validId || row.slug !== slug) return null;
   return {
-    id: row.id,
+    id: row.id as string | number,
     slug: row.slug,
     name: typeof row.name === "string" ? row.name : slug,
     category: toGuestCategory(row.category),

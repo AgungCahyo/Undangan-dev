@@ -7,7 +7,7 @@
 export type GuestRsvpStatus = "attending" | "not_attending" | "unconfirmed";
 
 export interface GuestSummaryInput {
-  id?: string | null;
+  id?: string | number | null;
   slug: string;
   name: string;
   views: number;
@@ -15,7 +15,7 @@ export interface GuestSummaryInput {
 
 export interface RsvpSummaryInput {
   id: number | string;
-  guest_link_id?: string | null;
+  guest_link_id?: string | number | null;
   name: string;
   attendance: string;
   guest_count: number | null;
@@ -68,9 +68,10 @@ export function computeGuestAttendanceSummary(
   const usedRsvpIds = new Set<string>();
 
   for (const rsvp of sortedRsvps) {
-    if (rsvp.guest_link_id) {
-      if (!byGuestLinkId.has(rsvp.guest_link_id)) {
-        byGuestLinkId.set(rsvp.guest_link_id, rsvp);
+    if (rsvp.guest_link_id !== null && rsvp.guest_link_id !== undefined && String(rsvp.guest_link_id) !== "") {
+      const linkKey = String(rsvp.guest_link_id);
+      if (!byGuestLinkId.has(linkKey)) {
+        byGuestLinkId.set(linkKey, rsvp);
       }
       continue;
     }
@@ -94,8 +95,12 @@ export function computeGuestAttendanceSummary(
     totalViews += guest.views || 0;
 
     let match: RsvpSummaryInput | undefined;
-    if (guest.id && byGuestLinkId.has(guest.id)) {
-      match = byGuestLinkId.get(guest.id);
+    const guestKey =
+      guest.id !== null && guest.id !== undefined && String(guest.id) !== ""
+        ? String(guest.id)
+        : null;
+    if (guestKey && byGuestLinkId.has(guestKey)) {
+      match = byGuestLinkId.get(guestKey);
     } else {
       const nameKey = normalizeGuestNameKey(guest.name);
       match = nameKey ? byNameUnlinked.get(nameKey) : undefined;
@@ -140,14 +145,24 @@ export function computeGuestAttendanceSummary(
   // Count any RSVP rows that came from walk-in visitors not in guest_links.
   const matchedGuestIds = new Set<string>();
   for (const guest of guests) {
-    if (guest.id && byGuestLinkId.has(guest.id)) {
-      matchedGuestIds.add(guest.id);
+    const guestKey =
+      guest.id !== null && guest.id !== undefined && String(guest.id) !== ""
+        ? String(guest.id)
+        : null;
+    if (guestKey && byGuestLinkId.has(guestKey)) {
+      matchedGuestIds.add(guestKey);
     }
   }
   let walkInResponses = 0;
   for (const rsvp of sortedRsvps) {
     if (usedRsvpIds.has(String(rsvp.id))) continue;
-    if (rsvp.guest_link_id && matchedGuestIds.has(rsvp.guest_link_id)) continue;
+    if (
+      rsvp.guest_link_id !== null &&
+      rsvp.guest_link_id !== undefined &&
+      matchedGuestIds.has(String(rsvp.guest_link_id))
+    ) {
+      continue;
+    }
     walkInResponses++;
   }
 

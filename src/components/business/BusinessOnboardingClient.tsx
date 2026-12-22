@@ -1,53 +1,60 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Clock, ShieldAlert } from "lucide-react";
+import { getErrorMessage } from "@/src/lib/errors";
+import type { ResellerApplicationRecord } from "@/src/modules/reseller/applications";
+import type { ResellerWorkspaceStatus, WorkspaceTenantType } from "@/src/server/reseller-auth";
+import { formatIdr, RESELLER_CREDIT_PRICING } from "@/src/modules/billing/packages-catalog";
 
 interface BusinessOnboardingClientProps {
   workspaceId: string;
+  schemaReady: boolean;
+  tenantType: WorkspaceTenantType;
+  accountStatus: ResellerWorkspaceStatus;
+  initialApplication: ResellerApplicationRecord | null;
   initialBusinessName: string;
-  initialTenantType: "personal" | "reseller" | "whitelabel";
   initialCity: string;
   initialWhatsapp: string;
   initialEmail: string;
   initialDescription: string;
-  initialAccentColor: string;
   canManage: boolean;
 }
 
 export function BusinessOnboardingClient({
   workspaceId,
+  schemaReady,
+  tenantType,
+  accountStatus,
+  initialApplication,
   initialBusinessName,
-  initialTenantType,
   initialCity,
   initialWhatsapp,
   initialEmail,
   initialDescription,
-  initialAccentColor,
   canManage,
 }: BusinessOnboardingClientProps) {
-  const router = useRouter();
+  const [application, setApplication] = useState<ResellerApplicationRecord | null>(
+    initialApplication
+  );
   const [businessName, setBusinessName] = useState(initialBusinessName);
   const [city, setCity] = useState(initialCity);
   const [whatsapp, setWhatsapp] = useState(initialWhatsapp);
   const [email, setEmail] = useState(initialEmail);
   const [description, setDescription] = useState(initialDescription);
-  const [accentColor, setAccentColor] = useState(initialAccentColor || "#6B7A5E");
+
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
 
-  const isAlreadyBusiness = initialTenantType !== "personal";
+  const isApprovedReseller = tenantType === "reseller" || tenantType === "whitelabel";
 
-  async function handleSubmit(e: FormEvent) {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canManage || saving) return;
     setError(null);
-    if (businessName.trim().length < 2) {
-      setError("Nama bisnis minimal 2 karakter.");
-      return;
-    }
-
+    setSuccess(null);
     setSaving(true);
     try {
       const res = await fetch("/api/business/onboarding", {
@@ -56,205 +63,266 @@ export function BusinessOnboardingClient({
         body: JSON.stringify({
           workspaceId,
           businessName: businessName.trim(),
-          city: city.trim() || undefined,
-          whatsapp: whatsapp.trim() || undefined,
-          email: email.trim() || "",
-          description: description.trim() || undefined,
-          accentColor: /^#[0-9a-fA-F]{6}$/.test(accentColor.trim())
-            ? accentColor.trim()
-            : undefined,
+          city: city.trim(),
+          whatsapp: whatsapp.trim(),
+          email: email.trim(),
+          description: description.trim(),
         }),
       });
-      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      const json = (await res.json()) as {
+        error?: string;
+        application?: ResellerApplicationRecord;
+      };
       if (!res.ok) {
-        setError(json.error ?? "Gagal mengaktifkan profil bisnis reseller.");
-        setSaving(false);
-        return;
+        throw new Error(json.error || "Gagal mengirim pengajuan reseller.");
       }
-      router.push("/business/dashboard");
-      router.refresh();
-    } catch {
-      setError("Terjadi gangguan jaringan. Silakan coba lagi.");
+      if (json.application) {
+        setApplication(json.application);
+      }
+      setSuccess("Pengajuan reseller berhasil dikirim dan menunggu persetujuan admin.");
+    } catch (err) {
+      setError(getErrorMessage(err, "Gagal mengirim pengajuan reseller."));
+    } finally {
       setSaving(false);
     }
-  }
+  };
 
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-12 md:py-16">
-      <div className="mb-8 space-y-2">
-        <p className="font-body text-xs tracking-[0.18em] uppercase text-[var(--accent)]">
-          Profil Usaha Mitra
-        </p>
-        <h1 className="font-display text-3xl md:text-4xl font-light text-[var(--text-primary)]">
-          {isAlreadyBusiness ? "Perbarui Profil Usaha" : "Aktifkan Layanan untuk Klien"}
-        </h1>
-        <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
-          Seluruh undangan, daftar tamu, dan pesanan klien tetap tersimpan rapi di akun Anda.
-          Undangan yang sudah dibuat sebelumnya tidak akan berubah.
-        </p>
+    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-10 space-y-6">
+      <div className="flex items-center justify-between gap-4">
+        <Link
+          href="/dashboard"
+          className="inline-flex items-center gap-1.5 font-body text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+        >
+          <ArrowLeft size={14} aria-hidden="true" />
+          Kembali ke Dashboard
+        </Link>
       </div>
 
-      {!canManage ? (
-        <div className="border border-amber-300 bg-amber-50 p-5 font-body text-sm text-amber-900 space-y-3">
-          <p>Hanya pemilik akun yang dapat mengaktifkan atau mengubah profil usaha ini.</p>
-          <Link href="/dashboard" className="btn-editorial-sm inline-flex">
-            Kembali ke Dashboard
-          </Link>
+      <header className="space-y-2 border-b border-[var(--border-subtle)] pb-5">
+        <p className="font-body text-xs uppercase tracking-[0.18em] text-[var(--accent)]">
+          Program Reseller KalaNikah
+        </p>
+        <h1 className="font-display text-3xl md:text-4xl font-light text-[var(--text-primary)]">
+          Pengajuan Akun Reseller
+        </h1>
+        <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
+          Biaya platform: Basic {formatIdr(RESELLER_CREDIT_PRICING.basic.platformCostIdr)} dan
+          Premium {formatIdr(RESELLER_CREDIT_PRICING.premium.platformCostIdr)} per publikasi
+          berhasil. Pembuatan draft gratis. Setiap pengajuan wajib disetujui admin.
+        </p>
+      </header>
+
+      {!schemaReady && (
+        <div className="border border-amber-700/30 bg-amber-50 px-4 py-3 font-body text-sm text-amber-950">
+          Skema pengajuan reseller (migrasi 033) belum dijalankan pada database. Hubungi admin
+          platform.
         </div>
-      ) : (
+      )}
+
+      {/* Already approved reseller account state (strictly separated from application status) */}
+      {isApprovedReseller && (
+        <section
+          className={`border p-6 space-y-4 ${
+            accountStatus === "suspended"
+              ? "border-[var(--status-error-border)] bg-[var(--bg-elevated)]"
+              : "border-[var(--status-success-border)] bg-[var(--bg-elevated)]"
+          }`}
+        >
+          <div className="flex items-start gap-3">
+            {accountStatus === "suspended" ? (
+              <ShieldAlert size={20} className="text-[var(--status-error)] shrink-0 mt-0.5" aria-hidden="true" />
+            ) : (
+              <CheckCircle2 size={20} className="text-[var(--status-success)] shrink-0 mt-0.5" aria-hidden="true" />
+            )}
+            <div className="space-y-1">
+              <p className="font-body text-xs uppercase tracking-[0.14em] text-[var(--text-tertiary)]">
+                Status Akun Reseller: {accountStatus === "suspended" ? "Ditangguhkan" : "Aktif"}
+              </p>
+              <h2 className="font-display text-2xl font-light text-[var(--text-primary)]">
+                {accountStatus === "suspended"
+                  ? "Akun reseller Anda sedang ditangguhkan."
+                  : "Akun reseller Anda sudah disetujui."}
+              </h2>
+              <p className="font-body text-sm text-[var(--text-secondary)]">
+                {accountStatus === "suspended"
+                  ? "Publikasi baru sementara dinonaktifkan. Hubungi admin KalaNikah untuk informasi lebih lanjut."
+                  : "Silakan kelola undangan, kredit prabayar, dan profil usaha Anda melalui Dashboard Reseller."}
+              </p>
+            </div>
+          </div>
+          <div className="pt-2">
+            <Link
+              href="/business/dashboard"
+              className="btn-editorial-filled inline-flex items-center gap-2 !w-auto !py-2.5 !px-6"
+            >
+              Buka Dashboard Reseller
+              <ArrowRight size={14} aria-hidden="true" />
+            </Link>
+          </div>
+        </section>
+      )}
+
+      {/* Pending application card */}
+      {!isApprovedReseller && application?.status === "pending" && (
+        <section className="border border-amber-700/30 bg-[var(--bg-elevated)] p-6 space-y-4">
+          <div className="flex items-start gap-3">
+            <Clock size={20} className="text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="space-y-1">
+              <p className="font-body text-xs uppercase tracking-[0.14em] text-amber-800">
+                Status Pengajuan: Menunggu Review
+              </p>
+              <h2 className="font-display text-2xl font-light text-[var(--text-primary)]">
+                Pengajuan &ldquo;{application.businessName}&rdquo; sedang ditinjau.
+              </h2>
+              <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
+                Admin KalaNikah akan memeriksa pengajuan Anda. Selama menunggu, akun personal dan
+                seluruh draft undangan Anda tetap dapat digunakan seperti biasa.
+              </p>
+            </div>
+          </div>
+          <dl className="grid sm:grid-cols-2 gap-3 pt-3 border-t border-[var(--border-subtle)] font-body text-xs">
+            <div>
+              <dt className="text-[var(--text-tertiary)]">Kota</dt>
+              <dd className="text-[var(--text-primary)]">{application.city || "—"}</dd>
+            </div>
+            <div>
+              <dt className="text-[var(--text-tertiary)]">WhatsApp</dt>
+              <dd className="text-[var(--text-primary)]">{application.whatsapp || "—"}</dd>
+            </div>
+            <div>
+              <dt className="text-[var(--text-tertiary)]">Email</dt>
+              <dd className="text-[var(--text-primary)]">{application.email || "—"}</dd>
+            </div>
+            <div>
+              <dt className="text-[var(--text-tertiary)]">Tanggal Pengajuan</dt>
+              <dd className="text-[var(--text-primary)] tabular-nums">
+                {new Date(application.submittedAt).toLocaleDateString("id-ID")}
+              </dd>
+            </div>
+          </dl>
+        </section>
+      )}
+
+      {/* Rejected application notice (allows re-submission below) */}
+      {!isApprovedReseller && application?.status === "rejected" && (
+        <div className="border border-[var(--status-error-border)] bg-[var(--bg-elevated)] p-5 space-y-1">
+          <p className="font-body text-xs uppercase tracking-[0.14em] text-[var(--status-error)]">
+            Status Pengajuan: Ditolak
+          </p>
+          <p className="font-body text-sm text-[var(--text-primary)]">
+            Pengajuan sebelumnya belum disetujui.
+            {application.rejectionReason ? ` Alasan: ${application.rejectionReason}` : ""}
+          </p>
+          <p className="font-body text-xs text-[var(--text-tertiary)]">
+            Silakan perbarui data di bawah ini jika ingin mengajukan ulang.
+          </p>
+        </div>
+      )}
+
+      {/* Application Form */}
+      {!isApprovedReseller && application?.status !== "pending" && (
         <form
           onSubmit={handleSubmit}
-          className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-8 space-y-5"
+          className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-5"
         >
-          {error ? (
-            <div
-              role="alert"
-              className="border border-red-300 bg-red-50 px-4 py-3 font-body text-sm text-red-800"
-            >
+          {error && (
+            <div className="border border-red-700/30 bg-red-50 px-4 py-3 font-body text-sm text-red-900">
               {error}
             </div>
-          ) : null}
+          )}
+          {success && (
+            <div className="border border-emerald-700/30 bg-emerald-50 px-4 py-3 font-body text-sm text-emerald-900">
+              {success}
+            </div>
+          )}
 
-          <div className="space-y-1.5">
-            <label
-              htmlFor="biz-name"
-              className="block font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]"
-            >
+          {!canManage && (
+            <div className="border border-amber-700/30 bg-amber-50 px-4 py-3 font-body text-sm text-amber-950">
+              Hanya pemilik workspace yang dapat mengirim pengajuan reseller.
+            </div>
+          )}
+
+          <label className="block space-y-1.5">
+            <span className="font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]">
               Nama Usaha / Studio *
-            </label>
+            </span>
             <input
-              id="biz-name"
               type="text"
               required
+              minLength={2}
               maxLength={120}
               value={businessName}
               onChange={(e) => setBusinessName(e.target.value)}
-              placeholder="Contoh: Studio Cerita Bahagia"
-              className="w-full border border-[var(--border)] bg-[var(--bg-primary)] px-3.5 py-2.5 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
+              placeholder="Contoh: Studio Undangan Harmoni"
+              className="input-box"
             />
-          </div>
+          </label>
 
           <div className="grid sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label
-                htmlFor="biz-city"
-                className="block font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]"
-              >
-                Kota Operasional
-              </label>
+            <label className="block space-y-1.5">
+              <span className="font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]">
+                Kota / Domisili
+              </span>
               <input
-                id="biz-city"
                 type="text"
                 maxLength={80}
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                placeholder="Bandung / Jakarta"
-                className="w-full border border-[var(--border)] bg-[var(--bg-primary)] px-3.5 py-2.5 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
+                placeholder="Contoh: Yogyakarta"
+                className="input-box"
               />
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="biz-wa"
-                className="block font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]"
-              >
-                WhatsApp Bisnis
-              </label>
+            </label>
+            <label className="block space-y-1.5">
+              <span className="font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]">
+                Nomor WhatsApp Aktif
+              </span>
               <input
-                id="biz-wa"
-                type="tel"
+                type="text"
                 maxLength={30}
                 value={whatsapp}
                 onChange={(e) => setWhatsapp(e.target.value)}
-                placeholder="0812xxxxxxxx"
-                className="w-full border border-[var(--border)] bg-[var(--bg-primary)] px-3.5 py-2.5 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
+                placeholder="Contoh: 0812xxxxxxxx"
+                className="input-box"
               />
-            </div>
-          </div>
-
-          <div className="grid sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label
-                htmlFor="biz-email"
-                className="block font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]"
-              >
-                Email Bisnis
-              </label>
-              <input
-                id="biz-email"
-                type="email"
-                maxLength={120}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="halo@studiokamu.id"
-                className="w-full border border-[var(--border)] bg-[var(--bg-primary)] px-3.5 py-2.5 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="biz-accent"
-                className="block font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]"
-              >
-                Warna Aksen Identitas
-              </label>
-              <div className="flex items-center gap-2">
-                <input
-                  id="biz-accent-picker"
-                  type="color"
-                  aria-label="Pilih warna aksen"
-                  value={/^#[0-9a-fA-F]{6}$/.test(accentColor) ? accentColor : "#6B7A5E"}
-                  onChange={(e) => setAccentColor(e.target.value)}
-                  className="h-10 w-12 border border-[var(--border)] bg-transparent p-0.5 cursor-pointer"
-                />
-                <input
-                  id="biz-accent"
-                  type="text"
-                  maxLength={7}
-                  value={accentColor}
-                  onChange={(e) => setAccentColor(e.target.value)}
-                  className="flex-1 border border-[var(--border)] bg-[var(--bg-primary)] px-3.5 py-2.5 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <label
-              htmlFor="biz-desc"
-              className="block font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]"
-            >
-              Deskripsi Singkat Layanan
             </label>
+          </div>
+
+          <label className="block space-y-1.5">
+            <span className="font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]">
+              Email Usaha
+            </span>
+            <input
+              type="email"
+              maxLength={160}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="studio@contoh.id"
+              className="input-box"
+            />
+          </label>
+
+          <label className="block space-y-1.5">
+            <span className="font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]">
+              Keterangan Singkat Usaha
+            </span>
             <textarea
-              id="biz-desc"
               rows={3}
-              maxLength={400}
+              maxLength={500}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Contoh: Layanan pembuatan undangan digital elegan untuk pasangan di seluruh Indonesia."
-              className="w-full border border-[var(--border)] bg-[var(--bg-primary)] px-3.5 py-2.5 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
+              placeholder="Ceritakan singkat layanan undangan digital yang Anda jalankan."
+              className="input-box"
             />
-          </div>
+          </label>
 
-          <div className="pt-2 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
-            <Link
-              href={isAlreadyBusiness ? "/business/dashboard" : "/business"}
-              className="font-body text-xs uppercase tracking-[0.14em] text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)]"
-            >
-              Batal
-            </Link>
+          <div className="pt-2 flex flex-wrap items-center gap-3">
             <button
               type="submit"
-              disabled={saving}
-              className="btn-editorial-filled inline-flex items-center justify-center gap-2 !w-auto !py-2.5 !px-6 disabled:opacity-60"
+              disabled={!canManage || saving || !schemaReady}
+              className="btn-editorial-filled !w-auto !px-7 !py-3 disabled:opacity-50"
             >
-              {saving
-                ? "Menyimpan..."
-                : isAlreadyBusiness
-                  ? "Simpan & Buka Layanan Klien"
-                  : "Aktifkan Akun Mitra"}
-              <ArrowRight size={14} aria-hidden="true" />
+              {saving ? "Mengirim Pengajuan…" : "Kirim Pengajuan Reseller"}
             </button>
           </div>
         </form>

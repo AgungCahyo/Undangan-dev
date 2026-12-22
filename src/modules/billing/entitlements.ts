@@ -71,7 +71,9 @@ export function mergeEntitlements(
     if (typeof f.maxInvitations === "number") {
       effective.maxInvitations = Math.max(effective.maxInvitations, f.maxInvitations);
     }
-    if (typeof f.maxGuests === "number") {
+    if (f.maxGuests === null) {
+      effective.maxGuests = null;
+    } else if (typeof f.maxGuests === "number" && effective.maxGuests !== null) {
       effective.maxGuests = Math.max(effective.maxGuests, f.maxGuests);
     }
     if (typeof f.maxStorageMb === "number") {
@@ -124,7 +126,12 @@ export function checkCanAddGuests(
   addingCount = 1,
   enforced = isBillingEnforcementEnabled()
 ): EntitlementDecision {
-  if (!enforced || currentGuestCount + addingCount <= entitlements.maxGuests) {
+  if (
+    !enforced ||
+    entitlements.maxGuests === null ||
+    entitlements.maxGuests === undefined ||
+    currentGuestCount + addingCount <= entitlements.maxGuests
+  ) {
     return { allowed: true };
   }
   return {

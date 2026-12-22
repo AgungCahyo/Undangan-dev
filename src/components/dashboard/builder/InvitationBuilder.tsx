@@ -37,6 +37,7 @@ import type { TemplateId } from "@/src/templates/types";
 import type { InvitationDocumentV1 } from "@/src/modules/invitations/schema";
 import type { PublicationReadinessResult } from "@/src/modules/invitations/readiness";
 import type { PremiumFeatureConflict } from "@/src/modules/billing/premium-features";
+import { formatIndonesianDate } from "@/src/modules/billing/customer-status";
 import { stopAllActiveAudio } from "@/src/lib/audio-coordinator";
 import { resolvePreviewImageUrl } from "@/src/lib/image-optimization";
 import type { AutosaveState } from "@/src/components/dashboard/editor/VisualEditorStudio";
@@ -60,6 +61,11 @@ interface InvitationBuilderProps {
   isPublished: boolean;
   hasUnpublishedChanges: boolean;
   lifecycleLabel: string;
+  packageTierLabel?: string;
+  publishedAt?: string | null;
+  expiresAt?: string | null;
+  justPublished?: boolean;
+  billingBlockedError?: string | null;
   syncedLyricsEntitled: boolean;
   miniGameEntitled?: boolean;
   photoBoothEntitled?: boolean;
@@ -110,6 +116,11 @@ export function InvitationBuilder({
   isPublished,
   hasUnpublishedChanges,
   lifecycleLabel,
+  packageTierLabel = "Draft Gratis",
+  publishedAt,
+  expiresAt,
+  justPublished = false,
+  billingBlockedError = null,
   syncedLyricsEntitled,
   miniGameEntitled = false,
   photoBoothEntitled = false,
@@ -791,17 +802,70 @@ export function InvitationBuilder({
           <div className="max-w-3xl mx-auto space-y-6">
             <div className="space-y-1.5">
               <h2 className="font-display text-2xl sm:text-3xl font-light text-[var(--text-primary)]">
-                Siap Membagikan Undangan Anda?
+                {justPublished
+                  ? "Selamat! Undanganmu sudah resmi diterbitkan."
+                  : "Siap Membagikan Undangan Anda?"}
               </h2>
               <p className="font-body text-sm text-[var(--text-secondary)]">
-                Periksa kelengkapan informasi di bawah ini, terbitkan undangan, lalu bagikan
-                tautannya ke keluarga dan sahabat melalui WhatsApp.
+                {justPublished
+                  ? "Link undangan kini aktif untuk tamu. Anda tetap bebas mengedit isi, foto, atau mengganti desain template selama masa aktif tanpa biaya tambahan."
+                  : "Periksa kelengkapan informasi di bawah ini, terbitkan undangan, lalu bagikan tautannya ke keluarga dan sahabat melalui WhatsApp."}
               </p>
             </div>
 
+            {justPublished && (
+              <section className="border-2 border-[var(--accent)] bg-[var(--bg-elevated)] p-5 sm:p-6 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="eyebrow text-[var(--accent)] inline-flex items-center gap-1.5">
+                    <CheckCircle2 size={14} />
+                    Publikasi Berhasil
+                  </p>
+                  <span className="font-body text-xs text-[var(--text-secondary)] tabular-nums">
+                    Paket {packageTierLabel}
+                    {expiresAt ? ` · Aktif s.d. ${formatIndonesianDate(expiresAt)}` : " · Aktif 12 bulan"}
+                  </span>
+                </div>
+                <p className="font-body text-sm text-[var(--text-primary)]">
+                  Undangan sudah online! Salin link atau langsung bagikan ke WhatsApp dari kotak
+                  berbagi di bawah ini.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => goToStep("content")}
+                    className="min-h-[40px] px-3.5 inline-flex items-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)]"
+                  >
+                    Edit Undangan
+                  </button>
+                  <Link
+                    href={`/dashboard/billing?invitation=${invitationId}`}
+                    className="min-h-[40px] px-3.5 inline-flex items-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)]"
+                  >
+                    Status Paket &amp; Masa Aktif
+                  </Link>
+                </div>
+              </section>
+            )}
+
+            {billingBlockedError && (
+              <section className="border border-amber-300 bg-amber-50 p-5 space-y-3 font-body text-xs text-amber-950">
+                <p className="font-semibold text-sm">{billingBlockedError}</p>
+                <p className="text-amber-900 leading-relaxed">
+                  Seluruh data dan foto di draft undanganmu tersimpan aman. Pilih paket Basic atau
+                  Premium khusus untuk undangan ini agar langsung dapat diterbitkan.
+                </p>
+                <Link
+                  href={`/dashboard/billing?invitation=${invitationId}`}
+                  className="btn-editorial-filled !w-auto !py-2.5 !px-5 min-h-[42px] inline-flex items-center gap-1.5"
+                >
+                  Pilih Paket &amp; Terbitkan
+                </Link>
+              </section>
+            )}
+
             {/* Readiness & Publish Card */}
             <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 sm:p-6 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
                 <div>
                   <p className="font-body text-xs text-[var(--text-tertiary)]">
                     Status Undangan
@@ -810,15 +874,32 @@ export function InvitationBuilder({
                     {isPublished
                       ? hasUnpublishedChanges || dirty
                         ? "Terbit · Ada Perubahan Baru"
-                        : "Sudah Terbit"
+                        : "Aktif (Sudah Terbit)"
                       : readiness.ready
                         ? "Siap Diterbitkan"
                         : `${readiness.missingCount} Hal Perlu Dilengkapi`}
                   </p>
                 </div>
-                <span className="font-body text-xs text-[var(--text-secondary)]">
-                  {lifecycleLabel} · {activeTemplate.displayName}
-                </span>
+                <div className="text-left sm:text-right space-y-1">
+                  <p className="font-body text-xs text-[var(--text-secondary)]">
+                    Paket <strong className="text-[var(--text-primary)]">{packageTierLabel}</strong> ·{" "}
+                    {lifecycleLabel} · {activeTemplate.displayName}
+                  </p>
+                  <p className="font-body text-[11px] text-[var(--text-tertiary)] tabular-nums">
+                    {expiresAt
+                      ? `Aktif s.d. ${formatIndonesianDate(expiresAt)}`
+                      : isPublished && publishedAt
+                        ? `Terbit ${formatIndonesianDate(publishedAt)}`
+                        : "Masa aktif 12 bulan dimulai saat undangan diterbitkan"}
+                    {" · "}
+                    <Link
+                      href={`/dashboard/billing?invitation=${invitationId}`}
+                      className="text-[var(--accent)] underline underline-offset-4 hover:opacity-80"
+                    >
+                      Kelola Paket
+                    </Link>
+                  </p>
+                </div>
               </div>
 
               <ul className="divide-y divide-[var(--border-subtle)]">

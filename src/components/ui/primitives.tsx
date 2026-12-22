@@ -147,6 +147,7 @@ export function ConfirmDialog({
   open,
   title,
   description,
+  children,
   confirmLabel = "Konfirmasi",
   cancelLabel = "Batal",
   destructive = false,
@@ -157,6 +158,7 @@ export function ConfirmDialog({
   open: boolean;
   title: string;
   description: string;
+  children?: React.ReactNode;
   confirmLabel?: string;
   cancelLabel?: string;
   destructive?: boolean;
@@ -191,7 +193,7 @@ export function ConfirmDialog({
         if (e.target === e.currentTarget && !busy) onCancel();
       }}
     >
-      <div className="w-full max-w-md border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-5">
+      <div className="w-full max-w-md border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-5 max-h-[92dvh] overflow-y-auto">
         <div className="space-y-2">
           <h2
             id="confirm-dialog-title"
@@ -199,12 +201,15 @@ export function ConfirmDialog({
           >
             {title}
           </h2>
-          <p
-            id="confirm-dialog-desc"
-            className="font-body text-sm text-[var(--text-secondary)] leading-relaxed"
-          >
-            {description}
-          </p>
+          {description ? (
+            <p
+              id="confirm-dialog-desc"
+              className="font-body text-sm text-[var(--text-secondary)] leading-relaxed"
+            >
+              {description}
+            </p>
+          ) : null}
+          {children ? <div id={!description ? "confirm-dialog-desc" : undefined}>{children}</div> : null}
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-3 pt-2 border-t border-[var(--border-subtle)]">

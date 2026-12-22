@@ -125,9 +125,16 @@ export function InvitationWorkspaceClient({
   const [premiumPublishConflicts, setPremiumPublishConflicts] = useState<
     PremiumFeatureConflict[] | null
   >(null);
+  const [justPublished, setJustPublished] = useState(false);
+  const [billingBlockedError, setBillingBlockedError] = useState<string | null>(null);
 
   const canEdit = detail.role === "owner" || detail.role === "editor";
   const { invitation } = detail;
+  const packageTierLabel = detail.entitlements.premiumTemplates
+    ? "Premium"
+    : detail.entitlements.canPublish || invitation.isLegacyRoot
+      ? "Basic"
+      : "Draft Gratis";
   const readiness = useMemo(
     () => evaluatePublicationReadiness(draftDoc, invitation.slug),
     [draftDoc, invitation.slug]
@@ -138,6 +145,7 @@ export function InvitationWorkspaceClient({
   );
   const lifecycleStatus = derivePublicationLifecycleStatus({
     dbStatus: invitation.status,
+    expiresAt: invitation.expiresAt,
     ready: readiness.ready,
   });
   const lifecycleLabel = getPublicationStatusLabel(lifecycleStatus);
@@ -598,6 +606,7 @@ export function InvitationWorkspaceClient({
     }
 
     setPublishing(true);
+    setBillingBlockedError(null);
     try {
       const res = await fetch(`/api/dashboard/invitations/${invitation.id}`, {
         method: "POST",
@@ -610,8 +619,18 @@ export function InvitationWorkspaceClient({
         conflicts?: PremiumFeatureConflict[];
         publishedRevisionId?: string;
         publishedAt?: string;
+        expiresAt?: string | null;
+        graceEndsAt?: string | null;
         error?: string;
       };
+      if (res.status === 402) {
+        const msg =
+          json.error ||
+          "Pilih paket Basic atau Premium terlebih dahulu untuk menerbitkan undangan ini.";
+        setBillingBlockedError(msg);
+        setFeedback({ kind: "err", text: msg });
+        return;
+      }
       if (res.status === 403 && json.code === "PREMIUM_ENTITLEMENT_REQUIRED") {
         setPremiumPublishConflicts(json.conflicts ?? premiumEval.conflicts);
         setFeedback({
@@ -625,6 +644,8 @@ export function InvitationWorkspaceClient({
       }
 
       setPremiumPublishConflicts(null);
+      setBillingBlockedError(null);
+      setJustPublished(true);
       draftRevisionRef.current = json.publishedRevisionId;
       setDetail((prev) => ({
         ...prev,
@@ -634,13 +655,15 @@ export function InvitationWorkspaceClient({
           draftRevisionId: json.publishedRevisionId!,
           publishedRevisionId: json.publishedRevisionId!,
           publishedAt: json.publishedAt ?? new Date().toISOString(),
+          expiresAt: json.expiresAt ?? prev.invitation.expiresAt ?? null,
+          graceEndsAt: json.graceEndsAt ?? prev.invitation.graceEndsAt ?? null,
           hasUnpublishedChanges: false,
         },
         publishedDocument: structuredClone(draftDoc),
       }));
       setFeedback({
         kind: "ok",
-        text: "Undangan berhasil diterbitkan dan siap dibagikan kepada tamu.",
+        text: "Selamat! Undanganmu sudah resmi diterbitkan dan siap dibagikan kepada tamu.",
       });
       router.refresh();
     } catch (err) {
@@ -1018,6 +1041,11 @@ export function InvitationWorkspaceClient({
           isPublished={lifecycleStatus === "published"}
           hasUnpublishedChanges={dirty || invitation.hasUnpublishedChanges}
           lifecycleLabel={lifecycleLabel}
+          packageTierLabel={packageTierLabel}
+          publishedAt={invitation.publishedAt}
+          expiresAt={invitation.expiresAt}
+          justPublished={justPublished}
+          billingBlockedError={billingBlockedError}
           syncedLyricsEntitled={detail.entitlements.syncedLyrics}
           miniGameEntitled={detail.entitlements.miniGame}
           photoBoothEntitled={detail.entitlements.photoBooth}

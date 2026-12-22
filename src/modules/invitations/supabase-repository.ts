@@ -46,6 +46,10 @@ export interface DashboardInvitationSummary {
   draftRevisionId: string | null;
   publishedRevisionId: string | null;
   publishedAt: string | null;
+  expiresAt?: string | null;
+  graceEndsAt?: string | null;
+  firstPublishedAt?: string | null;
+  renewalCount?: number;
   updatedAt: string;
   hasUnpublishedChanges: boolean;
 }
@@ -346,6 +350,20 @@ export async function ensurePersonalWorkspaceForUser(
   };
 }
 
+const INVITATION_SUMMARY_BASE_SELECT =
+  "id, workspace_id, slug, title, status, is_legacy_root, primary_event_date, event_timezone, draft_revision_id, published_revision_id, published_at, updated_at";
+
+const INVITATION_SUMMARY_EXTENDED_SELECT =
+  "id, workspace_id, slug, title, status, is_legacy_root, primary_event_date, event_timezone, draft_revision_id, published_revision_id, published_at, expires_at, grace_ends_at, first_published_at, renewal_count, updated_at";
+
+function isMissingLifecycleColumnError(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  return (
+    error.code === "42703" ||
+    /first_published_at|grace_ends_at|expires_at|renewal_count/.test(error.message ?? "")
+  );
+}
+
 function mapInvitationRow(row: Record<string, unknown>): DashboardInvitationSummary {
   const draftRev = (row.draft_revision_id as string | null) ?? null;
   const pubRev = (row.published_revision_id as string | null) ?? null;
@@ -361,6 +379,11 @@ function mapInvitationRow(row: Record<string, unknown>): DashboardInvitationSumm
     draftRevisionId: draftRev,
     publishedRevisionId: pubRev,
     publishedAt: (row.published_at as string | null) ?? null,
+    expiresAt: (row.expires_at as string | null) ?? null,
+    graceEndsAt: (row.grace_ends_at as string | null) ?? null,
+    firstPublishedAt: (row.first_published_at as string | null) ?? null,
+    renewalCount:
+      typeof row.renewal_count === "number" ? Number(row.renewal_count) : undefined,
     updatedAt: row.updated_at as string,
     hasUnpublishedChanges: Boolean(draftRev && pubRev && draftRev !== pubRev),
   };
@@ -370,12 +393,19 @@ function mapInvitationRow(row: Record<string, unknown>): DashboardInvitationSumm
 export async function listUserInvitations(
   supabase: SupabaseClient
 ): Promise<RepoMutationResult<DashboardInvitationSummary[]>> {
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from("invitations")
-    .select(
-      "id, workspace_id, slug, title, status, is_legacy_root, primary_event_date, event_timezone, draft_revision_id, published_revision_id, published_at, updated_at"
-    )
+    .select(INVITATION_SUMMARY_EXTENDED_SELECT)
     .order("updated_at", { ascending: false });
+
+  if (isMissingLifecycleColumnError(error)) {
+    const fallback = await supabase
+      .from("invitations")
+      .select(INVITATION_SUMMARY_BASE_SELECT)
+      .order("updated_at", { ascending: false });
+    data = fallback.data as typeof data;
+    error = fallback.error;
+  }
 
   if (error) {
     if (isMissingRelationError(error)) {
@@ -412,19 +442,41 @@ async function fetchRevisionDocument(
   return validated.ok ? validated.document : null;
 }
 
+export async function getDraftDocumentsByInvitationIds(
+  supabase: SupabaseClient,
+  invitations: ReadonlyArray<{ id: string; draftRevisionId: string | null }>
+): Promise<Record<string, InvitationDocumentV1>> {
+  const entries = await Promise.all(
+    invitations.map(async (inv) => {
+      if (!inv.draftRevisionId) return null;
+      const doc = await fetchRevisionDocument(supabase, inv.id, inv.draftRevisionId);
+      return doc ? ([inv.id, doc] as const) : null;
+    })
+  );
+  return Object.fromEntries(entries.filter((e): e is readonly [string, InvitationDocumentV1] => e !== null));
+}
+
 /** Loads invitation detail, current draft document, published snapshot, and revision list via RLS. */
 export async function getUserInvitationDetail(
   auth: AuthContext,
   invitationId: string,
   role: string
 ): Promise<RepoMutationResult<DashboardInvitationDetail>> {
-  const { data: inv, error: invErr } = await auth.supabase
+  let { data: inv, error: invErr } = await auth.supabase
     .from("invitations")
-    .select(
-      "id, workspace_id, slug, title, status, is_legacy_root, primary_event_date, event_timezone, draft_revision_id, published_revision_id, published_at, updated_at"
-    )
+    .select(INVITATION_SUMMARY_EXTENDED_SELECT)
     .eq("id", invitationId)
     .maybeSingle();
+
+  if (isMissingLifecycleColumnError(invErr)) {
+    const fallback = await auth.supabase
+      .from("invitations")
+      .select(INVITATION_SUMMARY_BASE_SELECT)
+      .eq("id", invitationId)
+      .maybeSingle();
+    inv = fallback.data as typeof inv;
+    invErr = fallback.error;
+  }
 
   if (invErr || !inv) {
     return { ok: false, status: 404, error: "Undangan tidak ditemukan." };

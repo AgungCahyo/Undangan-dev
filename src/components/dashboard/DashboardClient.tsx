@@ -25,19 +25,25 @@ import type {
   DashboardInvitationSummary,
   WorkspaceSummary,
 } from "@/src/modules/invitations/supabase-repository";
+import type { EntitlementsMap } from "@/src/modules/billing/packages-catalog";
+import {
+  deriveCustomerInvitationStatus,
+  type CustomerStatusOrderInput,
+} from "@/src/modules/billing/customer-status";
 import { getErrorMessage } from "@/src/lib/errors";
 import { WorkspaceHeader } from "@/src/components/dashboard/WorkspaceHeader";
 import {
   EmptyState,
   InlineFeedback,
   StatusText,
-  type StatusTone,
 } from "@/src/components/ui/primitives";
 
 interface DashboardClientProps {
   userEmail: string;
   workspaces: WorkspaceSummary[];
   initialInvitations: DashboardInvitationSummary[];
+  entitlementsByInvitationId?: Record<string, EntitlementsMap>;
+  orders?: CustomerStatusOrderInput[];
   schemaError?: string;
   initialTemplateKey?: StarterTemplateKey;
 }
@@ -50,50 +56,12 @@ function slugifySuggestion(input: string): string {
     .slice(0, 60);
 }
 
-function getInvitationStatus(inv: DashboardInvitationSummary): {
-  label: string;
-  tone: StatusTone;
-  nextAction: string;
-} {
-  if (inv.status === "archived") {
-    return {
-      label: "Diarsipkan",
-      tone: "neutral",
-      nextAction: "Tersimpan di arsip — bisa dibuka lagi kapan saja",
-    };
-  }
-  if (inv.status === "suspended") {
-    return {
-      label: "Ditangguhkan",
-      tone: "error",
-      nextAction: "Hubungi dukungan untuk informasi lebih lanjut",
-    };
-  }
-  if (inv.status === "published" && inv.hasUnpublishedChanges) {
-    return {
-      label: "Ada Perubahan Belum Ditayangkan",
-      tone: "warning",
-      nextAction: "Tinjau perubahan lalu tekan Tayangkan Perubahan",
-    };
-  }
-  if (inv.status === "published") {
-    return {
-      label: "Aktif (Online)",
-      tone: "success",
-      nextAction: "Siap dibagikan ke tamu & pantau RSVP",
-    };
-  }
-  return {
-    label: "Belum Tayang",
-    tone: "neutral",
-    nextAction: "Lengkapi data & foto, lalu tayangkan saat siap",
-  };
-}
-
 export function DashboardClient({
   userEmail,
   workspaces,
   initialInvitations,
+  entitlementsByInvitationId,
+  orders = [],
   schemaError,
   initialTemplateKey,
 }: DashboardClientProps) {
@@ -706,7 +674,19 @@ export function DashboardClient({
             ) : (
               <div className="grid gap-5 md:grid-cols-2">
                 {filtered.map((inv) => {
-                  const status = getInvitationStatus(inv);
+                  const customerStatus = deriveCustomerInvitationStatus({
+                    invitation: inv,
+                    entitlements: entitlementsByInvitationId?.[inv.id],
+                    orders,
+                  });
+                  const statusLabel =
+                    customerStatus.statusKey === "active" && inv.hasUnpublishedChanges
+                      ? "Aktif · Perubahan Belum Tayang"
+                      : customerStatus.statusLabel;
+                  const statusTone =
+                    customerStatus.statusKey === "active" && inv.hasUnpublishedChanges
+                      ? "warning"
+                      : customerStatus.tone;
                   const isCopied = copiedId === inv.id;
                   return (
                     <article
@@ -715,7 +695,7 @@ export function DashboardClient({
                     >
                       <div className="space-y-2.5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <StatusText tone={status.tone} label={status.label} />
+                          <StatusText tone={statusTone} label={statusLabel} />
                           <span className="font-mono text-[11px] text-[var(--text-tertiary)] truncate">
                             {inv.isLegacyRoot ? "/agung-tika" : `/i/${inv.slug}`}
                           </span>
@@ -725,8 +705,16 @@ export function DashboardClient({
                             {inv.title}
                           </h3>
                           <p className="font-body text-xs text-[var(--text-secondary)] mt-1">
-                            {inv.primaryEventDate ? `Tanggal: ${inv.primaryEventDate} · ` : ""}
-                            {status.nextAction}
+                            <span className="font-medium text-[var(--text-primary)]">
+                              Paket {customerStatus.packageLabel}
+                            </span>
+                            {customerStatus.hasCustomDomainAddon ? " + Custom Domain" : ""}
+                            {" · "}
+                            {customerStatus.validitySummary}
+                          </p>
+                          <p className="font-body text-xs text-[var(--text-tertiary)] mt-0.5">
+                            {inv.primaryEventDate ? `Tanggal acara: ${inv.primaryEventDate} · ` : ""}
+                            {customerStatus.nextActionHint}
                           </p>
                         </div>
 
@@ -809,6 +797,21 @@ export function DashboardClient({
                               <Users size={13} strokeWidth={1.7} aria-hidden="true" />
                               Kelola Tamu
                             </Link>
+                            {(customerStatus.statusKey === "pending_payment" ||
+                              customerStatus.statusKey === "paid_ready" ||
+                              customerStatus.statusKey === "expiring_soon" ||
+                              customerStatus.statusKey === "expired") && (
+                              <Link
+                                href={`/dashboard/billing?invitation=${inv.id}`}
+                                className="btn-editorial-sm min-h-[42px] text-[var(--accent)] border-[var(--accent)]/50"
+                              >
+                                {customerStatus.statusKey === "pending_payment"
+                                  ? "Lanjutkan Pembayaran"
+                                  : customerStatus.statusKey === "paid_ready"
+                                    ? "Terbitkan"
+                                    : "Perpanjang"}
+                              </Link>
+                            )}
 
                             <details className="relative ml-auto">
                               <summary
@@ -819,6 +822,12 @@ export function DashboardClient({
                                 <span>Lainnya</span>
                               </summary>
                               <div className="absolute right-0 mt-1.5 z-20 w-56 border border-[var(--border)] bg-[var(--bg-elevated)] shadow-md py-1.5 flex flex-col">
+                                <Link
+                                  href={`/dashboard/billing?invitation=${inv.id}`}
+                                  className="px-3.5 py-2.5 inline-flex items-center gap-2 font-body text-xs text-[var(--accent)] font-medium hover:bg-[var(--bg-secondary)]"
+                                >
+                                  Paket &amp; Pembayaran
+                                </Link>
                                 {inv.status === "published" ? (
                                   <>
                                     <Link
@@ -828,7 +837,7 @@ export function DashboardClient({
                                       className="px-3.5 py-2.5 inline-flex items-center gap-2 font-body text-xs text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
                                     >
                                       <ExternalLink size={13} aria-hidden="true" />
-                                      Lihat Contoh Online
+                                      Lihat Undangan
                                     </Link>
                                     <button
                                       type="button"
@@ -851,9 +860,9 @@ export function DashboardClient({
                                 ) : inv.status === "draft" ? (
                                   <Link
                                     href={`/dashboard/${inv.id}?tab=publish`}
-                                    className="px-3.5 py-2.5 inline-flex items-center gap-2 font-body text-xs text-[var(--accent)] font-medium hover:bg-[var(--bg-secondary)]"
+                                    className="px-3.5 py-2.5 inline-flex items-center gap-2 font-body text-xs text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
                                   >
-                                    Tayangkan Undangan
+                                    Terbitkan Undangan
                                   </Link>
                                 ) : null}
 

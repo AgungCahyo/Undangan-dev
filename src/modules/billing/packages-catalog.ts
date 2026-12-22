@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const entitlementsSchema = z.object({
   maxInvitations: z.number().int().min(0).max(500).default(1),
-  maxGuests: z.number().int().min(0).max(100000).default(25),
+  maxGuests: z.number().int().min(0).max(100000).nullable().default(null),
   maxStorageMb: z.number().int().min(0).max(100000).default(25),
   canPublish: z.boolean().default(false),
   photoBooth: z.boolean().default(false),
@@ -43,7 +43,7 @@ export interface PackageCatalogItem {
 
 export const FREE_DRAFT_ENTITLEMENTS: EntitlementsMap = {
   maxInvitations: 1,
-  maxGuests: 25,
+  maxGuests: null,
   maxStorageMb: 25,
   canPublish: false,
   photoBooth: false,
@@ -59,13 +59,13 @@ export const FREE_DRAFT_ENTITLEMENTS: EntitlementsMap = {
 
 export const FULL_LEGACY_ENTITLEMENTS: EntitlementsMap = {
   maxInvitations: 20,
-  maxGuests: 5000,
+  maxGuests: null,
   maxStorageMb: 2000,
   canPublish: true,
   photoBooth: true,
   photoWall: true,
-  whatsappBlast: true,
-  removeBranding: true,
+  whatsappBlast: false,
+  removeBranding: false,
   premiumTemplates: true,
   customDomain: true,
   backgroundMusic: true,
@@ -73,12 +73,23 @@ export const FULL_LEGACY_ENTITLEMENTS: EntitlementsMap = {
   miniGame: true,
 };
 
+export const HIDDEN_CUSTOMER_PACKAGE_CODES: ReadonlySet<string> = new Set([
+  "standard",
+  "addon-photobooth-wall",
+]);
+
+export function isCustomerVisiblePackage(
+  pkg: Pick<PackageCatalogItem, "code" | "isActive">
+): boolean {
+  return pkg.isActive && !HIDDEN_CUSTOMER_PACKAGE_CODES.has(pkg.code);
+}
+
 export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
   {
     id: "seed-free-draft",
     code: "free-draft",
     name: "Draft Gratis",
-    tagline: "Untuk mencoba editor & menyusun konsep undangan tanpa batas waktu.",
+    tagline: "Buat dan ubah konsep undangan gratis tanpa batas waktu sebelum diterbitkan.",
     kind: "plan",
     priceIdr: 0,
     billingCycle: "one_time",
@@ -120,13 +131,14 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
     id: "seed-basic",
     code: "basic",
     name: "Basic",
-    tagline: "Template gratis, musik latar, galeri, RSVP, dan edit selama 12 bulan sejak terbit.",
+    tagline:
+      "Terbitkan undangan 12 bulan dengan tamu tak terbatas, musik latar, galeri, RSVP, PhotoBooth, dan bebas edit.",
     kind: "plan",
     priceIdr: 49000,
     billingCycle: "annual",
     entitlements: {
       maxInvitations: 1,
-      maxGuests: 300,
+      maxGuests: null,
       maxStorageMb: 200,
       canPublish: true,
       photoBooth: true,
@@ -142,25 +154,26 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
     isActive: true,
     isFeatured: false,
     sortOrder: 20,
-    priceVersion: 2,
+    priceVersion: 3,
   },
   {
     id: "seed-premium",
     code: "premium",
     name: "Premium",
-    tagline: "Semua fitur Basic ditambah template premium, lirik tersinkronisasi, dan mini game.",
+    tagline:
+      "Semua fitur Basic plus template premium, lirik tersinkron, Mini Game, PhotoWall venue, dan ruang media 1.000 MB.",
     kind: "plan",
     priceIdr: 89000,
     billingCycle: "annual",
     entitlements: {
       maxInvitations: 1,
-      maxGuests: 1500,
+      maxGuests: null,
       maxStorageMb: 1000,
       canPublish: true,
       photoBooth: true,
       photoWall: true,
-      whatsappBlast: true,
-      removeBranding: true,
+      whatsappBlast: false,
+      removeBranding: false,
       premiumTemplates: true,
       customDomain: false,
       backgroundMusic: true,
@@ -170,13 +183,13 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
     isActive: true,
     isFeatured: true,
     sortOrder: 30,
-    priceVersion: 2,
+    priceVersion: 3,
   },
   {
     id: "seed-addon-photobooth-wall",
     code: "addon-photobooth-wall",
     name: "Add-on PhotoBooth & Wall",
-    tagline: "Aktifkan PhotoBooth dan layar PhotoWall realtime di venue.",
+    tagline: "Paket lama yang disatukan ke Basic (PhotoBooth) dan Premium (PhotoWall).",
     kind: "addon",
     priceIdr: 99000,
     billingCycle: "one_time",
@@ -185,7 +198,7 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
       photoWall: true,
       maxStorageMb: 500,
     },
-    isActive: true,
+    isActive: false,
     isFeatured: false,
     sortOrder: 40,
     priceVersion: 1,
@@ -194,7 +207,8 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
     id: "seed-addon-custom-domain",
     code: "addon-custom-domain",
     name: "Add-on Custom Domain",
-    tagline: "Gunakan domain pribadi (terpisah dari paket publikasi undangan).",
+    tagline:
+      "Opsional — pakai domain pribadi sendiri (tidak menggantikan paket publikasi, aktif 1 tahun terpisah).",
     kind: "addon",
     priceIdr: 129000,
     billingCycle: "annual",

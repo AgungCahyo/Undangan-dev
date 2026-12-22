@@ -1147,7 +1147,7 @@ export function BuilderPersonalizationStep({
           title="PhotoBooth Tamu"
           description="Sediakan bingkai foto digital agar tamu dapat berswafoto dan menyimpan kenangan di hari acara."
           tierLabel={
-            photoBoothEntitled ? "Aktif di Paket Anda" : "Tersedia di Paket Standard & Premium"
+            photoBoothEntitled ? "Aktif di Paket Anda" : "Tersedia di Paket Basic & Premium"
           }
           enabled={isPhotoBoothEnabled}
           disabled={!canEdit}

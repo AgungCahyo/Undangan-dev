@@ -12,6 +12,7 @@ import {
   listWorkspaceOrders,
 } from "@/src/modules/billing/supabase-billing";
 import { isBillingEnforcementEnabled, mergeEntitlements } from "@/src/modules/billing/entitlements";
+import { isCustomerVisiblePackage } from "@/src/modules/billing/packages-catalog";
 
 export const dynamic = "force-dynamic";
 
@@ -65,7 +66,7 @@ export async function GET(req: Request) {
       invitationId: validInvId,
       enforcementEnabled: isBillingEnforcementEnabled(),
       schemaReady: entitlementsRes.schemaReady && ordersRes.schemaReady,
-      packages: packagesRes.packages,
+      packages: packagesRes.packages.filter(isCustomerVisiblePackage),
       entitlements: entitlementsRes.effective,
       grants: entitlementsRes.grants,
       orders: ordersRes.orders,
@@ -109,5 +110,8 @@ export async function POST(req: Request) {
     return fail(result.error, result.status);
   }
 
-  return NextResponse.json({ ok: true, order: result.data }, { status: 201 });
+  return NextResponse.json(
+    { ok: true, order: result.data.order, reused: result.data.reused },
+    { status: result.data.reused ? 200 : 201 }
+  );
 }

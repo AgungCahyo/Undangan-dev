@@ -25,6 +25,7 @@ import {
   RESELLER_CREDIT_PRICING,
   formatIdr,
   getBillingCycleLabel,
+  isCustomerVisiblePackage,
 } from "./packages-catalog";
 import {
   applyEntitlementsForPublicRender,
@@ -35,15 +36,18 @@ import { nadiaDimasDocument } from "../invitations/seeds/nadia-dimas";
 import { agungTikaDocument } from "../invitations/seeds/agung-tika";
 
 describe("commercial pricing v2 (OD-01..OD-07)", () => {
-  it("defines active Basic (Rp49k) and Premium (Rp89k) without bundled customDomain while keeping legacy standard inactive", () => {
+  it("defines active Basic (Rp49k) and Premium (Rp89k) without bundled customDomain or guest caps while keeping legacy standard & photobooth addon hidden", () => {
     const basic = DEFAULT_PACKAGES.find((p) => p.code === "basic")!;
     const premium = DEFAULT_PACKAGES.find((p) => p.code === "premium")!;
     const standard = DEFAULT_PACKAGES.find((p) => p.code === "standard")!;
+    const addonWall = DEFAULT_PACKAGES.find((p) => p.code === "addon-photobooth-wall")!;
 
     expect(basic.isActive).toBe(true);
     expect(basic.priceIdr).toBe(49000);
+    expect(basic.entitlements.maxGuests).toBeNull();
     expect(basic.entitlements.canPublish).toBe(true);
     expect(basic.entitlements.backgroundMusic).toBe(true);
+    expect(basic.entitlements.photoBooth).toBe(true);
     expect(basic.entitlements.premiumTemplates).toBe(false);
     expect(basic.entitlements.syncedLyrics).toBe(false);
     expect(basic.entitlements.miniGame).toBe(false);
@@ -51,13 +55,22 @@ describe("commercial pricing v2 (OD-01..OD-07)", () => {
 
     expect(premium.isActive).toBe(true);
     expect(premium.priceIdr).toBe(89000);
+    expect(premium.entitlements.maxGuests).toBeNull();
     expect(premium.entitlements.premiumTemplates).toBe(true);
     expect(premium.entitlements.syncedLyrics).toBe(true);
     expect(premium.entitlements.miniGame).toBe(true);
+    expect(premium.entitlements.photoWall).toBe(true);
+    expect(premium.entitlements.whatsappBlast).toBe(false);
+    expect(premium.entitlements.removeBranding).toBe(false);
     expect(premium.entitlements.customDomain).toBe(false);
 
     expect(standard.isActive).toBe(false);
     expect(standard.priceIdr).toBe(149000);
+    expect(addonWall.isActive).toBe(false);
+    expect(isCustomerVisiblePackage(basic)).toBe(true);
+    expect(isCustomerVisiblePackage(premium)).toBe(true);
+    expect(isCustomerVisiblePackage(standard)).toBe(false);
+    expect(isCustomerVisiblePackage(addonWall)).toBe(false);
 
     expect(PUBLICATION_DURATION_MONTHS).toBe(12);
     expect(PUBLICATION_GRACE_DAYS).toBe(30);
@@ -70,49 +83,51 @@ describe("commercial pricing v2 (OD-01..OD-07)", () => {
 });
 
 describe("billing entitlements", () => {
-  it("defaults to free draft and merges plan + addon grants without counting expired rows", () => {
+  it("defaults to free draft with unlimited guests and merges plan + addon grants without counting expired rows", () => {
     const now = Date.parse("2026-12-20T00:00:00Z");
 
     const free = mergeEntitlements([], { nowMs: now });
     expect(free.canPublish).toBe(false);
     expect(free.maxInvitations).toBe(1);
-    expect(free.maxGuests).toBe(25);
+    expect(free.maxGuests).toBeNull();
 
-    const standard = DEFAULT_PACKAGES.find((p) => p.code === "standard")!;
+    const basic = DEFAULT_PACKAGES.find((p) => p.code === "basic")!;
     const addonWall = DEFAULT_PACKAGES.find((p) => p.code === "addon-photobooth-wall")!;
 
     const merged = mergeEntitlements(
       [
-        { isActive: true, features: standard.entitlements, expiresAt: null },
+        { isActive: true, features: basic.entitlements, expiresAt: null },
         { isActive: true, features: addonWall.entitlements, expiresAt: null },
         {
           isActive: true,
-          features: { customDomain: true, maxGuests: 9999 },
+          features: { customDomain: true, maxGuests: 500 },
           expiresAt: "2026-12-01T00:00:00Z",
         },
         {
           isActive: false,
-          features: { whatsappBlast: true },
+          features: { syncedLyrics: true },
         },
       ],
       { nowMs: now }
     );
 
+    expect(basic.entitlements.maxStorageMb).toBe(200);
     expect(merged.canPublish).toBe(true);
     expect(merged.photoBooth).toBe(true);
     expect(merged.photoWall).toBe(true);
     expect(merged.maxStorageMb).toBe(500);
-    expect(merged.maxGuests).toBe(300);
+    expect(merged.maxGuests).toBeNull();
     expect(merged.customDomain).toBe(false);
-    expect(merged.whatsappBlast).toBe(false);
+    expect(merged.syncedLyrics).toBe(false);
 
     const legacy = mergeEntitlements([], { isLegacyRoot: true });
     expect(legacy.canPublish).toBe(true);
     expect(legacy.customDomain).toBe(true);
     expect(legacy.premiumTemplates).toBe(true);
+    expect(legacy.maxGuests).toBeNull();
   });
 
-  it("enforces quotas strictly when enabled and allows advisory mode when disabled", () => {
+  it("enforces quotas strictly when enabled and never blocks guests for Basic/Premium/Free unlimited caps", () => {
     const free = mergeEntitlements([]);
 
     expect(checkCanPublish(free, false).allowed).toBe(true);
@@ -122,8 +137,8 @@ describe("billing entitlements", () => {
     expect(checkCanCreateInvitation(free, 1, true).allowed).toBe(false);
     expect(checkCanCreateInvitation(free, 0, true).allowed).toBe(true);
 
-    expect(checkCanAddGuests(free, 20, 5, true).allowed).toBe(true);
-    expect(checkCanAddGuests(free, 20, 6, true).allowed).toBe(false);
+    expect(checkCanAddGuests(free, 5000, 100, true).allowed).toBe(true);
+    expect(checkCanAddGuests({ ...free, maxGuests: 25 }, 20, 6, true).allowed).toBe(false);
 
     expect(checkCanUseFeature(free, "photoWall", "PhotoWall", true).allowed).toBe(false);
     expect(checkCanUseFeature(free, "backgroundMusic", "Musik Latar", true).allowed).toBe(true);

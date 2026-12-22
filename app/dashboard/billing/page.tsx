@@ -3,17 +3,27 @@ import { redirect } from "next/navigation";
 import { getAuthenticatedUser } from "@/src/server/auth";
 import {
   ensurePersonalWorkspaceForUser,
+  getDraftDocumentsByInvitationIds,
   listUserInvitations,
 } from "@/src/modules/invitations/supabase-repository";
+import { evaluatePublicationReadiness } from "@/src/modules/invitations/readiness";
 import {
   getInvitationEntitlements,
   listActivePackages,
   listWorkspaceOrders,
 } from "@/src/modules/billing/supabase-billing";
-import type { EntitlementsMap } from "@/src/modules/billing/packages-catalog";
+import {
+  isCustomerVisiblePackage,
+  type EntitlementsMap,
+} from "@/src/modules/billing/packages-catalog";
 import { isBillingEnforcementEnabled, mergeEntitlements } from "@/src/modules/billing/entitlements";
+import { evaluatePremiumPublishConflicts } from "@/src/modules/billing/premium-features";
 import { getMidtransPublicClientConfig } from "@/src/modules/billing/midtrans";
-import { BillingClient } from "@/src/components/dashboard/billing/BillingClient";
+import {
+  BillingClient,
+  type BillingInvitationItem,
+  type BillingInvitationReadinessSummary,
+} from "@/src/components/dashboard/billing/BillingClient";
 
 import { BRAND_META_SUFFIX } from "@/src/config/brand";
 
@@ -32,7 +42,10 @@ export default async function DashboardBillingPage({
   const { invitation: requestedInvitationId } = await searchParams;
   const auth = await getAuthenticatedUser();
   if (!auth) {
-    redirect("/login?next=%2Fdashboard%2Fbilling");
+    const nextUrl = requestedInvitationId
+      ? `/dashboard/billing?invitation=${encodeURIComponent(requestedInvitationId)}`
+      : "/dashboard/billing";
+    redirect(`/login?next=${encodeURIComponent(nextUrl)}`);
   }
 
   const wsRes = await ensurePersonalWorkspaceForUser(auth);
@@ -51,10 +64,17 @@ export default async function DashboardBillingPage({
     ? invRes.data.filter((inv) => inv.workspaceId === activeWs.id && inv.status !== "archived")
     : [];
 
-  const workspaceInvitations = activeInvitations.map((inv) => ({
+  const workspaceInvitations: BillingInvitationItem[] = activeInvitations.map((inv) => ({
     id: inv.id,
     title: inv.title,
     slug: inv.slug,
+    status: inv.status,
+    isLegacyRoot: inv.isLegacyRoot,
+    publishedAt: inv.publishedAt,
+    expiresAt: inv.expiresAt ?? null,
+    graceEndsAt: inv.graceEndsAt ?? null,
+    hasUnpublishedChanges: inv.hasUnpublishedChanges,
+    renewalCount: inv.renewalCount ?? 0,
   }));
 
   const matchedInitialInvitationId =
@@ -62,14 +82,18 @@ export default async function DashboardBillingPage({
       ? requestedInvitationId
       : activeInvitations[0]?.id;
 
-  const invEntitlementEntries = await Promise.all(
-    activeInvitations.map(async (inv) => {
-      const res = await getInvitationEntitlements(auth.supabase, inv.id, activeWs.id, {
-        isLegacyRoot: inv.isLegacyRoot,
-      });
-      return [inv.id, res] as const;
-    })
-  );
+  const [invEntitlementEntries, draftDocsByInvId] = await Promise.all([
+    Promise.all(
+      activeInvitations.map(async (inv) => {
+        const res = await getInvitationEntitlements(auth.supabase, inv.id, activeWs.id, {
+          isLegacyRoot: inv.isLegacyRoot,
+        });
+        return [inv.id, res] as const;
+      })
+    ),
+    getDraftDocumentsByInvitationIds(auth.supabase, activeInvitations),
+  ]);
+
   const entitlementsByInvitationId: Record<string, EntitlementsMap> = Object.fromEntries(
     invEntitlementEntries.map(([id, res]) => [id, res.effective])
   );
@@ -78,6 +102,24 @@ export default async function DashboardBillingPage({
     mergeEntitlements([]);
   const entitlementsSchemaReady =
     invEntitlementEntries.length === 0 || invEntitlementEntries.every(([, res]) => res.schemaReady);
+
+  const readinessByInvitationId: Record<string, BillingInvitationReadinessSummary> = {};
+  for (const inv of activeInvitations) {
+    const draftDoc = draftDocsByInvId[inv.id];
+    const ent = entitlementsByInvitationId[inv.id] ?? mergeEntitlements([]);
+    if (!draftDoc) continue;
+    const readiness = evaluatePublicationReadiness(draftDoc, inv.slug);
+    const premiumEval = evaluatePremiumPublishConflicts(draftDoc, ent);
+    readinessByInvitationId[inv.id] = {
+      ready: readiness.ready,
+      missingCount: readiness.missingCount,
+      missingLabels: readiness.checks.filter((c) => !c.passed).map((c) => c.label),
+      premiumConflictLabels: premiumEval.conflicts.map((c) => c.label),
+      hasPremiumTemplateConflict: premiumEval.conflicts.some(
+        (c) => c.featureKey === "premiumTemplate"
+      ),
+    };
+  }
 
   return (
     <BillingClient
@@ -88,9 +130,10 @@ export default async function DashboardBillingPage({
       initialInvitationId={matchedInitialInvitationId}
       schemaReady={entitlementsSchemaReady && ordersRes.schemaReady && packagesRes.fromDatabase}
       enforcementEnabled={isBillingEnforcementEnabled()}
-      packages={packagesRes.packages}
+      packages={packagesRes.packages.filter(isCustomerVisiblePackage)}
       entitlements={initialEntitlements}
       entitlementsByInvitationId={entitlementsByInvitationId}
+      readinessByInvitationId={readinessByInvitationId}
       initialOrders={ordersRes.orders}
       midtransConfig={getMidtransPublicClientConfig()}
     />

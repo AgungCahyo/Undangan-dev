@@ -1,0 +1,461 @@
+import type { StatusTone } from "@/src/components/ui/primitives";
+import type { EntitlementsMap } from "./packages-catalog";
+import { evaluatePublicationLifecycle } from "./publication-lifecycle";
+
+export type CustomerInvitationStatusKey =
+  | "free_draft"
+  | "pending_payment"
+  | "paid_ready"
+  | "active"
+  | "expiring_soon"
+  | "expired"
+  | "archived"
+  | "suspended";
+
+export type CustomerPackageTier = "free" | "basic" | "premium";
+
+export interface CustomerStatusOrderInput {
+  id: string;
+  orderCode: string;
+  invitationId: string | null;
+  packageCode: string;
+  packageName: string;
+  finalAmountIdr: number;
+  status: "pending" | "paid" | "expired" | "failed" | "refunded";
+  createdAt: string;
+  paidAt: string | null;
+}
+
+export interface CustomerStatusInvitationInput {
+  id: string;
+  status: "draft" | "published" | "archived" | "suspended";
+  isLegacyRoot?: boolean;
+  publishedAt?: string | null;
+  expiresAt?: string | null;
+  graceEndsAt?: string | null;
+  hasUnpublishedChanges?: boolean;
+  renewalCount?: number;
+}
+
+export interface CustomerInvitationSummary {
+  statusKey: CustomerInvitationStatusKey;
+  statusLabel: string;
+  tone: StatusTone;
+  packageTier: CustomerPackageTier;
+  packageLabel: string;
+  hasPaidPlan: boolean;
+  hasCustomDomainAddon: boolean;
+  expiresAt: string | null;
+  daysUntilExpiry: number | null;
+  validitySummary: string;
+  nextActionHint: string;
+  pendingOrder: CustomerStatusOrderInput | null;
+  pendingPlanOrder: CustomerStatusOrderInput | null;
+  paidPlanOrder: CustomerStatusOrderInput | null;
+  latestFailedOrExpiredOrder: CustomerStatusOrderInput | null;
+}
+
+const PLAN_CODES = new Set(["basic", "premium", "standard"]);
+
+export function formatIndonesianDate(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+export function deriveCustomerInvitationStatus(input: {
+  invitation: CustomerStatusInvitationInput;
+  entitlements?: EntitlementsMap | null;
+  orders?: readonly CustomerStatusOrderInput[];
+  nowMs?: number;
+}): CustomerInvitationSummary {
+  const { invitation, entitlements, orders = [], nowMs = Date.now() } = input;
+
+  const invOrders = orders
+    .filter((o) => o.invitationId === invitation.id)
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+
+  const pendingOrder = invOrders.find((o) => o.status === "pending") ?? null;
+  const pendingPlanOrder =
+    invOrders.find((o) => o.status === "pending" && PLAN_CODES.has(o.packageCode)) ?? null;
+  const paidPlanOrders = invOrders.filter(
+    (o) => o.status === "paid" && PLAN_CODES.has(o.packageCode)
+  );
+  const paidPlanOrder =
+    paidPlanOrders.find((o) => o.packageCode === "premium") ?? paidPlanOrders[0] ?? null;
+
+  const isPremiumByEnt = Boolean(
+    entitlements &&
+      (entitlements.premiumTemplates || entitlements.syncedLyrics || entitlements.miniGame)
+  );
+  const isBasicByEnt = Boolean(entitlements?.canPublish);
+
+  let packageTier: CustomerPackageTier = "free";
+  if (isPremiumByEnt || paidPlanOrder?.packageCode === "premium") {
+    packageTier = "premium";
+  } else if (isBasicByEnt || paidPlanOrder !== null || invitation.isLegacyRoot) {
+    packageTier = "basic";
+  }
+
+  const packageLabel =
+    packageTier === "premium"
+      ? "Premium"
+      : packageTier === "basic"
+        ? "Basic"
+        : "Draft Gratis";
+
+  const hasPaidPlan = packageTier !== "free";
+  const hasCustomDomainAddon = Boolean(
+    entitlements?.customDomain ||
+      invOrders.some((o) => o.status === "paid" && o.packageCode === "addon-custom-domain")
+  );
+
+  const latestFailedOrExpiredOrder =
+    !hasPaidPlan && !pendingPlanOrder
+      ? (invOrders.find((o) => o.status === "failed" || o.status === "expired") ?? null)
+      : null;
+
+  if (invitation.status === "archived") {
+    return {
+      statusKey: "archived",
+      statusLabel: "Diarsipkan",
+      tone: "neutral",
+      packageTier,
+      packageLabel,
+      hasPaidPlan,
+      hasCustomDomainAddon,
+      expiresAt: invitation.expiresAt ?? null,
+      daysUntilExpiry: null,
+      validitySummary: "Tersimpan aman di arsip",
+      nextActionHint: "Buka kembali kapan saja jika ingin melanjutkan",
+      pendingOrder,
+      pendingPlanOrder,
+      paidPlanOrder,
+      latestFailedOrExpiredOrder,
+    };
+  }
+
+  if (invitation.status === "suspended") {
+    return {
+      statusKey: "suspended",
+      statusLabel: "Ditangguhkan",
+      tone: "error",
+      packageTier,
+      packageLabel,
+      hasPaidPlan,
+      hasCustomDomainAddon,
+      expiresAt: invitation.expiresAt ?? null,
+      daysUntilExpiry: null,
+      validitySummary: "Publikasi ditangguhkan sementara",
+      nextActionHint: "Hubungi dukungan untuk bantuan lebih lanjut",
+      pendingOrder,
+      pendingPlanOrder,
+      paidPlanOrder,
+      latestFailedOrExpiredOrder,
+    };
+  }
+
+  if (invitation.status === "published") {
+    const lifecycle = evaluatePublicationLifecycle({
+      status: invitation.status,
+      isLegacyRoot: invitation.isLegacyRoot,
+      expiresAt: invitation.expiresAt,
+      graceEndsAt: invitation.graceEndsAt,
+      nowMs,
+    });
+
+    const formattedExpiry = formatIndonesianDate(invitation.expiresAt);
+
+    if (
+      lifecycle.state === "grace_period" ||
+      lifecycle.state === "archive_eligible"
+    ) {
+      return {
+        statusKey: "expired",
+        statusLabel: "Kedaluwarsa",
+        tone: "error",
+        packageTier,
+        packageLabel,
+        hasPaidPlan,
+        hasCustomDomainAddon,
+        expiresAt: invitation.expiresAt ?? null,
+        daysUntilExpiry: 0,
+        validitySummary: formattedExpiry
+          ? `Masa aktif berakhir pada ${formattedExpiry}`
+          : "Masa aktif telah berakhir",
+        nextActionHint: "Perpanjang 12 bulan (Rp29.000) agar undangan tetap dapat diakses",
+        pendingOrder,
+        pendingPlanOrder,
+        paidPlanOrder,
+        latestFailedOrExpiredOrder,
+      };
+    }
+
+    if (
+      lifecycle.state === "active" &&
+      lifecycle.daysUntilExpiry !== null &&
+      lifecycle.daysUntilExpiry <= 30
+    ) {
+      return {
+        statusKey: "expiring_soon",
+        statusLabel: "Akan Berakhir",
+        tone: "warning",
+        packageTier,
+        packageLabel,
+        hasPaidPlan,
+        hasCustomDomainAddon,
+        expiresAt: invitation.expiresAt ?? null,
+        daysUntilExpiry: lifecycle.daysUntilExpiry,
+        validitySummary: formattedExpiry
+          ? `Aktif s.d. ${formattedExpiry} (${lifecycle.daysUntilExpiry} hari lagi)`
+          : `${lifecycle.daysUntilExpiry} hari tersisa`,
+        nextActionHint: "Segera perpanjang masa aktif sebelum berakhir",
+        pendingOrder,
+        pendingPlanOrder,
+        paidPlanOrder,
+        latestFailedOrExpiredOrder,
+      };
+    }
+
+    return {
+      statusKey: "active",
+      statusLabel: "Aktif",
+      tone: "success",
+      packageTier,
+      packageLabel,
+      hasPaidPlan,
+      hasCustomDomainAddon,
+      expiresAt: invitation.expiresAt ?? null,
+      daysUntilExpiry: lifecycle.daysUntilExpiry,
+      validitySummary: formattedExpiry
+        ? `Aktif s.d. ${formattedExpiry}${
+            lifecycle.daysUntilExpiry !== null ? ` (${lifecycle.daysUntilExpiry} hari lagi)` : ""
+          }`
+        : "Aktif · Bebas diedit selama masa aktif",
+      nextActionHint: invitation.hasUnpublishedChanges
+        ? "Ada perubahan baru yang siap ditayangkan"
+        : "Bagikan tautan undangan ke tamu & pantau RSVP",
+      pendingOrder,
+      pendingPlanOrder,
+      paidPlanOrder,
+      latestFailedOrExpiredOrder,
+    };
+  }
+
+  // Status is draft
+  if (hasPaidPlan) {
+    return {
+      statusKey: "paid_ready",
+      statusLabel: "Pembayaran Berhasil — Siap Diterbitkan",
+      tone: "success",
+      packageTier,
+      packageLabel,
+      hasPaidPlan: true,
+      hasCustomDomainAddon,
+      expiresAt: invitation.expiresAt ?? null,
+      daysUntilExpiry: null,
+      validitySummary: "12 bulan dimulai saat undangan diterbitkan",
+      nextActionHint: "Klik Terbitkan Undangan agar link dapat dibuka tamu",
+      pendingOrder,
+      pendingPlanOrder,
+      paidPlanOrder,
+      latestFailedOrExpiredOrder,
+    };
+  }
+
+  if (pendingPlanOrder) {
+    return {
+      statusKey: "pending_payment",
+      statusLabel: "Menunggu Pembayaran",
+      tone: "warning",
+      packageTier: "free",
+      packageLabel: "Draft Gratis",
+      hasPaidPlan: false,
+      hasCustomDomainAddon,
+      expiresAt: invitation.expiresAt ?? null,
+      daysUntilExpiry: null,
+      validitySummary: "Masa aktif berjalan setelah pembayaran lunas & diterbitkan",
+      nextActionHint: `Selesaikan pembayaran ${pendingPlanOrder.packageName} (${pendingPlanOrder.orderCode})`,
+      pendingOrder,
+      pendingPlanOrder,
+      paidPlanOrder,
+      latestFailedOrExpiredOrder,
+    };
+  }
+
+  return {
+    statusKey: "free_draft",
+    statusLabel: "Draft Gratis",
+    tone: "neutral",
+    packageTier: "free",
+    packageLabel: "Draft Gratis",
+    hasPaidPlan: false,
+    hasCustomDomainAddon,
+    expiresAt: invitation.expiresAt ?? null,
+    daysUntilExpiry: null,
+    validitySummary: "Susun & edit draft gratis tanpa batas waktu",
+    nextActionHint: "Lengkapi data & desain, lalu pilih paket saat siap menerbitkan",
+    pendingOrder,
+    pendingPlanOrder,
+    paidPlanOrder,
+    latestFailedOrExpiredOrder,
+  };
+}
+
+export type OrderEligibilityResult =
+  | {
+      allowed: true;
+      reusePendingOrder?: CustomerStatusOrderInput;
+      isUpgradeFromBasic?: boolean;
+    }
+  | {
+      allowed: false;
+      status: 400 | 409;
+      error: string;
+    };
+
+const RETIRED_CUSTOMER_PACKAGES: Record<string, string> = {
+  standard: "Paket Standard sudah digantikan oleh paket Basic & Premium.",
+  "addon-photobooth-wall":
+    "Add-on ini sudah tidak dijual terpisah karena PhotoBooth tersedia di paket Basic dan Live PhotoWall tersedia di paket Premium.",
+};
+
+const FRESH_PENDING_REUSE_MS = 20 * 60 * 60 * 1000;
+
+export function validateCustomerOrderEligibility(input: {
+  packageCode: string;
+  packageKind: "plan" | "addon";
+  invitationId: string;
+  invitationStatus: "draft" | "published" | "archived" | "suspended";
+  isLegacyRoot?: boolean;
+  entitlements?: EntitlementsMap | null;
+  orders?: readonly CustomerStatusOrderInput[];
+  nowMs?: number;
+}): OrderEligibilityResult {
+  const {
+    packageCode,
+    packageKind,
+    invitationId,
+    invitationStatus,
+    isLegacyRoot,
+    entitlements,
+    orders = [],
+    nowMs = Date.now(),
+  } = input;
+
+  if (packageCode in RETIRED_CUSTOMER_PACKAGES) {
+    return {
+      allowed: false,
+      status: 400,
+      error: RETIRED_CUSTOMER_PACKAGES[packageCode]!,
+    };
+  }
+
+  if (invitationStatus === "archived") {
+    return {
+      allowed: false,
+      status: 400,
+      error:
+        "Undangan yang diarsipkan tidak dapat dibuatkan pesanan baru. Buka kembali undangan dari arsip terlebih dahulu.",
+    };
+  }
+
+  if (invitationStatus === "suspended") {
+    return {
+      allowed: false,
+      status: 400,
+      error: "Undangan ini sedang ditangguhkan sehingga tidak dapat dibuatkan pesanan baru.",
+    };
+  }
+
+  const invOrders = orders
+    .filter((o) => o.invitationId === invitationId)
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+
+  const reusablePending = invOrders.find((o) => {
+    if (o.status !== "pending" || o.packageCode !== packageCode) return false;
+    const createdMs = Date.parse(o.createdAt);
+    return Number.isNaN(createdMs) || nowMs - createdMs < FRESH_PENDING_REUSE_MS;
+  });
+  if (reusablePending) {
+    return { allowed: true, reusePendingOrder: reusablePending };
+  }
+
+  const hasPaidPremium = Boolean(
+    entitlements &&
+      (entitlements.premiumTemplates || entitlements.syncedLyrics || entitlements.miniGame)
+  ) || invOrders.some((o) => o.status === "paid" && o.packageCode === "premium");
+
+  const hasPaidBasic = Boolean(
+    entitlements?.canPublish ||
+      isLegacyRoot ||
+      invOrders.some(
+        (o) =>
+          o.status === "paid" &&
+          (o.packageCode === "basic" || o.packageCode === "standard")
+      )
+  );
+
+  if (packageKind === "plan") {
+    if (hasPaidPremium) {
+      return {
+        allowed: false,
+        status: 409,
+        error: "Undangan ini sudah menggunakan paket Premium.",
+      };
+    }
+
+    if (hasPaidBasic && packageCode === "basic") {
+      return {
+        allowed: false,
+        status: 409,
+        error:
+          "Undangan ini sudah memiliki paket Basic. Pilih Upgrade ke Premium jika membutuhkan fitur Premium.",
+      };
+    }
+
+    return {
+      allowed: true,
+      isUpgradeFromBasic: hasPaidBasic && packageCode === "premium",
+    };
+  }
+
+  if (packageCode === "renewal-12m") {
+    if (invitationStatus !== "published" && !hasPaidBasic && !hasPaidPremium) {
+      return {
+        allowed: false,
+        status: 400,
+        error:
+          "Perpanjangan masa aktif hanya tersedia untuk undangan yang sudah diterbitkan atau memiliki paket aktif.",
+      };
+    }
+    return { allowed: true };
+  }
+
+  if (packageCode === "addon-custom-domain") {
+    const hasCustomDomain = Boolean(
+      entitlements?.customDomain ||
+        invOrders.some((o) => {
+          if (o.status !== "paid" || o.packageCode !== "addon-custom-domain") return false;
+          const paidMs = Date.parse(o.paidAt ?? o.createdAt);
+          return !Number.isNaN(paidMs) && nowMs - paidMs < 365 * 24 * 60 * 60 * 1000;
+        })
+    );
+    if (hasCustomDomain) {
+      return {
+        allowed: false,
+        status: 409,
+        error: "Add-on Custom Domain sudah aktif untuk undangan ini.",
+      };
+    }
+    return { allowed: true };
+  }
+
+  return { allowed: true };
+}
+

@@ -17,6 +17,7 @@ import {
   type PaymentProvider,
 } from "./packages-catalog";
 import { canTransitionOrderStatus, mergeEntitlements } from "./entitlements";
+import { validateCustomerOrderEligibility } from "./customer-status";
 import {
   computeRenewalWindow,
   evaluatePublicationLifecycle,
@@ -412,7 +413,7 @@ export async function createWorkspaceOrder(
     invitationId?: string | null;
     paymentNote?: string;
   }
-): Promise<BillingResult<OrderRecord>> {
+): Promise<BillingResult<{ order: OrderRecord; reused: boolean }>> {
   const { data: membership, error: memErr } = await auth.supabase
     .from("workspace_members")
     .select("role")
@@ -422,6 +423,22 @@ export async function createWorkspaceOrder(
 
   if (memErr || !membership || !["owner", "editor"].includes(String(membership.role))) {
     return { ok: false, status: 403, error: "Anda tidak memiliki izin membuat pesanan di workspace ini." };
+  }
+
+  if (input.packageCode === "addon-photobooth-wall") {
+    return {
+      ok: false,
+      status: 400,
+      error:
+        "Add-on ini sudah tidak dijual terpisah karena PhotoBooth tersedia di paket Basic dan Live PhotoWall tersedia di paket Premium.",
+    };
+  }
+  if (input.packageCode === "standard") {
+    return {
+      ok: false,
+      status: 400,
+      error: "Paket Standard sudah digantikan oleh paket Basic & Premium.",
+    };
   }
 
   const db = serviceClient();
@@ -466,11 +483,51 @@ export async function createWorkspaceOrder(
 
   const { data: inv } = await db
     .from("invitations")
-    .select("id, workspace_id")
+    .select("id, workspace_id, status, is_legacy_root")
     .eq("id", input.invitationId)
     .maybeSingle();
   if (!inv || inv.workspace_id !== input.workspaceId) {
-    return { ok: false, status: 400, error: "Undangan tidak sesuai dengan workspace aktif." };
+    return { ok: false, status: 400, error: "Undangan tidak sesuai dengan akun aktif." };
+  }
+
+  const [{ data: existingOrderRows }, entRes] = await Promise.all([
+    db
+      .from("orders")
+      .select("*")
+      .eq("workspace_id", input.workspaceId)
+      .eq("invitation_id", input.invitationId)
+      .order("created_at", { ascending: false })
+      .limit(30),
+    getInvitationEntitlements(db, input.invitationId, input.workspaceId, {
+      isLegacyRoot: Boolean(inv.is_legacy_root),
+    }),
+  ]);
+
+  const mappedExistingOrders = (existingOrderRows ?? []).map((row) =>
+    mapOrderRow(row as Record<string, unknown>)
+  );
+
+  const eligibility = validateCustomerOrderEligibility({
+    packageCode: String(pkg.code),
+    packageKind: pkg.kind === "addon" ? "addon" : "plan",
+    invitationId: input.invitationId,
+    invitationStatus: (String(inv.status) as "draft" | "published" | "archived" | "suspended") || "draft",
+    isLegacyRoot: Boolean(inv.is_legacy_root),
+    entitlements: entRes.effective,
+    orders: mappedExistingOrders,
+  });
+
+  if (!eligibility.allowed) {
+    return { ok: false, status: eligibility.status, error: eligibility.error };
+  }
+
+  if (eligibility.reusePendingOrder) {
+    const reusedOrder = mappedExistingOrders.find(
+      (o) => o.id === eligibility.reusePendingOrder!.id
+    );
+    if (reusedOrder) {
+      return { ok: true, data: { order: reusedOrder, reused: true } };
+    }
   }
 
   const orderCode = generateOrderCode();
@@ -505,10 +562,18 @@ export async function createWorkspaceOrder(
     action: "order.created",
     targetType: "order",
     targetId: String(created.id),
-    diff: { orderCode, packageCode: pkg.code, finalAmountIdr: priceIdr },
+    diff: {
+      orderCode,
+      packageCode: pkg.code,
+      finalAmountIdr: priceIdr,
+      isUpgradeFromBasic: Boolean(eligibility.isUpgradeFromBasic),
+    },
   });
 
-  return { ok: true, data: mapOrderRow(created as Record<string, unknown>) };
+  return {
+    ok: true,
+    data: { order: mapOrderRow(created as Record<string, unknown>), reused: false },
+  };
 }
 
 async function grantEntitlementForOrder(
@@ -1382,13 +1447,13 @@ export async function platformAdminManageInvitation(
       package_code: premPkg?.code ?? "premium",
       features: premPkg?.entitlements ?? {
         maxInvitations: 1,
-        maxGuests: 1500,
+        maxGuests: null,
         maxStorageMb: 1000,
         canPublish: true,
         photoBooth: true,
         photoWall: true,
-        whatsappBlast: true,
-        removeBranding: true,
+        whatsappBlast: false,
+        removeBranding: false,
         premiumTemplates: true,
         customDomain: false,
         backgroundMusic: true,

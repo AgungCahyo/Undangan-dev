@@ -7,6 +7,7 @@ import { listActivePackages } from "@/src/modules/billing/supabase-billing";
 import {
   formatIdr,
   getBillingCycleLabel,
+  isCustomerVisiblePackage,
   type PackageCatalogItem,
 } from "@/src/modules/billing/packages-catalog";
 import { BRAND_META_SUFFIX, BRAND_NAME } from "@/src/config/brand";
@@ -26,28 +27,36 @@ const FEATURE_ROWS: ReadonlyArray<{
     | "miniGame"
     | "photoBooth"
     | "photoWall"
-    | "whatsappBlast"
-    | "removeBranding"
-    | "premiumTemplates"
-    | "customDomain";
+    | "premiumTemplates";
   label: string;
 }> = [
-  { key: "canPublish", label: "Terbitkan tautan undangan online" },
-  { key: "backgroundMusic", label: "Musik latar & unggah lagu sendiri" },
-  { key: "syncedLyrics", label: "Lirik lagu berjalan" },
-  { key: "miniGame", label: "Mini Game Catch the Love" },
+  { key: "canPublish", label: "Terbitkan undangan online (tautan KalaNikah)" },
+  { key: "backgroundMusic", label: "Musik latar (koleksi & unggah MP3 sendiri)" },
   { key: "photoBooth", label: "PhotoBooth tamu di venue" },
-  { key: "photoWall", label: "Layar PhotoWall langsung" },
-  { key: "whatsappBlast", label: "Kirim undangan WhatsApp massal" },
-  { key: "removeBranding", label: `Tanpa label ${BRAND_NAME}` },
-  { key: "premiumTemplates", label: "Akses seluruh desain pilihan" },
-  { key: "customDomain", label: "Alamat website sendiri" },
+  { key: "premiumTemplates", label: "Akses semua template desain Premium" },
+  { key: "syncedLyrics", label: "Lirik lagu tersinkronisasi" },
+  { key: "miniGame", label: "Mini Game interaktif Catch the Love" },
+  { key: "photoWall", label: "Layar PhotoWall langsung di lokasi acara" },
 ];
 
 function PlanCard({ pkg }: { pkg: PackageCatalogItem }) {
   const isFree = pkg.priceIdr <= 0;
   const ctaHref = isFree ? "/templates" : "/login?next=%2Fdashboard%2Fbilling";
   const ctaLabel = isFree ? "Mulai Gratis" : `Pilih ${pkg.name}`;
+
+  const highlights = isFree
+    ? [
+        "Buat banyak draft undangan gratis",
+        "Ubah teks, foto, musik & desain sepuasnya",
+        "Pratinjau tampilan tamu sebelum membayar",
+      ]
+    : [
+        "Jumlah tamu & link tamu tidak dibatasi",
+        "Bebas edit konten, foto & ganti template selama masa aktif",
+        ...FEATURE_ROWS.filter((row) => Boolean(pkg.entitlements[row.key]))
+          .slice(0, 4)
+          .map((row) => row.label),
+      ];
 
   return (
     <article
@@ -74,25 +83,19 @@ function PlanCard({ pkg }: { pkg: PackageCatalogItem }) {
           {formatIdr(pkg.priceIdr)}
         </p>
         <p className="font-body text-xs text-[var(--text-tertiary)] mt-1">
-          {isFree ? "Tanpa batas waktu menyusun konsep" : getBillingCycleLabel(pkg.billingCycle, pkg.kind)}
+          {isFree ? "Tanpa biaya · bayar per undangan saat siap terbit" : getBillingCycleLabel(pkg.billingCycle, pkg.kind)}
         </p>
       </div>
 
-      <dl className="py-5 border-b border-[var(--border-subtle)] grid grid-cols-3 gap-3 text-center">
+      <dl className="py-5 border-b border-[var(--border-subtle)] grid grid-cols-2 gap-3 text-center">
         <div>
           <dt className="eyebrow text-[10px]">Masa Aktif</dt>
           <dd className="font-display text-2xl text-[var(--text-primary)] tabular-nums mt-0.5">
             {isFree ? "Draft" : "12 bln"}
           </dd>
         </div>
-        <div className="border-x border-[var(--border-subtle)]">
-          <dt className="eyebrow text-[10px]">Tamu</dt>
-          <dd className="font-display text-2xl text-[var(--text-primary)] tabular-nums mt-0.5">
-            {pkg.entitlements.maxGuests ?? 25}
-          </dd>
-        </div>
-        <div>
-          <dt className="eyebrow text-[10px]">Media</dt>
+        <div className="border-l border-[var(--border-subtle)]">
+          <dt className="eyebrow text-[10px]">Media Foto &amp; Lagu</dt>
           <dd className="font-display text-2xl text-[var(--text-primary)] tabular-nums mt-0.5">
             {pkg.entitlements.maxStorageMb ?? 25} MB
           </dd>
@@ -101,17 +104,15 @@ function PlanCard({ pkg }: { pkg: PackageCatalogItem }) {
 
       <div className="py-5 space-y-3 flex-1">
         <ul className="space-y-2.5">
-          {FEATURE_ROWS.filter((row) => Boolean(pkg.entitlements[row.key]))
-            .slice(0, 4)
-            .map((row) => (
-              <li
-                key={row.key}
-                className="flex items-start gap-2.5 font-body text-sm text-[var(--text-primary)]"
-              >
-                <Check size={15} strokeWidth={1.8} className="mt-0.5 shrink-0 text-[var(--accent)]" />
-                <span>{row.label}</span>
-              </li>
-            ))}
+          {highlights.slice(0, 5).map((label) => (
+            <li
+              key={label}
+              className="flex items-start gap-2.5 font-body text-sm text-[var(--text-primary)]"
+            >
+              <Check size={15} strokeWidth={1.8} className="mt-0.5 shrink-0 text-[var(--accent)]" />
+              <span>{label}</span>
+            </li>
+          ))}
         </ul>
         <a
           href="#detail-fitur"
@@ -135,35 +136,27 @@ function PlanCard({ pkg }: { pkg: PackageCatalogItem }) {
 }
 
 function AddonRow({ pkg }: { pkg: PackageCatalogItem }) {
-  const highlights: string[] = [];
-  if (pkg.entitlements.syncedLyrics) highlights.push("Lirik lagu berjalan");
-  if (pkg.entitlements.miniGame) highlights.push("Mini Game Catch the Love");
-  if (pkg.entitlements.photoBooth) highlights.push("PhotoBooth tamu");
-  if (pkg.entitlements.photoWall) highlights.push("PhotoWall langsung");
-  if (pkg.entitlements.whatsappBlast) highlights.push("WhatsApp massal");
-  if (pkg.entitlements.removeBranding) highlights.push(`Tanpa label ${BRAND_NAME}`);
-  if (pkg.entitlements.premiumTemplates) highlights.push("Desain pilihan");
-  if (pkg.entitlements.customDomain) highlights.push("Alamat website sendiri");
-  if (pkg.entitlements.maxStorageMb) {
-    highlights.push(`Kapasitas media hingga ${pkg.entitlements.maxStorageMb} MB`);
-  }
-  if (pkg.entitlements.maxGuests) {
-    highlights.push(`Kuota tamu hingga ${pkg.entitlements.maxGuests}`);
-  }
+  const isCustomDomain = pkg.code === "addon-custom-domain";
+  const isRenewal = pkg.code === "renewal-12m";
 
   return (
     <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
       <div className="space-y-2 max-w-2xl">
         <div className="flex flex-wrap items-baseline gap-3">
           <h3 className="font-display text-2xl text-[var(--text-primary)]">{pkg.name}</h3>
-          <span className="eyebrow text-[var(--accent)]">Add-on</span>
+          <span className="eyebrow text-[var(--accent)]">Opsional</span>
         </div>
         <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
           {pkg.tagline}
         </p>
-        {highlights.length > 0 && (
+        {isCustomDomain && (
           <p className="font-body text-xs text-[var(--text-tertiary)]">
-            Termasuk: {highlights.join(" · ")}
+            Tautan KalaNikah (/i/nama-pasangan) sudah termasuk di Basic &amp; Premium. Custom domain bersifat opsional, tidak menggantikan paket publikasi, dan masa aktif 1 tahunnya dihitung terpisah.
+          </p>
+        )}
+        {isRenewal && (
+          <p className="font-body text-xs text-[var(--text-tertiary)]">
+            Menambah 12 bulan masa aktif publikasi untuk undangan yang sudah pernah diterbitkan.
           </p>
         )}
       </div>
@@ -181,7 +174,7 @@ function AddonRow({ pkg }: { pkg: PackageCatalogItem }) {
           href="/login?next=%2Fdashboard%2Fbilling"
           className="btn-editorial !w-auto min-h-[44px] !py-2.5 !px-4 inline-flex items-center justify-center whitespace-nowrap shrink-0"
         >
-          Tambah Pilihan
+          Kelola di Pembayaran
         </Link>
       </div>
     </div>
@@ -190,8 +183,9 @@ function AddonRow({ pkg }: { pkg: PackageCatalogItem }) {
 
 export default async function PricingPage() {
   const { packages } = await listActivePackages(false);
-  const plans = packages.filter((p) => p.kind === "plan");
-  const addons = packages.filter((p) => p.kind === "addon");
+  const visiblePackages = packages.filter((p) => isCustomerVisiblePackage(p));
+  const plans = visiblePackages.filter((p) => p.kind === "plan");
+  const addons = visiblePackages.filter((p) => p.kind === "addon");
 
   return (
     <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col">
@@ -204,8 +198,9 @@ export default async function PricingPage() {
             Coba &amp; rancang gratis. Bayar per undangan saat siap dibagikan.
           </h1>
           <p className="font-body text-sm md:text-base text-[var(--text-secondary)] leading-relaxed">
-            Satu akun bebas membuat banyak draft undangan. Setiap undangan yang terbit aktif selama
-            12 bulan sejak publikasi berhasil dan tetap dapat diedit selama masa aktif.
+            Satu akun bebas membuat banyak draft undangan. Setiap undangan memiliki paket dan
+            masa aktif sendiri selama 12 bulan sejak publikasi berhasil, serta bebas diedit selama
+            masa aktif tanpa membayar ulang.
           </p>
         </section>
 
@@ -240,7 +235,7 @@ export default async function PricingPage() {
                 <thead>
                   <tr className="border-b border-[var(--border)] bg-[var(--bg-secondary)]">
                     <th scope="col" className="px-4 py-3 text-left font-medium text-[var(--text-primary)]">
-                      Fitur / Kuota
+                      Fitur / Kapasitas
                     </th>
                     {plans.map((pkg) => (
                       <th
@@ -266,17 +261,27 @@ export default async function PricingPage() {
                   </tr>
                   <tr>
                     <th scope="row" className="px-4 py-3 text-left font-normal text-[var(--text-secondary)]">
-                      Kuota tamu terdaftar
+                      Jumlah tamu &amp; RSVP
                     </th>
                     {plans.map((pkg) => (
-                      <td key={pkg.code} className="px-4 py-3 text-right tabular-nums text-[var(--text-primary)]">
-                        {(pkg.entitlements.maxGuests ?? 25).toLocaleString("id-ID")}
+                      <td key={pkg.code} className="px-4 py-3 text-right text-[var(--text-primary)]">
+                        {pkg.priceIdr <= 0 ? "Bebas dicoba di draft" : "Tidak dibatasi"}
                       </td>
                     ))}
                   </tr>
                   <tr>
                     <th scope="row" className="px-4 py-3 text-left font-normal text-[var(--text-secondary)]">
-                      Penyimpanan media
+                      Edit konten &amp; ganti template selama masa aktif
+                    </th>
+                    {plans.map((pkg) => (
+                      <td key={pkg.code} className="px-4 py-3 text-right text-[var(--status-success)] font-medium">
+                        Gratis sepuasnya
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <th scope="row" className="px-4 py-3 text-left font-normal text-[var(--text-secondary)]">
+                      Penyimpanan foto &amp; audio
                     </th>
                     {plans.map((pkg) => (
                       <td key={pkg.code} className="px-4 py-3 text-right tabular-nums text-[var(--text-primary)]">
@@ -319,10 +324,11 @@ export default async function PricingPage() {
             <div className="space-y-1 border-b border-[var(--border-subtle)] pb-4">
               <p className="eyebrow text-[var(--accent)]">Opsional</p>
               <h2 className="font-display text-3xl text-[var(--text-primary)]">
-                Tambahan Opsional
+                Tambahan &amp; Perpanjangan Opsional
               </h2>
               <p className="font-body text-sm text-[var(--text-secondary)]">
-                Lengkapi paket Anda sesuai kebutuhan hari acara, seperti alamat website sendiri.
+                Semua undangan Basic dan Premium sudah termasuk tautan KalaNikah. Custom domain
+                atau perpanjangan hanya diperlukan jika Anda membutuhkannya.
               </p>
             </div>
             <div className="space-y-4">

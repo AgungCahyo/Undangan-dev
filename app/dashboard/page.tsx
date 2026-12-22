@@ -5,6 +5,11 @@ import {
   ensurePersonalWorkspaceForUser,
   listUserInvitations,
 } from "@/src/modules/invitations/supabase-repository";
+import {
+  getInvitationEntitlements,
+  listWorkspaceOrders,
+} from "@/src/modules/billing/supabase-billing";
+import type { EntitlementsMap } from "@/src/modules/billing/packages-catalog";
 import { DashboardClient } from "@/src/components/dashboard/DashboardClient";
 
 import { getTemplateCatalogItem } from "@/src/modules/invitations/starter";
@@ -57,11 +62,31 @@ export default async function DashboardPage({
     );
   }
 
+  const activeWs = wsRes.data[0];
+  const [ordersRes, entEntries] = await Promise.all([
+    activeWs
+      ? listWorkspaceOrders(auth.supabase, activeWs.id)
+      : Promise.resolve({ orders: [], schemaReady: true }),
+    Promise.all(
+      invRes.data.map(async (inv) => {
+        const res = await getInvitationEntitlements(auth.supabase, inv.id, inv.workspaceId, {
+          isLegacyRoot: inv.isLegacyRoot,
+        });
+        return [inv.id, res.effective] as const;
+      })
+    ),
+  ]);
+
+  const entitlementsByInvitationId: Record<string, EntitlementsMap> =
+    Object.fromEntries(entEntries);
+
   return (
     <DashboardClient
       userEmail={auth.user.email ?? ""}
       workspaces={wsRes.data}
       initialInvitations={invRes.data}
+      entitlementsByInvitationId={entitlementsByInvitationId}
+      orders={ordersRes.orders}
       initialTemplateKey={matchedTemplate?.key}
     />
   );

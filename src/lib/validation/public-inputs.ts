@@ -39,6 +39,13 @@ export const guestLinkCreateItemSchema = z.object({
 
 export const guestLinkPatchSchema = z.object({
   slug: z.string().trim().min(1).max(200),
+  name: z
+    .string()
+    .transform((v) => v.replace(/\s+/g, " ").trim())
+    .refine((v) => v.length >= 1 && v.length <= 120, {
+      message: "Nama tamu harus 1–120 karakter.",
+    })
+    .optional(),
   relation: z.string().trim().max(120).nullable().optional(),
   personal_note: z.string().trim().max(500).nullable().optional(),
   is_featured: z.boolean().optional(),
@@ -48,6 +55,8 @@ export const guestLinkPatchSchema = z.object({
 
 export const guestViewSchema = z.object({
   slug: z.string().trim().min(1).max(200),
+  invitationSlug: z.string().trim().min(1).max(120).optional(),
+  accessToken: z.string().trim().min(1).max(120).optional(),
 });
 
 export type ValidatedPhotoPath =

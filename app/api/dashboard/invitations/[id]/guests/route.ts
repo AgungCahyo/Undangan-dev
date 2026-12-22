@@ -4,6 +4,12 @@ import { z } from "zod";
 import { fail, readJson, requireAffected } from "@/src/server/http";
 import { requireWorkspaceRole } from "@/src/server/auth";
 import {
+  computeGuestAttendanceSummary,
+  fetchAllRowsPaged,
+  type GuestSummaryInput,
+  type RsvpSummaryInput,
+} from "@/src/lib/guest-management";
+import {
   guestLinkCreateItemSchema,
   guestLinkPatchSchema,
   UUID_RE,
@@ -12,13 +18,18 @@ import {
 export const dynamic = "force-dynamic";
 
 const COLUMNS =
-  "slug, name, views, first_viewed_at, last_viewed_at, created_at, relation, personal_note, is_featured, category, side, access_token, qr_token";
+  "id, slug, name, views, first_viewed_at, last_viewed_at, created_at, relation, personal_note, is_featured, category, side, access_token, qr_token";
 
 const createBatchSchema = z.object({
   guests: z.array(guestLinkCreateItemSchema).min(1).max(500),
 });
 
 type RouteContext = { params: Promise<{ id: string }> };
+
+function isMissingGuestLinkIdColumn(err: { code?: string; message?: string } | null | undefined): boolean {
+  if (!err) return false;
+  return err.code === "42703" || /guest_link_id/i.test(err.message ?? "");
+}
 
 export async function GET(_req: Request, { params }: RouteContext) {
   const { id } = await params;
@@ -27,15 +38,55 @@ export async function GET(_req: Request, { params }: RouteContext) {
   const auth = await requireWorkspaceRole(id, ["owner", "editor", "moderator", "viewer"]);
   if (auth.res || !auth.ctx) return auth.res;
 
-  const { data, error } = await auth.ctx.supabase
-    .from("guest_links")
-    .select(COLUMNS)
-    .eq("invitation_id", id)
-    .order("created_at", { ascending: false });
+  const supabase = auth.ctx.supabase;
 
-  if (error) return fail("Gagal memuat daftar tamu.", 500);
+  // Fetch all guests via range pagination (no silent 1,000-row PostgREST cap).
+  const guestResult = await fetchAllRowsPaged<GuestSummaryInput & Record<string, unknown>>(
+    async (from, to) => {
+      const res = await supabase
+        .from("guest_links")
+        .select(COLUMNS)
+        .eq("invitation_id", id)
+        .order("created_at", { ascending: false })
+        .range(from, to);
+      return {
+        data: (res.data ?? null) as (GuestSummaryInput & Record<string, unknown>)[] | null,
+        error: res.error,
+      };
+    }
+  );
+
+  if (guestResult.error) return fail("Gagal memuat daftar tamu.", 500);
+
+  // Fetch all RSVPs for the same invitation to compute accurate attendance counts.
+  let rsvpResult = await fetchAllRowsPaged<RsvpSummaryInput>(async (from, to) => {
+    const res = await supabase
+      .from("rsvp_guests")
+      .select("id, guest_link_id, name, attendance, guest_count, message, created_at")
+      .eq("invitation_id", id)
+      .order("created_at", { ascending: false })
+      .range(from, to);
+    return { data: (res.data ?? null) as RsvpSummaryInput[] | null, error: res.error };
+  });
+
+  if (rsvpResult.error && isMissingGuestLinkIdColumn(rsvpResult.error)) {
+    rsvpResult = await fetchAllRowsPaged<RsvpSummaryInput>(async (from, to) => {
+      const res = await supabase
+        .from("rsvp_guests")
+        .select("id, name, attendance, guest_count, message, created_at")
+        .eq("invitation_id", id)
+        .order("created_at", { ascending: false })
+        .range(from, to);
+      return { data: (res.data ?? null) as RsvpSummaryInput[] | null, error: res.error };
+    });
+  }
+
+  const links = guestResult.data;
+  const rsvps = rsvpResult.error ? [] : rsvpResult.data;
+  const { rsvpBySlug, summary } = computeGuestAttendanceSummary(links, rsvps);
+
   return NextResponse.json(
-    { links: data ?? [] },
+    { links, rsvpBySlug, summary },
     { headers: { "Cache-Control": "private, no-store" } }
   );
 }
@@ -94,7 +145,7 @@ export async function POST(req: Request, { params }: RouteContext) {
     if (insertErr) {
       if (insertErr.code === "23505") {
         return fail(
-          "Sebagian slug tamu bentrok dengan constraint unik lama sebelum migrasi 019.",
+          "Sebagian nama tamu bentrok dengan aturan unik database lama. Hubungi admin platform untuk memperbarui skema database.",
           409
         );
       }
@@ -128,9 +179,12 @@ export async function PATCH(req: Request, { params }: RouteContext) {
   if (auth.res || !auth.ctx) return auth.res;
 
   const parsed = guestLinkPatchSchema.safeParse(await readJson<unknown>(req));
-  if (!parsed.success) return fail("Data tamu tidak valid.", 400);
+  if (!parsed.success) {
+    return fail(parsed.error.issues[0]?.message ?? "Data tamu tidak valid.", 400);
+  }
 
   const update: Record<string, unknown> = {};
+  if (parsed.data.name !== undefined) update.name = parsed.data.name;
   if (parsed.data.relation !== undefined) update.relation = parsed.data.relation || null;
   if (parsed.data.personal_note !== undefined) update.personal_note = parsed.data.personal_note || null;
   if (parsed.data.is_featured !== undefined) update.is_featured = parsed.data.is_featured;

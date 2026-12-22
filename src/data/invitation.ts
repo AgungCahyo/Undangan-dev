@@ -5,10 +5,10 @@ export const fonts = {
 
 export const invitation = {
   meta: {
-    title: "Agung & Tika Wedding",
+    title: "Ardian & Kirana Wedding",
     description:
-      "Kami dengan bahagia mengundang Anda untuk merayakan hari istimewa kami. Pernikahan Agung Cahyo Prasetyo dan Ayu Cahya Tika.",
-    url: "https://ayutika.agungcahyo.my.id",
+      "Contoh undangan pernikahan digital KalaNikah. Pernikahan Ardian Pratama Putra dan Laras Ayu Kirana.",
+    url: "https://kalanikah.id",
     ogImage: "/og-image.jpg",
   },
 
@@ -19,28 +19,28 @@ export const invitation = {
 
   couple: {
     groom: {
-      name: "Agung Cahyo Prasetyo",
-      fullName: "Agung Cahyo Prasetyo",
-      parents: ["Bp. Joko Priyono", "Ibu Surtini"],
+      name: "Ardian Pratama Putra",
+      fullName: "Ardian Pratama Putra",
+      parents: ["Bp. Hendra Pratama", "Ibu Ratna Dewi"],
       photo: "/images/groom.jpg",
       socialLinks: {
-        instagram: "https://instagram.com/chyprsty__",
+        instagram: "https://instagram.com/kalanikah.id",
       },
     },
     bride: {
-      name: "Ayu Cahya Tika",
-      fullName: "Ayu Cahya Tika",
-      parents: ["Bp. Suwarto", "Ibu Siti Mahmudah"],
+      name: "Laras Ayu Kirana",
+      fullName: "Laras Ayu Kirana",
+      parents: ["Bp. Budi Santoso", "Ibu Sari Lestari"],
       photo: "/images/bride.jpg",
       socialLinks: {
-        instagram: "https://instagram.com/_cahyatika_",
+        instagram: "https://instagram.com/kalanikah.id",
       },
     },
   },
 
   wedding: {
-    date: "2026-12-04",
-    displayDate: "04 Desember 2026",
+    date: "2027-06-20",
+    displayDate: "20 Juni 2027",
     timezone: "Asia/Jakarta",
   },
 
@@ -59,22 +59,20 @@ export const invitation = {
 
   events: {
     akad: {
-      date: "04 Desember 2026",
-      dayName: "Jum'at",
-      time: "07:00 WIB",
-      venue: "Rumah Mempelai Wanita",
-      address:
-        "Ngembal Kulon, Gg. Juwet 2, RT.01/RW.03, Krasak, Kec. Jati, Kabupaten Kudus",
-      mapsUrl: "https://maps.app.goo.gl/bDvNSsKY8uW9VrG79",
+      date: "20 Juni 2027",
+      dayName: "Minggu",
+      time: "08:00 – 10:00 WIB",
+      venue: "Gedung Serbaguna Contoh",
+      address: "Jl. Contoh Melati No. 12, Jakarta Selatan",
+      mapsUrl: "https://maps.google.com/?q=Jakarta+Selatan",
     },
     reception: {
-      date: "04 Desember 2026",
-      dayName: "Jum'at",
-      time: "12:00 – Selesai",
-      venue: "Rumah Mempelai Wanita",
-      address:
-        "Ngembal Kulon, Gg. Juwet 2, RT.01/RW.03, Krasak, Kec. Jati, Kabupaten Kudus",
-      mapsUrl: "https://maps.app.goo.gl/bDvNSsKY8uW9VrG79",
+      date: "20 Juni 2027",
+      dayName: "Minggu",
+      time: "11:00 – 14:00 WIB",
+      venue: "Gedung Serbaguna Contoh",
+      address: "Jl. Contoh Melati No. 12, Jakarta Selatan",
+      mapsUrl: "https://maps.google.com/?q=Jakarta+Selatan",
     },
   },
 
@@ -88,25 +86,25 @@ export const invitation = {
   story: [
     {
       title: "Awal Pertemuan",
-      date: "2020",
+      date: "2022",
       description:
-        "Pertama kali bertemu di tempat kerja. Sebuah perkenalan sederhana yang menjadi awal dari perjalanan kami.",
+        "Pertama kali bertemu dalam sebuah kegiatan komunitas. Sebuah perkenalan sederhana yang menjadi awal dari perjalanan kami.",
     },
     {
-      title: "Kencan Pertama",
-      date: "2020",
+      title: "Mulai Dekat",
+      date: "2023",
       description:
         "Menghabiskan waktu bersama, berbagi cerita, dan mulai mengenal satu sama lain lebih jauh.",
     },
     {
       title: "Hari Lamaran",
-      date: "2025",
+      date: "2026",
       description:
         "Dengan restu kedua keluarga, kami memantapkan hati untuk melangkah ke jenjang pernikahan.",
     },
     {
       title: "Hari Pernikahan",
-      date: "2026",
+      date: "2027",
       description:
         "Hari ketika perjalanan kami memasuki babak baru. Memulai kehidupan bersama sebagai keluarga.",
     },
@@ -134,10 +132,10 @@ export const invitation = {
   ],
 
   rsvp: {
-    deadline: "27 November 2026",
+    deadline: "10 Juni 2027",
     deadlineNote: "Silakan konfirmasi kehadiran Anda",
     /** Nomor WA panitia — format: 628xxxxxxxxxx (tanpa + atau spasi) */
-    waNumber: "628156906607",
+    waNumber: "",
   },
 
   gift: {
@@ -148,48 +146,16 @@ export const invitation = {
         owner: "groom" as const,
         type: "bank" as const,
         label: "Bank Central Asia (BCA)",
-        accountNumber: "8365756798",
-        accountHolder: "Agung Cahyo Prasetyo",
+        accountNumber: "0000000001",
+        accountHolder: "Ardian Pratama Putra",
       },
       {
-        id: "gopay-groom",
-        owner: "groom" as const,
-        type: "ewallet" as const,
-        label: "GoPay",
-        accountNumber: "0815-6906-607",
-        accountHolder: "Agung Cahyo Prasetyo",
-      },
-      {
-        id: "dana-groom",
-        owner: "groom" as const,
-        type: "ewallet" as const,
-        label: "DANA",
-        accountNumber: "0815-6906-607",
-        accountHolder: "Agung Cahyo Prasetyo",
-      },
-      {
-        id: "bca-bride",
+        id: "mandiri-bride",
         owner: "bride" as const,
         type: "bank" as const,
-        label: "Blu by BCA",
-        accountNumber: "001818205984",
-        accountHolder: "Ayu Cahya Tika",
-      },
-      {
-        id: "gopay-bride",
-        owner: "bride" as const,
-        type: "ewallet" as const,
-        label: "GoPay",
-        accountNumber: "0857-0056-6814",
-        accountHolder: "Ayu Cahya Tika",
-      },
-      {
-        id: "dana-bride",
-        owner: "bride" as const,
-        type: "ewallet" as const,
-        label: "DANA",
-        accountNumber: "0857-0056-6814",
-        accountHolder: "Ayu Cahya Tika",
+        label: "Bank Mandiri",
+        accountNumber: "0000000002",
+        accountHolder: "Laras Ayu Kirana",
       },
     ],
   },
@@ -197,12 +163,12 @@ export const invitation = {
   closing: {
     message:
       "Merupakan suatu kebahagiaan dan kehormatan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.",
-    couple: "Agung & Tika",
+    couple: "Ardian & Kirana",
   },
 
   maker: {
-    name: "Agung Cahyo",
-    url: "https://agungcahyo.my.id",
+    name: "KalaNikah",
+    url: "https://kalanikah.id",
   },
 
   audio: {

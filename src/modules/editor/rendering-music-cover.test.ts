@@ -236,7 +236,7 @@ describe("Explicit invitation rendering modes", () => {
         applyDocumentTheme: true,
       })
     );
-    expect(legacyPublished).toContain("Agung");
+    expect(legacyPublished).toContain("Ardian");
     expect(legacyPublished).toContain("fixed inset-0 z-50");
   });
 });

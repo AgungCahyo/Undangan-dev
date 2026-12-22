@@ -693,7 +693,7 @@ export function DashboardClient({
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <StatusText tone={statusTone} label={statusLabel} />
                             <span className="font-mono text-[11px] text-[var(--text-tertiary)] truncate">
-                              {inv.isLegacyRoot ? "/agung-tika" : `/i/${inv.slug}`}
+                              {`/i/${inv.slug}`}
                             </span>
                           </div>
 

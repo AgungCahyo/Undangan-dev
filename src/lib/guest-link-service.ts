@@ -51,13 +51,18 @@ export async function fetchGuestLinks() {
  * check whether this guest has a personalized touch (relation note,
  * featured status) to render in the Opening section.
  */
-export async function fetchGuestLinkBySlug(slug: string, invitationSlug?: string) {
-  if (!slug) {
+export async function fetchGuestLinkBySlug(
+  slug: string,
+  invitationSlug?: string,
+  accessToken?: string
+) {
+  if (!slug || !accessToken) {
     return { success: false as const, data: null };
   }
 
   try {
-    const params = new URLSearchParams({ guest: slug });
+    const guestParam = `${slug}~${accessToken}`;
+    const params = new URLSearchParams({ guest: guestParam });
     if (invitationSlug) params.set("invitation", invitationSlug);
     const res = await fetch(`/api/guest-profile?${params.toString()}`, {
       cache: "no-store",
@@ -127,17 +132,24 @@ export async function deleteGuestLink(slug: string) {
  * Record that a guest opened their invitation link. Fire-and-forget from
  * the guest-facing page — failures here should never block the guest from
  * seeing their invitation, so callers should not await this critically.
- * Uses an RPC (`record_guest_view`) so the increment is atomic even if the
- * same guest opens the link from multiple devices concurrently.
+ * Scoped by invitationSlug and verified accessToken when present.
  */
-export async function recordGuestView(slug: string) {
+export async function recordGuestView(
+  slug: string,
+  invitationSlug?: string,
+  accessToken?: string
+) {
   if (!slug) return;
 
   try {
     await fetch("/api/guest-view", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ slug }),
+      body: JSON.stringify({
+        slug,
+        ...(invitationSlug ? { invitationSlug } : {}),
+        ...(accessToken ? { accessToken } : {}),
+      }),
     });
   } catch (error) {
     // Non-critical — just log, never surface to the guest.

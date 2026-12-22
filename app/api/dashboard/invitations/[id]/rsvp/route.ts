@@ -1,13 +1,22 @@
 import { NextResponse } from "next/server";
 import { fail, readJson, requireAffected } from "@/src/server/http";
 import { requireWorkspaceRole } from "@/src/server/auth";
+import { fetchAllRowsPaged } from "@/src/lib/guest-management";
 import { UUID_RE } from "@/src/lib/validation/public-inputs";
 
 export const dynamic = "force-dynamic";
 
-const COLUMNS = "id, name, attendance, guest_count, message, event_responses, created_at";
+const COLUMNS_WITH_LINK =
+  "id, guest_link_id, name, attendance, guest_count, message, event_responses, created_at";
+const COLUMNS_BASE =
+  "id, name, attendance, guest_count, message, event_responses, created_at";
 
 type RouteContext = { params: Promise<{ id: string }> };
+
+function isMissingGuestLinkId(err: { code?: string; message?: string } | null | undefined): boolean {
+  if (!err) return false;
+  return err.code === "42703" || /guest_link_id/i.test(err.message ?? "");
+}
 
 export async function GET(_req: Request, { params }: RouteContext) {
   const { id } = await params;
@@ -16,15 +25,33 @@ export async function GET(_req: Request, { params }: RouteContext) {
   const auth = await requireWorkspaceRole(id, ["owner", "editor", "moderator", "viewer"]);
   if (auth.res || !auth.ctx) return auth.res;
 
-  const { data, error } = await auth.ctx.supabase
-    .from("rsvp_guests")
-    .select(COLUMNS)
-    .eq("invitation_id", id)
-    .order("created_at", { ascending: false });
+  const supabase = auth.ctx.supabase;
 
-  if (error) return fail("Gagal memuat data RSVP.", 500);
+  let result = await fetchAllRowsPaged<Record<string, unknown>>(async (from, to) => {
+    const res = await supabase
+      .from("rsvp_guests")
+      .select(COLUMNS_WITH_LINK)
+      .eq("invitation_id", id)
+      .order("created_at", { ascending: false })
+      .range(from, to);
+    return { data: (res.data ?? null) as Record<string, unknown>[] | null, error: res.error };
+  });
 
-  const rows = data ?? [];
+  if (result.error && isMissingGuestLinkId(result.error)) {
+    result = await fetchAllRowsPaged<Record<string, unknown>>(async (from, to) => {
+      const res = await supabase
+        .from("rsvp_guests")
+        .select(COLUMNS_BASE)
+        .eq("invitation_id", id)
+        .order("created_at", { ascending: false })
+        .range(from, to);
+      return { data: (res.data ?? null) as Record<string, unknown>[] | null, error: res.error };
+    });
+  }
+
+  if (result.error) return fail("Gagal memuat data RSVP.", 500);
+
+  const rows = result.data;
   const stats = {
     total: rows.length,
     attending: 0,

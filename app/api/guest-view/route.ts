@@ -2,11 +2,13 @@ import { NextResponse } from "next/server";
 import { serviceClient } from "@/src/server/db";
 import { readJson } from "@/src/server/http";
 import { enforceRateLimit } from "@/src/server/rate-limit";
+import { resolveInvitationScope } from "@/src/server/invitation-scope";
 import { guestViewSchema } from "@/src/lib/validation/public-inputs";
 
 /**
- * Server-side guest view tracking wrapper around `record_guest_view`.
- * Allows revoking direct anon UPDATE/RPC access on `guest_links`.
+ * Server-side, invitation-scoped guest view tracking.
+ * Prevents cross-invitation view count collisions when multiple invitations
+ * invite guests with the same name/slug.
  */
 export const dynamic = "force-dynamic";
 
@@ -30,9 +32,61 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false }, { status: 204 });
   }
 
-  const { error } = await db.rpc("record_guest_view", { guest_slug: parsed.data.slug });
-  if (error) {
-    console.warn("record_guest_view failed:", error.message);
+  const scope = await resolveInvitationScope(db, {
+    slug: parsed.data.invitationSlug,
+    requirePublished: Boolean(parsed.data.invitationSlug),
+  });
+  if (!scope.ok || !scope.invitationId) {
+    return NextResponse.json({ ok: false }, { status: 200 });
   }
-  return NextResponse.json({ ok: !error });
+
+  // If access token is provided, verify it matches both invitation and slug before counting.
+  if (parsed.data.accessToken) {
+    const { data: guestRow } = await db
+      .from("guest_links")
+      .select("id")
+      .eq("invitation_id", scope.invitationId)
+      .eq("slug", parsed.data.slug)
+      .eq("access_token", parsed.data.accessToken)
+      .maybeSingle();
+    if (!guestRow) {
+      return NextResponse.json({ ok: false }, { status: 200 });
+    }
+  }
+
+  // Prefer atomic invitation-scoped RPC from migration 032.
+  const { data: rpcOk, error: rpcError } = await db.rpc("record_guest_view_scoped", {
+    p_invitation_id: scope.invitationId,
+    p_guest_slug: parsed.data.slug,
+  });
+
+  if (!rpcError) {
+    return NextResponse.json({ ok: Boolean(rpcOk) });
+  }
+
+  // Graceful fallback before migration 032 is applied (strictly scoped by invitation_id).
+  const { data: existing, error: selectErr } = await db
+    .from("guest_links")
+    .select("id, views, first_viewed_at")
+    .eq("invitation_id", scope.invitationId)
+    .eq("slug", parsed.data.slug)
+    .maybeSingle();
+
+  if (selectErr || !existing) {
+    return NextResponse.json({ ok: false }, { status: 200 });
+  }
+
+  const now = new Date().toISOString();
+  const row = existing as { id: string; views: number | null; first_viewed_at: string | null };
+  const { error: updErr } = await db
+    .from("guest_links")
+    .update({
+      views: (row.views ?? 0) + 1,
+      first_viewed_at: row.first_viewed_at ?? now,
+      last_viewed_at: now,
+    })
+    .eq("invitation_id", scope.invitationId)
+    .eq("id", row.id);
+
+  return NextResponse.json({ ok: !updErr });
 }

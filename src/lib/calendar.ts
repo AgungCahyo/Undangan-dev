@@ -116,7 +116,7 @@ export function getWeddingCalendarEvent(): CalendarEvent {
 }
 
 function icsEventLines(event: CalendarEvent): string[] {
-  const uid = `pernikahan-${toUtcCompact(event.start)}@undangan`;
+  const uid = `pernikahan-${toUtcCompact(event.start)}@kalanikah.id`;
   return [
     "BEGIN:VEVENT",
     `UID:${uid}`,
@@ -140,7 +140,7 @@ export function buildICSContent(events: CalendarEvent | CalendarEvent[]): string
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Undangan Pernikahan Digital//ID",
+    "PRODID:-//KalaNikah//ID",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     ...list.flatMap(icsEventLines),
@@ -161,7 +161,7 @@ interface DocumentEventLike {
 
 /**
  * Generates iCalendar events dynamically from a canonical `InvitationDocumentV1`
- * so `/i/[slug]/calendar.ics` never relies on static Agung & Ayu data.
+ * so `/i/[slug]/calendar.ics` never relies on static legacy data.
  */
 export function getDocumentCalendarEvents(doc: DocumentEventLike): CalendarEvent[] {
   const result: CalendarEvent[] = [];

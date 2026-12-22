@@ -3,11 +3,13 @@ import { serviceClient } from "@/src/server/db";
 import { enforceRateLimit } from "@/src/server/rate-limit";
 import { readGuestSlug } from "@/src/server/guest-access";
 import { readInvitationSlugParam, resolveInvitationScope } from "@/src/server/invitation-scope";
+import { splitGuestSegment } from "@/src/lib/guest-token";
 
 /**
- * Returns only the public display personalization fields for a single guest
- * slug. Prevents direct anon table access and strips all sensitive columns
- * (`access_token`, `phone`, `wa_*`, `category`, `side`, `qr_token`).
+ * Returns only the public display personalization fields for a verified guest
+ * link (`<slug>~<token>`) scoped to the requested invitation. Prevents direct
+ * anon table access, blocks enumeration by guessable guest name, and strips all
+ * sensitive columns (`access_token`, `phone`, `wa_*`, `category`, `side`, `qr_token`).
  */
 export const dynamic = "force-dynamic";
 
@@ -21,8 +23,9 @@ export async function GET(req: Request) {
   const limited = enforceRateLimit(req, PROFILE_RATE_RULE);
   if (limited) return limited;
 
-  const slug = readGuestSlug(req);
-  if (!slug) {
+  const segment = readGuestSlug(req);
+  const { slug, token } = splitGuestSegment(segment);
+  if (!slug || !token) {
     return NextResponse.json({ guest: null }, { headers: { "Cache-Control": "private, no-store" } });
   }
 
@@ -36,19 +39,17 @@ export async function GET(req: Request) {
     slug: invSlug || undefined,
     requirePublished: Boolean(invSlug),
   });
-  if (!scope.ok) {
+  if (!scope.ok || !scope.invitationId) {
     return NextResponse.json({ guest: null }, { headers: { "Cache-Control": "private, no-store" } });
   }
 
-  let query = db
+  const { data, error } = await db
     .from("guest_links")
     .select("name, relation, personal_note, is_featured")
-    .eq("slug", slug);
-  if (scope.invitationId) {
-    query = query.eq("invitation_id", scope.invitationId);
-  }
-
-  const { data, error } = await query.maybeSingle();
+    .eq("invitation_id", scope.invitationId)
+    .eq("slug", slug)
+    .eq("access_token", token)
+    .maybeSingle();
 
   if (error || !data) {
     return NextResponse.json({ guest: null }, { headers: { "Cache-Control": "private, no-store" } });

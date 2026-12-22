@@ -26,22 +26,59 @@ export function readGuestSlug(req: Request): string {
   return raw.length > 0 && raw.length <= MAX_SLUG_LENGTH ? raw : "";
 }
 
-export async function resolveGuestCategory(segment: string): Promise<GuestCategory> {
-  // Identity = secret token in the link. A bare name slug (guessable) never
-  // unlocks anything beyond the main event.
+export interface VerifiedGuestLink {
+  id: string;
+  slug: string;
+  name: string;
+  category: GuestCategory;
+}
+
+/**
+ * Resolves a guest's record strictly from the secret `<slug>~<token>` segment
+ * AND optional `invitationId` scope. Never accepts a bare guessable name as
+ * verified guest identity.
+ */
+export async function resolveVerifiedGuestLink(
+  segment: string,
+  invitationId?: string | null
+): Promise<VerifiedGuestLink | null> {
   const { slug, token } = splitGuestSegment(segment);
-  if (!token) return DEFAULT_GUEST_CATEGORY;
+  if (!token || !slug) return null;
   const db = serviceClient();
-  if (!db) return DEFAULT_GUEST_CATEGORY;
+  if (!db) return null;
 
-  const { data, error } = await db
+  let query = db
     .from("guest_links")
-    .select("category, slug")
+    .select("id, slug, name, category")
     .eq("access_token", token)
-    .maybeSingle();
+    .eq("slug", slug);
 
-  if (error || !data) return DEFAULT_GUEST_CATEGORY;
-  const row = data as { category?: unknown; slug?: unknown };
-  if (row.slug !== slug) return DEFAULT_GUEST_CATEGORY;
-  return toGuestCategory(row.category);
+  if (invitationId) {
+    query = query.eq("invitation_id", invitationId);
+  }
+
+  const { data, error } = await query.maybeSingle();
+  if (error || !data) return null;
+
+  const row = data as {
+    id?: unknown;
+    slug?: unknown;
+    name?: unknown;
+    category?: unknown;
+  };
+  if (typeof row.id !== "string" || row.slug !== slug) return null;
+  return {
+    id: row.id,
+    slug: row.slug,
+    name: typeof row.name === "string" ? row.name : slug,
+    category: toGuestCategory(row.category),
+  };
+}
+
+export async function resolveGuestCategory(
+  segment: string,
+  invitationId?: string | null
+): Promise<GuestCategory> {
+  const verified = await resolveVerifiedGuestLink(segment, invitationId);
+  return verified ? verified.category : DEFAULT_GUEST_CATEGORY;
 }

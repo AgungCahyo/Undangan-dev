@@ -71,7 +71,7 @@ export async function POST(req: Request) {
           ? { slug: guest.slug, name: guest.name, invitation_id: scope.invitationId }
           : { slug: guest.slug, name: guest.name }
       ),
-      { onConflict: "slug", ignoreDuplicates: true }
+      { onConflict: scope.invitationId ? "invitation_id,slug" : "slug", ignoreDuplicates: true }
     );
 
   if (error) return fail(error.message, 500);

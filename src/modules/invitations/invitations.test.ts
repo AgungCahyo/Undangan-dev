@@ -117,7 +117,7 @@ describe("derive helpers & component registry", () => {
   it("computes monograms and short names safely without brittle string offsets", () => {
     expect(
       getCoupleMonogram(agungTikaDocument.couple.bride, agungTikaDocument.couple.groom)
-    ).toBe("TA");
+    ).toBe("KA");
     expect(
       getCoupleMonogram(nadiaDimasDocument.couple.bride, nadiaDimasDocument.couple.groom)
     ).toBe("ND");
@@ -148,7 +148,7 @@ describe("InMemoryInvitationRepository (draft/published separation & versioning)
   it("seeds both agung-tika and nadia-dimas as published invitations", () => {
     const repo = createSeededInvitationRepository();
     expect(repo.listSlugs()).toEqual(["agung-tika", "nadia-dimas"]);
-    expect(repo.getPublishedDocument("agung-tika")?.couple.displayPair).toBe("Agung & Tika");
+    expect(repo.getPublishedDocument("agung-tika")?.couple.displayPair).toBe("Ardian & Kirana");
     expect(repo.getPublishedDocument("nadia-dimas")?.couple.displayPair).toBe("Nadia & Dimas");
     expect(repo.getPublishedDocument("unknown-slug")).toBeNull();
   });

@@ -130,10 +130,10 @@ export default async function KalaNikahHomePage() {
                       ·
                     </span>
                     <Link
-                      href="/agung-tika"
+                      href="/templates"
                       className="inline-flex items-center min-h-[40px] underline underline-offset-4 hover:opacity-80 whitespace-nowrap"
                     >
-                      Buka Agung &amp; Tika
+                      Lihat Semua Desain
                     </Link>
                   </div>
                 </div>

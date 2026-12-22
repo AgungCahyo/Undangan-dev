@@ -40,14 +40,13 @@ function timeRangeOf(time: string): string | null {
 }
 
 const ngunduh = {
-  dateISO: "2026-12-27",
+  dateISO: "2027-07-04",
   dayName: "Minggu",
   // Ganti dengan jam pasti, mis. "10:00 – Selesai", bila sudah ditentukan.
   time: "Waktu menyusul",
-  venue: "Rumah Mempelai Pria",
-  address: "Klepu, Suberagung, Kec. Pracimantoro, Kabupaten Wonogiri, Jawa Tengah",
-  mapsUrl:
-    "https://maps.app.goo.gl/5tgcRNxdQ4o9bFJS6",
+  venue: "Gedung Acara Keluarga",
+  address: "Jl. Contoh Kenanga No. 8, Bandung",
+  mapsUrl: "https://maps.google.com/?q=Bandung",
 };
 
 const EVENTS: readonly EventDefinition[] = [

@@ -575,7 +575,7 @@ export function useRsvpController(props: TemplateRSVPProps) {
       );
       await saveRSVPResponse(
         { ...formData, eventResponses },
-        effectiveExtraEventsEnabled ? slug : "",
+        slug,
         invitationSlug ?? ""
       );
       setSubmitted(true);

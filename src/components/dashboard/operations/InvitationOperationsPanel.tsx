@@ -23,6 +23,11 @@ import {
 } from "lucide-react";
 import { parseGuestLines } from "@/src/lib/guest-input";
 import { buildGuestSegment } from "@/src/lib/guest-token";
+import type {
+  GuestAttendanceSummary,
+  GuestRsvpMatch,
+  GuestRsvpStatus,
+} from "@/src/lib/guest-management";
 import { getErrorMessage } from "@/src/lib/errors";
 import type { DashboardInvitationDetail } from "@/src/modules/invitations/supabase-repository";
 import { InvitationRundownTab } from "./InvitationRundownTab";
@@ -31,6 +36,7 @@ import { InvitationAnalyticsTab } from "./InvitationAnalyticsTab";
 type OpsTab = "guests" | "rsvp" | "wishes" | "photos" | "rundown" | "analytics";
 
 interface GuestRow {
+  id?: string;
   slug: string;
   name: string;
   views: number;
@@ -109,14 +115,28 @@ export function InvitationOperationsPanel({
 
   // Guests state
   const [guests, setGuests] = useState<GuestRow[]>([]);
+  const [guestRsvpBySlug, setGuestRsvpBySlug] = useState<Record<string, GuestRsvpMatch>>({});
+  const [guestSummary, setGuestSummary] = useState<GuestAttendanceSummary>({
+    totalGuests: 0,
+    openedCount: 0,
+    totalViews: 0,
+    attending: 0,
+    notAttending: 0,
+    unconfirmed: 0,
+    totalAttendingPeople: 0,
+    walkInResponses: 0,
+  });
   const [guestsLoading, setGuestsLoading] = useState(true);
   const [guestsError, setGuestsError] = useState<string | null>(null);
   const [guestSearch, setGuestSearch] = useState("");
+  const [guestRsvpFilter, setGuestRsvpFilter] = useState<"all" | GuestRsvpStatus>("all");
+  const [guestSideFilter, setGuestSideFilter] = useState<"all" | "groom" | "bride">("all");
   const [bulkInput, setBulkInput] = useState("");
   const [addingGuests, setAddingGuests] = useState(false);
   const [guestFeedback, setGuestFeedback] = useState<string | null>(null);
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
   const [editingGuestSlug, setEditingGuestSlug] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
   const [editRelation, setEditRelation] = useState("");
   const [editNote, setEditNote] = useState("");
   const [editCategory, setEditCategory] = useState("");
@@ -166,10 +186,16 @@ export function InvitationOperationsPanel({
       });
       const json = (await res.json().catch(() => ({}))) as {
         links?: GuestRow[];
+        rsvpBySlug?: Record<string, GuestRsvpMatch>;
+        summary?: GuestAttendanceSummary;
         error?: string;
       };
       if (!res.ok) throw new Error(json.error || "Gagal memuat daftar tamu.");
       setGuests(json.links ?? []);
+      setGuestRsvpBySlug(json.rsvpBySlug ?? {});
+      if (json.summary) {
+        setGuestSummary(json.summary);
+      }
     } catch (err) {
       setGuestsError(getErrorMessage(err, "Gagal memuat daftar tamu."));
     } finally {
@@ -253,11 +279,17 @@ export function InvitationOperationsPanel({
         });
         const json = (await res.json().catch(() => ({}))) as {
           links?: GuestRow[];
+          rsvpBySlug?: Record<string, GuestRsvpMatch>;
+          summary?: GuestAttendanceSummary;
           error?: string;
         };
         if (!active) return;
         if (!res.ok) throw new Error(json.error || "Gagal memuat daftar tamu.");
         setGuests(json.links ?? []);
+        setGuestRsvpBySlug(json.rsvpBySlug ?? {});
+        if (json.summary) {
+          setGuestSummary(json.summary);
+        }
       } catch (err) {
         if (!active) return;
         setGuestsError(getErrorMessage(err, "Gagal memuat daftar tamu."));
@@ -346,6 +378,7 @@ export function InvitationOperationsPanel({
 
   const startEditGuest = (guest: GuestRow) => {
     setEditingGuestSlug(guest.slug);
+    setEditName(guest.name);
     setEditRelation(guest.relation ?? "");
     setEditNote(guest.personal_note ?? "");
     setEditCategory(guest.category ?? "");
@@ -355,6 +388,11 @@ export function InvitationOperationsPanel({
 
   const handleSaveGuestEdit = async (slug: string) => {
     if (!canEdit || savingGuestEdit) return;
+    const trimmedName = editName.replace(/\s+/g, " ").trim();
+    if (!trimmedName) {
+      setGuestFeedback("Nama tamu tidak boleh kosong.");
+      return;
+    }
     setSavingGuestEdit(true);
     try {
       const res = await fetch(`/api/dashboard/invitations/${invitationId}/guests`, {
@@ -362,6 +400,7 @@ export function InvitationOperationsPanel({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           slug,
+          name: trimmedName,
           relation: editRelation.trim() || null,
           personal_note: editNote.trim() || null,
           category: editCategory.trim() || null,
@@ -377,6 +416,7 @@ export function InvitationOperationsPanel({
           g.slug === slug
             ? {
                 ...g,
+                name: trimmedName,
                 relation: editRelation.trim() || null,
                 personal_note: editNote.trim() || null,
                 category: editCategory.trim() || null,
@@ -387,6 +427,7 @@ export function InvitationOperationsPanel({
         )
       );
       setEditingGuestSlug(null);
+      await loadGuests();
     } catch (err) {
       setGuestFeedback(getErrorMessage(err, "Gagal memperbarui tamu."));
     } finally {
@@ -406,6 +447,7 @@ export function InvitationOperationsPanel({
       if (!res.ok || !json.ok) throw new Error(json.error || "Gagal menghapus tamu.");
       setGuests((prev) => prev.filter((g) => g.slug !== slug));
       setConfirmDeleteGuest(null);
+      await loadGuests();
     } catch (err) {
       setGuestFeedback(getErrorMessage(err, "Gagal menghapus tamu."));
     }
@@ -423,7 +465,7 @@ export function InvitationOperationsPanel({
       const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (!res.ok || !json.ok) throw new Error(json.error || "Gagal menghapus RSVP.");
       setConfirmDeleteRsvp(null);
-      await loadRsvp();
+      await Promise.all([loadRsvp(), loadGuests()]);
     } catch (err) {
       setRsvpError(getErrorMessage(err, "Gagal menghapus RSVP."));
     }
@@ -513,14 +555,18 @@ export function InvitationOperationsPanel({
   // Derived filters
   const filteredGuests = useMemo(() => {
     const q = guestSearch.trim().toLowerCase();
-    if (!q) return guests;
-    return guests.filter(
-      (g) =>
+    return guests.filter((g) => {
+      const matchStatus = guestRsvpBySlug[g.slug]?.status ?? "unconfirmed";
+      if (guestRsvpFilter !== "all" && matchStatus !== guestRsvpFilter) return false;
+      if (guestSideFilter !== "all" && g.side !== guestSideFilter) return false;
+      if (!q) return true;
+      return (
         g.name.toLowerCase().includes(q) ||
         (g.relation ?? "").toLowerCase().includes(q) ||
         (g.category ?? "").toLowerCase().includes(q)
-    );
-  }, [guests, guestSearch]);
+      );
+    });
+  }, [guests, guestRsvpBySlug, guestRsvpFilter, guestSideFilter, guestSearch]);
 
   const guestTotals = useMemo(() => {
     let opened = 0;
@@ -529,8 +575,17 @@ export function InvitationOperationsPanel({
       if (g.views > 0) opened++;
       views += g.views;
     }
-    return { total: guests.length, opened, views };
-  }, [guests]);
+    return {
+      total: guests.length,
+      opened,
+      views,
+      attending: guestSummary.attending,
+      notAttending: guestSummary.notAttending,
+      unconfirmed: guestSummary.unconfirmed,
+      totalAttendingPeople: guestSummary.totalAttendingPeople,
+      walkInResponses: guestSummary.walkInResponses,
+    };
+  }, [guests, guestSummary]);
 
   const filteredRsvps = useMemo(() => {
     const q = rsvpSearch.trim().toLowerCase();
@@ -606,25 +661,44 @@ export function InvitationOperationsPanel({
 
       {tab === "guests" && (
         <section className="space-y-6">
-          <div className="grid grid-cols-3 border border-[var(--border)] bg-[var(--bg-elevated)] divide-x divide-[var(--border-subtle)]">
-            <div className="p-4 sm:p-5">
-              <p className="eyebrow text-[var(--text-tertiary)]">Total Tamu</p>
-              <p className="font-display text-2xl sm:text-3xl tabular-nums text-[var(--text-primary)] mt-1">
-                {guestTotals.total}
-              </p>
+          <div className="space-y-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 border border-[var(--border)] bg-[var(--bg-elevated)] divide-x divide-y sm:divide-y-0 divide-[var(--border-subtle)]">
+              <div className="p-4 sm:p-5">
+                <p className="eyebrow text-[var(--text-tertiary)]">Total Tamu</p>
+                <p className="font-display text-2xl sm:text-3xl tabular-nums text-[var(--text-primary)] mt-1">
+                  {guestTotals.total}
+                </p>
+              </div>
+              <div className="p-4 sm:p-5">
+                <p className="eyebrow text-[var(--text-tertiary)]">Konfirmasi Hadir</p>
+                <p className="font-display text-2xl sm:text-3xl tabular-nums text-emerald-800 mt-1">
+                  {guestTotals.attending}
+                </p>
+                {guestTotals.totalAttendingPeople > 0 && (
+                  <p className="font-body text-[11px] tabular-nums text-[var(--text-tertiary)] mt-0.5">
+                    {guestTotals.totalAttendingPeople} orang
+                  </p>
+                )}
+              </div>
+              <div className="p-4 sm:p-5">
+                <p className="eyebrow text-[var(--text-tertiary)]">Tidak Hadir</p>
+                <p className="font-display text-2xl sm:text-3xl tabular-nums text-[var(--text-secondary)] mt-1">
+                  {guestTotals.notAttending}
+                </p>
+              </div>
+              <div className="p-4 sm:p-5">
+                <p className="eyebrow text-[var(--text-tertiary)]">Belum Konfirmasi</p>
+                <p className="font-display text-2xl sm:text-3xl tabular-nums text-[var(--text-primary)] mt-1">
+                  {guestTotals.unconfirmed}
+                </p>
+              </div>
             </div>
-            <div className="p-4 sm:p-5">
-              <p className="eyebrow text-[var(--text-tertiary)]">Sudah Dibuka</p>
-              <p className="font-display text-2xl sm:text-3xl tabular-nums text-[var(--text-primary)] mt-1">
-                {guestTotals.opened}
-              </p>
-            </div>
-            <div className="p-4 sm:p-5">
-              <p className="eyebrow text-[var(--text-tertiary)]">Total Kunjungan</p>
-              <p className="font-display text-2xl sm:text-3xl tabular-nums text-[var(--text-primary)] mt-1">
-                {guestTotals.views}
-              </p>
-            </div>
+            <p className="font-body text-xs tabular-nums text-[var(--text-tertiary)]">
+              {guestTotals.opened} undangan dibuka · {guestTotals.views} total kunjungan
+              {guestTotals.walkInResponses > 0
+                ? ` · ${guestTotals.walkInResponses} respons tanpa link khusus`
+                : ""}
+            </p>
           </div>
 
           {canEdit && (
@@ -665,27 +739,64 @@ export function InvitationOperationsPanel({
           )}
 
           <div className="border border-[var(--border)] bg-[var(--bg-elevated)]">
-            <div className="p-4 sm:p-5 border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
-              <div className="relative flex-1 min-w-[220px]">
-                <Search
-                  size={14}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)]"
-                />
-                <input
-                  type="search"
-                  value={guestSearch}
-                  onChange={(e) => setGuestSearch(e.target.value)}
-                  placeholder="Cari nama tamu atau relasi..."
-                  className="w-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] pl-9 pr-3 py-2 font-body text-sm text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none focus:border-[var(--text-primary)]"
-                />
+            <div className="p-4 sm:p-5 border-b border-[var(--border-subtle)] space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="relative flex-1 min-w-[220px]">
+                  <Search
+                    size={14}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)]"
+                  />
+                  <input
+                    type="search"
+                    value={guestSearch}
+                    onChange={(e) => setGuestSearch(e.target.value)}
+                    placeholder="Cari nama tamu, relasi, atau kategori..."
+                    className="w-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] pl-9 pr-3 py-2 font-body text-sm text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none focus:border-[var(--text-primary)]"
+                  />
+                </div>
+                <select
+                  aria-label="Filter pihak keluarga"
+                  value={guestSideFilter}
+                  onChange={(e) =>
+                    setGuestSideFilter(e.target.value as "all" | "groom" | "bride")
+                  }
+                  className="border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 font-body text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
+                >
+                  <option value="all">Semua Pihak</option>
+                  <option value="groom">Pihak Pria</option>
+                  <option value="bride">Pihak Wanita</option>
+                </select>
+                <button
+                  type="button"
+                  onClick={() => void loadGuests()}
+                  className="btn-editorial whitespace-nowrap shrink-0 !w-auto !py-2 !px-4"
+                >
+                  Muat Ulang
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => void loadGuests()}
-                className="btn-editorial whitespace-nowrap shrink-0 !w-auto !py-2 !px-4"
-              >
-                Muat Ulang
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                {(
+                  [
+                    ["all", "Semua"],
+                    ["attending", "Hadir"],
+                    ["not_attending", "Tidak Hadir"],
+                    ["unconfirmed", "Belum Konfirmasi"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setGuestRsvpFilter(key)}
+                    className={`px-3 py-1.5 font-body text-xs border whitespace-nowrap shrink-0 ${
+                      guestRsvpFilter === key
+                        ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
+                        : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border)]"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             {guestsError && (
@@ -708,6 +819,8 @@ export function InvitationOperationsPanel({
               <div className="divide-y divide-[var(--border-subtle)]">
                 {filteredGuests.map((guest) => {
                   const isEditing = editingGuestSlug === guest.slug;
+                  const rsvpMatch = guestRsvpBySlug[guest.slug];
+                  const rsvpStatus = rsvpMatch?.status ?? "unconfirmed";
                   const guestPath = `/i/${invitationSlug}/${buildGuestSegment(
                     guest.slug,
                     guest.access_token
@@ -727,6 +840,22 @@ export function InvitationOperationsPanel({
                             )}
                           </div>
                           <p className="font-body text-xs text-[var(--text-tertiary)] tabular-nums">
+                            <span
+                              className={
+                                rsvpStatus === "attending"
+                                  ? "text-emerald-800 font-medium"
+                                  : rsvpStatus === "not_attending"
+                                    ? "text-[var(--text-secondary)] font-medium"
+                                    : ""
+                              }
+                            >
+                              {rsvpStatus === "attending"
+                                ? `Hadir (${rsvpMatch?.guestCount ?? 1} orang)`
+                                : rsvpStatus === "not_attending"
+                                  ? "Tidak Hadir"
+                                  : "Belum Konfirmasi"}
+                            </span>
+                            {" · "}
                             {guest.views > 0
                               ? `${guest.views} kali dilihat`
                               : "Belum dibuka"}
@@ -815,6 +944,17 @@ export function InvitationOperationsPanel({
 
                       {isEditing && canEdit && (
                         <div className="border-t border-[var(--border-subtle)] pt-3 grid gap-3 sm:grid-cols-2">
+                          <div className="sm:col-span-2">
+                            <label className="eyebrow block mb-1">Nama Tamu</label>
+                            <input
+                              type="text"
+                              maxLength={120}
+                              value={editName}
+                              onChange={(e) => setEditName(e.target.value)}
+                              placeholder="Nama lengkap tamu"
+                              className="input-editorial"
+                            />
+                          </div>
                           <div>
                             <label className="eyebrow block mb-1">Kategori Tamu</label>
                             <input

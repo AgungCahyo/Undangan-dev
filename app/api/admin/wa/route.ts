@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { guard } from "@/src/server/admin-guard";
 import { fail, readJson } from "@/src/server/http";
-import { invitation } from "@/src/data/invitation";
 import { normalizeIdPhone } from "@/src/lib/phone";
 import {
   composeGuestMessage,
@@ -38,7 +37,7 @@ interface Row extends WaGuest {
   wa_error?: string | null;
 }
 
-const baseUrl = () => process.env.NEXT_PUBLIC_SITE_URL || invitation.meta.url;
+const baseUrl = () => process.env.NEXT_PUBLIC_SITE_URL || "https://kalanikah.id";
 
 export async function GET(req: Request) {
   const g = await guard(req);

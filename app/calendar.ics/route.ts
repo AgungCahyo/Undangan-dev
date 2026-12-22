@@ -16,7 +16,7 @@ export async function GET(req: Request) {
   return new Response(ics, {
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",
-      "Content-Disposition": 'inline; filename="pernikahan-agung-ayu.ics"',
+      "Content-Disposition": 'inline; filename="undangan-kalanikah.ics"',
       "Cache-Control": "private, no-store",
     },
   });

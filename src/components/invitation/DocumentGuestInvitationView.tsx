@@ -31,20 +31,20 @@ export function DocumentGuestInvitationView({
   invitationId?: string;
   guestSegment: string;
 }) {
-  const { slug: nameSlug } = splitGuestSegment(guestSegment);
+  const { slug: nameSlug, token: accessToken } = splitGuestSegment(guestSegment);
   const decoded = nameSlug ? safeDecode(nameSlug) : "";
   const guestName = decoded || "Tamu";
   const [guestTouch, setGuestTouch] = useState<PublicGuestProfile | null>(null);
 
   useEffect(() => {
     if (!nameSlug) return;
-    void recordGuestView(nameSlug);
-    void fetchGuestLinkBySlug(nameSlug, invitationSlug).then((res) => {
+    void recordGuestView(nameSlug, invitationSlug, accessToken ?? undefined);
+    void fetchGuestLinkBySlug(nameSlug, invitationSlug, accessToken ?? undefined).then((res) => {
       if (res.success && res.data) {
         setGuestTouch(res.data);
       }
     });
-  }, [nameSlug, invitationSlug]);
+  }, [nameSlug, invitationSlug, accessToken]);
 
   const welcomeSection = (
     <motion.section

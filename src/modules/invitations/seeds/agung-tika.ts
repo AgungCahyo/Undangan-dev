@@ -3,9 +3,9 @@ import { brideFirstName, brideNickname, groomFirstName } from "@/src/data/couple
 import { parseInvitationDocument, type InvitationDocumentV1 } from "../schema";
 
 /**
- * Canonical seeded InvitationDocumentV1 for the production reference invitation
- * (Agung Cahyo Prasetyo & Ayu Cahya Tika).
- * Faithfully mirrors `src/data/invitation.ts` without modifying any copy or asset paths.
+ * Canonical seeded InvitationDocumentV1 for the Editorial Gold template demo
+ * (Ardian Pratama Putra & Laras Ayu Kirana).
+ * Mirrors `src/data/invitation.ts` using neutral KalaNikah demo data.
  */
 export const agungTikaDocument: InvitationDocumentV1 = parseInvitationDocument({
   schemaVersion: 1,
@@ -38,7 +38,7 @@ export const agungTikaDocument: InvitationDocumentV1 = parseInvitationDocument({
     bride: {
       name: invitation.couple.bride.name,
       fullName: invitation.couple.bride.fullName,
-      displayName: "Cahya Tika",
+      displayName: "Laras Kirana",
       shortName: brideNickname,
       monogramInitial: brideNickname.charAt(0).toUpperCase() || brideFirstName.charAt(0).toUpperCase(),
       roleLabel: "Mempelai Wanita",
@@ -52,7 +52,7 @@ export const agungTikaDocument: InvitationDocumentV1 = parseInvitationDocument({
     groom: {
       name: invitation.couple.groom.name,
       fullName: invitation.couple.groom.fullName,
-      displayName: "Agung Cahyo",
+      displayName: "Ardian Pratama",
       shortName: groomFirstName,
       monogramInitial: groomFirstName.charAt(0).toUpperCase(),
       roleLabel: "Mempelai Pria",

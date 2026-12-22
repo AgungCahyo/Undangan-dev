@@ -12,8 +12,10 @@ function resolveSupabaseHost(): string | null {
 
 const extraHost = resolveSupabaseHost();
 
+const isVercel = Boolean(process.env.VERCEL);
+
 const nextConfig: NextConfig = {
-  output: "standalone",
+  ...(isVercel ? {} : { output: "standalone" }),
   allowedDevOrigins: ["localhost", "127.0.0.1", "**.run.app"],
   images: {
     localPatterns: [

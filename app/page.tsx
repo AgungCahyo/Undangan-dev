@@ -269,7 +269,7 @@ export default async function KalaNikahHomePage() {
         </section>
 
         {/* Pricing Preview */}
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-12 md:py-16 space-y-8">
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-12 md:py-16 space-y-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="space-y-1.5 max-w-xl">
               <p className="font-body text-xs tracking-[0.18em] uppercase text-[var(--accent)]">
@@ -287,50 +287,88 @@ export default async function KalaNikahHomePage() {
             </Link>
           </div>
 
-          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {plans.map((pkg) => {
-              const isFree = pkg.priceIdr <= 0;
-              return (
-                <article
-                  key={pkg.code}
-                  className={`border bg-[var(--bg-elevated)] p-6 flex flex-col justify-between gap-5 ${
-                    pkg.isFeatured ? "border-[var(--text-primary)]" : "border-[var(--border)]"
-                  }`}
-                >
-                  <div className="space-y-2.5">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <h3 className="font-display text-2xl text-[var(--text-primary)]">
-                        {pkg.name}
-                      </h3>
-                      {pkg.isFeatured && (
-                        <span className="font-body text-xs text-[var(--accent)]">
-                          Populer
-                        </span>
-                      )}
+          {/* Free Draft Editorial Strip */}
+          {(() => {
+            const freePlan = plans.find((pkg) => pkg.priceIdr <= 0);
+            const paidPlans = plans.filter((pkg) => pkg.priceIdr > 0);
+            return (
+              <>
+                {freePlan && (
+                  <div className="border border-[var(--border)] bg-[var(--bg-secondary)] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="space-y-1 max-w-2xl">
+                      <p className="eyebrow text-[var(--accent)]">
+                        {freePlan.name} · {formatIdr(freePlan.priceIdr)}
+                      </p>
+                      <p className="font-body text-sm text-[var(--text-primary)] leading-relaxed">
+                        Susun draft undangan, unggah foto, dan pratinjau tampilan tamu tanpa batas
+                        waktu. Anda baru membayar per undangan saat siap menayangkan.
+                      </p>
                     </div>
-                    <p className="font-display text-4xl text-[var(--text-primary)] tabular-nums">
-                      {formatIdr(pkg.priceIdr)}
-                    </p>
-                    <p className="font-body text-xs text-[var(--text-tertiary)]">
-                      {isFree ? "Tanpa batas waktu menyusun undangan" : getBillingCycleLabel(pkg.billingCycle)}
-                    </p>
-                    <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed pt-2 border-t border-[var(--border-subtle)]">
-                      {pkg.tagline}
-                    </p>
+                    <Link
+                      href="/templates"
+                      className="btn-editorial inline-flex items-center justify-center min-h-[44px] !w-auto !px-5 whitespace-nowrap shrink-0"
+                    >
+                      Mulai Susun Gratis
+                    </Link>
                   </div>
+                )}
 
+                <div className="grid gap-5 md:grid-cols-2">
+                  {paidPlans.map((pkg) => (
+                    <article
+                      key={pkg.code}
+                      className={`border bg-[var(--bg-elevated)] p-6 flex flex-col justify-between gap-5 ${
+                        pkg.isFeatured ? "border-[var(--text-primary)]" : "border-[var(--border)]"
+                      }`}
+                    >
+                      <div className="space-y-2.5">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <h3 className="font-display text-2xl text-[var(--text-primary)]">
+                            {pkg.name}
+                          </h3>
+                          {pkg.isFeatured && (
+                            <span className="font-body text-xs text-[var(--accent)]">
+                              Populer
+                            </span>
+                          )}
+                        </div>
+                        <p className="font-display text-4xl text-[var(--text-primary)] tabular-nums">
+                          {formatIdr(pkg.priceIdr)}
+                        </p>
+                        <p className="font-body text-xs text-[var(--text-tertiary)]">
+                          {getBillingCycleLabel(pkg.billingCycle)}
+                        </p>
+                        <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed pt-2 border-t border-[var(--border-subtle)]">
+                          {pkg.tagline}
+                        </p>
+                      </div>
+
+                      <Link
+                        href="/templates"
+                        className={`${
+                          pkg.isFeatured ? "btn-editorial-filled" : "btn-editorial"
+                        } inline-flex items-center justify-center gap-2 min-h-[46px] whitespace-nowrap`}
+                      >
+                        Mulai dengan {pkg.name}
+                      </Link>
+                    </article>
+                  ))}
+                </div>
+
+                <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] font-body text-xs text-[var(--text-secondary)]">
+                  <span>
+                    Mengelola banyak undangan untuk klien atau Wedding Organizer?
+                  </span>
                   <Link
-                    href={isFree ? "/templates" : "/login?next=%2Fdashboard%2Fbilling"}
-                    className={`${
-                      pkg.isFeatured ? "btn-editorial-filled" : "btn-editorial"
-                    } inline-flex items-center justify-center gap-2 min-h-[46px] whitespace-nowrap`}
+                    href="/business"
+                    className="text-[var(--accent)] underline underline-offset-4 hover:opacity-80 whitespace-nowrap"
                   >
-                    {isFree ? "Mulai Gratis" : `Pilih ${pkg.name}`}
+                    Lihat Program Reseller &rarr;
                   </Link>
-                </article>
-              );
-            })}
-          </div>
+                </div>
+              </>
+            );
+          })()}
         </section>
 
         {/* Short FAQ */}

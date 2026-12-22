@@ -8,6 +8,8 @@ import {
   type RundownSide,
 } from "@/src/types/rundown";
 import { getErrorMessage } from "@/src/lib/errors";
+import { ConfirmDialog, LoadingRows } from "@/src/components/ui/primitives";
+import { useToast } from "@/src/components/ui/Toast";
 
 interface InvitationRundownTabProps {
   invitationId: string;
@@ -15,6 +17,7 @@ interface InvitationRundownTabProps {
 }
 
 export function InvitationRundownTab({ invitationId, canEdit }: InvitationRundownTabProps) {
+  const toast = useToast();
   const [items, setItems] = useState<RundownItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -30,7 +33,8 @@ export function InvitationRundownTab({ invitationId, canEdit }: InvitationRundow
   const [editTitle, setEditTitle] = useState("");
   const [editNote, setEditNote] = useState("");
   const [editSide, setEditSide] = useState<RundownSide>("groom");
-  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: number; title: string } | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -83,8 +87,11 @@ export function InvitationRundownTab({ invitationId, canEdit }: InvitationRundow
       setTimeLabel("");
       setTitle("");
       setNote("");
+      toast.success("Agenda rundown ditambahkan.");
     } catch (err) {
-      setError(getErrorMessage(err, "Gagal menambah agenda rundown."));
+      const msg = getErrorMessage(err, "Gagal menambah agenda rundown.");
+      setError(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }
@@ -120,26 +127,35 @@ export function InvitationRundownTab({ invitationId, canEdit }: InvitationRundow
       if (!res.ok || !json.item) throw new Error(json.error || "Gagal memperbarui agenda.");
       setItems((prev) => prev.map((it) => (it.id === id ? json.item! : it)));
       setEditingId(null);
+      toast.success("Agenda rundown diperbarui.");
     } catch (err) {
-      setError(getErrorMessage(err, "Gagal memperbarui agenda."));
+      const msg = getErrorMessage(err, "Gagal memperbarui agenda.");
+      setError(msg);
+      toast.error(msg);
     }
   };
 
-  const handleDelete = async (id: number) => {
-    if (!canEdit) return;
+  const handleDelete = async () => {
+    if (!canEdit || !deleteTarget || deleting) return;
+    setDeleting(true);
     setError(null);
     try {
       const res = await fetch(`/api/dashboard/invitations/${invitationId}/rundown`, {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id }),
+        body: JSON.stringify({ id: deleteTarget.id }),
       });
       const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (!res.ok || !json.ok) throw new Error(json.error || "Gagal menghapus agenda.");
-      setItems((prev) => prev.filter((it) => it.id !== id));
-      setConfirmDeleteId(null);
+      setItems((prev) => prev.filter((it) => it.id !== deleteTarget.id));
+      toast.success(`Agenda "${deleteTarget.title}" dihapus.`);
+      setDeleteTarget(null);
     } catch (err) {
-      setError(getErrorMessage(err, "Gagal menghapus agenda."));
+      const msg = getErrorMessage(err, "Gagal menghapus agenda.");
+      setError(msg);
+      toast.error(msg);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -148,7 +164,7 @@ export function InvitationRundownTab({ invitationId, canEdit }: InvitationRundow
       {error && (
         <p
           role="alert"
-          className="border border-red-200 bg-red-50 px-4 py-3 font-body text-xs text-red-700"
+          className="border border-[var(--status-error)]/30 bg-[var(--status-error-bg)] px-4 py-3 font-body text-xs text-[var(--status-error)]"
         >
           {error}
         </p>
@@ -223,9 +239,9 @@ export function InvitationRundownTab({ invitationId, canEdit }: InvitationRundow
 
       <div className="border border-[var(--border)] bg-[var(--bg-elevated)] divide-y divide-[var(--border-subtle)]">
         {loading ? (
-          <p className="p-8 text-center font-body text-sm text-[var(--text-secondary)]">
-            Memuat rundown acara...
-          </p>
+          <div className="p-4 sm:p-5">
+            <LoadingRows rows={3} />
+          </div>
         ) : items.length === 0 ? (
           <p className="p-8 text-center font-body text-sm text-[var(--text-secondary)]">
             Belum ada agenda rundown untuk undangan ini.
@@ -271,24 +287,16 @@ export function InvitationRundownTab({ invitationId, canEdit }: InvitationRundow
                                 <Pencil size={11} />
                                 {isEditing ? "Tutup" : "Edit"}
                               </button>
-                              {confirmDeleteId === item.id ? (
-                                <button
-                                  type="button"
-                                  onClick={() => void handleDelete(item.id)}
-                                  className="border border-red-600 bg-red-600 px-2.5 py-1 font-body text-xs text-white whitespace-nowrap"
-                                >
-                                  Konfirmasi Hapus
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => setConfirmDeleteId(item.id)}
-                                  aria-label={`Hapus ${item.title}`}
-                                  className="border border-[var(--border-subtle)] p-1.5 text-[var(--text-tertiary)] hover:text-red-700"
-                                >
-                                  <Trash2 size={12} />
-                                </button>
-                              )}
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setDeleteTarget({ id: item.id, title: item.title })
+                                }
+                                aria-label={`Hapus ${item.title}`}
+                                className="border border-[var(--border-subtle)] p-1.5 text-[var(--text-tertiary)] hover:text-[var(--status-error)] hover:border-[var(--status-error)]/40"
+                              >
+                                <Trash2 size={12} />
+                              </button>
                             </div>
                           )}
                         </div>
@@ -357,6 +365,20 @@ export function InvitationRundownTab({ invitationId, canEdit }: InvitationRundow
           })
         )}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title={deleteTarget ? `Hapus agenda "${deleteTarget.title}"?` : "Hapus agenda?"}
+        description="Agenda rundown yang dihapus tidak dapat dikembalikan."
+        confirmLabel="Ya, Hapus"
+        cancelLabel="Batal"
+        destructive
+        busy={deleting}
+        onCancel={() => {
+          if (!deleting) setDeleteTarget(null);
+        }}
+        onConfirm={() => void handleDelete()}
+      />
     </section>
   );
 }

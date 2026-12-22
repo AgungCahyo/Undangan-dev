@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   Copy,
   ExternalLink,
+  Loader2,
   MessageCircle,
   Pencil,
   RefreshCw,
@@ -35,9 +36,29 @@ import type { PremiumFeatureConflict } from "@/src/modules/billing/premium-featu
 import { getErrorMessage } from "@/src/lib/errors";
 import {
   ConfirmDialog,
+  FlowProgressStepper,
   InlineFeedback,
+  ModalDialog,
   StatusText,
 } from "@/src/components/ui/primitives";
+import { useToast } from "@/src/components/ui/Toast";
+
+function isSafeMidtransUrl(url?: string | null): url is string {
+  if (!url) return false;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:") return false;
+    const host = parsed.hostname.toLowerCase();
+    return (
+      host === "midtrans.com" ||
+      host.endsWith(".midtrans.com") ||
+      host === "veritrans.co.id" ||
+      host.endsWith(".veritrans.co.id")
+    );
+  } catch {
+    return false;
+  }
+}
 
 interface MidtransClientConfig {
   clientKey: string;
@@ -92,6 +113,7 @@ export function PublishConfirmationClient({
   midtransConfig,
 }: PublishConfirmationProps) {
   const router = useRouter();
+  const toast = useToast();
   const [invitation, setInvitation] = useState(initialInvitation);
   const [entitlements, setEntitlements] = useState(initialEntitlements);
   const [orders, setOrders] = useState<OrderRecord[]>(initialOrders);
@@ -103,6 +125,10 @@ export function PublishConfirmationClient({
   const [creatingPayment, setCreatingPayment] = useState(false);
   const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
   const [syncingOrderId, setSyncingOrderId] = useState<string | null>(null);
+  const [paymentProgress, setPaymentProgress] = useState<{
+    phase: "creating" | "verifying" | "verified";
+    orderCode?: string;
+  } | null>(null);
   const [publishing, setPublishing] = useState(false);
   const [publishError, setPublishError] = useState<string | null>(null);
   const [justPublished, setJustPublished] = useState(false);
@@ -215,24 +241,31 @@ export function PublishConfirmationClient({
 
       if (synced.status === "paid") {
         setFallbackPayLink(null);
+        setPaymentProgress((curr) =>
+          curr ? { phase: "verified", orderCode: synced.orderCode } : null
+        );
+        const okMsg = `Pembayaran ${synced.orderCode} berhasil dikonfirmasi.`;
         setFeedback({
           kind: "ok",
-          text: `Pembayaran ${synced.orderCode} berhasil dikonfirmasi. Tekan Terbitkan Undangan di bawah untuk menayangkan undanganmu.`,
+          text: `${okMsg} Tekan Terbitkan Undangan untuk menayangkan undanganmu.`,
         });
+        toast.success(okMsg);
         router.refresh();
       } else if (synced.status === "expired" || synced.status === "failed") {
         setFallbackPayLink(null);
+        setPaymentProgress(null);
         setFeedback({
           kind: "err",
           text: `Pembayaran ${synced.orderCode} belum berhasil atau telah kedaluwarsa. Anda bisa mengulang pemilihan paket kapan saja tanpa biaya tambahan.`,
         });
       } else if (!options?.silent) {
-        setFeedback({
-          kind: "ok",
-          text: `Pesanan ${synced.orderCode} masih menunggu penyelesaian pembayaran.`,
-        });
+        setPaymentProgress(null);
+        toast.info(`Pesanan ${synced.orderCode} masih menunggu penyelesaian pembayaran.`);
+      } else {
+        setPaymentProgress(null);
       }
     } catch (err) {
+      setPaymentProgress(null);
       if (!options?.silent) {
         setFeedback({
           kind: "err",
@@ -290,14 +323,16 @@ export function PublishConfirmationClient({
         setOrders((prev) => prev.map((o) => (o.id === json.order!.id ? json.order! : o)));
       }
 
+      const safeRedirect = isSafeMidtransUrl(json.redirectUrl) ? json.redirectUrl : null;
       const loaded = await loadMidtransSnapScript(
         midtransConfig.clientKey,
         midtransConfig.isProduction
       );
 
       if (!loaded || !window.snap) {
-        if (json.redirectUrl) {
-          setFallbackPayLink({ orderCode: order.orderCode, url: json.redirectUrl });
+        setPaymentProgress(null);
+        if (safeRedirect) {
+          setFallbackPayLink({ orderCode: order.orderCode, url: safeRedirect });
         }
         setFeedback({
           kind: "ok",
@@ -306,22 +341,18 @@ export function PublishConfirmationClient({
         return;
       }
 
+      setPaymentProgress(null);
       window.snap.pay(json.snapToken, {
         onSuccess: () => {
-          setFeedback({
-            kind: "ok",
-            text: `Pembayaran ${order.orderCode} diterima. Sedang memverifikasi status...`,
-          });
+          setPaymentProgress({ phase: "verifying", orderCode: order.orderCode });
           void syncOrderStatus(order, { silent: true, retryOnPending: true });
         },
         onPending: () => {
-          setFeedback({
-            kind: "ok",
-            text: `Pesanan ${order.orderCode} sedang menunggu penyelesaian pembayaran Anda.`,
-          });
+          toast.info(`Pesanan ${order.orderCode} menunggu penyelesaian pembayaran Anda.`);
           void syncOrderStatus(order, { silent: true });
         },
         onError: () => {
+          setPaymentProgress(null);
           setFeedback({
             kind: "err",
             text: `Pembayaran untuk ${order.orderCode} belum berhasil. Anda dapat mencoba lagi tanpa biaya dobel.`,
@@ -329,13 +360,14 @@ export function PublishConfirmationClient({
           void syncOrderStatus(order, { silent: true });
         },
         onClose: () => {
-          if (json.redirectUrl) {
-            setFallbackPayLink({ orderCode: order.orderCode, url: json.redirectUrl });
+          if (safeRedirect) {
+            setFallbackPayLink({ orderCode: order.orderCode, url: safeRedirect });
           }
           void syncOrderStatus(order, { silent: true });
         },
       });
     } catch (err) {
+      setPaymentProgress(null);
       setFeedback({
         kind: "err",
         text: getErrorMessage(err, "Gagal membuka pembayaran."),
@@ -349,6 +381,7 @@ export function PublishConfirmationClient({
     if (!chosenPlan || creatingPayment) return;
     setConfirmOpen(false);
     setCreatingPayment(true);
+    setPaymentProgress({ phase: "creating" });
     setFeedback(null);
 
     try {
@@ -403,6 +436,7 @@ export function PublishConfirmationClient({
 
       await openSnapForOrder(planOrder);
     } catch (err) {
+      setPaymentProgress(null);
       setFeedback({
         kind: "err",
         text: getErrorMessage(err, "Gagal memproses pesanan."),
@@ -446,6 +480,8 @@ export function PublishConfirmationClient({
         hasUnpublishedChanges: false,
       }));
       setJustPublished(true);
+      setPaymentProgress(null);
+      toast.success("Selamat! Undanganmu sudah resmi diterbitkan.");
       setFeedback({
         kind: "ok",
         text: "Selamat! Undanganmu sudah diterbitkan.",
@@ -467,12 +503,10 @@ export function PublishConfirmationClient({
     try {
       await navigator.clipboard.writeText(publicUrl);
       setCopiedLink(true);
+      toast.success("Tautan undangan berhasil disalin.");
       window.setTimeout(() => setCopiedLink(false), 2200);
     } catch {
-      setFeedback({
-        kind: "err",
-        text: `Salin tautan secara manual: ${publicUrl}`,
-      });
+      toast.error(`Salin tautan secara manual: ${publicUrl}`);
     }
   };
 
@@ -488,6 +522,39 @@ export function PublishConfirmationClient({
     customerStatus.statusKey === "active" ||
     customerStatus.statusKey === "expiring_soon";
 
+  const flowSteps = useMemo(() => {
+    if (showPublishedCard) {
+      return [
+        { key: "summary", label: "Ringkasan", status: "done" as const },
+        { key: "package", label: "Pilih Paket", status: "done" as const },
+        { key: "payment", label: "Pembayaran", status: "done" as const },
+        { key: "live", label: "Terbit", status: "done" as const },
+      ];
+    }
+    if (customerStatus.statusKey === "paid_ready") {
+      return [
+        { key: "summary", label: "Ringkasan", status: "done" as const },
+        { key: "package", label: "Pilih Paket", status: "done" as const },
+        { key: "payment", label: "Pembayaran", status: "done" as const },
+        { key: "live", label: "Siap Terbit", status: "current" as const },
+      ];
+    }
+    if (pendingOrder) {
+      return [
+        { key: "summary", label: "Ringkasan", status: "done" as const },
+        { key: "package", label: "Pilih Paket", status: "done" as const },
+        { key: "payment", label: "Pembayaran", status: "current" as const },
+        { key: "live", label: "Terbit", status: "upcoming" as const },
+      ];
+    }
+    return [
+      { key: "summary", label: "Ringkasan", status: "done" as const },
+      { key: "package", label: "Pilih Paket", status: "current" as const },
+      { key: "payment", label: "Pembayaran", status: "upcoming" as const },
+      { key: "live", label: "Terbit", status: "upcoming" as const },
+    ];
+  }, [showPublishedCard, customerStatus.statusKey, pendingOrder]);
+
   return (
     <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col">
       <WorkspaceHeader
@@ -497,7 +564,7 @@ export function PublishConfirmationClient({
         tenantType={tenantType}
       />
 
-      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 md:py-10 space-y-8">
+      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 md:py-10 space-y-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             href={`/dashboard/${invitation.id}`}
@@ -515,6 +582,8 @@ export function PublishConfirmationClient({
             }
           />
         </div>
+
+        <FlowProgressStepper steps={flowSteps} ariaLabel="Tahapan publikasi undangan" />
 
         {/* Invitation mini summary */}
         <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 sm:p-6 flex flex-col sm:flex-row gap-5 items-start sm:items-center">
@@ -552,7 +621,7 @@ export function PublishConfirmationClient({
           />
         ) : null}
 
-        {fallbackPayLink ? (
+        {fallbackPayLink && isSafeMidtransUrl(fallbackPayLink.url) ? (
           <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-4 flex flex-wrap items-center justify-between gap-3">
             <p className="font-body text-xs text-[var(--text-secondary)]">
               Selesaikan pembayaran pesanan{" "}
@@ -649,20 +718,20 @@ export function PublishConfirmationClient({
 
         {/* Readiness checklist summary */}
         {!readiness.ready && !showPublishedCard && (
-          <section className="border border-amber-300 bg-amber-50 p-5 space-y-3 font-body text-xs text-amber-950">
+          <section className="border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-5 space-y-3 font-body text-xs text-[var(--text-primary)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-semibold inline-flex items-center gap-1.5 text-sm">
-                <AlertCircle size={15} className="text-amber-700 shrink-0" aria-hidden="true" />
+              <p className="font-semibold inline-flex items-center gap-1.5 text-sm text-[var(--status-warning)]">
+                <AlertCircle size={15} className="shrink-0" aria-hidden="true" />
                 Lengkapi {readiness.missingCount} data dasar sebelum menerbitkan
               </p>
               <Link
                 href={`/dashboard/${invitation.id}`}
-                className="underline font-medium text-amber-900 hover:text-amber-950"
+                className="underline font-medium text-[var(--text-primary)] hover:text-[var(--accent)]"
               >
                 Lengkapi di Editor
               </Link>
             </div>
-            <ul className="grid gap-1.5 sm:grid-cols-2 list-disc pl-5 text-amber-900">
+            <ul className="grid gap-1.5 sm:grid-cols-2 list-disc pl-5 text-[var(--text-secondary)]">
               {readiness.checks
                 .filter((c) => !c.passed)
                 .map((c) => (
@@ -691,12 +760,12 @@ export function PublishConfirmationClient({
             </div>
 
             {effectivePremiumConflicts.length > 0 && (
-              <div className="border border-amber-300 bg-amber-50 p-4 space-y-1.5 font-body text-xs text-amber-950">
-                <p className="font-semibold inline-flex items-center gap-1.5">
-                  <Sparkles size={14} className="text-amber-700 shrink-0" />
+              <div className="border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-4 space-y-1.5 font-body text-xs text-[var(--text-primary)]">
+                <p className="font-semibold inline-flex items-center gap-1.5 text-[var(--status-warning)]">
+                  <Sparkles size={14} className="shrink-0" />
                   Draft undangan memakai fitur Premium: {effectivePremiumConflicts.map((c) => c.label).join(" · ")}
                 </p>
-                <p className="text-amber-900">
+                <p className="text-[var(--text-secondary)]">
                   Anda dapat menyesuaikan item tersebut di editor agar langsung terbit dengan paket
                   Basic, atau pilih Upgrade ke Premium di bawah.
                 </p>
@@ -720,7 +789,11 @@ export function PublishConfirmationClient({
                 onClick={() => void handlePublishNow()}
                 className="btn-editorial-filled !w-auto !py-3 !px-6 min-h-[46px] inline-flex items-center gap-2 disabled:opacity-50"
               >
-                <Send size={15} aria-hidden="true" />
+                {publishing ? (
+                  <Loader2 size={15} className="animate-spin" aria-hidden="true" />
+                ) : (
+                  <Send size={15} aria-hidden="true" />
+                )}
                 {publishing ? "Menerbitkan Undangan..." : "Terbitkan Undangan"}
               </button>
               <Link
@@ -736,10 +809,10 @@ export function PublishConfirmationClient({
 
         {/* Pending Payment State */}
         {pendingOrder && !showPublishedCard && (
-          <section className="border border-amber-300 bg-amber-50/70 p-5 sm:p-6 space-y-4">
+          <section className="border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-5 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="space-y-1 max-w-xl">
-                <p className="eyebrow text-amber-800 inline-flex items-center gap-1.5">
+                <p className="eyebrow text-[var(--status-warning)] inline-flex items-center gap-1.5">
                   <CalendarClock size={13} aria-hidden="true" />
                   Menunggu Pembayaran
                 </p>
@@ -771,7 +844,11 @@ export function PublishConfirmationClient({
                       onClick={() => void syncOrderStatus(pendingOrder)}
                       className="btn-editorial-sm min-h-[44px] !px-4 inline-flex items-center gap-1.5"
                     >
-                      <RefreshCw size={13} aria-hidden="true" />
+                      <RefreshCw
+                        size={13}
+                        className={syncingOrderId === pendingOrder.id ? "animate-spin" : ""}
+                        aria-hidden="true"
+                      />
                       {syncingOrderId === pendingOrder.id ? "Memeriksa..." : "Cek Status Pembayaran"}
                     </button>
                   </>
@@ -987,6 +1064,89 @@ export function PublishConfirmationClient({
           </dl>
         )}
       </ConfirmDialog>
+
+      {/* Interactive Payment Progress & Verification Dialog */}
+      <ModalDialog
+        open={paymentProgress !== null}
+        size="sm"
+        title={
+          paymentProgress?.phase === "verified"
+            ? "Pembayaran Terverifikasi"
+            : paymentProgress?.phase === "verifying"
+              ? "Memverifikasi Pembayaran"
+              : "Menyiapkan Pembayaran"
+        }
+        description={
+          paymentProgress?.orderCode
+            ? `Pesanan ${paymentProgress.orderCode}`
+            : undefined
+        }
+        busy={paymentProgress?.phase !== "verified"}
+        onClose={() => {
+          if (paymentProgress?.phase === "verified") {
+            setPaymentProgress(null);
+          }
+        }}
+        footer={
+          paymentProgress?.phase === "verified" ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setPaymentProgress(null)}
+                className="btn-editorial-sm min-h-[40px]"
+              >
+                Tutup
+              </button>
+              {readiness.ready && effectivePremiumConflicts.length === 0 && !showPublishedCard ? (
+                <button
+                  type="button"
+                  disabled={publishing}
+                  onClick={() => void handlePublishNow()}
+                  className="btn-editorial-filled !w-auto !px-5 min-h-[40px] inline-flex items-center gap-1.5"
+                >
+                  {publishing ? (
+                    <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Send size={14} aria-hidden="true" />
+                  )}
+                  {publishing ? "Menerbitkan..." : "Terbitkan Undangan Sekarang"}
+                </button>
+              ) : null}
+            </>
+          ) : undefined
+        }
+      >
+        {paymentProgress?.phase === "verified" ? (
+          <div className="space-y-3">
+            <div className="border border-[var(--status-success-border)] bg-[var(--status-success-bg)] p-4 flex items-start gap-3">
+              <CheckCircle2
+                size={18}
+                className="shrink-0 mt-0.5 text-[var(--status-success)]"
+                aria-hidden="true"
+              />
+              <p className="font-body text-sm text-[var(--text-primary)] leading-relaxed">
+                Pembayaran sudah lunas dan hak akses paket aktif.
+                {readiness.ready && effectivePremiumConflicts.length === 0
+                  ? " Klik Terbitkan Undangan Sekarang untuk menayangkan undangan ke tamu."
+                  : " Lanjutkan ke halaman konfirmasi untuk meninjau kelengkapan sebelum terbit."}
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="py-4 flex flex-col items-center text-center gap-3">
+            <Loader2
+              size={28}
+              className="animate-spin text-[var(--accent)]"
+              aria-hidden="true"
+            />
+            <p className="font-body text-sm text-[var(--text-secondary)] max-w-xs">
+              {paymentProgress?.phase === "verifying"
+                ? "Kami sedang mengonfirmasi status pembayaran Anda dengan sistem Midtrans. Mohon tunggu sebentar..."
+                : "Menyiapkan sesi pembayaran aman untuk undangan ini..."}
+            </p>
+          </div>
+        )}
+      </ModalDialog>
     </div>
   );
 }

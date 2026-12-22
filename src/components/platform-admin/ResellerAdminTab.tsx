@@ -8,9 +8,11 @@ import {
   ConfirmDialog,
   EmptyState,
   InlineFeedback,
+  LoadingRows,
   StatusText,
   type StatusTone,
 } from "@/src/components/ui/primitives";
+import { useToast } from "@/src/components/ui/Toast";
 
 interface AdminApplicationRow {
   id: string;
@@ -65,6 +67,7 @@ const ACCOUNT_STATUS_META: Record<
 };
 
 export function ResellerAdminTab() {
+  const toast = useToast();
   const [loading, setLoading] = useState(true);
   const [schemaReady, setSchemaReady] = useState(true);
   const [applications, setApplications] = useState<AdminApplicationRow[]>([]);
@@ -158,6 +161,7 @@ export function ResellerAdminTab() {
       if (!res.ok) throw new Error(json.error || "Gagal memproses aksi reseller.");
       await loadData();
       setFeedback({ kind: "ok", text: successMsg });
+      toast.success(successMsg);
     } catch (err) {
       setFeedback({ kind: "err", text: getErrorMessage(err, "Gagal memproses aksi reseller.") });
     } finally {
@@ -217,12 +221,11 @@ export function ResellerAdminTab() {
       setTopupRef("");
       setTopupNote("");
       await loadData();
-      setFeedback({
-        kind: "ok",
-        text: json.duplicate
-          ? "Referensi ini sudah pernah diproses sebelumnya (tidak ada saldo ganda)."
-          : `Top-up ${formatIdr(amountIdr)} berhasil ditambahkan. Saldo tersedia: ${formatIdr(json.availableIdr ?? 0)}.`,
-      });
+      const topupMsg = json.duplicate
+        ? "Referensi ini sudah pernah diproses sebelumnya (tidak ada saldo ganda)."
+        : `Top-up ${formatIdr(amountIdr)} berhasil ditambahkan. Saldo tersedia: ${formatIdr(json.availableIdr ?? 0)}.`;
+      setFeedback({ kind: "ok", text: topupMsg });
+      toast.success(topupMsg);
     } catch (err) {
       setFeedback({ kind: "err", text: getErrorMessage(err, "Gagal menambahkan kredit reseller.") });
     } finally {
@@ -287,7 +290,7 @@ export function ResellerAdminTab() {
         </div>
 
         {loading && applications.length === 0 ? (
-          <p className="font-body text-sm text-[var(--text-tertiary)]">Memuat daftar pengajuan...</p>
+          <LoadingRows rows={3} />
         ) : applications.length === 0 ? (
           <EmptyState
             eyebrow="Pengajuan"
@@ -617,7 +620,7 @@ export function ResellerAdminTab() {
             <button
               type="submit"
               disabled={busyId === `topup:${topupTarget.workspaceId}`}
-              className="btn-editorial-primary"
+              className="btn-editorial-filled !w-auto !px-6"
             >
               {busyId === `topup:${topupTarget.workspaceId}` ? "Memproses..." : "Simpan Top-Up"}
             </button>

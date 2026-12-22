@@ -17,7 +17,10 @@ import { isCustomerVisiblePackage } from "@/src/modules/billing/packages-catalog
 import { getMidtransPublicClientConfig } from "@/src/modules/billing/midtrans";
 import { getTemplateCatalogItem } from "@/src/modules/invitations/templates-catalog";
 import { resolvePreviewImageUrl } from "@/src/lib/image-optimization";
+import { isApprovedResellerTenantType } from "@/src/server/reseller-auth";
+import { getResellerCreditSnapshot } from "@/src/modules/reseller/credits";
 import { PublishConfirmationClient } from "@/src/components/dashboard/billing/PublishConfirmationClient";
+import { ResellerPublishPageClient } from "@/src/components/business/ResellerPublishPageClient";
 import { BRAND_META_SUFFIX } from "@/src/config/brand";
 
 export const dynamic = "force-dynamic";
@@ -46,11 +49,9 @@ export default async function DashboardInvitationPublishPage({
     notFound();
   }
 
-  const [detailRes, wsRes, packagesRes, ordersRes, tenantType] = await Promise.all([
+  const [detailRes, wsRes, tenantType] = await Promise.all([
     getUserInvitationDetail(access.ctx, invitationId, access.role),
     ensurePersonalWorkspaceForUser(access.ctx),
-    listActivePackages(false),
-    listWorkspaceOrders(access.ctx.supabase, access.workspaceId),
     getWorkspaceTenantType(access.ctx.supabase, access.workspaceId),
   ]);
 
@@ -66,15 +67,49 @@ export default async function DashboardInvitationPublishPage({
 
   const readiness = evaluatePublicationReadiness(draftDocument, invitation.slug);
   const premiumEval = evaluatePremiumPublishConflicts(draftDocument, entitlements);
-  const visiblePackages = packagesRes.packages.filter(isCustomerVisiblePackage);
-  const paidPlans = visiblePackages.filter((p) => p.kind === "plan" && p.priceIdr > 0);
-  const customDomainAddon =
-    visiblePackages.find((p) => p.code === "addon-custom-domain") ?? null;
-
   const tpl = draftDocument.template?.id
     ? getTemplateCatalogItem(draftDocument.template.id)
     : null;
   const rawCover = draftDocument.cover?.image || tpl?.previewImage || "";
+  const preview = {
+    coverImage: rawCover ? resolvePreviewImageUrl(rawCover, 640) : "",
+    coupleLabel: draftDocument.couple?.displayPair || invitation.title,
+    templateLabel: tpl?.label ?? "Desain Undangan",
+  };
+
+  if (isApprovedResellerTenantType(tenantType)) {
+    const creditRes = await getResellerCreditSnapshot(access.ctx, access.workspaceId, 10);
+    return (
+      <ResellerPublishPageClient
+        workspaceId={access.workspaceId}
+        workspaceName={activeWs?.name ?? "Dashboard Reseller"}
+        userEmail={access.ctx.user.email ?? undefined}
+        tenantType={tenantType as "reseller" | "whitelabel"}
+        invitation={{
+          id: invitation.id,
+          title: invitation.title,
+          slug: invitation.slug,
+          status: invitation.status,
+          publishedAt: invitation.publishedAt,
+          hasUnpublishedChanges: invitation.hasUnpublishedChanges,
+        }}
+        preview={preview}
+        readiness={readiness}
+        premiumConflicts={premiumEval.conflicts}
+        creditSnapshot={creditRes.ok ? creditRes.data : null}
+      />
+    );
+  }
+
+  const [packagesRes, ordersRes] = await Promise.all([
+    listActivePackages(false),
+    listWorkspaceOrders(access.ctx.supabase, access.workspaceId),
+  ]);
+
+  const visiblePackages = packagesRes.packages.filter(isCustomerVisiblePackage);
+  const paidPlans = visiblePackages.filter((p) => p.kind === "plan" && p.priceIdr > 0);
+  const customDomainAddon =
+    visiblePackages.find((p) => p.code === "addon-custom-domain") ?? null;
 
   return (
     <PublishConfirmationClient
@@ -94,11 +129,7 @@ export default async function DashboardInvitationPublishPage({
         hasUnpublishedChanges: invitation.hasUnpublishedChanges,
         renewalCount: invitation.renewalCount ?? 0,
       }}
-      preview={{
-        coverImage: rawCover ? resolvePreviewImageUrl(rawCover, 640) : "",
-        coupleLabel: draftDocument.couple?.displayPair || invitation.title,
-        templateLabel: tpl?.label ?? "Desain Undangan",
-      }}
+      preview={preview}
       readiness={readiness}
       premiumConflicts={premiumEval.conflicts}
       initialEntitlements={entitlements}

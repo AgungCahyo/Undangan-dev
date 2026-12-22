@@ -2,6 +2,7 @@
 
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import {
   AlertCircle,
   ArrowLeft,
@@ -14,6 +15,7 @@ import {
   FileText,
   ImagePlus,
   LayoutTemplate,
+  Loader2,
   MessageCircle,
   Monitor,
   Send,
@@ -23,7 +25,6 @@ import {
   X,
 } from "lucide-react";
 import { themes } from "@/src/data/theme";
-import { DocumentRenderer } from "@/src/components/invitation/DocumentRenderer";
 import {
   TEMPLATE_DESIGN_SYSTEM_LIST,
   applyTemplateToDocument,
@@ -41,10 +42,12 @@ import { formatIndonesianDate } from "@/src/modules/billing/customer-status";
 import { stopAllActiveAudio } from "@/src/lib/audio-coordinator";
 import { resolvePreviewImageUrl } from "@/src/lib/image-optimization";
 import type { AutosaveState } from "@/src/components/dashboard/editor/VisualEditorStudio";
+import { LoadingRows } from "@/src/components/ui/primitives";
+import { useToast } from "@/src/components/ui/Toast";
 import { BuilderStepForms } from "./BuilderStepForms";
 import { BuilderPhotosStep } from "./BuilderPhotosStep";
 import { BuilderPersonalizationStep } from "./BuilderPersonalizationStep";
-import { PhotoEditorModal, type PhotoEditorTarget } from "./PhotoEditorModal";
+import type { PhotoEditorTarget } from "./PhotoEditorModal";
 import {
   buildPublicInvitationUrl,
   buildWhatsAppShareUrl,
@@ -53,9 +56,19 @@ import {
   type FormSectionKey,
 } from "./builder-helpers";
 
+const DocumentRenderer = dynamic(
+  () => import("@/src/components/invitation/DocumentRenderer").then((m) => m.DocumentRenderer),
+  { loading: () => <LoadingRows rows={6} /> }
+);
+const PhotoEditorModal = dynamic(
+  () => import("./PhotoEditorModal").then((m) => m.PhotoEditorModal),
+  { ssr: false }
+);
+
 interface InvitationBuilderProps {
   invitationId: string;
   invitationSlug: string;
+  tenantType?: "personal" | "reseller" | "whitelabel";
   document: InvitationDocumentV1;
   canEdit: boolean;
   isPublished: boolean;
@@ -242,6 +255,7 @@ const BuilderTemplateCard = memo(function BuilderTemplateCard({
 export function InvitationBuilder({
   invitationId,
   invitationSlug,
+  tenantType = "personal",
   document: doc,
   canEdit,
   isPublished,
@@ -272,6 +286,9 @@ export function InvitationBuilder({
   onOpenOperations,
   onOpenMediaPicker,
 }: InvitationBuilderProps) {
+  const toast = useToast();
+  const isResellerWorkspace = tenantType === "reseller" || tenantType === "whitelabel";
+  const dashboardHomeHref = isResellerWorkspace ? "/business/dashboard" : "/dashboard";
   const [step, setStep] = useState<BuilderStepId>(initialStep);
   const [openSection, setOpenSection] = useState<FormSectionKey>("couple");
   const [previewDevice, setPreviewDevice] = useState<"mobile" | "desktop">("mobile");
@@ -364,12 +381,12 @@ export function InvitationBuilder({
           resetGlobalFonts: true,
         })
       );
-      setTemplateNotice(
-        `Desain diubah ke ${target?.displayName ?? targetId}. Semua data dan foto Anda tetap aman.`
-      );
+      const notice = `Desain diubah ke ${target?.displayName ?? targetId}. Semua data dan foto Anda tetap aman.`;
+      setTemplateNotice(notice);
+      toast.success(notice);
       setTemplatePreviewId(null);
     },
-    [canEdit, onUpdateDocument]
+    [canEdit, onUpdateDocument, toast]
   );
 
   const handleOpenTemplatePreview = useCallback((targetId: TemplateId) => {
@@ -382,9 +399,11 @@ export function InvitationBuilder({
     try {
       await navigator.clipboard.writeText(publicUrl);
       setCopiedLink(true);
+      toast.success("Tautan undangan disalin.");
       window.setTimeout(() => setCopiedLink(false), 2200);
     } catch {
       setCopiedLink(false);
+      toast.error("Gagal menyalin tautan undangan.");
     }
   };
 
@@ -402,7 +421,7 @@ export function InvitationBuilder({
           {/* Left: Back + Project Title + Quiet Autosave Status */}
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <Link
-              href="/dashboard"
+              href={dashboardHomeHref}
               aria-label="Kembali ke Dashboard"
               className="min-h-[40px] min-w-[40px] sm:min-w-0 sm:px-2.5 inline-flex items-center justify-center gap-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-body text-xs transition-colors shrink-0"
             >
@@ -422,7 +441,7 @@ export function InvitationBuilder({
                 title={autosaveError ?? autosaveLabel}
                 className={`font-body text-[11px] whitespace-nowrap shrink-0 ${
                   autosaveState === "error" || autosaveState === "conflict"
-                    ? "text-red-700 font-medium"
+                    ? "text-[var(--status-error)] font-medium"
                     : "text-[var(--text-tertiary)]"
                 }`}
               >
@@ -866,27 +885,34 @@ export function InvitationBuilder({
                     Edit Undangan
                   </button>
                   <Link
-                    href={`/dashboard/billing?invitation=${invitationId}`}
+                    href={
+                      isResellerWorkspace
+                        ? "/business/dashboard?tab=kredit"
+                        : `/dashboard/billing?invitation=${invitationId}`
+                    }
                     className="min-h-[40px] px-3.5 inline-flex items-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)]"
                   >
-                    Status Paket &amp; Masa Aktif
+                    {isResellerWorkspace ? "Riwayat Kredit Reseller" : "Status Paket & Masa Aktif"}
                   </Link>
                 </div>
               </section>
             )}
 
             {billingBlockedError && (
-              <section className="border border-amber-300 bg-amber-50 p-5 space-y-3 font-body text-xs text-amber-950">
+              <section className="border border-[var(--status-warning)]/35 bg-[var(--status-warning-bg)] p-5 space-y-3 font-body text-xs text-[var(--status-warning)]">
                 <p className="font-semibold text-sm">{billingBlockedError}</p>
-                <p className="text-amber-900 leading-relaxed">
-                  Seluruh data dan foto di draft undanganmu tersimpan aman. Pilih paket Basic atau
-                  Premium khusus untuk undangan ini agar langsung dapat diterbitkan.
+                <p className="opacity-90 leading-relaxed">
+                  {isResellerWorkspace
+                    ? "Seluruh data dan foto di draft undangan tersimpan aman. Konfirmasikan publikasi menggunakan saldo kredit reseller Anda agar undangan langsung tayang."
+                    : "Seluruh data dan foto di draft undanganmu tersimpan aman. Pilih paket Basic atau Premium khusus untuk undangan ini agar langsung dapat diterbitkan."}
                 </p>
                 <Link
                   href={`/dashboard/${invitationId}/publish`}
                   className="btn-editorial-filled !w-auto !py-2.5 !px-5 min-h-[42px] inline-flex items-center gap-1.5"
                 >
-                  Pilih Paket &amp; Terbitkan
+                  {isResellerWorkspace
+                    ? "Konfirmasi Kredit & Terbitkan"
+                    : "Lanjut ke Pembayaran & Terbit"}
                 </Link>
               </section>
             )}
@@ -924,7 +950,7 @@ export function InvitationBuilder({
                       href={`/dashboard/${invitationId}/publish`}
                       className="text-[var(--accent)] underline underline-offset-4 hover:opacity-80"
                     >
-                      Kelola Paket
+                      {isResellerWorkspace ? "Halaman Publikasi Reseller" : "Kelola Publikasi"}
                     </Link>
                   </p>
                 </div>
@@ -945,7 +971,7 @@ export function InvitationBuilder({
                       ) : (
                         <AlertCircle
                           size={16}
-                          className="mt-0.5 text-amber-700 shrink-0"
+                          className="mt-0.5 text-[var(--status-warning)] shrink-0"
                         />
                       )}
                       <div className="min-w-0">
@@ -973,24 +999,26 @@ export function InvitationBuilder({
               </ul>
 
               {!premiumAllowed && (
-                <div className="border border-amber-300 bg-amber-50 p-4 space-y-3 font-body text-xs text-amber-950">
+                <div className="border border-[var(--status-warning)]/35 bg-[var(--status-warning-bg)] p-4 space-y-3 font-body text-xs text-[var(--status-warning)]">
                   <p className="font-semibold inline-flex items-center gap-1.5">
-                    <Sparkles size={14} className="text-amber-700 shrink-0" />
+                    <Sparkles size={14} className="shrink-0" />
                     Fitur Premium aktif: {premiumConflicts.map((c) => c.label).join(" · ")}
                   </p>
-                  <p className="leading-relaxed text-amber-900">{premiumMessage}</p>
+                  <p className="leading-relaxed opacity-90">{premiumMessage}</p>
                   <div className="flex flex-wrap gap-2">
                     <Link
                       href={`/dashboard/${invitationId}/publish`}
-                      className="min-h-[40px] px-3.5 inline-flex items-center bg-amber-800 text-white font-medium hover:bg-amber-900"
+                      className="min-h-[40px] px-3.5 inline-flex items-center bg-[var(--status-warning)] text-white font-medium hover:opacity-90"
                     >
-                      Pilih Paket &amp; Terbitkan
+                      {isResellerWorkspace
+                        ? "Konfirmasi Tier & Kredit"
+                        : "Lanjut ke Pembayaran"}
                     </Link>
                     {canEdit && (
                       <button
                         type="button"
                         onClick={onDisablePremiumNonDestructive}
-                        className="min-h-[40px] px-3.5 inline-flex items-center border border-amber-700 bg-white text-amber-950 font-medium hover:bg-amber-100"
+                        className="min-h-[40px] px-3.5 inline-flex items-center border border-[var(--status-warning)]/40 bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium hover:border-[var(--text-primary)]"
                       >
                         Tayangkan Tanpa Fitur Premium
                       </button>
@@ -1008,12 +1036,18 @@ export function InvitationBuilder({
                     onClick={() => void onPublish()}
                     className="min-h-[48px] flex-1 px-6 inline-flex items-center justify-center gap-2 bg-[var(--text-primary)] text-[var(--bg-primary)] font-body text-sm font-medium hover:opacity-90 disabled:opacity-45 transition-opacity"
                   >
-                    <Send size={15} />
+                    {publishing ? (
+                      <Loader2 size={15} className="animate-spin" />
+                    ) : (
+                      <Send size={15} />
+                    )}
                     {publishing
                       ? "Sedang Menayangkan..."
                       : isPublished
                         ? "Perbarui Undangan Online"
-                        : "Tayangkan Undangan Sekarang"}
+                        : isResellerWorkspace
+                          ? "Konfirmasi Kredit & Tayangkan"
+                          : "Tayangkan Undangan Sekarang"}
                   </button>
                   <button
                     type="button"

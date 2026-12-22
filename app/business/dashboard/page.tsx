@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getAuthenticatedUser } from "@/src/server/auth";
 import { ensurePersonalWorkspaceForUser } from "@/src/modules/invitations/supabase-repository";
 import { getResellerOverview } from "@/src/modules/reseller/supabase-reseller";
+import { getResellerCreditSnapshot } from "@/src/modules/reseller/credits";
 import { WorkspaceHeader } from "@/src/components/dashboard/WorkspaceHeader";
 import { BusinessDashboardClient } from "@/src/components/business/BusinessDashboardClient";
 import { BRAND_META_SUFFIX } from "@/src/config/brand";
@@ -27,7 +28,10 @@ export default async function BusinessDashboardPage() {
   }
 
   const activeWs = wsRes.data[0]!;
-  const overviewRes = await getResellerOverview(auth, activeWs.id);
+  const [overviewRes, creditRes] = await Promise.all([
+    getResellerOverview(auth, activeWs.id),
+    getResellerCreditSnapshot(auth, activeWs.id),
+  ]);
 
   if (!overviewRes.ok) {
     redirect("/dashboard");
@@ -64,6 +68,7 @@ export default async function BusinessDashboardPage() {
             primaryEventDate: inv.primaryEventDate,
           }))}
           initialEditLinks={overviewRes.data.editLinks}
+          initialCreditSnapshot={creditRes.ok ? creditRes.data : null}
         />
       </main>
     </div>

@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Check, Lock, Upload } from "lucide-react";
 import { BRAND_NAME } from "@/src/config/brand";
+import { useToast } from "@/src/components/ui/Toast";
 
 export interface AssistedEditorEventField {
   id: string;
@@ -76,6 +77,7 @@ export function CustomerAssistedEditorClient({
   initialMedia,
   initialFields,
 }: CustomerAssistedEditorClientProps) {
+  const toast = useToast();
   const [fields, setFields] = useState<AssistedEditorFields>({
     ...initialFields,
     brideParents: [
@@ -143,13 +145,12 @@ export function CustomerAssistedEditorClient({
         ...(slot === "groom" ? { groomPhotoUrl: json.publicUrl! } : {}),
         ...(slot === "gallery" ? { galleryCount: prev.galleryCount + 1 } : {}),
       }));
-      setMediaNotice({
-        tone: "ok",
-        text:
-          slot === "gallery"
-            ? "Foto berhasil ditambahkan ke galeri draft."
-            : "Foto berhasil diperbarui pada draft undangan.",
-      });
+      const msg =
+        slot === "gallery"
+          ? "Foto berhasil ditambahkan ke galeri draft."
+          : "Foto berhasil diperbarui pada draft undangan.";
+      setMediaNotice({ tone: "ok", text: msg });
+      toast.success(msg);
     } catch {
       setMediaNotice({ tone: "error", text: "Koneksi terputus saat mengunggah foto." });
     } finally {
@@ -200,6 +201,7 @@ export function CustomerAssistedEditorClient({
         return;
       }
       setSavedAt(json.updatedAt ?? new Date().toISOString());
+      toast.success("Data draft undangan berhasil disimpan.");
     } catch {
       setError("Koneksi terputus saat menyimpan. Silakan coba kembali.");
     } finally {
@@ -257,7 +259,7 @@ export function CustomerAssistedEditorClient({
           {error ? (
             <div
               role="alert"
-              className="border border-red-300 bg-red-50 px-4 py-3 font-body text-sm text-red-800"
+              className="border border-[var(--status-error-border)] bg-[var(--status-error-bg)] px-4 py-3 font-body text-sm text-[var(--status-error)]"
             >
               {error}
             </div>
@@ -266,7 +268,7 @@ export function CustomerAssistedEditorClient({
           {savedAt ? (
             <div
               role="status"
-              className="border border-emerald-300 bg-emerald-50 px-4 py-3 font-body text-sm text-emerald-900 flex items-center gap-2"
+              className="border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-4 py-3 font-body text-sm text-[var(--status-success)] flex items-center gap-2"
             >
               <Check size={16} aria-hidden="true" />
               <span>
@@ -634,8 +636,8 @@ export function CustomerAssistedEditorClient({
                 role={mediaNotice.tone === "error" ? "alert" : "status"}
                 className={`border px-4 py-3 font-body text-sm ${
                   mediaNotice.tone === "error"
-                    ? "border-red-300 bg-red-50 text-red-800"
-                    : "border-emerald-300 bg-emerald-50 text-emerald-900"
+                    ? "border-[var(--status-error-border)] bg-[var(--status-error-bg)] text-[var(--status-error)]"
+                    : "border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]"
                 }`}
               >
                 {mediaNotice.text}

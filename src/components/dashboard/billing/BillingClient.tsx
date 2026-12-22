@@ -4,10 +4,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  ArrowRight,
   CalendarClock,
   Eye,
   Globe,
   RefreshCw,
+  Wallet,
 } from "lucide-react";
 import { WorkspaceHeader } from "@/src/components/dashboard/WorkspaceHeader";
 import { loadMidtransSnapScript } from "@/src/components/dashboard/billing/midtrans-client";
@@ -28,9 +30,11 @@ import {
   ConfirmDialog,
   EmptyState,
   InlineFeedback,
+  ModalDialog,
   StatusText,
   type StatusTone,
 } from "@/src/components/ui/primitives";
+import { useToast } from "@/src/components/ui/Toast";
 
 interface MidtransClientConfig {
   clientKey: string;
@@ -112,6 +116,8 @@ export function BillingClient({
   midtransConfig,
 }: BillingClientProps) {
   const router = useRouter();
+  const toast = useToast();
+  const isReseller = tenantType !== "personal";
   const [orders, setOrders] = useState<OrderRecord[]>(initialOrders);
   const [entitlementMap, setEntitlementMap] = useState<Record<string, EntitlementsMap>>(
     entitlementsByInvitationId
@@ -121,6 +127,7 @@ export function BillingClient({
   const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
   const [syncingOrderId, setSyncingOrderId] = useState<string | null>(null);
   const [detailOrder, setDetailOrder] = useState<OrderRecord | null>(null);
+  const [domainModalOpen, setDomainModalOpen] = useState(false);
   const [confirmAction, setConfirmAction] = useState<{
     invitation: BillingInvitationItem;
     pkg: PackageCatalogItem;
@@ -243,10 +250,9 @@ export function BillingClient({
 
       if (synced.status === "paid") {
         setFallbackPayLink(null);
-        setFeedback({
-          kind: "ok",
-          text: `Pembayaran ${synced.orderCode} berhasil dikonfirmasi.`,
-        });
+        const msg = `Pembayaran ${synced.orderCode} berhasil dikonfirmasi.`;
+        setFeedback({ kind: "ok", text: msg });
+        toast.success(msg);
         router.refresh();
       } else if (synced.status === "expired" || synced.status === "failed") {
         setFallbackPayLink(null);
@@ -255,10 +261,7 @@ export function BillingClient({
           text: `Transaksi ${synced.orderCode} berstatus ${ORDER_STATUS_LABELS[synced.status]} dan tidak menagih biaya.`,
         });
       } else if (!options?.silent) {
-        setFeedback({
-          kind: "ok",
-          text: `Transaksi ${synced.orderCode} masih berstatus Menunggu Pembayaran.`,
-        });
+        toast.info(`Transaksi ${synced.orderCode} masih berstatus Menunggu Pembayaran.`);
       }
     } catch (err) {
       if (!options?.silent) {
@@ -456,15 +459,44 @@ export function BillingClient({
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 md:py-10 space-y-10">
         {/* Header */}
         <section className="space-y-1.5 border-b border-[var(--border-subtle)] pb-5 max-w-2xl">
-          <p className="eyebrow text-[var(--accent)]">Riwayat &amp; Masa Aktif</p>
+          <p className="eyebrow text-[var(--accent)]">
+            {isReseller ? "Kredit & Riwayat Akun" : "Riwayat & Masa Aktif"}
+          </p>
           <h1 className="font-display text-3xl sm:text-4xl font-light text-[var(--text-primary)]">
-            Paket &amp; Pembayaran
+            {isReseller ? "Kredit & Riwayat Transaksi" : "Paket & Pembayaran"}
           </h1>
           <p className="font-body text-sm text-[var(--text-secondary)]">
-            Kelola masa aktif, perpanjangan, add-on terpasang, dan seluruh riwayat transaksi per
-            undangan Anda.
+            {isReseller
+              ? "Akun reseller menerbitkan undangan menggunakan saldo kredit prabayar. Pelanggan Anda membayar langsung kepada Anda."
+              : "Kelola masa aktif, perpanjangan, add-on terpasang, dan seluruh riwayat transaksi per undangan Anda."}
           </p>
         </section>
+
+        {isReseller ? (
+          <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+            <div className="space-y-2 max-w-xl">
+              <p className="eyebrow text-[var(--accent)] inline-flex items-center gap-1.5">
+                <Wallet size={13} aria-hidden="true" />
+                Model Kredit Reseller Aktif
+              </p>
+              <h2 className="font-display text-2xl sm:text-3xl font-light text-[var(--text-primary)]">
+                Kelola Saldo &amp; Publikasi Undangan Klien
+              </h2>
+              <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
+                Draft dan pengeditan selalu gratis. Saldo kredit hanya dipotong saat publikasi
+                berhasil (Basic Rp25.000 · Premium Rp45.000 per publikasi). Pembayaran pribadi
+                melalui Midtrans dinonaktifkan untuk akun reseller.
+              </p>
+            </div>
+            <Link
+              href="/business/dashboard"
+              className="btn-editorial-filled !w-auto !py-3 !px-6 min-h-[44px] inline-flex items-center gap-2 whitespace-nowrap shrink-0"
+            >
+              <span>Buka Dashboard Reseller</span>
+              <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+          </section>
+        ) : null}
 
         {!schemaReady ? (
           <InlineFeedback
@@ -501,7 +533,7 @@ export function BillingClient({
           </div>
         ) : null}
 
-        {showEmptyBillingState ? (
+        {!isReseller && showEmptyBillingState ? (
           <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-10">
             <EmptyState
               eyebrow="Belum Ada Transaksi"
@@ -517,7 +549,7 @@ export function BillingClient({
               }
             />
           </section>
-        ) : (
+        ) : !isReseller ? (
           <>
             {/* 1. Ringkasan Pembayaran */}
             <section
@@ -538,7 +570,7 @@ export function BillingClient({
                 <p
                   className={`font-display text-3xl tabular-nums ${
                     summaryStats.pendingCount > 0
-                      ? "text-amber-700"
+                      ? "text-[var(--status-warning)]"
                       : "text-[var(--text-primary)]"
                   }`}
                 >
@@ -564,7 +596,7 @@ export function BillingClient({
                 <p
                   className={`font-display text-3xl tabular-nums ${
                     summaryStats.attentionCount > 0
-                      ? "text-amber-700"
+                      ? "text-[var(--status-warning)]"
                       : "text-[var(--text-primary)]"
                   }`}
                 >
@@ -586,10 +618,10 @@ export function BillingClient({
                   return (
                     <div
                       key={pending.id}
-                      className="border border-amber-300 bg-amber-50/70 p-5 flex flex-wrap items-center justify-between gap-4"
+                      className="border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-5 flex flex-wrap items-center justify-between gap-4"
                     >
                       <div className="space-y-1 max-w-2xl">
-                        <p className="eyebrow text-amber-800 inline-flex items-center gap-1.5">
+                        <p className="eyebrow text-[var(--status-warning)] inline-flex items-center gap-1.5">
                           <CalendarClock size={13} aria-hidden="true" />
                           Menunggu Pembayaran · {pending.orderCode}
                         </p>
@@ -623,7 +655,11 @@ export function BillingClient({
                             onClick={() => void handleSyncOrderStatus(pending)}
                             className="btn-editorial-sm min-h-[42px] !px-3.5 inline-flex items-center gap-1.5"
                           >
-                            <RefreshCw size={13} aria-hidden="true" />
+                            <RefreshCw
+                              size={13}
+                              className={syncingOrderId === pending.id ? "animate-spin" : ""}
+                              aria-hidden="true"
+                            />
                             {syncingOrderId === pending.id ? "Memeriksa..." : "Cek Status"}
                           </button>
                         </div>
@@ -634,10 +670,10 @@ export function BillingClient({
               </section>
             )}
           </>
-        )}
+        ) : null}
 
         {/* 3. Paket & Masa Aktif per Undangan */}
-        {invitations.length > 0 && (
+        {!isReseller && invitations.length > 0 && (
           <section className="space-y-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
@@ -782,12 +818,12 @@ export function BillingClient({
 
         {/* 4. Riwayat Transaksi */}
         {orders.length > 0 && (
-          <section className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="font-display text-2xl text-[var(--text-primary)]">
-                  Riwayat Transaksi
-                </h2>
+          <section className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-display text-2xl text-[var(--text-primary)]">
+                Riwayat Transaksi
+              </h2>
+              <div className="flex flex-wrap items-center gap-2.5">
                 {invitations.length > 1 && (
                   <select
                     aria-label="Filter riwayat berdasarkan undangan"
@@ -803,130 +839,156 @@ export function BillingClient({
                     ))}
                   </select>
                 )}
-              </div>
-
-              <div className="border border-[var(--border)] bg-[var(--bg-elevated)] overflow-x-auto">
-                <table className="w-full text-left font-body text-sm">
-                  <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
-                    <tr>
-                      <th className="px-4 py-3 font-medium">Tanggal</th>
-                      <th className="px-4 py-3 font-medium">Nama Undangan</th>
-                      <th className="px-4 py-3 font-medium">Produk / Paket</th>
-                      <th className="px-4 py-3 font-medium text-right">Nominal</th>
-                      <th className="px-4 py-3 font-medium">Status</th>
-                      <th className="px-4 py-3 font-medium text-right">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[var(--border-subtle)]">
-                    {filteredOrders.map((order) => (
-                      <tr key={order.id} className="hover:bg-[var(--bg-secondary)]/40">
-                        <td className="px-4 py-3 text-xs tabular-nums text-[var(--text-secondary)] whitespace-nowrap">
-                          {new Date(order.createdAt).toLocaleDateString("id-ID")}
-                        </td>
-                        <td className="px-4 py-3 text-[var(--text-primary)] whitespace-nowrap">
-                          {(order.invitationId && invitationTitleById.get(order.invitationId)) ||
-                            "—"}
-                        </td>
-                        <td className="px-4 py-3 text-[var(--text-primary)] whitespace-nowrap">
-                          {order.packageName}
-                        </td>
-                        <td className="px-4 py-3 text-right tabular-nums text-[var(--text-primary)] whitespace-nowrap">
-                          {formatIdr(order.finalAmountIdr)}
-                        </td>
-                        <td className="px-4 py-3 whitespace-nowrap">
-                          <StatusText
-                            tone={ORDER_STATUS_TONE[order.status]}
-                            label={ORDER_STATUS_LABELS[order.status]}
-                          />
-                        </td>
-                        <td className="px-4 py-3 text-right whitespace-nowrap">
-                          <div className="inline-flex items-center justify-end gap-2">
-                            {order.status === "pending" && midtransConfig?.configured ? (
-                              <button
-                                type="button"
-                                disabled={
-                                  payingOrderId === order.id || syncingOrderId === order.id
-                                }
-                                onClick={() => void handlePayWithMidtrans(order)}
-                                className="btn-editorial-sm min-h-[36px] !px-3 text-xs whitespace-nowrap"
-                              >
-                                {payingOrderId === order.id ? "Membuka..." : "Bayar"}
-                              </button>
-                            ) : null}
-                            <button
-                              type="button"
-                              onClick={() => setDetailOrder(order)}
-                              className="inline-flex items-center gap-1 min-h-[36px] px-2.5 font-body text-xs text-[var(--accent)] hover:underline whitespace-nowrap"
-                            >
-                              <Eye size={13} aria-hidden="true" />
-                              Detail Transaksi
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                {!isReseller && (
+                  <button
+                    type="button"
+                    onClick={() => setDomainModalOpen(true)}
+                    className="btn-editorial-sm min-h-[38px] inline-flex items-center gap-1.5"
+                  >
+                    <Globe size={13} aria-hidden="true" />
+                    Cek Format Domain
+                  </button>
+                )}
               </div>
             </div>
 
-            <details className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 h-fit">
-              <summary className="cursor-pointer list-none flex items-center gap-2 font-display text-lg text-[var(--text-primary)] min-h-[40px]">
-                <Globe size={15} className="text-[var(--accent)] shrink-0" aria-hidden="true" />
-                <span>Cek Format Domain Pribadi</span>
-              </summary>
-              <div className="pt-4 space-y-3">
-                <p className="font-body text-xs text-[var(--text-secondary)]">
-                  Periksa apakah nama domain pribadi Anda valid sebelum memesan add-on Custom Domain.
-                </p>
-                <form onSubmit={handleValidateDomain} className="space-y-3">
-                  <input
-                    type="text"
-                    value={domainDraft}
-                    onChange={(e) => setDomainDraft(e.target.value)}
-                    placeholder="mis. nadia-dimas.id"
-                    className="input-editorial"
-                  />
-                  <button type="submit" className="btn-editorial min-h-[42px] whitespace-nowrap">
-                    Periksa Domain
-                  </button>
-                </form>
-                {domainCheck ? (
-                  <p
-                    className={`font-body text-xs ${
-                      domainCheck.ok ? "text-emerald-800" : "text-red-700"
-                    }`}
-                  >
-                    {domainCheck.text}
-                  </p>
-                ) : null}
-              </div>
-            </details>
+            <div className="border border-[var(--border)] bg-[var(--bg-elevated)] overflow-x-auto">
+              <table className="w-full text-left font-body text-sm">
+                <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
+                  <tr>
+                    <th className="px-4 py-3 font-medium">Tanggal</th>
+                    <th className="px-4 py-3 font-medium">Nama Undangan</th>
+                    <th className="px-4 py-3 font-medium">Produk / Paket</th>
+                    <th className="px-4 py-3 font-medium text-right">Nominal</th>
+                    <th className="px-4 py-3 font-medium">Status</th>
+                    <th className="px-4 py-3 font-medium text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-subtle)]">
+                  {filteredOrders.map((order) => (
+                    <tr key={order.id} className="hover:bg-[var(--bg-secondary)]/40">
+                      <td className="px-4 py-3 text-xs tabular-nums text-[var(--text-secondary)] whitespace-nowrap">
+                        {new Date(order.createdAt).toLocaleDateString("id-ID")}
+                      </td>
+                      <td className="px-4 py-3 text-[var(--text-primary)] whitespace-nowrap">
+                        {(order.invitationId && invitationTitleById.get(order.invitationId)) ||
+                          "—"}
+                      </td>
+                      <td className="px-4 py-3 text-[var(--text-primary)] whitespace-nowrap">
+                        {order.packageName}
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums text-[var(--text-primary)] whitespace-nowrap">
+                        {formatIdr(order.finalAmountIdr)}
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <StatusText
+                          tone={ORDER_STATUS_TONE[order.status]}
+                          label={ORDER_STATUS_LABELS[order.status]}
+                        />
+                      </td>
+                      <td className="px-4 py-3 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center justify-end gap-2">
+                          {!isReseller && order.status === "pending" && midtransConfig?.configured ? (
+                            <button
+                              type="button"
+                              disabled={
+                                payingOrderId === order.id || syncingOrderId === order.id
+                              }
+                              onClick={() => void handlePayWithMidtrans(order)}
+                              className="btn-editorial-sm min-h-[36px] !px-3 text-xs whitespace-nowrap"
+                            >
+                              {payingOrderId === order.id ? "Membuka..." : "Bayar"}
+                            </button>
+                          ) : null}
+                          <button
+                            type="button"
+                            onClick={() => setDetailOrder(order)}
+                            className="inline-flex items-center gap-1 min-h-[36px] px-2.5 font-body text-xs text-[var(--accent)] hover:underline whitespace-nowrap"
+                          >
+                            <Eye size={13} aria-hidden="true" />
+                            Detail Transaksi
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </section>
         )}
       </main>
 
+      {/* Domain Validator Modal */}
+      <ModalDialog
+        open={domainModalOpen}
+        size="sm"
+        title="Cek Format Domain Pribadi"
+        description="Periksa apakah nama domain valid sebelum memesan add-on Custom Domain untuk undangan aktif Anda."
+        onClose={() => setDomainModalOpen(false)}
+      >
+        <form onSubmit={handleValidateDomain} className="space-y-4">
+          <div className="space-y-1.5">
+            <label htmlFor="billing-domain-check" className="font-body text-xs text-[var(--text-secondary)]">
+              Nama Domain
+            </label>
+            <input
+              id="billing-domain-check"
+              type="text"
+              value={domainDraft}
+              onChange={(e) => setDomainDraft(e.target.value)}
+              placeholder="mis. nadia-dimas.id"
+              className="input-box"
+            />
+          </div>
+          {domainCheck ? (
+            <InlineFeedback
+              kind={domainCheck.ok ? "success" : "error"}
+              message={domainCheck.text}
+            />
+          ) : null}
+          <div className="flex justify-end gap-2 pt-2 border-t border-[var(--border-subtle)]">
+            <button
+              type="button"
+              onClick={() => setDomainModalOpen(false)}
+              className="btn-editorial-sm"
+            >
+              Tutup
+            </button>
+            <button type="submit" className="btn-editorial-filled !w-auto !px-5">
+              Periksa Domain
+            </button>
+          </div>
+        </form>
+      </ModalDialog>
+
       {/* Transaction Detail Modal */}
-      <ConfirmDialog
+      <ModalDialog
         open={detailOrder !== null}
+        size="sm"
         title="Detail Transaksi"
-        description={detailOrder ? `Kode Pesanan ${detailOrder.orderCode}` : ""}
-        confirmLabel={
-          detailOrder?.status === "pending" && midtransConfig?.configured
-            ? "Lanjutkan Pembayaran"
-            : "Tutup"
+        description={detailOrder ? `Kode Pesanan ${detailOrder.orderCode}` : undefined}
+        onClose={() => setDetailOrder(null)}
+        footer={
+          <>
+            <button type="button" onClick={() => setDetailOrder(null)} className="btn-editorial-sm">
+              Tutup
+            </button>
+            {!isReseller && detailOrder?.status === "pending" && midtransConfig?.configured ? (
+              <button
+                type="button"
+                onClick={() => {
+                  const target = detailOrder;
+                  setDetailOrder(null);
+                  if (target) void handlePayWithMidtrans(target);
+                }}
+                className="btn-editorial-filled !w-auto !px-5"
+              >
+                Lanjutkan Pembayaran
+              </button>
+            ) : null}
+          </>
         }
-        cancelLabel={
-          detailOrder?.status === "pending" && midtransConfig?.configured ? "Tutup" : undefined
-        }
-        onCancel={() => setDetailOrder(null)}
-        onConfirm={() => {
-          const target = detailOrder;
-          setDetailOrder(null);
-          if (target?.status === "pending" && midtransConfig?.configured) {
-            void handlePayWithMidtrans(target);
-          }
-        }}
       >
         {detailOrder && (
           <dl className="divide-y divide-[var(--border-subtle)] border border-[var(--border)] bg-[var(--bg-primary)] px-4 font-body text-xs">
@@ -977,7 +1039,7 @@ export function BillingClient({
             )}
           </dl>
         )}
-      </ConfirmDialog>
+      </ModalDialog>
 
       {/* Pre-Checkout Modal for Contextual Renewal / Upgrade / Custom Domain */}
       <ConfirmDialog

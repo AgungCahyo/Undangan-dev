@@ -30,10 +30,18 @@ import type {
 } from "@/src/lib/guest-management";
 import { getErrorMessage } from "@/src/lib/errors";
 import type { DashboardInvitationDetail } from "@/src/modules/invitations/supabase-repository";
+import { ConfirmDialog, LoadingRows } from "@/src/components/ui/primitives";
+import { useToast } from "@/src/components/ui/Toast";
 import { InvitationRundownTab } from "./InvitationRundownTab";
 import { InvitationAnalyticsTab } from "./InvitationAnalyticsTab";
 
 type OpsTab = "guests" | "rsvp" | "wishes" | "photos" | "rundown" | "analytics";
+
+type DeleteConfirmTarget =
+  | { kind: "guest"; slug: string; label: string }
+  | { kind: "rsvp"; id: string | number; label: string }
+  | { kind: "wish"; id: string | number; label: string }
+  | { kind: "photo"; id: string; label: string };
 
 interface GuestRow {
   id?: string;
@@ -108,10 +116,13 @@ export function InvitationOperationsPanel({
   invitationSlug,
   role,
 }: InvitationOperationsPanelProps) {
+  const toast = useToast();
   const canEdit = role === "owner" || role === "editor";
   const canModerate = role === "owner" || role === "editor" || role === "moderator";
 
   const [tab, setTab] = useState<OpsTab>("guests");
+  const [deleteTarget, setDeleteTarget] = useState<DeleteConfirmTarget | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   // Guests state
   const [guests, setGuests] = useState<GuestRow[]>([]);
@@ -143,7 +154,6 @@ export function InvitationOperationsPanel({
   const [editSide, setEditSide] = useState<"" | "groom" | "bride">("");
   const [editFeatured, setEditFeatured] = useState(false);
   const [savingGuestEdit, setSavingGuestEdit] = useState(false);
-  const [confirmDeleteGuest, setConfirmDeleteGuest] = useState<string | null>(null);
 
   // RSVP state
   const [rsvpStats, setRsvpStats] = useState<RsvpStats>({
@@ -158,7 +168,6 @@ export function InvitationOperationsPanel({
   const [rsvpError, setRsvpError] = useState<string | null>(null);
   const [rsvpFilter, setRsvpFilter] = useState<"all" | "attending" | "not_attending">("all");
   const [rsvpSearch, setRsvpSearch] = useState("");
-  const [confirmDeleteRsvp, setConfirmDeleteRsvp] = useState<string | number | null>(null);
 
   // Wishes state
   const [wishes, setWishes] = useState<WishRow[]>([]);
@@ -167,7 +176,6 @@ export function InvitationOperationsPanel({
   const [wishesError, setWishesError] = useState<string | null>(null);
   const [wishFilter, setWishFilter] = useState<"all" | "approved" | "pinned" | "hidden">("all");
   const [wishSearch, setWishSearch] = useState("");
-  const [confirmDeleteWish, setConfirmDeleteWish] = useState<string | number | null>(null);
 
   // Photos state
   const [photos, setPhotos] = useState<PhotoRow[]>([]);
@@ -175,7 +183,6 @@ export function InvitationOperationsPanel({
   const [photosLoaded, setPhotosLoaded] = useState(false);
   const [photosError, setPhotosError] = useState<string | null>(null);
   const [photoFilter, setPhotoFilter] = useState<"all" | "approved" | "hidden">("all");
-  const [confirmDeletePhoto, setConfirmDeletePhoto] = useState<string | null>(null);
 
   const loadGuests = useCallback(async () => {
     setGuestsLoading(true);
@@ -349,14 +356,16 @@ export function InvitationOperationsPanel({
       }
 
       setBulkInput("");
-      setGuestFeedback(
-        `${json.created ?? 0} tamu ditambahkan${
-          json.updated ? ` · ${json.updated} nama diperbarui` : ""
-        }.`
-      );
+      const msg = `${json.created ?? 0} tamu ditambahkan${
+        json.updated ? ` · ${json.updated} nama diperbarui` : ""
+      }.`;
+      setGuestFeedback(msg);
+      toast.success(msg);
       await loadGuests();
     } catch (err) {
-      setGuestFeedback(getErrorMessage(err, "Gagal menambahkan tamu."));
+      const errMsg = getErrorMessage(err, "Gagal menambahkan tamu.");
+      setGuestFeedback(errMsg);
+      toast.error(errMsg);
     } finally {
       setAddingGuests(false);
     }
@@ -370,6 +379,7 @@ export function InvitationOperationsPanel({
     try {
       await navigator.clipboard.writeText(fullUrl);
       setCopiedSlug(guest.slug);
+      toast.success(`Tautan untuk ${guest.name} disalin.`);
       setTimeout(() => setCopiedSlug((curr) => (curr === guest.slug ? null : curr)), 2000);
     } catch {
       setGuestFeedback(`Salin tautan manual: ${fullUrl}`);
@@ -427,47 +437,80 @@ export function InvitationOperationsPanel({
         )
       );
       setEditingGuestSlug(null);
+      toast.success(`Detail tamu ${trimmedName} diperbarui.`);
       await loadGuests();
     } catch (err) {
-      setGuestFeedback(getErrorMessage(err, "Gagal memperbarui tamu."));
+      const errMsg = getErrorMessage(err, "Gagal memperbarui tamu.");
+      setGuestFeedback(errMsg);
+      toast.error(errMsg);
     } finally {
       setSavingGuestEdit(false);
     }
   };
 
-  const handleDeleteGuest = async (slug: string) => {
-    if (!canEdit) return;
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
     try {
-      const res = await fetch(`/api/dashboard/invitations/${invitationId}/guests`, {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slug }),
-      });
-      const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-      if (!res.ok || !json.ok) throw new Error(json.error || "Gagal menghapus tamu.");
-      setGuests((prev) => prev.filter((g) => g.slug !== slug));
-      setConfirmDeleteGuest(null);
-      await loadGuests();
+      if (deleteTarget.kind === "guest") {
+        if (!canEdit) return;
+        const res = await fetch(`/api/dashboard/invitations/${invitationId}/guests`, {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ slug: deleteTarget.slug }),
+        });
+        const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+        if (!res.ok || !json.ok) throw new Error(json.error || "Gagal menghapus tamu.");
+        setGuests((prev) => prev.filter((g) => g.slug !== deleteTarget.slug));
+        setDeleteTarget(null);
+        toast.success(`Tamu ${deleteTarget.label} dihapus.`);
+        await loadGuests();
+      } else if (deleteTarget.kind === "rsvp") {
+        if (!canEdit) return;
+        const res = await fetch(`/api/dashboard/invitations/${invitationId}/rsvp`, {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ rsvpId: deleteTarget.id }),
+        });
+        const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+        if (!res.ok || !json.ok) throw new Error(json.error || "Gagal menghapus RSVP.");
+        setDeleteTarget(null);
+        toast.success(`RSVP ${deleteTarget.label} dihapus.`);
+        await Promise.all([loadRsvp(), loadGuests()]);
+      } else if (deleteTarget.kind === "wish") {
+        if (!canModerate) return;
+        const res = await fetch(`/api/dashboard/invitations/${invitationId}/wishes`, {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ wishId: deleteTarget.id }),
+        });
+        const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+        if (!res.ok || !json.ok) throw new Error(json.error || "Gagal menghapus ucapan.");
+        setWishes((prev) => prev.filter((w) => w.id !== deleteTarget.id));
+        setDeleteTarget(null);
+        toast.success(`Ucapan dari ${deleteTarget.label} dihapus.`);
+      } else {
+        if (!canModerate) return;
+        const res = await fetch(`/api/dashboard/invitations/${invitationId}/photos`, {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ photoId: deleteTarget.id }),
+        });
+        const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+        if (!res.ok || !json.ok) throw new Error(json.error || "Gagal menghapus foto.");
+        setPhotos((prev) => prev.filter((p) => p.id !== deleteTarget.id));
+        setDeleteTarget(null);
+        toast.success("Foto PhotoBooth dihapus.");
+      }
     } catch (err) {
-      setGuestFeedback(getErrorMessage(err, "Gagal menghapus tamu."));
-    }
-  };
-
-  // RSVP Actions
-  const handleDeleteRsvp = async (rsvpId: string | number) => {
-    if (!canEdit) return;
-    try {
-      const res = await fetch(`/api/dashboard/invitations/${invitationId}/rsvp`, {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rsvpId }),
-      });
-      const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-      if (!res.ok || !json.ok) throw new Error(json.error || "Gagal menghapus RSVP.");
-      setConfirmDeleteRsvp(null);
-      await Promise.all([loadRsvp(), loadGuests()]);
-    } catch (err) {
-      setRsvpError(getErrorMessage(err, "Gagal menghapus RSVP."));
+      const errMsg = getErrorMessage(err, "Gagal menghapus data.");
+      if (deleteTarget.kind === "guest") setGuestFeedback(errMsg);
+      else if (deleteTarget.kind === "rsvp") setRsvpError(errMsg);
+      else if (deleteTarget.kind === "wish") setWishesError(errMsg);
+      else setPhotosError(errMsg);
+      toast.error(errMsg);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -496,25 +539,19 @@ export function InvitationOperationsPanel({
             : w
         )
       );
+      toast.success(
+        patch.status === "hidden"
+          ? "Ucapan disembunyikan."
+          : patch.status === "approved"
+            ? "Ucapan ditampilkan."
+            : patch.is_pinned
+              ? "Ucapan disematkan."
+              : "Sematan ucapan dilepas."
+      );
     } catch (err) {
-      setWishesError(getErrorMessage(err, "Gagal memperbarui ucapan."));
-    }
-  };
-
-  const handleDeleteWish = async (wishId: string | number) => {
-    if (!canModerate) return;
-    try {
-      const res = await fetch(`/api/dashboard/invitations/${invitationId}/wishes`, {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ wishId }),
-      });
-      const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-      if (!res.ok || !json.ok) throw new Error(json.error || "Gagal menghapus ucapan.");
-      setWishes((prev) => prev.filter((w) => w.id !== wishId));
-      setConfirmDeleteWish(null);
-    } catch (err) {
-      setWishesError(getErrorMessage(err, "Gagal menghapus ucapan."));
+      const errMsg = getErrorMessage(err, "Gagal memperbarui ucapan.");
+      setWishesError(errMsg);
+      toast.error(errMsg);
     }
   };
 
@@ -530,25 +567,11 @@ export function InvitationOperationsPanel({
       const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (!res.ok || !json.ok) throw new Error(json.error || "Gagal memperbarui foto.");
       setPhotos((prev) => prev.map((p) => (p.id === photoId ? { ...p, status } : p)));
+      toast.success(status === "approved" ? "Foto ditampilkan di wall." : "Foto disembunyikan.");
     } catch (err) {
-      setPhotosError(getErrorMessage(err, "Gagal memperbarui status foto."));
-    }
-  };
-
-  const handleDeletePhoto = async (photoId: string) => {
-    if (!canModerate) return;
-    try {
-      const res = await fetch(`/api/dashboard/invitations/${invitationId}/photos`, {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ photoId }),
-      });
-      const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-      if (!res.ok || !json.ok) throw new Error(json.error || "Gagal menghapus foto.");
-      setPhotos((prev) => prev.filter((p) => p.id !== photoId));
-      setConfirmDeletePhoto(null);
-    } catch (err) {
-      setPhotosError(getErrorMessage(err, "Gagal menghapus foto."));
+      const errMsg = getErrorMessage(err, "Gagal memperbarui status foto.");
+      setPhotosError(errMsg);
+      toast.error(errMsg);
     }
   };
 
@@ -671,7 +694,7 @@ export function InvitationOperationsPanel({
               </div>
               <div className="p-4 sm:p-5">
                 <p className="eyebrow text-[var(--text-tertiary)]">Konfirmasi Hadir</p>
-                <p className="font-display text-2xl sm:text-3xl tabular-nums text-emerald-800 mt-1">
+                <p className="font-display text-2xl sm:text-3xl tabular-nums text-[var(--status-success)] mt-1">
                   {guestTotals.attending}
                 </p>
                 {guestTotals.totalAttendingPeople > 0 && (
@@ -800,15 +823,15 @@ export function InvitationOperationsPanel({
             </div>
 
             {guestsError && (
-              <p className="p-5 font-body text-sm text-red-700 border-b border-[var(--border-subtle)]">
+              <p className="p-5 font-body text-sm text-[var(--status-error)] border-b border-[var(--border-subtle)]">
                 {guestsError}
               </p>
             )}
 
             {guestsLoading ? (
-              <p className="p-8 text-center font-body text-sm text-[var(--text-tertiary)]">
-                Memuat daftar tamu...
-              </p>
+              <div className="p-4 sm:p-5">
+                <LoadingRows rows={4} />
+              </div>
             ) : filteredGuests.length === 0 ? (
               <p className="p-10 text-center font-body text-sm text-[var(--text-secondary)]">
                 {guests.length === 0
@@ -843,7 +866,7 @@ export function InvitationOperationsPanel({
                             <span
                               className={
                                 rsvpStatus === "attending"
-                                  ? "text-emerald-800 font-medium"
+                                  ? "text-[var(--status-success)] font-medium"
                                   : rsvpStatus === "not_attending"
                                     ? "text-[var(--text-secondary)] font-medium"
                                     : ""
@@ -886,7 +909,7 @@ export function InvitationOperationsPanel({
                           >
                             {copiedSlug === guest.slug ? (
                               <>
-                                <Check size={12} className="text-emerald-700" />
+                                <Check size={12} className="text-[var(--status-success)]" />
                                 Tersalin
                               </>
                             ) : (
@@ -919,24 +942,20 @@ export function InvitationOperationsPanel({
                                 {isEditing ? "Tutup" : "Catatan"}
                               </button>
 
-                              {confirmDeleteGuest === guest.slug ? (
-                                <button
-                                  type="button"
-                                  onClick={() => void handleDeleteGuest(guest.slug)}
-                                  className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 border border-red-600 bg-red-600 px-2.5 py-1.5 font-body text-xs text-white"
-                                >
-                                  Konfirmasi Hapus
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => setConfirmDeleteGuest(guest.slug)}
-                                  aria-label={`Hapus ${guest.name}`}
-                                  className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 border border-[var(--border-subtle)] px-2.5 py-1.5 font-body text-xs text-[var(--text-tertiary)] hover:text-red-700 hover:border-red-300"
-                                >
-                                  <Trash2 size={12} />
-                                </button>
-                              )}
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setDeleteTarget({
+                                    kind: "guest",
+                                    slug: guest.slug,
+                                    label: guest.name,
+                                  })
+                                }
+                                aria-label={`Hapus ${guest.name}`}
+                                className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 border border-[var(--border-subtle)] px-2.5 py-1.5 font-body text-xs text-[var(--text-tertiary)] hover:text-[var(--status-error)] hover:border-[var(--status-error)]/40"
+                              >
+                                <Trash2 size={12} />
+                              </button>
                             </>
                           )}
                         </div>
@@ -1050,7 +1069,7 @@ export function InvitationOperationsPanel({
             </div>
             <div className="p-4 sm:p-5">
               <p className="eyebrow text-[var(--text-tertiary)]">Akan Hadir</p>
-              <p className="font-display text-2xl sm:text-3xl tabular-nums text-emerald-800 mt-1">
+              <p className="font-display text-2xl sm:text-3xl tabular-nums text-[var(--status-success)] mt-1">
                 {rsvpStats.attending}
               </p>
             </div>
@@ -1108,15 +1127,15 @@ export function InvitationOperationsPanel({
             </div>
 
             {rsvpError && (
-              <p className="p-5 font-body text-sm text-red-700 border-b border-[var(--border-subtle)]">
+              <p className="p-5 font-body text-sm text-[var(--status-error)] border-b border-[var(--border-subtle)]">
                 {rsvpError}
               </p>
             )}
 
             {rsvpLoading ? (
-              <p className="p-8 text-center font-body text-sm text-[var(--text-tertiary)]">
-                Memuat konfirmasi kehadiran...
-              </p>
+              <div className="p-4 sm:p-5">
+                <LoadingRows rows={4} />
+              </div>
             ) : filteredRsvps.length === 0 ? (
               <p className="p-10 text-center font-body text-sm text-[var(--text-secondary)]">
                 {rsvps.length === 0
@@ -1137,7 +1156,7 @@ export function InvitationOperationsPanel({
                           {row.name}
                         </p>
                         <p className="font-body text-xs tabular-nums text-[var(--text-tertiary)]">
-                          <span className={attending ? "text-emerald-800 font-medium" : ""}>
+                          <span className={attending ? "text-[var(--status-success)] font-medium" : ""}>
                             {attending ? "Hadir" : "Berhalangan"}
                           </span>
                           {attending ? ` · ${row.guest_count ?? 1} tamu` : ""}
@@ -1152,24 +1171,20 @@ export function InvitationOperationsPanel({
 
                       {canEdit && (
                         <div>
-                          {confirmDeleteRsvp === row.id ? (
-                            <button
-                              type="button"
-                              onClick={() => void handleDeleteRsvp(row.id)}
-                              className="whitespace-nowrap shrink-0 border border-red-600 bg-red-600 px-2.5 py-1.5 font-body text-xs text-white"
-                            >
-                              Konfirmasi Hapus
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteRsvp(row.id)}
-                              aria-label={`Hapus RSVP ${row.name}`}
-                              className="whitespace-nowrap shrink-0 border border-[var(--border-subtle)] px-2.5 py-1.5 font-body text-xs text-[var(--text-tertiary)] hover:text-red-700 hover:border-red-300"
-                            >
-                              <Trash2 size={12} />
-                            </button>
-                          )}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDeleteTarget({
+                                kind: "rsvp",
+                                id: row.id,
+                                label: row.name,
+                              })
+                            }
+                            aria-label={`Hapus RSVP ${row.name}`}
+                            className="whitespace-nowrap shrink-0 border border-[var(--border-subtle)] px-2.5 py-1.5 font-body text-xs text-[var(--text-tertiary)] hover:text-[var(--status-error)] hover:border-[var(--status-error)]/40"
+                          >
+                            <Trash2 size={12} />
+                          </button>
                         </div>
                       )}
                     </div>
@@ -1224,15 +1239,15 @@ export function InvitationOperationsPanel({
             </div>
 
             {wishesError && (
-              <p className="p-5 font-body text-sm text-red-700 border-b border-[var(--border-subtle)]">
+              <p className="p-5 font-body text-sm text-[var(--status-error)] border-b border-[var(--border-subtle)]">
                 {wishesError}
               </p>
             )}
 
             {wishesLoading ? (
-              <p className="p-8 text-center font-body text-sm text-[var(--text-tertiary)]">
-                Memuat daftar ucapan...
-              </p>
+              <div className="p-4 sm:p-5">
+                <LoadingRows rows={4} />
+              </div>
             ) : filteredWishes.length === 0 ? (
               <p className="p-10 text-center font-body text-sm text-[var(--text-secondary)]">
                 {wishes.length === 0
@@ -1253,7 +1268,13 @@ export function InvitationOperationsPanel({
                           {wish.name}
                         </p>
                         <p className="font-body text-xs tabular-nums text-[var(--text-tertiary)]">
-                          <span className={isHidden ? "text-amber-800" : "text-emerald-800"}>
+                          <span
+                            className={
+                              isHidden
+                                ? "text-[var(--status-warning)]"
+                                : "text-[var(--status-success)]"
+                            }
+                          >
                             {isHidden ? "Tersembunyi" : "Tampil"}
                           </span>
                           {wish.is_pinned ? " · Disematkan" : ""}
@@ -1294,24 +1315,20 @@ export function InvitationOperationsPanel({
                             {wish.is_pinned ? "Lepas Sematan" : "Sematkan"}
                           </button>
 
-                          {confirmDeleteWish === wish.id ? (
-                            <button
-                              type="button"
-                              onClick={() => void handleDeleteWish(wish.id)}
-                              className="whitespace-nowrap shrink-0 border border-red-600 bg-red-600 px-2.5 py-1.5 font-body text-xs text-white"
-                            >
-                              Konfirmasi Hapus
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteWish(wish.id)}
-                              aria-label={`Hapus ucapan ${wish.name}`}
-                              className="whitespace-nowrap shrink-0 border border-[var(--border-subtle)] px-2.5 py-1.5 font-body text-xs text-[var(--text-tertiary)] hover:text-red-700 hover:border-red-300"
-                            >
-                              <Trash2 size={12} />
-                            </button>
-                          )}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDeleteTarget({
+                                kind: "wish",
+                                id: wish.id,
+                                label: wish.name,
+                              })
+                            }
+                            aria-label={`Hapus ucapan ${wish.name}`}
+                            className="whitespace-nowrap shrink-0 border border-[var(--border-subtle)] px-2.5 py-1.5 font-body text-xs text-[var(--text-tertiary)] hover:text-[var(--status-error)] hover:border-[var(--status-error)]/40"
+                          >
+                            <Trash2 size={12} />
+                          </button>
                         </div>
                       )}
                     </div>
@@ -1388,15 +1405,15 @@ export function InvitationOperationsPanel({
             </div>
 
             {photosError && (
-              <p className="p-5 font-body text-sm text-red-700 border-b border-[var(--border-subtle)]">
+              <p className="p-5 font-body text-sm text-[var(--status-error)] border-b border-[var(--border-subtle)]">
                 {photosError}
               </p>
             )}
 
             {photosLoading ? (
-              <p className="p-8 text-center font-body text-sm text-[var(--text-tertiary)]">
-                Memuat galeri PhotoBooth...
-              </p>
+              <div className="p-4 sm:p-5">
+                <LoadingRows rows={4} />
+              </div>
             ) : filteredPhotos.length === 0 ? (
               <p className="p-10 text-center font-body text-sm text-[var(--text-secondary)]">
                 {photos.length === 0
@@ -1433,7 +1450,13 @@ export function InvitationOperationsPanel({
                             {photo.guest_name || "Tamu Undangan"}
                           </p>
                           <p className="font-body text-xs tabular-nums text-[var(--text-tertiary)]">
-                            <span className={isApproved ? "text-emerald-800" : "text-amber-800"}>
+                            <span
+                              className={
+                                isApproved
+                                  ? "text-[var(--status-success)]"
+                                  : "text-[var(--status-warning)]"
+                              }
+                            >
                               {isApproved ? "Tampil" : "Tersembunyi"}
                             </span>
                             {` · ${formatShortDate(photo.created_at)}`}
@@ -1456,24 +1479,20 @@ export function InvitationOperationsPanel({
                               {isApproved ? "Sembunyikan" : "Tampilkan"}
                             </button>
 
-                            {confirmDeletePhoto === photo.id ? (
-                              <button
-                                type="button"
-                                onClick={() => void handleDeletePhoto(photo.id)}
-                                className="whitespace-nowrap shrink-0 border border-red-600 bg-red-600 px-2.5 py-1 font-body text-xs text-white"
-                              >
-                                Konfirmasi Hapus
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDeletePhoto(photo.id)}
-                                aria-label="Hapus foto"
-                                className="whitespace-nowrap shrink-0 border border-[var(--border-subtle)] px-2 py-1 font-body text-xs text-[var(--text-tertiary)] hover:text-red-700"
-                              >
-                                <Trash2 size={12} />
-                              </button>
-                            )}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setDeleteTarget({
+                                  kind: "photo",
+                                  id: photo.id,
+                                  label: photo.guest_name || "foto PhotoBooth",
+                                })
+                              }
+                              aria-label="Hapus foto"
+                              className="whitespace-nowrap shrink-0 border border-[var(--border-subtle)] px-2 py-1 font-body text-xs text-[var(--text-tertiary)] hover:text-[var(--status-error)]"
+                            >
+                              <Trash2 size={12} />
+                            </button>
                           </div>
                         )}
                       </div>
@@ -1493,6 +1512,28 @@ export function InvitationOperationsPanel({
       {tab === "analytics" && (
         <InvitationAnalyticsTab invitationId={invitationId} />
       )}
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title={
+          deleteTarget?.kind === "guest"
+            ? `Hapus tamu ${deleteTarget.label}?`
+            : deleteTarget?.kind === "rsvp"
+              ? `Hapus konfirmasi RSVP ${deleteTarget.label}?`
+              : deleteTarget?.kind === "wish"
+                ? `Hapus ucapan dari ${deleteTarget.label}?`
+                : "Hapus foto PhotoBooth ini?"
+        }
+        description="Data yang dihapus tidak dapat dikembalikan."
+        confirmLabel="Ya, Hapus"
+        cancelLabel="Batal"
+        destructive
+        busy={deleting}
+        onCancel={() => {
+          if (!deleting) setDeleteTarget(null);
+        }}
+        onConfirm={() => void handleConfirmDelete()}
+      />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { requireWorkspaceRole } from "@/src/server/auth";
+import { getWorkspaceTenantType } from "@/src/server/workspace-tenant";
 import { UUID_RE } from "@/src/lib/validation/public-inputs";
 import { getUserInvitationDetail } from "@/src/modules/invitations/supabase-repository";
 import { InvitationWorkspaceClient } from "@/src/components/dashboard/InvitationWorkspaceClient";
@@ -42,10 +43,19 @@ export default async function DashboardInvitationDetailPage({
     notFound();
   }
 
-  const detail = await getUserInvitationDetail(access.ctx, invitationId, access.role);
+  const [detail, tenantType] = await Promise.all([
+    getUserInvitationDetail(access.ctx, invitationId, access.role),
+    getWorkspaceTenantType(access.ctx.supabase, access.workspaceId),
+  ]);
   if (!detail.ok) {
     notFound();
   }
 
-  return <InvitationWorkspaceClient initialDetail={detail.data} initialTab={tab} />;
+  return (
+    <InvitationWorkspaceClient
+      initialDetail={detail.data}
+      initialTab={tab}
+      tenantType={tenantType}
+    />
+  );
 }

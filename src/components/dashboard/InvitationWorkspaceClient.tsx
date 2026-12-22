@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -18,7 +19,6 @@ import {
   X,
 } from "lucide-react";
 import { themeNames, type ThemeName } from "@/src/data/theme";
-import { DocumentRenderer } from "@/src/components/invitation/DocumentRenderer";
 import {
   validateInvitationDocument,
   type InvitationDocumentV1,
@@ -40,22 +40,41 @@ import {
 } from "@/src/modules/invitations/readiness";
 import { getErrorMessage } from "@/src/lib/errors";
 import { stopAllActiveAudio } from "@/src/lib/audio-coordinator";
-import { InvitationOperationsPanel } from "./operations/InvitationOperationsPanel";
-import { MediaLibraryPanel } from "./media/MediaLibraryPanel";
 import { InvitationContentEditors } from "./editor/InvitationContentEditors";
 import { SectionTabs } from "@/src/components/ui/SectionTabs";
 import { MusicStudioPanel } from "./editor/MusicStudioPanel";
-import { VisualEditorStudio, type AutosaveState } from "./editor/VisualEditorStudio";
+import type { AutosaveState } from "./editor/VisualEditorStudio";
 import { InvitationBuilder } from "./builder/InvitationBuilder";
+import { LoadingRows, WorkspacePageSkeleton } from "@/src/components/ui/primitives";
+import { useToast } from "@/src/components/ui/Toast";
 import {
   disablePremiumFeaturesNonDestructively,
   evaluatePremiumPublishConflicts,
   type PremiumFeatureConflict,
 } from "@/src/modules/billing/premium-features";
 
+const DocumentRenderer = dynamic(
+  () => import("@/src/components/invitation/DocumentRenderer").then((m) => m.DocumentRenderer),
+  { loading: () => <WorkspacePageSkeleton variant="flow" /> }
+);
+const InvitationOperationsPanel = dynamic(
+  () =>
+    import("./operations/InvitationOperationsPanel").then((m) => m.InvitationOperationsPanel),
+  { loading: () => <LoadingRows rows={5} /> }
+);
+const MediaLibraryPanel = dynamic(
+  () => import("./media/MediaLibraryPanel").then((m) => m.MediaLibraryPanel),
+  { loading: () => <LoadingRows rows={4} /> }
+);
+const VisualEditorStudio = dynamic(
+  () => import("./editor/VisualEditorStudio").then((m) => m.VisualEditorStudio),
+  { loading: () => <WorkspacePageSkeleton variant="flow" />, ssr: false }
+);
+
 interface InvitationWorkspaceClientProps {
   initialDetail: DashboardInvitationDetail;
   initialTab?: string;
+  tenantType?: "personal" | "reseller" | "whitelabel";
 }
 
 const SECTION_LABELS: Record<string, string> = {
@@ -77,8 +96,12 @@ const SECTION_LABELS: Record<string, string> = {
 export function InvitationWorkspaceClient({
   initialDetail,
   initialTab,
+  tenantType = "personal",
 }: InvitationWorkspaceClientProps) {
   const router = useRouter();
+  const toast = useToast();
+  const isResellerWorkspace = tenantType === "reseller" || tenantType === "whitelabel";
+  const dashboardHomeHref = isResellerWorkspace ? "/business/dashboard" : "/dashboard";
   const [detail, setDetail] = useState<DashboardInvitationDetail>(initialDetail);
   const [history, setHistory] = useState(() => createEditorHistory(initialDetail.draftDocument));
   const draftDoc = history.present;
@@ -464,9 +487,13 @@ export function InvitationWorkspaceClient({
       setAutosaveState("idle");
       setAutosaveError(null);
       clearLocalRecovery();
-      setFeedback({ kind: "ok", text: "Draft terbaru berhasil dimuat ulang." });
+      const okMsg = "Draft terbaru berhasil dimuat ulang.";
+      setFeedback({ kind: "ok", text: okMsg });
+      toast.success(okMsg);
     } catch (err) {
-      setFeedback({ kind: "err", text: getErrorMessage(err, "Gagal memuat ulang.") });
+      const errMsg = getErrorMessage(err, "Gagal memuat ulang.");
+      setFeedback({ kind: "err", text: errMsg });
+      toast.error(errMsg);
     } finally {
       setSaving(false);
     }
@@ -559,16 +586,19 @@ export function InvitationWorkspaceClient({
       } else {
         setAutosaveState("pending");
       }
+      const savedMsg = `Draft v${json.revisionNumber ?? ""} tersimpan. Versi publik belum berubah.`;
       setFeedback({
         kind: "ok",
-        text: `Draft v${json.revisionNumber ?? ""} tersimpan. Versi publik belum berubah.`,
+        text: savedMsg,
       });
+      toast.success(savedMsg);
       return true;
     } catch (err) {
       const msg = getErrorMessage(err, "Gagal menyimpan draft.");
       setAutosaveState("error");
       setAutosaveError(msg);
       setFeedback({ kind: "err", text: msg });
+      toast.error(msg);
       return false;
     } finally {
       inFlightSaveRef.current = false;
@@ -583,10 +613,12 @@ export function InvitationWorkspaceClient({
 
     if (!readiness.ready) {
       setShowReadiness(true);
+      const msg = `Lengkapi ${readiness.missingCount} item pada Checklist Kesiapan Publikasi sebelum menerbitkan undangan.`;
       setFeedback({
         kind: "err",
-        text: `Lengkapi ${readiness.missingCount} item pada Checklist Kesiapan Publikasi sebelum menerbitkan undangan.`,
+        text: msg,
       });
+      toast.warning(msg);
       return;
     }
 
@@ -596,6 +628,7 @@ export function InvitationWorkspaceClient({
         kind: "err",
         text: premiumEval.message,
       });
+      toast.warning(premiumEval.message);
       return;
     }
 
@@ -665,13 +698,18 @@ export function InvitationWorkspaceClient({
         },
         publishedDocument: structuredClone(draftDoc),
       }));
+      const pubOkMsg =
+        "Selamat! Undanganmu sudah resmi diterbitkan dan siap dibagikan kepada tamu.";
       setFeedback({
         kind: "ok",
-        text: "Selamat! Undanganmu sudah resmi diterbitkan dan siap dibagikan kepada tamu.",
+        text: pubOkMsg,
       });
+      toast.success(pubOkMsg);
       router.refresh();
     } catch (err) {
-      setFeedback({ kind: "err", text: getErrorMessage(err, "Gagal mempublikasikan undangan.") });
+      const errMsg = getErrorMessage(err, "Gagal mempublikasikan undangan.");
+      setFeedback({ kind: "err", text: errMsg });
+      toast.error(errMsg);
     } finally {
       setPublishing(false);
     }
@@ -706,12 +744,16 @@ export function InvitationWorkspaceClient({
         setAutosaveState("idle");
         setAutosaveError(null);
       }
+      const okMsg = `Draft dipulihkan dari revisi v${revisionNumber}.`;
       setFeedback({
         kind: "ok",
-        text: `Draft dipulihkan dari revisi v${revisionNumber}.`,
+        text: okMsg,
       });
+      toast.success(okMsg);
     } catch (err) {
-      setFeedback({ kind: "err", text: getErrorMessage(err, "Gagal memulihkan revisi.") });
+      const errMsg = getErrorMessage(err, "Gagal memulihkan revisi.");
+      setFeedback({ kind: "err", text: errMsg });
+      toast.error(errMsg);
     } finally {
       setRevertingRev(null);
     }
@@ -761,7 +803,7 @@ export function InvitationWorkspaceClient({
                       className="mt-0.5 shrink-0 text-[var(--accent)]"
                     />
                   ) : (
-                    <AlertCircle size={14} className="mt-0.5 shrink-0 text-amber-700" />
+                    <AlertCircle size={14} className="mt-0.5 shrink-0 text-[var(--status-warning)]" />
                   )}
                   <div className="min-w-0">
                     <p className="font-body text-xs text-[var(--text-primary)]">{item.label}</p>
@@ -779,7 +821,7 @@ export function InvitationWorkspaceClient({
       )}
 
       {recoveredDraft && canEdit && (
-        <div className="border-b border-amber-300 bg-amber-50 px-5 py-2 flex flex-wrap items-center justify-center gap-3 font-body text-xs text-amber-900">
+        <div className="border-b border-[var(--status-warning)]/35 bg-[var(--status-warning-bg)] px-5 py-2 flex flex-wrap items-center justify-center gap-3 font-body text-xs text-[var(--status-warning)]">
           <span>
             Ditemukan perubahan lokal belum tersimpan dari{" "}
             {new Date(recoveredDraft.savedAt).toLocaleString("id-ID")}.
@@ -789,15 +831,16 @@ export function InvitationWorkspaceClient({
             onClick={() => {
               commitDraft(recoveredDraft.document);
               setRecoveredDraft(null);
+              toast.info("Perubahan lokal dipulihkan.");
             }}
-            className="underline font-medium hover:text-amber-950"
+            className="underline font-medium hover:opacity-80"
           >
             Pulihkan
           </button>
           <button
             type="button"
             onClick={() => clearLocalRecovery()}
-            className="text-amber-700 hover:underline"
+            className="hover:underline"
           >
             Buang
           </button>
@@ -805,7 +848,7 @@ export function InvitationWorkspaceClient({
       )}
 
       {autosaveState === "conflict" && canEdit && (
-        <div className="border-b border-red-300 bg-red-50 px-5 py-2 flex flex-wrap items-center justify-center gap-3 font-body text-xs text-red-900">
+        <div className="border-b border-[var(--status-error)]/35 bg-[var(--status-error-bg)] px-5 py-2 flex flex-wrap items-center justify-center gap-3 font-body text-xs text-[var(--status-error)]">
           <span>
             Perubahan belum berhasil disimpan karena undangan sedang diperbarui dari perangkat atau tab lain.
           </span>
@@ -821,7 +864,7 @@ export function InvitationWorkspaceClient({
             type="button"
             disabled={saving}
             onClick={() => void handleSaveDraft(true)}
-            className="border border-red-700 bg-red-700 text-white px-2.5 py-1 text-[11px]"
+            className="border border-[var(--status-error)] bg-[var(--status-error)] text-white px-2.5 py-1 text-[11px]"
           >
             Tetap Simpan Versi Ini
           </button>
@@ -861,10 +904,13 @@ export function InvitationWorkspaceClient({
                     onClick={() => {
                       updateDraft(disablePremiumFeaturesNonDestructively);
                       setPremiumPublishConflicts(null);
+                      const msg =
+                        "Fitur Premium dinonaktifkan sementara (musik latar & seluruh pengaturan tetap tersimpan).";
                       setFeedback({
                         kind: "ok",
-                        text: "Fitur Premium dinonaktifkan sementara (musik latar & seluruh pengaturan tetap tersimpan).",
+                        text: msg,
                       });
+                      toast.success(msg);
                     }}
                     className="btn-editorial-sm min-h-[34px] text-[11px] whitespace-nowrap"
                   >
@@ -882,7 +928,7 @@ export function InvitationWorkspaceClient({
           role={feedback.kind === "err" ? "alert" : "status"}
           className={`border-b px-5 py-2 text-center font-body text-xs ${
             feedback.kind === "err"
-              ? "border-red-200 bg-red-50 text-red-700"
+              ? "border-[var(--status-error)]/30 bg-[var(--status-error-bg)] text-[var(--status-error)]"
               : "border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-[var(--accent)]"
           }`}
         >
@@ -909,7 +955,7 @@ export function InvitationWorkspaceClient({
           <div className="max-w-6xl mx-auto px-5 py-4 flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-4 min-w-0">
               <Link
-                href="/dashboard"
+                href={dashboardHomeHref}
                 className="inline-flex items-center gap-1.5 font-body text-xs uppercase tracking-[0.14em] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
                 <ArrowLeft size={14} strokeWidth={1.6} />
@@ -934,7 +980,7 @@ export function InvitationWorkspaceClient({
                     type="button"
                     onClick={() => setShowReadiness((prev) => !prev)}
                     className={`inline-flex items-center gap-1 min-h-[32px] font-body text-xs whitespace-nowrap shrink-0 hover:underline ${
-                      readiness.ready ? "text-[var(--accent)]" : "text-amber-700"
+                      readiness.ready ? "text-[var(--accent)]" : "text-[var(--status-warning)]"
                     }`}
                   >
                     {readiness.ready ? <CheckCircle2 size={12} /> : <AlertCircle size={12} />}
@@ -1031,6 +1077,7 @@ export function InvitationWorkspaceClient({
         <InvitationBuilder
           invitationId={invitation.id}
           invitationSlug={invitation.slug}
+          tenantType={tenantType}
           document={draftDoc}
           canEdit={canEdit}
           isPublished={lifecycleStatus === "published"}
@@ -1062,10 +1109,13 @@ export function InvitationWorkspaceClient({
           onDisablePremiumNonDestructive={() => {
             updateDraft(disablePremiumFeaturesNonDestructively);
             setPremiumPublishConflicts(null);
+            const msg =
+              "Fitur Premium dinonaktifkan sementara (musik latar & seluruh pengaturan tetap tersimpan). Anda sekarang dapat menerbitkan undangan.";
             setFeedback({
               kind: "ok",
-              text: "Fitur Premium dinonaktifkan sementara (musik latar & seluruh pengaturan tetap tersimpan). Anda sekarang dapat menerbitkan undangan.",
+              text: msg,
             });
+            toast.success(msg);
           }}
           onPublish={() => handlePublish()}
           onOpenVisualStudio={() => setViewMode("visual")}
@@ -1550,7 +1600,7 @@ export function InvitationWorkspaceClient({
                         <p className="font-body text-sm text-[var(--text-primary)]">
                           {SECTION_LABELS[section.type] ?? section.type}
                           {section.type === "catch_the_love" && (
-                            <span className="ml-2 font-body text-[10px] font-medium uppercase tracking-[0.12em] text-amber-800">
+                            <span className="ml-2 font-body text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--status-warning)]">
                               · Premium
                             </span>
                           )}
@@ -1741,7 +1791,7 @@ export function InvitationWorkspaceClient({
                           </span>
                         )}
                         {isPublished && (
-                          <span className="border border-emerald-700/40 bg-emerald-50 text-emerald-800 px-2 py-0.5 text-[10px] font-body uppercase tracking-[0.14em]">
+                          <span className="border border-[var(--status-success)]/35 bg-[var(--status-success-bg)] text-[var(--status-success)] px-2 py-0.5 text-[10px] font-body uppercase tracking-[0.14em]">
                             Versi Terbit
                           </span>
                         )}

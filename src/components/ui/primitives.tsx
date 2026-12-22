@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import {
   AlertCircle,
+  Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -142,6 +143,175 @@ export function EmptyState({
   );
 }
 
+/* ── Shared Modal Dialog (Accessible Focus Trap, Focus Restore, Escape & Mobile-Ready) ── */
+const MODAL_WIDTH: Record<"sm" | "md" | "lg", string> = {
+  sm: "max-w-md",
+  md: "max-w-lg",
+  lg: "max-w-2xl",
+};
+
+function getFocusableElements(container: HTMLElement | null): HTMLElement[] {
+  if (!container) return [];
+  return Array.from(
+    container.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )
+  ).filter((el) => !el.hasAttribute("aria-hidden") && el.offsetParent !== null);
+}
+
+export function ModalDialog({
+  open,
+  title,
+  eyebrow,
+  description,
+  size = "md",
+  dismissible = true,
+  busy = false,
+  onClose,
+  children,
+  footer,
+}: {
+  open: boolean;
+  title: string;
+  eyebrow?: string;
+  description?: string;
+  size?: "sm" | "md" | "lg";
+  dismissible?: boolean;
+  busy?: boolean;
+  onClose: () => void;
+  children?: React.ReactNode;
+  footer?: React.ReactNode;
+}) {
+  const titleId = useId();
+  const descId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!open) return;
+    previousFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const focusTimer = window.setTimeout(() => {
+      const focusables = getFocusableElements(panelRef.current);
+      if (focusables.length > 0) {
+        focusables[0]!.focus();
+      } else {
+        panelRef.current?.focus();
+      }
+    }, 0);
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (dismissible && !busy) {
+          e.preventDefault();
+          onCloseRef.current();
+        }
+        return;
+      }
+
+      if (e.key === "Tab") {
+        const focusables = getFocusableElements(panelRef.current);
+        if (focusables.length === 0) return;
+        const first = focusables[0]!;
+        const last = focusables[focusables.length - 1]!;
+        if (e.shiftKey) {
+          if (document.activeElement === first || !panelRef.current?.contains(document.activeElement)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (
+          document.activeElement === last ||
+          !panelRef.current?.contains(document.activeElement)
+        ) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.clearTimeout(focusTimer);
+      window.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = prevOverflow;
+      previousFocusRef.current?.focus();
+    };
+  }, [open, dismissible, busy]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-[85] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-[1px]"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      aria-describedby={description ? descId : undefined}
+      onClick={(e) => {
+        if (e.target === e.currentTarget && dismissible && !busy) {
+          onClose();
+        }
+      }}
+    >
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        className={`w-full ${MODAL_WIDTH[size]} border-t sm:border border-[var(--border)] bg-[var(--bg-elevated)] p-5 sm:p-6 space-y-5 max-h-[92dvh] overflow-y-auto shadow-lg focus:outline-none`}
+      >
+        <div className="flex items-start justify-between gap-4">
+          <div className="space-y-1.5 min-w-0">
+            {eyebrow ? (
+              <p className="eyebrow text-[var(--accent)] !mb-0">{eyebrow}</p>
+            ) : null}
+            <h2
+              id={titleId}
+              className="font-display text-2xl font-light text-[var(--text-primary)] leading-tight"
+            >
+              {title}
+            </h2>
+            {description ? (
+              <p
+                id={descId}
+                className="font-body text-sm text-[var(--text-secondary)] leading-relaxed"
+              >
+                {description}
+              </p>
+            ) : null}
+          </div>
+
+          {dismissible && !busy ? (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Tutup dialog"
+              className="shrink-0 p-1.5 -m-1 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-colors"
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+          ) : null}
+        </div>
+
+        {children ? <div>{children}</div> : null}
+
+        {footer ? (
+          <div className="flex flex-wrap items-center justify-end gap-2.5 pt-3 border-t border-[var(--border-subtle)]">
+            {footer}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 /* ── Accessible Confirmation Dialog (replaces window.confirm) ── */
 export function ConfirmDialog({
   open,
@@ -166,67 +336,32 @@ export function ConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
-  const cancelRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    cancelRef.current?.focus();
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !busy) {
-        onCancel();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, busy, onCancel]);
-
-  if (!open) return null;
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-[1px]"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="confirm-dialog-title"
-      aria-describedby="confirm-dialog-desc"
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !busy) onCancel();
-      }}
-    >
-      <div className="w-full max-w-md border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-5 max-h-[92dvh] overflow-y-auto">
-        <div className="space-y-2">
-          <h2
-            id="confirm-dialog-title"
-            className="font-display text-2xl text-[var(--text-primary)]"
-          >
-            {title}
-          </h2>
-          {description ? (
-            <p
-              id="confirm-dialog-desc"
-              className="font-body text-sm text-[var(--text-secondary)] leading-relaxed"
+    <ModalDialog
+      open={open}
+      title={title}
+      description={description}
+      size="sm"
+      busy={busy}
+      dismissible={!busy}
+      onClose={onCancel}
+      footer={
+        <>
+          {cancelLabel ? (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={onCancel}
+              className="px-4 py-2 font-body text-xs border border-[var(--border)] text-[var(--text-primary)] hover:border-[var(--text-primary)] disabled:opacity-50 min-h-[40px] whitespace-nowrap"
             >
-              {description}
-            </p>
+              {cancelLabel}
+            </button>
           ) : null}
-          {children ? <div id={!description ? "confirm-dialog-desc" : undefined}>{children}</div> : null}
-        </div>
-
-        <div className="flex flex-wrap items-center justify-end gap-3 pt-2 border-t border-[var(--border-subtle)]">
-          <button
-            ref={cancelRef}
-            type="button"
-            disabled={busy}
-            onClick={onCancel}
-            className="px-4 py-2 font-body text-xs border border-[var(--border)] text-[var(--text-primary)] hover:border-[var(--text-primary)] disabled:opacity-50 min-h-[40px]"
-          >
-            {cancelLabel}
-          </button>
           <button
             type="button"
             disabled={busy}
             onClick={onConfirm}
-            className={`px-4 py-2 font-body text-xs font-medium uppercase tracking-[0.14em] disabled:opacity-50 min-h-[40px] ${
+            className={`px-4 py-2 font-body text-xs font-medium uppercase tracking-[0.14em] disabled:opacity-50 min-h-[40px] whitespace-nowrap ${
               destructive
                 ? "bg-[var(--status-error)] text-white border border-[var(--status-error)] hover:opacity-90"
                 : "bg-[var(--text-primary)] text-[var(--bg-primary)] border border-[var(--text-primary)] hover:opacity-90"
@@ -234,9 +369,68 @@ export function ConfirmDialog({
           >
             {busy ? "Memproses..." : confirmLabel}
           </button>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    >
+      {children}
+    </ModalDialog>
+  );
+}
+
+/* ── Linear Flow Progress Stepper ── */
+export interface FlowStepItem {
+  key: string;
+  label: string;
+  status: "done" | "current" | "upcoming";
+}
+
+export function FlowProgressStepper({
+  steps,
+  ariaLabel = "Tahapan proses",
+}: {
+  steps: readonly FlowStepItem[];
+  ariaLabel?: string;
+}) {
+  return (
+    <nav aria-label={ariaLabel} className="border-b border-[var(--border-subtle)] pb-4">
+      <ol className="grid grid-cols-2 sm:flex sm:items-center gap-y-2.5 gap-x-4 sm:gap-6">
+        {steps.map((step, idx) => {
+          const isDone = step.status === "done";
+          const isCurrent = step.status === "current";
+          return (
+            <li
+              key={step.key}
+              aria-current={isCurrent ? "step" : undefined}
+              className="flex items-center gap-2 min-w-0"
+            >
+              <span
+                aria-hidden="true"
+                className={`h-6 w-6 shrink-0 inline-flex items-center justify-center border font-body text-[11px] tabular-nums ${
+                  isDone
+                    ? "border-[var(--accent)] bg-[var(--accent)] text-white"
+                    : isCurrent
+                      ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
+                      : "border-[var(--border)] text-[var(--text-tertiary)]"
+                }`}
+              >
+                {isDone ? <Check size={12} strokeWidth={2.2} /> : idx + 1}
+              </span>
+              <span
+                className={`font-body text-xs truncate ${
+                  isCurrent
+                    ? "font-medium text-[var(--text-primary)]"
+                    : isDone
+                      ? "text-[var(--text-secondary)]"
+                      : "text-[var(--text-tertiary)]"
+                }`}
+              >
+                {step.label}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
   );
 }
 
@@ -299,6 +493,133 @@ export function PaginationBar({
 }
 
 /* ── Subtle Table / List Loading Skeleton ── */
+export function SkeletonBox({ className = "" }: { className?: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`animate-pulse bg-[var(--bg-secondary)] border border-[var(--border-subtle)] ${className}`}
+    />
+  );
+}
+
+export function SummaryStripSkeleton({ cols = 3 }: { cols?: 2 | 3 | 4 }) {
+  const gridCols =
+    cols === 4
+      ? "sm:grid-cols-4"
+      : cols === 2
+        ? "sm:grid-cols-2"
+        : "sm:grid-cols-3";
+  return (
+    <div
+      aria-busy="true"
+      aria-label="Memuat ringkasan"
+      className={`grid grid-cols-1 ${gridCols} border border-[var(--border)] bg-[var(--bg-elevated)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--border)]`}
+    >
+      {Array.from({ length: cols }).map((_, i) => (
+        <div key={i} className="px-5 py-4 space-y-2.5 animate-pulse">
+          <div className="h-2.5 w-24 bg-[var(--bg-secondary)]" />
+          <div className="h-6 w-28 bg-[var(--muted)]" />
+          <div className="h-2.5 w-36 bg-[var(--bg-secondary)]" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function ListCardsSkeleton({ cards = 3 }: { cards?: number }) {
+  return (
+    <div aria-busy="true" aria-label="Memuat daftar" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      {Array.from({ length: cards }).map((_, i) => (
+        <div
+          key={i}
+          className="border border-[var(--border)] bg-[var(--bg-elevated)] overflow-hidden animate-pulse"
+        >
+          <div className="aspect-[16/10] bg-[var(--bg-secondary)]" />
+          <div className="p-5 space-y-3">
+            <div className="h-3 w-20 bg-[var(--bg-secondary)]" />
+            <div className="h-5 w-2/3 bg-[var(--muted)]" />
+            <div className="h-3 w-1/2 bg-[var(--bg-secondary)]" />
+            <div className="pt-3 border-t border-[var(--border-subtle)] flex gap-2">
+              <div className="h-9 flex-1 bg-[var(--muted)]" />
+              <div className="h-9 w-24 bg-[var(--bg-secondary)]" />
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function TableSkeleton({ rows = 5, cols = 4 }: { rows?: number; cols?: number }) {
+  return (
+    <div
+      aria-busy="true"
+      aria-label="Memuat tabel"
+      className="border border-[var(--border)] bg-[var(--bg-elevated)] divide-y divide-[var(--border-subtle)]"
+    >
+      <div className="px-4 py-3 bg-[var(--bg-secondary)] flex items-center gap-4 animate-pulse">
+        {Array.from({ length: cols }).map((_, i) => (
+          <div key={i} className="h-3 flex-1 bg-[var(--muted)]" />
+        ))}
+      </div>
+      {Array.from({ length: rows }).map((_, rowIdx) => (
+        <div key={rowIdx} className="px-4 py-3.5 flex items-center gap-4 animate-pulse">
+          {Array.from({ length: cols }).map((_, colIdx) => (
+            <div
+              key={colIdx}
+              className={`h-3.5 flex-1 ${colIdx === 0 ? "bg-[var(--muted)]" : "bg-[var(--bg-secondary)]"}`}
+            />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function WorkspacePageSkeleton({ variant = "cards" }: { variant?: "cards" | "flow" | "table" }) {
+  return (
+    <div className="min-h-screen bg-[var(--bg-primary)]" aria-busy="true" aria-label="Memuat halaman">
+      <div className="h-16 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-full flex items-center justify-between gap-4 animate-pulse">
+          <div className="h-5 w-28 bg-[var(--muted)]" />
+          <div className="hidden md:flex items-center gap-6">
+            <div className="h-3.5 w-24 bg-[var(--bg-secondary)]" />
+            <div className="h-3.5 w-28 bg-[var(--bg-secondary)]" />
+            <div className="h-3.5 w-24 bg-[var(--bg-secondary)]" />
+          </div>
+          <div className="h-8 w-20 bg-[var(--bg-secondary)]" />
+        </div>
+      </div>
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
+        <div className="space-y-2.5 animate-pulse">
+          <div className="h-3 w-32 bg-[var(--bg-secondary)]" />
+          <div className="h-8 w-72 max-w-full bg-[var(--muted)]" />
+          <div className="h-3.5 w-96 max-w-full bg-[var(--bg-secondary)]" />
+        </div>
+        <SummaryStripSkeleton cols={3} />
+        {variant === "cards" ? (
+          <ListCardsSkeleton cards={3} />
+        ) : variant === "table" ? (
+          <TableSkeleton rows={5} cols={4} />
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 animate-pulse">
+            <div className="h-80 border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4">
+              <div className="h-4 w-40 bg-[var(--muted)]" />
+              <div className="h-24 w-full bg-[var(--bg-secondary)]" />
+              <div className="h-24 w-full bg-[var(--bg-secondary)]" />
+            </div>
+            <div className="h-72 border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4">
+              <div className="h-4 w-32 bg-[var(--muted)]" />
+              <div className="h-10 w-full bg-[var(--bg-secondary)]" />
+              <div className="h-10 w-full bg-[var(--muted)]" />
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function LoadingRows({ rows = 4 }: { rows?: number }) {
   return (
     <div className="divide-y divide-[var(--border-subtle)] border border-[var(--border)] bg-[var(--bg-elevated)]" aria-busy="true" aria-label="Memuat data">

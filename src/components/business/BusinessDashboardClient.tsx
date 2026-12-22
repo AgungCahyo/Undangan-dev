@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   Check,
@@ -9,6 +10,7 @@ import {
   Link2,
   Plus,
   RefreshCw,
+  Send,
   ShieldAlert,
   Trash2,
 } from "lucide-react";
@@ -17,18 +19,25 @@ import { resolvePreviewImageUrl } from "@/src/lib/image-optimization";
 import { formatIdr, RESELLER_CREDIT_PRICING } from "@/src/modules/billing/packages-catalog";
 import { STARTER_TEMPLATE_OPTIONS } from "@/src/modules/invitations/template-options";
 import type { InvitationEditLinkSummary } from "@/src/modules/reseller/supabase-reseller";
+import type { ResellerCreditSnapshot } from "@/src/modules/reseller/credits";
 import type { ResellerWorkspaceStatus, WorkspaceTenantType } from "@/src/server/reseller-auth";
 import {
   ConfirmDialog,
   EmptyState,
   InlineFeedback,
+  ModalDialog,
   StatusText,
+  TableSkeleton,
 } from "@/src/components/ui/primitives";
 import { SectionTabs } from "@/src/components/ui/SectionTabs";
-import {
-  ResellerCreditsPanel,
-  type SimpleResellerInvitation,
-} from "./ResellerCreditsPanel";
+import { useToast } from "@/src/components/ui/Toast";
+import type { SimpleResellerInvitation } from "./ResellerCreditsPanel";
+import { ResellerPublishDialog } from "./ResellerPublishDialog";
+
+const LazyResellerCreditsPanel = dynamic(
+  () => import("./ResellerCreditsPanel").then((m) => m.ResellerCreditsPanel),
+  { loading: () => <TableSkeleton rows={4} cols={5} /> }
+);
 
 type ResellerTab =
   | "summary"
@@ -51,6 +60,7 @@ interface BusinessDashboardClientProps {
   initialWorkspace: SimpleResellerWorkspace;
   initialInvitations: SimpleResellerInvitation[];
   initialEditLinks: InvitationEditLinkSummary[];
+  initialCreditSnapshot?: ResellerCreditSnapshot | null;
 }
 
 const RESELLER_NAV: ReadonlyArray<{ key: ResellerTab; label: string }> = [
@@ -66,12 +76,16 @@ export function BusinessDashboardClient({
   initialWorkspace,
   initialInvitations,
   initialEditLinks,
+  initialCreditSnapshot = null,
 }: BusinessDashboardClientProps) {
+  const toast = useToast();
   const [tab, setTab] = useState<ResellerTab>("summary");
   const [workspace, setWorkspace] = useState<SimpleResellerWorkspace>(initialWorkspace);
   const [invitations, setInvitations] = useState<SimpleResellerInvitation[]>(initialInvitations);
   const [editLinks, setEditLinks] = useState<InvitationEditLinkSummary[]>(initialEditLinks);
-  const [creditBalance, setCreditBalance] = useState<number | null>(null);
+  const [creditSnapshot, setCreditSnapshot] = useState<ResellerCreditSnapshot | null>(
+    initialCreditSnapshot
+  );
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
@@ -84,8 +98,11 @@ export function BusinessDashboardClient({
   const [starterKey, setStarterKey] = useState<string>(STARTER_TEMPLATE_OPTIONS[0]?.key ?? "botanical-sage");
   const [creating, setCreating] = useState(false);
 
-  // Free customer-assisted edit link state
-  const [linkTargetInvId, setLinkTargetInvId] = useState<string | null>(null);
+  // Publish modal target
+  const [publishTarget, setPublishTarget] = useState<SimpleResellerInvitation | null>(null);
+
+  // Free customer-assisted edit link modal state
+  const [linkTargetInv, setLinkTargetInv] = useState<SimpleResellerInvitation | null>(null);
   const [linkLabel, setLinkLabel] = useState("Tautan Isi Data Pasangan");
   const [linkAllowMedia, setLinkAllowMedia] = useState(false);
   const [linkDays, setLinkDays] = useState("14");
@@ -107,6 +124,7 @@ export function BusinessDashboardClient({
   const [savingProfile, setSavingProfile] = useState(false);
 
   const isSuspended = workspace.status === "suspended";
+  const creditBalance = creditSnapshot?.availableIdr ?? null;
 
   const refreshOverview = useCallback(async () => {
     setLoading(true);
@@ -130,50 +148,15 @@ export function BusinessDashboardClient({
         setEditLinks(ov.editLinks);
       }
       if (crRes.ok) {
-        const cr = (await crRes.json()) as { availableIdr?: number };
-        setCreditBalance(Number(cr.availableIdr ?? 0));
+        const cr = (await crRes.json()) as ResellerCreditSnapshot;
+        setCreditSnapshot(cr);
       }
     } catch {
-      // Non-fatal background refresh error
+      toast.error("Gagal menyegarkan data reseller.");
     } finally {
       setLoading(false);
     }
-  }, [workspace.id]);
-
-  useEffect(() => {
-    let active = true;
-    Promise.all([
-      fetch(`/api/business/overview?workspaceId=${encodeURIComponent(workspace.id)}`, {
-        cache: "no-store",
-      }),
-      fetch(`/api/business/credits?workspaceId=${encodeURIComponent(workspace.id)}`, {
-        cache: "no-store",
-      }),
-    ])
-      .then(async ([ovRes, crRes]) => {
-        if (!active) return;
-        if (ovRes.ok) {
-          const ov = (await ovRes.json()) as {
-            workspace: SimpleResellerWorkspace;
-            invitations: SimpleResellerInvitation[];
-            editLinks: InvitationEditLinkSummary[];
-          };
-          if (!active) return;
-          setWorkspace(ov.workspace);
-          setInvitations(ov.invitations);
-          setEditLinks(ov.editLinks);
-        }
-        if (crRes.ok) {
-          const cr = (await crRes.json()) as { availableIdr?: number };
-          if (!active) return;
-          setCreditBalance(Number(cr.availableIdr ?? 0));
-        }
-      })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, [workspace.id]);
+  }, [workspace.id, toast]);
 
   const handleTitleChange = (val: string) => {
     setTitle(val);
@@ -215,10 +198,9 @@ export function BusinessDashboardClient({
       setWeddingDate("");
       await refreshOverview();
       setTab("invitations");
-      setFeedback({
-        kind: "ok",
-        text: `Draft undangan /i/${json.invitation?.slug ?? ""} berhasil dibuat tanpa memotong kredit.`,
-      });
+      toast.success(
+        `Draft undangan /i/${json.invitation?.slug ?? ""} berhasil dibuat tanpa memotong kredit.`
+      );
     } catch (err) {
       setFeedback({ kind: "err", text: getErrorMessage(err, "Gagal membuat draft undangan.") });
     } finally {
@@ -228,7 +210,7 @@ export function BusinessDashboardClient({
 
   const handleCreateEditLink = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isSuspended || !linkTargetInvId || creatingLink) return;
+    if (isSuspended || !linkTargetInv || creatingLink) return;
     setFeedback(null);
     setGeneratedSharePath(null);
     setCreatingLink(true);
@@ -238,7 +220,7 @@ export function BusinessDashboardClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           workspaceId: workspace.id,
-          invitationId: linkTargetInvId,
+          invitationId: linkTargetInv.id,
           label: linkLabel.trim() || "Tautan Isi Data Pasangan",
           expiresInDays: Math.min(90, Math.max(1, Number(linkDays) || 14)),
           allowMedia: linkAllowMedia,
@@ -250,12 +232,9 @@ export function BusinessDashboardClient({
         setGeneratedSharePath(json.sharePath);
       }
       await refreshOverview();
-      setFeedback({
-        kind: "ok",
-        text: "Tautan isi data gratis berhasil dibuat. Bagikan kepada pasangan untuk melengkapi data draft.",
-      });
+      toast.success("Tautan isi data gratis berhasil dibuat.");
     } catch (err) {
-      setFeedback({ kind: "err", text: getErrorMessage(err, "Gagal membuat tautan isi data.") });
+      toast.error(getErrorMessage(err, "Gagal membuat tautan isi data."));
     } finally {
       setCreatingLink(false);
     }
@@ -272,9 +251,9 @@ export function BusinessDashboardClient({
       const json = (await res.json()) as { error?: string };
       if (!res.ok) throw new Error(json.error || "Gagal mencabut tautan isi data.");
       await refreshOverview();
-      setFeedback({ kind: "ok", text: "Tautan isi data berhasil dicabut." });
+      toast.success("Tautan isi data berhasil dicabut.");
     } catch (err) {
-      setFeedback({ kind: "err", text: getErrorMessage(err, "Gagal mencabut tautan isi data.") });
+      toast.error(getErrorMessage(err, "Gagal mencabut tautan isi data."));
     }
   };
 
@@ -299,7 +278,7 @@ export function BusinessDashboardClient({
       const json = (await res.json()) as { error?: string };
       if (!res.ok) throw new Error(json.error || "Gagal memperbarui profil reseller.");
       await refreshOverview();
-      setFeedback({ kind: "ok", text: "Profil reseller berhasil diperbarui." });
+      toast.success("Profil reseller berhasil diperbarui.");
     } catch (err) {
       setFeedback({ kind: "err", text: getErrorMessage(err, "Gagal memperbarui profil reseller.") });
     } finally {
@@ -312,6 +291,7 @@ export function BusinessDashboardClient({
       typeof window !== "undefined" ? `${window.location.origin}${path}` : path;
     await navigator.clipboard.writeText(fullUrl).catch(() => undefined);
     setCopiedPath(true);
+    toast.success("Tautan isi data berhasil disalin.");
     setTimeout(() => setCopiedPath(false), 2000);
   };
 
@@ -380,7 +360,11 @@ export function BusinessDashboardClient({
             <div className="p-6 space-y-1">
               <p className="font-body text-xs text-[var(--text-tertiary)]">Saldo Kredit Tersedia</p>
               <p className="font-display text-3xl tabular-nums text-[var(--text-primary)]">
-                {creditBalance === null ? "…" : formatIdr(creditBalance)}
+                {creditBalance === null
+                  ? "Rp0"
+                  : creditBalance > 0
+                    ? formatIdr(creditBalance)
+                    : "Rp0"}
               </p>
             </div>
             <div className="p-6 space-y-1">
@@ -430,7 +414,9 @@ export function BusinessDashboardClient({
       {/* 2. Undangan */}
       {tab === "invitations" && (
         <section className="space-y-6">
-          {invitations.length === 0 ? (
+          {loading && invitations.length === 0 ? (
+            <TableSkeleton rows={4} cols={4} />
+          ) : invitations.length === 0 ? (
             <EmptyState
               eyebrow="Undangan"
               title="Belum ada undangan"
@@ -479,129 +465,54 @@ export function BusinessDashboardClient({
                           }
                         />
                       </td>
-                      <td className="px-4 py-3 text-right whitespace-nowrap space-x-2">
-                        <Link
-                          href={`/dashboard/invitations/${inv.id}/edit`}
-                          className="btn-editorial-sm !min-h-[32px] !py-1 !px-2.5 inline-flex items-center"
-                        >
-                          Edit
-                        </Link>
-                        {inv.status === "draft" && !isSuspended && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setLinkTargetInvId(inv.id);
-                              setGeneratedSharePath(null);
-                            }}
-                            className="btn-editorial-sm !min-h-[32px] !py-1 !px-2.5 inline-flex items-center gap-1"
-                          >
-                            <Link2 size={12} aria-hidden="true" />
-                            Tautan Isi Data
-                          </button>
-                        )}
-                        {inv.status === "published" && (
+                      <td className="px-4 py-3 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center justify-end gap-2">
                           <Link
-                            href={`/i/${inv.slug}`}
-                            target="_blank"
-                            className="btn-editorial-sm !min-h-[32px] !py-1 !px-2.5 inline-flex items-center gap-1"
+                            href={`/dashboard/${inv.id}`}
+                            className="btn-editorial-sm !min-h-[32px] !py-1 !px-2.5 inline-flex items-center"
                           >
-                            <ExternalLink size={12} aria-hidden="true" />
-                            Lihat
+                            Edit
                           </Link>
-                        )}
+                          {inv.status === "draft" && !isSuspended && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setLinkTargetInv(inv);
+                                  setGeneratedSharePath(null);
+                                }}
+                                className="btn-editorial-sm !min-h-[32px] !py-1 !px-2.5 inline-flex items-center gap-1"
+                              >
+                                <Link2 size={12} aria-hidden="true" />
+                                Tautan Isi Data
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setPublishTarget(inv)}
+                                className="btn-editorial-filled !w-auto !min-h-[32px] !py-1 !px-3 inline-flex items-center gap-1 text-xs"
+                              >
+                                <Send size={12} aria-hidden="true" />
+                                Terbitkan
+                              </button>
+                            </>
+                          )}
+                          {inv.status === "published" && (
+                            <Link
+                              href={`/i/${inv.slug}`}
+                              target="_blank"
+                              className="btn-editorial-sm !min-h-[32px] !py-1 !px-2.5 inline-flex items-center gap-1"
+                            >
+                              <ExternalLink size={12} aria-hidden="true" />
+                              Lihat
+                            </Link>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-          )}
-
-          {/* Create free share edit link panel */}
-          {linkTargetInvId && (
-            <form
-              onSubmit={handleCreateEditLink}
-              className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4"
-            >
-              <div className="space-y-1">
-                <h3 className="font-display text-xl font-light text-[var(--text-primary)]">
-                  Buat Tautan Isi Data Klien (Gratis)
-                </h3>
-                <p className="font-body text-xs text-[var(--text-secondary)]">
-                  Pasangan dapat mengisi data teks/foto pada draft ini tanpa melihat informasi
-                  kredit atau biaya platform.
-                </p>
-              </div>
-              <div className="grid sm:grid-cols-2 gap-4">
-                <label className="block space-y-1">
-                  <span className="font-body text-xs text-[var(--text-secondary)]">Label</span>
-                  <input
-                    type="text"
-                    maxLength={120}
-                    value={linkLabel}
-                    onChange={(e) => setLinkLabel(e.target.value)}
-                    className="input-box"
-                  />
-                </label>
-                <label className="block space-y-1">
-                  <span className="font-body text-xs text-[var(--text-secondary)]">
-                    Masa Berlaku (hari)
-                  </span>
-                  <input
-                    type="number"
-                    min={1}
-                    max={90}
-                    value={linkDays}
-                    onChange={(e) => setLinkDays(e.target.value)}
-                    className="input-box tabular-nums"
-                  />
-                </label>
-              </div>
-              <label className="inline-flex items-center gap-2 font-body text-xs text-[var(--text-secondary)]">
-                <input
-                  type="checkbox"
-                  checked={linkAllowMedia}
-                  onChange={(e) => setLinkAllowMedia(e.target.checked)}
-                />
-                Izinkan klien mengunggah foto ke draft
-              </label>
-
-              {generatedSharePath && (
-                <div className="border border-emerald-700/30 bg-emerald-50 p-4 flex flex-wrap items-center justify-between gap-3">
-                  <code className="font-mono text-xs text-emerald-950 break-all">
-                    {generatedSharePath}
-                  </code>
-                  <button
-                    type="button"
-                    onClick={() => void copyShareUrl(generatedSharePath)}
-                    className="btn-editorial-sm inline-flex items-center gap-1.5"
-                  >
-                    {copiedPath ? <Check size={12} aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
-                    {copiedPath ? "Tersalin" : "Salin Tautan"}
-                  </button>
-                </div>
-              )}
-
-              <div className="flex items-center gap-3">
-                <button
-                  type="submit"
-                  disabled={creatingLink}
-                  className="btn-editorial-filled !w-auto !px-6"
-                >
-                  {creatingLink ? "Membuat…" : "Buat Tautan"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLinkTargetInvId(null);
-                    setGeneratedSharePath(null);
-                  }}
-                  className="btn-editorial-sm"
-                >
-                  Tutup
-                </button>
-              </div>
-            </form>
           )}
 
           {/* Active Edit Links list */}
@@ -674,7 +585,7 @@ export function BusinessDashboardClient({
               </h2>
               <p className="font-body text-xs text-[var(--text-secondary)]">
                 Pembuatan draft tidak memotong kredit. Anda dapat mengedit seluruh isi sebelum
-                menerbitkan melalui menu Kredit.
+                menerbitkan melalui menu Undangan atau Kredit.
               </p>
             </div>
 
@@ -840,10 +751,11 @@ export function BusinessDashboardClient({
 
       {/* 4. Kredit */}
       {tab === "credits" && (
-        <ResellerCreditsPanel
+        <LazyResellerCreditsPanel
           workspaceId={workspace.id}
           accountStatus={workspace.status}
           invitations={invitations}
+          initialSnapshot={creditSnapshot}
           onPublished={refreshOverview}
         />
       )}
@@ -996,6 +908,115 @@ export function BusinessDashboardClient({
           </form>
         </section>
       )}
+
+      {/* Modal: Create free customer-assisted edit link */}
+      <ModalDialog
+        open={linkTargetInv !== null}
+        size="md"
+        title="Buat Tautan Isi Data Klien (Gratis)"
+        description={
+          linkTargetInv
+            ? `${linkTargetInv.title} (/i/${linkTargetInv.slug}) — Pasangan hanya dapat mengisi data teks/foto tanpa melihat informasi biaya platform.`
+            : undefined
+        }
+        busy={creatingLink}
+        onClose={() => {
+          setLinkTargetInv(null);
+          setGeneratedSharePath(null);
+        }}
+      >
+        <form onSubmit={handleCreateEditLink} className="space-y-4">
+          <div className="grid sm:grid-cols-2 gap-4">
+            <label className="block space-y-1">
+              <span className="font-body text-xs text-[var(--text-secondary)]">Label</span>
+              <input
+                type="text"
+                maxLength={120}
+                value={linkLabel}
+                onChange={(e) => setLinkLabel(e.target.value)}
+                className="input-box"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="font-body text-xs text-[var(--text-secondary)]">
+                Masa Berlaku (hari)
+              </span>
+              <input
+                type="number"
+                min={1}
+                max={90}
+                value={linkDays}
+                onChange={(e) => setLinkDays(e.target.value)}
+                className="input-box tabular-nums"
+              />
+            </label>
+          </div>
+          <label className="inline-flex items-center gap-2 font-body text-xs text-[var(--text-secondary)]">
+            <input
+              type="checkbox"
+              checked={linkAllowMedia}
+              onChange={(e) => setLinkAllowMedia(e.target.checked)}
+            />
+            Izinkan klien mengunggah foto ke draft
+          </label>
+
+          {generatedSharePath && (
+            <div className="border border-[var(--status-success-border)] bg-[var(--status-success-bg)] p-4 flex flex-wrap items-center justify-between gap-3">
+              <code className="font-mono text-xs text-[var(--text-primary)] break-all">
+                {generatedSharePath}
+              </code>
+              <button
+                type="button"
+                onClick={() => void copyShareUrl(generatedSharePath)}
+                className="btn-editorial-sm inline-flex items-center gap-1.5"
+              >
+                {copiedPath ? <Check size={12} aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
+                {copiedPath ? "Tersalin" : "Salin Tautan"}
+              </button>
+            </div>
+          )}
+
+          <div className="flex items-center justify-end gap-3 pt-2 border-t border-[var(--border-subtle)]">
+            <button
+              type="button"
+              disabled={creatingLink}
+              onClick={() => {
+                setLinkTargetInv(null);
+                setGeneratedSharePath(null);
+              }}
+              className="btn-editorial-sm"
+            >
+              Tutup
+            </button>
+            <button
+              type="submit"
+              disabled={creatingLink}
+              className="btn-editorial-filled !w-auto !px-6"
+            >
+              {creatingLink ? "Membuat…" : "Buat Tautan"}
+            </button>
+          </div>
+        </form>
+      </ModalDialog>
+
+      {/* Modal: Publish draft with reseller credit */}
+      <ResellerPublishDialog
+        open={publishTarget !== null}
+        workspaceId={workspace.id}
+        target={
+          publishTarget
+            ? {
+                id: publishTarget.id,
+                title: publishTarget.title,
+                slug: publishTarget.slug,
+              }
+            : null
+        }
+        availableCreditIdr={creditBalance ?? 0}
+        accountStatus={workspace.status}
+        onClose={() => setPublishTarget(null)}
+        onPublished={refreshOverview}
+      />
 
       <ConfirmDialog
         open={revokeTarget !== null}

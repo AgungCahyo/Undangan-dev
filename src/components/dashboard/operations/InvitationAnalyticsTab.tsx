@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import type { InvitationAnalyticsPayload } from "@/app/api/dashboard/invitations/[id]/analytics/route";
 import { getErrorMessage } from "@/src/lib/errors";
+import { LoadingRows, SummaryStripSkeleton } from "@/src/components/ui/primitives";
 
 interface InvitationAnalyticsTabProps {
   invitationId: string;
@@ -48,8 +49,11 @@ export function InvitationAnalyticsTab({ invitationId }: InvitationAnalyticsTabP
 
   if (loading && !data) {
     return (
-      <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-10 text-center font-body text-sm text-[var(--text-secondary)]">
-        Memuat ringkasan analitik undangan...
+      <div className="space-y-6">
+        <SummaryStripSkeleton cols={4} />
+        <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5">
+          <LoadingRows rows={3} />
+        </div>
       </div>
     );
   }
@@ -58,7 +62,7 @@ export function InvitationAnalyticsTab({ invitationId }: InvitationAnalyticsTabP
     return (
       <div
         role="alert"
-        className="border border-red-200 bg-red-50 p-6 font-body text-sm text-red-700"
+        className="border border-[var(--status-error)]/30 bg-[var(--status-error-bg)] p-6 font-body text-sm text-[var(--status-error)]"
       >
         {error}
       </div>

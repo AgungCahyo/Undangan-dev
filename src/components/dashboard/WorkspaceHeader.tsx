@@ -25,11 +25,22 @@ const PERSONAL_LINKS: ReadonlyArray<{
   { key: "account", href: "/dashboard/account", label: "Pengaturan Akun" },
 ];
 
+const RESELLER_LINKS: ReadonlyArray<{
+  key: WorkspaceSection;
+  href: string;
+  label: string;
+}> = [
+  { key: "business", href: "/business/dashboard", label: "Kelola Klien" },
+  { key: "invitations", href: "/dashboard", label: "Undangan Saya" },
+  { key: "billing", href: "/dashboard/billing", label: "Kredit & Riwayat" },
+  { key: "account", href: "/dashboard/account", label: "Pengaturan Akun" },
+];
+
 /**
  * Unified authenticated navigation header shared across
  * /dashboard, /dashboard/billing, /dashboard/account, /business/dashboard, and /business/onboarding.
  * Keeps personal couple accounts focused on their own invitations, payments, and account,
- * showing the reseller tab strictly for approved reseller/whitelabel workspaces.
+ * while approved reseller/whitelabel workspaces get reseller-first navigation.
  */
 export function WorkspaceHeader({
   active,
@@ -40,13 +51,8 @@ export function WorkspaceHeader({
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
 
-  const showBusinessTab = tenantType !== "personal";
-  const navLinks = showBusinessTab
-    ? [
-        ...PERSONAL_LINKS,
-        { key: "business" as const, href: "/business/dashboard", label: "Kelola Klien" },
-      ]
-    : PERSONAL_LINKS;
+  const isReseller = tenantType !== "personal";
+  const navLinks = isReseller ? RESELLER_LINKS : PERSONAL_LINKS;
 
   const handleSignOut = async () => {
     if (signingOut) return;
@@ -62,7 +68,7 @@ export function WorkspaceHeader({
         {/* Zone 1: Brand + quiet business name when in partner mode */}
         <div className="flex items-center gap-3 min-w-0 shrink-0">
           <Link
-            href="/dashboard"
+            href={isReseller ? "/business/dashboard" : "/dashboard"}
             className="font-display text-xl font-light tracking-tight text-[var(--text-primary)] hover:text-[var(--accent)] whitespace-nowrap shrink-0"
           >
             {BRAND_NAME}

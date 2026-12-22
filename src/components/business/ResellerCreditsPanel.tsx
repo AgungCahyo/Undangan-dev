@@ -9,6 +9,9 @@ import {
   type ResellerPublishTier,
 } from "@/src/modules/reseller/credit-helpers";
 import type { ResellerCreditSnapshot } from "@/src/modules/reseller/credits";
+import { InlineFeedback, TableSkeleton } from "@/src/components/ui/primitives";
+import { useToast } from "@/src/components/ui/Toast";
+import { ResellerPublishDialog } from "./ResellerPublishDialog";
 
 export interface SimpleResellerInvitation {
   id: string;
@@ -22,6 +25,7 @@ interface ResellerCreditsPanelProps {
   workspaceId: string;
   accountStatus: "active" | "suspended";
   invitations: SimpleResellerInvitation[];
+  initialSnapshot?: ResellerCreditSnapshot | null;
   onPublished?: () => Promise<void> | void;
 }
 
@@ -46,32 +50,29 @@ function formatDateTime(iso: string): string {
   });
 }
 
-function makeClientRequestId(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID().replace(/-/g, "").slice(0, 24);
-  }
-  return `req_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-}
-
 export function ResellerCreditsPanel({
   workspaceId,
   accountStatus,
   invitations,
+  initialSnapshot = null,
   onPublished,
 }: ResellerCreditsPanelProps) {
+  const toast = useToast();
   const draftInvitations = invitations.filter((inv) => inv.status === "draft");
 
-  const [snapshot, setSnapshot] = useState<ResellerCreditSnapshot | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [fetchedSnapshot, setFetchedSnapshot] = useState<ResellerCreditSnapshot | null>(null);
+  const [loadingState, setLoadingState] = useState(initialSnapshot === null);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
 
   const [selectedInvId, setSelectedInvId] = useState(draftInvitations[0]?.id ?? "");
   const [selectedTier, setSelectedTier] = useState<ResellerPublishTier>("basic");
-  const [publishing, setPublishing] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
+  const snapshot = fetchedSnapshot ?? initialSnapshot;
+  const loading = loadingState && snapshot === null;
 
   const loadSnapshot = useCallback(async () => {
-    setLoading(true);
+    setLoadingState(true);
     setError(null);
     try {
       const res = await fetch(
@@ -82,16 +83,17 @@ export function ResellerCreditsPanel({
       if (!res.ok) {
         setError(body.error ?? "Gagal memuat saldo kredit reseller.");
       } else {
-        setSnapshot(body);
+        setFetchedSnapshot(body);
       }
     } catch {
       setError("Koneksi gagal saat memuat saldo kredit.");
     } finally {
-      setLoading(false);
+      setLoadingState(false);
     }
   }, [workspaceId]);
 
   useEffect(() => {
+    if (initialSnapshot !== null) return;
     let active = true;
     fetch(`/api/business/credits?workspaceId=${encodeURIComponent(workspaceId)}`, {
       cache: "no-store",
@@ -102,62 +104,27 @@ export function ResellerCreditsPanel({
         if (!res.ok) {
           setError(body.error ?? "Gagal memuat saldo kredit reseller.");
         } else {
-          setSnapshot(body);
+          setFetchedSnapshot(body);
         }
       })
       .catch(() => {
         if (active) setError("Koneksi gagal saat memuat saldo kredit.");
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) setLoadingState(false);
       });
     return () => {
       active = false;
     };
-  }, [workspaceId]);
+  }, [workspaceId, initialSnapshot]);
 
   const effectiveSelectedInvId =
     selectedInvId && draftInvitations.some((inv) => inv.id === selectedInvId)
       ? selectedInvId
       : (draftInvitations[0]?.id ?? "");
 
-  const handlePublishWithCredit = async () => {
-    if (accountStatus === "suspended" || !effectiveSelectedInvId || publishing) return;
-    setPublishing(true);
-    setError(null);
-    setNotice(null);
-    try {
-      const res = await fetch("/api/business/credits/publish", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          workspaceId,
-          invitationId: effectiveSelectedInvId,
-          tier: selectedTier,
-          clientRequestId: makeClientRequestId(),
-        }),
-      });
-      const body = (await res.json()) as {
-        error?: string;
-        slug?: string;
-        costIdr?: number;
-      };
-      if (!res.ok) {
-        setError(body.error ?? "Publikasi menggunakan kredit gagal.");
-      } else {
-        setNotice(
-          `Undangan /i/${body.slug} berhasil diterbitkan. Kredit terpakai ${formatIdr(body.costIdr ?? 0)}.`
-        );
-        setSelectedInvId("");
-        await loadSnapshot();
-        await onPublished?.();
-      }
-    } catch {
-      setError("Koneksi gagal saat menerbitkan undangan.");
-    } finally {
-      setPublishing(false);
-    }
-  };
+  const selectedInvitation =
+    draftInvitations.find((inv) => inv.id === effectiveSelectedInvId) ?? null;
 
   const selectedCost = RESELLER_CREDIT_TIERS[selectedTier].platformCostIdr;
   const availableIdr = snapshot?.availableIdr ?? 0;
@@ -183,7 +150,13 @@ export function ResellerCreditsPanel({
             Saldo Tersedia
           </p>
           <p className="font-display text-3xl font-light text-[var(--text-primary)] tabular-nums">
-            {loading ? "…" : availableIdr > 0 ? formatIdr(availableIdr) : "Rp0"}
+            {loading && !snapshot ? (
+              <span className="inline-block h-8 w-28 bg-[var(--bg-secondary)] animate-pulse align-middle" />
+            ) : availableIdr > 0 ? (
+              formatIdr(availableIdr)
+            ) : (
+              "Rp0"
+            )}
           </p>
           <p className="font-body text-xs text-[var(--text-secondary)]">
             Tidak kedaluwarsa selama akun reseller aktif.
@@ -194,7 +167,13 @@ export function ResellerCreditsPanel({
             Saldo Tertahan
           </p>
           <p className="font-display text-3xl font-light text-[var(--text-primary)] tabular-nums">
-            {loading ? "…" : (snapshot?.reservedIdr ?? 0) > 0 ? formatIdr(snapshot?.reservedIdr ?? 0) : "Rp0"}
+            {loading && !snapshot ? (
+              <span className="inline-block h-8 w-24 bg-[var(--bg-secondary)] animate-pulse align-middle" />
+            ) : (snapshot?.reservedIdr ?? 0) > 0 ? (
+              formatIdr(snapshot?.reservedIdr ?? 0)
+            ) : (
+              "Rp0"
+            )}
           </p>
           <p className="font-body text-xs text-[var(--text-secondary)]">
             Otomatis dikembalikan jika publikasi gagal.
@@ -220,15 +199,8 @@ export function ResellerCreditsPanel({
         </div>
       </div>
 
-      {notice && (
-        <div className="border border-emerald-700/30 bg-emerald-50 px-4 py-3 font-body text-sm text-emerald-900">
-          {notice}
-        </div>
-      )}
       {error && (
-        <div className="border border-red-700/30 bg-red-50 px-4 py-3 font-body text-sm text-red-900">
-          {error}
-        </div>
+        <InlineFeedback kind="error" message={error} onDismiss={() => setError(null)} />
       )}
 
       {/* Publish draft with credit */}
@@ -245,7 +217,9 @@ export function ResellerCreditsPanel({
           </div>
           <button
             type="button"
-            onClick={() => void loadSnapshot()}
+            onClick={() => {
+              void loadSnapshot().then(() => toast.info("Saldo kredit diperbarui."));
+            }}
             className="btn-editorial-sm inline-flex items-center gap-1.5"
             disabled={loading}
           >
@@ -267,7 +241,7 @@ export function ResellerCreditsPanel({
               value={effectiveSelectedInvId}
               onChange={(e) => setSelectedInvId(e.target.value)}
               disabled={isSuspended || draftInvitations.length === 0}
-              className="w-full border border-[var(--border)] bg-[var(--bg-primary)] px-3 py-2.5 font-body text-sm text-[var(--text-primary)] disabled:opacity-50"
+              className="w-full min-h-[42px] border border-[var(--border)] bg-[var(--bg-primary)] px-3 py-2 font-body text-sm text-[var(--text-primary)] disabled:opacity-50"
             >
               {draftInvitations.length === 0 ? (
                 <option value="">Tidak ada draft siap diterbitkan</option>
@@ -292,7 +266,7 @@ export function ResellerCreditsPanel({
               value={selectedTier}
               onChange={(e) => setSelectedTier(e.target.value as ResellerPublishTier)}
               disabled={isSuspended}
-              className="w-full border border-[var(--border)] bg-[var(--bg-primary)] px-3 py-2.5 font-body text-sm text-[var(--text-primary)] disabled:opacity-50"
+              className="w-full min-h-[42px] border border-[var(--border)] bg-[var(--bg-primary)] px-3 py-2 font-body text-sm text-[var(--text-primary)] disabled:opacity-50"
             >
               <option value="basic">Basic — {formatIdr(RESELLER_CREDIT_PRICING_COST.basic)}</option>
               <option value="premium">Premium — {formatIdr(RESELLER_CREDIT_PRICING_COST.premium)}</option>
@@ -301,15 +275,23 @@ export function ResellerCreditsPanel({
           <div className="md:col-span-3">
             <button
               type="button"
-              onClick={() => void handlePublishWithCredit()}
-              disabled={isSuspended || publishing || !effectiveSelectedInvId || availableIdr < selectedCost}
+              onClick={() => setConfirmOpen(true)}
+              disabled={isSuspended || !selectedInvitation}
               className="btn-editorial-filled w-full inline-flex items-center justify-center gap-2 min-h-[42px] disabled:opacity-50"
             >
               <Send size={14} aria-hidden="true" />
-              {publishing ? "Memproses…" : "Terbitkan"}
+              Konfirmasi Terbit
             </button>
           </div>
         </div>
+
+        {selectedInvitation && availableIdr < selectedCost && !loading && (
+          <p className="font-body text-xs text-[var(--status-warning)]">
+            Saldo tersedia ({availableIdr > 0 ? formatIdr(availableIdr) : "Rp0"}) belum mencukupi
+            untuk paket {selectedTier === "premium" ? "Premium" : "Basic"} ({formatIdr(selectedCost)}).
+            Klik &ldquo;Konfirmasi Terbit&rdquo; untuk melihat rincian pengisian kredit.
+          </p>
+        )}
       </div>
 
       {/* Immutable Ledger History */}
@@ -319,7 +301,9 @@ export function ResellerCreditsPanel({
             Riwayat Penggunaan Kredit
           </h3>
         </div>
-        {!snapshot || snapshot.ledger.length === 0 ? (
+        {loading && !snapshot ? (
+          <TableSkeleton rows={4} cols={5} />
+        ) : !snapshot || snapshot.ledger.length === 0 ? (
           <p className="p-6 font-body text-sm text-[var(--text-secondary)]">
             Belum ada riwayat transaksi kredit pada akun ini.
           </p>
@@ -354,7 +338,7 @@ export function ResellerCreditsPanel({
                       </td>
                       <td
                         className={`px-4 py-2.5 text-right tabular-nums whitespace-nowrap ${
-                          isCredit ? "text-emerald-700" : "text-[var(--text-primary)]"
+                          isCredit ? "text-[var(--status-success)]" : "text-[var(--text-primary)]"
                         }`}
                       >
                         {isCredit ? "+" : "−"}
@@ -371,6 +355,29 @@ export function ResellerCreditsPanel({
           </div>
         )}
       </div>
+
+      <ResellerPublishDialog
+        open={confirmOpen}
+        workspaceId={workspaceId}
+        target={
+          selectedInvitation
+            ? {
+                id: selectedInvitation.id,
+                title: selectedInvitation.title,
+                slug: selectedInvitation.slug,
+              }
+            : null
+        }
+        availableCreditIdr={availableIdr}
+        accountStatus={isSuspended ? "suspended" : "active"}
+        defaultTier={selectedTier}
+        onClose={() => setConfirmOpen(false)}
+        onPublished={async () => {
+          setSelectedInvId("");
+          await loadSnapshot();
+          await onPublished?.();
+        }}
+      />
     </div>
   );
 }

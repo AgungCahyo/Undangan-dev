@@ -43,8 +43,8 @@ const FEATURE_ROWS: ReadonlyArray<{
 
 function PlanCard({ pkg }: { pkg: PackageCatalogItem }) {
   const isFree = pkg.priceIdr <= 0;
-  const ctaHref = isFree ? "/templates" : "/login?next=%2Fdashboard";
-  const ctaLabel = isFree ? "Mulai Gratis" : `Mulai dengan ${pkg.name}`;
+  const ctaHref = "/templates";
+  const ctaLabel = isFree ? "Mulai Gratis" : `Mulai Susun (${pkg.name})`;
 
   const highlights = isFree
     ? [
@@ -173,10 +173,10 @@ function AddonRow({ pkg }: { pkg: PackageCatalogItem }) {
           </p>
         </div>
         <Link
-          href="/login?next=%2Fdashboard%2Fbilling"
+          href="/dashboard?view=invitations"
           className="btn-editorial !w-auto min-h-[44px] !py-2.5 !px-4 inline-flex items-center justify-center whitespace-nowrap shrink-0"
         >
-          Kelola di Pembayaran
+          Kelola di Undangan Saya
         </Link>
       </div>
     </div>
@@ -187,6 +187,8 @@ export default async function PricingPage() {
   const { packages } = await listActivePackages(false);
   const visiblePackages = packages.filter((p) => isCustomerVisiblePackage(p));
   const plans = visiblePackages.filter((p) => p.kind === "plan");
+  const freePlan = plans.find((p) => p.priceIdr <= 0) ?? null;
+  const paidPlans = plans.filter((p) => p.priceIdr > 0);
   const addons = visiblePackages.filter((p) => p.kind === "addon");
 
   return (
@@ -206,13 +208,56 @@ export default async function PricingPage() {
           </p>
         </section>
 
+        {freePlan && (
+          <section
+            aria-label="Draft gratis sebelum publikasi"
+            className="border border-[var(--border)] bg-[var(--bg-secondary)] p-6 md:p-7 flex flex-col md:flex-row md:items-center justify-between gap-5"
+          >
+            <div className="space-y-2 max-w-2xl">
+              <div className="flex flex-wrap items-baseline gap-3">
+                <span className="eyebrow text-[var(--accent)]">{freePlan.name}</span>
+                <span className="font-display text-2xl text-[var(--text-primary)] tabular-nums">
+                  {formatIdr(freePlan.priceIdr)}
+                </span>
+              </div>
+              <p className="font-body text-sm text-[var(--text-primary)] leading-relaxed">
+                {freePlan.tagline}
+              </p>
+              <p className="font-body text-xs text-[var(--text-secondary)]">
+                Buat banyak draft · Edit teks, foto, musik &amp; desain · Pratinjau tampilan tamu tanpa batas waktu
+              </p>
+            </div>
+            <Link
+              href="/templates"
+              className="btn-editorial !w-auto min-h-[44px] !px-5 inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
+            >
+              Mulai Gratis Sekarang
+              <ArrowRight size={14} strokeWidth={1.6} />
+            </Link>
+          </section>
+        )}
+
         <section
-          aria-label="Daftar paket undangan"
-          className="grid gap-6 md:grid-cols-2 lg:grid-cols-3"
+          aria-label="Daftar paket publikasi"
+          className="space-y-4"
         >
-          {plans.map((pkg) => (
-            <PlanCard key={pkg.code} pkg={pkg} />
-          ))}
+          <div className="grid gap-6 md:grid-cols-2">
+            {paidPlans.map((pkg) => (
+              <PlanCard key={pkg.code} pkg={pkg} />
+            ))}
+          </div>
+          <div className="border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-5 py-4 flex flex-wrap items-center justify-between gap-3 font-body text-xs text-[var(--text-secondary)]">
+            <span>
+              Untuk Wedding Organizer, freelancer, atau vendor yang menerbitkan banyak undangan klien
+              dengan tarif mitra reseller (Basic Rp25.000 · Premium Rp45.000).
+            </span>
+            <Link
+              href="/business"
+              className="text-[var(--accent)] underline underline-offset-4 hover:opacity-80 font-medium whitespace-nowrap"
+            >
+              Pelajari Program Reseller &rarr;
+            </Link>
+          </div>
         </section>
 
         {/* Collapsible detailed comparison */}

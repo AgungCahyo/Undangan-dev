@@ -41,10 +41,12 @@ import { SectionTabs } from "@/src/components/ui/SectionTabs";
 import { TemplateCatalogBrowser } from "@/src/components/templates/TemplateCatalogBrowser";
 import type { PublicTemplateSummary } from "@/src/components/templates/TemplateCatalogCard";
 import {
+  ConfirmDialog,
   EmptyState,
   InlineFeedback,
   StatusText,
 } from "@/src/components/ui/primitives";
+import { useToast } from "@/src/components/ui/Toast";
 import type { DashboardInvitationPreview } from "@/app/dashboard/page";
 
 export type DashboardView = "templates" | "invitations";
@@ -90,6 +92,7 @@ export function DashboardClient({
   initialView,
 }: DashboardClientProps) {
   const router = useRouter();
+  const toast = useToast();
   const createPanelRef = useRef<HTMLElement | null>(null);
 
   const defaultView: DashboardView =
@@ -101,7 +104,7 @@ export function DashboardClient({
   const [showCreate, setShowCreate] = useState(Boolean(initialTemplateKey) && !schemaError);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "published" | "draft" | "archived">("all");
-  const [confirmArchiveId, setConfirmArchiveId] = useState<string | null>(null);
+  const [archiveTarget, setArchiveTarget] = useState<DashboardInvitationSummary | null>(null);
   const [archivingId, setArchivingId] = useState<string | null>(null);
   const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
   const [restoringId, setRestoringId] = useState<string | null>(null);
@@ -215,9 +218,10 @@ export function DashboardClient({
     try {
       await navigator.clipboard.writeText(url);
       setCopiedId(inv.id);
+      toast.success("Tautan undangan publik berhasil disalin.");
       setTimeout(() => setCopiedId((prev) => (prev === inv.id ? null : prev)), 2200);
     } catch {
-      setError(`Tidak dapat menyalin otomatis. Tautan publik Anda: ${url}`);
+      toast.error(`Tidak dapat menyalin otomatis. Tautan publik Anda: ${url}`);
     }
   };
 
@@ -273,8 +277,10 @@ export function DashboardClient({
       setInvitations((prev) =>
         prev.map((item) => (item.id === inv.id ? { ...item, status: "archived" } : item))
       );
-      setConfirmArchiveId(null);
-      setNotice(`Undangan "${inv.title}" diarsipkan. Anda dapat memulihkannya kapan saja dari tab Diarsipkan.`);
+      setArchiveTarget(null);
+      toast.success(
+        `Undangan "${inv.title}" diarsipkan. Anda dapat memulihkannya kapan saja dari tab Diarsipkan.`
+      );
     } catch (err) {
       setError(getErrorMessage(err, "Gagal mengarsipkan undangan."));
     } finally {
@@ -300,7 +306,7 @@ export function DashboardClient({
       setInvitations((prev) =>
         prev.map((item) => (item.id === inv.id ? { ...item, status: "draft" } : item))
       );
-      setNotice(`Undangan "${inv.title}" dipulihkan sebagai Draft.`);
+      toast.success(`Undangan "${inv.title}" dipulihkan sebagai Draft.`);
     } catch (err) {
       setError(getErrorMessage(err, "Gagal memulihkan undangan."));
     } finally {
@@ -328,8 +334,8 @@ export function DashboardClient({
       }
       setInvitations((prev) => [json.invitation!, ...prev]);
       setStatusFilter("all");
-      setNotice(
-        `Salinan draft "${json.invitation.title}" berhasil dibuat (/i/${json.invitation.slug}). Data tamu & paket tidak ikut disalin.`
+      toast.success(
+        `Salinan draft "${json.invitation.title}" berhasil dibuat (/i/${json.invitation.slug}).`
       );
     } catch (err) {
       setError(getErrorMessage(err, "Gagal menduplikasi undangan."));
@@ -363,9 +369,9 @@ export function DashboardClient({
       );
       setEditingSlugId(null);
       setSlugDraft("");
-      setNotice(
+      toast.success(
         inv.status === "published" && json.previousSlug && json.previousSlug !== json.slug
-          ? `Alamat tautan diubah ke /i/${json.slug}. Tautan lama /i/${json.previousSlug} otomatis dialihkan.`
+          ? `Alamat tautan diubah ke /i/${json.slug}. Tautan lama otomatis dialihkan.`
           : `Alamat tautan berhasil diubah ke /i/${json.slug}.`
       );
     } catch (err) {
@@ -1014,7 +1020,6 @@ export function DashboardClient({
                                         <button
                                           type="button"
                                           onClick={() => {
-                                            setConfirmArchiveId(null);
                                             setEditingSlugId(
                                               editingSlugId === inv.id ? null : inv.id
                                             );
@@ -1040,42 +1045,14 @@ export function DashboardClient({
                                       </button>
 
                                       {!inv.isLegacyRoot ? (
-                                        confirmArchiveId === inv.id ? (
-                                          <div className="px-3.5 py-2 border-t border-[var(--border-subtle)] space-y-2">
-                                            <p className="font-body text-[11px] text-[var(--text-secondary)]">
-                                              Simpan ke arsip? Bisa dibuka lagi kapan saja.
-                                            </p>
-                                            <div className="flex items-center gap-1.5">
-                                              <button
-                                                type="button"
-                                                disabled={archivingId === inv.id}
-                                                onClick={() => void handleArchive(inv)}
-                                                className="flex-1 px-2.5 py-1.5 min-h-[34px] border border-red-700 bg-red-700 text-white font-body text-[11px] font-medium hover:bg-red-800 disabled:opacity-60"
-                                              >
-                                                {archivingId === inv.id
-                                                  ? "Proses..."
-                                                  : "Ya, Arsipkan"}
-                                              </button>
-                                              <button
-                                                type="button"
-                                                disabled={archivingId === inv.id}
-                                                onClick={() => setConfirmArchiveId(null)}
-                                                className="btn-editorial-sm min-h-[34px] !px-2.5 text-[11px]"
-                                              >
-                                                Batal
-                                              </button>
-                                            </div>
-                                          </div>
-                                        ) : (
-                                          <button
-                                            type="button"
-                                            onClick={() => setConfirmArchiveId(inv.id)}
-                                            className="px-3.5 py-2.5 text-left inline-flex items-center gap-2 font-body text-xs text-red-700 hover:bg-red-50 border-t border-[var(--border-subtle)] mt-1"
-                                          >
-                                            <Archive size={13} aria-hidden="true" />
-                                            Simpan ke Arsip
-                                          </button>
-                                        )
+                                        <button
+                                          type="button"
+                                          onClick={() => setArchiveTarget(inv)}
+                                          className="px-3.5 py-2.5 text-left inline-flex items-center gap-2 font-body text-xs text-[var(--status-error)] hover:bg-[var(--status-error-bg)] border-t border-[var(--border-subtle)] mt-1"
+                                        >
+                                          <Archive size={13} aria-hidden="true" />
+                                          Simpan ke Arsip
+                                        </button>
                                       ) : null}
                                     </div>
                                   </details>
@@ -1093,6 +1070,23 @@ export function DashboardClient({
           </>
         )}
       </main>
+
+      <ConfirmDialog
+        open={archiveTarget !== null}
+        title="Simpan undangan ke arsip?"
+        description={
+          archiveTarget
+            ? `Undangan "${archiveTarget.title}" akan dipindahkan ke tab Diarsipkan dan tidak tampil sementara. Anda bisa memulihkannya kapan saja.`
+            : ""
+        }
+        confirmLabel="Ya, Arsipkan"
+        destructive
+        busy={archivingId !== null}
+        onCancel={() => setArchiveTarget(null)}
+        onConfirm={() => {
+          if (archiveTarget) void handleArchive(archiveTarget);
+        }}
+      />
     </div>
   );
 }

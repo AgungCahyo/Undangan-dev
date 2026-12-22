@@ -117,4 +117,4 @@ Palettes in `src/data/theme.ts`. CSS variables (`--accent`, `--bg-primary`, …)
 
 ## License
 
-Private — Agung & Ayu wedding invitation.
+Private — Agung & Ayu wedding invitation. est

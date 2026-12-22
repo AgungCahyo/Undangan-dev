@@ -256,17 +256,67 @@ function makeClassicSignatureDocument(): InvitationDocumentV1 {
     displayDate: "12 September 2027",
     timezone: "Asia/Jakarta",
   };
-  base.sections = base.sections.map((section) =>
-    section.type === "closing"
-      ? {
-          ...section,
-          props: {
-            ...section.props,
-            signatureHeading: "Sekar & Damar",
-          },
-        }
-      : section
-  );
+  base.sections = base.sections.map((section) => {
+    if (section.type === "events") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          items: section.props.items.map((item) => ({
+            ...item,
+            dateISO: "2027-09-12",
+            dayName: "Minggu",
+          })),
+        },
+      };
+    }
+    if (section.type === "rsvp") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          deadline: "2 September 2027",
+          mainEventDayName: "Minggu",
+        },
+      };
+    }
+    if (section.type === "digital_gift") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          methods: [
+            {
+              id: "bca-groom",
+              owner: "groom" as const,
+              type: "bank" as const,
+              label: "Bank Central Asia (BCA)",
+              accountNumber: "0000000001",
+              accountHolder: "Damar Kusuma Putra",
+            },
+            {
+              id: "mandiri-bride",
+              owner: "bride" as const,
+              type: "bank" as const,
+              label: "Bank Mandiri",
+              accountNumber: "0000000002",
+              accountHolder: "Sekarayu Larasati",
+            },
+          ],
+        },
+      };
+    }
+    if (section.type === "closing") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          signatureHeading: "Sekar & Damar",
+        },
+      };
+    }
+    return section;
+  });
   return parseInvitationDocument(base);
 }
 

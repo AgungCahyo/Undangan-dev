@@ -89,7 +89,7 @@ function SignaturePersonBlock({
           alt={name}
           fill
           unoptimized={unoptimized}
-          className="object-contain object-bottom grayscale-[15%] contrast-[1.03]"
+          className="object-cover object-top grayscale-[15%] contrast-[1.03]"
           style={mediaCss.imgStyle}
           sizes="(max-width: 768px) 260px, 300px"
           placeholder={blurUrl ? "blur" : "empty"}
@@ -100,12 +100,12 @@ function SignaturePersonBlock({
   );
 
   const textBlock = (
-    <div className={horizontalEditorial ? "flex-1 min-w-0" : "contents"}>
-      <p className="eyebrow mb-5">{role}</p>
+    <div className={horizontalEditorial ? "flex-1 min-w-0 w-full" : "contents"}>
+      <p className="eyebrow mb-4 md:mb-5 max-w-full [overflow-wrap:anywhere]">{role}</p>
 
-      <div className="relative max-w-full">
+      <div className="relative max-w-full min-w-0">
         <span
-          className={`pointer-events-none select-none absolute -z-10 top-1/2 -translate-y-1/2 font-maellen text-[6.5rem] md:text-[8.5rem] leading-none text-[var(--accent-muted)] opacity-[0.18] ${
+          className={`pointer-events-none select-none absolute -z-10 top-1/2 -translate-y-1/2 font-maellen text-[5.5rem] sm:text-[6.5rem] md:text-[8.5rem] leading-none text-[var(--accent-muted)] opacity-[0.18] ${
             isLeft
               ? "-right-2 md:-right-6"
               : isCenter
@@ -116,23 +116,26 @@ function SignaturePersonBlock({
         >
           {name.charAt(0)}
         </span>
-        <h2 className="font-maellen text-[clamp(2.2rem,6vw,4rem)] leading-none tracking-normal mb-1 text-[var(--text-primary)] break-words max-w-full">
+        <h2
+          data-kn-role="signature-couple-name"
+          className="font-maellen text-[clamp(2rem,6vw,4rem)] leading-[1.02] tracking-normal mb-1.5 text-[var(--text-primary)] [overflow-wrap:anywhere] max-w-full"
+        >
           {name}
         </h2>
       </div>
       {fullName && fullName !== name && (
-        <p className="text-[var(--text-tertiary)] text-sm font-body mb-8 break-words max-w-full">
+        <p className="text-[var(--text-tertiary)] text-sm font-body mb-6 md:mb-8 [overflow-wrap:anywhere] max-w-full">
           {fullName}
         </p>
       )}
 
       {parents.length > 0 && (
-        <div className="space-y-1.5 mb-8">
+        <div className="space-y-1.5 mb-6 md:mb-8 max-w-full">
           <p className="eyebrow mb-3">{parentLabel}</p>
           {parents.map((parent, idx) => (
             <p
               key={`${parent}-${idx}`}
-              className="text-[var(--text-secondary)] text-sm font-body leading-relaxed break-words"
+              className="text-[var(--text-secondary)] text-sm font-body leading-relaxed [overflow-wrap:anywhere]"
             >
               {parent}
             </p>
@@ -156,9 +159,10 @@ function SignaturePersonBlock({
 
   return (
     <article
-      className={`relative flex ${
+      data-kn-role={horizontalEditorial ? "signature-couple-editorial-card" : undefined}
+      className={`relative flex min-w-0 ${
         horizontalEditorial
-          ? "flex-col sm:flex-row items-center sm:items-start gap-8 text-center sm:text-left border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6 md:p-8"
+          ? "flex-col sm:flex-row items-center sm:items-start gap-6 sm:gap-8 text-center sm:text-left border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-5 sm:p-6 md:p-8"
           : `flex-col ${offsetClass} ${
               isCenter
                 ? "items-center text-center"
@@ -183,7 +187,7 @@ export function SignatureCouple(props: TemplateCoupleProps) {
       id="couple"
       data-kn-template-component="signature-couple"
       data-kn-render-mode={renderMode}
-      className="section bg-[var(--bg-primary)]"
+      className="section bg-[var(--bg-primary)] overflow-x-clip"
     >
       <div className="section-inner">
         <SectionHeader label={sectionLabel} />
@@ -191,7 +195,8 @@ export function SignatureCouple(props: TemplateCoupleProps) {
         {layoutVariant === "portrait" ? (
           <div
             data-kn-role="signature-couple-grid"
-            className="max-w-xl mx-auto grid grid-cols-1 gap-12"
+            data-kn-variant="portrait"
+            className="max-w-xl mx-auto grid grid-cols-1 gap-10 md:gap-12"
           >
             <SignaturePersonBlock
               role={bride.roleLabel}
@@ -206,11 +211,11 @@ export function SignatureCouple(props: TemplateCoupleProps) {
               offsetClass=""
             />
             <div className="flex items-center justify-center gap-4" aria-hidden="true">
-              <span className="w-14 h-px bg-[var(--border)]" />
+              <span className="w-12 sm:w-14 h-px bg-[var(--border)]" />
               <span className="font-calligraphy text-5xl text-[var(--accent)] leading-none">
                 &amp;
               </span>
-              <span className="w-14 h-px bg-[var(--border)]" />
+              <span className="w-12 sm:w-14 h-px bg-[var(--border)]" />
             </div>
             <SignaturePersonBlock
               role={groom.roleLabel}
@@ -228,7 +233,8 @@ export function SignatureCouple(props: TemplateCoupleProps) {
         ) : layoutVariant === "editorial" ? (
           <div
             data-kn-role="signature-couple-grid"
-            className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8"
+            data-kn-variant="editorial"
+            className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8"
           >
             <SignaturePersonBlock
               role={bride.roleLabel}
@@ -261,7 +267,7 @@ export function SignatureCouple(props: TemplateCoupleProps) {
           <div className="max-w-5xl mx-auto">
             <div
               data-kn-role="signature-couple-grid"
-              className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] md:items-center gap-12 md:gap-6 lg:gap-10"
+              className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] md:items-center gap-10 md:gap-6 lg:gap-10"
             >
               <SignaturePersonBlock
                 role={bride.roleLabel}
@@ -275,6 +281,20 @@ export function SignatureCouple(props: TemplateCoupleProps) {
                 align="left"
                 offsetClass="md:-mt-6 lg:-mt-10"
               />
+
+              <div
+                data-kn-role="signature-couple-divider-mobile"
+                className="flex md:hidden items-center justify-center gap-4 my-1"
+                aria-hidden="true"
+              >
+                <span className="w-12 h-px bg-[var(--border)]" />
+                <Ornament className="w-2.5 h-2.5" />
+                <span className="font-calligraphy text-4xl text-[var(--accent)] leading-none">
+                  &amp;
+                </span>
+                <Ornament className="w-2.5 h-2.5" />
+                <span className="w-12 h-px bg-[var(--border)]" />
+              </div>
 
               <div
                 data-kn-role="signature-couple-divider"
@@ -346,7 +366,7 @@ export function SignatureQuote({
         <div className="max-w-[var(--prose-max)] mx-auto text-center py-6 md:py-10">
           {text && (
             <blockquote
-              className="font-display text-[clamp(1.375rem,3.8vw,2.15rem)] text-[var(--text-primary)] leading-[2] text-balance break-words"
+              className="font-display text-[clamp(1.375rem,3.8vw,2.15rem)] text-[var(--text-primary)] leading-[2] text-balance [overflow-wrap:anywhere]"
               dir={dir}
               lang={lang}
             >
@@ -359,7 +379,7 @@ export function SignatureQuote({
           </div>
 
           {translation && (
-            <p className="text-sm md:text-[0.95rem] text-[var(--text-secondary)] font-body italic leading-relaxed max-w-md mx-auto break-words">
+            <p className="text-sm md:text-[0.95rem] text-[var(--text-secondary)] font-body italic leading-relaxed max-w-md mx-auto [overflow-wrap:anywhere]">
               {translation}
             </p>
           )}
@@ -384,13 +404,16 @@ function SignatureEventBlock({
     <article
       className={
         asCard
-          ? "text-center border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-8"
-          : "text-center"
+          ? "text-center border border-[var(--border)] bg-[var(--bg-elevated)] p-5 sm:p-8 min-w-0"
+          : "text-center min-w-0"
       }
     >
-      <p className="eyebrow mb-4">{item.title}</p>
+      <p className="eyebrow mb-4 [overflow-wrap:anywhere]">{item.title}</p>
       <p className="eyebrow mb-3 text-[var(--text-secondary)]">{item.dayName}</p>
-      <p className="font-display text-[clamp(3.25rem,12vw,5.75rem)] leading-none tracking-tight text-[var(--text-primary)] tabular-nums">
+      <p
+        data-kn-role="signature-event-day"
+        className="font-display text-[clamp(3.25rem,12vw,5.75rem)] leading-none tracking-tight text-[var(--text-primary)] tabular-nums"
+      >
         {String(day).padStart(2, "0")}
       </p>
       <p className="font-display italic text-lg md:text-xl text-[var(--text-secondary)] mt-2 mb-8">
@@ -399,14 +422,14 @@ function SignatureEventBlock({
 
       {visibleTimes.length > 0 && (
         <div
-          className={`grid gap-6 md:gap-12 max-w-md mx-auto mb-8 ${
+          className={`grid gap-4 sm:gap-6 md:gap-12 max-w-md mx-auto mb-8 ${
             visibleTimes.length > 1 ? "grid-cols-2" : "grid-cols-1"
           }`}
         >
           {visibleTimes.map((t, idx) => (
-            <div key={`${t.label}-${idx}`}>
-              <p className="eyebrow mb-1.5">{t.label}</p>
-              <p className="font-body text-sm md:text-base text-[var(--text-primary)] tabular-nums">
+            <div key={`${t.label}-${idx}`} className="min-w-0">
+              <p className="eyebrow mb-1.5 [overflow-wrap:anywhere]">{t.label}</p>
+              <p className="font-body text-xs sm:text-sm md:text-base text-[var(--text-primary)] tabular-nums [overflow-wrap:anywhere]">
                 {t.value}
               </p>
             </div>
@@ -415,12 +438,12 @@ function SignatureEventBlock({
       )}
 
       {item.venue && (
-        <p className="font-display text-xl md:text-2xl text-[var(--text-primary)] mb-2 break-words">
+        <p className="font-display text-xl md:text-2xl text-[var(--text-primary)] mb-2 [overflow-wrap:anywhere]">
           {item.venue}
         </p>
       )}
       {item.address && (
-        <p className="font-body text-sm md:text-base text-[var(--text-secondary)] leading-relaxed max-w-sm mx-auto mb-7 break-words">
+        <p className="font-body text-sm md:text-base text-[var(--text-secondary)] leading-relaxed max-w-sm mx-auto mb-7 [overflow-wrap:anywhere]">
           {item.address}
         </p>
       )}
@@ -492,7 +515,7 @@ export function SignatureEvents(props: TemplateEventDetailsProps) {
       id="events"
       data-kn-template-component="signature-events"
       data-kn-render-mode={renderMode}
-      className="section bg-[var(--bg-primary)]"
+      className="section bg-[var(--bg-primary)] overflow-x-clip"
     >
       <div
         className={`section-inner ${
@@ -508,7 +531,7 @@ export function SignatureEvents(props: TemplateEventDetailsProps) {
             Jadwal acara akan segera ditambahkan.
           </p>
         ) : layoutVariant === "timeline" ? (
-          <div className="relative pl-6 md:pl-8 border-l border-[var(--border)] space-y-10 max-w-2xl mx-auto text-left">
+          <div className="relative pl-5 sm:pl-6 md:pl-8 border-l border-[var(--border)] space-y-8 sm:space-y-10 max-w-2xl mx-auto text-left">
             {resolvedItems.map((item) => {
               const { day, month, year } = splitEventDate(item.dateISO);
               const visibleTimes = item.times.filter((t) =>
@@ -517,14 +540,16 @@ export function SignatureEvents(props: TemplateEventDetailsProps) {
               return (
                 <article
                   key={item.id}
-                  className="relative border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6 space-y-3"
+                  className="relative border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 sm:p-6 space-y-3 min-w-0"
                 >
                   <span
-                    className="absolute -left-[31px] md:-left-[39px] top-7 h-3 w-3 rounded-full bg-[var(--accent)] ring-4 ring-[var(--bg-primary)]"
+                    className="absolute -left-[27px] sm:-left-[31px] md:-left-[39px] top-6 sm:top-7 h-3 w-3 rounded-full bg-[var(--accent)] ring-4 ring-[var(--bg-primary)]"
                     aria-hidden="true"
                   />
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="eyebrow text-[var(--accent)]">{item.title}</p>
+                    <p className="eyebrow text-[var(--accent)] [overflow-wrap:anywhere]">
+                      {item.title}
+                    </p>
                     <span className="text-xs text-[var(--text-tertiary)] tabular-nums">
                       {item.dayName}, {String(day).padStart(2, "0")} {month} {year}
                     </span>
@@ -541,12 +566,12 @@ export function SignatureEvents(props: TemplateEventDetailsProps) {
                   {(item.venue || item.address) && (
                     <div className="pt-1 space-y-1">
                       {item.venue && (
-                        <p className="font-display text-xl text-[var(--text-primary)] break-words">
+                        <p className="font-display text-xl text-[var(--text-primary)] [overflow-wrap:anywhere]">
                           {item.venue}
                         </p>
                       )}
                       {item.address && (
-                        <p className="text-sm text-[var(--text-secondary)] leading-relaxed break-words">
+                        <p className="text-sm text-[var(--text-secondary)] leading-relaxed [overflow-wrap:anywhere]">
                           {item.address}
                         </p>
                       )}
@@ -558,7 +583,7 @@ export function SignatureEvents(props: TemplateEventDetailsProps) {
                         href={item.mapsUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="btn-editorial inline-flex items-center gap-1.5"
+                        className="btn-editorial inline-flex items-center gap-1.5 min-h-[44px]"
                       >
                         <MapPin size={13} aria-hidden="true" />
                         Peta Lokasi
@@ -579,7 +604,8 @@ export function SignatureEvents(props: TemplateEventDetailsProps) {
               return (
                 <article
                   key={item.id}
-                  className="py-6 grid grid-cols-1 md:grid-cols-[150px_1fr_auto] gap-5 items-center text-left"
+                  data-kn-role="signature-event-minimal-row"
+                  className="py-6 grid grid-cols-1 md:grid-cols-[150px_1fr_auto] gap-4 md:gap-5 items-start md:items-center text-left min-w-0"
                 >
                   <div>
                     <p className="text-[11px] uppercase tracking-[0.16em] text-[var(--text-tertiary)]">
@@ -592,10 +618,10 @@ export function SignatureEvents(props: TemplateEventDetailsProps) {
                       {month} {year}
                     </p>
                   </div>
-                  <div className="space-y-1.5">
-                    <p className="eyebrow">{item.title}</p>
+                  <div className="space-y-1.5 min-w-0">
+                    <p className="eyebrow [overflow-wrap:anywhere]">{item.title}</p>
                     {item.venue && (
-                      <p className="font-display text-xl text-[var(--text-primary)] break-words">
+                      <p className="font-display text-xl text-[var(--text-primary)] [overflow-wrap:anywhere]">
                         {item.venue}
                       </p>
                     )}
@@ -609,7 +635,7 @@ export function SignatureEvents(props: TemplateEventDetailsProps) {
                       </div>
                     )}
                     {item.address && (
-                      <p className="text-xs text-[var(--text-tertiary)] break-words">
+                      <p className="text-xs text-[var(--text-tertiary)] [overflow-wrap:anywhere]">
                         {item.address}
                       </p>
                     )}
@@ -620,7 +646,7 @@ export function SignatureEvents(props: TemplateEventDetailsProps) {
                         href={item.mapsUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="btn-editorial inline-flex items-center gap-1.5"
+                        className="btn-editorial inline-flex items-center gap-1.5 min-h-[44px]"
                       >
                         <MapPin size={13} aria-hidden="true" />
                         Peta Lokasi
@@ -679,7 +705,7 @@ export function SignatureCountdown(props: TemplateCountdownProps) {
     <section
       id="countdown"
       data-kn-template-component="signature-countdown"
-      className="section bg-[var(--bg-secondary)]"
+      className="section bg-[var(--bg-secondary)] overflow-x-clip"
     >
       <div className="section-inner">
         {time === null ? (
@@ -687,13 +713,13 @@ export function SignatureCountdown(props: TemplateCountdownProps) {
             <p className="eyebrow">{displayDate}</p>
           </div>
         ) : time.isPast ? (
-          <p className="text-center font-display text-2xl md:text-3xl text-[var(--text-primary)] italic">
+          <p className="text-center font-display text-2xl md:text-3xl text-[var(--text-primary)] italic [overflow-wrap:anywhere]">
             {pastMessage}
           </p>
         ) : (
           <>
             <div
-              className="flex flex-wrap justify-center items-start gap-x-8 sm:gap-x-0 sm:justify-between sm:max-w-xl md:max-w-2xl mx-auto"
+              className="flex flex-wrap justify-center items-start gap-x-4 min-[360px]:gap-x-7 sm:gap-x-0 sm:justify-between sm:max-w-xl md:max-w-2xl mx-auto"
               role="timer"
               aria-label="Hitung mundur menuju hari pernikahan"
             >
@@ -709,16 +735,21 @@ export function SignatureCountdown(props: TemplateCountdownProps) {
                       aria-hidden="true"
                     />
                   )}
-                  <div className="flex flex-col items-center min-w-[72px] sm:min-w-[88px] md:min-w-[100px]">
-                    <span className="font-display text-[clamp(2.75rem,7vw,5rem)] text-[var(--text-primary)] tabular-nums leading-none tracking-tight">
+                  <div className="flex flex-col items-center min-w-[64px] min-[360px]:min-w-[72px] sm:min-w-[88px] md:min-w-[100px]">
+                    <span
+                      data-kn-role="signature-countdown-value"
+                      className="font-display text-[clamp(2.35rem,7vw,5rem)] text-[var(--text-primary)] tabular-nums leading-none tracking-tight"
+                    >
                       {String(unit.value).padStart(2, "0")}
                     </span>
-                    <span className="eyebrow mt-4 md:mt-5">{unit.label}</span>
+                    <span className="eyebrow mt-3 sm:mt-4 md:mt-5">{unit.label}</span>
                   </div>
                 </Fragment>
               ))}
             </div>
-            <p className="eyebrow text-center mt-12 md:mt-16">{displayDate}</p>
+            <p className="eyebrow text-center mt-10 sm:mt-12 md:mt-16 [overflow-wrap:anywhere]">
+              {displayDate}
+            </p>
           </>
         )}
       </div>
@@ -739,7 +770,7 @@ export function SignatureImageBreak({
   return (
     <section
       data-kn-template-component="signature-image-break"
-      className="bg-[var(--bg-primary)]"
+      className="bg-[var(--bg-primary)] overflow-x-clip"
     >
       <div
         style={containerStyle}
@@ -763,7 +794,7 @@ export function SignatureImageBreak({
       </div>
 
       {caption && (
-        <p className="text-center font-display italic text-base md:text-xl text-[var(--text-secondary)] leading-relaxed max-w-lg mx-auto px-6 py-10 md:py-14 break-words">
+        <p className="text-center font-display italic text-base md:text-xl text-[var(--text-secondary)] leading-relaxed max-w-lg mx-auto px-6 py-10 md:py-14 [overflow-wrap:anywhere]">
           {caption}
         </p>
       )}

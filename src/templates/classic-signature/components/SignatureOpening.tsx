@@ -113,25 +113,26 @@ export function SignatureOpening(props: TemplateOpeningProps) {
     layoutVariant === "centered" ? (
       <div
         data-inv-cover-layout="centered"
-        className="relative w-full max-w-2xl flex flex-col items-center text-center mb-5 md:mb-7 space-y-1.5"
+        className="relative w-full max-w-2xl flex flex-col items-center text-center mb-3 md:mb-5 space-y-1.5 min-w-0"
       >
         <h1
           data-kn-role="signature-cover-title"
           style={headingFontStyle}
-          className="font-maellen text-[clamp(2.4rem,7.5vw,5rem)] leading-[0.98] text-[var(--text-primary)] break-words max-w-full"
+          className="font-maellen text-[clamp(2rem,6.5vw,4.75rem)] leading-[0.98] text-[var(--text-primary)] [overflow-wrap:anywhere] max-w-full min-w-0"
         >
           {brideHeading}
         </h1>
         <span
+          data-kn-role="signature-cover-ampersand"
           style={secondaryTextStyle}
-          className="font-maellen italic text-[clamp(2rem,5vw,3.5rem)] text-[var(--accent)]/85 leading-none"
+          className="font-maellen italic text-[clamp(1.75rem,4.8vw,3.25rem)] text-[var(--accent)]/85 leading-none"
         >
           &amp;
         </span>
         <h1
           data-kn-role="signature-cover-title"
           style={headingFontStyle}
-          className="font-maellen text-[clamp(2.4rem,7.5vw,5rem)] leading-[0.98] text-[var(--text-primary)] break-words max-w-full"
+          className="font-maellen text-[clamp(2rem,6.5vw,4.75rem)] leading-[0.98] text-[var(--text-primary)] [overflow-wrap:anywhere] max-w-full min-w-0"
         >
           {groomHeading}
         </h1>
@@ -139,15 +140,16 @@ export function SignatureOpening(props: TemplateOpeningProps) {
     ) : layoutVariant === "editorial" ? (
       <div
         data-inv-cover-layout="editorial"
-        className="relative w-full max-w-2xl flex flex-col items-center text-center border-y border-[var(--accent)]/35 py-4 md:py-5 mb-5 md:mb-7 space-y-2"
+        className="relative w-full max-w-2xl flex flex-col items-center text-center border-y border-[var(--accent)]/35 py-3 md:py-4 mb-3 md:mb-5 space-y-2 min-w-0"
       >
         <h1
           data-kn-role="signature-cover-title"
           style={headingFontStyle}
-          className="font-maellen text-[clamp(2.25rem,7vw,4.5rem)] leading-[1.02] text-[var(--text-primary)] break-words max-w-full"
+          className="font-maellen text-[clamp(1.9rem,6.2vw,4.25rem)] leading-[1.04] text-[var(--text-primary)] [overflow-wrap:anywhere] max-w-full min-w-0"
         >
           {brideHeading}{" "}
           <span
+            data-kn-role="signature-cover-ampersand"
             style={secondaryTextStyle}
             className="italic text-[var(--accent)]/90 font-normal"
           >
@@ -159,34 +161,35 @@ export function SignatureOpening(props: TemplateOpeningProps) {
     ) : (
       <div
         data-inv-cover-layout="asymmetric"
-        className="relative w-full max-w-3xl flex flex-col items-center mb-5 md:mb-7"
+        className="relative w-full max-w-3xl flex flex-col items-center mb-3 md:mb-5 min-w-0"
       >
-        <div className="w-full md:pl-4 lg:pl-12 text-left">
+        <div className="w-full min-w-0 pl-1 md:pl-4 lg:pl-12 text-left">
           <h1
             data-kn-role="signature-cover-title"
             style={headingFontStyle}
-            className="font-maellen text-[clamp(2.4rem,8vw,5.5rem)] leading-[0.95] text-[var(--text-primary)] break-words max-w-full"
+            className="font-maellen text-[clamp(2.1rem,7vw,5rem)] leading-[0.98] text-[var(--text-primary)] [overflow-wrap:anywhere] max-w-full min-w-0"
           >
             {brideHeading}
           </h1>
         </div>
 
-        <div className="relative w-full flex items-center justify-center my-1 md:my-2">
-          <span className="absolute left-0 top-1/2 w-[25%] h-px bg-[var(--accent)]/35" />
+        <div className="relative w-full flex items-center justify-center my-1 md:my-1.5">
+          <span className="absolute left-0 top-1/2 w-[22%] sm:w-[25%] h-px bg-[var(--accent)]/35" />
           <span
+            data-kn-role="signature-cover-ampersand"
             style={secondaryTextStyle}
-            className="font-maellen italic text-[clamp(2.6rem,7vw,5rem)] text-[var(--accent)]/85 leading-none"
+            className="font-maellen italic text-[clamp(2.15rem,6.2vw,4.5rem)] text-[var(--accent)]/85 leading-none"
           >
             &amp;
           </span>
-          <span className="absolute right-0 top-1/2 w-[25%] h-px bg-[var(--accent)]/35" />
+          <span className="absolute right-0 top-1/2 w-[22%] sm:w-[25%] h-px bg-[var(--accent)]/35" />
         </div>
 
-        <div className="w-full md:pr-4 lg:pr-12 text-right">
+        <div className="w-full min-w-0 pr-1 md:pr-4 lg:pr-12 text-right">
           <h1
             data-kn-role="signature-cover-title"
             style={headingFontStyle}
-            className="font-maellen text-[clamp(2.4rem,8vw,5.5rem)] leading-[0.95] text-[var(--text-primary)] break-words max-w-full"
+            className="font-maellen text-[clamp(2.1rem,7vw,5rem)] leading-[0.98] text-[var(--text-primary)] [overflow-wrap:anywhere] max-w-full min-w-0"
           >
             {groomHeading}
           </h1>
@@ -197,9 +200,9 @@ export function SignatureOpening(props: TemplateOpeningProps) {
   const mainLayoutContent = (
     <div
       data-kn-role="signature-cover-stage"
-      className="relative flex h-full min-h-[inherit] flex-col items-center justify-between px-5 pb-7 pt-8 text-center md:px-10 md:pb-10 md:pt-10"
+      className="relative flex min-h-full w-full flex-col items-center justify-between px-4 sm:px-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[calc(var(--kn-preview-header-h,0px)+max(1.25rem,env(safe-area-inset-top)))] text-center md:px-10 md:pb-6 lg:pb-8 md:pt-[calc(var(--kn-preview-header-h,0px)+1.5rem)]"
     >
-      <div className="flex shrink-0 flex-col items-center">
+      <div className="flex shrink-0 flex-col items-center max-w-full">
         {showMonogram && (
           <motion.span
             data-inv-cover-monogram="true"
@@ -208,7 +211,7 @@ export function SignatureOpening(props: TemplateOpeningProps) {
             variants={fadeUp}
             transition={{ ...easeOut, delay: isEditorMode ? 0 : 0.1 }}
             style={secondaryTextStyle}
-            className="mb-2 font-maellen text-2xl text-[var(--accent)] md:text-3xl"
+            className="mb-1.5 sm:mb-2 font-maellen text-2xl text-[var(--accent)] md:text-3xl leading-none"
             aria-hidden="true"
           >
             {monogram}
@@ -221,21 +224,21 @@ export function SignatureOpening(props: TemplateOpeningProps) {
           variants={fadeUp}
           transition={{ ...easeOut, delay: isEditorMode ? 0 : 0.25 }}
           style={secondaryTextStyle}
-          className="eyebrow text-[var(--text-tertiary)]"
+          className="eyebrow text-[var(--text-tertiary)] max-w-full [overflow-wrap:anywhere]"
         >
           {resolvedCover.label}
         </motion.p>
       </div>
 
-      <div className="min-h-10 w-full flex-1" aria-hidden="true" />
+      <div className="min-h-3 sm:min-h-5 md:min-h-4 w-full flex-1" aria-hidden="true" />
 
-      <div className="flex w-full max-w-3xl shrink-0 flex-col items-center">
+      <div className="flex w-full max-w-3xl shrink-0 flex-col items-center min-w-0">
         <motion.div
           initial={isEditorMode ? false : "hidden"}
           animate="visible"
           variants={fadeUp}
           transition={{ ...easeOut, delay: isEditorMode ? 0 : 0.4 }}
-          className="w-full flex flex-col items-center"
+          className="w-full flex flex-col items-center min-w-0"
         >
           {coupleHeadingBlock}
         </motion.div>
@@ -246,9 +249,9 @@ export function SignatureOpening(props: TemplateOpeningProps) {
             animate="visible"
             variants={fadeUp}
             transition={{ ...easeOut, delay: isEditorMode ? 0 : 1.1 }}
-            className="mb-3 md:mb-4"
+            className="mb-2 sm:mb-2.5 md:mb-3"
           >
-            <Flourish className="mx-auto w-32 text-[var(--accent)]/55 md:w-44" />
+            <Flourish className="mx-auto w-28 sm:w-32 text-[var(--accent)]/55 md:w-40" />
           </motion.div>
         )}
 
@@ -258,7 +261,7 @@ export function SignatureOpening(props: TemplateOpeningProps) {
           variants={fadeUp}
           transition={{ ...easeOut, delay: isEditorMode ? 0 : 1.2 }}
           style={secondaryTextStyle}
-          className="mb-4 font-body text-xs tracking-[0.08em] text-[var(--text-secondary)] md:text-sm"
+          className="mb-3 sm:mb-3.5 font-body text-xs tracking-[0.08em] text-[var(--text-secondary)] md:text-sm max-w-full [overflow-wrap:anywhere]"
         >
           {displayDate}
         </motion.p>
@@ -269,25 +272,25 @@ export function SignatureOpening(props: TemplateOpeningProps) {
             animate="visible"
             variants={fadeUp}
             transition={{ ...easeOut, delay: isEditorMode ? 0 : 1.3 }}
-            className="mb-5 flex flex-col items-center max-w-full"
+            className="mb-3.5 sm:mb-4 flex flex-col items-center max-w-full min-w-0"
           >
             <p
               style={secondaryTextStyle}
-              className="mb-1.5 font-display text-xs italic text-[var(--text-tertiary)] md:text-sm"
+              className="mb-1 font-display text-xs italic text-[var(--text-tertiary)] md:text-sm max-w-full [overflow-wrap:anywhere]"
             >
               {resolvedCover.guestGreetingLabel ?? "Kepada Yth. Bapak/Ibu/Saudara/i"}
             </p>
 
             <p
               style={secondaryTextStyle}
-              className="border-b border-[var(--accent)]/40 px-6 pb-1.5 font-display text-lg capitalize text-[var(--text-primary)] md:text-xl break-words max-w-full"
+              className="border-b border-[var(--accent)]/40 px-4 sm:px-6 pb-1.5 font-display text-base sm:text-lg capitalize text-[var(--text-primary)] md:text-xl [overflow-wrap:anywhere] max-w-full"
             >
               {props.guestName}
             </p>
           </motion.div>
         )}
 
-        <div className="flex flex-col items-center">
+        <div className="flex flex-col items-center max-w-full">
           <motion.button
             type="button"
             initial={
@@ -295,7 +298,7 @@ export function SignatureOpening(props: TemplateOpeningProps) {
                 ? false
                 : reduceMotion
                   ? { opacity: 0 }
-                  : { opacity: 0, scale: 1.4, y: -16 }
+                  : { opacity: 0, scale: 1.15, y: -10 }
             }
             animate={{ opacity: 1, scale: 1, y: 0 }}
             transition={
@@ -322,8 +325,9 @@ export function SignatureOpening(props: TemplateOpeningProps) {
               handleEnter();
             }}
             disabled={!isEditorMode && isEntering}
+            data-kn-role="signature-open-btn"
             aria-label={isEditorMode ? "Pilih sampul undangan" : "Buka undangan"}
-            className="relative h-28 w-28 sm:h-32 sm:w-32 md:h-36 md:w-36 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] disabled:pointer-events-none"
+            className="relative h-24 w-24 sm:h-28 sm:w-28 md:h-32 md:w-32 rounded-full cursor-pointer select-none touch-manipulation focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] disabled:pointer-events-none"
           >
             {!isEditorMode && isEntering && !reduceMotion ? (
               <>
@@ -359,7 +363,7 @@ export function SignatureOpening(props: TemplateOpeningProps) {
               delay: isEditorMode ? 0 : isEntering ? 0 : 2.1,
             }}
             style={secondaryTextStyle}
-            className="mt-1 font-display text-xs italic text-[var(--text-tertiary)] md:text-sm"
+            className="mt-1 font-display text-xs italic text-[var(--text-tertiary)] md:text-sm max-w-full [overflow-wrap:anywhere]"
             aria-hidden="true"
           >
             {resolvedCover.openHint ?? "Ketuk segel untuk membuka"}
@@ -377,7 +381,7 @@ export function SignatureOpening(props: TemplateOpeningProps) {
         data-kn-template-component="signature-opening"
         data-inv-render-mode="editor"
         onClick={() => props.onSelectInEditor?.()}
-        className={`group relative w-full min-h-[700px] md:min-h-[780px] overflow-hidden bg-[var(--bg-primary)] cursor-pointer transition-shadow ${
+        className={`group relative w-full min-h-[680px] md:min-h-[780px] flex flex-col overflow-hidden bg-[var(--bg-primary)] cursor-pointer transition-shadow ${
           props.isSelectedInEditor
             ? "ring-2 ring-[var(--accent)] ring-inset z-[2]"
             : "hover:ring-1 hover:ring-[var(--accent)]/60 hover:ring-inset"
@@ -403,12 +407,12 @@ export function SignatureOpening(props: TemplateOpeningProps) {
         {backgroundNode}
 
         {showCornerFrame && (
-          <div className="text-[var(--accent-muted)]">
+          <div className="pointer-events-none absolute inset-0 text-[var(--accent-muted)]">
             <CornerFrame />
           </div>
         )}
 
-        {mainLayoutContent}
+        <div className="relative z-10 flex flex-1 min-h-full">{mainLayoutContent}</div>
       </div>
     );
   }
@@ -430,7 +434,8 @@ export function SignatureOpening(props: TemplateOpeningProps) {
           initial={{ opacity: 0 }}
           animate={{ opacity: isEntering ? 0 : 1 }}
           transition={{ duration: 1, delay: isEntering ? 0 : 0.3 }}
-          className="text-[var(--accent-muted)]"
+          style={{ top: "var(--kn-preview-header-h, 0px)" }}
+          className="pointer-events-none absolute inset-x-0 bottom-0 text-[var(--accent-muted)]"
         >
           <CornerFrame />
         </motion.div>

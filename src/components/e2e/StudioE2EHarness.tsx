@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { Eye, LayoutGrid } from "lucide-react";
+import { useState, type CSSProperties } from "react";
+import { Eye, Globe, LayoutGrid } from "lucide-react";
+import { DocumentInvitationView } from "@/src/components/invitation/DocumentInvitationView";
 import { DocumentRenderer } from "@/src/components/invitation/DocumentRenderer";
 import { VisualEditorStudio } from "@/src/components/dashboard/editor/VisualEditorStudio";
 import { stopAllActiveAudio } from "@/src/lib/audio-coordinator";
@@ -17,11 +18,13 @@ import type { InvitationDocumentV1 } from "@/src/modules/invitations/schema";
 
 export function StudioE2EHarness({
   initialDocument,
+  guestName = "Tamu Undangan",
 }: {
   initialDocument: InvitationDocumentV1;
+  guestName?: string;
 }) {
   const [history, setHistory] = useState(() => createEditorHistory(initialDocument));
-  const [mode, setMode] = useState<"editor" | "preview">("editor");
+  const [mode, setMode] = useState<"editor" | "preview" | "published">("editor");
   const doc = history.present;
 
   const commit = (nextDoc: InvitationDocumentV1, coalesceKey?: string) => {
@@ -35,37 +38,101 @@ export function StudioE2EHarness({
     commit(updater(structuredClone(history.present)), coalesceKey);
   };
 
-  const openMode = (nextMode: "editor" | "preview") => {
+  const openMode = (nextMode: "editor" | "preview" | "published") => {
     stopAllActiveAudio();
     setMode(nextMode);
   };
 
-  if (mode === "preview") {
+  if (mode === "published") {
     return (
-      <div className="min-h-screen flex flex-col bg-[var(--bg-secondary)]">
-        <header className="sticky top-0 z-[60] border-b border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-2.5 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Eye size={14} />
-            <span className="font-body text-xs font-medium text-[var(--text-primary)]">
-              Pratinjau Draft Penuh
+      <div
+        style={{ "--kn-preview-header-h": "49px" } as CSSProperties}
+        className="min-h-screen flex flex-col bg-[var(--bg-secondary)]"
+      >
+        <header className="sticky top-0 z-[60] border-b border-[var(--border)] bg-[var(--bg-elevated)] px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <Globe size={14} className="shrink-0" />
+            <span className="font-body text-xs font-medium text-[var(--text-primary)] truncate">
+              Hasil Terpublikasi
             </span>
           </div>
-          <button
-            type="button"
-            data-testid="exit-preview-btn"
-            onClick={() => openMode("editor")}
-            className="btn-editorial-sm inline-flex items-center gap-1.5"
-          >
-            <LayoutGrid size={13} />
-            Kembali ke Visual Studio
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              data-testid="back-to-preview-btn"
+              onClick={() => openMode("preview")}
+              className="btn-editorial-sm inline-flex items-center gap-1 !px-2 sm:!px-3"
+            >
+              <Eye size={13} />
+              <span>Pratinjau</span>
+            </button>
+            <button
+              type="button"
+              data-testid="exit-published-btn"
+              onClick={() => openMode("editor")}
+              className="btn-editorial-sm inline-flex items-center gap-1 !px-2 sm:!px-3"
+            >
+              <LayoutGrid size={13} />
+              <span className="hidden sm:inline">Kembali ke Visual </span>
+              <span>Studio</span>
+            </button>
+          </div>
+        </header>
+        <div className="flex-1 flex flex-col">
+          <DocumentInvitationView
+            document={doc}
+            invitationSlug="e2e-studio"
+            invitationId="e2e-studio"
+            guestName={guestName}
+            photoBoothPlacement="outside"
+          />
+        </div>
+      </div>
+    );
+  }
+
+  if (mode === "preview") {
+    return (
+      <div
+        style={{ "--kn-preview-header-h": "49px" } as CSSProperties}
+        className="min-h-screen flex flex-col bg-[var(--bg-secondary)]"
+      >
+        <header className="sticky top-0 z-[60] border-b border-[var(--border)] bg-[var(--bg-elevated)] px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <Eye size={14} className="shrink-0" />
+            <span className="font-body text-xs font-medium text-[var(--text-primary)] truncate">
+              Pratinjau Draft
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              data-testid="view-published-btn"
+              onClick={() => openMode("published")}
+              className="btn-editorial-sm inline-flex items-center gap-1 !px-2 sm:!px-3"
+            >
+              <Globe size={13} />
+              <span className="hidden sm:inline">Lihat Hasil </span>
+              <span>Terpublikasi</span>
+            </button>
+            <button
+              type="button"
+              data-testid="exit-preview-btn"
+              onClick={() => openMode("editor")}
+              className="btn-editorial-sm inline-flex items-center gap-1 !px-2 sm:!px-3"
+            >
+              <LayoutGrid size={13} />
+              <span className="hidden sm:inline">Kembali ke Visual </span>
+              <span>Studio</span>
+            </button>
+          </div>
         </header>
         <div className="flex-1 flex flex-col">
           <DocumentRenderer
             document={doc}
             invitationSlug="e2e-studio"
             invitationId="e2e-studio"
-            guestName="Tamu Undangan"
+            guestName={guestName}
             photoBoothPlacement="outside"
             renderMode="preview"
             isPreview
@@ -124,9 +191,14 @@ export function StudioE2EHarness({
         onRedo={() => setHistory((prev) => redoEditorHistory(prev))}
         onUpdateDocument={update}
         onCommitDocument={commit}
-        onOpenMediaPicker={(_curr, onSelect) =>
-          onSelect("/images/gallery-2.jpg")
-        }
+        onOpenMediaPicker={(_curr, onSelect) => {
+          const override =
+            typeof window !== "undefined"
+              ? (window as unknown as { __knE2eNextMediaUrl?: string })
+                  .__knE2eNextMediaUrl
+              : undefined;
+          onSelect(override || "/images/gallery-2.jpg");
+        }}
       />
     </div>
   );

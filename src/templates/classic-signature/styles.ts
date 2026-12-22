@@ -121,7 +121,7 @@ export const classicSignatureResponsiveCss = `
   ${NS} [data-kn-role="signature-couple-grid"] {
     gap: 2.25rem;
   }
-  ${NS} [data-kn-role="signature-gallery-grid"] {
+  ${NS} [data-kn-role="signature-gallery-grid"]:not([data-kn-count="1"]) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1rem;
   }
@@ -139,18 +139,24 @@ export const classicSignatureResponsiveCss = `
   }
   ${NS} [data-kn-role="signature-couple-grid"] {
     grid-template-columns: 1fr;
-    gap: 2.5rem;
+    gap: 2.25rem;
   }
   ${NS} [data-kn-role="signature-couple-divider"] {
     display: none;
   }
-  ${NS} [data-kn-role="signature-gallery-grid"] {
+  ${NS} [data-kn-role="signature-gallery-grid"]:not([data-kn-count="1"]) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.75rem;
   }
   ${NS} [data-kn-role="signature-cover-title"] {
-    font-size: 2.25rem;
-    line-height: 1.02;
+    font-size: clamp(1.85rem, 8.2vw, 2.3rem);
+    line-height: 1.04;
+  }
+  ${NS} [data-kn-role="signature-cover-ampersand"] {
+    font-size: clamp(1.8rem, 7.5vw, 2.35rem);
+  }
+  ${NS} [data-kn-role="signature-closing-title"] {
+    font-size: clamp(1.9rem, 8vw, 2.5rem);
   }
 }
 
@@ -160,14 +166,20 @@ ${NS}[data-inv-viewport="tablet"] {
 ${NS}[data-inv-viewport="tablet"] [data-kn-role="signature-couple-grid"] {
   gap: 2.25rem;
 }
-${NS}[data-inv-viewport="tablet"] [data-kn-role="signature-gallery-grid"] {
+${NS}[data-inv-viewport="tablet"] [data-kn-role="signature-couple-grid"][data-kn-variant="editorial"] {
+  grid-template-columns: 1fr;
+}
+${NS}[data-inv-viewport="tablet"] [data-kn-role="signature-gallery-grid"]:not([data-kn-count="1"]) {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
 }
-${NS}[data-inv-viewport="tablet"] [data-kn-role="signature-gallery-grid"] > * {
+${NS}[data-inv-viewport="tablet"] [data-kn-role="signature-gallery-grid"]:not([data-kn-count="1"]) > * {
   grid-column: auto;
   grid-row: auto;
   min-height: 220px;
+}
+${NS}[data-inv-viewport="tablet"] [data-kn-role="signature-gallery-masonry"] {
+  columns: 2;
 }
 
 ${NS}[data-inv-viewport="mobile"] {
@@ -181,33 +193,79 @@ ${NS}[data-inv-viewport="mobile"] .eyebrow {
 }
 ${NS}[data-inv-viewport="mobile"] [data-kn-role="signature-couple-grid"] {
   grid-template-columns: 1fr;
-  gap: 2.5rem;
+  gap: 2.25rem;
 }
 ${NS}[data-inv-viewport="mobile"] [data-kn-role="signature-couple-divider"] {
   display: none;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="signature-couple-divider-mobile"] {
+  display: flex;
 }
 ${NS}[data-inv-viewport="mobile"] [data-kn-role="signature-couple-grid"] article {
   margin-top: 0;
   align-items: center;
   text-align: center;
 }
-${NS}[data-inv-viewport="mobile"] [data-kn-role="signature-gallery-grid"] {
+${NS}[data-inv-viewport="mobile"] [data-kn-role="signature-couple-editorial-card"] {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 1.25rem;
+  gap: 1.5rem;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="signature-couple-name"] {
+  font-size: 2.15rem;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="signature-events-grid"] {
+  grid-template-columns: 1fr;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="signature-event-minimal-row"] {
+  grid-template-columns: 1fr;
+  align-items: start;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="signature-event-day"] {
+  font-size: 3.5rem;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="signature-countdown-value"] {
+  font-size: 2.6rem;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="signature-story-item"] {
+  margin-left: 0;
+  max-width: 100%;
+  text-align: left;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="signature-story-bar"] {
+  margin-left: 0;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="signature-gallery-grid"]:not([data-kn-count="1"]) {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem;
 }
-${NS}[data-inv-viewport="mobile"] [data-kn-role="signature-gallery-grid"] > * {
+${NS}[data-inv-viewport="mobile"] [data-kn-role="signature-gallery-grid"]:not([data-kn-count="1"]) > * {
   grid-column: auto;
   grid-row: auto;
   min-height: 150px;
 }
-${NS}[data-inv-viewport="mobile"] [data-kn-role="signature-events-grid"] {
-  grid-template-columns: 1fr;
+${NS}[data-inv-viewport="mobile"] [data-kn-role="signature-gallery-masonry"] {
+  columns: 2;
+  gap: 0.75rem;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="signature-rsvp-row"] {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
 }
 ${NS}[data-inv-viewport="mobile"] [data-kn-role="signature-cover-stage"] {
   padding-inline: 1.25rem;
 }
 ${NS}[data-inv-viewport="mobile"] [data-kn-role="signature-cover-title"] {
-  font-size: 2.2rem;
-  line-height: 1.02;
+  font-size: 2.15rem;
+  line-height: 1.04;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="signature-cover-ampersand"] {
+  font-size: 2.25rem;
+}
+${NS}[data-inv-viewport="mobile"] [data-kn-role="signature-closing-title"] {
+  font-size: 2.25rem;
 }
 `;

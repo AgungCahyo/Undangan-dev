@@ -34,11 +34,11 @@ export function SignatureFooter({
           <Ornament />
           <span className="flex-1 max-w-[120px] md:max-w-[200px] h-px bg-[var(--border)]" />
         </div>
-        <p className="text-center text-[var(--text-tertiary)] text-[11px] md:text-xs font-body tracking-[0.05em] leading-relaxed">
+        <p className="text-center text-[var(--text-tertiary)] text-[11px] md:text-xs font-body tracking-[0.05em] leading-relaxed [overflow-wrap:anywhere]">
           &copy; {year} {coupleLabel}. All rights reserved.
         </p>
         {maker && (
-          <p className="text-center text-[var(--text-tertiary)] text-[11px] md:text-xs font-body tracking-[0.05em] mt-2">
+          <p className="text-center text-[var(--text-tertiary)] text-[11px] md:text-xs font-body tracking-[0.05em] mt-2 [overflow-wrap:anywhere]">
             Made with <span aria-hidden="true">&#9825;</span> by{" "}
             {maker.url ? (
               <a
@@ -100,7 +100,7 @@ export function SignatureMusicWidget() {
           <button
             type="button"
             onClick={toggleMusic}
-            className="inline-flex items-center gap-2 font-body text-xs font-medium text-[var(--text-primary)] hover:text-[var(--accent)] min-h-[40px] px-1 min-w-0"
+            className="inline-flex items-center gap-2 font-body text-xs font-medium text-[var(--text-primary)] hover:text-[var(--accent)] min-h-[44px] px-1 min-w-0"
           >
             <Play size={14} className="text-[var(--accent)] shrink-0" />
             <span className="truncate max-w-[190px] sm:max-w-[260px]">
@@ -111,7 +111,7 @@ export function SignatureMusicWidget() {
             type="button"
             onClick={dismissAutoplayPrompt}
             aria-label="Tutup pengingat musik"
-            className="min-h-[40px] min-w-[36px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)] shrink-0"
+            className="min-h-[44px] min-w-[40px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)] shrink-0"
           >
             <X size={14} />
           </button>

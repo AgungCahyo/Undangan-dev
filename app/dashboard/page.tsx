@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getAuthenticatedUser } from "@/src/server/auth";
+import { getWorkspaceTenantType } from "@/src/server/workspace-tenant";
 import {
   ensurePersonalWorkspaceForUser,
   getDraftDocumentsByInvitationIds,
@@ -14,6 +15,7 @@ import type { EntitlementsMap } from "@/src/modules/billing/packages-catalog";
 import { DashboardClient } from "@/src/components/dashboard/DashboardClient";
 import { getTemplateCatalogItem as getStarterTemplate } from "@/src/modules/invitations/starter";
 import { getTemplateCatalogItem as getCatalogTemplate } from "@/src/modules/invitations/templates-catalog";
+import { buildPublicTemplateSummaries } from "@/src/modules/invitations/template-summaries";
 import { resolvePreviewImageUrl } from "@/src/lib/image-optimization";
 import { themes } from "@/src/data/theme";
 import { BRAND_META_SUFFIX } from "@/src/config/brand";
@@ -35,13 +37,23 @@ export interface DashboardInvitationPreview {
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ template?: string }>;
+  searchParams: Promise<{ template?: string; view?: string }>;
 }) {
-  const { template } = await searchParams;
+  const { template, view } = await searchParams;
   const matchedTemplate = template ? getStarterTemplate(template) : null;
+  const initialView =
+    view === "templates" || matchedTemplate
+      ? "templates"
+      : view === "invitations"
+        ? "invitations"
+        : undefined;
   const nextPath = matchedTemplate
     ? `/dashboard?template=${encodeURIComponent(matchedTemplate.slug)}`
-    : "/dashboard";
+    : view === "templates"
+      ? "/dashboard?view=templates"
+      : "/dashboard";
+
+  const templateSummaries = buildPublicTemplateSummaries();
 
   const auth = await getAuthenticatedUser();
   if (!auth) {
@@ -55,6 +67,7 @@ export default async function DashboardPage({
         userEmail={auth.user.email ?? ""}
         workspaces={[]}
         initialInvitations={[]}
+        templates={templateSummaries}
         schemaError={wsRes.error}
       />
     );
@@ -67,13 +80,14 @@ export default async function DashboardPage({
         userEmail={auth.user.email ?? ""}
         workspaces={wsRes.data}
         initialInvitations={[]}
+        templates={templateSummaries}
         schemaError={invRes.error}
       />
     );
   }
 
   const activeWs = wsRes.data[0];
-  const [ordersRes, entEntries, draftDocsByInvId] = await Promise.all([
+  const [ordersRes, entEntries, draftDocsByInvId, tenantType] = await Promise.all([
     activeWs
       ? listWorkspaceOrders(auth.supabase, activeWs.id)
       : Promise.resolve({ orders: [], schemaReady: true }),
@@ -86,6 +100,7 @@ export default async function DashboardPage({
       })
     ),
     getDraftDocumentsByInvitationIds(auth.supabase, invRes.data),
+    getWorkspaceTenantType(auth.supabase, activeWs?.id),
   ]);
 
   const entitlementsByInvitationId: Record<string, EntitlementsMap> =
@@ -111,11 +126,14 @@ export default async function DashboardPage({
     <DashboardClient
       userEmail={auth.user.email ?? ""}
       workspaces={wsRes.data}
+      tenantType={tenantType}
+      templates={templateSummaries}
       initialInvitations={invRes.data}
       entitlementsByInvitationId={entitlementsByInvitationId}
       previewByInvitationId={previewByInvitationId}
       orders={ordersRes.orders}
       initialTemplateKey={matchedTemplate?.key}
+      initialView={initialView}
     />
   );
 }

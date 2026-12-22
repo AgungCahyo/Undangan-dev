@@ -26,7 +26,7 @@ export function PublicFooter() {
           <Link href="/business" className="inline-flex items-center min-h-[36px] hover:text-[var(--text-primary)] whitespace-nowrap">
             Untuk WO &amp; Jasa Undangan
           </Link>
-          <Link href="/dashboard" className="inline-flex items-center min-h-[36px] hover:text-[var(--text-primary)] whitespace-nowrap">
+          <Link href="/login" className="inline-flex items-center min-h-[36px] hover:text-[var(--text-primary)] whitespace-nowrap">
             Masuk
           </Link>
         </nav>

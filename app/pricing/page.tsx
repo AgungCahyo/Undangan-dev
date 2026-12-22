@@ -193,7 +193,7 @@ export default async function PricingPage() {
     <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col">
       <PublicHeader active="pricing" />
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-6 py-12 md:py-16 space-y-16">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 md:py-16 space-y-14 sm:space-y-16">
         <section className="max-w-2xl space-y-4">
           <p className="eyebrow text-[var(--accent)]">Harga Transparan</p>
           <h1 className="font-display text-4xl md:text-5xl font-light tracking-tight leading-[1.1]">

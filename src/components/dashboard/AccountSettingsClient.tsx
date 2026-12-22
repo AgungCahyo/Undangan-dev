@@ -198,20 +198,6 @@ export function AccountSettingsClient({
               menyimpan banyak draft undangan gratis, dan membayar per undangan hanya saat siap
               diterbitkan.
             </p>
-            <div className="pt-1 flex flex-wrap gap-3">
-              <Link
-                href="/dashboard"
-                className="font-body text-xs text-[var(--accent)] underline underline-offset-4 hover:opacity-80 min-h-[36px] inline-flex items-center"
-              >
-                Kelola Undangan Saya
-              </Link>
-              <Link
-                href="/dashboard/billing"
-                className="font-body text-xs text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)] min-h-[36px] inline-flex items-center"
-              >
-                Lihat Paket &amp; Pembayaran
-              </Link>
-            </div>
           </div>
 
           <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-3">

@@ -4,8 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
-import { STARTER_TEMPLATES, type StarterTemplateKey } from "@/src/modules/invitations/starter";
-import { themes } from "@/src/data/theme";
+import type { StarterTemplateKey } from "@/src/modules/invitations/starter";
+import { STARTER_TEMPLATE_OPTIONS } from "@/src/modules/invitations/template-options";
+import { resolvePreviewImageUrl } from "@/src/lib/image-optimization";
 import { getErrorMessage } from "@/src/lib/errors";
 import { BRAND_NAME } from "@/src/config/brand";
 import { InlineFeedback } from "@/src/components/ui/primitives";
@@ -50,7 +51,7 @@ export function OnboardingClient({
   const [error, setError] = useState<string | null>(null);
 
   const selectedTemplate =
-    STARTER_TEMPLATES.find((tpl) => tpl.key === starterKey) ?? STARTER_TEMPLATES[0]!;
+    STARTER_TEMPLATE_OPTIONS.find((tpl) => tpl.key === starterKey) ?? STARTER_TEMPLATE_OPTIONS[0]!;
 
   const handleTitleChange = (val: string) => {
     setInvitationTitle(val);
@@ -140,32 +141,43 @@ export function OnboardingClient({
             {createFirst && (
               <>
                 <div className="border-t border-[var(--border-subtle)] pt-5 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <p className="eyebrow !mb-0 text-[var(--accent)]">Desain Terpilih</p>
-                      <p className="font-display text-xl text-[var(--text-primary)] mt-0.5 flex items-center gap-2">
-                        <span
-                          aria-hidden="true"
-                          className="h-3 w-3 border border-[var(--border)] inline-block"
-                          style={{ backgroundColor: themes[selectedTemplate.theme].accent }}
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-16 aspect-[4/3] shrink-0 overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-secondary)]">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={resolvePreviewImageUrl(selectedTemplate.previewImage, 384)}
+                          alt={`Pratinjau ${selectedTemplate.label}`}
+                          width={320}
+                          height={240}
+                          decoding="async"
+                          className="h-full w-full object-cover object-[50%_22%]"
                         />
-                        {selectedTemplate.label}
-                      </p>
+                      </div>
+                      <div className="min-w-0">
+                        <p className="eyebrow !mb-0 text-[var(--accent)]">Desain Terpilih</p>
+                        <p className="font-display text-xl text-[var(--text-primary)] leading-tight truncate">
+                          {selectedTemplate.label}
+                        </p>
+                        <p className="font-body text-[11px] text-[var(--text-tertiary)]">
+                          {selectedTemplate.tier === "premium" ? "Premium" : "Gratis"} ·{" "}
+                          {selectedTemplate.categoryLabel}
+                        </p>
+                      </div>
                     </div>
                     <button
                       type="button"
                       onClick={() => setShowTemplatePicker((v) => !v)}
-                      className="inline-flex items-center min-h-[36px] font-body text-xs text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)]"
+                      className="inline-flex items-center min-h-[36px] font-body text-xs text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)] whitespace-nowrap"
                     >
                       {showTemplatePicker ? "Tutup pilihan" : "Ganti desain"}
                     </button>
                   </div>
 
                   {showTemplatePicker && (
-                    <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 pt-1">
-                      {STARTER_TEMPLATES.map((tpl) => {
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 pt-1">
+                      {STARTER_TEMPLATE_OPTIONS.map((tpl) => {
                         const active = starterKey === tpl.key;
-                        const palette = themes[tpl.theme];
                         return (
                           <button
                             key={tpl.key}
@@ -175,29 +187,37 @@ export function OnboardingClient({
                               setStarterKey(tpl.key);
                               setShowTemplatePicker(false);
                             }}
-                            className={`text-left border p-3 transition-colors min-h-[60px] ${
+                            className={`text-left border overflow-hidden transition-colors ${
                               active
                                 ? "border-[var(--text-primary)] bg-[var(--bg-secondary)]"
                                 : "border-[var(--border-subtle)] bg-[var(--bg-primary)] hover:border-[var(--border)]"
                             }`}
                           >
-                            <div className="flex items-center justify-between gap-2">
-                              <p className="font-display text-base text-[var(--text-primary)]">
+                            <div className="aspect-[4/3] w-full overflow-hidden bg-[var(--bg-secondary)] border-b border-[var(--border-subtle)] relative">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={resolvePreviewImageUrl(tpl.previewImage, 640)}
+                                alt={`Pratinjau ${tpl.label}`}
+                                width={640}
+                                height={480}
+                                loading="lazy"
+                                decoding="async"
+                                className="h-full w-full object-cover object-[50%_22%]"
+                              />
+                              {active ? (
+                                <span className="absolute top-2 right-2 bg-[var(--text-primary)] text-[var(--bg-primary)] p-1">
+                                  <Check size={12} aria-hidden="true" />
+                                </span>
+                              ) : null}
+                            </div>
+                            <div className="p-2.5">
+                              <p className="font-display text-base text-[var(--text-primary)] leading-snug truncate">
                                 {tpl.label}
                               </p>
-                              {active ? (
-                                <Check size={13} className="text-[var(--accent)] shrink-0" />
-                              ) : (
-                                <span
-                                  aria-hidden="true"
-                                  className="h-2.5 w-2.5 border border-[var(--border)] shrink-0"
-                                  style={{ backgroundColor: palette.accent }}
-                                />
-                              )}
+                              <p className="font-body text-[11px] text-[var(--text-tertiary)]">
+                                {tpl.tier === "premium" ? "Premium" : "Gratis"} · {tpl.categoryLabel}
+                              </p>
                             </div>
-                            <p className="font-body text-[11px] text-[var(--text-tertiary)] capitalize">
-                              {palette.label}
-                            </p>
                           </button>
                         );
                       })}

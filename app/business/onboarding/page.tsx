@@ -35,7 +35,7 @@ export default async function BusinessOnboardingPage() {
   return (
     <div className="min-h-screen bg-[var(--bg-primary)]">
       <WorkspaceHeader
-        active="business"
+        active={appRes.data.workspace.tenantType !== "personal" ? "business" : undefined}
         workspaceName={activeWs.name}
         userEmail={auth.user.email ?? undefined}
         tenantType={appRes.data.workspace.tenantType}

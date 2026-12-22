@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getAuthenticatedUser } from "@/src/server/auth";
 import { ensurePersonalWorkspaceForUser } from "@/src/modules/invitations/supabase-repository";
+import { getWorkspaceTenantType } from "@/src/server/workspace-tenant";
 import { AccountSettingsClient } from "@/src/components/dashboard/AccountSettingsClient";
 import { BRAND_META_SUFFIX } from "@/src/config/brand";
 
@@ -27,18 +28,7 @@ export default async function DashboardAccountPage() {
     .eq("id", auth.user.id)
     .maybeSingle();
 
-  let tenantType: "personal" | "reseller" | "whitelabel" = "personal";
-  if (activeWs) {
-    const { data: wsRow } = await auth.supabase
-      .from("workspaces")
-      .select("tenant_type")
-      .eq("id", activeWs.id)
-      .maybeSingle();
-    const rawType = String(wsRow?.tenant_type ?? "personal");
-    if (rawType === "reseller" || rawType === "whitelabel") {
-      tenantType = rawType;
-    }
-  }
+  const tenantType = await getWorkspaceTenantType(auth.supabase, activeWs?.id);
 
   const fallbackName =
     (typeof auth.user.user_metadata?.full_name === "string" &&

@@ -21,6 +21,7 @@ import {
   StatusText,
   type StatusTone,
 } from "@/src/components/ui/primitives";
+import { SectionTabs } from "@/src/components/ui/SectionTabs";
 import { ResellerAdminTab } from "./ResellerAdminTab";
 
 const PAGE_SIZE = 15;
@@ -239,7 +240,7 @@ export function PlatformAdminClient({
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-6 py-8 space-y-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6 sm:space-y-8">
         {!overview.schemaReady && (
           <InlineFeedback
             kind="info"
@@ -282,37 +283,25 @@ export function PlatformAdminClient({
           </div>
         </section>
 
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
-          <nav className="flex items-center gap-2 overflow-x-auto">
-            {(
-              [
-                ["orders", `Pesanan (${overview.orders.length})`],
-                ["resellers", "Reseller & Kredit"],
-                ["packages", `Paket & Harga (${overview.packages.length})`],
-                ["invitations", `Undangan (${overview.invitations.length})`],
-                ["workspaces", `Workspace (${overview.workspaces.length})`],
-                ["customers", `Pengguna (${overview.customers.length})`],
-                ["entitlements", `Hak Akses (${overview.entitlements.length})`],
-                ["audit", `Log Audit (${overview.auditLogs.length})`],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => {
-                  setTab(key);
-                  setPage(1);
-                }}
-                className={`whitespace-nowrap shrink-0 px-3.5 py-2 min-h-[38px] font-body text-xs font-medium border transition-colors ${
-                  tab === key
-                    ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                    : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border)]"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </nav>
+        <div className="space-y-2">
+          <SectionTabs
+            ariaLabel="Navigasi Platform Admin"
+            activeKey={tab}
+            onChange={(key) => {
+              setTab(key);
+              setPage(1);
+            }}
+            items={[
+              { key: "orders", label: "Pesanan", count: overview.orders.length },
+              { key: "resellers", label: "Reseller & Kredit" },
+              { key: "packages", label: "Paket & Harga", count: overview.packages.length },
+              { key: "invitations", label: "Undangan", count: overview.invitations.length },
+              { key: "workspaces", label: "Workspace", count: overview.workspaces.length },
+              { key: "customers", label: "Pengguna", count: overview.customers.length },
+              { key: "entitlements", label: "Hak Akses", count: overview.entitlements.length },
+              { key: "audit", label: "Log Audit", count: overview.auditLogs.length },
+            ]}
+          />
 
           {(tab === "orders" || tab === "invitations") && (
             <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">

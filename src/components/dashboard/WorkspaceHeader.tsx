@@ -9,7 +9,7 @@ import { BRAND_NAME } from "@/src/config/brand";
 export type WorkspaceSection = "invitations" | "billing" | "account" | "business";
 
 interface WorkspaceHeaderProps {
-  active: WorkspaceSection;
+  active?: WorkspaceSection;
   workspaceName?: string;
   userEmail?: string;
   tenantType?: "personal" | "reseller" | "whitelabel";
@@ -29,7 +29,7 @@ const PERSONAL_LINKS: ReadonlyArray<{
  * Unified authenticated navigation header shared across
  * /dashboard, /dashboard/billing, /dashboard/account, /business/dashboard, and /business/onboarding.
  * Keeps personal couple accounts focused on their own invitations, payments, and account,
- * showing the business partner tab only when relevant.
+ * showing the reseller tab strictly for approved reseller/whitelabel workspaces.
  */
 export function WorkspaceHeader({
   active,
@@ -40,7 +40,7 @@ export function WorkspaceHeader({
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
 
-  const showBusinessTab = tenantType !== "personal" || active === "business";
+  const showBusinessTab = tenantType !== "personal";
   const navLinks = showBusinessTab
     ? [
         ...PERSONAL_LINKS,
@@ -58,7 +58,7 @@ export function WorkspaceHeader({
 
   return (
     <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 min-h-16 py-2.5 flex flex-wrap md:flex-nowrap items-center justify-between gap-x-6 gap-y-2.5">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 min-h-16 py-2.5 md:py-0 flex flex-wrap md:flex-nowrap items-center justify-between gap-x-6 gap-y-1.5">
         {/* Zone 1: Brand + quiet business name when in partner mode */}
         <div className="flex items-center gap-3 min-w-0 shrink-0">
           <Link
@@ -82,7 +82,7 @@ export function WorkspaceHeader({
         {/* Zone 2: Primary navigation */}
         <nav
           aria-label="Navigasi akun"
-          className="order-3 md:order-2 w-full md:w-auto flex items-center gap-5 border-t md:border-t-0 border-[var(--border-subtle)] pt-2 md:pt-0 overflow-x-auto"
+          className="order-3 md:order-2 w-full md:w-auto flex items-center gap-4 sm:gap-6 border-t md:border-t-0 border-[var(--border-subtle)] pt-1 md:pt-0 overflow-x-auto snap-x snap-mandatory -mx-4 px-4 md:mx-0 md:px-0"
         >
           {navLinks.map((link) => {
             const isActive = active === link.key;
@@ -91,10 +91,10 @@ export function WorkspaceHeader({
                 key={link.key}
                 href={link.href}
                 aria-current={isActive ? "page" : undefined}
-                className={`inline-flex items-center min-h-[36px] font-body text-sm whitespace-nowrap shrink-0 transition-colors ${
+                className={`snap-start inline-flex items-center min-h-[42px] md:min-h-[64px] font-body text-xs sm:text-sm whitespace-nowrap shrink-0 border-b-2 transition-colors ${
                   isActive
-                    ? "text-[var(--text-primary)] font-medium underline underline-offset-4"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    ? "border-[var(--text-primary)] text-[var(--text-primary)] font-medium"
+                    : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 {link.label}

@@ -43,6 +43,7 @@ import { stopAllActiveAudio } from "@/src/lib/audio-coordinator";
 import { InvitationOperationsPanel } from "./operations/InvitationOperationsPanel";
 import { MediaLibraryPanel } from "./media/MediaLibraryPanel";
 import { InvitationContentEditors } from "./editor/InvitationContentEditors";
+import { SectionTabs } from "@/src/components/ui/SectionTabs";
 import { MusicStudioPanel } from "./editor/MusicStudioPanel";
 import { VisualEditorStudio, type AutosaveState } from "./editor/VisualEditorStudio";
 import { InvitationBuilder } from "./builder/InvitationBuilder";
@@ -1137,7 +1138,7 @@ export function InvitationWorkspaceClient({
           />
         </div>
       ) : viewMode === "operations" ? (
-        <main className="max-w-5xl w-full mx-auto px-6 py-8">
+        <main className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
           <InvitationOperationsPanel
             invitationId={invitation.id}
             invitationSlug={invitation.slug}
@@ -1145,32 +1146,20 @@ export function InvitationWorkspaceClient({
           />
         </main>
       ) : (
-        <main className="max-w-5xl w-full mx-auto px-6 py-8 space-y-8">
-          <nav className="flex items-center gap-2 overflow-x-auto border-b border-[var(--border-subtle)] pb-4">
-            {(
-              [
-                ["general", "Umum & Fitur"],
-                ["music", "Musik"],
-                ["couple", "Mempelai"],
-                ["sections", "Acara & Konten"],
-                ["media", "Media & Foto"],
-                ["revisions", `Riwayat (${detail.revisions.length})`],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setActiveTab(key)}
-                className={`whitespace-nowrap shrink-0 px-4 py-2 font-body text-xs uppercase tracking-[0.16em] border transition-colors ${
-                  activeTab === key
-                    ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                    : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border)]"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </nav>
+        <main className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
+          <SectionTabs
+            ariaLabel="Bagian undangan"
+            activeKey={activeTab}
+            onChange={setActiveTab}
+            items={[
+              { key: "general", label: "Umum & Fitur" },
+              { key: "music", label: "Musik" },
+              { key: "couple", label: "Mempelai" },
+              { key: "sections", label: "Acara & Konten" },
+              { key: "media", label: "Media & Foto" },
+              { key: "revisions", label: "Riwayat", count: detail.revisions.length },
+            ]}
+          />
 
           {activeTab === "general" && (
             <section className="grid gap-6 md:grid-cols-2 border border-[var(--border)] bg-[var(--bg-elevated)] p-6 md:p-8">

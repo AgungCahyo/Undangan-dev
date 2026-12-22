@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ArrowUpRight,
   CalendarClock,
   Eye,
   Globe,
@@ -56,6 +55,7 @@ interface BillingClientProps {
   workspaceId: string;
   workspaceName: string;
   userEmail?: string;
+  tenantType?: "personal" | "reseller" | "whitelabel";
   invitations: BillingInvitationItem[];
   initialInvitationId?: string;
   schemaReady: boolean;
@@ -102,6 +102,7 @@ export function BillingClient({
   workspaceId,
   workspaceName,
   userEmail,
+  tenantType = "personal",
   invitations,
   initialInvitationId,
   schemaReady,
@@ -449,28 +450,20 @@ export function BillingClient({
         active="billing"
         workspaceName={workspaceName}
         userEmail={userEmail}
+        tenantType={tenantType}
       />
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 md:py-10 space-y-10">
         {/* Header */}
-        <section className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
-          <div className="space-y-1.5 max-w-2xl">
-            <p className="eyebrow text-[var(--accent)]">Riwayat &amp; Masa Aktif</p>
-            <h1 className="font-display text-3xl sm:text-4xl font-light text-[var(--text-primary)]">
-              Paket &amp; Pembayaran
-            </h1>
-            <p className="font-body text-sm text-[var(--text-secondary)]">
-              Kelola masa aktif, perpanjangan, add-on terpasang, dan seluruh riwayat transaksi per
-              undangan Anda.
-            </p>
-          </div>
-          <Link
-            href="/dashboard"
-            className="btn-editorial-sm min-h-[40px] !px-4 inline-flex items-center gap-1.5 whitespace-nowrap"
-          >
-            <span>Ke Undangan Saya</span>
-            <ArrowUpRight size={14} aria-hidden="true" />
-          </Link>
+        <section className="space-y-1.5 border-b border-[var(--border-subtle)] pb-5 max-w-2xl">
+          <p className="eyebrow text-[var(--accent)]">Riwayat &amp; Masa Aktif</p>
+          <h1 className="font-display text-3xl sm:text-4xl font-light text-[var(--text-primary)]">
+            Paket &amp; Pembayaran
+          </h1>
+          <p className="font-body text-sm text-[var(--text-secondary)]">
+            Kelola masa aktif, perpanjangan, add-on terpasang, dan seluruh riwayat transaksi per
+            undangan Anda.
+          </p>
         </section>
 
         {!schemaReady ? (
@@ -516,10 +509,10 @@ export function BillingClient({
               description="Menyusun draft undangan di KalaNikah sepenuhnya gratis. Saat salah satu undanganmu siap dibagikan ke tamu, pilih paket langsung dari undangan tersebut."
               action={
                 <Link
-                  href="/dashboard"
+                  href="/dashboard?view=templates"
                   className="btn-editorial-filled !w-auto !py-2.5 !px-6 min-h-[44px] inline-flex items-center gap-2"
                 >
-                  Kembali ke Undangan Saya
+                  Pilih Template Undangan
                 </Link>
               }
             />

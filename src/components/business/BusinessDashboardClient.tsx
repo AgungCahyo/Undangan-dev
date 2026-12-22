@@ -13,6 +13,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { getErrorMessage } from "@/src/lib/errors";
+import { resolvePreviewImageUrl } from "@/src/lib/image-optimization";
 import { formatIdr, RESELLER_CREDIT_PRICING } from "@/src/modules/billing/packages-catalog";
 import { STARTER_TEMPLATE_OPTIONS } from "@/src/modules/invitations/template-options";
 import type { InvitationEditLinkSummary } from "@/src/modules/reseller/supabase-reseller";
@@ -23,6 +24,7 @@ import {
   InlineFeedback,
   StatusText,
 } from "@/src/components/ui/primitives";
+import { SectionTabs } from "@/src/components/ui/SectionTabs";
 import {
   ResellerCreditsPanel,
   type SimpleResellerInvitation,
@@ -364,25 +366,12 @@ export function BusinessDashboardClient({
       )}
 
       {/* Exact 6 Reseller Navigation Menus */}
-      <nav
-        aria-label="Navigasi Reseller"
-        className="flex items-center gap-2 overflow-x-auto border-b border-[var(--border-subtle)] pb-4"
-      >
-        {RESELLER_NAV.map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            onClick={() => setTab(item.key)}
-            className={`whitespace-nowrap shrink-0 px-4 py-2 min-h-[38px] font-body text-xs font-medium border transition-colors ${
-              tab === item.key
-                ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border)]"
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
-      </nav>
+      <SectionTabs
+        ariaLabel="Navigasi Reseller"
+        items={RESELLER_NAV}
+        activeKey={tab}
+        onChange={setTab}
+      />
 
       {/* 1. Ringkasan */}
       {tab === "summary" && (
@@ -782,12 +771,61 @@ export function BusinessDashboardClient({
                 >
                   {STARTER_TEMPLATE_OPTIONS.map((tpl) => (
                     <option key={tpl.key} value={tpl.key}>
-                      {tpl.label}
+                      {tpl.label} ({tpl.tier === "premium" ? "Premium" : "Gratis"})
                     </option>
                   ))}
                 </select>
               </label>
             </div>
+
+            {(() => {
+              const selectedTpl =
+                STARTER_TEMPLATE_OPTIONS.find((tpl) => tpl.key === starterKey) ??
+                STARTER_TEMPLATE_OPTIONS[0]!;
+              return (
+                <div className="flex items-center gap-4 border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3">
+                  <div className="w-20 aspect-[4/3] shrink-0 overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-secondary)]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={resolvePreviewImageUrl(selectedTpl.previewImage, 384)}
+                      alt={`Pratinjau ${selectedTpl.label}`}
+                      width={320}
+                      height={240}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-cover object-[50%_22%]"
+                    />
+                  </div>
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="font-display text-lg text-[var(--text-primary)] leading-tight truncate">
+                      {selectedTpl.label}
+                    </p>
+                    <p className="font-body text-xs text-[var(--text-secondary)]">
+                      <span
+                        className={
+                          selectedTpl.tier === "premium"
+                            ? "text-[var(--accent)] font-medium"
+                            : "font-medium"
+                        }
+                      >
+                        {selectedTpl.tier === "premium" ? "Premium" : "Gratis"}
+                      </span>
+                      {" · "}
+                      {selectedTpl.categoryLabel}
+                    </p>
+                    <Link
+                      href={`/templates/${selectedTpl.key}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-body text-xs text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)]"
+                    >
+                      Lihat pratinjau
+                      <ExternalLink size={11} aria-hidden="true" />
+                    </Link>
+                  </div>
+                </div>
+              );
+            })()}
 
             <button
               type="submit"

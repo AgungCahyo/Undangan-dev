@@ -49,6 +49,7 @@ export interface PublishConfirmationProps {
   workspaceId: string;
   workspaceName: string;
   userEmail?: string;
+  tenantType?: "personal" | "reseller" | "whitelabel";
   invitation: {
     id: string;
     title: string;
@@ -79,6 +80,7 @@ export function PublishConfirmationClient({
   workspaceId,
   workspaceName,
   userEmail,
+  tenantType = "personal",
   invitation: initialInvitation,
   preview,
   readiness,
@@ -492,6 +494,7 @@ export function PublishConfirmationClient({
         active="invitations"
         workspaceName={workspaceName}
         userEmail={userEmail}
+        tenantType={tenantType}
       />
 
       <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 md:py-10 space-y-8">
@@ -539,13 +542,6 @@ export function PublishConfirmationClient({
               · Desain {preview.templateLabel}
             </p>
           </div>
-          <Link
-            href={`/dashboard/${invitation.id}`}
-            className="btn-editorial-sm min-h-[40px] shrink-0"
-          >
-            <Pencil size={13} aria-hidden="true" />
-            Edit Undangan
-          </Link>
         </section>
 
         {feedback ? (

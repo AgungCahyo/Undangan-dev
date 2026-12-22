@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { requireWorkspaceRole } from "@/src/server/auth";
+import { getWorkspaceTenantType } from "@/src/server/workspace-tenant";
 import { UUID_RE } from "@/src/lib/validation/public-inputs";
 import {
   ensurePersonalWorkspaceForUser,
@@ -45,11 +46,12 @@ export default async function DashboardInvitationPublishPage({
     notFound();
   }
 
-  const [detailRes, wsRes, packagesRes, ordersRes] = await Promise.all([
+  const [detailRes, wsRes, packagesRes, ordersRes, tenantType] = await Promise.all([
     getUserInvitationDetail(access.ctx, invitationId, access.role),
     ensurePersonalWorkspaceForUser(access.ctx),
     listActivePackages(false),
     listWorkspaceOrders(access.ctx.supabase, access.workspaceId),
+    getWorkspaceTenantType(access.ctx.supabase, access.workspaceId),
   ]);
 
   if (!detailRes.ok) {
@@ -79,6 +81,7 @@ export default async function DashboardInvitationPublishPage({
       workspaceId={access.workspaceId}
       workspaceName={activeWs?.name ?? "Undangan Saya"}
       userEmail={access.ctx.user.email ?? undefined}
+      tenantType={tenantType}
       invitation={{
         id: invitation.id,
         title: invitation.title,

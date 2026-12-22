@@ -3,7 +3,7 @@ import { serviceClient } from "@/src/server/db";
 import { enforceRateLimit } from "@/src/server/rate-limit";
 import { readGuestSlug } from "@/src/server/guest-access";
 import { readInvitationSlugParam, resolveInvitationScope } from "@/src/server/invitation-scope";
-import { splitGuestSegment } from "@/src/lib/guest-token";
+import { buildGuestSlugCandidates, splitGuestSegment } from "@/src/lib/guest-token";
 
 /**
  * Returns only the public display personalization fields for a verified guest
@@ -25,7 +25,8 @@ export async function GET(req: Request) {
 
   const segment = readGuestSlug(req);
   const { slug, token } = splitGuestSegment(segment);
-  if (!slug || !token) {
+  const slugCandidates = slug ? buildGuestSlugCandidates(slug) : [];
+  if (slugCandidates.length === 0 || !token) {
     return NextResponse.json({ guest: null }, { headers: { "Cache-Control": "private, no-store" } });
   }
 
@@ -47,7 +48,7 @@ export async function GET(req: Request) {
     .from("guest_links")
     .select("name, relation, personal_note, is_featured")
     .eq("invitation_id", scope.invitationId)
-    .eq("slug", slug)
+    .in("slug", slugCandidates)
     .eq("access_token", token)
     .maybeSingle();
 

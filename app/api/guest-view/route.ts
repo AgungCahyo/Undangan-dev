@@ -3,6 +3,7 @@ import { serviceClient } from "@/src/server/db";
 import { readJson } from "@/src/server/http";
 import { enforceRateLimit } from "@/src/server/rate-limit";
 import { resolveInvitationScope } from "@/src/server/invitation-scope";
+import { buildGuestSlugCandidates } from "@/src/lib/guest-token";
 import { guestViewSchema } from "@/src/lib/validation/public-inputs";
 
 /**
@@ -40,24 +41,34 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false }, { status: 200 });
   }
 
+  const slugCandidates = buildGuestSlugCandidates(parsed.data.slug);
+  if (slugCandidates.length === 0) {
+    return NextResponse.json({ ok: false }, { status: 200 });
+  }
+
+  let canonicalGuestSlug = parsed.data.slug;
+
   // If access token is provided, verify it matches both invitation and slug before counting.
   if (parsed.data.accessToken) {
     const { data: guestRow } = await db
       .from("guest_links")
-      .select("id")
+      .select("id, slug")
       .eq("invitation_id", scope.invitationId)
-      .eq("slug", parsed.data.slug)
+      .in("slug", slugCandidates)
       .eq("access_token", parsed.data.accessToken)
       .maybeSingle();
     if (!guestRow) {
       return NextResponse.json({ ok: false }, { status: 200 });
+    }
+    if (typeof guestRow.slug === "string" && guestRow.slug) {
+      canonicalGuestSlug = guestRow.slug;
     }
   }
 
   // Prefer atomic invitation-scoped RPC from migration 032.
   const { data: rpcOk, error: rpcError } = await db.rpc("record_guest_view_scoped", {
     p_invitation_id: scope.invitationId,
-    p_guest_slug: parsed.data.slug,
+    p_guest_slug: canonicalGuestSlug,
   });
 
   if (!rpcError) {
@@ -69,7 +80,7 @@ export async function POST(req: Request) {
     .from("guest_links")
     .select("id, view_count, first_viewed_at")
     .eq("invitation_id", scope.invitationId)
-    .eq("slug", parsed.data.slug)
+    .in("slug", slugCandidates)
     .maybeSingle();
 
   let columnName: "view_count" | "views" = "view_count";
@@ -79,7 +90,7 @@ export async function POST(req: Request) {
       .from("guest_links")
       .select("id, views, first_viewed_at")
       .eq("invitation_id", scope.invitationId)
-      .eq("slug", parsed.data.slug)
+      .in("slug", slugCandidates)
       .maybeSingle();
     existing = legacy.data as typeof existing;
     selectErr = legacy.error;

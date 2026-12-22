@@ -1,7 +1,10 @@
 import { notFound } from "next/navigation";
 import { renderInvitationOg } from "@/src/lib/og/invitation-og";
 import { splitGuestSegment } from "@/src/lib/guest-token";
-import { resolvePublishedInvitationBySlug } from "@/src/modules/invitations/public-loader";
+import {
+  resolvePublishedInvitationBySlug,
+  resolvePublishedSlugRedirect,
+} from "@/src/modules/invitations/public-loader";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,7 +18,13 @@ export default async function Image({
   params: Promise<{ slug: string; guest: string }>;
 }) {
   const { slug, guest } = await params;
-  const resolved = await resolvePublishedInvitationBySlug(slug);
+  let resolved = await resolvePublishedInvitationBySlug(slug);
+  if (!resolved) {
+    const redirectTarget = await resolvePublishedSlugRedirect(slug);
+    if (redirectTarget) {
+      resolved = await resolvePublishedInvitationBySlug(redirectTarget);
+    }
+  }
   if (!resolved) {
     notFound();
   }

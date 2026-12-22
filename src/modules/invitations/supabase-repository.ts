@@ -92,12 +92,23 @@ export async function getPublishedInvitationDocumentFromDb(slug: string): Promis
   const db = serviceClient();
   if (!db) return null;
 
-  const { data: inv, error: invErr } = await db
+  let { data: inv, error: invErr } = await db
     .from("invitations")
     .select("id, workspace_id, is_legacy_root, slug, status, published_revision_id, expires_at, grace_ends_at")
     .eq("slug", normalized)
     .eq("status", "published")
     .maybeSingle();
+
+  if (isMissingLifecycleColumnError(invErr)) {
+    const fallback = await db
+      .from("invitations")
+      .select("id, workspace_id, is_legacy_root, slug, status, published_revision_id")
+      .eq("slug", normalized)
+      .eq("status", "published")
+      .maybeSingle();
+    inv = fallback.data as typeof inv;
+    invErr = fallback.error;
+  }
 
   if (invErr) {
     if (!isMissingRelationError(invErr)) {

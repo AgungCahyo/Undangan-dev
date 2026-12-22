@@ -12,7 +12,7 @@
 import "server-only";
 
 import { serviceClient } from "./db";
-import { splitGuestSegment } from "@/src/lib/guest-token";
+import { buildGuestSlugCandidates, splitGuestSegment } from "@/src/lib/guest-token";
 import {
   DEFAULT_GUEST_CATEGORY,
   toGuestCategory,
@@ -44,6 +44,8 @@ export async function resolveVerifiedGuestLink(
 ): Promise<VerifiedGuestLink | null> {
   const { slug, token } = splitGuestSegment(segment);
   if (!token || !slug) return null;
+  const slugCandidates = buildGuestSlugCandidates(slug);
+  if (slugCandidates.length === 0) return null;
   const db = serviceClient();
   if (!db) return null;
 
@@ -51,7 +53,7 @@ export async function resolveVerifiedGuestLink(
     .from("guest_links")
     .select("id, slug, name, category")
     .eq("access_token", token)
-    .eq("slug", slug);
+    .in("slug", slugCandidates);
 
   if (invitationId) {
     query = query.eq("invitation_id", invitationId);
@@ -69,7 +71,9 @@ export async function resolveVerifiedGuestLink(
   const validId =
     (typeof row.id === "number" && Number.isFinite(row.id)) ||
     (typeof row.id === "string" && row.id.trim().length > 0);
-  if (!validId || row.slug !== slug) return null;
+  if (!validId || typeof row.slug !== "string" || !slugCandidates.includes(row.slug)) {
+    return null;
+  }
   return {
     id: row.id as string | number,
     slug: row.slug,

@@ -28,16 +28,23 @@ export type MusicPlayerPresetId = "minimal" | "vinyl" | "editorial-card" | "bott
 
 export interface CuratedMusicTrack {
   id: string;
+  slug?: string;
   title: string;
   artist: string;
+  description?: string;
   categoryLabel: string;
   categories: readonly MusicCategoryKey[];
   mood: string;
+  language?: string;
+  durationSeconds?: number;
   durationLabel: string;
   src: string;
+  coverUrl?: string | null;
   hasSyncedLyrics: boolean;
+  lyricsStatus?: "none" | "draft" | "published";
   defaultLyricsSrc?: string;
   lyricsNote: string;
+  status?: "draft" | "published" | "inactive";
   licenseName: string;
   licenseCode: "kalanikah-builtin-standard" | "kalanikah-curated-lyrics";
   licenseSummary: string;
@@ -118,24 +125,37 @@ export const CURATED_MUSIC_LIBRARY: readonly CuratedMusicTrack[] = [
 export const CUSTOM_AUDIO_RIGHTS_NOTICE =
   "Dengan mengunggah berkas audio sendiri, Anda menyatakan memiliki izin atau lisensi sah untuk memutar audio tersebut pada undangan digital Anda.";
 
-export function findMusicLibraryTrackById(id: string | undefined): CuratedMusicTrack | undefined {
+export function findMusicLibraryTrackById(
+  id: string | undefined,
+  tracks: readonly CuratedMusicTrack[] = CURATED_MUSIC_LIBRARY
+): CuratedMusicTrack | undefined {
   if (!id) return undefined;
-  return CURATED_MUSIC_LIBRARY.find((t) => t.id === id);
+  return tracks.find((t) => t.id === id || t.slug === id);
 }
 
-export function findMusicLibraryTrackBySrc(src: string | undefined): CuratedMusicTrack | undefined {
+export function findMusicLibraryTrackBySrc(
+  src: string | undefined,
+  tracks: readonly CuratedMusicTrack[] = CURATED_MUSIC_LIBRARY
+): CuratedMusicTrack | undefined {
   if (!src) return undefined;
-  return CURATED_MUSIC_LIBRARY.find((t) => t.src === src);
+  return tracks.find((t) => t.src === src);
+}
+
+export function filterMusicTracks(
+  tracks: readonly CuratedMusicTrack[],
+  filter: MusicCategoryKey
+): CuratedMusicTrack[] {
+  if (filter === "all") {
+    return [...tracks];
+  }
+  if (filter === "with-lyrics") {
+    return tracks.filter((t) => t.hasSyncedLyrics);
+  }
+  return tracks.filter((t) => t.categories.includes(filter));
 }
 
 export function filterCuratedMusicTracks(filter: MusicCategoryKey): CuratedMusicTrack[] {
-  if (filter === "all") {
-    return [...CURATED_MUSIC_LIBRARY];
-  }
-  if (filter === "with-lyrics") {
-    return CURATED_MUSIC_LIBRARY.filter((t) => t.hasSyncedLyrics);
-  }
-  return CURATED_MUSIC_LIBRARY.filter((t) => t.categories.includes(filter));
+  return filterMusicTracks(CURATED_MUSIC_LIBRARY, filter);
 }
 
 export function resolvePlayerPreset(audio?: {

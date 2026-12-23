@@ -1,3 +1,5 @@
+import type { CuratedMusicTrack } from "@/src/modules/invitations/music-library";
+
 export interface CachedMediaAsset {
   id: string;
   storagePath: string;
@@ -11,6 +13,7 @@ export interface CachedMediaAsset {
 export interface CachedMediaPayload {
   assets: CachedMediaAsset[];
   audioAssets: CachedMediaAsset[];
+  musicPresets?: CuratedMusicTrack[];
 }
 
 interface CacheEntry {
@@ -73,6 +76,7 @@ export async function fetchMediaLibraryCached(
     const json = (await res.json().catch(() => ({}))) as {
       assets?: CachedMediaAsset[];
       audioAssets?: CachedMediaAsset[];
+      musicPresets?: CuratedMusicTrack[];
       error?: string;
     };
     if (!res.ok) {
@@ -81,6 +85,7 @@ export async function fetchMediaLibraryCached(
     const payload: CachedMediaPayload = {
       assets: Array.isArray(json.assets) ? json.assets : [],
       audioAssets: Array.isArray(json.audioAssets) ? json.audioAssets : [],
+      musicPresets: Array.isArray(json.musicPresets) ? json.musicPresets : undefined,
     };
     touchLru(invitationId, { data: payload, fetchedAt: Date.now() });
     return payload;

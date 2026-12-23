@@ -24,6 +24,7 @@ import {
 import { SectionTabs } from "@/src/components/ui/SectionTabs";
 import { ResellerAdminTab } from "./ResellerAdminTab";
 import { ReconciliationAdminTab } from "./ReconciliationAdminTab";
+import { MusicLibraryAdminTab } from "./MusicLibraryAdminTab";
 
 const PAGE_SIZE = 15;
 
@@ -69,6 +70,7 @@ export function PlatformAdminClient({
     | "workspaces"
     | "customers"
     | "entitlements"
+    | "music"
     | "audit"
     | "reconciliation"
   >("orders");
@@ -301,6 +303,7 @@ export function PlatformAdminClient({
               { key: "workspaces", label: "Workspace", count: overview.workspaces.length },
               { key: "customers", label: "Pengguna", count: overview.customers.length },
               { key: "entitlements", label: "Hak Akses", count: overview.entitlements.length },
+              { key: "music", label: "Music Library" },
               { key: "audit", label: "Log Audit", count: overview.auditLogs.length },
               { key: "reconciliation", label: "Rekonsiliasi" },
             ]}
@@ -341,6 +344,7 @@ export function PlatformAdminClient({
         </div>
 
         {tab === "resellers" && <ResellerAdminTab />}
+        {tab === "music" && <MusicLibraryAdminTab />}
         {tab === "reconciliation" && <ReconciliationAdminTab />}
 
         {tab === "orders" && (

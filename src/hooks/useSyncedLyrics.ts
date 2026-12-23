@@ -105,9 +105,13 @@ export function useSyncedLyrics(
     };
 
     audio.addEventListener("timeupdate", handleTimeUpdate);
+    audio.addEventListener("seeked", handleTimeUpdate);
     handleTimeUpdate();
 
-    return () => audio.removeEventListener("timeupdate", handleTimeUpdate);
+    return () => {
+      audio.removeEventListener("timeupdate", handleTimeUpdate);
+      audio.removeEventListener("seeked", handleTimeUpdate);
+    };
   }, [audioRef, lines]);
 
   return {

@@ -13,14 +13,7 @@ import {
   Check,
 } from "lucide-react";
 import { useMusic } from "@/src/context/MusicContext";
-
-function formatTimestamp(seconds: number): string {
-  const mins = Math.floor(seconds / 60);
-  const secs = Math.floor(seconds % 60);
-  const ms = Math.floor((seconds % 1) * 10);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `[${pad(mins)}:${pad(secs)}.${ms}]`;
-}
+import { formatLrcTimestamp } from "@/src/lib/lrc-parser";
 
 export function LyricsTester() {
   const { audioRef, isPlaying, toggleMusic } = useMusic();
@@ -40,11 +33,13 @@ export function LyricsTester() {
     };
 
     audio.addEventListener("timeupdate", updateProgress);
+    audio.addEventListener("seeked", updateProgress);
     audio.addEventListener("loadedmetadata", updateProgress);
     updateProgress();
 
     return () => {
       audio.removeEventListener("timeupdate", updateProgress);
+      audio.removeEventListener("seeked", updateProgress);
       audio.removeEventListener("loadedmetadata", updateProgress);
     };
   }, [audioRef, isOpen]);
@@ -66,7 +61,7 @@ export function LyricsTester() {
   };
 
   const handleCopyTag = () => {
-    const tag = formatTimestamp(currentTime);
+    const tag = formatLrcTimestamp(currentTime, 2);
     navigator.clipboard.writeText(tag);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
@@ -117,7 +112,7 @@ export function LyricsTester() {
             {/* Current Timestamp Display */}
             <div className="flex items-center justify-between bg-[var(--bg-secondary)] border border-[var(--border)] p-2.5">
               <span className="font-mono text-base font-medium tracking-wider text-[var(--text-primary)]">
-                {formatTimestamp(currentTime)}
+                {formatLrcTimestamp(currentTime, 2)}
               </span>
 
               <button

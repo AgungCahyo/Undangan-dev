@@ -250,6 +250,9 @@ export function BuilderPersonalizationStep({
   const [audioAssets, setAudioAssets] = useState<UploadedAudioAsset[]>(
     () => getCachedMediaLibrary(invitationId)?.audioAssets ?? []
   );
+  const [libraryTracks, setLibraryTracks] = useState<CuratedMusicTrack[]>(
+    () => getCachedMediaLibrary(invitationId)?.musicPresets ?? [...CURATED_MUSIC_LIBRARY]
+  );
   const [loadingAssets, setLoadingAssets] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -271,12 +274,15 @@ export function BuilderPersonalizationStep({
   const isFloatingBarEnabled = doc.features.floatingBar !== false;
 
   const matchedCuratedTrack =
-    findMusicLibraryTrackById(doc.audio?.libraryTrackId) ??
-    findMusicLibraryTrackBySrc(doc.audio?.src);
+    findMusicLibraryTrackById(doc.audio?.libraryTrackId, libraryTracks) ??
+    findMusicLibraryTrackBySrc(doc.audio?.src, libraryTracks);
   const hasCuratedLyricsTrack = Boolean(
     matchedCuratedTrack?.defaultLyricsSrc ||
       (doc.audio?.sourceType !== "custom" && doc.audio?.lyricsSrc)
   );
+  const firstTrackWithLyrics =
+    libraryTracks.find((t) => t.hasSyncedLyrics && t.defaultLyricsSrc) ??
+    CURATED_MUSIC_LIBRARY[0];
   const activePlayerPreset = resolvePlayerPreset(doc.audio);
 
   useEffect(() => {
@@ -289,9 +295,22 @@ export function BuilderPersonalizationStep({
         const data = await fetchMediaLibraryCached(invitationId);
         if (mounted) {
           setAudioAssets(data.audioAssets);
+          if (data.musicPresets && data.musicPresets.length > 0) {
+            setLibraryTracks(data.musicPresets);
+          }
         }
       } catch {
-        // Silent fallback in offline/e2e preview
+        try {
+          const pubRes = await fetch("/api/music-library", { cache: "no-store" });
+          if (pubRes.ok) {
+            const pubJson = (await pubRes.json()) as { tracks?: CuratedMusicTrack[] };
+            if (mounted && Array.isArray(pubJson.tracks) && pubJson.tracks.length > 0) {
+              setLibraryTracks(pubJson.tracks);
+            }
+          }
+        } catch {
+          // Silent fallback in offline/e2e preview
+        }
       } finally {
         if (mounted) setLoadingAssets(false);
       }
@@ -366,7 +385,7 @@ export function BuilderPersonalizationStep({
       const prev = d.audio;
       const shouldEnableLyrics =
         options?.alsoEnableLyrics === true ||
-        (track.hasSyncedLyrics && d.features.lyricsRail === true);
+        (track.hasSyncedLyrics && (syncedLyricsEntitled || d.features.lyricsRail === true));
 
       return {
         ...d,
@@ -417,7 +436,7 @@ export function BuilderPersonalizationStep({
       return;
     }
 
-    const fallbackTrack = CURATED_MUSIC_LIBRARY[1] ?? CURATED_MUSIC_LIBRARY[0]!;
+    const fallbackTrack = libraryTracks[1] ?? libraryTracks[0] ?? CURATED_MUSIC_LIBRARY[0]!;
     selectCuratedTrack(fallbackTrack);
   };
 
@@ -718,7 +737,7 @@ export function BuilderPersonalizationStep({
 
           {musicSourceTab === "library" ? (
             <div className="grid gap-2.5 sm:grid-cols-3">
-              {CURATED_MUSIC_LIBRARY.map((track) => {
+              {libraryTracks.map((track) => {
                 const selected =
                   doc.audio?.sourceType !== "custom" &&
                   (doc.audio?.libraryTrackId === track.id || doc.audio?.src === track.src);
@@ -733,11 +752,19 @@ export function BuilderPersonalizationStep({
                         : "border-[var(--border-subtle)]"
                     }`}
                   >
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
+                      {track.coverUrl && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={track.coverUrl}
+                          alt=""
+                          className="h-20 w-full object-cover border border-[var(--border-subtle)] bg-[var(--bg-secondary)]"
+                        />
+                      )}
                       <p className="font-body text-xs font-semibold text-[var(--text-primary)]">
                         {track.title}
                       </p>
-                      <p className="font-body text-[11px] text-[var(--text-tertiary)]">
+                      <p className="font-body text-[11px] text-[var(--text-tertiary)] tabular-nums">
                         {track.mood} · {track.durationLabel}
                       </p>
                       {track.hasSyncedLyrics && (
@@ -1003,15 +1030,15 @@ export function BuilderPersonalizationStep({
                 <p className="font-body text-xs text-[var(--text-secondary)] leading-relaxed">
                   Lirik tersinkron otomatis tersedia pada lagu{" "}
                   <strong className="text-[var(--text-primary)]">
-                    You and Me (Acoustic Ballad)
+                    {firstTrackWithLyrics?.title || "You and Me (Acoustic Ballad)"}
                   </strong>
                   . Lagu lain atau MP3 pribadi tetap diputar tanpa lirik.
                 </p>
-                {canEdit && CURATED_MUSIC_LIBRARY[0] && (
+                {canEdit && firstTrackWithLyrics && (
                   <button
                     type="button"
                     onClick={() =>
-                      selectCuratedTrack(CURATED_MUSIC_LIBRARY[0]!, {
+                      selectCuratedTrack(firstTrackWithLyrics, {
                         alsoEnableLyrics: true,
                       })
                     }

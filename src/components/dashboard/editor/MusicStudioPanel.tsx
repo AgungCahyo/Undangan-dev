@@ -23,12 +23,13 @@ import {
   CURATED_MUSIC_LIBRARY,
   CUSTOM_AUDIO_RIGHTS_NOTICE,
   DEFAULT_AUDIO_CONFIG,
-  filterCuratedMusicTracks,
+  filterMusicTracks,
   findMusicLibraryTrackById,
   findMusicLibraryTrackBySrc,
   formatSecondsMmSs,
   MUSIC_CATEGORY_FILTERS,
   resolvePlayerPreset,
+  type CuratedMusicTrack,
   type MusicCategoryKey,
   type MusicPlayerPresetId,
 } from "@/src/modules/invitations/music-library";
@@ -149,6 +150,9 @@ export function MusicStudioPanel({
   );
   const [categoryFilter, setCategoryFilter] = useState<MusicCategoryKey>("all");
   const [audioAssets, setAudioAssets] = useState<UploadedAudioAsset[]>([]);
+  const [libraryTracks, setLibraryTracks] = useState<CuratedMusicTrack[]>(() => [
+    ...CURATED_MUSIC_LIBRARY,
+  ]);
   const [loadingAssets, setLoadingAssets] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [dragActive, setDragActive] = useState(false);
@@ -161,12 +165,12 @@ export function MusicStudioPanel({
 
   const isMusicEnabled = doc.features.backgroundMusic !== false && Boolean(doc.audio?.src?.trim());
   const matchedTrack =
-    findMusicLibraryTrackById(doc.audio?.libraryTrackId) ??
-    findMusicLibraryTrackBySrc(doc.audio?.src);
+    findMusicLibraryTrackById(doc.audio?.libraryTrackId, libraryTracks) ??
+    findMusicLibraryTrackBySrc(doc.audio?.src, libraryTracks);
   const hasCuratedSyncedLyrics = Boolean(
     matchedTrack?.defaultLyricsSrc || (doc.audio?.sourceType !== "custom" && doc.audio?.lyricsSrc)
   );
-  const filteredLibraryTracks = filterCuratedMusicTracks(categoryFilter);
+  const filteredLibraryTracks = filterMusicTracks(libraryTracks, categoryFilter);
   const activePreset = resolvePlayerPreset(doc.audio);
   const activePosition = doc.audio?.playerPosition ?? DEFAULT_AUDIO_CONFIG.playerPosition;
 
@@ -178,10 +182,25 @@ export function MusicStudioPanel({
         const res = await fetch(`/api/dashboard/invitations/${invitationId}/media`, {
           cache: "no-store",
         });
-        if (!res.ok) return;
-        const json = (await res.json()) as { audioAssets?: UploadedAudioAsset[] };
-        if (active && Array.isArray(json.audioAssets)) {
-          setAudioAssets(json.audioAssets);
+        if (res.ok) {
+          const json = (await res.json()) as {
+            audioAssets?: UploadedAudioAsset[];
+            musicPresets?: CuratedMusicTrack[];
+          };
+          if (active && Array.isArray(json.audioAssets)) {
+            setAudioAssets(json.audioAssets);
+          }
+          if (active && Array.isArray(json.musicPresets) && json.musicPresets.length > 0) {
+            setLibraryTracks(json.musicPresets);
+          }
+          return;
+        }
+        const pubRes = await fetch("/api/music-library", { cache: "no-store" });
+        if (pubRes.ok) {
+          const pubJson = (await pubRes.json()) as { tracks?: CuratedMusicTrack[] };
+          if (active && Array.isArray(pubJson.tracks) && pubJson.tracks.length > 0) {
+            setLibraryTracks(pubJson.tracks);
+          }
         }
       } catch {
         // Silent fallback
@@ -268,7 +287,7 @@ export function MusicStudioPanel({
     coalesceKey?: string
   ) => {
     onUpdateDocument((prev) => {
-      const fallbackTrack = CURATED_MUSIC_LIBRARY[0]!;
+      const fallbackTrack = libraryTracks[0] ?? CURATED_MUSIC_LIBRARY[0]!;
       const current = prev.audio ?? {
         src: fallbackTrack.src,
         sourceType: "library" as const,
@@ -298,7 +317,7 @@ export function MusicStudioPanel({
           features: { ...prev.features, backgroundMusic: false },
         };
       }
-      const fallbackTrack = CURATED_MUSIC_LIBRARY[0]!;
+      const fallbackTrack = libraryTracks[0] ?? CURATED_MUSIC_LIBRARY[0]!;
       const nextAudio = prev.audio?.src?.trim()
         ? prev.audio
         : {
@@ -317,7 +336,7 @@ export function MusicStudioPanel({
     });
   };
 
-  const handleSelectLibraryTrack = (track: (typeof CURATED_MUSIC_LIBRARY)[number]) => {
+  const handleSelectLibraryTrack = (track: CuratedMusicTrack) => {
     stopSamplePreview();
     onUpdateDocument((prev) => ({
       ...prev,
@@ -612,35 +631,53 @@ export function MusicStudioPanel({
                         : "border-[var(--border-subtle)] bg-[var(--bg-primary)]"
                     }`}
                   >
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center justify-between gap-1.5">
-                        <p className="font-body text-xs font-medium text-[var(--text-primary)]">
-                          {track.title}
-                        </p>
-                        {track.hasSyncedLyrics ? (
-                          syncedLyricsEntitled ? (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] font-body text-[10px] text-[var(--accent)] whitespace-nowrap">
-                              <Sparkles size={10} />
-                              Lirik Tersedia
-                            </span>
+                    <div className="flex items-start gap-2.5">
+                      {track.coverUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={track.coverUrl}
+                          alt=""
+                          className="h-10 w-10 shrink-0 object-cover border border-[var(--border-subtle)] bg-[var(--bg-secondary)]"
+                        />
+                      ) : (
+                        <span
+                          aria-hidden="true"
+                          className="h-10 w-10 shrink-0 border border-[var(--border-subtle)] bg-[var(--bg-secondary)] flex items-center justify-center text-[var(--text-tertiary)]"
+                        >
+                          <Disc3 size={15} />
+                        </span>
+                      )}
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                          <p className="font-body text-xs font-medium text-[var(--text-primary)] truncate">
+                            {track.title}
+                          </p>
+                          {track.hasSyncedLyrics ? (
+                            syncedLyricsEntitled ? (
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] font-body text-[10px] text-[var(--accent)] whitespace-nowrap">
+                                <Sparkles size={10} />
+                                Lirik Tersedia
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 border border-amber-300 bg-amber-50 font-body text-[10px] font-medium text-amber-900 whitespace-nowrap">
+                                <Sparkles size={10} />
+                                Lirik Premium
+                              </span>
+                            )
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 border border-amber-300 bg-amber-50 font-body text-[10px] font-medium text-amber-900 whitespace-nowrap">
-                              <Sparkles size={10} />
-                              Lirik Premium
+                            <span className="px-1.5 py-0.5 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] font-body text-[10px] text-[var(--text-secondary)] whitespace-nowrap">
+                              Gratis
                             </span>
-                          )
-                        ) : (
-                          <span className="px-1.5 py-0.5 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] font-body text-[10px] text-[var(--text-secondary)] whitespace-nowrap">
-                            Gratis
-                          </span>
-                        )}
+                          )}
+                        </div>
+                        <p className="font-body text-[11px] text-[var(--text-secondary)] truncate">
+                          {track.artist}
+                        </p>
+                        <p className="font-body text-[11px] text-[var(--text-tertiary)] tabular-nums">
+                          {track.categoryLabel}
+                          {track.language ? ` · ${track.language}` : ""} · {track.durationLabel}
+                        </p>
                       </div>
-                      <p className="font-body text-[11px] text-[var(--text-secondary)]">
-                        {track.artist}
-                      </p>
-                      <p className="font-body text-[11px] text-[var(--text-tertiary)]">
-                        {track.categoryLabel} · {track.durationLabel}
-                      </p>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">

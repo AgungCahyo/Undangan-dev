@@ -902,14 +902,24 @@ export function DashboardClient({
                                     </Link>
                                   ) : customerStatus.statusKey === "expiring_soon" ? (
                                     <Link
-                                      href={`/dashboard/billing?invitation=${inv.id}`}
+                                      href={
+                                        tenantType !== "personal"
+                                          ? `/dashboard/${inv.id}/publish`
+                                          : `/dashboard/billing?invitation=${inv.id}`
+                                      }
                                       className="btn-editorial-filled !w-auto !py-2 !px-4 inline-flex items-center gap-1.5 min-h-[42px]"
                                     >
-                                      Perpanjang Masa Aktif
+                                      {tenantType !== "personal"
+                                        ? "Kelola Masa Aktif"
+                                        : "Perpanjang Masa Aktif"}
                                     </Link>
                                   ) : customerStatus.statusKey === "expired" ? (
                                     <Link
-                                      href={`/dashboard/billing?invitation=${inv.id}`}
+                                      href={
+                                        tenantType !== "personal"
+                                          ? `/dashboard/${inv.id}/publish`
+                                          : `/dashboard/billing?invitation=${inv.id}`
+                                      }
                                       className="btn-editorial-filled !w-auto !py-2 !px-4 inline-flex items-center gap-1.5 min-h-[42px]"
                                     >
                                       Aktifkan Kembali

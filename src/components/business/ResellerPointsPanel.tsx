@@ -30,6 +30,10 @@ export interface SimpleResellerInvitation {
   expiresAt?: string | null;
   renewalCount?: number;
   isExpired?: boolean;
+  addons?: {
+    photoBooth: boolean;
+    photoWall: boolean;
+  };
 }
 
 interface MidtransClientConfig {

@@ -468,7 +468,7 @@ export function MusicStudioPanel({
             <p className="eyebrow text-[var(--accent)]">Musik Undangan</p>
           </div>
           <span className="font-body text-[10px] text-[var(--text-tertiary)]">
-            Musik Gratis · Lirik Premium
+            {syncedLyricsEntitled ? "Musik & Lirik Termasuk" : "Musik Gratis · Lirik Premium"}
           </span>
         </div>
 
@@ -618,10 +618,17 @@ export function MusicStudioPanel({
                           {track.title}
                         </p>
                         {track.hasSyncedLyrics ? (
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 border border-amber-300 bg-amber-50 font-body text-[10px] font-medium text-amber-900 whitespace-nowrap">
-                            <Sparkles size={10} />
-                            Lirik Premium
-                          </span>
+                          syncedLyricsEntitled ? (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] font-body text-[10px] text-[var(--accent)] whitespace-nowrap">
+                              <Sparkles size={10} />
+                              Lirik Tersedia
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 border border-amber-300 bg-amber-50 font-body text-[10px] font-medium text-amber-900 whitespace-nowrap">
+                              <Sparkles size={10} />
+                              Lirik Premium
+                            </span>
+                          )
                         ) : (
                           <span className="px-1.5 py-0.5 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] font-body text-[10px] text-[var(--text-secondary)] whitespace-nowrap">
                             Gratis
@@ -944,16 +951,24 @@ export function MusicStudioPanel({
                     <span className="font-body text-xs font-medium text-[var(--text-primary)]">
                       Tampilkan Lirik Tersinkron
                     </span>
-                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 border border-amber-300 bg-amber-50 font-body text-[9px] font-medium uppercase tracking-[0.08em] text-amber-900">
-                      Premium
-                    </span>
+                    {syncedLyricsEntitled ? (
+                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] font-body text-[9px] font-medium uppercase tracking-[0.08em] text-[var(--accent)]">
+                        Termasuk
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 border border-amber-300 bg-amber-50 font-body text-[9px] font-medium uppercase tracking-[0.08em] text-amber-900">
+                        Premium
+                      </span>
+                    )}
                   </div>
                   <span className="block font-body text-[11px] text-[var(--text-tertiary)] mt-0.5 leading-relaxed">
                     {hasCuratedSyncedLyrics
                       ? syncedLyricsEntitled
                         ? "Lirik otomatis tampil selaras dengan lagu yang diputar."
                         : "Bisa dicoba di pratinjau. Publikasi dengan lirik memerlukan paket Premium."
-                      : "Hanya tersedia pada lagu berlabel Lirik Premium di tab Pilih Lagu."}
+                      : syncedLyricsEntitled
+                        ? "Hanya tersedia pada lagu berlabel Lirik Tersedia di tab Pilih Lagu."
+                        : "Hanya tersedia pada lagu berlabel Lirik Premium di tab Pilih Lagu."}
                   </span>
                 </div>
                 <input

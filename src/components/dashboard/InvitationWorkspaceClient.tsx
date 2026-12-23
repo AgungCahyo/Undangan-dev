@@ -1153,7 +1153,11 @@ export function InvitationWorkspaceClient({
           invitationSlug={invitation.slug}
           invitationId={invitation.id}
           canEdit={canEdit}
-          entitlements={detail.entitlements}
+          entitlements={{
+            ...detail.entitlements,
+            syncedLyrics: effectiveSyncedLyricsEntitled,
+            miniGame: effectiveMiniGameEntitled,
+          }}
           canUndo={canUndo(history)}
           canRedo={canRedo(history)}
           undoCount={history.past.length}

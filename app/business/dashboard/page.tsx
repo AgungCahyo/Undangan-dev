@@ -9,6 +9,7 @@ import { BusinessDashboardClient } from "@/src/components/business/BusinessDashb
 import { BRAND_META_SUFFIX } from "@/src/config/brand";
 import { isApprovedResellerTenantType } from "@/src/server/reseller-auth";
 import { getMidtransPublicClientConfig } from "@/src/modules/billing/midtrans";
+import { getInvitationEntitlements } from "@/src/modules/billing/supabase-billing";
 
 export const dynamic = "force-dynamic";
 
@@ -50,6 +51,22 @@ export default async function BusinessDashboardPage({
     redirect("/business/onboarding");
   }
 
+  const addonEntries = await Promise.all(
+    overviewRes.data.invitations.map(async (inv) => {
+      const ent = await getInvitationEntitlements(auth.supabase, inv.id, activeWs.id, {
+        isLegacyRoot: false,
+      });
+      return [
+        inv.id,
+        {
+          photoBooth: Boolean(ent.effective.photoBooth),
+          photoWall: Boolean(ent.effective.photoWall),
+        },
+      ] as const;
+    })
+  );
+  const addonsByInvId = new Map(addonEntries);
+
   return (
     <div className="min-h-screen bg-[var(--bg-primary)]">
       <WorkspaceHeader
@@ -79,6 +96,7 @@ export default async function BusinessDashboardPage({
             expiresAt: inv.expiresAt,
             renewalCount: inv.renewalCount,
             isExpired: inv.isExpired,
+            addons: addonsByInvId.get(inv.id) ?? { photoBooth: false, photoWall: false },
           }))}
           initialEditLinks={overviewRes.data.editLinks}
           initialPointSnapshot={pointRes.ok ? pointRes.data : null}

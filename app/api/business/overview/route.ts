@@ -8,6 +8,7 @@ import {
   requireApprovedResellerWorkspace,
 } from "@/src/server/reseller-auth";
 import { getResellerOverview } from "@/src/modules/reseller/supabase-reseller";
+import { getInvitationEntitlements } from "@/src/modules/billing/supabase-billing";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +39,22 @@ export async function GET(req: Request) {
   const overview = await getResellerOverview(auth.ctx, targetWsId);
   if (!overview.ok) return fail(overview.error, overview.status);
 
+  const addonEntries = await Promise.all(
+    overview.data.invitations.map(async (inv) => {
+      const ent = await getInvitationEntitlements(auth.ctx.supabase, inv.id, targetWsId, {
+        isLegacyRoot: false,
+      });
+      return [
+        inv.id,
+        {
+          photoBooth: Boolean(ent.effective.photoBooth),
+          photoWall: Boolean(ent.effective.photoWall),
+        },
+      ] as const;
+    })
+  );
+  const addonsByInvId = new Map(addonEntries);
+
   return NextResponse.json(
     {
       schemaReady: overview.data.schemaReady,
@@ -65,6 +82,7 @@ export async function GET(req: Request) {
         expiresAt: inv.expiresAt,
         renewalCount: inv.renewalCount,
         isExpired: inv.isExpired,
+        addons: addonsByInvId.get(inv.id) ?? { photoBooth: false, photoWall: false },
       })),
       editLinks: overview.data.editLinks,
     },

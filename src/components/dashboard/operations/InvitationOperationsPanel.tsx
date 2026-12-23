@@ -1384,7 +1384,11 @@ export function InvitationOperationsPanel({
               ) : null}
               {(!photoBoothEntitled || !photoWallEntitled) && (
                 <Link
-                  href={isResellerWorkspace ? "/business/dashboard?tab=points" : "/dashboard/billing"}
+                  href={
+                    isResellerWorkspace
+                      ? "/business/dashboard?tab=points"
+                      : `/dashboard/billing?invitation=${encodeURIComponent(invitationId)}`
+                  }
                   className="btn-editorial-sm whitespace-nowrap shrink-0"
                 >
                   {isResellerWorkspace ? "Kelola Add-on Poin" : "Lihat Add-on"}

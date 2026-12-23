@@ -1504,9 +1504,15 @@ export function PropertiesInspector({
           <div className="space-y-3 border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3">
             <div className="flex items-center justify-between gap-2">
               <span className="eyebrow text-[var(--accent)]">Mini Game Catch the Love</span>
-              <span className="font-body text-[10px] font-medium uppercase tracking-[0.12em] text-amber-800">
-                Premium
-              </span>
+              {entitlements?.miniGame ? (
+                <span className="font-body text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--status-success)]">
+                  Aktif
+                </span>
+              ) : (
+                <span className="font-body text-[10px] font-medium uppercase tracking-[0.12em] text-amber-800">
+                  Premium
+                </span>
+              )}
             </div>
 
             {!(entitlements?.miniGame ?? false) && (

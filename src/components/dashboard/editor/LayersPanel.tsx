@@ -97,6 +97,7 @@ function SortableLayerRow({
   canEdit,
   canDelete,
   dragDisabled,
+  miniGameEntitled = false,
   selectedElementId,
   selectedElementIds,
   onSelect,
@@ -122,6 +123,7 @@ function SortableLayerRow({
   canEdit: boolean;
   canDelete: boolean;
   dragDisabled: boolean;
+  miniGameEntitled?: boolean;
   selectedElementId?: string | null;
   selectedElementIds?: string[];
   onSelect: () => void;
@@ -213,7 +215,7 @@ function SortableLayerRow({
             >
               {def.label}
             </p>
-            {section.type === "catch_the_love" && (
+            {section.type === "catch_the_love" && !miniGameEntitled && (
               <span className="font-body text-[9px] uppercase tracking-[0.08em] text-amber-800 shrink-0">
                 · Premium
               </span>
@@ -515,6 +517,7 @@ export function LayersPanel({
   selectedElementIds,
   savedCompositions,
   canEdit,
+  miniGameEntitled = false,
   onSelectSection,
   onSelectElement,
   onReorder,
@@ -713,6 +716,7 @@ export function LayersPanel({
                       canEdit={canEdit}
                       canDelete={sections.length > 1}
                       dragDisabled={isFiltering}
+                      miniGameEntitled={miniGameEntitled}
                       selectedElementId={selectedElementId}
                       selectedElementIds={selectedElementIds}
                       onSelect={() => onSelectSection(section.id)}
@@ -797,7 +801,7 @@ export function LayersPanel({
                   .filter((t) => REGISTERED_SECTION_TYPES.includes(t))
                   .map((type) => {
                     const def = getSectionDefinition(type);
-                    const isPremiumSection = type === "catch_the_love";
+                    const isPremiumSection = type === "catch_the_love" && !miniGameEntitled;
                     return (
                       <button
                         key={type}

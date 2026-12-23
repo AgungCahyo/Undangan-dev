@@ -325,6 +325,9 @@ export function BusinessDashboardClient({
   const activeCount = invitations.filter((i) => i.status === "published" && !i.isExpired).length;
   const expiredCount = invitations.filter((i) => Boolean(i.isExpired)).length;
   const draftCount = invitations.filter((i) => i.status === "draft").length;
+  const pointsUsed = (pointSnapshot?.ledger ?? [])
+    .filter((entry) => entry.entryType === "consume")
+    .reduce((sum, entry) => sum + entry.points, 0);
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
@@ -384,11 +387,17 @@ export function BusinessDashboardClient({
       {/* 1. Ringkasan */}
       {tab === "summary" && (
         <section className="space-y-6">
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 border border-[var(--border)] bg-[var(--bg-elevated)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)]">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-5 border border-[var(--border)] bg-[var(--bg-elevated)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)]">
             <div className="p-6 space-y-1">
               <p className="font-body text-xs text-[var(--text-tertiary)]">Poin Tersedia</p>
               <p className="font-display text-3xl tabular-nums text-[var(--text-primary)]">
                 {formatPoints(availablePoints)}
+              </p>
+            </div>
+            <div className="p-6 space-y-1">
+              <p className="font-body text-xs text-[var(--text-tertiary)]">Poin Terpakai</p>
+              <p className="font-display text-3xl tabular-nums text-[var(--text-primary)]">
+                {formatPoints(pointsUsed)}
               </p>
             </div>
             <div className="p-6 space-y-1">
@@ -398,7 +407,7 @@ export function BusinessDashboardClient({
               </p>
             </div>
             <div className="p-6 space-y-1">
-              <p className="font-body text-xs text-[var(--text-tertiary)]">Kedaluwarsa</p>
+              <p className="font-body text-xs text-[var(--text-tertiary)]">Perlu Aktivasi Ulang</p>
               <p className="font-display text-3xl tabular-nums text-[var(--text-primary)]">
                 {expiredCount}
               </p>
@@ -462,6 +471,7 @@ export function BusinessDashboardClient({
                     <th className="px-4 py-3 font-medium">Undangan</th>
                     <th className="px-4 py-3 font-medium">Slug</th>
                     <th className="px-4 py-3 font-medium">Status &amp; Masa Aktif</th>
+                    <th className="px-4 py-3 font-medium">Add-on</th>
                     <th className="px-4 py-3 font-medium text-right">Tindakan</th>
                   </tr>
                 </thead>
@@ -512,10 +522,34 @@ export function BusinessDashboardClient({
                             {inv.isExpired && (
                               <p className="text-[11px] text-[var(--text-tertiary)]">
                                 {expiresLabel ? `Berakhir ${expiresLabel} · ` : ""}
-                                Data tersimpan
+                                Perlu aktivasi ulang
                               </p>
                             )}
                           </div>
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          {(() => {
+                            const hasBooth = Boolean(inv.addons?.photoBooth);
+                            const hasWall = Boolean(inv.addons?.photoWall);
+                            if (hasBooth && hasWall) {
+                              return <StatusText tone="success" label="Booth & Wall aktif" />;
+                            }
+                            if (hasBooth) {
+                              return <StatusText tone="success" label="PhotoBooth aktif" />;
+                            }
+                            if (hasWall) {
+                              return <StatusText tone="success" label="PhotoWall aktif" />;
+                            }
+                            return (
+                              <button
+                                type="button"
+                                onClick={() => setTab("points")}
+                                className="font-body text-xs text-[var(--text-tertiary)] underline underline-offset-4 hover:text-[var(--text-primary)]"
+                              >
+                                Add-on belum aktif
+                              </button>
+                            );
+                          })()}
                         </td>
                         <td className="px-4 py-3 text-right whitespace-nowrap">
                           <div className="inline-flex items-center justify-end gap-2">

@@ -894,9 +894,9 @@ export function BillingClient({
                   Add-on PhotoBooth &amp; PhotoWall
                 </p>
                 <p className="font-body text-xs text-[var(--text-secondary)]">
-                  PhotoBooth dan PhotoWall untuk pembelian baru mengikuti masa aktif publikasi
-                  undangan dan akan tersedia setelah tarif resmi diaktifkan. Undangan lama yang
-                  sudah memiliki akses tetap dapat menggunakannya tanpa biaya tambahan.
+                  Katalog add-on PhotoBooth dan PhotoWall saat ini belum dimuat dari server.
+                  Pelanggan lama yang sudah memiliki akses tetap dapat menggunakannya tanpa biaya
+                  tambahan.
                 </p>
               </div>
             )}

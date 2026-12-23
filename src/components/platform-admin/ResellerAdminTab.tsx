@@ -1004,8 +1004,9 @@ export function ResellerAdminTab() {
             Pesanan Pembelian Poin
           </h2>
           <p className="font-body text-xs text-[var(--text-tertiary)]">
-            Verifikasi pembayaran paket poin reseller agar saldo poin otomatis ditambahkan secara
-            idempoten.
+            Pembayaran Midtrans yang terverifikasi otomatis menambahkan saldo poin secara idempoten.
+            Gunakan aksi verifikasi manual hanya sebagai fallback jika pembayaran diselesaikan di
+            luar Midtrans atau perlu rekonsiliasi.
           </p>
         </div>
 

@@ -940,7 +940,9 @@ export function InvitationBuilder({
                   </p>
                   <p className="font-display text-2xl text-[var(--text-primary)]">
                     {isExpired
-                      ? "Kedaluwarsa · Perlu Aktivasi Ulang (1 Poin)"
+                      ? isResellerWorkspace
+                        ? "Kedaluwarsa · Perlu Aktivasi Ulang (1 Poin)"
+                        : "Kedaluwarsa · Perlu Aktivasi Ulang"
                       : isPublished
                         ? hasUnpublishedChanges || dirty
                           ? "Terbit · Ada Perubahan Baru"

@@ -346,7 +346,7 @@ function ResellerPublishDialogInner({
           {insufficientPoints && (
             <InlineFeedback
               kind="warning"
-              message="Saldo poin Anda saat ini 0. Pesan paket poin melalui tab Poin di Dashboard Reseller dan konfirmasikan ke admin agar undangan dapat diterbitkan."
+              message={`Saldo poin Anda saat ini ${formatPoints(availablePoints)}, sedangkan aktivasi membutuhkan ${formatPoints(pointCost)}. Beli paket poin melalui tab Poin di Dashboard Reseller agar undangan dapat diterbitkan.`}
             />
           )}
 

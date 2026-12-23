@@ -90,7 +90,7 @@ export const COMPONENT_REGISTRY: ComponentRegistryMap = {
           reference={section.props.reference}
           dir={section.props.dir}
           lang={section.props.lang}
-          backdropImage={section.props.backdropImage}
+          backdropImage={section.props.backdropImage ?? ""}
           backdropPosition={section.props.backdropPosition}
           backdropStyle={section.props.backdropStyle}
         />
@@ -164,7 +164,7 @@ export const COMPONENT_REGISTRY: ComponentRegistryMap = {
           sectionLabel={section.props.sectionLabel}
           layoutVariant={section.props.layoutVariant}
           subtitle={section.props.subtitle}
-          backdropImage={section.props.backdropImage}
+          backdropImage={section.props.backdropImage ?? ""}
           backdropPosition={section.props.backdropPosition}
           backdropStyle={section.props.backdropStyle}
           items={section.props.items}

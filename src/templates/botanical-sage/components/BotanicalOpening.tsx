@@ -27,6 +27,7 @@ export function BotanicalOpening(props: TemplateOpeningProps) {
   } = useResolvedOpening(props);
 
   const isSplit = layoutVariant === "asymmetric";
+  const hasCoverImage = Boolean(resolvedCover.image?.trim());
 
   const content = (
     <div
@@ -48,27 +49,40 @@ export function BotanicalOpening(props: TemplateOpeningProps) {
             : "w-[min(8.25rem,36vw)] sm:w-[min(16rem,72vw)] aspect-[3/4] rounded-t-full rounded-b-2xl"
         }`}
       >
-        <Image
-          src={resolvedCover.image}
-          alt="Sampul botanical pernikahan"
-          fill
-          priority
-          sizes="(max-width: 640px) 40vw, 320px"
-          unoptimized={shouldUseUnoptimizedImage(resolvedCover.image)}
-          style={mediaCss.imgStyle}
-          className="object-cover"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0"
-          style={{
-            backgroundColor: resolvedCover.overlayColor ?? "var(--bg-primary)",
-            opacity:
-              resolvedCover.overlayOpacity !== undefined
-                ? resolvedCover.overlayOpacity * 0.65
-                : 0.14,
-          }}
-        />
+        {hasCoverImage ? (
+          <>
+            <Image
+              src={resolvedCover.image}
+              alt="Sampul botanical pernikahan"
+              fill
+              priority
+              sizes="(max-width: 640px) 40vw, 320px"
+              unoptimized={shouldUseUnoptimizedImage(resolvedCover.image)}
+              style={mediaCss.imgStyle}
+              className="object-cover"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0"
+              style={{
+                backgroundColor: resolvedCover.overlayColor ?? "var(--bg-primary)",
+                opacity:
+                  resolvedCover.overlayOpacity !== undefined
+                    ? resolvedCover.overlayOpacity * 0.65
+                    : 0.14,
+              }}
+            />
+          </>
+        ) : (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 px-3 text-center">
+            <span className="font-display text-2xl sm:text-3xl italic text-[var(--accent)]/75">
+              {monogram}
+            </span>
+            <span className="font-body text-[10px] uppercase tracking-[0.16em] text-[var(--text-tertiary)]">
+              Foto Sampul
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Invitation Typography Stack */}
@@ -84,9 +98,11 @@ export function BotanicalOpening(props: TemplateOpeningProps) {
           </span>
         )}
 
-        <p className="eyebrow mb-1 sm:mb-3" style={secondaryTextStyle}>
-          {resolvedCover.label}
-        </p>
+        {resolvedCover.label && (
+          <p className="eyebrow mb-1 sm:mb-3" style={secondaryTextStyle}>
+            {resolvedCover.label}
+          </p>
+        )}
 
         <h1
           data-kn-role="botanical-cover-title"
@@ -104,12 +120,14 @@ export function BotanicalOpening(props: TemplateOpeningProps) {
           </div>
         )}
 
-        <p
-          className="font-body text-xs sm:text-sm tracking-[0.06em] text-[var(--text-secondary)] mb-1.5 sm:mb-4"
-          style={secondaryTextStyle}
-        >
-          {displayDate}
-        </p>
+        {displayDate && (
+          <p
+            className="font-body text-xs sm:text-sm tracking-[0.06em] text-[var(--text-secondary)] mb-1.5 sm:mb-4"
+            style={secondaryTextStyle}
+          >
+            {displayDate}
+          </p>
+        )}
 
         {showGuestName && (
           <div className="mb-2.5 sm:mb-5 border-y border-[var(--accent)]/25 py-1.5 sm:py-2.5 px-3 sm:px-4 max-w-full">

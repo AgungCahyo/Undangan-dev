@@ -1080,7 +1080,7 @@ export function BuilderPersonalizationStep({
                 Target tanggal utama
               </p>
               <p className="font-body text-xs font-semibold text-[var(--text-primary)] mt-0.5">
-                {formatIndonesianDisplayDate(doc.wedding.date)}
+                {formatIndonesianDisplayDate(doc.wedding.date) || "Belum diatur"}
               </p>
             </div>
             {countdownSection && countdownSection.type === "countdown" && (
@@ -1108,7 +1108,7 @@ export function BuilderPersonalizationStep({
                                 ...s,
                                 props: {
                                   ...s.props,
-                                  pastMessage: nextVal.trim() ? nextVal : "Hari ini hari kami.",
+                                  pastMessage: nextVal,
                                 },
                               }
                             : s

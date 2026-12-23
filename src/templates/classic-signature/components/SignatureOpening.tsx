@@ -47,12 +47,15 @@ export function SignatureOpening(props: TemplateOpeningProps) {
             : `circle(150% at ${IRIS_ORIGIN})`,
         };
 
+  const hasCoverImage = Boolean(resolvedCover.image?.trim());
   const unoptimized = shouldUseUnoptimizedImage(resolvedCover.image);
-  const blurUrl = unoptimized ? undefined : getBlurDataURL(resolvedCover.image);
+  const blurUrl = hasCoverImage && !unoptimized ? getBlurDataURL(resolvedCover.image) : undefined;
 
   const backgroundNode = (
     <div className="absolute inset-0">
-      {isEditorMode ? (
+      {!hasCoverImage ? (
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,var(--bg-secondary),var(--bg-primary))]" />
+      ) : isEditorMode ? (
         <div className="absolute inset-0">
           <Image
             src={resolvedCover.image}
@@ -218,16 +221,18 @@ export function SignatureOpening(props: TemplateOpeningProps) {
           </motion.span>
         )}
 
-        <motion.p
-          initial={isEditorMode ? false : "hidden"}
-          animate="visible"
-          variants={fadeUp}
-          transition={{ ...easeOut, delay: isEditorMode ? 0 : 0.25 }}
-          style={secondaryTextStyle}
-          className="eyebrow text-[var(--text-tertiary)] max-w-full [overflow-wrap:anywhere]"
-        >
-          {resolvedCover.label}
-        </motion.p>
+        {resolvedCover.label && (
+          <motion.p
+            initial={isEditorMode ? false : "hidden"}
+            animate="visible"
+            variants={fadeUp}
+            transition={{ ...easeOut, delay: isEditorMode ? 0 : 0.25 }}
+            style={secondaryTextStyle}
+            className="eyebrow text-[var(--text-tertiary)] max-w-full [overflow-wrap:anywhere]"
+          >
+            {resolvedCover.label}
+          </motion.p>
+        )}
       </div>
 
       <div className="min-h-3 sm:min-h-5 md:min-h-4 w-full flex-1" aria-hidden="true" />
@@ -255,16 +260,18 @@ export function SignatureOpening(props: TemplateOpeningProps) {
           </motion.div>
         )}
 
-        <motion.p
-          initial={isEditorMode ? false : "hidden"}
-          animate="visible"
-          variants={fadeUp}
-          transition={{ ...easeOut, delay: isEditorMode ? 0 : 1.2 }}
-          style={secondaryTextStyle}
-          className="mb-3 sm:mb-3.5 font-body text-xs tracking-[0.08em] text-[var(--text-secondary)] md:text-sm max-w-full [overflow-wrap:anywhere]"
-        >
-          {displayDate}
-        </motion.p>
+        {displayDate && (
+          <motion.p
+            initial={isEditorMode ? false : "hidden"}
+            animate="visible"
+            variants={fadeUp}
+            transition={{ ...easeOut, delay: isEditorMode ? 0 : 1.2 }}
+            style={secondaryTextStyle}
+            className="mb-3 sm:mb-3.5 font-body text-xs tracking-[0.08em] text-[var(--text-secondary)] md:text-sm max-w-full [overflow-wrap:anywhere]"
+          >
+            {displayDate}
+          </motion.p>
+        )}
 
         {showGuestName && (
           <motion.div

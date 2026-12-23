@@ -116,13 +116,13 @@ export function InvitationContentEditors({
                     ...eventsSection.props.items,
                     {
                       id: `event-${Date.now()}`,
-                      title: "Resepsi Tambahan",
+                      title: "",
                       dateISO: draftDoc.wedding.date,
-                      dayName: "Minggu",
-                      times: [{ label: "Sesi", value: "11:00 – 14:00 WIB" }],
-                      venue: "Gedung Serbaguna",
-                      address: "Jakarta Selatan",
-                      mapsUrl: "https://maps.google.com",
+                      dayName: "",
+                      times: [{ label: "", value: "" }],
+                      venue: "",
+                      address: "",
+                      mapsUrl: "",
                       rsvpEnabled: false,
                     },
                   ])
@@ -145,7 +145,7 @@ export function InvitationContentEditors({
                   <span className="font-display text-lg text-[var(--text-primary)]">
                     Acara #{idx + 1}
                   </span>
-                  {canEdit && eventsSection.props.items.length > 1 && (
+                  {canEdit && eventsSection.props.items.length > 0 && (
                     <button
                       type="button"
                       onClick={() =>
@@ -274,7 +274,7 @@ export function InvitationContentEditors({
                               i === idx
                                 ? {
                                     ...ev,
-                                    times: [...ev.times, { label: "Sesi", value: "10:00 – 12:00 WIB" }],
+                                    times: [...ev.times, { label: "", value: "" }],
                                   }
                                 : ev
                             )
@@ -371,9 +371,9 @@ export function InvitationContentEditors({
                     ...storySection.props.items,
                     {
                       id: `story-${Date.now()}`,
-                      title: "Momen Baru",
-                      date: "2026",
-                      description: "Ceritakan kisah singkat Anda di sini.",
+                      title: "",
+                      date: "",
+                      description: "",
                     },
                   ])
                 }
@@ -395,7 +395,7 @@ export function InvitationContentEditors({
                   <span className="font-body text-xs text-[var(--text-tertiary)] tabular-nums">
                     Bagian #{idx + 1}
                   </span>
-                  {canEdit && storySection.props.items.length > 1 && (
+                  {canEdit && storySection.props.items.length > 0 && (
                     <button
                       type="button"
                       onClick={() =>
@@ -476,8 +476,8 @@ export function InvitationContentEditors({
                     ...gallerySection.props.items,
                     {
                       id: `gal-${Date.now()}`,
-                      src: "/images/gallery-0.jpg",
-                      alt: `${draftDoc.couple.displayPair}`,
+                      src: "",
+                      alt: "",
                       aspect: "square",
                     },
                   ])
@@ -496,21 +496,27 @@ export function InvitationContentEditors({
                 key={String(item.id)}
                 className="border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-4 flex gap-3.5 items-start"
               >
-                <div className="w-20 h-20 bg-[var(--bg-secondary)] shrink-0 overflow-hidden">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={item.src}
-                    alt={item.alt}
-                    referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover"
-                  />
+                <div className="w-20 h-20 bg-[var(--bg-secondary)] shrink-0 overflow-hidden flex items-center justify-center">
+                  {item.src.trim() ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={item.src}
+                      alt={item.alt}
+                      referrerPolicy="no-referrer"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <span className="font-body text-[10px] text-[var(--text-tertiary)] text-center px-1">
+                      Kosong
+                    </span>
+                  )}
                 </div>
                 <div className="flex-1 min-w-0 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-body text-xs text-[var(--text-tertiary)] tabular-nums">
                       Foto #{idx + 1}
                     </span>
-                    {canEdit && gallerySection.props.items.length > 1 && (
+                    {canEdit && gallerySection.props.items.length > 0 && (
                       <button
                         type="button"
                         aria-label="Hapus foto galeri"
@@ -597,9 +603,9 @@ export function InvitationContentEditors({
                         id: `gift-${Date.now()}`,
                         owner: "bride",
                         type: "bank",
-                        label: "BCA",
-                        accountNumber: "0000000000",
-                        accountHolder: draftDoc.couple.bride.fullName,
+                        label: "",
+                        accountNumber: "",
+                        accountHolder: "",
                       },
                     ],
                   })

@@ -70,57 +70,202 @@ export function buildWhatsAppShareUrl(doc: InvitationDocumentV1, publicUrl: stri
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }
 
+export type FormSectionStatusState = "empty" | "partial" | "complete" | "optional";
+
+export interface FormSectionStatus {
+  state: FormSectionStatusState;
+  label: string;
+}
+
+const SECTION_STATUS_LABELS: Record<FormSectionStatusState, string> = {
+  empty: "Belum diisi",
+  partial: "Sebagian terisi",
+  complete: "Lengkap",
+  optional: "Opsional",
+};
+
+const REQUIRED_FORM_SECTIONS: ReadonlySet<FormSectionKey> = new Set<FormSectionKey>([
+  "couple",
+  "parents",
+  "events",
+  "closing",
+]);
+
+export function getFormSectionStatus(
+  doc: InvitationDocumentV1,
+  key: FormSectionKey
+): FormSectionStatus {
+  let state: FormSectionStatusState;
+  switch (key) {
+    case "couple": {
+      const complete =
+        doc.couple.displayPair.trim().length > 0 &&
+        doc.couple.bride.fullName.trim().length > 0 &&
+        doc.couple.groom.fullName.trim().length > 0 &&
+        /^\d{4}-\d{2}-\d{2}$/.test(doc.wedding.date);
+      if (complete) {
+        state = "complete";
+      } else {
+        const trimmedTitle = doc.meta.title.trim();
+        const customTitle =
+          trimmedTitle.length > 0 && trimmedTitle !== "Undangan Pernikahan"
+            ? trimmedTitle
+            : "";
+        const anyFilled = [
+          customTitle,
+          doc.couple.displayPair,
+          doc.wedding.date,
+          doc.wedding.displayDate,
+          doc.couple.bride.fullName,
+          doc.couple.bride.shortName,
+          doc.couple.groom.fullName,
+          doc.couple.groom.shortName,
+        ].some((v) => v.trim().length > 0);
+        state = anyFilled ? "partial" : "empty";
+      }
+      break;
+    }
+    case "parents": {
+      const hasBride = doc.couple.bride.parents.some((p) => p.trim().length > 0);
+      const hasGroom = doc.couple.groom.parents.some((p) => p.trim().length > 0);
+      if (hasBride && hasGroom) {
+        state = "complete";
+      } else if (
+        hasBride ||
+        hasGroom ||
+        doc.couple.bride.parentLabel.trim().length > 0 ||
+        doc.couple.groom.parentLabel.trim().length > 0
+      ) {
+        state = "partial";
+      } else {
+        state = "empty";
+      }
+      break;
+    }
+    case "events": {
+      const sec = doc.sections.find((s) => s.type === "events");
+      const items = sec?.type === "events" ? sec.props.items : [];
+      const complete =
+        sec?.type === "events" &&
+        sec.visible &&
+        items.some(
+          (ev) =>
+            ev.title.trim().length > 0 &&
+            ev.venue.trim().length > 0 &&
+            /^\d{4}-\d{2}-\d{2}$/.test(ev.dateISO)
+        );
+      if (complete) {
+        state = "complete";
+      } else {
+        const anyFilled = items.some(
+          (ev) =>
+            ev.title.trim().length > 0 ||
+            ev.venue.trim().length > 0 ||
+            ev.dateISO.trim().length > 0 ||
+            ev.address.trim().length > 0 ||
+            ev.times.some((t) => t.value.trim().length > 0)
+        );
+        state = anyFilled ? "partial" : "empty";
+      }
+      break;
+    }
+    case "story": {
+      const sec = doc.sections.find((s) => s.type === "story");
+      const items = sec?.type === "story" ? sec.props.items : [];
+      if (
+        sec?.type === "story" &&
+        sec.visible &&
+        items.some((st) => st.title.trim().length > 0 && st.description.trim().length > 0)
+      ) {
+        state = "complete";
+      } else if (
+        items.some(
+          (st) =>
+            st.title.trim().length > 0 ||
+            st.date.trim().length > 0 ||
+            st.description.trim().length > 0
+        )
+      ) {
+        state = "partial";
+      } else {
+        state = "optional";
+      }
+      break;
+    }
+    case "gift": {
+      const sec = doc.sections.find((s) => s.type === "digital_gift");
+      const methods = sec?.type === "digital_gift" ? sec.props.methods : [];
+      if (
+        sec?.type === "digital_gift" &&
+        sec.visible &&
+        methods.some(
+          (m) => m.accountNumber.trim().length > 0 && m.accountHolder.trim().length > 0
+        )
+      ) {
+        state = "complete";
+      } else if (
+        (sec?.type === "digital_gift" && sec.props.note.trim().length > 0) ||
+        methods.some(
+          (m) =>
+            m.label.trim().length > 0 ||
+            m.accountNumber.trim().length > 0 ||
+            m.accountHolder.trim().length > 0
+        )
+      ) {
+        state = "partial";
+      } else {
+        state = "optional";
+      }
+      break;
+    }
+    case "rsvp": {
+      const sec = doc.sections.find((s) => s.type === "rsvp");
+      const note = sec?.type === "rsvp" ? sec.props.deadlineNote.trim() : "";
+      const wa = sec?.type === "rsvp" ? (sec.props.waNumber?.trim() ?? "") : "";
+      if (sec?.type === "rsvp" && sec.visible && note.length > 0) {
+        state = "complete";
+      } else if (note.length > 0 || wa.length > 0) {
+        state = "partial";
+      } else {
+        state = "optional";
+      }
+      break;
+    }
+    case "closing": {
+      const quoteSec = doc.sections.find((s) => s.type === "quote");
+      const closingSec = doc.sections.find((s) => s.type === "closing");
+      if (
+        closingSec?.type === "closing" &&
+        closingSec.props.message.trim().length > 0 &&
+        closingSec.props.signatureHeading.trim().length > 0
+      ) {
+        state = "complete";
+      } else {
+        const anyFilled = [
+          quoteSec?.type === "quote" ? quoteSec.props.text : "",
+          quoteSec?.type === "quote" ? quoteSec.props.translation : "",
+          closingSec?.type === "closing" ? closingSec.props.message : "",
+          closingSec?.type === "closing" ? closingSec.props.signatureHeading : "",
+          closingSec?.type === "closing" ? closingSec.props.familyNote : "",
+          closingSec?.type === "closing" ? closingSec.props.eyebrow : "",
+        ].some((v) => v.trim().length > 0);
+        state = anyFilled ? "partial" : "empty";
+      }
+      break;
+    }
+  }
+  return { state, label: SECTION_STATUS_LABELS[state] };
+}
+
+export function isRequiredFormSection(key: FormSectionKey): boolean {
+  return REQUIRED_FORM_SECTIONS.has(key);
+}
+
 export function isFormSectionComplete(
   doc: InvitationDocumentV1,
   key: FormSectionKey
 ): boolean {
-  switch (key) {
-    case "couple":
-      return (
-        doc.couple.displayPair.trim().length > 0 &&
-        doc.couple.bride.fullName.trim().length > 0 &&
-        doc.couple.groom.fullName.trim().length > 0 &&
-        /^\d{4}-\d{2}-\d{2}$/.test(doc.wedding.date)
-      );
-    case "parents":
-      return (
-        doc.couple.bride.parents.some((p) => p.trim().length > 0) &&
-        doc.couple.groom.parents.some((p) => p.trim().length > 0)
-      );
-    case "events": {
-      const sec = doc.sections.find((s) => s.type === "events");
-      return (
-        sec?.type === "events" &&
-        sec.visible &&
-        sec.props.items.some(
-          (ev) => ev.title.trim().length > 0 && ev.venue.trim().length > 0
-        )
-      );
-    }
-    case "story": {
-      const sec = doc.sections.find((s) => s.type === "story");
-      return sec?.type === "story" ? sec.props.items.length > 0 : true;
-    }
-    case "gift": {
-      const sec = doc.sections.find((s) => s.type === "digital_gift");
-      return sec?.type === "digital_gift" && sec.visible
-        ? sec.props.methods.length > 0
-        : true;
-    }
-    case "rsvp": {
-      const sec = doc.sections.find((s) => s.type === "rsvp");
-      return sec?.type === "rsvp"
-        ? sec.props.deadlineNote.trim().length > 0
-        : true;
-    }
-    case "closing": {
-      const sec = doc.sections.find((s) => s.type === "closing");
-      return sec?.type === "closing"
-        ? sec.props.message.trim().length > 0 &&
-            sec.props.signatureHeading.trim().length > 0
-        : true;
-    }
-  }
+  return getFormSectionStatus(doc, key).state === "complete";
 }
 
 export function getPhotoAdjustmentSummary(mediaStyle?: {
@@ -158,7 +303,21 @@ export function mapReadinessKeyToTarget(key: string): {
       return { step: "photos" };
     case "event":
       return { step: "content", section: "events" };
+    case "schema":
+    case "slug":
     default:
       return { step: "content", section: "couple" };
   }
+}
+
+export function buildBuilderTargetHref(
+  invitationId: string,
+  readinessKey: string
+): string {
+  const target = mapReadinessKeyToTarget(readinessKey);
+  const params = new URLSearchParams({ step: target.step });
+  if (target.section) {
+    params.set("section", target.section);
+  }
+  return `/dashboard/${invitationId}?${params.toString()}`;
 }

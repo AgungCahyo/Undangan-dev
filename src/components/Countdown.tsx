@@ -3,7 +3,7 @@
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { invitation } from "@/src/data/invitation";
-import { calculateTimeRemaining, type TimeRemaining } from "@/src/lib/countdown";
+import { calculateTimeRemaining, isValidIsoDate, type TimeRemaining } from "@/src/lib/countdown";
 import { easeOut, fadeUp, viewportOnce } from "@/src/lib/motion";
 
 function TimeUnit({
@@ -54,11 +54,14 @@ export function Countdown({
   timezone = invitation.wedding.timezone,
   pastMessage = "Hari ini hari kami.",
 }: CountdownProps = {}) {
-  const [time, setTime] = useState<TimeRemaining | null>(null);
+  const [time, setTime] = useState<TimeRemaining | null>(() =>
+    isValidIsoDate(dateISO) ? null : calculateTimeRemaining(dateISO, timezone)
+  );
 
   useEffect(() => {
     const update = () => setTime(calculateTimeRemaining(dateISO, timezone));
     update();
+    if (!isValidIsoDate(dateISO)) return undefined;
     const interval = setInterval(update, 1000);
     return () => clearInterval(interval);
   }, [dateISO, timezone]);
@@ -68,6 +71,10 @@ export function Countdown({
       <div className="section-inner">
         {time === null ? (
           <div className="h-28" aria-hidden="true" />
+        ) : time.isUnset ? (
+          <p className="text-center font-body text-sm text-[var(--text-tertiary)] py-4">
+            Tanggal pernikahan belum diatur.
+          </p>
         ) : time.isPast ? (
           <motion.p
             initial="hidden"
@@ -77,7 +84,7 @@ export function Countdown({
             transition={easeOut}
             className="text-center font-display text-2xl md:text-3xl text-[var(--text-primary)] italic"
           >
-            {pastMessage}
+            {pastMessage || "Hari bahagia telah tiba."}
           </motion.p>
         ) : (
           <>
@@ -92,9 +99,11 @@ export function Countdown({
               <Divider />
               <TimeUnit value={time.minutes} label="Menit" delay={0.16} />
             </div>
-            <p className="eyebrow text-center mt-12 md:mt-16">
-              {displayDate}
-            </p>
+            {displayDate && (
+              <p className="eyebrow text-center mt-12 md:mt-16">
+                {displayDate}
+              </p>
+            )}
           </>
         )}
       </div>

@@ -93,6 +93,7 @@ interface InvitationBuilderProps {
   canRedo?: boolean;
   banners?: ReactNode;
   initialStep?: BuilderStepId;
+  initialSection?: FormSectionKey;
   onUndo?: () => void;
   onRedo?: () => void;
   onUpdateDocument: (
@@ -269,6 +270,7 @@ export function InvitationBuilder({
   publishing,
   banners,
   initialStep = "content",
+  initialSection = "couple",
   onUpdateDocument,
   onPublish,
   onOpenOperations,
@@ -281,7 +283,7 @@ export function InvitationBuilder({
   const dashboardHomeHref = isResellerWorkspace ? "/business/dashboard" : "/dashboard";
   const [step, setStep] = useState<BuilderStepId>(initialStep);
   const [mobileStepMenuOpen, setMobileStepMenuOpen] = useState(false);
-  const [openSection, setOpenSection] = useState<FormSectionKey>("couple");
+  const [openSection, setOpenSection] = useState<FormSectionKey>(initialSection);
   const [previewDevice, setPreviewDevice] = useState<"mobile" | "desktop">("mobile");
   const [previewScreen, setPreviewScreen] = useState<"content" | "cover">("content");
   const [showContentSidePreview, setShowContentSidePreview] = useState(false);
@@ -366,6 +368,9 @@ export function InvitationBuilder({
       if (window.location.pathname.startsWith("/dashboard/")) {
         const url = new URL(window.location.href);
         url.searchParams.set("step", next);
+        if (next !== "content") {
+          url.searchParams.delete("section");
+        }
         window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
       }
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -448,7 +453,7 @@ export function InvitationBuilder({
             </span>
             <div className="flex items-baseline gap-2.5 min-w-0">
               <h1 className="font-display text-base sm:text-lg font-medium leading-tight truncate text-[var(--text-primary)]">
-                {doc.meta.title}
+                {doc.meta.title || doc.couple.displayPair || "Undangan Baru"}
               </h1>
               <span
                 role="status"

@@ -38,7 +38,10 @@ export function evaluatePublicationReadiness(
   const hasVisibleEvent =
     eventsSection?.type === "events" &&
     eventsSection.props.items.some(
-      (ev) => ev.title.trim().length > 0 && ev.venue.trim().length > 0
+      (ev) =>
+        ev.title.trim().length > 0 &&
+        ev.venue.trim().length > 0 &&
+        /^\d{4}-\d{2}-\d{2}$/.test(ev.dateISO.trim())
     );
 
   const checks: ReadinessCheckItem[] = [

@@ -45,9 +45,16 @@ export async function renderInvitationOg(
   const theme =
     themes[options?.themeName && options.themeName in themes ? options.themeName : defaultTheme];
 
-  const brideShort = options?.brideShort?.trim() || brideNickname;
-  const groomShort = options?.groomShort?.trim() || groomFirstName;
-  const displayDate = options?.displayDate?.trim() || invitation.wedding.displayDate;
+  const hasOptions = options !== undefined;
+  const brideShort = hasOptions
+    ? options.brideShort?.trim() || "Mempelai Wanita"
+    : brideNickname;
+  const groomShort = hasOptions
+    ? options.groomShort?.trim() || "Mempelai Pria"
+    : groomFirstName;
+  const displayDate = hasOptions
+    ? options.displayDate?.trim() || ""
+    : invitation.wedding.displayDate;
 
   const [maellenFont, bodyFont] = await Promise.all([
     loadFont("Maellen-e9j06.otf"),

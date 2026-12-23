@@ -68,7 +68,7 @@ export default async function DashboardInvitationPublishPage({
   const tpl = draftDocument.template?.id
     ? getTemplateCatalogItem(draftDocument.template.id)
     : null;
-  const rawCover = draftDocument.cover?.image || tpl?.previewImage || "";
+  const rawCover = draftDocument.cover?.image || "";
   const preview = {
     coverImage: rawCover ? resolvePreviewImageUrl(rawCover, 640) : "",
     coupleLabel: draftDocument.couple?.displayPair || invitation.title,

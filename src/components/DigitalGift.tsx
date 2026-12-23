@@ -81,9 +81,11 @@ export function DigitalGift({
               className="text-center"
             >
               <SectionHeader label={sectionLabel} />
-              <p className="font-body text-sm md:text-base text-[var(--text-secondary)] leading-relaxed max-w-sm mx-auto mb-10">
-                {note}
-              </p>
+              {note && (
+                <p className="font-body text-sm md:text-base text-[var(--text-secondary)] leading-relaxed max-w-sm mx-auto mb-10">
+                  {note}
+                </p>
+              )}
               <button
                 type="button"
                 onClick={() => setIsRevealed(true)}
@@ -105,71 +107,79 @@ export function DigitalGift({
                 subtitle={revealedSubtitle}
               />
 
-              <div
-                role="tablist"
-                aria-label="Pilih mempelai"
-                className="flex items-center justify-center gap-10 mb-12 md:mb-14"
-              >
-                {owners.map((owner) => {
-                  const isActive = owner.id === activeOwner;
-                  return (
-                    <button
-                      key={owner.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={isActive}
-                      onClick={() => {
-                        setActiveOwner(owner.id);
-                        setCopied(null);
-                      }}
-                      className={`text-[11px] tracking-[0.2em] uppercase font-body pb-1 border-b transition-colors ${
-                        isActive
-                          ? "text-[var(--text-primary)] border-[var(--text-primary)]"
-                          : "text-[var(--text-tertiary)] border-transparent hover:text-[var(--text-secondary)]"
-                      }`}
-                    >
-                      {owner.name}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {bank && (
-                <div className="text-center py-8 border-t border-[var(--border-subtle)]">
-                  <p className="eyebrow mb-3">{bank.label}</p>
-                  <p className="font-body text-xl md:text-2xl text-[var(--text-primary)] tracking-[0.08em] tabular-nums mb-2">
-                    {bank.accountNumber}
-                  </p>
-                  <p className="font-display text-lg md:text-xl text-[var(--text-primary)] mb-5">
-                    {bank.accountHolder}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => handleCopy(bank.accountNumber, "bank")}
-                    className="btn-editorial"
+              {allMethods.length === 0 ? (
+                <p className="font-body text-xs text-center text-[var(--text-tertiary)] py-6">
+                  Informasi rekening belum ditambahkan.
+                </p>
+              ) : (
+                <>
+                  <div
+                    role="tablist"
+                    aria-label="Pilih mempelai"
+                    className="flex items-center justify-center gap-10 mb-12 md:mb-14"
                   >
-                    {copied === "bank" ? "Tersalin" : "Salin Nomor"}
-                  </button>
-                </div>
-              )}
+                    {owners.map((owner) => {
+                      const isActive = owner.id === activeOwner;
+                      return (
+                        <button
+                          key={owner.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={isActive}
+                          onClick={() => {
+                            setActiveOwner(owner.id);
+                            setCopied(null);
+                          }}
+                          className={`text-[11px] tracking-[0.2em] uppercase font-body pb-1 border-b transition-colors ${
+                            isActive
+                              ? "text-[var(--text-primary)] border-[var(--text-primary)]"
+                              : "text-[var(--text-tertiary)] border-transparent hover:text-[var(--text-secondary)]"
+                          }`}
+                        >
+                          {owner.name || (owner.id === "bride" ? "Mempelai Wanita" : "Mempelai Pria")}
+                        </button>
+                      );
+                    })}
+                  </div>
 
-              {ewallet && (
-                <div className="text-center py-8 border-t border-b border-[var(--border-subtle)]">
-                  <p className="eyebrow mb-3">{ewalletLabels}</p>
-                  <p className="font-body text-xl md:text-2xl text-[var(--text-primary)] tracking-[0.08em] tabular-nums mb-2">
-                    {ewallet.accountNumber}
-                  </p>
-                  <p className="font-display text-lg md:text-xl text-[var(--text-primary)] mb-5">
-                    {ewallet.accountHolder}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => handleCopy(ewallet.accountNumber, "ewallet")}
-                    className="btn-editorial"
-                  >
-                    {copied === "ewallet" ? "Tersalin" : "Salin Nomor"}
-                  </button>
-                </div>
+                  {bank && (
+                    <div className="text-center py-8 border-t border-[var(--border-subtle)]">
+                      <p className="eyebrow mb-3">{bank.label}</p>
+                      <p className="font-body text-xl md:text-2xl text-[var(--text-primary)] tracking-[0.08em] tabular-nums mb-2">
+                        {bank.accountNumber}
+                      </p>
+                      <p className="font-display text-lg md:text-xl text-[var(--text-primary)] mb-5">
+                        {bank.accountHolder}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(bank.accountNumber, "bank")}
+                        className="btn-editorial"
+                      >
+                        {copied === "bank" ? "Tersalin" : "Salin Nomor"}
+                      </button>
+                    </div>
+                  )}
+
+                  {ewallet && (
+                    <div className="text-center py-8 border-t border-b border-[var(--border-subtle)]">
+                      <p className="eyebrow mb-3">{ewalletLabels}</p>
+                      <p className="font-body text-xl md:text-2xl text-[var(--text-primary)] tracking-[0.08em] tabular-nums mb-2">
+                        {ewallet.accountNumber}
+                      </p>
+                      <p className="font-display text-lg md:text-xl text-[var(--text-primary)] mb-5">
+                        {ewallet.accountHolder}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(ewallet.accountNumber, "ewallet")}
+                        className="btn-editorial"
+                      >
+                        {copied === "ewallet" ? "Tersalin" : "Salin Nomor"}
+                      </button>
+                    </div>
+                  )}
+                </>
               )}
 
               <button

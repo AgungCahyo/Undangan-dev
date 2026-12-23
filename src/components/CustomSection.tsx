@@ -472,9 +472,7 @@ export function CustomSection({
 
       case "image": {
         const media = buildMediaStyleCss(el.mediaStyle);
-        const safeSrc = isSafeHttpOrRelativeUrl(el.src)
-          ? el.src
-          : "/images/gallery-0.jpg";
+        const safeSrc = el.src.trim() && isSafeHttpOrRelativeUrl(el.src) ? el.src.trim() : "";
         const mergedContainerStyle: CSSProperties = {
           ...commonStyle,
           ...media.containerStyle,
@@ -484,16 +482,22 @@ export function CustomSection({
             style={mergedContainerStyle}
             className="overflow-hidden bg-[var(--bg-secondary)]"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={safeSrc}
-              alt={el.alt || "Foto"}
-              referrerPolicy="no-referrer"
-              style={media.imgStyle}
-              className={`w-full block ${
-                media.hasAspectOverride ? "h-full object-cover" : "h-auto object-cover"
-              }`}
-            />
+            {safeSrc ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={safeSrc}
+                alt={el.alt || "Foto"}
+                referrerPolicy="no-referrer"
+                style={media.imgStyle}
+                className={`w-full block ${
+                  media.hasAspectOverride ? "h-full object-cover" : "h-auto object-cover"
+                }`}
+              />
+            ) : (
+              <div className="w-full min-h-[140px] flex items-center justify-center border border-dashed border-[var(--border)] px-4 py-6 text-center font-body text-xs text-[var(--text-tertiary)]">
+                Foto belum ditambahkan
+              </div>
+            )}
           </div>
         );
         break;

@@ -69,7 +69,7 @@ export function BurgundyStory(props: TemplateStoryProps) {
                 >
                   {item.date && <time className="eyebrow block">{item.date}</time>}
                   <h3 className="font-display text-2xl sm:text-3xl text-[var(--text-primary)] break-words">
-                    {item.title}
+                    {item.title || "Momen"}
                   </h3>
                   {item.description && (
                     <>
@@ -150,9 +150,11 @@ export function BurgundyRSVP(props: TemplateRSVPProps) {
                         <p className="font-display text-xl text-[var(--text-primary)] break-words">
                           {row.title}
                         </p>
-                        <p className="font-body text-sm italic text-[var(--text-tertiary)]">
-                          {row.date}
-                        </p>
+                        {row.date && (
+                          <p className="font-body text-sm italic text-[var(--text-tertiary)]">
+                            {row.date}
+                          </p>
+                        )}
                       </div>
                       <div className="flex flex-wrap gap-2 sm:inline-flex sm:shrink-0" role="radiogroup" aria-label={row.title}>
                         {ATTENDANCE_OPTIONS.map((opt) => {
@@ -547,6 +549,8 @@ export function BurgundyClosing({
 }: TemplateClosingProps) {
   const { renderMode = "published" } = useInvitationRuntime();
   const isEditorMode = renderMode === "editor";
+  const displayMonogram = monogram.trim() || "♡";
+  const displayHeading = signatureHeading.trim() || "Mempelai Berbahagia";
 
   return (
     <section
@@ -563,20 +567,22 @@ export function BurgundyClosing({
           transition={easeOut}
         >
           <div data-kn-role="luxury-double-inner" className="px-6 py-12 sm:px-10 sm:py-14 space-y-6">
-            <p className="eyebrow">{eyebrow}</p>
-            <p className="font-body italic text-base sm:text-xl leading-relaxed text-[var(--text-secondary)] max-w-md mx-auto break-words">
-              {message}
-            </p>
+            {eyebrow && <p className="eyebrow">{eyebrow}</p>}
+            {message && (
+              <p className="font-body italic text-base sm:text-xl leading-relaxed text-[var(--text-secondary)] max-w-md mx-auto break-words">
+                {message}
+              </p>
+            )}
             <div className="flex justify-center">
               <span
                 data-kn-role="luxury-crest"
                 className="inline-flex px-5 py-2.5 text-xl tracking-[0.18em] text-[var(--accent)] bg-[var(--bg-primary)]"
               >
-                {monogram}
+                {displayMonogram}
               </span>
             </div>
             <h2 className="font-display text-3xl sm:text-4xl text-[var(--text-primary)] break-words">
-              {signatureHeading}
+              {displayHeading}
             </h2>
             {familyNote && (
               <p className="font-body text-sm uppercase tracking-[0.16em] text-[var(--text-tertiary)] break-words">

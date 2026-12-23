@@ -80,17 +80,28 @@ export function CoastalCouple(props: TemplateCoupleProps) {
                       mediaCss.hasAspectOverride ? "" : "aspect-[3/4]"
                     }`}
                   >
-                    <Image
-                      src={person.photo}
-                      alt={person.name}
-                      fill
-                      unoptimized={shouldUseUnoptimizedImage(person.photo)}
-                      style={mediaCss.imgStyle}
-                      className="object-cover object-top"
-                      sizes="(max-width: 768px) 280px, 320px"
-                      placeholder={getBlurDataURL(person.photo) ? "blur" : "empty"}
-                      blurDataURL={getBlurDataURL(person.photo)}
-                    />
+                    {person.photo ? (
+                      <Image
+                        src={person.photo}
+                        alt={person.displayName}
+                        fill
+                        unoptimized={shouldUseUnoptimizedImage(person.photo)}
+                        style={mediaCss.imgStyle}
+                        className="object-cover object-top"
+                        sizes="(max-width: 768px) 280px, 320px"
+                        placeholder={getBlurDataURL(person.photo) ? "blur" : "empty"}
+                        blurDataURL={getBlurDataURL(person.photo)}
+                      />
+                    ) : (
+                      <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-[var(--bg-secondary)] px-4 text-center">
+                        <span className="font-display text-3xl tracking-[0.18em] text-[var(--accent)]/80">
+                          {person.displayName.charAt(0).toUpperCase() || "♡"}
+                        </span>
+                        <span className="font-display text-[10px] uppercase tracking-[0.16em] text-[var(--text-tertiary)]">
+                          Foto belum diunggah
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   <div className="space-y-1.5 min-w-0 w-full">
@@ -141,6 +152,8 @@ export function CoastalQuote(props: TemplateQuoteProps) {
   const translation = props.translation ?? invitation.quote.quranicTranslation;
   const reference = props.reference ?? invitation.quote.quranicReference;
 
+  const hasQuoteContent = Boolean(text.trim() || translation.trim() || reference.trim());
+
   return (
     <section
       data-kn-render-mode={renderMode}
@@ -159,21 +172,29 @@ export function CoastalQuote(props: TemplateQuoteProps) {
           <div className="flex justify-center">
             <CoastalHorizonRule />
           </div>
-          {text && (
-            <blockquote
-              dir={props.dir ?? "rtl"}
-              lang={props.lang ?? "ar"}
-              className="font-display text-[clamp(1.35rem,3.3vw,1.95rem)] leading-[1.95] text-[var(--text-primary)] break-words"
-            >
-              {text}
-            </blockquote>
-          )}
-          {translation && (
-            <p className="font-body text-sm sm:text-base italic leading-relaxed text-[var(--text-secondary)] max-w-xl mx-auto break-words">
-              {translation}
+          {!hasQuoteContent ? (
+            <p className="font-body text-sm text-[var(--text-tertiary)]">
+              Kutipan belum ditambahkan.
             </p>
+          ) : (
+            <>
+              {text && (
+                <blockquote
+                  dir={props.dir ?? "rtl"}
+                  lang={props.lang ?? "ar"}
+                  className="font-display text-[clamp(1.35rem,3.3vw,1.95rem)] leading-[1.95] text-[var(--text-primary)] break-words"
+                >
+                  {text}
+                </blockquote>
+              )}
+              {translation && (
+                <p className="font-body text-sm sm:text-base italic leading-relaxed text-[var(--text-secondary)] max-w-xl mx-auto break-words">
+                  {translation}
+                </p>
+              )}
+              {reference && <p className="eyebrow">{reference}</p>}
+            </>
           )}
-          {reference && <p className="eyebrow">{reference}</p>}
         </motion.div>
       </div>
     </section>
@@ -192,6 +213,10 @@ export function CoastalCountdown(props: TemplateCountdownProps) {
       <div className="section-inner max-w-3xl text-center">
         {time === null ? (
           <div className="h-28" aria-hidden="true" />
+        ) : time.isUnset ? (
+          <p className="font-display text-xs uppercase tracking-[0.18em] text-[var(--text-secondary)]">
+            Hitung mundur akan aktif setelah tanggal acara diatur.
+          </p>
         ) : time.isPast ? (
           <p className="font-display text-2xl uppercase tracking-[0.06em] text-[var(--text-primary)]">
             {pastMessage}
@@ -206,9 +231,11 @@ export function CoastalCountdown(props: TemplateCountdownProps) {
             transition={easeOut}
             className="overflow-hidden"
           >
-            <div data-kn-role="gala-date-band" className="px-4 py-2.5">
-              <p className="font-display text-xs uppercase tracking-[0.18em] sm:tracking-[0.26em] break-words">{displayDate}</p>
-            </div>
+            {displayDate && (
+              <div data-kn-role="gala-date-band" className="px-4 py-2.5">
+                <p className="font-display text-xs uppercase tracking-[0.18em] sm:tracking-[0.26em] break-words">{displayDate}</p>
+              </div>
+            )}
             <div
               role="timer"
               aria-label="Hitung mundur menuju hari pernikahan"
@@ -319,7 +346,7 @@ export function CoastalEventDetails(props: TemplateEventDetailsProps) {
         ) : (
           <div className="space-y-6">
             {resolvedItems.map((item, idx) => {
-              const { day, month, year } = splitEventDate(item.dateISO);
+              const { day, month, year, isValid } = splitEventDate(item.dateISO);
               const visibleTimes = item.times.filter(
                 (slot) => slot.label.trim() || slot.value.trim()
               );
@@ -338,23 +365,31 @@ export function CoastalEventDetails(props: TemplateEventDetailsProps) {
                     data-kn-role="gala-date-band"
                     className="p-6 flex flex-col items-center justify-center text-center"
                   >
-                    {item.dayName && (
-                      <span className="font-display text-[10px] uppercase tracking-[0.26em] opacity-80">
-                        {item.dayName}
+                    {isValid ? (
+                      <>
+                        {item.dayName && (
+                          <span className="font-display text-[10px] uppercase tracking-[0.26em] opacity-80">
+                            {item.dayName}
+                          </span>
+                        )}
+                        <span className="font-display text-4xl sm:text-5xl tabular-nums mt-1 leading-none">
+                          {String(day).padStart(2, "0")}
+                        </span>
+                        <span className="font-display text-xs uppercase tracking-[0.22em] mt-2">
+                          {month} {year}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="font-display text-[11px] uppercase tracking-[0.16em] opacity-80">
+                        Tanggal belum diatur
                       </span>
                     )}
-                    <span className="font-display text-4xl sm:text-5xl tabular-nums mt-1 leading-none">
-                      {String(day).padStart(2, "0")}
-                    </span>
-                    <span className="font-display text-xs uppercase tracking-[0.22em] mt-2">
-                      {month} {year}
-                    </span>
                   </div>
 
                   <div className="p-6 sm:p-7 flex flex-col justify-between gap-5 min-w-0">
                     <div className="space-y-3">
                       <h3 className="font-display text-xl sm:text-2xl uppercase tracking-[0.04em] text-[var(--text-primary)] break-words">
-                        {item.title}
+                        {item.title || "Acara"}
                       </h3>
                       {visibleTimes.length > 0 && (
                         <div className="flex flex-wrap gap-x-8 gap-y-2 border-y border-[var(--border-subtle)] py-3">
@@ -431,7 +466,7 @@ export function CoastalImageBreak({
   mediaStyle,
 }: TemplateImageBreakProps) {
   const { renderMode = "published" } = useInvitationRuntime();
-  if (!image) return null;
+  if (!image?.trim()) return null;
   const { imgStyle, containerStyle, hasAspectOverride } = buildMediaStyleCss(mediaStyle);
 
   return (
@@ -535,21 +570,29 @@ export function CoastalGallery(props: TemplateGalleryProps) {
                     style={mediaCss.containerStyle}
                     className={`relative w-full overflow-hidden bg-[var(--muted)] ${aspectClass}`}
                   >
-                    <Image
-                      src={photo.src}
-                      alt={photo.alt}
-                      fill
-                      unoptimized={shouldUseUnoptimizedImage(photo.src)}
-                      style={mediaCss.imgStyle}
-                      className="object-cover transition-transform duration-500 group-hover:scale-105"
-                      sizes="(max-width: 768px) 90vw, 31vw"
-                      placeholder={getBlurDataURL(photo.src) ? "blur" : "empty"}
-                      blurDataURL={getBlurDataURL(photo.src)}
-                    />
+                    {photo.src?.trim() ? (
+                      <Image
+                        src={photo.src}
+                        alt={photo.alt || `Foto ${index + 1}`}
+                        fill
+                        unoptimized={shouldUseUnoptimizedImage(photo.src)}
+                        style={mediaCss.imgStyle}
+                        className="object-cover transition-transform duration-500 group-hover:scale-105"
+                        sizes="(max-width: 768px) 90vw, 31vw"
+                        placeholder={getBlurDataURL(photo.src) ? "blur" : "empty"}
+                        blurDataURL={getBlurDataURL(photo.src)}
+                      />
+                    ) : (
+                      <div className="absolute inset-0 flex items-center justify-center bg-[var(--bg-secondary)] px-3 text-center">
+                        <span className="font-display text-[10px] uppercase tracking-[0.16em] text-[var(--text-tertiary)]">
+                          Foto belum diunggah
+                        </span>
+                      </div>
+                    )}
                   </div>
                   <div className="pt-2 px-1 flex items-center justify-between text-[10px] font-display uppercase tracking-[0.2em] text-[var(--text-tertiary)]">
                     <span>Plate {String(index + 1).padStart(2, "0")}</span>
-                    <span className="truncate ml-2">{photo.alt}</span>
+                    <span className="truncate ml-2">{photo.alt || "Galeri"}</span>
                   </div>
                 </motion.button>
               );

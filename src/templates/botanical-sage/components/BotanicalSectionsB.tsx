@@ -68,17 +68,23 @@ export function BotanicalStory(props: TemplateStoryProps) {
                 className="border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 sm:p-6 space-y-2.5"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-body text-xs uppercase tracking-[0.18em] text-[var(--accent)]">
-                    {item.date}
-                  </span>
+                  {item.date ? (
+                    <span className="font-body text-xs uppercase tracking-[0.18em] text-[var(--accent)]">
+                      {item.date}
+                    </span>
+                  ) : (
+                    <span />
+                  )}
                   <BotanicalSprig className="w-7 h-3.5 text-[var(--accent)]/60" />
                 </div>
                 <h3 className="font-display text-2xl text-[var(--text-primary)] break-words">
-                  {item.title}
+                  {item.title || "Momen"}
                 </h3>
-                <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed break-words">
-                  {item.description}
-                </p>
+                {item.description && (
+                  <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed break-words">
+                    {item.description}
+                  </p>
+                )}
               </article>
             ))}
           </div>
@@ -133,13 +139,15 @@ export function BotanicalGallery(props: TemplateGalleryProps) {
             {items.map((item: TemplateGallerySectionItem, idx: number) => {
               const mediaCss = buildMediaStyleCss(item.mediaStyle);
               const isHeroItem = layoutVariant === "grid" && idx === 0 && items.length >= 3;
+              const src = item.src?.trim() || "";
               return (
                 <button
                   key={`${String(item.id)}-${idx}`}
                   type="button"
                   data-kn-role="botanical-photo"
                   data-kn-hero={isHeroItem ? "true" : undefined}
-                  onClick={() => setSelectedIndex(idx)}
+                  disabled={!src}
+                  onClick={() => src && setSelectedIndex(idx)}
                   style={mediaCss.containerStyle}
                   className={`group relative overflow-hidden bg-[var(--bg-secondary)] border border-[var(--accent)]/25 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] w-full ${
                     layoutVariant === "masonry"
@@ -151,19 +159,27 @@ export function BotanicalGallery(props: TemplateGalleryProps) {
                           }`
                   }`}
                 >
-                  <Image
-                    src={item.src}
-                    alt={item.alt}
-                    fill
-                    sizes={
-                      isHeroItem
-                        ? "(max-width: 640px) 92vw, 66vw"
-                        : "(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 32vw"
-                    }
-                    unoptimized={shouldUseUnoptimizedImage(item.src)}
-                    style={mediaCss.imgStyle}
-                    className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                  />
+                  {src ? (
+                    <Image
+                      src={src}
+                      alt={item.alt || "Foto galeri"}
+                      fill
+                      sizes={
+                        isHeroItem
+                          ? "(max-width: 640px) 92vw, 66vw"
+                          : "(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 32vw"
+                      }
+                      unoptimized={shouldUseUnoptimizedImage(src)}
+                      style={mediaCss.imgStyle}
+                      className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                    />
+                  ) : (
+                    <div className="absolute inset-0 flex items-center justify-center px-4 text-center">
+                      <span className="font-body text-xs text-[var(--text-tertiary)]">
+                        Foto belum diunggah
+                      </span>
+                    </div>
+                  )}
                 </button>
               );
             })}
@@ -226,8 +242,9 @@ export function BotanicalRSVP(props: TemplateRSVPProps) {
 
           <div>
             <p className="eyebrow mb-2">
-              {ctrl.mainEventTitle} · {ctrl.mainEventDayName},{" "}
-              {formatEventDate(ctrl.mainEventDateISO)}
+              {[ctrl.mainEventTitle, formatEventDate(ctrl.mainEventDateISO, ctrl.mainEventDayName)]
+                .filter(Boolean)
+                .join(" · ")}
             </p>
             <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2" role="radiogroup" aria-label="Status kehadiran">
               {ctrl.attendanceOptions.map((opt) => {
@@ -259,7 +276,7 @@ export function BotanicalRSVP(props: TemplateRSVPProps) {
           {ctrl.rsvpEvents.map((ev) => (
             <div key={ev.id}>
               <p className="eyebrow mb-2">
-                {ev.title} · {ev.dayName}, {formatEventDate(ev.dateISO)}
+                {[ev.title, formatEventDate(ev.dateISO, ev.dayName)].filter(Boolean).join(" · ")}
               </p>
               <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2">
                 {ctrl.attendanceOptions.map((opt) => {
@@ -473,10 +490,12 @@ export function BotanicalDigitalGift(props: TemplateDigitalGiftProps) {
       className="section bg-[var(--bg-secondary)]"
     >
       <div className="section-inner max-w-xl mx-auto text-center">
-        <p className="eyebrow mb-2">{props.sectionLabel ?? "Tanda Kasih"}</p>
-        <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed mb-6 break-words">
-          {props.note ?? invitation.gift.note}
-        </p>
+        <p className="eyebrow mb-2">{gift.sectionLabel}</p>
+        {gift.note && (
+          <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed mb-6 break-words">
+            {gift.note}
+          </p>
+        )}
 
         {!gift.isRevealed ? (
           <button
@@ -558,6 +577,9 @@ export function BotanicalClosing({
   familyNote = "",
   monogram = "AT",
 }: TemplateClosingProps) {
+  const displayMonogram = monogram.trim() || "♡";
+  const displayHeading = signatureHeading.trim() || "Mempelai Berbahagia";
+
   return (
     <section
       id="closing"
@@ -566,15 +588,17 @@ export function BotanicalClosing({
     >
       <div className="section-inner max-w-xl mx-auto text-center space-y-6">
         <div className="inline-flex h-20 w-20 items-center justify-center rounded-full border border-[var(--accent)]/40 bg-[var(--bg-elevated)] font-display text-2xl text-[var(--accent)]">
-          {monogram}
+          {displayMonogram}
         </div>
-        <p className="eyebrow">{eyebrow}</p>
-        <p className="font-body text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed break-words">
-          {message}
-        </p>
+        {eyebrow && <p className="eyebrow">{eyebrow}</p>}
+        {message && (
+          <p className="font-body text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed break-words">
+            {message}
+          </p>
+        )}
         <BotanicalSprig className="w-12 h-6 mx-auto text-[var(--accent)]" />
         <p className="font-display text-3xl sm:text-4xl text-[var(--text-primary)] break-words">
-          {signatureHeading}
+          {displayHeading}
         </p>
         {familyNote && (
           <p className="font-body text-xs text-[var(--text-tertiary)] break-words">

@@ -164,7 +164,11 @@ interface DocumentEventLike {
  * so `/i/[slug]/calendar.ics` never relies on static legacy data.
  */
 export function getDocumentCalendarEvents(doc: DocumentEventLike): CalendarEvent[] {
+  const isIsoDate = (val?: string) => Boolean(val && /^\d{4}-\d{2}-\d{2}$/.test(val.trim()));
   const result: CalendarEvent[] = [];
+  const pairLabel = doc.couple.displayPair.trim() || "Mempelai";
+  const groomLabel = doc.couple.groom.name.trim() || "Mempelai Pria";
+  const brideLabel = doc.couple.bride.name.trim() || "Mempelai Wanita";
 
   for (const section of doc.sections) {
     if (section.type !== "events" || !section.visible) continue;
@@ -180,6 +184,13 @@ export function getDocumentCalendarEvents(doc: DocumentEventLike): CalendarEvent
     };
 
     for (const item of props.items ?? []) {
+      const targetDate = isIsoDate(item.dateISO)
+        ? item.dateISO.trim()
+        : isIsoDate(doc.wedding.date)
+          ? doc.wedding.date.trim()
+          : "";
+      if (!targetDate) continue;
+
       const timeSummary = item.times.map((t) => `${t.label}: ${t.value}`).join("\n");
       const allClockTimes = item.times
         .flatMap((t) => t.value.match(/\d{1,2}:\d{2}/g) ?? []);
@@ -190,25 +201,26 @@ export function getDocumentCalendarEvents(doc: DocumentEventLike): CalendarEvent
             ? allClockTimes[0]
             : "09:00 – 12:00";
 
+      const eventTitle = item.title.trim() || "Acara Pernikahan";
       result.push(
         buildCalendarEvent({
-          title: `${item.title} — ${doc.couple.displayPair}`,
-          description: `${item.title} ${doc.couple.groom.name} & ${doc.couple.bride.name}.\n${timeSummary}\nLokasi: ${item.venue}, ${item.address}\nPeta: ${item.mapsUrl}`,
-          location: `${item.venue}, ${item.address}`,
-          dateISO: item.dateISO || doc.wedding.date,
+          title: `${eventTitle} — ${pairLabel}`,
+          description: `${eventTitle} ${groomLabel} & ${brideLabel}.${timeSummary ? `\n${timeSummary}` : ""}${item.venue ? `\nLokasi: ${item.venue}${item.address ? `, ${item.address}` : ""}` : ""}${item.mapsUrl ? `\nPeta: ${item.mapsUrl}` : ""}`,
+          location: [item.venue, item.address].filter(Boolean).join(", "),
+          dateISO: targetDate,
           timeRange,
         })
       );
     }
   }
 
-  if (result.length === 0) {
+  if (result.length === 0 && isIsoDate(doc.wedding.date)) {
     result.push(
       buildCalendarEvent({
-        title: `Pernikahan ${doc.couple.displayPair}`,
-        description: `Pernikahan ${doc.couple.groom.name} & ${doc.couple.bride.name}.`,
+        title: `Pernikahan ${pairLabel}`,
+        description: `Pernikahan ${groomLabel} & ${brideLabel}.`,
         location: "",
-        dateISO: doc.wedding.date,
+        dateISO: doc.wedding.date.trim(),
         timeRange: "09:00 – 12:00",
       })
     );

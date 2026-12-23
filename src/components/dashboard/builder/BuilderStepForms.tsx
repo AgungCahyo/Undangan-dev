@@ -13,9 +13,11 @@ import { createDefaultSection } from "@/src/modules/editor/document-ops";
 import {
   formatIndonesianDayName,
   formatIndonesianDisplayDate,
+  getFormSectionStatus,
   initialFromName,
   isFormSectionComplete,
   type FormSectionKey,
+  type FormSectionStatusState,
 } from "./builder-helpers";
 
 interface BuilderStepFormsProps {
@@ -163,7 +165,6 @@ function ParentsPairInputs({
     const cleaned = [nextFather, nextMother, ...rest].filter(
       (line) => line.trim().length > 0
     );
-    if (cleaned.length === 0) return;
     onUpdateDocument(
       (d) => ({
         ...d,
@@ -197,12 +198,12 @@ function ParentsPairInputs({
           onChange={(e) => {
             const val = e.target.value;
             setEmptyFather(val.length === 0);
-            if (val.trim().length > 0) {
+            if (val.trim().length > 0 || motherVal.trim().length === 0) {
               syncParents(val, motherVal, `builder:${side}:father`);
             }
           }}
           onBlur={() => {
-            if (emptyFather && motherVal.trim().length > 0) {
+            if (emptyFather) {
               setEmptyFather(false);
               syncParents("", motherVal, `builder:${side}:father`);
             }
@@ -226,12 +227,12 @@ function ParentsPairInputs({
           onChange={(e) => {
             const val = e.target.value;
             setEmptyMother(val.length === 0);
-            if (val.trim().length > 0) {
+            if (val.trim().length > 0 || fatherVal.trim().length === 0) {
               syncParents(fatherVal, val, `builder:${side}:mother`);
             }
           }}
           onBlur={() => {
-            if (emptyMother && fatherVal.trim().length > 0) {
+            if (emptyMother) {
               setEmptyMother(false);
               syncParents(fatherVal, "", `builder:${side}:mother`);
             }
@@ -336,6 +337,13 @@ export function BuilderStepForms({
   const completedCount = SECTION_META.filter((m) => isFormSectionComplete(doc, m.key)).length;
   const progressPct = Math.round((completedCount / SECTION_META.length) * 100);
 
+  const badgeToneClass: Record<FormSectionStatusState, string> = {
+    complete: "border-[var(--accent)]/40 bg-[var(--accent)]/10 text-[var(--accent)]",
+    partial: "border-[var(--status-warning)]/35 bg-[var(--status-warning-bg)] text-[var(--status-warning)]",
+    optional: "border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-tertiary)]",
+    empty: "border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-secondary)]",
+  };
+
   return (
     <div className="space-y-4">
       <div className="border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-3 space-y-2">
@@ -344,7 +352,7 @@ export function BuilderStepForms({
             Kelengkapan pengisian data
           </span>
           <span className="font-body text-xs font-medium text-[var(--text-primary)] tabular-nums">
-            {completedCount} dari {SECTION_META.length} bagian siap
+            {completedCount} dari {SECTION_META.length} bagian lengkap
           </span>
         </div>
         <div className="h-1.5 w-full bg-[var(--border-subtle)] overflow-hidden">
@@ -358,7 +366,8 @@ export function BuilderStepForms({
       <div className="space-y-2.5">
         {SECTION_META.map((meta) => {
           const isOpen = openSection === meta.key;
-          const isDone = isFormSectionComplete(doc, meta.key);
+          const status = getFormSectionStatus(doc, meta.key);
+          const isDone = status.state === "complete";
 
           return (
             <section
@@ -397,13 +406,20 @@ export function BuilderStepForms({
                     </p>
                   </div>
                 </div>
-                <ChevronDown
-                  size={16}
-                  aria-hidden="true"
-                  className={`shrink-0 text-[var(--text-tertiary)] transition-transform duration-200 ${
-                    isOpen ? "rotate-180 text-[var(--text-primary)]" : ""
-                  }`}
-                />
+                <div className="flex items-center gap-2 shrink-0">
+                  <span
+                    className={`px-2 py-0.5 border font-body text-[11px] whitespace-nowrap ${badgeToneClass[status.state]}`}
+                  >
+                    {status.label}
+                  </span>
+                  <ChevronDown
+                    size={16}
+                    aria-hidden="true"
+                    className={`shrink-0 text-[var(--text-tertiary)] transition-transform duration-200 ${
+                      isOpen ? "rotate-180 text-[var(--text-primary)]" : ""
+                    }`}
+                  />
+                </div>
               </button>
 
               {isOpen && (
@@ -473,13 +489,13 @@ export function BuilderStepForms({
                             value={doc.wedding.date}
                             onChange={(e) => {
                               const nextDate = e.target.value;
-                              const nextDisplay = formatIndonesianDisplayDate(nextDate);
+                              const nextDisplay = nextDate ? formatIndonesianDisplayDate(nextDate) : "";
                               onUpdateDocument((d) => ({
                                 ...d,
                                 wedding: {
                                   ...d.wedding,
                                   date: nextDate,
-                                  displayDate: nextDisplay || d.wedding.displayDate,
+                                  displayDate: nextDate ? nextDisplay : "",
                                 },
                               }));
                             }}
@@ -577,10 +593,7 @@ export function BuilderStepForms({
                                               ...d.couple[side],
                                               shortName: val,
                                               displayName: val,
-                                              monogramInitial: initialFromName(
-                                                val,
-                                                d.couple[side].monogramInitial
-                                              ),
+                                              monogramInitial: initialFromName(val, ""),
                                             },
                                           },
                                         }),
@@ -793,7 +806,7 @@ export function BuilderStepForms({
                                             </button>
                                           </>
                                         )}
-                                        {eventsSection.props.items.length > 1 && (
+                                        {eventsSection.props.items.length > 0 && (
                                           <button
                                             type="button"
                                             onClick={() =>
@@ -842,8 +855,9 @@ export function BuilderStepForms({
                                         value={item.dateISO}
                                         onChange={(e) => {
                                           const nextDate = e.target.value;
-                                          const autoDay =
-                                            formatIndonesianDayName(nextDate) || item.dayName;
+                                          const autoDay = nextDate
+                                            ? formatIndonesianDayName(nextDate) || item.dayName
+                                            : "";
                                           updateEventsItems(
                                             eventsSection.props.items.map((ev, i) =>
                                               i === idx
@@ -876,8 +890,8 @@ export function BuilderStepForms({
                                                       times: [
                                                         ...ev.times,
                                                         {
-                                                          label: "Sesi",
-                                                          value: "11:00 – 14:00 WIB",
+                                                          label: "",
+                                                          value: "",
                                                         },
                                                       ],
                                                     }
@@ -1046,14 +1060,13 @@ export function BuilderStepForms({
                                     ...eventsSection.props.items,
                                     {
                                       id: `ev-${Date.now()}`,
-                                      title: "Resepsi",
+                                      title: "",
                                       dateISO: doc.wedding.date,
-                                      dayName:
-                                        formatIndonesianDayName(doc.wedding.date) || "Minggu",
-                                      times: [{ label: "Sesi", value: "11:00 – 14:00 WIB" }],
+                                      dayName: formatIndonesianDayName(doc.wedding.date),
+                                      times: [{ label: "", value: "" }],
                                       venue: "",
                                       address: "",
-                                      mapsUrl: "https://maps.google.com",
+                                      mapsUrl: "",
                                       rsvpEnabled: true,
                                     },
                                   ])
@@ -1061,7 +1074,7 @@ export function BuilderStepForms({
                                 className="min-h-[44px] w-full sm:w-auto px-4 inline-flex items-center justify-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)]"
                               >
                                 <Plus size={14} />
-                                Tambah Acara Lain
+                                Tambah Acara
                               </button>
                             )}
                           </>
@@ -1110,36 +1123,40 @@ export function BuilderStepForms({
                                     <span className="font-body text-xs font-semibold text-[var(--text-secondary)] tabular-nums">
                                       Momen #{idx + 1}
                                     </span>
-                                    {canEdit && storySection.props.items.length > 1 && (
+                                    {canEdit && storySection.props.items.length > 0 && (
                                       <div className="inline-flex items-center gap-1">
-                                        <button
-                                          type="button"
-                                          disabled={idx === 0}
-                                          aria-label={`Geser momen ${idx + 1} ke atas`}
-                                          title="Geser ke atas"
-                                          onClick={() => {
-                                            const next = [...storySection.props.items];
-                                            [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
-                                            updateStoryItems(next);
-                                          }}
-                                          className="min-h-[32px] min-w-[28px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)] disabled:opacity-30"
-                                        >
-                                          <ArrowUp size={13} />
-                                        </button>
-                                        <button
-                                          type="button"
-                                          disabled={idx === storySection.props.items.length - 1}
-                                          aria-label={`Geser momen ${idx + 1} ke bawah`}
-                                          title="Geser ke bawah"
-                                          onClick={() => {
-                                            const next = [...storySection.props.items];
-                                            [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
-                                            updateStoryItems(next);
-                                          }}
-                                          className="min-h-[32px] min-w-[28px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)] disabled:opacity-30"
-                                        >
-                                          <ArrowDown size={13} />
-                                        </button>
+                                        {storySection.props.items.length > 1 && (
+                                          <>
+                                            <button
+                                              type="button"
+                                              disabled={idx === 0}
+                                              aria-label={`Geser momen ${idx + 1} ke atas`}
+                                              title="Geser ke atas"
+                                              onClick={() => {
+                                                const next = [...storySection.props.items];
+                                                [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                                                updateStoryItems(next);
+                                              }}
+                                              className="min-h-[32px] min-w-[28px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)] disabled:opacity-30"
+                                            >
+                                              <ArrowUp size={13} />
+                                            </button>
+                                            <button
+                                              type="button"
+                                              disabled={idx === storySection.props.items.length - 1}
+                                              aria-label={`Geser momen ${idx + 1} ke bawah`}
+                                              title="Geser ke bawah"
+                                              onClick={() => {
+                                                const next = [...storySection.props.items];
+                                                [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
+                                                updateStoryItems(next);
+                                              }}
+                                              className="min-h-[32px] min-w-[28px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)] disabled:opacity-30"
+                                            >
+                                              <ArrowDown size={13} />
+                                            </button>
+                                          </>
+                                        )}
                                         <button
                                           type="button"
                                           onClick={() =>
@@ -1231,9 +1248,9 @@ export function BuilderStepForms({
                                     ...storySection.props.items,
                                     {
                                       id: `story-${Date.now()}`,
-                                      title: "Momen Baru",
-                                      date: new Date().getFullYear().toString(),
-                                      description: "Ceritakan kenangan singkat Anda di sini.",
+                                      title: "",
+                                      date: "",
+                                      description: "",
                                     },
                                   ])
                                 }
@@ -1455,9 +1472,9 @@ export function BuilderStepForms({
                                       id: `gift-${Date.now()}`,
                                       owner: "bride",
                                       type: "bank",
-                                      label: "BCA",
+                                      label: "",
                                       accountNumber: "",
-                                      accountHolder: doc.couple.bride.fullName,
+                                      accountHolder: "",
                                     },
                                   ])
                                 }

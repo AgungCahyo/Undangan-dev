@@ -31,6 +31,7 @@ import {
   StatusText,
 } from "@/src/components/ui/primitives";
 import { useToast } from "@/src/components/ui/Toast";
+import { buildBuilderTargetHref } from "@/src/components/dashboard/builder/builder-helpers";
 import {
   ResellerPublishDialog,
   type ResellerPublishReceipt,
@@ -302,7 +303,7 @@ export function ResellerPublishPageClient({
                 <ul className="divide-y divide-[var(--border-subtle)] border border-[var(--border-subtle)] bg-[var(--bg-primary)]/40">
                   {readiness.checks.map((item) => (
                     <li key={item.key} className="px-4 py-3 flex items-start justify-between gap-3">
-                      <div className="space-y-0.5">
+                      <div className="space-y-0.5 min-w-0">
                         <p className="font-body text-sm text-[var(--text-primary)]">{item.label}</p>
                         {!item.passed && item.hint ? (
                           <p className="font-body text-xs text-[var(--text-secondary)]">
@@ -310,10 +311,20 @@ export function ResellerPublishPageClient({
                           </p>
                         ) : null}
                       </div>
-                      <StatusText
-                        tone={item.passed ? "success" : "warning"}
-                        label={item.passed ? "Lengkap" : "Belum"}
-                      />
+                      <div className="flex items-center gap-3 shrink-0">
+                        {!item.passed && (
+                          <Link
+                            href={buildBuilderTargetHref(invitation.id, item.key)}
+                            className="font-body text-xs font-medium text-[var(--accent)] underline underline-offset-4 hover:opacity-80"
+                          >
+                            Lengkapi
+                          </Link>
+                        )}
+                        <StatusText
+                          tone={item.passed ? "success" : "warning"}
+                          label={item.passed ? "Lengkap" : "Belum"}
+                        />
+                      </div>
                     </li>
                   ))}
                 </ul>

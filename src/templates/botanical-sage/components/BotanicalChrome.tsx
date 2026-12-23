@@ -20,6 +20,7 @@ export function BotanicalFooter({
   maker = invitation.maker,
 }: TemplateFooterProps) {
   const year = new Date().getFullYear();
+  const resolvedCoupleLabel = coupleLabel.trim() || "Undangan Pernikahan";
   return (
     <footer
       data-kn-template-component="botanical-footer"
@@ -28,7 +29,7 @@ export function BotanicalFooter({
       <div className="section-inner space-y-3">
         <BotanicalSprig className="w-10 h-5 mx-auto text-[var(--accent)]/70" />
         <p className="font-body text-xs text-[var(--text-tertiary)]">
-          &copy; {year} {coupleLabel}
+          &copy; {year} {resolvedCoupleLabel}
         </p>
         {maker && (
           <p className="font-body text-[11px] text-[var(--text-tertiary)]">

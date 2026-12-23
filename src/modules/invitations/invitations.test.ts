@@ -236,6 +236,57 @@ describe("Starter templates & auth redirect safety", () => {
     }
   });
 
+  it("initializes clean customer drafts with empty user fields across all 7 templates without mutating catalog demos", () => {
+    for (const tpl of TEMPLATE_CATALOG) {
+      const clean = buildStarterInvitationDocument({
+        starterKey: tpl.key,
+        title: "",
+      });
+
+      expect(validateInvitationDocument(clean).ok).toBe(true);
+      expect(clean.cover.image).toBe("");
+      expect(clean.couple.displayPair).toBe("");
+      expect(clean.couple.bride.fullName).toBe("");
+      expect(clean.couple.bride.shortName).toBe("");
+      expect(clean.couple.bride.parents).toEqual([]);
+      expect(clean.couple.bride.photo).toBe("");
+      expect(clean.couple.groom.fullName).toBe("");
+      expect(clean.couple.groom.shortName).toBe("");
+      expect(clean.couple.groom.parents).toEqual([]);
+      expect(clean.couple.groom.photo).toBe("");
+      expect(clean.wedding.date).toBe("");
+      expect(clean.wedding.displayDate).toBe("");
+      expect(clean.features.backgroundMusic).toBe(false);
+      expect(clean.audio).toBeUndefined();
+
+      const quote = clean.sections.find((s) => s.type === "quote");
+      const events = clean.sections.find((s) => s.type === "events");
+      const story = clean.sections.find((s) => s.type === "story");
+      const gallery = clean.sections.find((s) => s.type === "gallery");
+      const gift = clean.sections.find((s) => s.type === "digital_gift");
+      const closing = clean.sections.find((s) => s.type === "closing");
+
+      if (quote?.type === "quote") {
+        expect(quote.props.text).toBe("");
+        expect(quote.props.translation).toBe("");
+      }
+      if (events?.type === "events") expect(events.props.items).toEqual([]);
+      if (story?.type === "story") expect(story.props.items).toEqual([]);
+      if (gallery?.type === "gallery") expect(gallery.props.items).toEqual([]);
+      if (gift?.type === "digital_gift") expect(gift.props.methods).toEqual([]);
+      if (closing?.type === "closing") {
+        expect(closing.props.message).toBe("");
+        expect(closing.props.signatureHeading).toBe("");
+        expect(closing.props.familyNote).toBe("");
+      }
+
+      // Catalog demo fixture itself must stay populated for public preview
+      expect(tpl.document.couple.bride.fullName.length).toBeGreaterThan(0);
+      expect(tpl.document.cover.image.length).toBeGreaterThan(0);
+      expect(getDocumentCalendarEvents(clean)).toEqual([]);
+    }
+  });
+
   it("enforces migration 016 slug constraints", () => {
     expect(INVITATION_SLUG_RE.test("rina-bagas")).toBe(true);
     expect(INVITATION_SLUG_RE.test("a")).toBe(false);

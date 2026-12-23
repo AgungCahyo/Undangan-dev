@@ -86,17 +86,28 @@ export function RoseCouple(props: TemplateCoupleProps) {
                     className="relative w-full h-full overflow-hidden rounded-md bg-[var(--muted)]"
                     style={{ ...mediaCss.containerStyle, aspectRatio: undefined }}
                   >
-                    <Image
-                      src={person.photo}
-                      alt={person.name}
-                      fill
-                      unoptimized={shouldUseUnoptimizedImage(person.photo)}
-                      style={mediaCss.imgStyle}
-                      className="object-cover object-top"
-                      sizes="(max-width: 768px) 300px, 320px"
-                      placeholder={getBlurDataURL(person.photo) ? "blur" : "empty"}
-                      blurDataURL={getBlurDataURL(person.photo)}
-                    />
+                    {person.photo ? (
+                      <Image
+                        src={person.photo}
+                        alt={person.displayName}
+                        fill
+                        unoptimized={shouldUseUnoptimizedImage(person.photo)}
+                        style={mediaCss.imgStyle}
+                        className="object-cover object-top"
+                        sizes="(max-width: 768px) 300px, 320px"
+                        placeholder={getBlurDataURL(person.photo) ? "blur" : "empty"}
+                        blurDataURL={getBlurDataURL(person.photo)}
+                      />
+                    ) : (
+                      <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-[var(--bg-secondary)] px-4 text-center">
+                        <span className="font-display text-3xl italic text-[var(--accent)]/75">
+                          {person.displayName.charAt(0).toUpperCase() || "♡"}
+                        </span>
+                        <span className="font-body text-[10px] uppercase tracking-[0.14em] text-[var(--text-tertiary)]">
+                          Foto belum diunggah
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -146,6 +157,8 @@ export function RoseQuote(props: TemplateQuoteProps) {
   const translation = props.translation ?? invitation.quote.quranicTranslation;
   const reference = props.reference ?? invitation.quote.quranicReference;
 
+  const hasQuoteContent = Boolean(text.trim() || translation.trim() || reference.trim());
+
   return (
     <section
       data-kn-render-mode={renderMode}
@@ -161,26 +174,34 @@ export function RoseQuote(props: TemplateQuoteProps) {
           transition={easeOut}
           className="px-6 py-10 sm:px-12 sm:py-14 text-center space-y-6"
         >
-          {text && (
-            <blockquote
-              dir={props.dir ?? "rtl"}
-              lang={props.lang ?? "ar"}
-              className="font-display text-[clamp(1.4rem,3.6vw,2rem)] leading-[1.95] text-[var(--text-primary)] break-words"
-            >
-              {text}
-            </blockquote>
-          )}
-          {text && translation && (
-            <div className="flex justify-center">
-              <RoseDiamondFlourish />
-            </div>
-          )}
-          {translation && (
-            <p className="font-display italic text-sm sm:text-base text-[var(--text-secondary)] max-w-lg mx-auto leading-relaxed break-words">
-              {translation}
+          {!hasQuoteContent ? (
+            <p className="font-display italic text-sm text-[var(--text-tertiary)]">
+              Kutipan belum ditambahkan.
             </p>
+          ) : (
+            <>
+              {text && (
+                <blockquote
+                  dir={props.dir ?? "rtl"}
+                  lang={props.lang ?? "ar"}
+                  className="font-display text-[clamp(1.4rem,3.6vw,2rem)] leading-[1.95] text-[var(--text-primary)] break-words"
+                >
+                  {text}
+                </blockquote>
+              )}
+              {text && translation && (
+                <div className="flex justify-center">
+                  <RoseDiamondFlourish />
+                </div>
+              )}
+              {translation && (
+                <p className="font-display italic text-sm sm:text-base text-[var(--text-secondary)] max-w-lg mx-auto leading-relaxed break-words">
+                  {translation}
+                </p>
+              )}
+              {reference && <p className="eyebrow">{reference}</p>}
+            </>
           )}
-          {reference && <p className="eyebrow">{reference}</p>}
         </motion.div>
       </div>
     </section>
@@ -199,6 +220,10 @@ export function RoseCountdown(props: TemplateCountdownProps) {
       <div className="section-inner max-w-2xl text-center">
         {time === null ? (
           <div className="h-28" aria-hidden="true" />
+        ) : time.isUnset ? (
+          <p className="font-display italic text-base text-[var(--text-secondary)]">
+            Hitung mundur akan aktif setelah tanggal acara diatur.
+          </p>
         ) : time.isPast ? (
           <p className="font-display text-2xl sm:text-3xl italic text-[var(--text-primary)]">
             {pastMessage}
@@ -235,9 +260,11 @@ export function RoseCountdown(props: TemplateCountdownProps) {
                 </div>
               ))}
             </div>
-            <p className="font-display italic text-sm text-[var(--text-secondary)]">
-              {displayDate}
-            </p>
+            {displayDate && (
+              <p className="font-display italic text-sm text-[var(--text-secondary)]">
+                {displayDate}
+              </p>
+            )}
           </motion.div>
         )}
       </div>
@@ -333,7 +360,7 @@ export function RoseEventDetails(props: TemplateEventDetailsProps) {
             }
           >
             {resolvedItems.map((item, idx) => {
-              const { day, month, year } = splitEventDate(item.dateISO);
+              const { day, month, year, isValid } = splitEventDate(item.dateISO);
               const visibleTimes = item.times.filter(
                 (slot) => slot.label.trim() || slot.value.trim()
               );
@@ -349,12 +376,12 @@ export function RoseEventDetails(props: TemplateEventDetailsProps) {
                   className="p-6 sm:p-8 text-center flex flex-col justify-between gap-6 min-w-0"
                 >
                   <div className="space-y-4">
-                    <p className="eyebrow">{item.title}</p>
+                    <p className="eyebrow">{item.title || "Acara"}</p>
                     <div>
                       <p className="font-display text-3xl sm:text-4xl italic text-[var(--text-primary)] tabular-nums">
-                        {String(day).padStart(2, "0")} {month} {year}
+                        {isValid ? `${String(day).padStart(2, "0")} ${month} ${year}` : "Tanggal belum diatur"}
                       </p>
-                      {item.dayName && (
+                      {isValid && item.dayName && (
                         <p className="font-body text-xs text-[var(--text-tertiary)] mt-1">
                           {item.dayName}
                         </p>
@@ -436,7 +463,7 @@ export function RoseImageBreak({
   mediaStyle,
 }: TemplateImageBreakProps) {
   const { renderMode = "published" } = useInvitationRuntime();
-  if (!image) return null;
+  if (!image?.trim()) return null;
   const { imgStyle, containerStyle, hasAspectOverride } = buildMediaStyleCss(mediaStyle);
 
   return (
@@ -549,17 +576,25 @@ export function RoseGallery(props: TemplateGalleryProps) {
                     style={mediaCss.containerStyle}
                     className={`relative w-full overflow-hidden rounded-md bg-[var(--muted)] ${aspectClass}`}
                   >
-                    <Image
-                      src={photo.src}
-                      alt={photo.alt}
-                      fill
-                      unoptimized={shouldUseUnoptimizedImage(photo.src)}
-                      style={mediaCss.imgStyle}
-                      className="object-cover transition-transform duration-700 group-hover:scale-105"
-                      sizes={isLead ? "92vw" : "(max-width: 768px) 90vw, 31vw"}
-                      placeholder={getBlurDataURL(photo.src) ? "blur" : "empty"}
-                      blurDataURL={getBlurDataURL(photo.src)}
-                    />
+                    {photo.src?.trim() ? (
+                      <Image
+                        src={photo.src}
+                        alt={photo.alt || `Foto ${index + 1}`}
+                        fill
+                        unoptimized={shouldUseUnoptimizedImage(photo.src)}
+                        style={mediaCss.imgStyle}
+                        className="object-cover transition-transform duration-700 group-hover:scale-105"
+                        sizes={isLead ? "92vw" : "(max-width: 768px) 90vw, 31vw"}
+                        placeholder={getBlurDataURL(photo.src) ? "blur" : "empty"}
+                        blurDataURL={getBlurDataURL(photo.src)}
+                      />
+                    ) : (
+                      <div className="absolute inset-0 flex items-center justify-center bg-[var(--bg-secondary)] px-3 text-center">
+                        <span className="font-body text-xs italic text-[var(--text-tertiary)]">
+                          Foto belum diunggah
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </motion.button>
               );

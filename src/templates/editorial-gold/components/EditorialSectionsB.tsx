@@ -64,15 +64,17 @@ export function EditorialStory(props: TemplateStoryProps) {
                   <span className="font-mono text-xs text-[var(--accent)]">
                     {String(idx + 1).padStart(2, "0")}
                   </span>
-                  <time className="eyebrow">{item.date}</time>
+                  {item.date && <time className="eyebrow">{item.date}</time>}
                 </div>
                 <div className="space-y-2.5 min-w-0">
                   <h3 className="font-display text-2xl sm:text-[1.75rem] text-[var(--text-primary)] break-words">
-                    {item.title}
+                    {item.title || "Momen"}
                   </h3>
-                  <p className="font-body text-sm md:text-[0.95rem] leading-relaxed text-[var(--text-secondary)] break-words">
-                    {item.description}
-                  </p>
+                  {item.description && (
+                    <p className="font-body text-sm md:text-[0.95rem] leading-relaxed text-[var(--text-secondary)] break-words">
+                      {item.description}
+                    </p>
+                  )}
                 </div>
               </motion.article>
             ))}
@@ -143,7 +145,9 @@ export function EditorialRSVP(props: TemplateRSVPProps) {
                       <p className="font-display text-lg text-[var(--text-primary)] break-words">
                         {row.title}
                       </p>
-                      <p className="font-body text-xs text-[var(--text-tertiary)]">{row.date}</p>
+                      {row.date && (
+                        <p className="font-body text-xs text-[var(--text-tertiary)]">{row.date}</p>
+                      )}
                     </div>
                     <div
                       className="flex flex-wrap gap-2 sm:gap-0 sm:inline-flex sm:border sm:border-[var(--border)] sm:shrink-0"
@@ -550,6 +554,8 @@ export function EditorialClosing({
 }: TemplateClosingProps) {
   const { renderMode = "published" } = useInvitationRuntime();
   const isEditorMode = renderMode === "editor";
+  const displayMonogram = monogram.trim() || "♡";
+  const displayHeading = signatureHeading.trim() || "Mempelai Berbahagia";
 
   return (
     <section
@@ -565,19 +571,21 @@ export function EditorialClosing({
           transition={easeOut}
           className="space-y-7"
         >
-          <p className="eyebrow">{eyebrow}</p>
-          <p className="font-display italic text-lg sm:text-xl leading-relaxed text-[var(--text-secondary)] max-w-md mx-auto break-words">
-            {message}
-          </p>
+          {eyebrow && <p className="eyebrow">{eyebrow}</p>}
+          {message && (
+            <p className="font-display italic text-lg sm:text-xl leading-relaxed text-[var(--text-secondary)] max-w-md mx-auto break-words">
+              {message}
+            </p>
+          )}
           <div className="flex items-center justify-center gap-4" aria-hidden="true">
             <span className="w-12 h-px bg-[var(--border)]" />
             <span className="font-display text-2xl tracking-[0.14em] text-[var(--accent)]">
-              {monogram}
+              {displayMonogram}
             </span>
             <span className="w-12 h-px bg-[var(--border)]" />
           </div>
           <h2 className="font-display text-[clamp(2rem,5vw,3.5rem)] leading-tight text-[var(--text-primary)] break-words">
-            {signatureHeading}
+            {displayHeading}
           </h2>
           {familyNote && <p className="eyebrow break-words">{familyNote}</p>}
         </motion.div>

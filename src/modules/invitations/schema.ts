@@ -18,12 +18,21 @@ const safeUrlSchema = z
     message: "URL harus berupa path relatif atau http(s).",
   });
 
+const draftUrlSchema = z
+  .string()
+  .trim()
+  .refine((v) => v === "" || isSafeHttpOrRelativeUrl(v), {
+    message: "URL harus berupa path relatif atau http(s).",
+  });
+
 const optionalSafeUrlSchema = safeUrlSchema.optional();
-const emptyOrSafeUrlSchema = z.union([z.literal(""), safeUrlSchema]);
+const emptyOrSafeUrlSchema = draftUrlSchema;
 
 const dateIsoSchema = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal harus berformat YYYY-MM-DD.");
+
+const draftDateIsoSchema = z.union([z.literal(""), dateIsoSchema]);
 
 const timezoneSchema = z
   .string()
@@ -56,18 +65,18 @@ export const themeConfigSchema = z.object({
 });
 
 export const personSchema = z.object({
-  name: z.string().trim().min(1).max(120),
-  fullName: z.string().trim().min(1).max(120),
+  name: z.string().trim().max(120).default(""),
+  fullName: z.string().trim().max(120).default(""),
   /** Short name shown on Opening cover or secondary headers. */
-  displayName: z.string().trim().min(1).max(60),
+  displayName: z.string().trim().max(60).default(""),
   /** Nickname used in tabs, closing lines, and photobooth captions. */
-  shortName: z.string().trim().min(1).max(40),
+  shortName: z.string().trim().max(40).default(""),
   /** Explicit initial used in the wax seal / monogram (replaces brittle charAt). */
   monogramInitial: z.string().trim().max(2).default(""),
-  roleLabel: z.string().trim().min(1).max(60),
-  parentLabel: z.string().trim().min(1).max(60),
+  roleLabel: z.string().trim().max(60).default(""),
+  parentLabel: z.string().trim().max(60).default(""),
   parents: z.array(z.string().trim().min(1).max(120)).max(4).default([]),
-  photo: safeUrlSchema,
+  photo: draftUrlSchema.default(""),
   mediaStyle: z.lazy(() => mediaStyleSchema).optional(),
   socialLinks: z
     .object({
@@ -78,8 +87,8 @@ export const personSchema = z.object({
 
 export const eventItemSchema = z.object({
   id: z.string().trim().min(1).max(64),
-  title: z.string().trim().min(1).max(120),
-  dateISO: dateIsoSchema,
+  title: z.string().trim().max(120).default(""),
+  dateISO: draftDateIsoSchema.default(""),
   dayName: z.string().trim().max(32).default(""),
   times: z
     .array(
@@ -98,15 +107,15 @@ export const eventItemSchema = z.object({
 
 export const storyItemSchema = z.object({
   id: z.string().trim().min(1).max(64),
-  title: z.string().trim().min(1).max(120),
-  date: z.string().trim().min(1).max(40),
-  description: z.string().trim().min(1).max(600),
+  title: z.string().trim().max(120).default(""),
+  date: z.string().trim().max(40).default(""),
+  description: z.string().trim().max(600).default(""),
 });
 
 export const galleryItemSchema = z.object({
   id: z.union([z.string().trim().min(1).max(64), z.number().int()]),
-  src: safeUrlSchema,
-  alt: z.string().trim().min(1).max(160),
+  src: draftUrlSchema.default(""),
+  alt: z.string().trim().max(160).default(""),
   aspect: z.enum(["tall", "square", "wide"]).default("square"),
   mediaStyle: z.lazy(() => mediaStyleSchema).optional(),
 });
@@ -115,9 +124,9 @@ export const giftMethodSchema = z.object({
   id: z.string().trim().min(1).max(64),
   owner: z.enum(["groom", "bride"]),
   type: z.enum(["bank", "ewallet"]),
-  label: z.string().trim().min(1).max(80),
-  accountNumber: z.string().trim().min(1).max(60),
-  accountHolder: z.string().trim().min(1).max(120),
+  label: z.string().trim().max(80).default(""),
+  accountNumber: z.string().trim().max(60).default(""),
+  accountHolder: z.string().trim().max(120).default(""),
 });
 
 const SAFE_COLOR_RE =
@@ -270,10 +279,10 @@ export const coupleSectionSchema = z.object({
   type: z.literal("couple"),
   props: z
     .object({
-      sectionLabel: z.string().trim().min(1).max(60).default("Couple"),
+      sectionLabel: z.string().trim().max(60).default("Mempelai"),
       layoutVariant: coupleLayoutVariantSchema.optional(),
     })
-    .default({ sectionLabel: "Couple" }),
+    .default({ sectionLabel: "Mempelai" }),
 });
 
 export const quoteSectionSchema = z.object({
@@ -283,7 +292,7 @@ export const quoteSectionSchema = z.object({
     text: z.string().trim().max(600).default(""),
     translation: z.string().trim().max(600).default(""),
     reference: z.string().trim().max(120).optional(),
-    dir: z.enum(["rtl", "ltr"]).default("rtl"),
+    dir: z.enum(["rtl", "ltr"]).default("ltr"),
     lang: z.string().trim().max(12).optional(),
     backdropImage: optionalSafeUrlSchema,
     backdropPosition: z.string().trim().max(40).optional(),
@@ -295,7 +304,7 @@ export const eventsSectionSchema = z.object({
   ...sectionBase,
   type: z.literal("events"),
   props: z.object({
-    sectionLabel: z.string().trim().min(1).max(60).default("Acara"),
+    sectionLabel: z.string().trim().max(60).default("Jadwal Acara"),
     layoutVariant: eventsLayoutVariantSchema.optional(),
     items: z.array(eventItemSchema).max(6),
     enableGuestExtraEvents: z.boolean().default(false),
@@ -308,16 +317,16 @@ export const countdownSectionSchema = z.object({
   type: z.literal("countdown"),
   props: z
     .object({
-      pastMessage: z.string().trim().min(1).max(120).default("Hari ini hari kami."),
+      pastMessage: z.string().trim().max(120).default(""),
     })
-    .default({ pastMessage: "Hari ini hari kami." }),
+    .default({ pastMessage: "" }),
 });
 
 export const imageBreakSectionSchema = z.object({
   ...sectionBase,
   type: z.literal("image_break"),
   props: z.object({
-    image: safeUrlSchema,
+    image: draftUrlSchema.default(""),
     caption: z.string().trim().max(240).default(""),
     mediaStyle: mediaStyleSchema.optional(),
   }),
@@ -327,7 +336,7 @@ export const storySectionSchema = z.object({
   ...sectionBase,
   type: z.literal("story"),
   props: z.object({
-    sectionLabel: z.string().trim().min(1).max(60).default("Kisah Kami"),
+    sectionLabel: z.string().trim().max(60).default("Kisah Kami"),
     subtitle: z.string().trim().max(200).optional(),
     layoutVariant: storyLayoutVariantSchema.optional(),
     backdropImage: optionalSafeUrlSchema,
@@ -341,7 +350,7 @@ export const gallerySectionSchema = z.object({
   ...sectionBase,
   type: z.literal("gallery"),
   props: z.object({
-    sectionLabel: z.string().trim().min(1).max(60).default("Galeri"),
+    sectionLabel: z.string().trim().max(60).default("Galeri"),
     layoutVariant: galleryLayoutVariantSchema.optional(),
     items: z.array(galleryItemSchema).max(24),
   }),
@@ -351,11 +360,11 @@ export const rsvpSectionSchema = z.object({
   ...sectionBase,
   type: z.literal("rsvp"),
   props: z.object({
-    sectionLabel: z.string().trim().min(1).max(60).default("Konfirmasi"),
+    sectionLabel: z.string().trim().max(60).default("Konfirmasi"),
     deadline: z.string().trim().max(80).optional(),
-    deadlineNote: z.string().trim().min(1).max(200),
-    mainEventTitle: z.string().trim().min(1).max(120).default("Akad Nikah & Resepsi"),
-    mainEventDayName: z.string().trim().min(1).max(32),
+    deadlineNote: z.string().trim().max(200).default(""),
+    mainEventTitle: z.string().trim().max(120).default(""),
+    mainEventDayName: z.string().trim().max(32).default(""),
     waNumber: z.string().trim().max(24).optional(),
     enableGuestExtraEvents: z.boolean().default(false),
   }),
@@ -366,7 +375,7 @@ export const wishesSectionSchema = z.object({
   type: z.literal("wishes"),
   props: z
     .object({
-      sectionLabel: z.string().trim().min(1).max(60).default("Ucapan"),
+      sectionLabel: z.string().trim().max(60).default("Ucapan"),
     })
     .default({ sectionLabel: "Ucapan" }),
 });
@@ -381,13 +390,9 @@ export const digitalGiftSectionSchema = z.object({
   ...sectionBase,
   type: z.literal("digital_gift"),
   props: z.object({
-    sectionLabel: z.string().trim().min(1).max(60).default("Tanda Kasih"),
-    note: z.string().trim().min(1).max(300),
-    revealedSubtitle: z
-      .string()
-      .trim()
-      .max(240)
-      .default("Jika berkenan memberikan tanda kasih, berikut rekening kami."),
+    sectionLabel: z.string().trim().max(60).default("Tanda Kasih"),
+    note: z.string().trim().max(300).default(""),
+    revealedSubtitle: z.string().trim().max(240).default(""),
     methods: z.array(giftMethodSchema).max(16),
   }),
 });
@@ -396,10 +401,10 @@ export const closingSectionSchema = z.object({
   ...sectionBase,
   type: z.literal("closing"),
   props: z.object({
-    message: z.string().trim().min(1).max(400),
-    signatureHeading: z.string().trim().min(1).max(80),
-    eyebrow: z.string().trim().max(80).default("Kami yang berbahagia"),
-    familyNote: z.string().trim().max(120).default("Beserta keluarga besar"),
+    message: z.string().trim().max(400).default(""),
+    signatureHeading: z.string().trim().max(80).default(""),
+    eyebrow: z.string().trim().max(80).default(""),
+    familyNote: z.string().trim().max(120).default(""),
   }),
 });
 
@@ -448,8 +453,8 @@ export const customTextElementSchema = z.object({
 export const customImageElementSchema = z.object({
   ...customElementMeta,
   kind: z.literal("image"),
-  src: safeUrlSchema,
-  alt: z.string().trim().max(160).default("Foto"),
+  src: draftUrlSchema.default(""),
+  alt: z.string().trim().max(160).default(""),
   mediaStyle: mediaStyleSchema.optional(),
 });
 
@@ -457,7 +462,7 @@ export const customButtonElementSchema = z.object({
   ...customElementMeta,
   kind: z.literal("button"),
   text: z.string().trim().min(1).max(80).default("Buka Tautan"),
-  href: safeUrlSchema,
+  href: draftUrlSchema.default(""),
   variant: z.enum(["solid", "outline", "ghost"]).default("outline"),
   openInNewTab: z.boolean().default(true),
 });
@@ -635,15 +640,15 @@ export const invitationDocumentV1Schema = z
     template: templateRefSchema.optional(),
     meta: z.object({
       title: z.string().trim().min(1).max(120),
-      description: z.string().trim().min(1).max(300),
+      description: z.string().trim().max(300).default(""),
       url: optionalSafeUrlSchema,
       ogImage: optionalSafeUrlSchema,
       locale: z.string().trim().min(2).max(16).default("id-ID"),
     }),
     theme: themeConfigSchema,
     cover: z.object({
-      label: z.string().trim().min(1).max(60),
-      image: safeUrlSchema,
+      label: z.string().trim().max(60).default(""),
+      image: draftUrlSchema.default(""),
       guestGreetingLabel: z
         .string()
         .trim()
@@ -667,25 +672,25 @@ export const invitationDocumentV1Schema = z
     couple: z.object({
       bride: personSchema,
       groom: personSchema,
-      displayPair: z.string().trim().min(1).max(80),
+      displayPair: z.string().trim().max(80).default(""),
     }),
     wedding: z.object({
-      date: dateIsoSchema,
-      displayDate: z.string().trim().min(1).max(60),
+      date: draftDateIsoSchema.default(""),
+      displayDate: z.string().trim().max(60).default(""),
       timezone: timezoneSchema,
     }),
     features: z
       .object({
         backgroundMusic: z.boolean().default(true),
-        photoBooth: z.boolean().default(true),
+        photoBooth: z.boolean().default(false),
         floatingBar: z.boolean().default(true),
-        lyricsRail: z.boolean().default(true),
+        lyricsRail: z.boolean().default(false),
       })
       .default({
         backgroundMusic: true,
-        photoBooth: true,
+        photoBooth: false,
         floatingBar: true,
-        lyricsRail: true,
+        lyricsRail: false,
       }),
     audio: invitationAudioSchema.optional(),
     maker: z

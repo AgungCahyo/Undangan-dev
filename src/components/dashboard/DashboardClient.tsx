@@ -119,7 +119,7 @@ export function DashboardClient({
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
-  const [weddingDate, setWeddingDate] = useState("2027-02-14");
+  const [weddingDate, setWeddingDate] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [previewTemplate, setPreviewTemplate] = useState<PublicTemplateSummary | null>(null);

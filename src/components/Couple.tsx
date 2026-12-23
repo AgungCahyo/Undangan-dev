@@ -44,6 +44,9 @@ function PersonBlock({
   const isLeft = align === "left";
   const isCenter = align === "center";
   const mediaCss = buildMediaStyleCss(mediaStyle);
+  const photoSrc = photo?.trim() || "";
+  const blurUrl = photoSrc ? getBlurDataURL(photoSrc) : undefined;
+  const displayName = name.trim() || role;
 
   const photoFrame = (
     <div
@@ -72,16 +75,24 @@ function PersonBlock({
           aspectRatio: undefined,
         }}
       >
-        <Image
-          src={photo}
-          alt={name}
-          fill
-          className="object-contain object-bottom grayscale-[15%] contrast-[1.03]"
-          style={mediaCss.imgStyle}
-          sizes="(max-width: 768px) 260px, 300px"
-          placeholder={getBlurDataURL(photo) ? "blur" : "empty"}
-          blurDataURL={getBlurDataURL(photo)}
-        />
+        {photoSrc ? (
+          <Image
+            src={photoSrc}
+            alt={displayName}
+            fill
+            className="object-contain object-bottom grayscale-[15%] contrast-[1.03]"
+            style={mediaCss.imgStyle}
+            sizes="(max-width: 768px) 260px, 300px"
+            placeholder={blurUrl ? "blur" : "empty"}
+            blurDataURL={blurUrl}
+          />
+        ) : (
+          <div className="absolute inset-0 flex items-center justify-center px-4 text-center">
+            <span className="font-body text-xs text-[var(--text-tertiary)]">
+              Foto belum diunggah
+            </span>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -98,27 +109,31 @@ function PersonBlock({
           }`}
           aria-hidden="true"
         >
-          {name.charAt(0)}
+          {displayName.charAt(0)}
         </span>
         <h2 className="font-maellen text-[clamp(2.5rem,6vw,4rem)] leading-none tracking-normal mb-1 text-[var(--text-primary)]">
-          {name}
+          {displayName}
         </h2>
       </div>
-      <p className="text-[var(--text-tertiary)] text-sm font-body mb-8">
-        {fullName}
-      </p>
+      {fullName && (
+        <p className="text-[var(--text-tertiary)] text-sm font-body mb-8">
+          {fullName}
+        </p>
+      )}
 
-      <div className="space-y-1.5 mb-8">
-        <p className="eyebrow mb-3">{parentLabel}</p>
-        {parents.map((parent) => (
-          <p
-            key={parent}
-            className="text-[var(--text-secondary)] text-sm font-body leading-relaxed"
-          >
-            {parent}
-          </p>
-        ))}
-      </div>
+      {parents.length > 0 && (
+        <div className="space-y-1.5 mb-8">
+          <p className="eyebrow mb-3">{parentLabel}</p>
+          {parents.map((parent) => (
+            <p
+              key={parent}
+              className="text-[var(--text-secondary)] text-sm font-body leading-relaxed"
+            >
+              {parent}
+            </p>
+          ))}
+        </div>
+      )}
 
       {socialLinks?.instagram && (
         <a

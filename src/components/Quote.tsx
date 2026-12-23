@@ -29,55 +29,68 @@ export function Quote({
   backdropPosition = "center 30%",
   backdropStyle,
 }: QuoteProps = {}) {
+  const hasContent = Boolean(text.trim() || translation.trim() || reference.trim());
+  const backdropSrc = backdropImage?.trim() || "";
+
   return (
     <section className="relative section bg-[var(--bg-secondary)] overflow-hidden">
-      {backdropImage && (
+      {backdropSrc && (
         <SectionBackdrop
-          src={backdropImage}
+          src={backdropSrc}
           position={backdropPosition}
           mediaStyle={backdropStyle}
         />
       )}
       <div className="relative z-10 section-inner">
         <div className="max-w-[var(--prose-max)] mx-auto text-center py-6 md:py-10">
-          <motion.blockquote
-            initial="hidden"
-            whileInView="visible"
-            viewport={viewportOnce}
-            variants={fadeUp}
-            transition={easeOut}
-            className="font-display text-[clamp(1.5rem,3.8vw,2.15rem)] text-[var(--text-primary)] leading-[2] text-balance"
-            dir={dir}
-            lang={lang}
-          >
-            {text}
-          </motion.blockquote>
-
-          <motion.div
-            initial="hidden"
-            whileInView="visible"
-            viewport={viewportOnce}
-            variants={fadeUp}
-            transition={{ ...easeOut, delay: 0.1 }}
-            className="flex justify-center my-10 md:my-14"
-          >
-            <Flourish className="text-[var(--accent)] opacity-70" />
-          </motion.div>
-
-          <motion.div
-            initial="hidden"
-            whileInView="visible"
-            viewport={viewportOnce}
-            variants={fadeUp}
-            transition={{ ...easeOut, delay: 0.16 }}
-          >
-            <p className="text-sm md:text-[0.95rem] text-[var(--text-secondary)] font-body italic leading-relaxed max-w-md mx-auto">
-              {translation}
+          {!hasContent ? (
+            <p className="font-body text-sm text-[var(--text-tertiary)]">
+              Kutipan atau ayat pernikahan belum ditambahkan.
             </p>
-            {reference && (
-              <p className="eyebrow mt-6">{reference}</p>
-            )}
-          </motion.div>
+          ) : (
+            <>
+              {text && (
+                <motion.blockquote
+                  initial="hidden"
+                  whileInView="visible"
+                  viewport={viewportOnce}
+                  variants={fadeUp}
+                  transition={easeOut}
+                  className="font-display text-[clamp(1.5rem,3.8vw,2.15rem)] text-[var(--text-primary)] leading-[2] text-balance"
+                  dir={dir}
+                  lang={lang}
+                >
+                  {text}
+                </motion.blockquote>
+              )}
+
+              <motion.div
+                initial="hidden"
+                whileInView="visible"
+                viewport={viewportOnce}
+                variants={fadeUp}
+                transition={{ ...easeOut, delay: 0.1 }}
+                className="flex justify-center my-10 md:my-14"
+              >
+                <Flourish className="text-[var(--accent)] opacity-70" />
+              </motion.div>
+
+              <motion.div
+                initial="hidden"
+                whileInView="visible"
+                viewport={viewportOnce}
+                variants={fadeUp}
+                transition={{ ...easeOut, delay: 0.16 }}
+              >
+                {translation && (
+                  <p className="text-sm md:text-[0.95rem] text-[var(--text-secondary)] font-body italic leading-relaxed max-w-md mx-auto">
+                    {translation}
+                  </p>
+                )}
+                {reference && <p className="eyebrow mt-6">{reference}</p>}
+              </motion.div>
+            </>
+          )}
         </div>
       </div>
     </section>

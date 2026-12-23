@@ -20,10 +20,10 @@ export default async function DashboardInvitationDetailPage({
   searchParams,
 }: {
   params: Promise<{ invitationId: string }>;
-  searchParams: Promise<{ tab?: string; step?: string }>;
+  searchParams: Promise<{ tab?: string; step?: string; section?: string }>;
 }) {
   const { invitationId } = await params;
-  const { tab, step } = await searchParams;
+  const { tab, step, section } = await searchParams;
 
   if (!UUID_RE.test(invitationId)) {
     notFound();
@@ -56,6 +56,7 @@ export default async function DashboardInvitationDetailPage({
       initialDetail={detail.data}
       initialTab={tab}
       initialStep={step}
+      initialSection={section}
       tenantType={tenantType}
     />
   );

@@ -6,6 +6,7 @@ export interface TimeRemaining {
   minutes: number;
   seconds: number;
   isPast: boolean;
+  isUnset?: boolean;
 }
 
 function getZonedTimestamp(date: Date, timeZone: string): number {
@@ -33,11 +34,24 @@ function getZonedTimestamp(date: Date, timeZone: string): number {
   );
 }
 
+export function isValidIsoDate(dateISO?: string | null): dateISO is string {
+  if (!dateISO || !/^\d{4}-\d{2}-\d{2}$/.test(dateISO.trim())) return false;
+  const [year, month, day] = dateISO.trim().split("-").map(Number);
+  const target = new Date(Date.UTC(year, month - 1, day, 0, 0, 0));
+  return (
+    !Number.isNaN(target.getTime()) &&
+    target.getUTCFullYear() === year &&
+    target.getUTCMonth() === month - 1 &&
+    target.getUTCDate() === day
+  );
+}
+
 export function getWeddingTargetTimestamp(
   dateISO = invitation.wedding.date,
   timeZone = invitation.wedding.timezone
 ): number {
-  const [year, month, day] = dateISO.split("-").map(Number);
+  if (!isValidIsoDate(dateISO)) return Number.NaN;
+  const [year, month, day] = dateISO.trim().split("-").map(Number);
   const target = new Date(Date.UTC(year, month - 1, day, 0, 0, 0));
   const tzOffset = getZonedTimestamp(target, timeZone) - target.getTime();
   return target.getTime() + tzOffset;
@@ -47,19 +61,31 @@ export function calculateTimeRemaining(
   dateISO = invitation.wedding.date,
   timeZone = invitation.wedding.timezone
 ): TimeRemaining {
-  const now = getZonedTimestamp(new Date(), timeZone);
-  const target = getWeddingTargetTimestamp(dateISO, timeZone);
-  const difference = target - now;
-
-  if (difference <= 0) {
-    return { days: 0, hours: 0, minutes: 0, seconds: 0, isPast: true };
+  if (!isValidIsoDate(dateISO)) {
+    return { days: 0, hours: 0, minutes: 0, seconds: 0, isPast: false, isUnset: true };
   }
 
-  return {
-    days: Math.floor(difference / (1000 * 60 * 60 * 24)),
-    hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
-    minutes: Math.floor((difference / (1000 * 60)) % 60),
-    seconds: Math.floor((difference / 1000) % 60),
-    isPast: false,
-  };
+  try {
+    const now = getZonedTimestamp(new Date(), timeZone);
+    const target = getWeddingTargetTimestamp(dateISO, timeZone);
+    if (!Number.isFinite(target)) {
+      return { days: 0, hours: 0, minutes: 0, seconds: 0, isPast: false, isUnset: true };
+    }
+    const difference = target - now;
+
+    if (difference <= 0) {
+      return { days: 0, hours: 0, minutes: 0, seconds: 0, isPast: true, isUnset: false };
+    }
+
+    return {
+      days: Math.floor(difference / (1000 * 60 * 60 * 24)),
+      hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
+      minutes: Math.floor((difference / (1000 * 60)) % 60),
+      seconds: Math.floor((difference / 1000) % 60),
+      isPast: false,
+      isUnset: false,
+    };
+  } catch {
+    return { days: 0, hours: 0, minutes: 0, seconds: 0, isPast: false, isUnset: true };
+  }
 }

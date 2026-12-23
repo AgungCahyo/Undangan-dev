@@ -47,15 +47,26 @@ export function BotanicalCouple(props: TemplateCoupleProps) {
               className="border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6 sm:p-7 flex flex-col items-center text-center"
             >
               <div className="relative w-[min(11rem,68vw)] sm:w-52 aspect-[3/4] mb-6 overflow-hidden rounded-t-full rounded-b-xl border border-[var(--accent)]/35 bg-[var(--bg-secondary)]">
-                <Image
-                  src={person.photo}
-                  alt={person.displayName}
-                  fill
-                  sizes="(max-width: 640px) 70vw, 220px"
-                  unoptimized={shouldUseUnoptimizedImage(person.photo)}
-                  style={person.mediaCss.imgStyle}
-                  className="object-cover"
-                />
+                {person.photo ? (
+                  <Image
+                    src={person.photo}
+                    alt={person.displayName}
+                    fill
+                    sizes="(max-width: 640px) 70vw, 220px"
+                    unoptimized={shouldUseUnoptimizedImage(person.photo)}
+                    style={person.mediaCss.imgStyle}
+                    className="object-cover"
+                  />
+                ) : (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 px-4 text-center">
+                    <span className="font-display text-3xl italic text-[var(--accent)]/75">
+                      {person.displayName.charAt(0).toUpperCase() || "♡"}
+                    </span>
+                    <span className="font-body text-[10px] uppercase tracking-[0.14em] text-[var(--text-tertiary)]">
+                      Foto belum diunggah
+                    </span>
+                  </div>
+                )}
               </div>
 
               <p className="eyebrow mb-2">{person.roleLabel}</p>
@@ -110,12 +121,13 @@ export function BotanicalQuote({
   backdropStyle,
 }: TemplateQuoteProps) {
   const mediaCss = buildMediaStyleCss(backdropStyle);
+  const hasQuoteContent = Boolean(text?.trim() || translation?.trim() || reference?.trim());
   return (
     <section
       data-kn-template-component="botanical-quote"
       className="relative section bg-[var(--bg-secondary)] overflow-hidden"
     >
-      {backdropImage && (
+      {backdropImage?.trim() && (
         <div aria-hidden="true" className="absolute inset-0 opacity-15 pointer-events-none">
           <Image
             src={backdropImage}
@@ -132,21 +144,29 @@ export function BotanicalQuote({
         <div className="max-w-2xl mx-auto border border-[var(--accent)]/25 bg-[var(--bg-elevated)]/92 rounded-[24px] px-6 pt-9 pb-7 sm:p-10 text-center space-y-5 relative">
           <BotanicalCornerStem className="pointer-events-none absolute top-2.5 left-2.5 w-7 h-7 sm:top-3 sm:left-3 sm:w-10 sm:h-10 text-[var(--accent)]/35" />
           <BotanicalSprig className="w-12 h-6 mx-auto text-[var(--accent)]" />
-          {text && (
-            <blockquote
-              dir={dir}
-              lang={lang}
-              className="font-display text-xl sm:text-2xl md:text-3xl leading-[1.8] text-[var(--text-primary)] break-words"
-            >
-              {text}
-            </blockquote>
-          )}
-          {translation && (
-            <p className="font-body text-sm sm:text-base italic text-[var(--text-secondary)] leading-relaxed break-words">
-              {translation}
+          {!hasQuoteContent ? (
+            <p className="font-body text-sm italic text-[var(--text-tertiary)]">
+              Kutipan belum ditambahkan.
             </p>
+          ) : (
+            <>
+              {text && (
+                <blockquote
+                  dir={dir}
+                  lang={lang}
+                  className="font-display text-xl sm:text-2xl md:text-3xl leading-[1.8] text-[var(--text-primary)] break-words"
+                >
+                  {text}
+                </blockquote>
+              )}
+              {translation && (
+                <p className="font-body text-sm sm:text-base italic text-[var(--text-secondary)] leading-relaxed break-words">
+                  {translation}
+                </p>
+              )}
+              {reference && <p className="eyebrow">{reference}</p>}
+            </>
           )}
-          {reference && <p className="eyebrow">{reference}</p>}
         </div>
       </div>
     </section>
@@ -181,7 +201,7 @@ export function BotanicalEvents(props: TemplateEventDetailsProps) {
             }
           >
             {resolvedItems.map((ev) => {
-              const { day, month, year } = splitEventDate(ev.dateISO);
+              const { day, month, year, isValid } = splitEventDate(ev.dateISO);
               const visibleTimes = ev.times.filter((t) => Boolean(t.label?.trim() || t.value?.trim()));
               return (
                 <article
@@ -190,17 +210,27 @@ export function BotanicalEvents(props: TemplateEventDetailsProps) {
                   className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-8 flex flex-col justify-between text-center gap-6"
                 >
                   <div className="space-y-3">
-                    <span className="eyebrow text-[var(--accent)]">{ev.title}</span>
+                    <span className="eyebrow text-[var(--accent)]">{ev.title || "Acara"}</span>
                     <div className="inline-flex flex-col items-center justify-center rounded-t-full border border-[var(--accent)]/35 bg-[var(--bg-secondary)] px-5 sm:px-6 py-4 mx-auto min-w-[130px] max-w-full">
-                      <span className="font-body text-[11px] uppercase tracking-[0.2em] text-[var(--text-tertiary)]">
-                        {ev.dayName}
-                      </span>
-                      <span className="font-display text-4xl sm:text-5xl text-[var(--text-primary)] leading-none my-1 tabular-nums">
-                        {String(day).padStart(2, "0")}
-                      </span>
-                      <span className="font-body text-xs text-[var(--text-secondary)]">
-                        {month} {year}
-                      </span>
+                      {isValid ? (
+                        <>
+                          {ev.dayName && (
+                            <span className="font-body text-[11px] uppercase tracking-[0.2em] text-[var(--text-tertiary)]">
+                              {ev.dayName}
+                            </span>
+                          )}
+                          <span className="font-display text-4xl sm:text-5xl text-[var(--text-primary)] leading-none my-1 tabular-nums">
+                            {String(day).padStart(2, "0")}
+                          </span>
+                          <span className="font-body text-xs text-[var(--text-secondary)]">
+                            {month} {year}
+                          </span>
+                        </>
+                      ) : (
+                        <span className="font-body text-xs text-[var(--text-tertiary)] py-2">
+                          Tanggal belum diatur
+                        </span>
+                      )}
                     </div>
                   </div>
 
@@ -283,9 +313,17 @@ export function BotanicalCountdown(props: TemplateCountdownProps) {
     >
       <div className="section-inner text-center max-w-3xl mx-auto">
         <p className="eyebrow mb-2">Menuju Hari Bahagia</p>
-        <p className="font-body text-sm text-[var(--text-secondary)] mb-8">{displayDate}</p>
+        {displayDate && (
+          <p className="font-body text-sm text-[var(--text-secondary)] mb-8">{displayDate}</p>
+        )}
 
-        {remaining && !remaining.isPast ? (
+        {remaining === null ? (
+          <div className="h-28" aria-hidden="true" />
+        ) : remaining.isUnset ? (
+          <p className="font-body text-sm text-[var(--text-secondary)] mt-4">
+            Hitung mundur akan aktif setelah tanggal acara diatur.
+          </p>
+        ) : !remaining.isPast ? (
           <div data-kn-role="botanical-countdown-grid" className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
             {units.map((unit) => (
               <div
@@ -312,7 +350,7 @@ export function BotanicalImageBreak({
   caption = invitation.breather.caption,
   mediaStyle,
 }: TemplateImageBreakProps) {
-  if (!image) return null;
+  if (!image?.trim()) return null;
   const mediaCss = buildMediaStyleCss(mediaStyle);
   return (
     <section data-kn-template-component="botanical-image-break" className="section bg-[var(--bg-primary)]">

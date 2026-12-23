@@ -77,17 +77,28 @@ export function MinimalCouple(props: TemplateCoupleProps) {
                     mediaCss.hasAspectOverride ? "" : "aspect-[4/5]"
                   }`}
                 >
-                  <Image
-                    src={person.photo}
-                    alt={person.displayName}
-                    fill
-                    unoptimized={shouldUseUnoptimizedImage(person.photo)}
-                    style={mediaCss.imgStyle}
-                    className="object-cover object-top"
-                    sizes="(max-width: 768px) 90vw, 44vw"
-                    placeholder={getBlurDataURL(person.photo) ? "blur" : "empty"}
-                    blurDataURL={getBlurDataURL(person.photo)}
-                  />
+                  {person.photo ? (
+                    <Image
+                      src={person.photo}
+                      alt={person.displayName}
+                      fill
+                      unoptimized={shouldUseUnoptimizedImage(person.photo)}
+                      style={mediaCss.imgStyle}
+                      className="object-cover object-top"
+                      sizes="(max-width: 768px) 90vw, 44vw"
+                      placeholder={getBlurDataURL(person.photo) ? "blur" : "empty"}
+                      blurDataURL={getBlurDataURL(person.photo)}
+                    />
+                  ) : (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[var(--bg-secondary)] px-4 text-center">
+                      <span className="font-mono text-2xl tracking-[0.2em] text-[var(--text-primary)]/60">
+                        {person.displayName.charAt(0).toUpperCase() || "♡"}
+                      </span>
+                      <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--text-tertiary)]">
+                        Foto belum diunggah
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 <div className="space-y-1.5 min-w-0">
@@ -140,6 +151,8 @@ export function MinimalQuote(props: TemplateQuoteProps) {
   const translation = props.translation ?? invitation.quote.quranicTranslation;
   const reference = props.reference ?? invitation.quote.quranicReference;
 
+  const hasQuoteContent = Boolean(text.trim() || translation.trim() || reference.trim());
+
   return (
     <section
       data-kn-render-mode={renderMode}
@@ -162,19 +175,27 @@ export function MinimalQuote(props: TemplateQuoteProps) {
           </div>
 
           <div className="space-y-6 min-w-0">
-            {text && (
-              <blockquote
-                dir={props.dir ?? "rtl"}
-                lang={props.lang ?? "ar"}
-                className="font-display text-[clamp(1.35rem,3vw,1.9rem)] leading-[1.85] text-[var(--text-primary)] break-words"
-              >
-                {text}
-              </blockquote>
-            )}
-            {translation && (
-              <p className="font-body text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed break-words">
-                {translation}
+            {!hasQuoteContent ? (
+              <p className="font-body text-sm text-[var(--text-tertiary)]">
+                Kutipan belum ditambahkan.
               </p>
+            ) : (
+              <>
+                {text && (
+                  <blockquote
+                    dir={props.dir ?? "rtl"}
+                    lang={props.lang ?? "ar"}
+                    className="font-display text-[clamp(1.35rem,3vw,1.9rem)] leading-[1.85] text-[var(--text-primary)] break-words"
+                  >
+                    {text}
+                  </blockquote>
+                )}
+                {translation && (
+                  <p className="font-body text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed break-words">
+                    {translation}
+                  </p>
+                )}
+              </>
             )}
           </div>
         </motion.div>
@@ -195,6 +216,10 @@ export function MinimalCountdown(props: TemplateCountdownProps) {
       <div className="section-inner max-w-4xl">
         {time === null ? (
           <div className="h-28" aria-hidden="true" />
+        ) : time.isUnset ? (
+          <p className="font-mono text-xs uppercase tracking-[0.14em] text-[var(--text-secondary)]">
+            Hitung mundur akan aktif setelah tanggal acara diatur.
+          </p>
         ) : time.isPast ? (
           <p className="font-display text-2xl font-medium text-[var(--text-primary)]">
             {pastMessage}
@@ -210,7 +235,9 @@ export function MinimalCountdown(props: TemplateCountdownProps) {
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="eyebrow">Hitung Mundur</span>
-              <span className="font-mono text-xs text-[var(--text-tertiary)] break-words">{displayDate}</span>
+              {displayDate && (
+                <span className="font-mono text-xs text-[var(--text-tertiary)] break-words">{displayDate}</span>
+              )}
             </div>
             <div
               role="timer"
@@ -316,7 +343,7 @@ export function MinimalEventDetails(props: TemplateEventDetailsProps) {
         ) : (
           <div>
             {resolvedItems.map((item, idx) => {
-              const { day, month, year } = splitEventDate(item.dateISO);
+              const { day, month, year, isValid } = splitEventDate(item.dateISO);
               const visibleTimes = item.times.filter((t) => Boolean(t.label?.trim() || t.value?.trim()));
               return (
                 <motion.article
@@ -334,16 +361,17 @@ export function MinimalEventDetails(props: TemplateEventDetailsProps) {
                       data-kn-role="modern-index"
                       className="font-mono text-xs text-[var(--accent)] block"
                     >
-                      {String(idx + 1).padStart(2, "0")} · {item.dayName}
+                      {String(idx + 1).padStart(2, "0")}
+                      {item.dayName ? ` · ${item.dayName}` : ""}
                     </span>
                     <p className="font-display text-2xl sm:text-3xl font-semibold tabular-nums text-[var(--text-primary)]">
-                      {String(day).padStart(2, "0")} {month} {year}
+                      {isValid ? `${String(day).padStart(2, "0")} ${month} ${year}` : "Tanggal belum diatur"}
                     </p>
                   </div>
 
                   <div className="space-y-3 min-w-0">
                     <h3 className="font-display text-xl font-medium text-[var(--text-primary)] break-words">
-                      {item.title}
+                      {item.title || "Acara"}
                     </h3>
                     {visibleTimes.length > 0 && (
                       <div className="flex flex-wrap gap-x-6 gap-y-2">
@@ -418,7 +446,7 @@ export function MinimalImageBreak({
   mediaStyle,
 }: TemplateImageBreakProps) {
   const { renderMode = "published" } = useInvitationRuntime();
-  if (!image) return null;
+  if (!image?.trim()) return null;
   const { imgStyle, containerStyle, hasAspectOverride } = buildMediaStyleCss(mediaStyle);
 
   return (
@@ -516,21 +544,29 @@ export function MinimalGallery(props: TemplateGalleryProps) {
                     style={mediaCss.containerStyle}
                     className={`relative w-full overflow-hidden bg-[var(--muted)] ${aspectClass}`}
                   >
-                    <Image
-                      src={photo.src}
-                      alt={photo.alt}
-                      fill
-                      unoptimized={shouldUseUnoptimizedImage(photo.src)}
-                      style={mediaCss.imgStyle}
-                      className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                      sizes="(max-width: 768px) 46vw, 31vw"
-                      placeholder={getBlurDataURL(photo.src) ? "blur" : "empty"}
-                      blurDataURL={getBlurDataURL(photo.src)}
-                    />
+                    {photo.src?.trim() ? (
+                      <Image
+                        src={photo.src}
+                        alt={photo.alt || `Foto ${index + 1}`}
+                        fill
+                        unoptimized={shouldUseUnoptimizedImage(photo.src)}
+                        style={mediaCss.imgStyle}
+                        className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                        sizes="(max-width: 768px) 46vw, 31vw"
+                        placeholder={getBlurDataURL(photo.src) ? "blur" : "empty"}
+                        blurDataURL={getBlurDataURL(photo.src)}
+                      />
+                    ) : (
+                      <div className="absolute inset-0 flex items-center justify-center bg-[var(--bg-secondary)] px-3 text-center">
+                        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--text-tertiary)]">
+                          Foto belum diunggah
+                        </span>
+                      </div>
+                    )}
                   </div>
                   <div className="flex items-center justify-between pt-2 px-1 text-[10px] font-mono text-[var(--text-tertiary)]">
                     <span>{String(index + 1).padStart(2, "0")}</span>
-                    <span className="truncate ml-2">{photo.alt}</span>
+                    <span className="truncate ml-2">{photo.alt || "Galeri"}</span>
                   </div>
                 </motion.button>
               );

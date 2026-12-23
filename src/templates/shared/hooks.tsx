@@ -16,7 +16,7 @@ import {
 } from "@/src/context/InvitationRuntimeContext";
 import { buildMediaStyleCss, resolveFontFamilyCss } from "@/src/modules/invitations/styles";
 import type { CoverLayoutVariant } from "@/src/modules/invitations/schema";
-import { calculateTimeRemaining, type TimeRemaining } from "@/src/lib/countdown";
+import { calculateTimeRemaining, isValidIsoDate, type TimeRemaining } from "@/src/lib/countdown";
 import { useGuestEvents } from "@/src/hooks/useGuestEvents";
 import { saveRSVPResponse } from "@/src/lib/rsvp-service";
 import { fetchWishes, saveWish } from "@/src/lib/wishes-service";
@@ -130,19 +130,24 @@ export function useResolvedOpening(props: TemplateOpeningProps) {
   };
 
   const mediaCss = buildMediaStyleCss(resolvedCover.mediaStyle);
+  const hasCoupleProps = Boolean(props.bride || props.groom);
   const bride = props.bride ?? invitation.couple.bride;
   const groom = props.groom ?? invitation.couple.groom;
-  const monogram = `${resolveInitial(bride, "B")}${resolveInitial(groom, "G")}`;
+  const monogram = hasCoupleProps
+    ? `${resolveInitial(bride, "")}${resolveInitial(groom, "")}`.trim() || "♡"
+    : `${resolveInitial(bride, "B")}${resolveInitial(groom, "G")}`;
   const brideShort = resolveShortName(bride);
   const groomShort = resolveShortName(groom);
-  const brideHeading =
-    props.bride?.displayName?.trim() ||
-    brideShort ||
-    getDisplayName(bride.name);
-  const groomHeading =
-    props.groom?.displayName?.trim() ||
-    groomShort ||
-    getDisplayName(groom.name);
+  const brideHeading = props.bride
+    ? props.bride.displayName?.trim() || brideShort || getDisplayName(bride.name) || "Mempelai Wanita"
+    : ("displayName" in bride && typeof bride.displayName === "string" ? bride.displayName.trim() : "") ||
+      brideShort ||
+      getDisplayName(bride.name);
+  const groomHeading = props.groom
+    ? props.groom.displayName?.trim() || groomShort || getDisplayName(groom.name) || "Mempelai Pria"
+    : ("displayName" in groom && typeof groom.displayName === "string" ? groom.displayName.trim() : "") ||
+      groomShort ||
+      getDisplayName(groom.name);
   const showGuestName = Boolean(
     props.guestName && props.guestName.trim() && props.guestName !== "Tamu"
   );
@@ -202,6 +207,8 @@ export function useResolvedOpening(props: TemplateOpeningProps) {
 export function useResolvedCouple(props: TemplateCoupleProps) {
   const { renderMode = "published" } = useInvitationRuntime();
   const isEditorMode = renderMode === "editor";
+  const hasBrideProp = props.bride !== undefined;
+  const hasGroomProp = props.groom !== undefined;
   const brideSrc: TemplatePersonProfile = props.bride ?? invitation.couple.bride;
   const groomSrc: TemplatePersonProfile = props.groom ?? invitation.couple.groom;
   return {
@@ -212,27 +219,31 @@ export function useResolvedCouple(props: TemplateCoupleProps) {
     bride: {
       roleLabel: brideSrc.roleLabel ?? "Mempelai Wanita",
       parentLabel: brideSrc.parentLabel ?? "Putri dari",
-      displayName: pickPersonName(brideSrc, invitation.couple.bride.name),
-      fullName: brideSrc.fullName?.trim() || brideSrc.name || invitation.couple.bride.fullName,
+      displayName: pickPersonName(brideSrc, hasBrideProp ? "Mempelai Wanita" : invitation.couple.bride.name),
+      fullName: hasBrideProp
+        ? brideSrc.fullName?.trim() || brideSrc.name?.trim() || ""
+        : brideSrc.fullName?.trim() || brideSrc.name || invitation.couple.bride.fullName,
       instagram: brideSrc.socialLinks?.instagram || brideSrc.instagram,
       parents: normalizeParents(brideSrc.parents),
       mediaStyle: brideSrc.mediaStyle,
       mediaCss: buildMediaStyleCss(brideSrc.mediaStyle),
       name: brideSrc.name,
-      photo: brideSrc.photo || invitation.couple.bride.photo,
+      photo: hasBrideProp ? brideSrc.photo?.trim() || "" : brideSrc.photo || invitation.couple.bride.photo,
       socialLinks: brideSrc.socialLinks,
     },
     groom: {
       roleLabel: groomSrc.roleLabel ?? "Mempelai Pria",
       parentLabel: groomSrc.parentLabel ?? "Putra dari",
-      displayName: pickPersonName(groomSrc, invitation.couple.groom.name),
-      fullName: groomSrc.fullName?.trim() || groomSrc.name || invitation.couple.groom.fullName,
+      displayName: pickPersonName(groomSrc, hasGroomProp ? "Mempelai Pria" : invitation.couple.groom.name),
+      fullName: hasGroomProp
+        ? groomSrc.fullName?.trim() || groomSrc.name?.trim() || ""
+        : groomSrc.fullName?.trim() || groomSrc.name || invitation.couple.groom.fullName,
       instagram: groomSrc.socialLinks?.instagram || groomSrc.instagram,
       parents: normalizeParents(groomSrc.parents),
       mediaStyle: groomSrc.mediaStyle,
       mediaCss: buildMediaStyleCss(groomSrc.mediaStyle),
       name: groomSrc.name,
-      photo: groomSrc.photo || invitation.couple.groom.photo,
+      photo: hasGroomProp ? groomSrc.photo?.trim() || "" : groomSrc.photo || invitation.couple.groom.photo,
       socialLinks: groomSrc.socialLinks,
     },
   };
@@ -277,9 +288,13 @@ export function useCountdownTimer(props: TemplateCountdownProps) {
   const dateISO = props.dateISO ?? invitation.wedding.date;
   const displayDate = props.displayDate ?? invitation.wedding.displayDate;
   const timezone = props.timezone ?? invitation.wedding.timezone;
-  const pastMessage = props.pastMessage ?? "Hari ini hari kami.";
+  const pastMessage = props.pastMessage?.trim() || "Hari ini hari kami.";
 
-  const [time, setTime] = useState<TimeRemaining | null>(null);
+  const [time, setTime] = useState<TimeRemaining | null>(() =>
+    isValidIsoDate(dateISO)
+      ? null
+      : { days: 0, hours: 0, minutes: 0, seconds: 0, isPast: false, isUnset: true }
+  );
 
   useEffect(() => {
     const syncTimer = window.setTimeout(() => {
@@ -399,7 +414,7 @@ export function TemplateGalleryLightbox({
 
   return createPortal(
     <AnimatePresence>
-      {selectedIndex !== null && gallery[selectedIndex] && (
+      {selectedIndex !== null && gallery[selectedIndex]?.src?.trim() && (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -597,7 +612,10 @@ export function useRsvpController(props: TemplateRSVPProps) {
     isPreview,
     sectionLabel: props.sectionLabel ?? "Konfirmasi",
     subtitle: props.subtitle ?? invitation.rsvp.deadlineNote,
-    mainEventTitle: props.mainEventTitle ?? "Akad Nikah & Resepsi",
+    mainEventTitle:
+      props.mainEventTitle !== undefined
+        ? props.mainEventTitle.trim() || "Acara Utama"
+        : "Akad Nikah & Resepsi",
     mainEventDateISO: props.mainEventDateISO ?? invitation.wedding.date,
     mainEventDayName: props.mainEventDayName ?? invitation.events.akad.dayName,
     attendanceOptions: ATTENDANCE_OPTIONS,
@@ -797,8 +815,20 @@ export function useDigitalGiftController(props: TemplateDigitalGiftProps) {
   const isEditorMode = renderMode === "editor";
   const allMethods: TemplateDigitalGiftMethod[] = props.methods ?? invitation.gift.methods;
   const owners: { id: "bride" | "groom"; name: string }[] = [
-    { id: "bride", name: props.brideLabel ?? brideNickname },
-    { id: "groom", name: props.groomLabel ?? groomFirstName },
+    {
+      id: "bride",
+      name:
+        props.brideLabel !== undefined
+          ? props.brideLabel.trim() || "Mempelai Wanita"
+          : brideNickname,
+    },
+    {
+      id: "groom",
+      name:
+        props.groomLabel !== undefined
+          ? props.groomLabel.trim() || "Mempelai Pria"
+          : groomFirstName,
+    },
   ];
 
   const initialOwner: "bride" | "groom" = allMethods.some((m) => m.owner === "bride")
@@ -854,8 +884,9 @@ export function useDigitalGiftController(props: TemplateDigitalGiftProps) {
     sectionLabel: props.sectionLabel ?? "Tanda Kasih",
     note: props.note ?? invitation.gift.note,
     revealedSubtitle:
-      props.revealedSubtitle ??
-      "Jika berkenan memberikan tanda kasih, berikut rekening kami.",
+      props.revealedSubtitle !== undefined
+        ? props.revealedSubtitle.trim() || "Informasi rekening & tanda kasih."
+        : "Jika berkenan memberikan tanda kasih, berikut rekening kami.",
     owners,
     isRevealed,
     setIsRevealed,

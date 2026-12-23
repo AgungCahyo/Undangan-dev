@@ -36,6 +36,23 @@ describe("publication readiness & lifecycle separation", () => {
     expect(byKey.get("event")?.passed).toBe(false);
   });
 
+  it("blocks publication for a freshly created clean draft without masking missing fields", async () => {
+    const { buildStarterInvitationDocument } = await import("./starter");
+    const clean = buildStarterInvitationDocument({
+      starterKey: "editorial-gold",
+      title: "",
+    });
+    const res = evaluatePublicationReadiness(clean, "calon-pengantin-123");
+    expect(res.ready).toBe(false);
+    expect(res.missingCount).toBe(4);
+    const byKey = new Map(res.checks.map((c) => [c.key, c]));
+    expect(byKey.get("couple")?.passed).toBe(false);
+    expect(byKey.get("date")?.passed).toBe(false);
+    expect(byKey.get("cover")?.passed).toBe(false);
+    expect(byKey.get("event")?.passed).toBe(false);
+    expect(byKey.get("slug")?.passed).toBe(true);
+  });
+
   it("derives independent publication lifecycle states", () => {
     const now = Date.parse("2026-12-20T00:00:00Z");
 

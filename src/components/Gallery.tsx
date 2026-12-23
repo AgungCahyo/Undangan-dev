@@ -53,29 +53,40 @@ export function GalleryCarouselView({
   const activePhoto = gallery[safeIndex];
   if (!activePhoto) return null;
   const mediaCss = buildMediaStyleCss(activePhoto.mediaStyle);
+  const activeSrc = activePhoto.src?.trim() || "";
+  const activeBlur = activeSrc ? getBlurDataURL(activeSrc) : undefined;
 
   return (
     <div className="max-w-4xl mx-auto space-y-4">
       <div className="relative">
         <button
           type="button"
-          onClick={() => onOpenLightbox(safeIndex)}
-          aria-label={`Buka ${activePhoto.alt}`}
+          disabled={!activeSrc}
+          onClick={() => activeSrc && onOpenLightbox(safeIndex)}
+          aria-label={`Buka ${activePhoto.alt || "foto galeri"}`}
           className={`relative block w-full overflow-hidden bg-[var(--muted)] border border-[var(--border-subtle)] cursor-pointer ${
             mediaCss.hasAspectOverride ? "" : "aspect-[4/3] md:aspect-[16/10]"
           }`}
           style={mediaCss.containerStyle}
         >
-          <Image
-            src={activePhoto.src}
-            alt={activePhoto.alt}
-            fill
-            className="object-cover object-top"
-            style={mediaCss.imgStyle}
-            sizes="(max-width: 768px) 100vw, 80vw"
-            placeholder={getBlurDataURL(activePhoto.src) ? "blur" : "empty"}
-            blurDataURL={getBlurDataURL(activePhoto.src)}
-          />
+          {activeSrc ? (
+            <Image
+              src={activeSrc}
+              alt={activePhoto.alt || "Foto galeri"}
+              fill
+              className="object-cover object-top"
+              style={mediaCss.imgStyle}
+              sizes="(max-width: 768px) 100vw, 80vw"
+              placeholder={activeBlur ? "blur" : "empty"}
+              blurDataURL={activeBlur}
+            />
+          ) : (
+            <div className="absolute inset-0 flex items-center justify-center px-4 text-center">
+              <span className="font-body text-xs text-[var(--text-tertiary)]">
+                Foto belum diunggah
+              </span>
+            </div>
+          )}
         </button>
 
         {gallery.length > 1 && (
@@ -107,28 +118,37 @@ export function GalleryCarouselView({
       {gallery.length > 1 && (
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-1.5 overflow-x-auto py-1">
-            {gallery.map((photo, idx) => (
-              <button
-                key={photo.id}
-                type="button"
-                onClick={() => setActiveIndex(idx)}
-                aria-label={`Pilih foto ${idx + 1}`}
-                aria-current={idx === safeIndex}
-                className={`relative h-12 w-14 shrink-0 overflow-hidden border transition-all ${
-                  idx === safeIndex
-                    ? "border-[var(--accent)] ring-1 ring-[var(--accent)] opacity-100"
-                    : "border-[var(--border)] opacity-60 hover:opacity-100"
-                }`}
-              >
-                <Image
-                  src={photo.src}
-                  alt={photo.alt}
-                  fill
-                  className="object-cover"
-                  sizes="60px"
-                />
-              </button>
-            ))}
+            {gallery.map((photo, idx) => {
+              const thumbSrc = photo.src?.trim() || "";
+              return (
+                <button
+                  key={photo.id}
+                  type="button"
+                  onClick={() => setActiveIndex(idx)}
+                  aria-label={`Pilih foto ${idx + 1}`}
+                  aria-current={idx === safeIndex}
+                  className={`relative h-12 w-14 shrink-0 overflow-hidden border transition-all bg-[var(--muted)] ${
+                    idx === safeIndex
+                      ? "border-[var(--accent)] ring-1 ring-[var(--accent)] opacity-100"
+                      : "border-[var(--border)] opacity-60 hover:opacity-100"
+                  }`}
+                >
+                  {thumbSrc ? (
+                    <Image
+                      src={thumbSrc}
+                      alt={photo.alt || "Foto galeri"}
+                      fill
+                      className="object-cover"
+                      sizes="60px"
+                    />
+                  ) : (
+                    <span className="flex h-full w-full items-center justify-center text-[9px] text-[var(--text-tertiary)]">
+                      {idx + 1}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
           <span className="eyebrow tabular-nums shrink-0">
             {safeIndex + 1} / {gallery.length}
@@ -194,12 +214,18 @@ export function Gallery({
       <div className="section-inner">
         <SectionHeader label={sectionLabel} />
 
-        {layoutVariant === "carousel" ? (
+        {gallery.length === 0 ? (
+          <p className="text-center font-body text-sm text-[var(--text-tertiary)]">
+            Galeri foto akan segera ditambahkan.
+          </p>
+        ) : layoutVariant === "carousel" ? (
           <GalleryCarouselView gallery={gallery} onOpenLightbox={openLightbox} />
         ) : layoutVariant === "masonry" ? (
           <div className="columns-2 md:columns-3 gap-4 md:gap-6 space-y-4 md:space-y-6">
             {gallery.map((photo, index) => {
               const mediaCss = buildMediaStyleCss(photo.mediaStyle);
+              const src = photo.src?.trim() || "";
+              const blurUrl = src ? getBlurDataURL(src) : undefined;
               return (
                 <motion.button
                   key={photo.id}
@@ -209,23 +235,32 @@ export function Gallery({
                   viewport={viewportOnce}
                   variants={fadeUp}
                   transition={{ ...easeOut, delay: isEditorMode ? 0 : index * 0.05 }}
-                  onClick={() => openLightbox(index)}
+                  disabled={!src}
+                  onClick={() => src && openLightbox(index)}
                   className={`relative block w-full break-inside-avoid overflow-hidden bg-[var(--muted)] group cursor-pointer ${
                     mediaCss.hasAspectOverride ? "" : resolveGalleryAspectClass(photo.aspect)
                   }`}
                   style={mediaCss.containerStyle}
-                  aria-label={`Open ${photo.alt}`}
+                  aria-label={`Open ${photo.alt || "foto galeri"}`}
                 >
-                  <Image
-                    src={photo.src}
-                    alt={photo.alt}
-                    fill
-                    className="object-cover object-top transition-transform duration-[900ms] ease-out group-hover:scale-[1.04]"
-                    style={mediaCss.imgStyle}
-                    sizes="(max-width: 768px) 50vw, 33vw"
-                    placeholder={getBlurDataURL(photo.src) ? "blur" : "empty"}
-                    blurDataURL={getBlurDataURL(photo.src)}
-                  />
+                  {src ? (
+                    <Image
+                      src={src}
+                      alt={photo.alt || "Foto galeri"}
+                      fill
+                      className="object-cover object-top transition-transform duration-[900ms] ease-out group-hover:scale-[1.04]"
+                      style={mediaCss.imgStyle}
+                      sizes="(max-width: 768px) 50vw, 33vw"
+                      placeholder={blurUrl ? "blur" : "empty"}
+                      blurDataURL={blurUrl}
+                    />
+                  ) : (
+                    <div className="absolute inset-0 flex items-center justify-center px-3 text-center">
+                      <span className="font-body text-xs text-[var(--text-tertiary)]">
+                        Foto belum diunggah
+                      </span>
+                    </div>
+                  )}
                 </motion.button>
               );
             })}
@@ -234,6 +269,8 @@ export function Gallery({
           <div className="grid grid-cols-2 md:grid-cols-12 gap-4 md:gap-6 auto-rows-min">
             {gallery.map((photo, index) => {
               const mediaCss = buildMediaStyleCss(photo.mediaStyle);
+              const src = photo.src?.trim() || "";
+              const blurUrl = src ? getBlurDataURL(src) : undefined;
               return (
                 <motion.button
                   key={photo.id}
@@ -243,27 +280,36 @@ export function Gallery({
                   viewport={viewportOnce}
                   variants={fadeUp}
                   transition={{ ...easeOut, delay: isEditorMode ? 0 : index * 0.07 }}
-                  onClick={() => openLightbox(index)}
+                  disabled={!src}
+                  onClick={() => src && openLightbox(index)}
                   className={`relative overflow-hidden bg-[var(--muted)] group cursor-pointer ${
                     layoutClasses[index % layoutClasses.length]
                   }`}
                   style={mediaCss.containerStyle}
-                  aria-label={`Open ${photo.alt}`}
+                  aria-label={`Open ${photo.alt || "foto galeri"}`}
                 >
-                  <Image
-                    src={photo.src}
-                    alt={photo.alt}
-                    fill
-                    className="object-cover object-top transition-transform duration-[900ms] ease-out group-hover:scale-[1.04]"
-                    style={mediaCss.imgStyle}
-                    sizes={
-                      index === 0
-                        ? "(max-width: 768px) 100vw, 50vw"
-                        : "(max-width: 768px) 50vw, 25vw"
-                    }
-                    placeholder={getBlurDataURL(photo.src) ? "blur" : "empty"}
-                    blurDataURL={getBlurDataURL(photo.src)}
-                  />
+                  {src ? (
+                    <Image
+                      src={src}
+                      alt={photo.alt || "Foto galeri"}
+                      fill
+                      className="object-cover object-top transition-transform duration-[900ms] ease-out group-hover:scale-[1.04]"
+                      style={mediaCss.imgStyle}
+                      sizes={
+                        index === 0
+                          ? "(max-width: 768px) 100vw, 50vw"
+                          : "(max-width: 768px) 50vw, 25vw"
+                      }
+                      placeholder={blurUrl ? "blur" : "empty"}
+                      blurDataURL={blurUrl}
+                    />
+                  ) : (
+                    <div className="absolute inset-0 flex items-center justify-center px-3 text-center">
+                      <span className="font-body text-xs text-[var(--text-tertiary)]">
+                        Foto belum diunggah
+                      </span>
+                    </div>
+                  )}
                   <div className="absolute inset-0 bg-[var(--foreground)]/0 group-hover:bg-[var(--foreground)]/8 transition-colors duration-500" />
                 </motion.button>
               );
@@ -272,7 +318,7 @@ export function Gallery({
         )}
 
         <AnimatePresence>
-          {selectedIndex !== null && (
+          {selectedIndex !== null && gallery[selectedIndex]?.src?.trim() && (
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}

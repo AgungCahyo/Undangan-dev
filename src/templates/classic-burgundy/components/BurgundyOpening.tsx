@@ -30,21 +30,25 @@ export function BurgundyOpening(props: TemplateOpeningProps) {
   } = useResolvedOpening(props);
 
   const isEditorial = layoutVariant === "editorial";
+  const hasCoverImage = Boolean(resolvedCover.image?.trim());
+  const blurUrl = hasCoverImage ? getBlurDataURL(resolvedCover.image) : undefined;
 
   const backgroundBackdrop = (
     <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
-      <Image
-        src={resolvedCover.image}
-        alt=""
-        fill
-        priority
-        unoptimized={shouldUseUnoptimizedImage(resolvedCover.image)}
-        style={mediaCss.imgStyle}
-        className="object-cover object-center opacity-18"
-        sizes="100vw"
-        placeholder={getBlurDataURL(resolvedCover.image) ? "blur" : "empty"}
-        blurDataURL={getBlurDataURL(resolvedCover.image)}
-      />
+      {hasCoverImage && (
+        <Image
+          src={resolvedCover.image}
+          alt=""
+          fill
+          priority
+          unoptimized={shouldUseUnoptimizedImage(resolvedCover.image)}
+          style={mediaCss.imgStyle}
+          className="object-cover object-center opacity-18"
+          sizes="100vw"
+          placeholder={blurUrl ? "blur" : "empty"}
+          blurDataURL={blurUrl}
+        />
+      )}
       <div
         className="absolute inset-0"
         style={
@@ -86,18 +90,29 @@ export function BurgundyOpening(props: TemplateOpeningProps) {
         >
           <div data-kn-role="luxury-double-inner" className="p-1.5">
             <div className="relative aspect-[4/5] w-full overflow-hidden bg-[var(--muted)]">
-              <Image
-                src={resolvedCover.image}
-                alt="Wedding cover"
-                fill
-                priority
-                unoptimized={shouldUseUnoptimizedImage(resolvedCover.image)}
-                style={mediaCss.imgStyle}
-                className="object-cover object-center"
-                sizes="(max-width: 768px) 260px, 340px"
-                placeholder={getBlurDataURL(resolvedCover.image) ? "blur" : "empty"}
-                blurDataURL={getBlurDataURL(resolvedCover.image)}
-              />
+              {hasCoverImage ? (
+                <Image
+                  src={resolvedCover.image}
+                  alt="Wedding cover"
+                  fill
+                  priority
+                  unoptimized={shouldUseUnoptimizedImage(resolvedCover.image)}
+                  style={mediaCss.imgStyle}
+                  className="object-cover object-center"
+                  sizes="(max-width: 768px) 260px, 340px"
+                  placeholder={blurUrl ? "blur" : "empty"}
+                  blurDataURL={blurUrl}
+                />
+              ) : (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-[var(--bg-secondary)] px-3 text-center">
+                  <span className="font-display text-2xl sm:text-3xl tracking-[0.16em] text-[var(--accent)]/80">
+                    {monogram}
+                  </span>
+                  <span className="font-body text-[9px] sm:text-[10px] uppercase tracking-[0.16em] text-[var(--text-tertiary)]">
+                    Foto Sampul
+                  </span>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -112,9 +127,11 @@ export function BurgundyOpening(props: TemplateOpeningProps) {
             : "items-center text-center"
         }`}
       >
-        <p style={secondaryTextStyle} className="eyebrow">
-          {resolvedCover.label}
-        </p>
+        {resolvedCover.label && (
+          <p style={secondaryTextStyle} className="eyebrow">
+            {resolvedCover.label}
+          </p>
+        )}
 
         <h1
           data-kn-role="luxury-cover-title"
@@ -132,12 +149,14 @@ export function BurgundyOpening(props: TemplateOpeningProps) {
           </div>
         )}
 
-        <p
-          style={secondaryTextStyle}
-          className="font-body text-sm sm:text-lg italic text-[var(--text-secondary)]"
-        >
-          {displayDate}
-        </p>
+        {displayDate && (
+          <p
+            style={secondaryTextStyle}
+            className="font-body text-sm sm:text-lg italic text-[var(--text-secondary)]"
+          >
+            {displayDate}
+          </p>
+        )}
 
         {showGuestName && (
           <div data-kn-role="luxury-double-frame" className="mt-0.5 sm:mt-1 max-w-full sm:max-w-sm">

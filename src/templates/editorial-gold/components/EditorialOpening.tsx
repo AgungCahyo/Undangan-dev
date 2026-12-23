@@ -31,21 +31,27 @@ export function EditorialOpening(props: TemplateOpeningProps) {
 
   const isCentered = layoutVariant === "centered";
   const isEditorialMinimal = layoutVariant === "editorial";
+  const hasCoverImage = Boolean(resolvedCover.image?.trim());
+  const blurUrl = hasCoverImage ? getBlurDataURL(resolvedCover.image) : undefined;
 
   const backgroundBackdrop = (
     <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
-      <Image
-        src={resolvedCover.image}
-        alt="Wedding cover"
-        fill
-        priority
-        unoptimized={shouldUseUnoptimizedImage(resolvedCover.image)}
-        style={mediaCss.imgStyle}
-        className="object-cover object-center"
-        sizes="100vw"
-        placeholder={getBlurDataURL(resolvedCover.image) ? "blur" : "empty"}
-        blurDataURL={getBlurDataURL(resolvedCover.image)}
-      />
+      {hasCoverImage ? (
+        <Image
+          src={resolvedCover.image}
+          alt="Wedding cover"
+          fill
+          priority
+          unoptimized={shouldUseUnoptimizedImage(resolvedCover.image)}
+          style={mediaCss.imgStyle}
+          className="object-cover object-center"
+          sizes="100vw"
+          placeholder={blurUrl ? "blur" : "empty"}
+          blurDataURL={blurUrl}
+        />
+      ) : (
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,var(--bg-secondary),var(--bg-primary))]" />
+      )}
       <div
         className="absolute inset-0"
         style={
@@ -74,20 +80,26 @@ export function EditorialOpening(props: TemplateOpeningProps) {
       }`}
     >
       {/* Top Exhibition Broadsheet Header */}
-      <div
-        className={`flex flex-wrap items-center gap-2 sm:gap-3 pt-1 sm:pt-2 ${
-          isCentered ? "justify-center" : "justify-between w-full border-b border-[var(--border)]/60 pb-3 sm:pb-4"
-        }`}
-      >
-        <span style={secondaryTextStyle} className="eyebrow">
-          {resolvedCover.label}
-        </span>
-        {!isCentered && (
-          <span style={secondaryTextStyle} className="font-mono text-[10px] tracking-[0.2em] sm:tracking-[0.24em] text-[var(--text-tertiary)] uppercase">
-            {displayDate}
-          </span>
-        )}
-      </div>
+      {(resolvedCover.label || (!isCentered && displayDate)) && (
+        <div
+          className={`flex flex-wrap items-center gap-2 sm:gap-3 pt-1 sm:pt-2 ${
+            isCentered ? "justify-center" : "justify-between w-full border-b border-[var(--border)]/60 pb-3 sm:pb-4"
+          }`}
+        >
+          {resolvedCover.label ? (
+            <span style={secondaryTextStyle} className="eyebrow">
+              {resolvedCover.label}
+            </span>
+          ) : (
+            <span />
+          )}
+          {!isCentered && displayDate && (
+            <span style={secondaryTextStyle} className="font-mono text-[10px] tracking-[0.2em] sm:tracking-[0.24em] text-[var(--text-tertiary)] uppercase">
+              {displayDate}
+            </span>
+          )}
+        </div>
+      )}
 
       {/* Bottom Split Broadsheet Stage */}
       <div
@@ -127,7 +139,7 @@ export function EditorialOpening(props: TemplateOpeningProps) {
             </div>
           )}
 
-          {isCentered && (
+          {isCentered && displayDate && (
             <p style={secondaryTextStyle} className="eyebrow">
               {displayDate}
             </p>

@@ -69,14 +69,16 @@ export function MinimalStory(props: TemplateStoryProps) {
               >
                 <div className="flex items-center justify-between font-mono text-[10px] text-[var(--text-tertiary)] uppercase tracking-[0.14em]">
                   <span>{String(idx + 1).padStart(2, "0")}</span>
-                  <time>{item.date}</time>
+                  {item.date && <time>{item.date}</time>}
                 </div>
                 <h3 className="font-display text-xl font-semibold tracking-tight text-[var(--text-primary)] break-words">
-                  {item.title}
+                  {item.title || "Momen"}
                 </h3>
-                <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed break-words">
-                  {item.description}
-                </p>
+                {item.description && (
+                  <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed break-words">
+                    {item.description}
+                  </p>
+                )}
               </motion.article>
             ))}
           </div>
@@ -146,7 +148,9 @@ export function MinimalRSVP(props: TemplateRSVPProps) {
                       <p className="font-display text-base font-semibold text-[var(--text-primary)] break-words">
                         {row.title}
                       </p>
-                      <p className="font-mono text-[11px] text-[var(--text-tertiary)]">{row.date}</p>
+                      {row.date && (
+                        <p className="font-mono text-[11px] text-[var(--text-tertiary)]">{row.date}</p>
+                      )}
                     </div>
                     <div
                       className="flex flex-wrap gap-2 sm:gap-0 sm:inline-flex sm:border sm:border-[var(--border)] sm:rounded-[4px] sm:overflow-hidden sm:shrink-0"
@@ -534,6 +538,8 @@ export function MinimalClosing({
 }: TemplateClosingProps) {
   const { renderMode = "published" } = useInvitationRuntime();
   const isEditorMode = renderMode === "editor";
+  const displayMonogram = monogram.trim() || "♡";
+  const displayHeading = signatureHeading.trim() || "Mempelai Berbahagia";
 
   return (
     <section
@@ -551,16 +557,18 @@ export function MinimalClosing({
         >
           <div className="space-y-3">
             <span className="inline-flex px-3 py-1 border border-[var(--border)] font-mono text-xs text-[var(--text-primary)]">
-              {monogram}
+              {displayMonogram}
             </span>
-            <p className="eyebrow">{eyebrow}</p>
+            {eyebrow && <p className="eyebrow">{eyebrow}</p>}
           </div>
           <div className="space-y-4 min-w-0">
-            <p className="font-body text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed max-w-lg break-words">
-              {message}
-            </p>
+            {message && (
+              <p className="font-body text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed max-w-lg break-words">
+                {message}
+              </p>
+            )}
             <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[var(--text-primary)] break-words">
-              {signatureHeading}
+              {displayHeading}
             </h2>
             {familyNote && (
               <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--text-tertiary)] break-words">

@@ -76,17 +76,28 @@ export function EditorialCouple(props: TemplateCoupleProps) {
                     mediaCss.hasAspectOverride ? "" : "aspect-[3/4]"
                   }`}
                 >
-                  <Image
-                    src={person.photo}
-                    alt={person.displayName}
-                    fill
-                    unoptimized={shouldUseUnoptimizedImage(person.photo)}
-                    style={mediaCss.imgStyle}
-                    className="object-cover object-top"
-                    sizes="(max-width: 768px) 90vw, 40vw"
-                    placeholder={getBlurDataURL(person.photo) ? "blur" : "empty"}
-                    blurDataURL={getBlurDataURL(person.photo)}
-                  />
+                  {person.photo ? (
+                    <Image
+                      src={person.photo}
+                      alt={person.displayName}
+                      fill
+                      unoptimized={shouldUseUnoptimizedImage(person.photo)}
+                      style={mediaCss.imgStyle}
+                      className="object-cover object-top"
+                      sizes="(max-width: 768px) 90vw, 40vw"
+                      placeholder={getBlurDataURL(person.photo) ? "blur" : "empty"}
+                      blurDataURL={getBlurDataURL(person.photo)}
+                    />
+                  ) : (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[var(--bg-secondary)] px-4 text-center">
+                      <span className="font-display text-3xl text-[var(--accent)]/75">
+                        {person.displayName.charAt(0).toUpperCase() || "♡"}
+                      </span>
+                      <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--text-tertiary)]">
+                        Foto belum diunggah
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 <div className="space-y-2.5 min-w-0">
@@ -143,6 +154,8 @@ export function EditorialQuote(props: TemplateQuoteProps) {
   const translation = props.translation ?? invitation.quote.quranicTranslation;
   const reference = props.reference ?? invitation.quote.quranicReference;
 
+  const hasQuoteContent = Boolean(text.trim() || translation.trim() || reference.trim());
+
   return (
     <section
       data-kn-render-mode={renderMode}
@@ -157,33 +170,41 @@ export function EditorialQuote(props: TemplateQuoteProps) {
           transition={easeOut}
           className="py-4 md:py-8 text-center space-y-8"
         >
-          {text && (
-            <blockquote
-              dir={props.dir ?? "rtl"}
-              lang={props.lang ?? "ar"}
-              className="font-display text-[clamp(1.45rem,3.6vw,2.15rem)] leading-[1.95] text-[var(--text-primary)] max-w-2xl mx-auto text-balance break-words"
-            >
-              {text}
-            </blockquote>
-          )}
-
-          {text && translation && (
-            <div className="flex items-center justify-center gap-4" aria-hidden="true">
-              <span className="w-16 h-px bg-[var(--accent)]/60" />
-              <span className="h-1.5 w-1.5 rotate-45 border border-[var(--accent)]" />
-              <span className="w-16 h-px bg-[var(--accent)]/60" />
-            </div>
-          )}
-
-          {(translation || reference) && (
-            <div className="space-y-4 max-w-xl mx-auto">
-              {translation && (
-                <p className="font-body text-sm sm:text-base italic leading-relaxed text-[var(--text-secondary)] break-words">
-                  {translation}
-                </p>
+          {!hasQuoteContent ? (
+            <p className="font-body text-sm italic text-[var(--text-tertiary)]">
+              Kutipan belum ditambahkan.
+            </p>
+          ) : (
+            <>
+              {text && (
+                <blockquote
+                  dir={props.dir ?? "rtl"}
+                  lang={props.lang ?? "ar"}
+                  className="font-display text-[clamp(1.45rem,3.6vw,2.15rem)] leading-[1.95] text-[var(--text-primary)] max-w-2xl mx-auto text-balance break-words"
+                >
+                  {text}
+                </blockquote>
               )}
-              {reference && <p className="eyebrow">{reference}</p>}
-            </div>
+
+              {text && translation && (
+                <div className="flex items-center justify-center gap-4" aria-hidden="true">
+                  <span className="w-16 h-px bg-[var(--accent)]/60" />
+                  <span className="h-1.5 w-1.5 rotate-45 border border-[var(--accent)]" />
+                  <span className="w-16 h-px bg-[var(--accent)]/60" />
+                </div>
+              )}
+
+              {(translation || reference) && (
+                <div className="space-y-4 max-w-xl mx-auto">
+                  {translation && (
+                    <p className="font-body text-sm sm:text-base italic leading-relaxed text-[var(--text-secondary)] break-words">
+                      {translation}
+                    </p>
+                  )}
+                  {reference && <p className="eyebrow">{reference}</p>}
+                </div>
+              )}
+            </>
           )}
         </motion.div>
       </div>
@@ -203,6 +224,10 @@ export function EditorialCountdown(props: TemplateCountdownProps) {
       <div className="section-inner max-w-3xl text-center">
         {time === null ? (
           <div className="h-28" aria-hidden="true" />
+        ) : time.isUnset ? (
+          <p className="font-body text-sm text-[var(--text-secondary)]">
+            Hitung mundur akan aktif setelah tanggal acara diatur.
+          </p>
         ) : time.isPast ? (
           <p className="font-display text-2xl md:text-3xl italic text-[var(--text-primary)]">
             {pastMessage}
@@ -234,7 +259,7 @@ export function EditorialCountdown(props: TemplateCountdownProps) {
                 </div>
               ))}
             </div>
-            <p className="eyebrow">{displayDate}</p>
+            {displayDate && <p className="eyebrow">{displayDate}</p>}
           </motion.div>
         )}
       </div>
@@ -321,7 +346,7 @@ export function EditorialEventDetails(props: TemplateEventDetailsProps) {
         ) : (
           <div className="border-t border-[var(--border)] divide-y divide-[var(--border)]">
             {resolvedItems.map((item, idx) => {
-              const { day, month, year } = splitEventDate(item.dateISO);
+              const { day, month, year, isValid } = splitEventDate(item.dateISO);
               const visibleTimes = item.times.filter((t) => Boolean(t.label?.trim() || t.value?.trim()));
               return (
                 <motion.article
@@ -339,13 +364,15 @@ export function EditorialEventDetails(props: TemplateEventDetailsProps) {
                   }
                 >
                   <div className="space-y-1.5 min-w-0">
-                    <p className="eyebrow">{item.title}</p>
+                    <p className="eyebrow">{item.title || "Acara"}</p>
                     <p className="font-display text-[clamp(2rem,4vw,2.75rem)] leading-tight text-[var(--text-primary)] tabular-nums">
-                      {String(day).padStart(2, "0")} {month} {year}
+                      {isValid ? `${String(day).padStart(2, "0")} ${month} ${year}` : "Tanggal belum diatur"}
                     </p>
-                    <p className="font-body text-xs uppercase tracking-[0.2em] text-[var(--text-tertiary)]">
-                      {item.dayName}
-                    </p>
+                    {item.dayName && (
+                      <p className="font-body text-xs uppercase tracking-[0.2em] text-[var(--text-tertiary)]">
+                        {item.dayName}
+                      </p>
+                    )}
                   </div>
 
                   <div className="space-y-4 min-w-0">
@@ -421,7 +448,21 @@ export function EditorialImageBreak({
   mediaStyle,
 }: TemplateImageBreakProps) {
   const { renderMode = "published" } = useInvitationRuntime();
-  if (!image) return null;
+  if (!image?.trim()) {
+    if (renderMode === "editor") {
+      return (
+        <section
+          data-kn-render-mode={renderMode}
+          className="bg-[var(--bg-primary)] overflow-x-clip border-y border-[var(--border-subtle)] py-10 text-center"
+        >
+          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--text-tertiary)]">
+            Pemisah Foto · Belum ada foto dipilih
+          </p>
+        </section>
+      );
+    }
+    return null;
+  }
   const { imgStyle, containerStyle, hasAspectOverride } = buildMediaStyleCss(mediaStyle);
 
   return (
@@ -530,22 +571,30 @@ export function EditorialGallery(props: TemplateGalleryProps) {
                       style={mediaCss.containerStyle}
                       className={`relative w-full overflow-hidden bg-[var(--muted)] ${aspectClass}`}
                     >
-                      <Image
-                        src={photo.src}
-                        alt={photo.alt}
-                        fill
-                        unoptimized={shouldUseUnoptimizedImage(photo.src)}
-                        style={mediaCss.imgStyle}
-                        className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
-                        sizes="(max-width: 768px) 46vw, 32vw"
-                        placeholder={getBlurDataURL(photo.src) ? "blur" : "empty"}
-                        blurDataURL={getBlurDataURL(photo.src)}
-                      />
+                      {photo.src?.trim() ? (
+                        <Image
+                          src={photo.src}
+                          alt={photo.alt || `Foto ${index + 1}`}
+                          fill
+                          unoptimized={shouldUseUnoptimizedImage(photo.src)}
+                          style={mediaCss.imgStyle}
+                          className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                          sizes="(max-width: 768px) 46vw, 32vw"
+                          placeholder={getBlurDataURL(photo.src) ? "blur" : "empty"}
+                          blurDataURL={getBlurDataURL(photo.src)}
+                        />
+                      ) : (
+                        <div className="absolute inset-0 flex items-center justify-center bg-[var(--bg-secondary)] px-3 text-center">
+                          <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--text-tertiary)]">
+                            Foto belum diunggah
+                          </span>
+                        </div>
+                      )}
                     </div>
                   </button>
                   <figcaption className="flex items-center justify-between gap-2 text-[10px] font-mono tracking-[0.2em] text-[var(--text-tertiary)] uppercase">
                     <span>FIG. {String(index + 1).padStart(2, "0")}</span>
-                    <span className="truncate">{photo.alt}</span>
+                    <span className="truncate">{photo.alt || "Galeri"}</span>
                   </figcaption>
                 </motion.figure>
               );

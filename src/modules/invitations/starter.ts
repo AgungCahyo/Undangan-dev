@@ -145,9 +145,25 @@ function formatIndonesianDayName(dateISO: string): string {
   return parsed.toLocaleDateString("id-ID", { weekday: "long" });
 }
 
+function createEmptyPerson(): InvitationDocumentV1["couple"]["bride"] {
+  return {
+    name: "",
+    fullName: "",
+    displayName: "",
+    shortName: "",
+    monogramInitial: "",
+    roleLabel: "",
+    parentLabel: "",
+    parents: [],
+    photo: "",
+  };
+}
+
 /**
- * Forks one of the curated templates into an independent client
+ * Forks one of the curated templates into an independent, clean client
  * `InvitationDocumentV1` validated strictly against the canonical schema.
+ * Template demo content (names, parents, photos, venues, stories, accounts, audio)
+ * is never persisted as customer draft data.
  */
 export function buildStarterInvitationDocument(options: {
   starterKey: StarterTemplateKey;
@@ -166,82 +182,250 @@ export function buildStarterInvitationDocument(options: {
     version: designSystem.version,
   };
 
-  const brideShort = options.brideName?.trim() || base.couple.bride.shortName;
-  const groomShort = options.groomName?.trim() || base.couple.groom.shortName;
-  const displayPair = `${brideShort} & ${groomShort}`;
+  const brideShort = options.brideName?.trim() || "";
+  const groomShort = options.groomName?.trim() || "";
+  const displayPair =
+    brideShort && groomShort
+      ? `${brideShort} & ${groomShort}`
+      : brideShort || groomShort || "";
 
-  base.meta.title = options.title.trim() || `${displayPair} Wedding`;
-  base.meta.description = `Undangan pernikahan ${displayPair}.`;
-  delete base.meta.url;
+  base.meta = {
+    title:
+      options.title.trim() ||
+      (displayPair ? `${displayPair} Wedding` : "Undangan Pernikahan"),
+    description: displayPair ? `Undangan pernikahan ${displayPair}.` : "",
+    locale: base.meta.locale || "id-ID",
+  };
 
-  base.couple.bride.name = brideShort;
-  base.couple.bride.fullName = brideShort;
-  base.couple.bride.displayName = brideShort;
-  base.couple.bride.shortName = brideShort;
-  base.couple.bride.monogramInitial = initialOf(
-    brideShort,
-    base.couple.bride.monogramInitial
-  );
+  base.theme = {
+    name: base.theme.name,
+    allowGuestThemeSwitch: false,
+    ...(base.theme.fonts ? { fonts: base.theme.fonts } : {}),
+  };
 
-  base.couple.groom.name = groomShort;
-  base.couple.groom.fullName = groomShort;
-  base.couple.groom.displayName = groomShort;
-  base.couple.groom.shortName = groomShort;
-  base.couple.groom.monogramInitial = initialOf(
-    groomShort,
-    base.couple.groom.monogramInitial
-  );
-  base.couple.displayPair = displayPair;
+  base.cover = {
+    label: "",
+    image: "",
+    guestGreetingLabel:
+      base.cover.guestGreetingLabel || "Kepada Yth. Bapak/Ibu/Saudara/i",
+    openHint: base.cover.openHint || "Ketuk segel untuk membuka",
+    ...(base.cover.layoutVariant ? { layoutVariant: base.cover.layoutVariant } : {}),
+    ...(base.cover.showCornerFrame !== undefined
+      ? { showCornerFrame: base.cover.showCornerFrame }
+      : {}),
+    ...(base.cover.showFlourish !== undefined
+      ? { showFlourish: base.cover.showFlourish }
+      : {}),
+    ...(base.cover.showMonogram !== undefined
+      ? { showMonogram: base.cover.showMonogram }
+      : {}),
+  };
+
+  const bride = createEmptyPerson();
+  bride.name = brideShort;
+  bride.fullName = brideShort;
+  bride.displayName = brideShort;
+  bride.shortName = brideShort;
+  bride.monogramInitial = initialOf(brideShort, "");
+
+  const groom = createEmptyPerson();
+  groom.name = groomShort;
+  groom.fullName = groomShort;
+  groom.displayName = groomShort;
+  groom.shortName = groomShort;
+  groom.monogramInitial = initialOf(groomShort, "");
+
+  base.couple = {
+    bride,
+    groom,
+    displayPair,
+  };
 
   const hasValidDate = Boolean(
     options.weddingDate && /^\d{4}-\d{2}-\d{2}$/.test(options.weddingDate)
   );
-  const customDate = hasValidDate ? options.weddingDate! : base.wedding.date;
+  const customDate = hasValidDate ? options.weddingDate! : "";
   const customDayName = hasValidDate ? formatIndonesianDayName(customDate) : "";
 
-  if (hasValidDate) {
-    base.wedding.date = customDate;
-    base.wedding.displayDate = formatIndonesianDisplayDate(customDate);
-  }
+  base.wedding = {
+    date: customDate,
+    displayDate: hasValidDate ? formatIndonesianDisplayDate(customDate) : "",
+    timezone: base.wedding.timezone || "Asia/Jakarta",
+  };
 
-  base.sections = base.sections.map((section) => {
-    if (section.type === "closing") {
-      return {
-        ...section,
-        props: {
-          ...section.props,
-          signatureHeading: displayPair,
-        },
-      };
+  base.features = {
+    backgroundMusic: false,
+    photoBooth: false,
+    floatingBar: true,
+    lyricsRail: false,
+  };
+  delete base.audio;
+  delete base.maker;
+  delete base.savedCompositions;
+
+  base.sections = base.sections.map((section): InvitationDocumentV1["sections"][number] => {
+    const cleanBase = {
+      id: section.id,
+      visible: section.visible,
+      ...(section.locked !== undefined ? { locked: section.locked } : {}),
+    };
+
+    switch (section.type) {
+      case "couple":
+        return {
+          ...cleanBase,
+          type: "couple" as const,
+          props: {
+            sectionLabel: section.props.sectionLabel || "Mempelai",
+            ...(section.props.layoutVariant
+              ? { layoutVariant: section.props.layoutVariant }
+              : {}),
+          },
+        };
+      case "quote":
+        return {
+          ...cleanBase,
+          type: "quote" as const,
+          props: {
+            text: "",
+            translation: "",
+            reference: "",
+            dir: "ltr" as const,
+            lang: "id",
+          },
+        };
+      case "events":
+        return {
+          ...cleanBase,
+          type: "events" as const,
+          props: {
+            sectionLabel: section.props.sectionLabel || "Jadwal Acara",
+            ...(section.props.layoutVariant
+              ? { layoutVariant: section.props.layoutVariant }
+              : {}),
+            enableGuestExtraEvents: false,
+            items: hasValidDate
+              ? [
+                  {
+                    id: "ev-main",
+                    title: "",
+                    dateISO: customDate,
+                    dayName: customDayName,
+                    times: [],
+                    venue: "",
+                    address: "",
+                    mapsUrl: "",
+                    rsvpEnabled: true,
+                  },
+                ]
+              : [],
+          },
+        };
+      case "countdown":
+        return {
+          ...cleanBase,
+          type: "countdown" as const,
+          props: {
+            pastMessage: "",
+          },
+        };
+      case "image_break":
+        return {
+          ...cleanBase,
+          type: "image_break" as const,
+          props: {
+            image: "",
+            caption: "",
+          },
+        };
+      case "story":
+        return {
+          ...cleanBase,
+          type: "story" as const,
+          props: {
+            sectionLabel: section.props.sectionLabel || "Kisah Kami",
+            subtitle: "",
+            ...(section.props.layoutVariant
+              ? { layoutVariant: section.props.layoutVariant }
+              : {}),
+            items: [],
+          },
+        };
+      case "gallery":
+        return {
+          ...cleanBase,
+          type: "gallery" as const,
+          props: {
+            sectionLabel: section.props.sectionLabel || "Galeri",
+            ...(section.props.layoutVariant
+              ? { layoutVariant: section.props.layoutVariant }
+              : {}),
+            items: [],
+          },
+        };
+      case "rsvp":
+        return {
+          ...cleanBase,
+          type: "rsvp" as const,
+          props: {
+            sectionLabel: section.props.sectionLabel || "Konfirmasi",
+            deadlineNote: "",
+            mainEventTitle: "",
+            mainEventDayName: customDayName,
+            waNumber: "",
+            enableGuestExtraEvents: false,
+          },
+        };
+      case "wishes":
+        return {
+          ...cleanBase,
+          type: "wishes" as const,
+          props: {
+            sectionLabel: section.props.sectionLabel || "Ucapan",
+          },
+        };
+      case "catch_the_love":
+        return {
+          ...cleanBase,
+          type: "catch_the_love" as const,
+          props: {},
+        };
+      case "digital_gift":
+        return {
+          ...cleanBase,
+          type: "digital_gift" as const,
+          props: {
+            sectionLabel: section.props.sectionLabel || "Tanda Kasih",
+            note: "",
+            revealedSubtitle: "",
+            methods: [],
+          },
+        };
+      case "closing":
+        return {
+          ...cleanBase,
+          type: "closing" as const,
+          props: {
+            eyebrow: "",
+            message: "",
+            signatureHeading: displayPair,
+            familyNote: "",
+          },
+        };
+      case "custom":
+        return {
+          ...cleanBase,
+          type: "custom" as const,
+          props: {
+            sectionLabel: section.props.sectionLabel || "Bagian Kustom",
+            layoutMode: section.props.layoutMode,
+            columns: section.props.columns,
+            gap: section.props.gap,
+            alignItems: section.props.alignItems,
+            elements: [],
+          },
+        };
     }
-    if (section.type === "events") {
-      return {
-        ...section,
-        props: {
-          ...section.props,
-          enableGuestExtraEvents: false,
-          calendarHref: undefined,
-          items: hasValidDate
-            ? section.props.items.map((item) => ({
-                ...item,
-                dateISO: customDate,
-                dayName: customDayName || item.dayName,
-              }))
-            : section.props.items,
-        },
-      };
-    }
-    if (section.type === "rsvp") {
-      return {
-        ...section,
-        props: {
-          ...section.props,
-          enableGuestExtraEvents: false,
-          mainEventDayName: customDayName || section.props.mainEventDayName,
-        },
-      };
-    }
-    return section;
   });
 
   return parseInvitationDocument(base);

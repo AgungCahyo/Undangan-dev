@@ -44,7 +44,7 @@ import { InvitationContentEditors } from "./editor/InvitationContentEditors";
 import { SectionTabs } from "@/src/components/ui/SectionTabs";
 import { MusicStudioPanel } from "./editor/MusicStudioPanel";
 import { InvitationBuilder, type AutosaveState } from "./builder/InvitationBuilder";
-import type { BuilderStepId } from "./builder/builder-helpers";
+import type { BuilderStepId, FormSectionKey } from "./builder/builder-helpers";
 import { flushSaveLoop } from "@/src/modules/editor/autosave-flush";
 import { LoadingRows, ModalDialog, WorkspacePageSkeleton } from "@/src/components/ui/primitives";
 import { useToast } from "@/src/components/ui/Toast";
@@ -67,6 +67,7 @@ interface InvitationWorkspaceClientProps {
   initialDetail: DashboardInvitationDetail;
   initialTab?: string;
   initialStep?: string;
+  initialSection?: string;
   tenantType?: "personal" | "reseller" | "whitelabel";
 }
 
@@ -79,6 +80,16 @@ const VALID_BUILDER_STEPS: ReadonlySet<BuilderStepId> = new Set<BuilderStepId>([
   "publish",
 ]);
 
+const VALID_FORM_SECTIONS: ReadonlySet<FormSectionKey> = new Set<FormSectionKey>([
+  "couple",
+  "parents",
+  "events",
+  "story",
+  "gift",
+  "rsvp",
+  "closing",
+]);
+
 function resolveInitialBuilderStep(
   rawStep?: string,
   rawTab?: string
@@ -88,6 +99,13 @@ function resolveInitialBuilderStep(
   }
   if (rawTab === "publish") return "publish";
   return "content";
+}
+
+function resolveInitialFormSection(rawSection?: string): FormSectionKey {
+  if (rawSection && VALID_FORM_SECTIONS.has(rawSection as FormSectionKey)) {
+    return rawSection as FormSectionKey;
+  }
+  return "couple";
 }
 
 const SECTION_LABELS: Record<string, string> = {
@@ -110,6 +128,7 @@ export function InvitationWorkspaceClient({
   initialDetail,
   initialTab,
   initialStep,
+  initialSection,
   tenantType = "personal",
 }: InvitationWorkspaceClientProps) {
   const router = useRouter();
@@ -1136,6 +1155,7 @@ export function InvitationWorkspaceClient({
           canRedo={canRedo(history)}
           banners={workspaceBanners}
           initialStep={resolveInitialBuilderStep(initialStep, initialTab)}
+          initialSection={resolveInitialFormSection(initialSection)}
           onUndo={handleUndo}
           onRedo={handleRedo}
           onUpdateDocument={updateDraft}

@@ -19,6 +19,7 @@ export function BurgundyFooter({
   maker = invitation.maker,
 }: TemplateFooterProps) {
   const year = new Date().getFullYear();
+  const resolvedCoupleLabel = coupleLabel.trim() || "Undangan Pernikahan";
   return (
     <footer
       data-kn-template-component="burgundy-footer"
@@ -27,7 +28,7 @@ export function BurgundyFooter({
       <div className="section-inner space-y-3">
         <BurgundyRoyalDivider className="mx-auto" />
         <p className="font-display text-xs tracking-[0.14em] uppercase text-[var(--text-tertiary)]">
-          &copy; {year} {coupleLabel}
+          &copy; {year} {resolvedCoupleLabel}
         </p>
         {maker && (
           <p className="font-body text-sm italic text-[var(--text-tertiary)]">

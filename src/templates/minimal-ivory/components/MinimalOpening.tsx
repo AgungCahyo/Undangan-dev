@@ -32,6 +32,8 @@ export function MinimalOpening(props: TemplateOpeningProps) {
 
   const isCentered = layoutVariant === "centered";
   const isEditorial = layoutVariant === "editorial";
+  const hasCoverImage = Boolean(resolvedCover.image?.trim());
+  const blurUrl = hasCoverImage ? getBlurDataURL(resolvedCover.image) : undefined;
 
   const backgroundBackdrop = (
     <div className="absolute inset-0 bg-[var(--bg-primary)]" aria-hidden="true">
@@ -57,8 +59,8 @@ export function MinimalOpening(props: TemplateOpeningProps) {
     >
       {/* Top Swiss Hairline Meta Row */}
       <div className="w-full flex flex-wrap items-center justify-between gap-1.5 sm:gap-3 border-b border-[var(--border)] pb-1.5 sm:pb-3.5 text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.12em] sm:tracking-[0.16em] text-[var(--text-tertiary)]">
-        <span style={secondaryTextStyle}>{resolvedCover.label}</span>
-        <span style={secondaryTextStyle}>{displayDate}</span>
+        <span style={secondaryTextStyle}>{resolvedCover.label || "UNDANGAN"}</span>
+        <span style={secondaryTextStyle}>{displayDate || "TANGGAL BELUM DIATUR"}</span>
       </div>
 
       {/* Main Split Architectural Stage */}
@@ -82,18 +84,29 @@ export function MinimalOpening(props: TemplateOpeningProps) {
         >
           <div className="border border-[var(--border)] p-1 sm:p-1.5 bg-[var(--bg-elevated)]">
             <div className="relative aspect-[4/5] w-full overflow-hidden bg-[var(--muted)]">
-              <Image
-                src={resolvedCover.image}
-                alt="Wedding cover"
-                fill
-                priority
-                unoptimized={shouldUseUnoptimizedImage(resolvedCover.image)}
-                style={mediaCss.imgStyle}
-                className="object-cover object-center"
-                sizes="(max-width: 768px) 60vw, 45vw"
-                placeholder={getBlurDataURL(resolvedCover.image) ? "blur" : "empty"}
-                blurDataURL={getBlurDataURL(resolvedCover.image)}
-              />
+              {hasCoverImage ? (
+                <Image
+                  src={resolvedCover.image}
+                  alt="Wedding cover"
+                  fill
+                  priority
+                  unoptimized={shouldUseUnoptimizedImage(resolvedCover.image)}
+                  style={mediaCss.imgStyle}
+                  className="object-cover object-center"
+                  sizes="(max-width: 768px) 60vw, 45vw"
+                  placeholder={blurUrl ? "blur" : "empty"}
+                  blurDataURL={blurUrl}
+                />
+              ) : (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-[var(--bg-secondary)] px-3 text-center">
+                  <span className="font-mono text-lg sm:text-2xl tracking-[0.2em] text-[var(--text-primary)]/60">
+                    {monogram}
+                  </span>
+                  <span className="font-mono text-[9px] sm:text-[10px] uppercase tracking-[0.16em] text-[var(--text-tertiary)]">
+                    Foto Sampul
+                  </span>
+                </div>
+              )}
             </div>
           </div>
         </div>

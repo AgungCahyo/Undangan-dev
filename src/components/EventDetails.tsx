@@ -34,7 +34,7 @@ function EventBlock({
   asCard = false,
   isEditorMode = false,
 }: EventBlockProps & { isEditorMode?: boolean }) {
-  const { day, month, year } = splitEventDate(dateISO);
+  const { day, month, year, isValid } = splitEventDate(dateISO);
 
   return (
     <motion.article
@@ -49,36 +49,52 @@ function EventBlock({
           : "text-center"
       }
     >
-      <p className="eyebrow mb-5">{title}</p>
-      <p className="eyebrow mb-3 text-[var(--text-secondary)]">{dayName}</p>
-      <p className="font-display text-[clamp(3.75rem,13vw,6rem)] leading-none tracking-tight text-[var(--text-primary)]">
-        {String(day).padStart(2, "0")}
-      </p>
-      <p className="font-display italic text-lg md:text-xl text-[var(--text-secondary)] mt-2 mb-10">
-        {month} {year}
-      </p>
+      <p className="eyebrow mb-5">{title || "Acara"}</p>
+      {isValid ? (
+        <>
+          {dayName && <p className="eyebrow mb-3 text-[var(--text-secondary)]">{dayName}</p>}
+          <p className="font-display text-[clamp(3.75rem,13vw,6rem)] leading-none tracking-tight text-[var(--text-primary)]">
+            {String(day).padStart(2, "0")}
+          </p>
+          <p className="font-display italic text-lg md:text-xl text-[var(--text-secondary)] mt-2 mb-10">
+            {month} {year}
+          </p>
+        </>
+      ) : (
+        <p className="font-body text-sm text-[var(--text-tertiary)] my-6">
+          Tanggal belum diatur
+        </p>
+      )}
 
-      <div
-        className={`grid gap-8 md:gap-16 max-w-md mx-auto mb-10 ${
-          times.length > 1 ? "grid-cols-2" : "grid-cols-1"
-        }`}
-      >
-        {times.map((t) => (
-          <div key={t.label}>
-            <p className="eyebrow mb-2">{t.label}</p>
-            <p className="font-body text-sm md:text-base text-[var(--text-primary)]">{t.value}</p>
-          </div>
-        ))}
-      </div>
+      {times.length > 0 && (
+        <div
+          className={`grid gap-8 md:gap-16 max-w-md mx-auto mb-10 ${
+            times.length > 1 ? "grid-cols-2" : "grid-cols-1"
+          }`}
+        >
+          {times.map((t) => (
+            <div key={t.label}>
+              <p className="eyebrow mb-2">{t.label}</p>
+              <p className="font-body text-sm md:text-base text-[var(--text-primary)]">
+                {t.value || "Waktu belum diatur"}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
 
-      <p className="font-display text-xl md:text-2xl text-[var(--text-primary)] mb-2">{venue}</p>
-      <p className="font-body text-sm md:text-base text-[var(--text-secondary)] leading-relaxed max-w-sm mx-auto mb-8">
-        {address}
-      </p>
+      {venue && <p className="font-display text-xl md:text-2xl text-[var(--text-primary)] mb-2">{venue}</p>}
+      {address && (
+        <p className="font-body text-sm md:text-base text-[var(--text-secondary)] leading-relaxed max-w-sm mx-auto mb-8">
+          {address}
+        </p>
+      )}
 
-      <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="btn-editorial">
-        Peta Lokasi
-      </a>
+      {mapsUrl?.trim() && (
+        <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="btn-editorial">
+          Peta Lokasi
+        </a>
+      )}
     </motion.article>
   );
 }
@@ -108,7 +124,10 @@ export function SharedEventsTimelineView({ items }: { items: EventDetailsItem[] 
   return (
     <div className="relative pl-6 md:pl-8 border-l border-[var(--border)] space-y-10 max-w-2xl mx-auto text-left">
       {items.map((item) => {
-        const { day, month, year } = splitEventDate(item.dateISO);
+        const { day, month, year, isValid } = splitEventDate(item.dateISO);
+        const dateLabel = isValid
+          ? [item.dayName, `${String(day).padStart(2, "0")} ${month} ${year}`].filter(Boolean).join(", ")
+          : "Tanggal belum diatur";
         return (
           <motion.article
             key={item.id}
@@ -124,33 +143,39 @@ export function SharedEventsTimelineView({ items }: { items: EventDetailsItem[] 
               aria-hidden="true"
             />
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="eyebrow text-[var(--accent)]">{item.title}</p>
+              <p className="eyebrow text-[var(--accent)]">{item.title || "Acara"}</p>
               <span className="text-xs text-[var(--text-tertiary)] tabular-nums">
-                {item.dayName}, {String(day).padStart(2, "0")} {month} {year}
+                {dateLabel}
               </span>
             </div>
-            <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-[var(--text-primary)]">
-              {item.times.map((t) => (
-                <span key={t.label} className="tabular-nums">
-                  <strong className="font-medium">{t.label}:</strong> {t.value}
-                </span>
-              ))}
-            </div>
-            <div className="pt-1 space-y-1">
-              <p className="font-display text-xl text-[var(--text-primary)]">{item.venue}</p>
-              <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{item.address}</p>
-            </div>
-            <div className="pt-2">
-              <a
-                href={item.mapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-editorial inline-flex items-center gap-1.5"
-              >
-                <MapPin size={13} aria-hidden="true" />
-                Peta Lokasi
-              </a>
-            </div>
+            {item.times.length > 0 && (
+              <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-[var(--text-primary)]">
+                {item.times.map((t) => (
+                  <span key={t.label} className="tabular-nums">
+                    <strong className="font-medium">{t.label}:</strong> {t.value || "Waktu belum diatur"}
+                  </span>
+                ))}
+              </div>
+            )}
+            {(item.venue || item.address) && (
+              <div className="pt-1 space-y-1">
+                {item.venue && <p className="font-display text-xl text-[var(--text-primary)]">{item.venue}</p>}
+                {item.address && <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{item.address}</p>}
+              </div>
+            )}
+            {item.mapsUrl?.trim() && (
+              <div className="pt-2">
+                <a
+                  href={item.mapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-editorial inline-flex items-center gap-1.5"
+                >
+                  <MapPin size={13} aria-hidden="true" />
+                  Peta Lokasi
+                </a>
+              </div>
+            )}
           </motion.article>
         );
       })}
@@ -164,7 +189,7 @@ export function SharedEventsMinimalView({ items }: { items: EventDetailsItem[] }
   return (
     <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)] max-w-4xl mx-auto">
       {items.map((item) => {
-        const { day, month, year } = splitEventDate(item.dateISO);
+        const { day, month, year, isValid } = splitEventDate(item.dateISO);
         return (
           <motion.article
             key={item.id}
@@ -176,39 +201,51 @@ export function SharedEventsMinimalView({ items }: { items: EventDetailsItem[] }
             className="py-6 grid grid-cols-1 md:grid-cols-[150px_1fr_auto] gap-5 items-center text-left"
           >
             <div>
-              <p className="text-[11px] uppercase tracking-[0.16em] text-[var(--text-tertiary)]">
-                {item.dayName}
-              </p>
-              <p className="font-display text-4xl text-[var(--text-primary)] leading-none tabular-nums mt-1">
-                {String(day).padStart(2, "0")}
-              </p>
-              <p className="text-xs text-[var(--text-secondary)] mt-1">
-                {month} {year}
-              </p>
+              {isValid ? (
+                <>
+                  {item.dayName && (
+                    <p className="text-[11px] uppercase tracking-[0.16em] text-[var(--text-tertiary)]">
+                      {item.dayName}
+                    </p>
+                  )}
+                  <p className="font-display text-4xl text-[var(--text-primary)] leading-none tabular-nums mt-1">
+                    {String(day).padStart(2, "0")}
+                  </p>
+                  <p className="text-xs text-[var(--text-secondary)] mt-1">
+                    {month} {year}
+                  </p>
+                </>
+              ) : (
+                <p className="text-xs text-[var(--text-tertiary)]">Tanggal belum diatur</p>
+              )}
             </div>
             <div className="space-y-1.5">
-              <p className="eyebrow">{item.title}</p>
-              <p className="font-display text-xl text-[var(--text-primary)]">{item.venue}</p>
-              <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-[var(--text-secondary)] tabular-nums">
-                {item.times.map((t) => (
-                  <span key={t.label}>
-                    {t.label}: {t.value}
-                  </span>
-                ))}
+              <p className="eyebrow">{item.title || "Acara"}</p>
+              {item.venue && <p className="font-display text-xl text-[var(--text-primary)]">{item.venue}</p>}
+              {item.times.length > 0 && (
+                <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-[var(--text-secondary)] tabular-nums">
+                  {item.times.map((t) => (
+                    <span key={t.label}>
+                      {t.label}: {t.value || "Waktu belum diatur"}
+                    </span>
+                  ))}
+                </div>
+              )}
+              {item.address && <p className="text-xs text-[var(--text-tertiary)]">{item.address}</p>}
+            </div>
+            {item.mapsUrl?.trim() ? (
+              <div className="shrink-0">
+                <a
+                  href={item.mapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-editorial inline-flex items-center gap-1.5"
+                >
+                  <MapPin size={13} aria-hidden="true" />
+                  Peta Lokasi
+                </a>
               </div>
-              <p className="text-xs text-[var(--text-tertiary)]">{item.address}</p>
-            </div>
-            <div className="shrink-0">
-              <a
-                href={item.mapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-editorial inline-flex items-center gap-1.5"
-              >
-                <MapPin size={13} aria-hidden="true" />
-                Peta Lokasi
-              </a>
-            </div>
+            ) : null}
           </motion.article>
         );
       })}

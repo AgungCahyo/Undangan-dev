@@ -73,7 +73,7 @@ export function RoseStory(props: TemplateStoryProps) {
               >
                 {item.date && <time className="eyebrow block">{item.date}</time>}
                 <h3 className="font-display text-2xl italic text-[var(--text-primary)] break-words">
-                  {item.title}
+                  {item.title || "Momen"}
                 </h3>
                 {item.description && (
                   <p className="font-body text-sm sm:text-base leading-relaxed text-[var(--text-secondary)] max-w-xl mx-auto break-words">
@@ -164,7 +164,9 @@ export function RoseRSVP(props: TemplateRSVPProps) {
                       <p className="font-display italic text-lg text-[var(--text-primary)] break-words">
                         {row.title}
                       </p>
-                      <p className="font-body text-xs text-[var(--text-tertiary)]">{row.date}</p>
+                      {row.date && (
+                        <p className="font-body text-xs text-[var(--text-tertiary)]">{row.date}</p>
+                      )}
                     </div>
                     <div className="flex flex-wrap gap-2 sm:inline-flex sm:shrink-0" role="radiogroup" aria-label={row.title}>
                       {ATTENDANCE_OPTIONS.map((opt) => {
@@ -453,9 +455,11 @@ export function RoseDigitalGift(props: TemplateDigitalGiftProps) {
               <div className="flex justify-center">
                 <RoseDiamondFlourish />
               </div>
-              <p className="font-display italic text-sm sm:text-base text-[var(--text-secondary)] max-w-sm mx-auto break-words">
-                {gift.note}
-              </p>
+              {gift.note && (
+                <p className="font-display italic text-sm sm:text-base text-[var(--text-secondary)] max-w-sm mx-auto break-words">
+                  {gift.note}
+                </p>
+              )}
               <button
                 type="button"
                 onClick={() => gift.setIsRevealed(true)}
@@ -564,6 +568,8 @@ export function RoseClosing({
 }: TemplateClosingProps) {
   const { renderMode = "published" } = useInvitationRuntime();
   const isEditorMode = renderMode === "editor";
+  const displayMonogram = monogram.trim() || "♡";
+  const displayHeading = signatureHeading.trim() || "Mempelai Berbahagia";
 
   return (
     <section
@@ -580,16 +586,18 @@ export function RoseClosing({
           data-kn-role="romantic-offset-panel"
           className="px-6 py-12 sm:px-10 sm:py-14 space-y-6"
         >
-          <p className="eyebrow">{eyebrow}</p>
-          <p className="font-display italic text-base sm:text-xl leading-relaxed text-[var(--text-secondary)] max-w-md mx-auto break-words">
-            {message}
-          </p>
+          {eyebrow && <p className="eyebrow">{eyebrow}</p>}
+          {message && (
+            <p className="font-display italic text-base sm:text-xl leading-relaxed text-[var(--text-secondary)] max-w-md mx-auto break-words">
+              {message}
+            </p>
+          )}
           <div className="flex justify-center">
             <RoseDiamondFlourish />
           </div>
-          <p className="font-display italic text-2xl text-[var(--accent)]">{monogram}</p>
+          <p className="font-display italic text-2xl text-[var(--accent)]">{displayMonogram}</p>
           <h2 className="font-display text-3xl sm:text-4xl italic text-[var(--text-primary)] break-words">
-            {signatureHeading}
+            {displayHeading}
           </h2>
           {familyNote && (
             <p className="font-body text-xs tracking-[0.12em] text-[var(--text-tertiary)] break-words">

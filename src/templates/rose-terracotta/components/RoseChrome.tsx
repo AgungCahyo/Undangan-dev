@@ -19,6 +19,7 @@ export function RoseFooter({
   maker = invitation.maker,
 }: TemplateFooterProps) {
   const year = new Date().getFullYear();
+  const resolvedCoupleLabel = coupleLabel.trim() || "Undangan Pernikahan";
   return (
     <footer
       data-kn-template-component="rose-footer"
@@ -29,7 +30,7 @@ export function RoseFooter({
           <RoseDiamondFlourish />
         </div>
         <p className="font-display italic text-xs text-[var(--text-tertiary)]">
-          &copy; {year} {coupleLabel}
+          &copy; {year} {resolvedCoupleLabel}
         </p>
         {maker && (
           <p className="font-body text-[11px] text-[var(--text-tertiary)]">

@@ -10,6 +10,7 @@ import {
   requireResellerOrderWorkspaceAccess,
 } from "@/src/server/reseller-auth";
 import { validateInvitationDocument } from "@/src/modules/invitations/schema";
+import { evaluatePublicationReadiness } from "@/src/modules/invitations/readiness";
 import {
   RESELLER_PHOTO_ADDON_CODES,
   RESELLER_PUBLISH_POINT_COST,
@@ -1676,6 +1677,19 @@ export async function publishOrReactivateResellerInvitation(
       ok: false,
       status: 400,
       error: validated.errors[0] ?? "Dokumen draft tidak valid untuk diterbitkan.",
+    };
+  }
+
+  const readiness = evaluatePublicationReadiness(validated.document, String(inv.slug ?? ""));
+  if (!readiness.ready) {
+    const firstMissing = readiness.checks.find((c) => !c.passed);
+    return {
+      ok: false,
+      status: 400,
+      error:
+        firstMissing?.hint ||
+        firstMissing?.label ||
+        "Data undangan belum lengkap untuk diterbitkan.",
     };
   }
 

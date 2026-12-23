@@ -624,4 +624,81 @@ describe("Independent template design systems", () => {
       expect(emptyHtml).toContain(`data-kn-template="${tpl.id}"`);
     }
   });
+
+  it("renders completely clean blank starter drafts across all 7 templates without NaN, Invalid Date, empty img src, or demo leakage", () => {
+    const forbiddenDemoStrings = ["Nadia", "Dimas", "Ardian", "Kirana", "0000000001"];
+
+    for (const tpl of TEMPLATE_DESIGN_SYSTEM_LIST) {
+      const cleanBlank = buildStarterInvitationDocument({
+        starterKey: tpl.id,
+        title: "",
+      });
+
+      const coverHtml = renderToStaticMarkup(
+        createElement(
+          ThemeProvider,
+          null,
+          createElement(DocumentRenderer, {
+            document: cleanBlank,
+            invitationSlug: "draft-kosong",
+            renderMode: "preview",
+            isPreview: true,
+            containedInFrame: true,
+            applyDocumentTheme: true,
+          })
+        )
+      );
+
+      const bodyHtml = renderToStaticMarkup(
+        createElement(
+          ThemeProvider,
+          null,
+          createElement(DocumentRenderer, {
+            document: cleanBlank,
+            invitationSlug: "draft-kosong",
+            renderMode: "preview",
+            isPreview: true,
+            skipOpening: true,
+            containedInFrame: true,
+            applyDocumentTheme: true,
+          })
+        )
+      );
+
+      for (const html of [coverHtml, bodyHtml]) {
+        expect(html).toContain(`data-kn-template="${tpl.id}"`);
+        expect(html).not.toContain('src=""');
+        expect(html).not.toContain("Invalid Date");
+        expect(html).not.toContain("NaN");
+        for (const demo of forbiddenDemoStrings) {
+          expect(html, `Demo string "${demo}" leaked into ${tpl.id}`).not.toContain(demo);
+        }
+      }
+
+      // Partially filled draft (only couple nickname + partial event without venue/date)
+      const partial = buildStarterInvitationDocument({
+        starterKey: tpl.id,
+        title: "Draft Rina",
+        brideName: "Rina",
+      });
+      const partialHtml = renderToStaticMarkup(
+        createElement(
+          ThemeProvider,
+          null,
+          createElement(DocumentRenderer, {
+            document: partial,
+            invitationSlug: "draft-rina",
+            renderMode: "editor",
+            mode: "editor",
+            skipOpening: true,
+            applyDocumentTheme: true,
+          })
+        )
+      );
+      expect(partialHtml).toContain("Rina");
+      expect(partialHtml).not.toContain('src=""');
+      expect(partialHtml).not.toContain("Invalid Date");
+      expect(partialHtml).not.toContain("NaN");
+    }
+  });
 });

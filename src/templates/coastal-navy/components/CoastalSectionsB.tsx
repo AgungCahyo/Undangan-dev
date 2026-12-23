@@ -77,7 +77,7 @@ export function CoastalStory(props: TemplateStoryProps) {
                 </div>
                 <div className="p-6 space-y-2.5 flex-1">
                   <h3 className="font-display text-xl uppercase tracking-[0.04em] text-[var(--text-primary)] break-words">
-                    {item.title}
+                    {item.title || "Momen"}
                   </h3>
                   {item.description && (
                     <p className="font-body text-sm leading-relaxed text-[var(--text-secondary)] break-words">
@@ -166,7 +166,9 @@ export function CoastalRSVP(props: TemplateRSVPProps) {
                         <p className="font-display text-base uppercase tracking-[0.04em] text-[var(--text-primary)] break-words">
                           {row.title}
                         </p>
-                        <p className="font-body text-xs text-[var(--text-tertiary)]">{row.date}</p>
+                        {row.date && (
+                          <p className="font-body text-xs text-[var(--text-tertiary)]">{row.date}</p>
+                        )}
                       </div>
                       <div className="flex flex-wrap gap-2 sm:gap-0 sm:inline-flex sm:border sm:border-[var(--text-primary)] sm:shrink-0" role="radiogroup" aria-label={row.title}>
                         {ATTENDANCE_OPTIONS.map((opt, idx) => {
@@ -566,6 +568,8 @@ export function CoastalClosing({
 }: TemplateClosingProps) {
   const { renderMode = "published" } = useInvitationRuntime();
   const isEditorMode = renderMode === "editor";
+  const displayMonogram = monogram.trim() || "♡";
+  const displayHeading = signatureHeading.trim() || "Mempelai Berbahagia";
 
   return (
     <section
@@ -582,18 +586,22 @@ export function CoastalClosing({
           transition={easeOut}
           className="space-y-6"
         >
-          <p className="font-display text-xs uppercase tracking-[0.28em] opacity-80">{eyebrow}</p>
+          {eyebrow && (
+            <p className="font-display text-xs uppercase tracking-[0.28em] opacity-80">{eyebrow}</p>
+          )}
           <div className="flex justify-center">
             <CoastalHorizonRule className="text-[var(--bg-primary)]" />
           </div>
-          <p className="font-body text-sm sm:text-base leading-relaxed opacity-90 max-w-md mx-auto break-words">
-            {message}
-          </p>
+          {message && (
+            <p className="font-body text-sm sm:text-base leading-relaxed opacity-90 max-w-md mx-auto break-words">
+              {message}
+            </p>
+          )}
           <div className="inline-flex px-4 py-2 border border-current/40 font-display text-xl tracking-[0.22em]">
-            {monogram}
+            {displayMonogram}
           </div>
           <h2 className="font-display text-3xl sm:text-4xl uppercase tracking-[0.08em] break-words">
-            {signatureHeading}
+            {displayHeading}
           </h2>
           {familyNote && (
             <p className="font-display text-[11px] uppercase tracking-[0.2em] opacity-75 break-words">

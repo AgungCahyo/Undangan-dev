@@ -20,6 +20,7 @@ export function EditorialFooter({
   maker = invitation.maker,
 }: TemplateFooterProps) {
   const year = new Date().getFullYear();
+  const resolvedCoupleLabel = coupleLabel.trim() || "Undangan Pernikahan";
   return (
     <footer
       data-kn-template-component="editorial-footer"
@@ -27,7 +28,7 @@ export function EditorialFooter({
     >
       <div className="section-inner text-center space-y-2">
         <p className="font-body text-[11px] uppercase tracking-[0.2em] text-[var(--text-tertiary)]">
-          &copy; {year} {coupleLabel}
+          &copy; {year} {resolvedCoupleLabel}
         </p>
         {maker && (
           <p className="font-body text-xs text-[var(--text-tertiary)]">

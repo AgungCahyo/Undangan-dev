@@ -30,21 +30,25 @@ export function RoseOpening(props: TemplateOpeningProps) {
   } = useResolvedOpening(props);
 
   const isEditorial = layoutVariant === "editorial";
+  const hasCoverImage = Boolean(resolvedCover.image?.trim());
+  const blurUrl = hasCoverImage ? getBlurDataURL(resolvedCover.image) : undefined;
 
   const backgroundBackdrop = (
     <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
-      <Image
-        src={resolvedCover.image}
-        alt=""
-        fill
-        priority
-        unoptimized={shouldUseUnoptimizedImage(resolvedCover.image)}
-        style={mediaCss.imgStyle}
-        className="object-cover object-center opacity-20 scale-105"
-        sizes="100vw"
-        placeholder={getBlurDataURL(resolvedCover.image) ? "blur" : "empty"}
-        blurDataURL={getBlurDataURL(resolvedCover.image)}
-      />
+      {hasCoverImage && (
+        <Image
+          src={resolvedCover.image}
+          alt=""
+          fill
+          priority
+          unoptimized={shouldUseUnoptimizedImage(resolvedCover.image)}
+          style={mediaCss.imgStyle}
+          className="object-cover object-center opacity-20 scale-105"
+          sizes="100vw"
+          placeholder={blurUrl ? "blur" : "empty"}
+          blurDataURL={blurUrl}
+        />
+      )}
       <div
         className="absolute inset-0"
         style={
@@ -82,18 +86,29 @@ export function RoseOpening(props: TemplateOpeningProps) {
           }`}
         >
           <div className="relative aspect-[4/5] w-full overflow-hidden rounded-md bg-[var(--muted)]">
-            <Image
-              src={resolvedCover.image}
-              alt="Wedding cover"
-              fill
-              priority
-              unoptimized={shouldUseUnoptimizedImage(resolvedCover.image)}
-              style={mediaCss.imgStyle}
-              className="object-cover object-center"
-              sizes="(max-width: 768px) 220px, 340px"
-              placeholder={getBlurDataURL(resolvedCover.image) ? "blur" : "empty"}
-              blurDataURL={getBlurDataURL(resolvedCover.image)}
-            />
+            {hasCoverImage ? (
+              <Image
+                src={resolvedCover.image}
+                alt="Wedding cover"
+                fill
+                priority
+                unoptimized={shouldUseUnoptimizedImage(resolvedCover.image)}
+                style={mediaCss.imgStyle}
+                className="object-cover object-center"
+                sizes="(max-width: 768px) 220px, 340px"
+                placeholder={blurUrl ? "blur" : "empty"}
+                blurDataURL={blurUrl}
+              />
+            ) : (
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-[var(--bg-secondary)] px-3 text-center">
+                <span className="font-display text-2xl sm:text-3xl italic text-[var(--accent)]/80">
+                  {monogram}
+                </span>
+                <span className="font-body text-[10px] uppercase tracking-[0.16em] text-[var(--text-tertiary)]">
+                  Foto Sampul
+                </span>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -107,9 +122,11 @@ export function RoseOpening(props: TemplateOpeningProps) {
             : "items-center text-center"
         }`}
       >
-        <p style={secondaryTextStyle} className="eyebrow">
-          {resolvedCover.label}
-        </p>
+        {resolvedCover.label && (
+          <p style={secondaryTextStyle} className="eyebrow">
+            {resolvedCover.label}
+          </p>
+        )}
 
         <h1
           data-kn-role="romantic-cover-title"
@@ -132,9 +149,11 @@ export function RoseOpening(props: TemplateOpeningProps) {
           </div>
         )}
 
-        <p style={secondaryTextStyle} className="font-body text-xs sm:text-sm tracking-[0.14em] text-[var(--text-secondary)]">
-          {displayDate}
-        </p>
+        {displayDate && (
+          <p style={secondaryTextStyle} className="font-body text-xs sm:text-sm tracking-[0.14em] text-[var(--text-secondary)]">
+            {displayDate}
+          </p>
+        )}
 
         {showGuestName && (
           <div className="mt-1 rounded-xl border border-[var(--accent)]/30 bg-[var(--bg-elevated)]/85 px-4 sm:px-5 py-2 sm:py-2.5 max-w-full sm:max-w-sm">

@@ -39,17 +39,19 @@ export function generateUniqueSectionId(
 export function getSectionDisplaySubtitle(section: InvitationSection): string | null {
   switch (section.type) {
     case "couple":
-      return section.props.sectionLabel !== "Couple" ? section.props.sectionLabel : null;
+      return section.props.sectionLabel !== "Couple"
+        ? section.props.sectionLabel || "Profil Mempelai"
+        : "Profil Mempelai";
     case "quote": {
       const ref = section.props.reference?.trim();
       if (ref) return ref;
       const snippet = section.props.translation.trim() || section.props.text.trim();
-      return snippet.length > 34 ? `${snippet.slice(0, 34)}…` : snippet || null;
+      return snippet.length > 34 ? `${snippet.slice(0, 34)}…` : snippet || "Kutipan belum diisi";
     }
     case "events":
       return `${section.props.items.length} acara · ${section.props.sectionLabel}`;
     case "countdown":
-      return section.props.pastMessage.slice(0, 32) || null;
+      return section.props.pastMessage.slice(0, 32) || "Hitung mundur";
     case "image_break":
       return section.props.caption.trim() || "Foto tanpa keterangan";
     case "story":
@@ -57,7 +59,7 @@ export function getSectionDisplaySubtitle(section: InvitationSection): string | 
     case "gallery":
       return `${section.props.items.length} foto · ${section.props.sectionLabel}`;
     case "rsvp":
-      return section.props.mainEventTitle || section.props.sectionLabel;
+      return section.props.mainEventTitle || section.props.sectionLabel || "Konfirmasi";
     case "wishes":
       return section.props.sectionLabel;
     case "catch_the_love":
@@ -65,7 +67,7 @@ export function getSectionDisplaySubtitle(section: InvitationSection): string | 
     case "digital_gift":
       return `${section.props.methods.length} metode · ${section.props.sectionLabel}`;
     case "closing":
-      return section.props.signatureHeading;
+      return section.props.signatureHeading.trim() || "Penutup";
     case "custom":
       return `${section.props.elements.length} elemen · ${section.props.sectionLabel}`;
   }
@@ -86,9 +88,9 @@ export function createDefaultSection(
         type: "quote",
         visible: true,
         props: {
-          text: "Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup agar kamu merasa tenteram bersamanya.",
-          translation: "QS. Ar-Rum: 21",
-          reference: "QS. Ar-Rum: 21",
+          text: "",
+          translation: "",
+          reference: "",
           dir: "ltr",
           lang: "id",
         },
@@ -101,19 +103,7 @@ export function createDefaultSection(
         props: {
           sectionLabel: "Jadwal Acara",
           enableGuestExtraEvents: false,
-          items: [
-            {
-              id: makeItemId("ev"),
-              title: "Akad & Resepsi",
-              dateISO: doc.wedding.date,
-              dayName: "Minggu",
-              times: [{ label: "Resepsi", value: "10:00 – 14:00 WIB" }],
-              venue: "Gedung Serbaguna",
-              address: "Jakarta Selatan",
-              mapsUrl: "https://maps.google.com",
-              rsvpEnabled: true,
-            },
-          ],
+          items: [],
         },
       };
     case "countdown":
@@ -121,7 +111,7 @@ export function createDefaultSection(
         id,
         type: "countdown",
         visible: true,
-        props: { pastMessage: "Hari bahagia kami telah tiba." },
+        props: { pastMessage: "" },
       };
     case "image_break":
       return {
@@ -129,8 +119,8 @@ export function createDefaultSection(
         type: "image_break",
         visible: true,
         props: {
-          image: "/images/gallery-1.jpg",
-          caption: doc.couple.displayPair,
+          image: "",
+          caption: "",
         },
       };
     case "story":
@@ -140,15 +130,8 @@ export function createDefaultSection(
         visible: true,
         props: {
           sectionLabel: "Kisah Kami",
-          subtitle: "Perjalanan menuju hari bahagia",
-          items: [
-            {
-              id: makeItemId("story"),
-              title: "Pertemuan Pertama",
-              date: "2023",
-              description: "Awal mula cerita kami dimulai.",
-            },
-          ],
+          subtitle: "",
+          items: [],
         },
       };
     case "gallery":
@@ -158,20 +141,7 @@ export function createDefaultSection(
         visible: true,
         props: {
           sectionLabel: "Galeri",
-          items: [
-            {
-              id: makeItemId("g"),
-              src: "/images/gallery-0.jpg",
-              alt: doc.couple.displayPair,
-              aspect: "tall",
-            },
-            {
-              id: makeItemId("g"),
-              src: "/images/gallery-2.jpg",
-              alt: doc.couple.displayPair,
-              aspect: "square",
-            },
-          ],
+          items: [],
         },
       };
     case "rsvp":
@@ -181,9 +151,9 @@ export function createDefaultSection(
         visible: true,
         props: {
           sectionLabel: "Konfirmasi",
-          deadlineNote: "Mohon konfirmasi kehadiran Anda.",
-          mainEventTitle: "Akad & Resepsi",
-          mainEventDayName: "Minggu",
+          deadlineNote: "",
+          mainEventTitle: "",
+          mainEventDayName: "",
           enableGuestExtraEvents: false,
         },
       };
@@ -198,18 +168,9 @@ export function createDefaultSection(
         visible: true,
         props: {
           sectionLabel: "Tanda Kasih",
-          note: "Doa restu Anda merupakan karunia terindah bagi kami.",
-          revealedSubtitle: "Jika berkenan berbagi kebahagiaan, berikut informasi rekening kami.",
-          methods: [
-            {
-              id: makeItemId("gift"),
-              owner: "bride",
-              type: "bank",
-              label: "BCA",
-              accountNumber: "1234567890",
-              accountHolder: doc.couple.bride.fullName,
-            },
-          ],
+          note: "",
+          revealedSubtitle: "",
+          methods: [],
         },
       };
     case "closing":
@@ -218,10 +179,10 @@ export function createDefaultSection(
         type: "closing",
         visible: true,
         props: {
-          eyebrow: "Kami yang berbahagia",
-          message: "Merupakan kehormatan dan kebahagiaan bagi kami apabila Anda berkenan hadir.",
+          eyebrow: "",
+          message: "",
           signatureHeading: doc.couple.displayPair,
-          familyNote: "Beserta keluarga besar",
+          familyNote: "",
         },
       };
     case "custom":
@@ -235,29 +196,7 @@ export function createDefaultSection(
           columns: 2,
           gap: 16,
           alignItems: "center",
-          elements: [
-            {
-              id: makeItemId("el"),
-              kind: "ornament",
-              visible: true,
-              ornament: "flourish",
-              widthPx: 140,
-            },
-            {
-              id: makeItemId("el"),
-              kind: "text",
-              visible: true,
-              role: "heading",
-              text: "Tambahkan Judul atau Pesan Khusus",
-            },
-            {
-              id: makeItemId("el"),
-              kind: "text",
-              visible: true,
-              role: "body",
-              text: "Susun teks, foto, ornamen, ikon, garis, atau tombol sesuai kebutuhan acara Anda.",
-            },
-          ],
+          elements: [],
         },
       };
   }
@@ -626,8 +565,8 @@ export function createDefaultCustomElement(
         id,
         kind: "image",
         visible: true,
-        src: "/images/gallery-0.jpg",
-        alt: "Foto tambahan",
+        src: "",
+        alt: "",
       };
     case "button":
       return {
@@ -635,7 +574,7 @@ export function createDefaultCustomElement(
         kind: "button",
         visible: true,
         text: "Buka Tautan",
-        href: "https://maps.google.com",
+        href: "",
         variant: "outline",
         openInNewTab: true,
       };

@@ -18,6 +18,7 @@ export function CoastalFooter({
   maker = invitation.maker,
 }: TemplateFooterProps) {
   const year = new Date().getFullYear();
+  const resolvedCoupleLabel = coupleLabel.trim() || "Undangan Pernikahan";
   return (
     <footer
       data-kn-template-component="coastal-footer"
@@ -25,7 +26,7 @@ export function CoastalFooter({
     >
       <div className="section-inner space-y-2">
         <p className="font-display text-[11px] uppercase tracking-[0.24em] text-[var(--text-tertiary)]">
-          &copy; {year} {coupleLabel}
+          &copy; {year} {resolvedCoupleLabel}
         </p>
         {maker && (
           <p className="font-body text-xs text-[var(--text-tertiary)]">

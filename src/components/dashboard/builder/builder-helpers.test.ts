@@ -4,14 +4,17 @@ import { mediaStyleSchema } from "@/src/modules/invitations/schema";
 import { buildMediaStyleCss } from "@/src/modules/invitations/styles";
 import { applyTemplateToDocument } from "@/src/templates/registry";
 import {
+  buildBuilderTargetHref,
   buildWhatsAppShareUrl,
   formatIndonesianDayName,
   formatIndonesianDisplayDate,
+  getFormSectionStatus,
   getPhotoAdjustmentSummary,
   initialFromName,
   isFormSectionComplete,
   mapReadinessKeyToTarget,
 } from "./builder-helpers";
+import { buildStarterInvitationDocument } from "@/src/modules/invitations/starter";
 
 describe("builder-helpers", () => {
   it("formats Indonesian display date and day name accurately", () => {
@@ -34,7 +37,26 @@ describe("builder-helpers", () => {
     expect(decoded).toContain("https://kalanikah.id/i/nadia-dimas");
   });
 
-  it("evaluates completion for all 7 content form sections", () => {
+  it("evaluates honest progress states for clean empty, partial, and complete drafts", () => {
+    const clean = buildStarterInvitationDocument({
+      starterKey: "classic-signature",
+      title: "",
+    });
+    expect(getFormSectionStatus(clean, "couple")).toEqual({ state: "empty", label: "Belum diisi" });
+    expect(getFormSectionStatus(clean, "parents")).toEqual({ state: "empty", label: "Belum diisi" });
+    expect(getFormSectionStatus(clean, "events")).toEqual({ state: "empty", label: "Belum diisi" });
+    expect(getFormSectionStatus(clean, "closing")).toEqual({ state: "empty", label: "Belum diisi" });
+    expect(getFormSectionStatus(clean, "story")).toEqual({ state: "optional", label: "Opsional" });
+    expect(getFormSectionStatus(clean, "gift")).toEqual({ state: "optional", label: "Opsional" });
+    expect(getFormSectionStatus(clean, "rsvp")).toEqual({ state: "optional", label: "Opsional" });
+
+    const partial = structuredClone(clean);
+    partial.couple.bride.fullName = "Sari Melati";
+    expect(getFormSectionStatus(partial, "couple")).toEqual({
+      state: "partial",
+      label: "Sebagian terisi",
+    });
+
     const keys = [
       "couple",
       "parents",
@@ -73,11 +95,15 @@ describe("builder-helpers", () => {
     ).toBe("Diperbesar · Diputar 90° · Bingkai 4:5 · Fokus disesuaikan");
   });
 
-  it("maps readiness keys to the correct builder step and form section", () => {
+  it("maps readiness keys to the correct builder step and deep-link href", () => {
     expect(mapReadinessKeyToTarget("couple")).toEqual({ step: "content", section: "couple" });
     expect(mapReadinessKeyToTarget("date")).toEqual({ step: "content", section: "couple" });
     expect(mapReadinessKeyToTarget("cover")).toEqual({ step: "photos" });
     expect(mapReadinessKeyToTarget("event")).toEqual({ step: "content", section: "events" });
+    expect(buildBuilderTargetHref("inv-1", "cover")).toBe("/dashboard/inv-1?step=photos");
+    expect(buildBuilderTargetHref("inv-1", "event")).toBe(
+      "/dashboard/inv-1?step=content&section=events"
+    );
   });
 
   it("preserves user content when switching templates", () => {

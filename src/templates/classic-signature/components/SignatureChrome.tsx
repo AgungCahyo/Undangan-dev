@@ -22,6 +22,7 @@ export function SignatureFooter({
   maker = invitation.maker,
 }: TemplateFooterProps) {
   const year = new Date().getFullYear();
+  const resolvedCoupleLabel = coupleLabel.trim() || "Undangan Pernikahan";
 
   return (
     <footer
@@ -35,7 +36,7 @@ export function SignatureFooter({
           <span className="flex-1 max-w-[120px] md:max-w-[200px] h-px bg-[var(--border)]" />
         </div>
         <p className="text-center text-[var(--text-tertiary)] text-[11px] md:text-xs font-body tracking-[0.05em] leading-relaxed [overflow-wrap:anywhere]">
-          &copy; {year} {coupleLabel}. All rights reserved.
+          &copy; {year} {resolvedCoupleLabel}. All rights reserved.
         </p>
         {maker && (
           <p className="text-center text-[var(--text-tertiary)] text-[11px] md:text-xs font-body tracking-[0.05em] mt-2 [overflow-wrap:anywhere]">

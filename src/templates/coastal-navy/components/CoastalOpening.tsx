@@ -30,21 +30,25 @@ export function CoastalOpening(props: TemplateOpeningProps) {
   } = useResolvedOpening(props);
 
   const isEditorial = layoutVariant === "editorial";
+  const hasCoverImage = Boolean(resolvedCover.image?.trim());
+  const blurUrl = hasCoverImage ? getBlurDataURL(resolvedCover.image) : undefined;
 
   const backgroundBackdrop = (
     <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
-      <Image
-        src={resolvedCover.image}
-        alt=""
-        fill
-        priority
-        unoptimized={shouldUseUnoptimizedImage(resolvedCover.image)}
-        style={mediaCss.imgStyle}
-        className="object-cover object-center opacity-22"
-        sizes="100vw"
-        placeholder={getBlurDataURL(resolvedCover.image) ? "blur" : "empty"}
-        blurDataURL={getBlurDataURL(resolvedCover.image)}
-      />
+      {hasCoverImage && (
+        <Image
+          src={resolvedCover.image}
+          alt=""
+          fill
+          priority
+          unoptimized={shouldUseUnoptimizedImage(resolvedCover.image)}
+          style={mediaCss.imgStyle}
+          className="object-cover object-center opacity-22"
+          sizes="100vw"
+          placeholder={blurUrl ? "blur" : "empty"}
+          blurDataURL={blurUrl}
+        />
+      )}
       <div
         className="absolute inset-0"
         style={
@@ -74,8 +78,8 @@ export function CoastalOpening(props: TemplateOpeningProps) {
         data-kn-role="gala-date-band"
         className="w-full px-3 sm:px-4 py-1.5 sm:py-2.5 flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 text-[10px] font-display uppercase tracking-[0.16em] sm:tracking-[0.26em]"
       >
-        <span style={secondaryTextStyle}>{resolvedCover.label}</span>
-        <span style={secondaryTextStyle}>{displayDate}</span>
+        <span style={secondaryTextStyle}>{resolvedCover.label || "Undangan Pernikahan"}</span>
+        <span style={secondaryTextStyle}>{displayDate || "Tanggal belum diatur"}</span>
       </div>
 
       {/* Main Split Gala Stage */}
@@ -97,18 +101,29 @@ export function CoastalOpening(props: TemplateOpeningProps) {
         >
           <div data-kn-role="gala-card" className="p-1 sm:p-2">
             <div className="relative aspect-[3/4] w-full overflow-hidden bg-[var(--muted)]">
-              <Image
-                src={resolvedCover.image}
-                alt="Wedding cover"
-                fill
-                priority
-                unoptimized={shouldUseUnoptimizedImage(resolvedCover.image)}
-                style={mediaCss.imgStyle}
-                className="object-cover object-center"
-                sizes="(max-width: 768px) 220px, 340px"
-                placeholder={getBlurDataURL(resolvedCover.image) ? "blur" : "empty"}
-                blurDataURL={getBlurDataURL(resolvedCover.image)}
-              />
+              {hasCoverImage ? (
+                <Image
+                  src={resolvedCover.image}
+                  alt="Wedding cover"
+                  fill
+                  priority
+                  unoptimized={shouldUseUnoptimizedImage(resolvedCover.image)}
+                  style={mediaCss.imgStyle}
+                  className="object-cover object-center"
+                  sizes="(max-width: 768px) 220px, 340px"
+                  placeholder={blurUrl ? "blur" : "empty"}
+                  blurDataURL={blurUrl}
+                />
+              ) : (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-[var(--bg-secondary)] px-3 text-center">
+                  <span className="font-display text-2xl sm:text-3xl tracking-[0.2em] text-[var(--accent)]/80">
+                    {monogram}
+                  </span>
+                  <span className="font-display text-[9px] sm:text-[10px] uppercase tracking-[0.16em] text-[var(--text-tertiary)]">
+                    Foto Sampul
+                  </span>
+                </div>
+              )}
             </div>
           </div>
         </div>

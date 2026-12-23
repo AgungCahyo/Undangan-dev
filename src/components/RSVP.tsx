@@ -244,9 +244,11 @@ function RSVPInner({
                       <p className="font-display text-lg leading-tight text-[var(--text-primary)]">
                         {row.title}
                       </p>
-                      <p className="font-body text-xs text-[var(--text-tertiary)] mt-0.5">
-                        {row.date}
-                      </p>
+                      {row.date && (
+                        <p className="font-body text-xs text-[var(--text-tertiary)] mt-0.5">
+                          {row.date}
+                        </p>
+                      )}
                     </div>
                     <AttendanceChoice
                       labelId={labelId}

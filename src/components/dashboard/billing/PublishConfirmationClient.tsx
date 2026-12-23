@@ -40,6 +40,7 @@ import {
   StatusText,
 } from "@/src/components/ui/primitives";
 import { useToast } from "@/src/components/ui/Toast";
+import { buildBuilderTargetHref } from "@/src/components/dashboard/builder/builder-helpers";
 
 interface MidtransClientConfig {
   clientKey: string;
@@ -537,14 +538,14 @@ export function PublishConfirmationClient({
               />
             ) : (
               <div className="h-full w-full flex items-center justify-center p-2 text-center font-display text-sm text-[var(--text-secondary)]">
-                {preview.coupleLabel}
+                {preview.coupleLabel || invitation.title || "Draft Undangan"}
               </div>
             )}
           </div>
           <div className="space-y-1 flex-1 min-w-0">
             <p className="eyebrow text-[var(--accent)]">Konfirmasi Publikasi Undangan</p>
             <h1 className="font-display text-2xl sm:text-3xl font-light text-[var(--text-primary)]">
-              {invitation.title}
+              {invitation.title || preview.coupleLabel || "Draft Undangan"}
             </h1>
             <p className="font-body text-xs sm:text-sm text-[var(--text-secondary)]">
               Tautan: <span className="font-mono text-[var(--text-primary)]">/i/{invitation.slug}</span>{" "}
@@ -671,11 +672,29 @@ export function PublishConfirmationClient({
                 Lengkapi di Editor
               </Link>
             </div>
-            <ul className="grid gap-1.5 sm:grid-cols-2 list-disc pl-5 text-[var(--text-secondary)]">
+            <ul className="divide-y divide-[var(--border-subtle)] border border-[var(--status-warning-border)]/40 bg-[var(--bg-elevated)]/70">
               {readiness.checks
                 .filter((c) => !c.passed)
                 .map((c) => (
-                  <li key={c.key}>{c.label}</li>
+                  <li
+                    key={c.key}
+                    className="px-3.5 py-2.5 flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-medium text-[var(--text-primary)]">{c.label}</p>
+                      {c.hint ? (
+                        <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+                          {c.hint}
+                        </p>
+                      ) : null}
+                    </div>
+                    <Link
+                      href={buildBuilderTargetHref(invitation.id, c.key)}
+                      className="shrink-0 font-medium text-[var(--accent)] underline underline-offset-4 hover:opacity-80"
+                    >
+                      Lengkapi
+                    </Link>
+                  </li>
                 ))}
             </ul>
           </section>

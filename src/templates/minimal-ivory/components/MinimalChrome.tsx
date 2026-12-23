@@ -18,13 +18,14 @@ export function MinimalFooter({
   maker = invitation.maker,
 }: TemplateFooterProps) {
   const year = new Date().getFullYear();
+  const resolvedCoupleLabel = coupleLabel.trim() || "Undangan Pernikahan";
   return (
     <footer
       data-kn-template-component="minimal-footer"
       className="bg-[var(--bg-primary)] pt-8 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-28 border-t border-[var(--border)]"
     >
       <div className="section-inner flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] font-mono text-[var(--text-tertiary)] uppercase tracking-[0.14em]">
-        <p>&copy; {year} {coupleLabel}</p>
+        <p>&copy; {year} {resolvedCoupleLabel}</p>
         {maker && (
           <p>
             System //{" "}

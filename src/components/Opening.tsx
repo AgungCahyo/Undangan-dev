@@ -95,13 +95,20 @@ export function Opening({
   const { imgStyle: coverImgStyle } = buildMediaStyleCss(resolvedCover.mediaStyle);
   const bride = brideProp ?? invitation.couple.bride;
   const groom = groomProp ?? invitation.couple.groom;
-  const monogram =
-    brideProp?.monogramInitial && groomProp?.monogramInitial
-      ? `${brideProp.monogramInitial}${groomProp.monogramInitial}`.toUpperCase()
-      : `${bride.name.charAt(10) || bride.name.charAt(0)}${groom.name.charAt(0)}`;
+  const hasCoverImage = Boolean(resolvedCover.image?.trim());
+  const resolvedMonogram =
+    brideProp?.monogramInitial?.trim() || groomProp?.monogramInitial?.trim()
+      ? `${brideProp?.monogramInitial?.trim() ?? ""}${groomProp?.monogramInitial?.trim() ?? ""}`.toUpperCase()
+      : `${(brideProp?.displayName?.trim() || bride.name.trim()).charAt(0)}${(groomProp?.displayName?.trim() || groom.name.trim()).charAt(0)}`.toUpperCase();
+  const monogram = resolvedMonogram || "♡";
   const brideHeading =
-    brideProp?.displayName ?? getDisplayName(bride.name.split(" ").slice(-2).join(" "));
-  const groomHeading = groomProp?.displayName ?? getDisplayName(groom.name);
+    brideProp?.displayName?.trim() ||
+    getDisplayName(bride.name.split(" ").slice(-2).join(" ")) ||
+    "Mempelai Wanita";
+  const groomHeading =
+    groomProp?.displayName?.trim() ||
+    getDisplayName(groom.name) ||
+    "Mempelai Pria";
   const showGuestName = Boolean(guestName && guestName.trim() && guestName !== "Tamu");
 
   const layoutVariant: CoverLayoutVariant = resolvedCover.layoutVariant ?? "asymmetric";
@@ -146,7 +153,9 @@ export function Opening({
 
   const backgroundNode = (
     <div className="absolute inset-0">
-      {isEditorMode ? (
+      {!hasCoverImage ? (
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,var(--bg-secondary),var(--bg-primary))]" />
+      ) : isEditorMode ? (
         <div className="absolute inset-0">
           <Image
             src={resolvedCover.image}

@@ -54,8 +54,10 @@ function SignaturePersonBlock({
 }) {
   const isLeft = align === "left";
   const isCenter = align === "center";
+  const hasPhoto = Boolean(photo?.trim());
   const unoptimized = shouldUseUnoptimizedImage(photo);
-  const blurUrl = unoptimized ? undefined : getBlurDataURL(photo);
+  const blurUrl = hasPhoto && !unoptimized ? getBlurDataURL(photo) : undefined;
+  const monogramChar = name.trim().charAt(0).toUpperCase() || "♡";
 
   const photoFrame = (
     <div
@@ -84,17 +86,26 @@ function SignaturePersonBlock({
           aspectRatio: undefined,
         }}
       >
-        <Image
-          src={photo}
-          alt={name}
-          fill
-          unoptimized={unoptimized}
-          className="object-cover object-top grayscale-[15%] contrast-[1.03]"
-          style={mediaCss.imgStyle}
-          sizes="(max-width: 768px) 260px, 300px"
-          placeholder={blurUrl ? "blur" : "empty"}
-          blurDataURL={blurUrl}
-        />
+        {hasPhoto ? (
+          <Image
+            src={photo}
+            alt={name}
+            fill
+            unoptimized={unoptimized}
+            className="object-cover object-top grayscale-[15%] contrast-[1.03]"
+            style={mediaCss.imgStyle}
+            sizes="(max-width: 768px) 260px, 300px"
+            placeholder={blurUrl ? "blur" : "empty"}
+            blurDataURL={blurUrl}
+          />
+        ) : (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-[var(--bg-secondary)] px-4 text-center">
+            <span className="font-maellen text-3xl text-[var(--accent)]/80">{monogramChar}</span>
+            <span className="font-body text-[10px] uppercase tracking-[0.16em] text-[var(--text-tertiary)]">
+              Foto belum diunggah
+            </span>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -114,7 +125,7 @@ function SignaturePersonBlock({
           }`}
           aria-hidden="true"
         >
-          {name.charAt(0)}
+          {monogramChar}
         </span>
         <h2
           data-kn-role="signature-couple-name"
@@ -341,14 +352,16 @@ export function SignatureQuote({
   backdropStyle,
 }: TemplateQuoteProps) {
   const mediaCss = buildMediaStyleCss(backdropStyle);
+  const hasBackdrop = Boolean(backdropImage?.trim());
   const unoptimized = shouldUseUnoptimizedImage(backdropImage);
+  const hasQuoteContent = Boolean(text?.trim() || translation?.trim() || reference?.trim());
 
   return (
     <section
       data-kn-template-component="signature-quote"
       className="relative section bg-[var(--bg-secondary)] overflow-hidden"
     >
-      {backdropImage && (
+      {hasBackdrop && (
         <div aria-hidden="true" className="absolute inset-0 pointer-events-none opacity-15">
           <Image
             src={backdropImage}
@@ -364,26 +377,34 @@ export function SignatureQuote({
       )}
       <div className="relative z-10 section-inner">
         <div className="max-w-[var(--prose-max)] mx-auto text-center py-6 md:py-10">
-          {text && (
-            <blockquote
-              className="font-display text-[clamp(1.375rem,3.8vw,2.15rem)] text-[var(--text-primary)] leading-[2] text-balance [overflow-wrap:anywhere]"
-              dir={dir}
-              lang={lang}
-            >
-              {text}
-            </blockquote>
-          )}
-
-          <div className="flex justify-center my-8 md:my-12">
-            <Flourish className="text-[var(--accent)] opacity-70" />
-          </div>
-
-          {translation && (
-            <p className="text-sm md:text-[0.95rem] text-[var(--text-secondary)] font-body italic leading-relaxed max-w-md mx-auto [overflow-wrap:anywhere]">
-              {translation}
+          {!hasQuoteContent ? (
+            <p className="text-sm text-[var(--text-tertiary)] font-body italic">
+              Kutipan belum ditambahkan.
             </p>
+          ) : (
+            <>
+              {text && (
+                <blockquote
+                  className="font-display text-[clamp(1.375rem,3.8vw,2.15rem)] text-[var(--text-primary)] leading-[2] text-balance [overflow-wrap:anywhere]"
+                  dir={dir}
+                  lang={lang}
+                >
+                  {text}
+                </blockquote>
+              )}
+
+              <div className="flex justify-center my-8 md:my-12">
+                <Flourish className="text-[var(--accent)] opacity-70" />
+              </div>
+
+              {translation && (
+                <p className="text-sm md:text-[0.95rem] text-[var(--text-secondary)] font-body italic leading-relaxed max-w-md mx-auto [overflow-wrap:anywhere]">
+                  {translation}
+                </p>
+              )}
+              {reference && <p className="eyebrow mt-6">{reference}</p>}
+            </>
           )}
-          {reference && <p className="eyebrow mt-6">{reference}</p>}
         </div>
       </div>
     </section>
@@ -397,7 +418,7 @@ function SignatureEventBlock({
   item: TemplateEventDetailsItem;
   asCard?: boolean;
 }) {
-  const { day, month, year } = splitEventDate(item.dateISO);
+  const { day, month, year, isValid } = splitEventDate(item.dateISO);
   const visibleTimes = item.times.filter((t) => Boolean(t.label?.trim() || t.value?.trim()));
 
   return (
@@ -408,17 +429,27 @@ function SignatureEventBlock({
           : "text-center min-w-0"
       }
     >
-      <p className="eyebrow mb-4 [overflow-wrap:anywhere]">{item.title}</p>
-      <p className="eyebrow mb-3 text-[var(--text-secondary)]">{item.dayName}</p>
-      <p
-        data-kn-role="signature-event-day"
-        className="font-display text-[clamp(3.25rem,12vw,5.75rem)] leading-none tracking-tight text-[var(--text-primary)] tabular-nums"
-      >
-        {String(day).padStart(2, "0")}
-      </p>
-      <p className="font-display italic text-lg md:text-xl text-[var(--text-secondary)] mt-2 mb-8">
-        {month} {year}
-      </p>
+      <p className="eyebrow mb-4 [overflow-wrap:anywhere]">{item.title || "Acara"}</p>
+      {isValid ? (
+        <>
+          {item.dayName && (
+            <p className="eyebrow mb-3 text-[var(--text-secondary)]">{item.dayName}</p>
+          )}
+          <p
+            data-kn-role="signature-event-day"
+            className="font-display text-[clamp(3.25rem,12vw,5.75rem)] leading-none tracking-tight text-[var(--text-primary)] tabular-nums"
+          >
+            {String(day).padStart(2, "0")}
+          </p>
+          <p className="font-display italic text-lg md:text-xl text-[var(--text-secondary)] mt-2 mb-8">
+            {month} {year}
+          </p>
+        </>
+      ) : (
+        <p className="font-display italic text-lg text-[var(--text-tertiary)] my-6">
+          Tanggal belum diatur
+        </p>
+      )}
 
       {visibleTimes.length > 0 && (
         <div
@@ -533,7 +564,7 @@ export function SignatureEvents(props: TemplateEventDetailsProps) {
         ) : layoutVariant === "timeline" ? (
           <div className="relative pl-5 sm:pl-6 md:pl-8 border-l border-[var(--border)] space-y-8 sm:space-y-10 max-w-2xl mx-auto text-left">
             {resolvedItems.map((item) => {
-              const { day, month, year } = splitEventDate(item.dateISO);
+              const { day, month, year, isValid } = splitEventDate(item.dateISO);
               const visibleTimes = item.times.filter((t) =>
                 Boolean(t.label?.trim() || t.value?.trim())
               );
@@ -548,10 +579,12 @@ export function SignatureEvents(props: TemplateEventDetailsProps) {
                   />
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="eyebrow text-[var(--accent)] [overflow-wrap:anywhere]">
-                      {item.title}
+                      {item.title || "Acara"}
                     </p>
                     <span className="text-xs text-[var(--text-tertiary)] tabular-nums">
-                      {item.dayName}, {String(day).padStart(2, "0")} {month} {year}
+                      {isValid
+                        ? `${item.dayName ? `${item.dayName}, ` : ""}${String(day).padStart(2, "0")} ${month} ${year}`
+                        : "Tanggal belum diatur"}
                     </span>
                   </div>
                   {visibleTimes.length > 0 && (
@@ -597,7 +630,7 @@ export function SignatureEvents(props: TemplateEventDetailsProps) {
         ) : layoutVariant === "minimal" ? (
           <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)] max-w-4xl mx-auto">
             {resolvedItems.map((item) => {
-              const { day, month, year } = splitEventDate(item.dateISO);
+              const { day, month, year, isValid } = splitEventDate(item.dateISO);
               const visibleTimes = item.times.filter((t) =>
                 Boolean(t.label?.trim() || t.value?.trim())
               );
@@ -608,18 +641,28 @@ export function SignatureEvents(props: TemplateEventDetailsProps) {
                   className="py-6 grid grid-cols-1 md:grid-cols-[150px_1fr_auto] gap-4 md:gap-5 items-start md:items-center text-left min-w-0"
                 >
                   <div>
-                    <p className="text-[11px] uppercase tracking-[0.16em] text-[var(--text-tertiary)]">
-                      {item.dayName}
-                    </p>
-                    <p className="font-display text-4xl text-[var(--text-primary)] leading-none tabular-nums mt-1">
-                      {String(day).padStart(2, "0")}
-                    </p>
-                    <p className="text-xs text-[var(--text-secondary)] mt-1">
-                      {month} {year}
-                    </p>
+                    {isValid ? (
+                      <>
+                        {item.dayName && (
+                          <p className="text-[11px] uppercase tracking-[0.16em] text-[var(--text-tertiary)]">
+                            {item.dayName}
+                          </p>
+                        )}
+                        <p className="font-display text-4xl text-[var(--text-primary)] leading-none tabular-nums mt-1">
+                          {String(day).padStart(2, "0")}
+                        </p>
+                        <p className="text-xs text-[var(--text-secondary)] mt-1">
+                          {month} {year}
+                        </p>
+                      </>
+                    ) : (
+                      <p className="text-xs text-[var(--text-tertiary)]">
+                        Tanggal belum diatur
+                      </p>
+                    )}
                   </div>
                   <div className="space-y-1.5 min-w-0">
-                    <p className="eyebrow [overflow-wrap:anywhere]">{item.title}</p>
+                    <p className="eyebrow [overflow-wrap:anywhere]">{item.title || "Acara"}</p>
                     {item.venue && (
                       <p className="font-display text-xl text-[var(--text-primary)] [overflow-wrap:anywhere]">
                         {item.venue}
@@ -710,8 +753,12 @@ export function SignatureCountdown(props: TemplateCountdownProps) {
       <div className="section-inner">
         {time === null ? (
           <div className="h-28 flex items-center justify-center">
-            <p className="eyebrow">{displayDate}</p>
+            {displayDate && <p className="eyebrow">{displayDate}</p>}
           </div>
+        ) : time.isUnset ? (
+          <p className="text-center font-body text-sm text-[var(--text-secondary)]">
+            Hitung mundur akan aktif setelah tanggal acara diatur.
+          </p>
         ) : time.isPast ? (
           <p className="text-center font-display text-2xl md:text-3xl text-[var(--text-primary)] italic [overflow-wrap:anywhere]">
             {pastMessage}
@@ -747,9 +794,11 @@ export function SignatureCountdown(props: TemplateCountdownProps) {
                 </Fragment>
               ))}
             </div>
-            <p className="eyebrow text-center mt-10 sm:mt-12 md:mt-16 [overflow-wrap:anywhere]">
-              {displayDate}
-            </p>
+            {displayDate && (
+              <p className="eyebrow text-center mt-10 sm:mt-12 md:mt-16 [overflow-wrap:anywhere]">
+                {displayDate}
+              </p>
+            )}
           </>
         )}
       </div>
@@ -762,7 +811,7 @@ export function SignatureImageBreak({
   caption = invitation.breather.caption,
   mediaStyle,
 }: TemplateImageBreakProps) {
-  if (!image) return null;
+  if (!image?.trim()) return null;
   const { imgStyle, containerStyle, hasAspectOverride } = buildMediaStyleCss(mediaStyle);
   const unoptimized = shouldUseUnoptimizedImage(image);
   const blurUrl = unoptimized ? undefined : getBlurDataURL(image);

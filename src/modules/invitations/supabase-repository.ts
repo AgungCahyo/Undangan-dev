@@ -16,6 +16,7 @@ import {
   validateInvitationSlug,
   type StarterTemplateKey,
 } from "./starter";
+import { evaluatePublicationReadiness } from "./readiness";
 
 import {
   getInvitationEntitlements,
@@ -693,7 +694,7 @@ export async function createWorkspaceInvitation(
       is_legacy_root: false,
       title: doc.meta.title,
       event_timezone: doc.wedding.timezone,
-      primary_event_date: doc.wedding.date,
+      primary_event_date: doc.wedding.date || null,
       template_id: templateId,
       template_version_id: templateVersionId,
     })
@@ -839,7 +840,7 @@ export async function saveInvitationDraft(
       draft_revision_id: createdRev.id,
       title: doc.meta.title,
       event_timezone: doc.wedding.timezone,
-      primary_event_date: doc.wedding.date,
+      primary_event_date: doc.wedding.date || null,
       updated_at: now,
     })
     .eq("id", invitationId);
@@ -929,6 +930,19 @@ export async function publishInvitationDraft(
   );
   if (!draftDoc) {
     return { ok: false, status: 400, error: "Dokumen draft tidak valid untuk dipublikasikan." };
+  }
+
+  const readiness = evaluatePublicationReadiness(draftDoc, String(invRow.slug ?? ""));
+  if (!readiness.ready) {
+    const firstMissing = readiness.checks.find((c) => !c.passed);
+    return {
+      ok: false,
+      status: 400,
+      error:
+        firstMissing?.hint ||
+        firstMissing?.label ||
+        "Data undangan belum lengkap untuk diterbitkan.",
+    };
   }
 
   let pubRev: { id: string; revision_number: number } | null = null;
@@ -1338,7 +1352,7 @@ export async function duplicateWorkspaceInvitation(
       is_legacy_root: false,
       title: nextTitle,
       event_timezone: clonedDoc.wedding.timezone,
-      primary_event_date: clonedDoc.wedding.date,
+      primary_event_date: clonedDoc.wedding.date || null,
       template_id: source.template_id,
       template_version_id: source.template_version_id,
     })

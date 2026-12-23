@@ -26,7 +26,10 @@ export function Closing({
   const isEditorMode = renderMode === "editor";
   const { couple } = invitation;
   const monogram =
-    monogramProp ?? `${couple.bride.name.charAt(10) || couple.bride.name.charAt(0)}${couple.groom.name.charAt(0)}`;
+    (monogramProp !== undefined
+      ? monogramProp.trim()
+      : `${couple.bride.name.charAt(10) || couple.bride.name.charAt(0)}${couple.groom.name.charAt(0)}`) || "♡";
+  const displayHeading = signatureHeading.trim() || "Mempelai Berbahagia";
 
   return (
     <section
@@ -55,16 +58,18 @@ export function Closing({
             </span>
           </motion.div>
 
-          <motion.p
-            initial={isEditorMode ? false : "hidden"}
-            whileInView="visible"
-            viewport={viewportOnce}
-            variants={fadeUp}
-            transition={{ ...easeOut, delay: isEditorMode ? 0 : 0.12 }}
-            className="font-body text-sm md:text-base text-[var(--text-secondary)] leading-relaxed max-w-md mx-auto"
-          >
-            {message}
-          </motion.p>
+          {message && (
+            <motion.p
+              initial={isEditorMode ? false : "hidden"}
+              whileInView="visible"
+              viewport={viewportOnce}
+              variants={fadeUp}
+              transition={{ ...easeOut, delay: isEditorMode ? 0 : 0.12 }}
+              className="font-body text-sm md:text-base text-[var(--text-secondary)] leading-relaxed max-w-md mx-auto"
+            >
+              {message}
+            </motion.p>
+          )}
 
           <motion.div
             initial={isEditorMode ? false : "hidden"}
@@ -74,9 +79,9 @@ export function Closing({
             transition={{ ...easeOut, delay: isEditorMode ? 0 : 0.28 }}
             className="space-y-2 pt-2"
           >
-            <p className="eyebrow">{eyebrow}</p>
+            {eyebrow && <p className="eyebrow">{eyebrow}</p>}
             <h2 className="font-maellen text-[clamp(2.5rem,7vw,4.25rem)] text-[var(--text-primary)] leading-tight">
-              {signatureHeading}
+              {displayHeading}
             </h2>
             {familyNote && (
               <p className="font-body text-xs text-[var(--text-tertiary)] tracking-wider">

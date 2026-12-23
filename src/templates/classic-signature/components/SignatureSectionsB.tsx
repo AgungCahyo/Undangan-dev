@@ -50,7 +50,8 @@ export function SignatureStory({
   items = invitation.story,
 }: TemplateStoryProps) {
   const mediaCss = buildMediaStyleCss(backdropStyle);
-  const unoptimized = shouldUseUnoptimizedImage(backdropImage);
+  const backdropSrc = backdropImage?.trim() || "";
+  const unoptimized = shouldUseUnoptimizedImage(backdropSrc);
 
   return (
     <section
@@ -58,10 +59,10 @@ export function SignatureStory({
       data-kn-template-component="signature-story"
       className="relative section bg-[var(--bg-primary)] overflow-hidden"
     >
-      {backdropImage && (
+      {backdropSrc && (
         <div aria-hidden="true" className="absolute inset-0 pointer-events-none opacity-15">
           <Image
-            src={backdropImage}
+            src={backdropSrc}
             alt=""
             fill
             unoptimized={unoptimized}
@@ -87,13 +88,15 @@ export function SignatureStory({
                   className="absolute -left-[27px] sm:-left-[31px] md:-left-[43px] top-1.5 h-3 w-3 rounded-full bg-[var(--accent)] ring-4 ring-[var(--bg-primary)]"
                   aria-hidden="true"
                 />
-                <time className="eyebrow block mb-2 text-[var(--accent)]">{item.date}</time>
+                {item.date && <time className="eyebrow block mb-2 text-[var(--accent)]">{item.date}</time>}
                 <h3 className="display-heading text-[clamp(1.375rem,3vw,1.75rem)] mb-2 [overflow-wrap:anywhere]">
-                  {item.title}
+                  {item.title || "Momen"}
                 </h3>
-                <p className="prose-editorial text-sm md:text-base [overflow-wrap:anywhere]">
-                  {item.description}
-                </p>
+                {item.description && (
+                  <p className="prose-editorial text-sm md:text-base [overflow-wrap:anywhere]">
+                    {item.description}
+                  </p>
+                )}
               </article>
             ))}
           </div>
@@ -106,14 +109,16 @@ export function SignatureStory({
                   idx > 0 ? "border-t border-[var(--border-subtle)] pt-10" : ""
                 }`}
               >
-                <time className="eyebrow block">{item.date}</time>
+                {item.date && <time className="eyebrow block">{item.date}</time>}
                 <h3 className="display-heading text-[clamp(1.375rem,3vw,1.75rem)] [overflow-wrap:anywhere]">
-                  {item.title}
+                  {item.title || "Momen"}
                 </h3>
                 <span className="block w-8 h-px bg-[var(--accent)] mx-auto" aria-hidden="true" />
-                <p className="prose-editorial text-sm md:text-base mx-auto [overflow-wrap:anywhere]">
-                  {item.description}
-                </p>
+                {item.description && (
+                  <p className="prose-editorial text-sm md:text-base mx-auto [overflow-wrap:anywhere]">
+                    {item.description}
+                  </p>
+                )}
               </article>
             ))}
           </div>
@@ -139,9 +144,9 @@ export function SignatureStory({
                     <Ornament />
                   </span>
                 )}
-                <time className="eyebrow block mb-4">{item.date}</time>
+                {item.date && <time className="eyebrow block mb-4">{item.date}</time>}
                 <h3 className="display-heading text-[clamp(1.375rem,3vw,1.75rem)] mb-3 [overflow-wrap:anywhere]">
-                  {item.title}
+                  {item.title || "Momen"}
                 </h3>
                 <div
                   data-kn-role="signature-story-bar"
@@ -149,9 +154,11 @@ export function SignatureStory({
                     index % 2 === 1 ? "md:ml-auto" : ""
                   }`}
                 />
-                <p className="prose-editorial text-sm md:text-base [overflow-wrap:anywhere]">
-                  {item.description}
-                </p>
+                {item.description && (
+                  <p className="prose-editorial text-sm md:text-base [overflow-wrap:anywhere]">
+                    {item.description}
+                  </p>
+                )}
               </article>
             ))}
           </div>
@@ -173,29 +180,39 @@ function SignatureGalleryCarousel({
   const activePhoto = gallery[safeIndex];
   if (!activePhoto) return null;
   const mediaCss = buildMediaStyleCss(activePhoto.mediaStyle);
-  const unoptimized = shouldUseUnoptimizedImage(activePhoto.src);
+  const activeSrc = activePhoto.src?.trim() || "";
+  const unoptimized = shouldUseUnoptimizedImage(activeSrc);
 
   return (
     <div className="max-w-4xl mx-auto space-y-4">
       <div className="relative">
         <button
           type="button"
-          onClick={() => onOpenLightbox(safeIndex)}
-          aria-label={`Buka ${activePhoto.alt}`}
+          disabled={!activeSrc}
+          onClick={() => activeSrc && onOpenLightbox(safeIndex)}
+          aria-label={`Buka ${activePhoto.alt || "foto galeri"}`}
           className={`relative block w-full overflow-hidden bg-[var(--muted)] border border-[var(--border-subtle)] cursor-pointer ${
             mediaCss.hasAspectOverride ? "" : "aspect-[4/3] md:aspect-[16/10]"
           }`}
           style={mediaCss.containerStyle}
         >
-          <Image
-            src={activePhoto.src}
-            alt={activePhoto.alt}
-            fill
-            unoptimized={unoptimized}
-            className="object-cover object-top"
-            style={mediaCss.imgStyle}
-            sizes="(max-width: 768px) 100vw, 80vw"
-          />
+          {activeSrc ? (
+            <Image
+              src={activeSrc}
+              alt={activePhoto.alt || "Foto galeri"}
+              fill
+              unoptimized={unoptimized}
+              className="object-cover object-top"
+              style={mediaCss.imgStyle}
+              sizes="(max-width: 768px) 100vw, 80vw"
+            />
+          ) : (
+            <div className="absolute inset-0 flex items-center justify-center px-4 text-center">
+              <span className="font-body text-xs text-[var(--text-tertiary)]">
+                Foto belum diunggah
+              </span>
+            </div>
+          )}
         </button>
 
         {gallery.length > 1 && (
@@ -227,29 +244,38 @@ function SignatureGalleryCarousel({
       {gallery.length > 1 && (
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-1.5 overflow-x-auto py-1">
-            {gallery.map((photo, idx) => (
-              <button
-                key={`${String(photo.id)}-${idx}`}
-                type="button"
-                onClick={() => setActiveIndex(idx)}
-                aria-label={`Pilih foto ${idx + 1}`}
-                aria-current={idx === safeIndex}
-                className={`relative h-12 w-14 shrink-0 overflow-hidden border transition-all ${
-                  idx === safeIndex
-                    ? "border-[var(--accent)] ring-1 ring-[var(--accent)] opacity-100"
-                    : "border-[var(--border)] opacity-60 hover:opacity-100"
-                }`}
-              >
-                <Image
-                  src={photo.src}
-                  alt={photo.alt}
-                  fill
-                  unoptimized={shouldUseUnoptimizedImage(photo.src)}
-                  className="object-cover"
-                  sizes="60px"
-                />
-              </button>
-            ))}
+            {gallery.map((photo, idx) => {
+              const thumbSrc = photo.src?.trim() || "";
+              return (
+                <button
+                  key={`${String(photo.id)}-${idx}`}
+                  type="button"
+                  onClick={() => setActiveIndex(idx)}
+                  aria-label={`Pilih foto ${idx + 1}`}
+                  aria-current={idx === safeIndex}
+                  className={`relative h-12 w-14 shrink-0 overflow-hidden border transition-all bg-[var(--muted)] ${
+                    idx === safeIndex
+                      ? "border-[var(--accent)] ring-1 ring-[var(--accent)] opacity-100"
+                      : "border-[var(--border)] opacity-60 hover:opacity-100"
+                  }`}
+                >
+                  {thumbSrc ? (
+                    <Image
+                      src={thumbSrc}
+                      alt={photo.alt || "Foto galeri"}
+                      fill
+                      unoptimized={shouldUseUnoptimizedImage(thumbSrc)}
+                      className="object-cover"
+                      sizes="60px"
+                    />
+                  ) : (
+                    <span className="flex h-full w-full items-center justify-center text-[9px] text-[var(--text-tertiary)]">
+                      {idx + 1}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
           <span className="eyebrow tabular-nums shrink-0">
             {safeIndex + 1} / {gallery.length}
@@ -298,32 +324,42 @@ export function SignatureGallery(props: TemplateGalleryProps) {
           >
             {gallery.map((photo, index) => {
               const mediaCss = buildMediaStyleCss(photo.mediaStyle);
-              const unoptimized = shouldUseUnoptimizedImage(photo.src);
-              const blurUrl = unoptimized ? undefined : getBlurDataURL(photo.src);
+              const src = photo.src?.trim() || "";
+              const unoptimized = shouldUseUnoptimizedImage(src);
+              const blurUrl = !src || unoptimized ? undefined : getBlurDataURL(src);
               return (
                 <button
                   key={`${String(photo.id)}-${index}`}
                   type="button"
-                  onClick={() => setSelectedIndex(index)}
+                  disabled={!src}
+                  onClick={() => src && setSelectedIndex(index)}
                   className={`relative block w-full break-inside-avoid overflow-hidden bg-[var(--muted)] group cursor-pointer ${
                     mediaCss.hasAspectOverride
                       ? ""
                       : resolveGalleryAspectClass(photo.aspect, "aspect-square")
                   }`}
                   style={mediaCss.containerStyle}
-                  aria-label={`Open ${photo.alt}`}
+                  aria-label={`Open ${photo.alt || "foto galeri"}`}
                 >
-                  <Image
-                    src={photo.src}
-                    alt={photo.alt}
-                    fill
-                    unoptimized={unoptimized}
-                    className="object-cover object-top transition-transform duration-[900ms] ease-out group-hover:scale-[1.04]"
-                    style={mediaCss.imgStyle}
-                    sizes="(max-width: 768px) 50vw, 33vw"
-                    placeholder={blurUrl ? "blur" : "empty"}
-                    blurDataURL={blurUrl}
-                  />
+                  {src ? (
+                    <Image
+                      src={src}
+                      alt={photo.alt || "Foto galeri"}
+                      fill
+                      unoptimized={unoptimized}
+                      className="object-cover object-top transition-transform duration-[900ms] ease-out group-hover:scale-[1.04]"
+                      style={mediaCss.imgStyle}
+                      sizes="(max-width: 768px) 50vw, 33vw"
+                      placeholder={blurUrl ? "blur" : "empty"}
+                      blurDataURL={blurUrl}
+                    />
+                  ) : (
+                    <div className="absolute inset-0 flex items-center justify-center px-3 text-center">
+                      <span className="font-body text-xs text-[var(--text-tertiary)]">
+                        Foto belum diunggah
+                      </span>
+                    </div>
+                  )}
                 </button>
               );
             })}
@@ -342,38 +378,48 @@ export function SignatureGallery(props: TemplateGalleryProps) {
           >
             {gallery.map((photo, index) => {
               const mediaCss = buildMediaStyleCss(photo.mediaStyle);
-              const unoptimized = shouldUseUnoptimizedImage(photo.src);
-              const blurUrl = unoptimized ? undefined : getBlurDataURL(photo.src);
+              const src = photo.src?.trim() || "";
+              const unoptimized = shouldUseUnoptimizedImage(src);
+              const blurUrl = !src || unoptimized ? undefined : getBlurDataURL(src);
               const isHeroItem = gallery.length >= 3 && index === 0;
               return (
                 <button
                   key={`${String(photo.id)}-${index}`}
                   type="button"
                   data-kn-hero={isHeroItem ? "true" : undefined}
-                  onClick={() => setSelectedIndex(index)}
+                  disabled={!src}
+                  onClick={() => src && setSelectedIndex(index)}
                   className={`relative overflow-hidden bg-[var(--muted)] group cursor-pointer w-full ${
                     gallery.length <= 2
                       ? resolveGalleryAspectClass(photo.aspect, "aspect-[4/3]")
                       : BENTO_CLASSES[index % BENTO_CLASSES.length]
                   }`}
                   style={mediaCss.containerStyle}
-                  aria-label={`Open ${photo.alt}`}
+                  aria-label={`Open ${photo.alt || "foto galeri"}`}
                 >
-                  <Image
-                    src={photo.src}
-                    alt={photo.alt}
-                    fill
-                    unoptimized={unoptimized}
-                    className="object-cover object-top transition-transform duration-[900ms] ease-out group-hover:scale-[1.04]"
-                    style={mediaCss.imgStyle}
-                    sizes={
-                      index === 0
-                        ? "(max-width: 768px) 100vw, 50vw"
-                        : "(max-width: 768px) 50vw, 25vw"
-                    }
-                    placeholder={blurUrl ? "blur" : "empty"}
-                    blurDataURL={blurUrl}
-                  />
+                  {src ? (
+                    <Image
+                      src={src}
+                      alt={photo.alt || "Foto galeri"}
+                      fill
+                      unoptimized={unoptimized}
+                      className="object-cover object-top transition-transform duration-[900ms] ease-out group-hover:scale-[1.04]"
+                      style={mediaCss.imgStyle}
+                      sizes={
+                        index === 0
+                          ? "(max-width: 768px) 100vw, 50vw"
+                          : "(max-width: 768px) 50vw, 25vw"
+                      }
+                      placeholder={blurUrl ? "blur" : "empty"}
+                      blurDataURL={blurUrl}
+                    />
+                  ) : (
+                    <div className="absolute inset-0 flex items-center justify-center px-3 text-center">
+                      <span className="font-body text-xs text-[var(--text-tertiary)]">
+                        Foto belum diunggah
+                      </span>
+                    </div>
+                  )}
                   <div className="absolute inset-0 bg-[var(--foreground)]/0 group-hover:bg-[var(--foreground)]/8 transition-colors duration-500" />
                 </button>
               );
@@ -455,9 +501,11 @@ export function SignatureRSVP(props: TemplateRSVPProps) {
                       <p className="font-display text-lg leading-tight text-[var(--text-primary)] [overflow-wrap:anywhere]">
                         {row.title}
                       </p>
-                      <p className="font-body text-xs text-[var(--text-tertiary)] mt-0.5 [overflow-wrap:anywhere]">
-                        {row.date}
-                      </p>
+                      {row.date && (
+                        <p className="font-body text-xs text-[var(--text-tertiary)] mt-0.5 [overflow-wrap:anywhere]">
+                          {row.date}
+                        </p>
+                      )}
                     </div>
                     <div
                       role="radiogroup"
@@ -750,9 +798,11 @@ export function SignatureDigitalGift(props: TemplateDigitalGiftProps) {
         {!gift.isRevealed ? (
           <div className="text-center">
             <SectionHeader label={gift.sectionLabel} />
-            <p className="font-body text-sm md:text-base text-[var(--text-secondary)] leading-relaxed max-w-sm mx-auto mb-10 [overflow-wrap:anywhere]">
-              {gift.note}
-            </p>
+            {gift.note && (
+              <p className="font-body text-sm md:text-base text-[var(--text-secondary)] leading-relaxed max-w-sm mx-auto mb-10 [overflow-wrap:anywhere]">
+                {gift.note}
+              </p>
+            )}
             <button
               type="button"
               onClick={() => gift.setIsRevealed(true)}
@@ -849,6 +899,9 @@ export function SignatureClosing({
   familyNote = "Beserta keluarga besar",
   monogram = "KL",
 }: TemplateClosingProps) {
+  const displayMonogram = monogram.trim() || "♡";
+  const displayHeading = signatureHeading.trim() || "Mempelai Berbahagia";
+
   return (
     <section
       id="closing"
@@ -865,21 +918,23 @@ export function SignatureClosing({
             <span className="absolute inset-0 rounded-full border border-[var(--accent)]/35" />
             <span className="absolute inset-[5px] rounded-full border border-[var(--border)]" />
             <span className="font-maellen text-xl sm:text-2xl md:text-3xl text-[var(--accent)] leading-none select-none">
-              {monogram}
+              {displayMonogram}
             </span>
           </div>
 
-          <p className="font-body text-sm md:text-base text-[var(--text-secondary)] leading-relaxed max-w-md mx-auto [overflow-wrap:anywhere]">
-            {message}
-          </p>
+          {message && (
+            <p className="font-body text-sm md:text-base text-[var(--text-secondary)] leading-relaxed max-w-md mx-auto [overflow-wrap:anywhere]">
+              {message}
+            </p>
+          )}
 
           <div className="space-y-2 pt-2 min-w-0">
-            <p className="eyebrow [overflow-wrap:anywhere]">{eyebrow}</p>
+            {eyebrow && <p className="eyebrow [overflow-wrap:anywhere]">{eyebrow}</p>}
             <h2
               data-kn-role="signature-closing-title"
               className="font-maellen text-[clamp(2rem,7vw,4.25rem)] text-[var(--text-primary)] leading-tight [overflow-wrap:anywhere] max-w-full"
             >
-              {signatureHeading}
+              {displayHeading}
             </h2>
             {familyNote && (
               <p className="font-body text-xs text-[var(--text-tertiary)] tracking-wider [overflow-wrap:anywhere]">

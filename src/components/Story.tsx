@@ -34,11 +34,13 @@ export function Story({
   backdropStyle,
   items = invitation.story,
 }: StoryProps = {}) {
+  const backdropSrc = backdropImage?.trim() || "";
+
   return (
     <section id="story" className="relative section bg-[var(--bg-primary)] overflow-hidden">
-      {backdropImage && (
+      {backdropSrc && (
         <SectionBackdrop
-          src={backdropImage}
+          src={backdropSrc}
           position={backdropPosition}
           mediaStyle={backdropStyle}
         />
@@ -49,11 +51,15 @@ export function Story({
           subtitle={subtitle}
         />
 
-        {layoutVariant === "timeline" ? (
+        {items.length === 0 ? (
+          <p className="text-center font-body text-sm text-[var(--text-tertiary)]">
+            Cerita cinta akan segera ditambahkan.
+          </p>
+        ) : layoutVariant === "timeline" ? (
           <div className="relative pl-6 md:pl-9 border-l border-[var(--border)] space-y-10 max-w-2xl mx-auto">
             {items.map((item, index) => (
               <motion.article
-                key={item.id ?? item.title}
+                key={item.id ?? `${item.title}-${index}`}
                 initial="hidden"
                 whileInView="visible"
                 viewport={viewportOnce}
@@ -65,13 +71,15 @@ export function Story({
                   className="absolute -left-[31px] md:-left-[43px] top-1.5 h-3 w-3 rounded-full bg-[var(--accent)] ring-4 ring-[var(--bg-primary)]"
                   aria-hidden="true"
                 />
-                <time className="eyebrow block mb-2 text-[var(--accent)]">{item.date}</time>
+                {item.date && <time className="eyebrow block mb-2 text-[var(--accent)]">{item.date}</time>}
                 <h3 className="display-heading text-[clamp(1.375rem,3vw,1.75rem)] mb-2">
-                  {item.title}
+                  {item.title || "Momen"}
                 </h3>
-                <p className="prose-editorial text-sm md:text-base">
-                  {item.description}
-                </p>
+                {item.description && (
+                  <p className="prose-editorial text-sm md:text-base">
+                    {item.description}
+                  </p>
+                )}
               </motion.article>
             ))}
           </div>
@@ -79,7 +87,7 @@ export function Story({
           <div className="space-y-10 max-w-xl mx-auto text-center">
             {items.map((item, index) => (
               <motion.article
-                key={item.id ?? item.title}
+                key={item.id ?? `${item.title}-${index}`}
                 initial="hidden"
                 whileInView="visible"
                 viewport={viewportOnce}
@@ -89,14 +97,16 @@ export function Story({
                   index > 0 ? "border-t border-[var(--border-subtle)] pt-10" : ""
                 }`}
               >
-                <time className="eyebrow block">{item.date}</time>
+                {item.date && <time className="eyebrow block">{item.date}</time>}
                 <h3 className="display-heading text-[clamp(1.375rem,3vw,1.75rem)]">
-                  {item.title}
+                  {item.title || "Momen"}
                 </h3>
                 <span className="block w-8 h-px bg-[var(--accent)] mx-auto" aria-hidden="true" />
-                <p className="prose-editorial text-sm md:text-base mx-auto">
-                  {item.description}
-                </p>
+                {item.description && (
+                  <p className="prose-editorial text-sm md:text-base mx-auto">
+                    {item.description}
+                  </p>
+                )}
               </motion.article>
             ))}
           </div>
@@ -104,7 +114,7 @@ export function Story({
           <div className="space-y-0">
             {items.map((item, index) => (
               <motion.article
-                key={item.id ?? item.title}
+                key={item.id ?? `${item.title}-${index}`}
                 initial="hidden"
                 whileInView="visible"
                 viewport={viewportOnce}
@@ -122,9 +132,9 @@ export function Story({
                     <Ornament />
                   </span>
                 )}
-                <time className="eyebrow block mb-4">{item.date}</time>
+                {item.date && <time className="eyebrow block mb-4">{item.date}</time>}
                 <h3 className="display-heading text-[clamp(1.375rem,3vw,1.75rem)] mb-3">
-                  {item.title}
+                  {item.title || "Momen"}
                 </h3>
                 <motion.div
                   initial="hidden"
@@ -136,9 +146,11 @@ export function Story({
                     index % 2 === 1 ? "md:ml-auto md:origin-right" : ""
                   }`}
                 />
-                <p className="prose-editorial text-sm md:text-base">
-                  {item.description}
-                </p>
+                {item.description && (
+                  <p className="prose-editorial text-sm md:text-base">
+                    {item.description}
+                  </p>
+                )}
               </motion.article>
             ))}
           </div>

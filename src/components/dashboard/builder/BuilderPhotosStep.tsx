@@ -105,23 +105,32 @@ export function BuilderPhotosStep({
         <div className="grid gap-4 sm:gap-5 grid-cols-1 sm:grid-cols-3">
           {/* Cover Photo */}
           <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-3.5 space-y-3">
-            <div className="aspect-[4/5] overflow-hidden bg-[var(--muted)] border border-[var(--border-subtle)]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={resolvePreviewImageUrl(doc.cover.image, 640)}
-                alt="Foto sampul pembuka"
-                loading="lazy"
-                decoding="async"
-                referrerPolicy="no-referrer"
-                style={{
-                  objectFit: "cover",
-                  objectPosition: doc.cover.mediaStyle?.objectPosition ?? "50% 50%",
-                  transform: `scale(${doc.cover.mediaStyle?.scale ?? 1})${
-                    doc.cover.mediaStyle?.rotate ? ` rotate(${doc.cover.mediaStyle.rotate}deg)` : ""
-                  }`,
-                }}
-                className="h-full w-full"
-              />
+            <div className="aspect-[4/5] overflow-hidden bg-[var(--muted)] border border-[var(--border-subtle)] flex items-center justify-center">
+              {doc.cover.image.trim() ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={resolvePreviewImageUrl(doc.cover.image, 640)}
+                  alt="Foto sampul pembuka"
+                  loading="lazy"
+                  decoding="async"
+                  referrerPolicy="no-referrer"
+                  style={{
+                    objectFit: "cover",
+                    objectPosition: doc.cover.mediaStyle?.objectPosition ?? "50% 50%",
+                    transform: `scale(${doc.cover.mediaStyle?.scale ?? 1})${
+                      doc.cover.mediaStyle?.rotate ? ` rotate(${doc.cover.mediaStyle.rotate}deg)` : ""
+                    }`,
+                  }}
+                  className="h-full w-full"
+                />
+              ) : (
+                <div className="px-4 text-center space-y-1.5">
+                  <ImagePlus size={22} className="mx-auto text-[var(--text-tertiary)]" aria-hidden="true" />
+                  <p className="font-body text-xs text-[var(--text-tertiary)]">
+                    Foto sampul belum diunggah
+                  </p>
+                </div>
+              )}
             </div>
             <div>
               <p className="font-body text-sm font-semibold text-[var(--text-primary)]">
@@ -174,23 +183,32 @@ export function BuilderPhotosStep({
                 key={side}
                 className="border border-[var(--border)] bg-[var(--bg-elevated)] p-3.5 space-y-3"
               >
-                <div className="aspect-[4/5] overflow-hidden bg-[var(--muted)] border border-[var(--border-subtle)]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={resolvePreviewImageUrl(person.photo, 640)}
-                    alt={title}
-                    loading="lazy"
-                    decoding="async"
-                    referrerPolicy="no-referrer"
-                    style={{
-                      objectFit: "cover",
-                      objectPosition: person.mediaStyle?.objectPosition ?? "50% 25%",
-                      transform: `scale(${person.mediaStyle?.scale ?? 1})${
-                        person.mediaStyle?.rotate ? ` rotate(${person.mediaStyle.rotate}deg)` : ""
-                      }`,
-                    }}
-                    className="h-full w-full"
-                  />
+                <div className="aspect-[4/5] overflow-hidden bg-[var(--muted)] border border-[var(--border-subtle)] flex items-center justify-center">
+                  {person.photo.trim() ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={resolvePreviewImageUrl(person.photo, 640)}
+                      alt={title}
+                      loading="lazy"
+                      decoding="async"
+                      referrerPolicy="no-referrer"
+                      style={{
+                        objectFit: "cover",
+                        objectPosition: person.mediaStyle?.objectPosition ?? "50% 25%",
+                        transform: `scale(${person.mediaStyle?.scale ?? 1})${
+                          person.mediaStyle?.rotate ? ` rotate(${person.mediaStyle.rotate}deg)` : ""
+                        }`,
+                      }}
+                      className="h-full w-full"
+                    />
+                  ) : (
+                    <div className="px-4 text-center space-y-1.5">
+                      <ImagePlus size={22} className="mx-auto text-[var(--text-tertiary)]" aria-hidden="true" />
+                      <p className="font-body text-xs text-[var(--text-tertiary)]">
+                        Foto belum diunggah
+                      </p>
+                    </div>
+                  )}
                 </div>
                 <div>
                   <p className="font-body text-sm font-semibold text-[var(--text-primary)] truncate">
@@ -258,27 +276,36 @@ export function BuilderPhotosStep({
                   key={sec.id}
                   className="border border-[var(--border)] bg-[var(--bg-elevated)] p-3.5 space-y-3"
                 >
-                  <div className="aspect-[16/9] overflow-hidden bg-[var(--muted)] border border-[var(--border-subtle)]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={resolvePreviewImageUrl(sec.props.image, 640)}
-                      alt={sec.props.caption || `Banner #${idx + 1}`}
-                      loading="lazy"
-                      decoding="async"
-                      referrerPolicy="no-referrer"
-                      style={{
-                        objectFit: "cover",
-                        objectPosition: sec.props.mediaStyle?.objectPosition ?? "50% 50%",
-                        transform: `scale(${sec.props.mediaStyle?.scale ?? 1})${
-                          sec.props.mediaStyle?.rotate
-                            ? ` rotate(${sec.props.mediaStyle.rotate}deg)`
-                            : ""
-                        }`,
-                      }}
-                      className={`h-full w-full transition-opacity ${
-                        sec.visible ? "" : "opacity-45"
-                      }`}
-                    />
+                  <div className="aspect-[16/9] overflow-hidden bg-[var(--muted)] border border-[var(--border-subtle)] flex items-center justify-center">
+                    {sec.props.image.trim() ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={resolvePreviewImageUrl(sec.props.image, 640)}
+                        alt={sec.props.caption || `Banner #${idx + 1}`}
+                        loading="lazy"
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                        style={{
+                          objectFit: "cover",
+                          objectPosition: sec.props.mediaStyle?.objectPosition ?? "50% 50%",
+                          transform: `scale(${sec.props.mediaStyle?.scale ?? 1})${
+                            sec.props.mediaStyle?.rotate
+                              ? ` rotate(${sec.props.mediaStyle.rotate}deg)`
+                              : ""
+                          }`,
+                        }}
+                        className={`h-full w-full transition-opacity ${
+                          sec.visible ? "" : "opacity-45"
+                        }`}
+                      />
+                    ) : (
+                      <div className="px-4 text-center space-y-1">
+                        <ImagePlus size={20} className="mx-auto text-[var(--text-tertiary)]" aria-hidden="true" />
+                        <p className="font-body text-xs text-[var(--text-tertiary)]">
+                          Banner belum diunggah
+                        </p>
+                      </div>
+                    )}
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
@@ -417,7 +444,7 @@ export function BuilderPhotosStep({
                         {
                           id: `gal-${Date.now()}`,
                           src: selectedUrl,
-                          alt: doc.couple.displayPair,
+                          alt: "",
                           aspect: "square",
                         },
                       ]);
@@ -462,23 +489,32 @@ export function BuilderPhotosStep({
                   key={String(item.id)}
                   className="border border-[var(--border)] bg-[var(--bg-elevated)] p-3 space-y-2.5"
                 >
-                  <div className="aspect-square overflow-hidden bg-[var(--muted)] border border-[var(--border-subtle)]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={resolvePreviewImageUrl(item.src, 640)}
-                      alt={item.alt || `Foto Galeri #${idx + 1}`}
-                      loading="lazy"
-                      decoding="async"
-                      referrerPolicy="no-referrer"
-                      style={{
-                        objectFit: "cover",
-                        objectPosition: item.mediaStyle?.objectPosition ?? "50% 50%",
-                        transform: `scale(${item.mediaStyle?.scale ?? 1})${
-                          item.mediaStyle?.rotate ? ` rotate(${item.mediaStyle.rotate}deg)` : ""
-                        }`,
-                      }}
-                      className="h-full w-full"
-                    />
+                  <div className="aspect-square overflow-hidden bg-[var(--muted)] border border-[var(--border-subtle)] flex items-center justify-center">
+                    {item.src.trim() ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={resolvePreviewImageUrl(item.src, 640)}
+                        alt={item.alt || `Foto Galeri #${idx + 1}`}
+                        loading="lazy"
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                        style={{
+                          objectFit: "cover",
+                          objectPosition: item.mediaStyle?.objectPosition ?? "50% 50%",
+                          transform: `scale(${item.mediaStyle?.scale ?? 1})${
+                            item.mediaStyle?.rotate ? ` rotate(${item.mediaStyle.rotate}deg)` : ""
+                          }`,
+                        }}
+                        className="h-full w-full"
+                      />
+                    ) : (
+                      <div className="px-4 text-center space-y-1">
+                        <ImagePlus size={20} className="mx-auto text-[var(--text-tertiary)]" aria-hidden="true" />
+                        <p className="font-body text-xs text-[var(--text-tertiary)]">
+                          Foto belum dipilih
+                        </p>
+                      </div>
+                    )}
                   </div>
                   <div className="flex items-center justify-between gap-1">
                     <span className="font-body text-xs font-medium text-[var(--text-secondary)] truncate tabular-nums">
@@ -512,7 +548,7 @@ export function BuilderPhotosStep({
                         >
                           <ArrowDown size={13} />
                         </button>
-                        {gallerySection.props.items.length > 1 && (
+                        {gallerySection.props.items.length > 0 && (
                           <button
                             type="button"
                             aria-label="Hapus foto"

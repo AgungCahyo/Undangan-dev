@@ -117,7 +117,7 @@ export default async function DashboardPage({
     const tpl = doc?.template?.id ? getCatalogTemplate(doc.template.id) : null;
     const themeKey = doc?.theme?.name ?? tpl?.theme ?? "gold";
     const themeObj = themes[themeKey] ?? themes.gold;
-    const rawCover = doc?.cover?.image || tpl?.previewImage || "";
+    const rawCover = doc?.cover?.image || "";
 
     previewByInvitationId[inv.id] = {
       coverImage: rawCover ? resolvePreviewImageUrl(rawCover, 640) : "",

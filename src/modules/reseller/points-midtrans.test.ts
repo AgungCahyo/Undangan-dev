@@ -1,0 +1,393 @@
+import { readFileSync } from "node:fs";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { AuthContext } from "@/src/server/auth";
+import type { BillingWebhookEvent } from "@/src/modules/billing/webhook";
+
+const state = vi.hoisted(() => ({
+  orders: new Map<string, Record<string, unknown>>(),
+  events: new Set<string>(),
+  ledgerByKey: new Map<string, { ledgerId: string; balancePoints: number; reservedPoints: number }>(),
+  balancePoints: 0,
+  auditLogs: [] as Array<Record<string, unknown>>,
+  rpcCalls: [] as Array<{ fn: string; params: Record<string, unknown> }>,
+}));
+
+function makeFakeDb() {
+  return {
+    from(table: string) {
+      if (table === "reseller_point_orders") {
+        let filterField = "";
+        let filterValue: unknown;
+        let secondFilterField = "";
+        let secondFilterValue: unknown;
+        let updatePayload: Record<string, unknown> | null = null;
+
+        const findOrder = () => {
+          for (const row of state.orders.values()) {
+            if (row[filterField] === filterValue) {
+              if (!secondFilterField || row[secondFilterField] === secondFilterValue) {
+                return row;
+              }
+            }
+          }
+          return null;
+        };
+
+        const chain = {
+          select() {
+            return chain;
+          },
+          update(payload: Record<string, unknown>) {
+            updatePayload = payload;
+            return chain;
+          },
+          eq(field: string, value: unknown) {
+            if (!filterField) {
+              filterField = field;
+              filterValue = value;
+            } else {
+              secondFilterField = field;
+              secondFilterValue = value;
+            }
+            return chain;
+          },
+          async maybeSingle() {
+            const match = findOrder();
+            if (updatePayload) {
+              if (!match) return { data: null, error: null };
+              const updated = { ...match, ...updatePayload };
+              state.orders.set(String(match.id), updated);
+              return { data: updated, error: null };
+            }
+            return { data: match, error: null };
+          },
+          async single() {
+            const match = findOrder();
+            if (updatePayload) {
+              if (!match) return { data: null, error: { code: "PGRST116", message: "Not found" } };
+              const updated = { ...match, ...updatePayload };
+              state.orders.set(String(match.id), updated);
+              return { data: updated, error: null };
+            }
+            if (!match) return { data: null, error: { code: "PGRST116", message: "Not found" } };
+            return { data: match, error: null };
+          },
+        };
+        return chain;
+      }
+
+      if (table === "reseller_point_order_events") {
+        return {
+          async insert(payload: Record<string, unknown>) {
+            const eventId = String(payload.event_id ?? "");
+            if (state.events.has(eventId)) {
+              return { error: { code: "23505", message: "duplicate key value" } };
+            }
+            state.events.add(eventId);
+            return { error: null };
+          },
+        };
+      }
+
+      if (table === "audit_logs") {
+        return {
+          insert(payload: Record<string, unknown>) {
+            state.auditLogs.push(payload);
+            return Promise.resolve({ error: null });
+          },
+        };
+      }
+
+      throw new Error(`Unexpected table: ${table}`);
+    },
+    async rpc(fn: string, params: Record<string, unknown>) {
+      state.rpcCalls.push({ fn, params });
+      if (fn === "reseller_point_grant") {
+        const key = String(params.p_idempotency_key);
+        const existing = state.ledgerByKey.get(key);
+        if (existing) {
+          return {
+            data: [
+              {
+                ledger_id: existing.ledgerId,
+                balance_points: existing.balancePoints,
+                reserved_points: existing.reservedPoints,
+                duplicate: true,
+              },
+            ],
+            error: null,
+          };
+        }
+        const points = Number(params.p_points ?? 0);
+        state.balancePoints += points;
+        const entry = {
+          ledgerId: `led-${state.ledgerByKey.size + 1}`,
+          balancePoints: state.balancePoints,
+          reservedPoints: 0,
+        };
+        state.ledgerByKey.set(key, entry);
+        return {
+          data: [
+            {
+              ledger_id: entry.ledgerId,
+              balance_points: entry.balancePoints,
+              reserved_points: entry.reservedPoints,
+              duplicate: false,
+            },
+          ],
+          error: null,
+        };
+      }
+      throw new Error(`Unexpected rpc: ${fn}`);
+    },
+  };
+}
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/src/server/db", () => ({
+  serviceClient: () => makeFakeDb(),
+}));
+
+const requireApprovedResellerWorkspaceMock = vi.fn();
+vi.mock("@/src/server/reseller-auth", () => ({
+  isApprovedResellerTenantType: (t: string) => t === "reseller",
+  requireApprovedResellerWorkspace: (...args: unknown[]) =>
+    requireApprovedResellerWorkspaceMock(...args),
+}));
+
+const fetchMidtransTransactionStatusMock = vi.fn();
+vi.mock("@/src/modules/billing/midtrans", () => ({
+  createMidtransSnapTransaction: vi.fn(),
+  fetchMidtransTransactionStatus: (...args: unknown[]) =>
+    fetchMidtransTransactionStatusMock(...args),
+  getMidtransConfig: vi.fn(),
+  isValidMidtransRedirectUrl: (url: string) => url.startsWith("https://app.sandbox.midtrans.com/"),
+}));
+
+import {
+  adminProcessResellerPointOrder,
+  isResellerPointOrderCode,
+  processVerifiedResellerPointWebhook,
+  syncResellerPointOrderFromMidtrans,
+} from "./points";
+
+const ORDER_ID = "11111111-1111-4111-8111-111111111111";
+const WORKSPACE_ID = "22222222-2222-4222-8222-222222222222";
+const ADMIN_ID = "33333333-3333-4333-8333-333333333333";
+
+function seedOrder(overrides?: Partial<Record<string, unknown>>) {
+  const row: Record<string, unknown> = {
+    id: ORDER_ID,
+    order_code: "PTS-261222-ABC123",
+    workspace_id: WORKSPACE_ID,
+    package_id: "44444444-4444-4444-8444-444444444444",
+    package_code: "poin-10",
+    package_name: "Paket 10 Poin",
+    points_amount: 10,
+    price_idr: 220000,
+    status: "pending",
+    payment_method: "midtrans_snap",
+    payment_provider: "midtrans",
+    payment_ref: null,
+    snap_token: "snap-tok-1",
+    snap_redirect_url: "https://app.sandbox.midtrans.com/snap/v4/redirection/snap-tok-1",
+    payment_note: "",
+    paid_at: null,
+    points_granted_at: null,
+    verified_by: null,
+    created_at: "2026-12-22T10:00:00.000Z",
+    updated_at: "2026-12-22T10:00:00.000Z",
+    ...overrides,
+  };
+  state.orders.set(ORDER_ID, row);
+  return row;
+}
+
+function makeEvent(overrides?: Partial<BillingWebhookEvent>): BillingWebhookEvent {
+  return {
+    provider: "midtrans",
+    eventId: "mt:PTS-261222-ABC123:settlement:200",
+    orderCode: "PTS-261222-ABC123",
+    status: "paid",
+    amountIdr: 220000,
+    providerRef: "tx-mid-001",
+    paymentType: "qris",
+    rawTxStatus: "settlement",
+    fraudStatus: "accept",
+    statusCode: "200",
+    ...overrides,
+  };
+}
+
+const dummyAuth = {
+  user: { id: "55555555-5555-4555-8555-555555555555", email: "reseller@example.com" },
+} as unknown as AuthContext;
+
+beforeEach(() => {
+  state.orders.clear();
+  state.events.clear();
+  state.ledgerByKey.clear();
+  state.balancePoints = 0;
+  state.auditLogs.length = 0;
+  state.rpcCalls.length = 0;
+  requireApprovedResellerWorkspaceMock.mockReset();
+  fetchMidtransTransactionStatusMock.mockReset();
+  requireApprovedResellerWorkspaceMock.mockResolvedValue({ ok: true, workspace: { id: WORKSPACE_ID } });
+});
+
+describe("reseller point orders — automatic Midtrans flow", () => {
+  it("dispatches strictly on PTS- prefix and ignores Personal order codes", () => {
+    expect(isResellerPointOrderCode("PTS-261222-ABC123")).toBe(true);
+    expect(isResellerPointOrderCode("  pts-261222-xyz999 ")).toBe(true);
+    expect(isResellerPointOrderCode("INV-261222-ABC123")).toBe(false);
+    expect(isResellerPointOrderCode("ORD-261222-ABC123")).toBe(false);
+    expect(isResellerPointOrderCode("")).toBe(false);
+  });
+
+  it("grants points once on verified paid webhook and deduplicates replay + overlapping admin approval", async () => {
+    seedOrder();
+
+    const first = await processVerifiedResellerPointWebhook(makeEvent());
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    expect(first.data.pointsGranted).toBe(true);
+    expect(first.data.duplicate).toBe(false);
+    expect(first.data.order.status).toBe("paid");
+    expect(first.data.balancePoints).toBe(10);
+
+    // Same webhook replayed
+    const replay = await processVerifiedResellerPointWebhook(makeEvent());
+    expect(replay.ok).toBe(true);
+    if (!replay.ok) return;
+    expect(replay.data.pointsGranted).toBe(false);
+    expect(replay.data.duplicate).toBe(true);
+    expect(state.balancePoints).toBe(10);
+
+    // Overlapping manual admin verification uses exact same `rp:purchase:<orderId>` key
+    const adminRes = await adminProcessResellerPointOrder(ADMIN_ID, {
+      orderId: ORDER_ID,
+      action: "approve_paid",
+    });
+    expect(adminRes.ok).toBe(true);
+    if (!adminRes.ok) return;
+    expect(adminRes.data.duplicate).toBe(true);
+    expect(state.balancePoints).toBe(10);
+
+    // All three grant calls share the exact same idempotency key
+    const grantKeys = new Set(
+      state.rpcCalls
+        .filter((c) => c.fn === "reseller_point_grant")
+        .map((c) => String(c.params.p_idempotency_key))
+    );
+    expect(grantKeys).toEqual(new Set([`rp:purchase:${ORDER_ID}`]));
+  });
+
+  it("rejects underpayment with 400 and never grants points", async () => {
+    seedOrder();
+    const res = await processVerifiedResellerPointWebhook(makeEvent({ amountIdr: 200000 }));
+    expect(res.ok).toBe(false);
+    if (res.ok) return;
+    expect(res.status).toBe(400);
+    expect(state.rpcCalls).toHaveLength(0);
+    expect(state.balancePoints).toBe(0);
+  });
+
+  it("does not grant points on pending webhook and prevents paid/refunded regressions", async () => {
+    seedOrder();
+    const pendingRes = await processVerifiedResellerPointWebhook(
+      makeEvent({ eventId: "mt:pending:1", status: "pending", rawTxStatus: "pending" })
+    );
+    expect(pendingRes.ok).toBe(true);
+    if (!pendingRes.ok) return;
+    expect(pendingRes.data.pointsGranted).toBe(false);
+    expect(pendingRes.data.order.status).toBe("pending");
+    expect(state.balancePoints).toBe(0);
+
+    // Mark paid
+    const paidRes = await processVerifiedResellerPointWebhook(makeEvent({ eventId: "mt:paid:1" }));
+    expect(paidRes.ok).toBe(true);
+    expect(state.balancePoints).toBe(10);
+
+    // Attempt downgrade to cancelled/expired
+    const cancelRes = await processVerifiedResellerPointWebhook(
+      makeEvent({ eventId: "mt:cancel:1", status: "failed", rawTxStatus: "cancel" })
+    );
+    expect(cancelRes.ok).toBe(true);
+    if (!cancelRes.ok) return;
+    expect(cancelRes.data.order.status).toBe("paid");
+
+    const expRes = await processVerifiedResellerPointWebhook(
+      makeEvent({ eventId: "mt:exp:1", status: "expired", rawTxStatus: "expire" })
+    );
+    expect(expRes.ok).toBe(true);
+    if (!expRes.ok) return;
+    expect(expRes.data.order.status).toBe("paid");
+
+    // Refunded order must never regress back to paid on delayed webhook
+    state.orders.set(ORDER_ID, {
+      ...state.orders.get(ORDER_ID)!,
+      status: "refunded",
+    });
+    const replayAfterRefund = await processVerifiedResellerPointWebhook(
+      makeEvent({ eventId: "mt:late-paid:1", status: "paid" })
+    );
+    expect(replayAfterRefund.ok).toBe(true);
+    if (!replayAfterRefund.ok) return;
+    expect(replayAfterRefund.data.order.status).toBe("refunded");
+    expect(replayAfterRefund.data.pointsGranted).toBe(false);
+  });
+
+  it("allows one-way transitions from pending to expired or cancelled", async () => {
+    seedOrder();
+    const expRes = await processVerifiedResellerPointWebhook(
+      makeEvent({ eventId: "mt:exp:2", status: "expired", rawTxStatus: "expire" })
+    );
+    expect(expRes.ok).toBe(true);
+    if (!expRes.ok) return;
+    expect(expRes.data.order.status).toBe("expired");
+    expect(expRes.data.pointsGranted).toBe(false);
+  });
+
+  it("blocks cross-workspace sync and rejects mismatched Midtrans orderCode", async () => {
+    seedOrder();
+    requireApprovedResellerWorkspaceMock.mockResolvedValueOnce({
+      ok: false,
+      status: 403,
+      error: "Akses ditolak.",
+    });
+    const denied = await syncResellerPointOrderFromMidtrans(dummyAuth, ORDER_ID);
+    expect(denied.ok).toBe(false);
+    if (denied.ok) return;
+    expect(denied.status).toBe(403);
+    expect(fetchMidtransTransactionStatusMock).not.toHaveBeenCalled();
+
+    fetchMidtransTransactionStatusMock.mockResolvedValueOnce({
+      ok: true,
+      found: true,
+      payload: {
+        order_id: "PTS-OTHER-ORDER",
+        status_code: "200",
+        transaction_status: "settlement",
+        gross_amount: "220000.00",
+        fraud_status: "accept",
+      },
+    });
+    const mismatch = await syncResellerPointOrderFromMidtrans(dummyAuth, ORDER_ID);
+    expect(mismatch.ok).toBe(false);
+    if (mismatch.ok) return;
+    expect(mismatch.status).toBe(502);
+    expect(state.balancePoints).toBe(0);
+  });
+
+  it("keeps migration 039 isolated from Personal orders with RLS admin-only event audit", () => {
+    const sql = readFileSync("supabase/migrations/039_reseller_point_midtrans_auto.sql", "utf8");
+    expect(sql).toContain("alter table public.reseller_point_orders");
+    expect(sql).toContain("create table if not exists public.reseller_point_order_events");
+    expect(sql).toContain("event_id    text not null unique");
+    expect(sql).toContain("public.is_platform_admin()");
+    expect(sql).toContain(
+      "revoke insert, update, delete on public.reseller_point_order_events from anon, authenticated"
+    );
+    expect(sql).not.toMatch(/alter\s+table\s+public\.orders\b/i);
+  });
+});

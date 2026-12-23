@@ -26,6 +26,16 @@ import {
   type ResellerPointOrderStatus,
 } from "./point-helpers";
 import { getInvitationEntitlements } from "@/src/modules/billing/supabase-billing";
+import {
+  createMidtransSnapTransaction,
+  fetchMidtransTransactionStatus,
+  getMidtransConfig,
+  isValidMidtransRedirectUrl,
+} from "@/src/modules/billing/midtrans";
+import {
+  parseIncomingWebhookEvent,
+  type BillingWebhookEvent,
+} from "@/src/modules/billing/webhook";
 
 export interface ResellerPointLedgerEntry {
   id: string;
@@ -65,7 +75,12 @@ export interface ResellerPointOrderRow {
   priceIdr: number;
   status: ResellerPointOrderStatus;
   paymentMethod: string;
+  paymentProvider?: string;
+  paymentRef?: string | null;
+  snapToken?: string | null;
+  snapRedirectUrl?: string | null;
   paymentNote: string;
+  paidAt?: string | null;
   pointsGrantedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -134,7 +149,12 @@ function mapPointOrderRow(
     priceIdr: Number(row.price_idr ?? 0),
     status: String(row.status) as ResellerPointOrderStatus,
     paymentMethod: String(row.payment_method ?? "manual_transfer"),
+    paymentProvider: row.payment_provider ? String(row.payment_provider) : "manual",
+    paymentRef: row.payment_ref ? String(row.payment_ref) : null,
+    snapToken: row.snap_token ? String(row.snap_token) : null,
+    snapRedirectUrl: row.snap_redirect_url ? String(row.snap_redirect_url) : null,
     paymentNote: String(row.payment_note ?? ""),
+    paidAt: row.paid_at ? String(row.paid_at) : null,
     pointsGrantedAt: row.points_granted_at ? String(row.points_granted_at) : null,
     createdAt: String(row.created_at ?? ""),
     updatedAt: String(row.updated_at ?? ""),
@@ -1794,6 +1814,490 @@ export async function purchaseResellerInvitationAddon(
       availablePoints: consumed.availablePoints,
       features: cfgMapped.features,
       duplicate: consumed.duplicate,
+    },
+  };
+}
+
+/**
+ * Checks whether an orderCode belongs to Reseller Prepaid Point Orders (`PTS-...`).
+ */
+export function isResellerPointOrderCode(orderCode: string): boolean {
+  return orderCode.trim().toUpperCase().startsWith("PTS-");
+}
+
+function mapWebhookStatusToResellerOrderStatus(
+  status: BillingWebhookEvent["status"]
+): ResellerPointOrderStatus | null {
+  switch (status) {
+    case "paid":
+      return "paid";
+    case "pending":
+      return "pending";
+    case "expired":
+      return "expired";
+    case "failed":
+      return "cancelled";
+    case "refunded":
+      return "refunded";
+    default:
+      return null;
+  }
+}
+
+function canTransitionResellerPointOrder(
+  from: ResellerPointOrderStatus,
+  to: ResellerPointOrderStatus
+): boolean {
+  if (from === to) return false;
+  const map: Record<ResellerPointOrderStatus, readonly ResellerPointOrderStatus[]> = {
+    pending: ["paid", "expired", "cancelled"],
+    cancelled: ["paid", "expired"],
+    expired: ["paid"],
+    paid: ["refunded"],
+    refunded: [],
+  };
+  return map[from]?.includes(to) ?? false;
+}
+
+/**
+ * Creates or returns a cached Midtrans Snap token for an existing pending reseller
+ * point order, strictly verifying workspace membership and non-zero server DB price.
+ */
+export async function createOrGetResellerPointOrderSnapToken(
+  auth: AuthContext,
+  input: {
+    orderId: string;
+    originUrl?: string;
+  }
+): Promise<
+  PointResult<{
+    order: ResellerPointOrderRow;
+    snapToken: string;
+    redirectUrl: string | null;
+    environment: "sandbox" | "production";
+  }>
+> {
+  const config = getMidtransConfig();
+  if (!config) {
+    return {
+      ok: false,
+      status: 503,
+      error: "Pembayaran otomatis Midtrans belum dikonfigurasi di server.",
+    };
+  }
+
+  const db = serviceClient();
+  if (!db) {
+    return { ok: false, status: 503, error: "Konfigurasi database server belum tersedia." };
+  }
+
+  const { data: order, error: ordErr } = await db
+    .from("reseller_point_orders")
+    .select("*")
+    .eq("id", input.orderId)
+    .maybeSingle();
+
+  if (ordErr) {
+    if (isMissingRelationError(ordErr)) {
+      return { ok: false, status: 503, error: "Skema poin reseller belum siap. Jalankan migrasi 035 & 039." };
+    }
+    return { ok: false, status: 500, error: "Gagal membaca pesanan poin reseller." };
+  }
+  if (!order) {
+    return { ok: false, status: 404, error: "Pesanan poin tidak ditemukan." };
+  }
+
+  const workspaceId = String(order.workspace_id);
+  const access = await requireApprovedResellerWorkspace(auth, workspaceId, {
+    allowedRoles: ["owner", "editor"],
+    requireActive: true,
+  });
+  if (!access.ok) return access;
+
+  if (order.status === "paid") {
+    return { ok: false, status: 409, error: "Pesanan poin ini sudah lunas." };
+  }
+  if (order.status === "cancelled" || order.status === "expired" || order.status === "refunded") {
+    return {
+      ok: false,
+      status: 409,
+      error: `Pesanan berstatus ${String(order.status)} tidak dapat dibayar ulang. Silakan buat pesanan baru.`,
+    };
+  }
+
+  const priceIdr = Number(order.price_idr ?? 0);
+  if (!Number.isFinite(priceIdr) || priceIdr <= 0) {
+    return {
+      ok: false,
+      status: 400,
+      error: "Nominal paket poin harus lebih dari Rp0 untuk pembayaran otomatis.",
+    };
+  }
+
+  const existingToken = typeof order.snap_token === "string" ? order.snap_token.trim() : "";
+  const existingRedirect =
+    typeof order.snap_redirect_url === "string" && isValidMidtransRedirectUrl(order.snap_redirect_url)
+      ? order.snap_redirect_url
+      : null;
+
+  if (existingToken) {
+    return {
+      ok: true,
+      data: {
+        order: mapPointOrderRow(order as Record<string, unknown>),
+        snapToken: existingToken,
+        redirectUrl: existingRedirect,
+        environment: config.environment,
+      },
+    };
+  }
+
+  const finishUrl = input.originUrl
+    ? `${input.originUrl.replace(/\/+$/, "")}/business/dashboard?tab=points`
+    : undefined;
+
+  const snap = await createMidtransSnapTransaction(
+    {
+      orderCode: String(order.order_code),
+      grossAmountIdr: priceIdr,
+      packageCode: String(order.package_code),
+      packageName: `${String(order.package_name)} (${Number(order.points_amount)} Poin)`,
+      customerEmail: auth.user.email ?? undefined,
+      finishUrl,
+    },
+    config
+  );
+
+  if (!snap.ok) {
+    return { ok: false, status: snap.status, error: snap.error };
+  }
+
+  const now = new Date().toISOString();
+  const { data: updated } = await db
+    .from("reseller_point_orders")
+    .update({
+      payment_method: "midtrans_snap",
+      payment_provider: "midtrans",
+      snap_token: snap.token,
+      snap_redirect_url: snap.redirectUrl,
+      updated_at: now,
+    })
+    .eq("id", order.id)
+    .select("*")
+    .maybeSingle();
+
+  return {
+    ok: true,
+    data: {
+      order: mapPointOrderRow((updated ?? order) as Record<string, unknown>),
+      snapToken: snap.token,
+      redirectUrl: snap.redirectUrl,
+      environment: snap.environment,
+    },
+  };
+}
+
+/**
+ * Processes a signature-verified webhook event for a reseller point order (`PTS-...`).
+ * Enforces strict amount verification, replay protection (`reseller_point_order_events`),
+ * one-way lifecycle transitions, and idempotent `reseller_point_grant` (`rp:purchase:<orderId>`).
+ */
+export async function processVerifiedResellerPointWebhook(
+  event: BillingWebhookEvent
+): Promise<
+  PointResult<{
+    order: ResellerPointOrderRow;
+    duplicate: boolean;
+    pointsGranted: boolean;
+    balancePoints?: number;
+    availablePoints?: number;
+  }>
+> {
+  const db = serviceClient();
+  if (!db) {
+    return { ok: false, status: 503, error: "Konfigurasi database server belum tersedia." };
+  }
+
+  const { data: order, error: ordErr } = await db
+    .from("reseller_point_orders")
+    .select("*")
+    .eq("order_code", event.orderCode)
+    .maybeSingle();
+
+  if (ordErr) {
+    if (isMissingRelationError(ordErr)) {
+      return { ok: false, status: 503, error: "Skema poin reseller belum siap." };
+    }
+    return { ok: false, status: 500, error: "Gagal membaca pesanan poin reseller." };
+  }
+  if (!order) {
+    return { ok: false, status: 404, error: "Pesanan poin tidak ditemukan." };
+  }
+
+  const expectedAmount = Math.round(Number(order.price_idr ?? 0));
+  if (
+    event.status === "paid" &&
+    typeof event.amountIdr === "number" &&
+    expectedAmount > 0 &&
+    event.amountIdr < expectedAmount
+  ) {
+    return {
+      ok: false,
+      status: 400,
+      error: "Nominal pembayaran kurang dari total pesanan poin.",
+    };
+  }
+
+  // Record webhook event idempotently (skip gracefully if migration 039 event table not applied yet)
+  let isDuplicateEvent = false;
+  const { error: evtErr } = await db.from("reseller_point_order_events").insert({
+    order_id: order.id,
+    event_id: event.eventId,
+    provider: event.provider,
+    status: event.status,
+    amount_idr: event.amountIdr ?? null,
+    payload: {
+      providerRef: event.providerRef ?? null,
+      paymentType: event.paymentType ?? null,
+      rawTxStatus: event.rawTxStatus ?? null,
+      fraudStatus: event.fraudStatus ?? null,
+      statusCode: event.statusCode ?? null,
+    },
+  });
+  if (evtErr) {
+    if (evtErr.code === "23505") {
+      isDuplicateEvent = true;
+    } else if (!isMissingRelationError(evtErr)) {
+      return { ok: false, status: 500, error: "Gagal mencatat event pembayaran poin reseller." };
+    }
+  }
+
+  const currentStatus = String(order.status) as ResellerPointOrderStatus;
+  const targetStatus = mapWebhookStatusToResellerOrderStatus(event.status);
+  if (!targetStatus) {
+    return {
+      ok: true,
+      data: {
+        order: mapPointOrderRow(order as Record<string, unknown>),
+        duplicate: isDuplicateEvent,
+        pointsGranted: false,
+      },
+    };
+  }
+
+  // Idempotent fulfillment when target is `paid` (even if event arrived twice or admin already granted),
+  // while refusing to regress a `refunded` order back to `paid`.
+  if (targetStatus === "paid") {
+    if (currentStatus === "refunded") {
+      return {
+        ok: true,
+        data: {
+          order: mapPointOrderRow(order as Record<string, unknown>),
+          duplicate: isDuplicateEvent,
+          pointsGranted: false,
+        },
+      };
+    }
+
+    const workspaceId = String(order.workspace_id);
+    const pointsAmount = Number(order.points_amount);
+    const grantIdemKey = buildResellerPointIdempotencyKey("purchase", String(order.id));
+
+    const { data: rpcData, error: rpcErr } = await db.rpc("reseller_point_grant", {
+      p_workspace_id: workspaceId,
+      p_points: pointsAmount,
+      p_entry_type: "purchase",
+      p_reference_type: "reseller_point_order",
+      p_reference_id: String(order.id),
+      p_idempotency_key: grantIdemKey,
+      p_note: `Pembayaran otomatis Midtrans ${String(order.package_name)} (${String(order.order_code)})`,
+      p_actor_user_id: null,
+      p_metadata: {
+        orderCode: String(order.order_code),
+        packageCode: String(order.package_code),
+        priceIdr: expectedAmount,
+        provider: event.provider,
+        providerRef: event.providerRef ?? null,
+      },
+    });
+
+    if (rpcErr) {
+      const mapped = mapPointRpcError(rpcErr, "Gagal menambahkan poin dari pembayaran otomatis.");
+      return { ok: false, status: mapped.status, error: mapped.error };
+    }
+
+    const parsed = parsePointRpcRow(rpcData);
+    if (!parsed) {
+      return { ok: false, status: 500, error: "Respons pemberian poin otomatis tidak valid." };
+    }
+
+    const now = new Date().toISOString();
+    const { data: updated } = await db
+      .from("reseller_point_orders")
+      .update({
+        status: "paid",
+        payment_provider: event.provider === "midtrans" ? "midtrans" : String(order.payment_provider ?? "manual"),
+        payment_ref: event.providerRef ?? order.payment_ref ?? null,
+        paid_at: order.paid_at ?? now,
+        points_granted_at: order.points_granted_at ?? now,
+        updated_at: now,
+      })
+      .eq("id", order.id)
+      .select("*")
+      .maybeSingle();
+
+    if (!parsed.duplicate) {
+      await db
+        .from("audit_logs")
+        .insert({
+          actor_user_id: null,
+          workspace_id: workspaceId,
+          action: "reseller_point_order.paid_auto",
+          target_type: "reseller_point_order",
+          target_id: String(order.id),
+          diff: {
+            orderCode: String(order.order_code),
+            pointsAmount,
+            provider: event.provider,
+            providerRef: event.providerRef ?? null,
+            balancePoints: parsed.balancePoints,
+          },
+        })
+        .then(() => undefined, () => undefined);
+    }
+
+    return {
+      ok: true,
+      data: {
+        order: mapPointOrderRow((updated ?? order) as Record<string, unknown>),
+        duplicate: isDuplicateEvent || parsed.duplicate,
+        pointsGranted: !parsed.duplicate,
+        balancePoints: parsed.balancePoints,
+        availablePoints: parsed.availablePoints,
+      },
+    };
+  }
+
+  // Non-paid transitions obey one-way guards (never downgrade `paid`)
+  if (!canTransitionResellerPointOrder(currentStatus, targetStatus)) {
+    return {
+      ok: true,
+      data: {
+        order: mapPointOrderRow(order as Record<string, unknown>),
+        duplicate: isDuplicateEvent,
+        pointsGranted: false,
+      },
+    };
+  }
+
+  const now = new Date().toISOString();
+  const { data: updated } = await db
+    .from("reseller_point_orders")
+    .update({
+      status: targetStatus,
+      payment_ref: event.providerRef ?? order.payment_ref ?? null,
+      updated_at: now,
+    })
+    .eq("id", order.id)
+    .eq("status", currentStatus)
+    .select("*")
+    .maybeSingle();
+
+  return {
+    ok: true,
+    data: {
+      order: mapPointOrderRow((updated ?? order) as Record<string, unknown>),
+      duplicate: isDuplicateEvent,
+      pointsGranted: false,
+    },
+  };
+}
+
+/**
+ * Fetches authoritative transaction status directly from Midtrans server API
+ * for a reseller point order and applies the verified transition & point grant.
+ */
+export async function syncResellerPointOrderFromMidtrans(
+  auth: AuthContext,
+  orderId: string
+): Promise<
+  PointResult<{
+    order: ResellerPointOrderRow;
+    pointsGranted: boolean;
+    balancePoints?: number;
+    availablePoints?: number;
+  }>
+> {
+  const db = serviceClient();
+  if (!db) {
+    return { ok: false, status: 503, error: "Konfigurasi database server belum tersedia." };
+  }
+
+  const { data: order, error: ordErr } = await db
+    .from("reseller_point_orders")
+    .select("*")
+    .eq("id", orderId)
+    .maybeSingle();
+
+  if (ordErr || !order) {
+    return { ok: false, status: 404, error: "Pesanan poin tidak ditemukan." };
+  }
+
+  const access = await requireApprovedResellerWorkspace(auth, String(order.workspace_id), {
+    allowedRoles: ["owner", "editor", "viewer"],
+    requireActive: false,
+  });
+  if (!access.ok) return access;
+
+  if (order.status === "paid" || order.status === "refunded") {
+    return {
+      ok: true,
+      data: {
+        order: mapPointOrderRow(order as Record<string, unknown>),
+        pointsGranted: false,
+      },
+    };
+  }
+
+  const statusRes = await fetchMidtransTransactionStatus(String(order.order_code));
+  if (!statusRes.ok) {
+    return { ok: false, status: statusRes.status, error: statusRes.error };
+  }
+  if (!statusRes.found) {
+    return {
+      ok: true,
+      data: {
+        order: mapPointOrderRow(order as Record<string, unknown>),
+        pointsGranted: false,
+      },
+    };
+  }
+
+  const parsed = parseIncomingWebhookEvent(statusRes.payload);
+  if (!parsed.ok) {
+    return {
+      ok: true,
+      data: {
+        order: mapPointOrderRow(order as Record<string, unknown>),
+        pointsGranted: false,
+      },
+    };
+  }
+
+  if (parsed.event.orderCode !== String(order.order_code)) {
+    return { ok: false, status: 502, error: "Kode pesanan dari Midtrans tidak cocok." };
+  }
+
+  const processed = await processVerifiedResellerPointWebhook(parsed.event);
+  if (!processed.ok) return processed;
+
+  return {
+    ok: true,
+    data: {
+      order: processed.data.order,
+      pointsGranted: processed.data.pointsGranted,
+      balancePoints: processed.data.balancePoints,
+      availablePoints: processed.data.availablePoints,
     },
   };
 }

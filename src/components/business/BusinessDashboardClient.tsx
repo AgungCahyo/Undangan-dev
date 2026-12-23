@@ -64,6 +64,11 @@ interface BusinessDashboardClientProps {
   initialInvitations: SimpleResellerInvitation[];
   initialEditLinks: InvitationEditLinkSummary[];
   initialPointSnapshot?: ResellerPointSnapshot | null;
+  midtransConfig?: {
+    clientKey: string;
+    isProduction: boolean;
+    configured: boolean;
+  };
 }
 
 const RESELLER_NAV: ReadonlyArray<{ key: ResellerTab; label: string }> = [
@@ -98,6 +103,7 @@ export function BusinessDashboardClient({
   initialInvitations,
   initialEditLinks,
   initialPointSnapshot = null,
+  midtransConfig,
 }: BusinessDashboardClientProps) {
   const toast = useToast();
   const [tab, setTab] = useState<ResellerTab>(() => resolveInitialTab(initialTab));
@@ -822,6 +828,7 @@ export function BusinessDashboardClient({
           accountStatus={workspace.status}
           invitations={invitations}
           initialSnapshot={pointSnapshot}
+          midtransConfig={midtransConfig}
           onUpdated={refreshOverview}
         />
       )}

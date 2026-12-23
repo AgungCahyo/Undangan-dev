@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { Coins, RefreshCw, RotateCw, Send, ShieldAlert, ShoppingBag } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Coins, CreditCard, ExternalLink, RefreshCw, RotateCw, Send, ShieldAlert, ShoppingBag } from "lucide-react";
 import { formatIdr } from "@/src/modules/billing/packages-catalog";
 import {
   RESELLER_POINT_ENTRY_LABELS,
@@ -10,11 +10,13 @@ import {
   isPointAdditionEntry,
 } from "@/src/modules/reseller/point-helpers";
 import type {
+  ResellerPointOrderRow,
   ResellerPointPackageRow,
   ResellerPointSnapshot,
 } from "@/src/modules/reseller/points";
 import { InlineFeedback, StatusText, TableSkeleton, type StatusTone } from "@/src/components/ui/primitives";
 import { useToast } from "@/src/components/ui/Toast";
+import { loadMidtransSnapScript } from "@/src/components/dashboard/billing/midtrans-client";
 import { ResellerPublishDialog, type ResellerPublishTarget } from "./ResellerPublishDialog";
 import { ResellerPhotoAddonsPanel } from "./ResellerPhotoAddonsPanel";
 
@@ -30,12 +32,35 @@ export interface SimpleResellerInvitation {
   isExpired?: boolean;
 }
 
+interface MidtransClientConfig {
+  clientKey: string;
+  isProduction: boolean;
+  configured: boolean;
+}
+
 interface ResellerPointsPanelProps {
   workspaceId: string;
   accountStatus: "active" | "suspended";
   invitations: SimpleResellerInvitation[];
   initialSnapshot?: ResellerPointSnapshot | null;
+  midtransConfig?: MidtransClientConfig;
   onUpdated?: () => Promise<void> | void;
+}
+
+const ALLOWED_MIDTRANS_SUFFIXES = [".midtrans.com", ".veritrans.co.id"] as const;
+
+function isSafeMidtransUrl(raw?: string | null): raw is string {
+  if (!raw) return false;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== "https:") return false;
+    const host = parsed.hostname.toLowerCase();
+    return ALLOWED_MIDTRANS_SUFFIXES.some(
+      (suffix) => host === suffix.slice(1) || host.endsWith(suffix)
+    );
+  } catch {
+    return false;
+  }
 }
 
 const ORDER_STATUS_META: Record<
@@ -73,9 +98,11 @@ export function ResellerPointsPanel({
   accountStatus,
   invitations,
   initialSnapshot = null,
+  midtransConfig,
   onUpdated,
 }: ResellerPointsPanelProps) {
   const toast = useToast();
+  const midtransEnabled = Boolean(midtransConfig?.configured && midtransConfig.clientKey);
   const activatableInvitations = invitations.filter(
     (inv) => inv.status === "draft" || Boolean(inv.isExpired)
   );
@@ -86,7 +113,11 @@ export function ResellerPointsPanel({
   const [selectedInvId, setSelectedInvId] = useState(activatableInvitations[0]?.id ?? "");
   const [publishDialogTarget, setPublishDialogTarget] = useState<ResellerPublishTarget | null>(null);
   const [orderingPackageId, setOrderingPackageId] = useState<string | null>(null);
+  const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
+  const [syncingOrderId, setSyncingOrderId] = useState<string | null>(null);
+  const [fallbackRedirects, setFallbackRedirects] = useState<Record<string, string>>({});
   const [orderNote, setOrderNote] = useState("");
+  const autoSyncedRef = useRef(false);
 
   const snapshot = fetchedSnapshot ?? initialSnapshot;
   const loading = loadingState && snapshot === null;
@@ -150,6 +181,155 @@ export function ResellerPointsPanel({
   const reservedPoints = snapshot?.reservedPoints ?? 0;
   const isSuspended = accountStatus === "suspended" || snapshot?.workspaceStatus === "suspended";
 
+  const syncOrderStatus = useCallback(
+    async (orderId: string, options?: { silent?: boolean }) => {
+      if (!options?.silent) setSyncingOrderId(orderId);
+      try {
+        const res = await fetch(
+          `/api/business/points/orders/${encodeURIComponent(orderId)}/sync`,
+          { method: "POST" }
+        );
+        const body = (await res.json().catch(() => ({}))) as {
+          error?: string;
+          order?: ResellerPointOrderRow;
+          pointsGranted?: boolean;
+        };
+        if (!res.ok) {
+          if (!options?.silent) {
+            toast.error(body.error ?? "Gagal memeriksa status pembayaran.");
+          }
+          return;
+        }
+        await loadSnapshot();
+        if (body.pointsGranted || body.order?.status === "paid") {
+          await onUpdated?.();
+          toast.success(
+            body.order
+              ? `Pembayaran ${body.order.orderCode} berhasil diverifikasi. ${formatPoints(body.order.pointsAmount)} telah ditambahkan.`
+              : "Pembayaran berhasil diverifikasi. Poin telah ditambahkan."
+          );
+        } else if (!options?.silent) {
+          if (body.order?.status === "expired") {
+            toast.info("Transaksi telah kedaluwarsa. Silakan buat pesanan baru.");
+          } else if (body.order?.status === "cancelled") {
+            toast.info("Transaksi telah dibatalkan.");
+          } else {
+            toast.info("Pembayaran masih menunggu penyelesaian.");
+          }
+        }
+      } catch {
+        if (!options?.silent) {
+          toast.error("Koneksi gagal saat memeriksa status pembayaran.");
+        }
+      } finally {
+        if (!options?.silent) setSyncingOrderId(null);
+      }
+    },
+    [loadSnapshot, onUpdated, toast]
+  );
+
+  // Auto-sync the most recent pending Midtrans order once when returning to this tab.
+  useEffect(() => {
+    if (!midtransEnabled || autoSyncedRef.current || !snapshot) return;
+    const pendingMidtrans = snapshot.orders.find(
+      (ord) =>
+        ord.status === "pending" &&
+        (ord.paymentProvider === "midtrans" || ord.paymentMethod === "midtrans_snap")
+    );
+    if (!pendingMidtrans) return;
+    autoSyncedRef.current = true;
+    let active = true;
+    fetch(`/api/business/points/orders/${encodeURIComponent(pendingMidtrans.id)}/sync`, {
+      method: "POST",
+    })
+      .then(async (res) => {
+        if (!active || !res.ok) return;
+        const body = (await res.json().catch(() => ({}))) as {
+          pointsGranted?: boolean;
+          order?: ResellerPointOrderRow;
+        };
+        if (!active) return;
+        if (body.pointsGranted || (body.order && body.order.status !== "pending")) {
+          await loadSnapshot();
+          if (body.pointsGranted) {
+            await onUpdated?.();
+            toast.success(
+              `Pembayaran ${pendingMidtrans.orderCode} terverifikasi. Poin telah ditambahkan.`
+            );
+          }
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [midtransEnabled, snapshot, loadSnapshot, onUpdated, toast]);
+
+  const payOrderWithMidtrans = useCallback(
+    async (orderId: string, orderCode?: string) => {
+      if (!midtransConfig?.configured || !midtransConfig.clientKey) {
+        setError("Pembayaran otomatis Midtrans belum dikonfigurasi di server.");
+        return;
+      }
+      setPayingOrderId(orderId);
+      setError(null);
+      try {
+        const res = await fetch(
+          `/api/business/points/orders/${encodeURIComponent(orderId)}/snap`,
+          { method: "POST" }
+        );
+        const body = (await res.json().catch(() => ({}))) as {
+          error?: string;
+          snapToken?: string;
+          redirectUrl?: string | null;
+        };
+        if (!res.ok || !body.snapToken) {
+          throw new Error(body.error ?? "Gagal memulai pembayaran Midtrans.");
+        }
+
+        if (isSafeMidtransUrl(body.redirectUrl)) {
+          setFallbackRedirects((prev) => ({ ...prev, [orderId]: body.redirectUrl! }));
+        }
+
+        const loaded = await loadMidtransSnapScript(
+          midtransConfig.clientKey,
+          midtransConfig.isProduction
+        );
+        if (!loaded || !window.snap) {
+          toast.info(
+            "Popup pembayaran tidak dapat dimuat. Gunakan tautan Buka Pembayaran pada baris pesanan."
+          );
+          await loadSnapshot();
+          return;
+        }
+
+        window.snap.pay(body.snapToken, {
+          onSuccess: () => {
+            void syncOrderStatus(orderId);
+          },
+          onPending: () => {
+            toast.info(
+              `Pesanan ${orderCode ?? ""} menunggu pembayaran. Klik Cek Status setelah menyelesaikan pembayaran.`
+            );
+            void loadSnapshot();
+          },
+          onError: () => {
+            toast.error("Pembayaran belum berhasil. Silakan coba kembali.");
+            void syncOrderStatus(orderId, { silent: true });
+          },
+          onClose: () => {
+            void syncOrderStatus(orderId, { silent: true });
+          },
+        });
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Gagal membuka pembayaran Midtrans.");
+      } finally {
+        setPayingOrderId(null);
+      }
+    },
+    [midtransConfig, loadSnapshot, syncOrderStatus, toast]
+  );
+
   const handleOrderPackage = async (pkg: ResellerPointPackageRow) => {
     if (isSuspended || orderingPackageId) return;
     setOrderingPackageId(pkg.id);
@@ -167,16 +347,24 @@ export function ResellerPointsPanel({
       });
       const json = (await res.json().catch(() => ({}))) as {
         error?: string;
-        order?: { orderCode: string };
+        order?: { id: string; orderCode: string };
       };
       if (!res.ok) {
         throw new Error(json.error || "Gagal membuat pesanan poin.");
       }
       setOrderNote("");
       await loadSnapshot();
-      toast.success(
-        `Pesanan ${json.order?.orderCode ?? ""} (${formatPoints(pkg.points)}) dibuat. Silakan konfirmasi pembayaran ke admin.`
-      );
+
+      if (midtransEnabled && pkg.priceIdr > 0 && json.order?.id) {
+        toast.info(
+          `Pesanan ${json.order.orderCode} dibuat. Membuka pembayaran Midtrans…`
+        );
+        await payOrderWithMidtrans(json.order.id, json.order.orderCode);
+      } else {
+        toast.success(
+          `Pesanan ${json.order?.orderCode ?? ""} (${formatPoints(pkg.points)}) dibuat. Silakan konfirmasi pembayaran ke admin.`
+        );
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal membuat pesanan paket poin.");
     } finally {
@@ -278,8 +466,9 @@ export function ResellerPointsPanel({
               Beli Paket Poin Prabayar
             </h2>
             <p className="font-body text-xs text-[var(--text-secondary)]">
-              Pilih paket poin yang tersedia, lalu konfirmasikan pembayaran kepada admin platform
-              agar poin masuk ke saldo Anda.
+              {midtransEnabled
+                ? "Pilih paket poin yang tersedia dan bayar langsung melalui Midtrans. Poin masuk otomatis setelah pembayaran terverifikasi."
+                : "Pilih paket poin yang tersedia, lalu konfirmasikan pembayaran kepada admin platform agar poin masuk ke saldo Anda."}
             </p>
           </div>
           <button
@@ -307,20 +496,22 @@ export function ResellerPointsPanel({
           </div>
         ) : (
           <div className="space-y-4">
-            <label className="block max-w-md space-y-1">
-              <span className="font-body text-xs text-[var(--text-secondary)]">
-                Catatan Pembayaran / Referensi (Opsional)
-              </span>
-              <input
-                type="text"
-                maxLength={200}
-                value={orderNote}
-                onChange={(e) => setOrderNote(e.target.value)}
-                placeholder="Mis. Nama pengirim / bank transfer"
-                className="input-box"
-                disabled={isSuspended}
-              />
-            </label>
+            {!midtransEnabled && (
+              <label className="block max-w-md space-y-1">
+                <span className="font-body text-xs text-[var(--text-secondary)]">
+                  Catatan Pembayaran / Referensi (Opsional)
+                </span>
+                <input
+                  type="text"
+                  maxLength={200}
+                  value={orderNote}
+                  onChange={(e) => setOrderNote(e.target.value)}
+                  placeholder="Mis. Nama pengirim / bank transfer"
+                  className="input-box"
+                  disabled={isSuspended}
+                />
+              </label>
+            )}
 
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {snapshot.packages.map((pkg) => (
@@ -351,12 +542,25 @@ export function ResellerPointsPanel({
                   </div>
                   <button
                     type="button"
-                    disabled={isSuspended || orderingPackageId !== null || !snapshot.schemaReady}
+                    disabled={
+                      isSuspended ||
+                      orderingPackageId !== null ||
+                      payingOrderId !== null ||
+                      !snapshot.schemaReady
+                    }
                     onClick={() => void handleOrderPackage(pkg)}
                     className="btn-editorial-filled w-full inline-flex items-center justify-center gap-1.5 min-h-[40px] disabled:opacity-50"
                   >
-                    <ShoppingBag size={14} aria-hidden="true" />
-                    {orderingPackageId === pkg.id ? "Membuat Pesanan…" : "Pesan Paket Poin"}
+                    {midtransEnabled && pkg.priceIdr > 0 ? (
+                      <CreditCard size={14} aria-hidden="true" />
+                    ) : (
+                      <ShoppingBag size={14} aria-hidden="true" />
+                    )}
+                    {orderingPackageId === pkg.id
+                      ? "Memproses…"
+                      : midtransEnabled && pkg.priceIdr > 0
+                        ? "Beli & Bayar"
+                        : "Pesan Paket Poin"}
                   </button>
                 </article>
               ))}
@@ -370,7 +574,7 @@ export function ResellerPointsPanel({
               Pesanan Poin Terbaru
             </h3>
             <div className="border border-[var(--border)] overflow-x-auto">
-              <table className="w-full min-w-[600px] text-left font-body text-xs">
+              <table className="w-full min-w-[680px] text-left font-body text-xs">
                 <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-[var(--text-tertiary)]">
                   <tr>
                     <th className="px-4 py-2.5 font-medium">Kode</th>
@@ -378,14 +582,29 @@ export function ResellerPointsPanel({
                     <th className="px-4 py-2.5 font-medium text-right">Poin</th>
                     <th className="px-4 py-2.5 font-medium text-right">Nominal</th>
                     <th className="px-4 py-2.5 font-medium">Status</th>
+                    {midtransEnabled && (
+                      <th className="px-4 py-2.5 font-medium text-right">Tindakan</th>
+                    )}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-subtle)] bg-[var(--bg-elevated)]">
                   {snapshot.orders.map((ord) => {
-                    const meta = ORDER_STATUS_META[ord.status] ?? {
+                    const isMidtransOrder =
+                      ord.paymentProvider === "midtrans" ||
+                      ord.paymentMethod === "midtrans_snap";
+                    const baseMeta = ORDER_STATUS_META[ord.status] ?? {
                       label: ord.status,
                       tone: "neutral" as const,
                     };
+                    const meta =
+                      ord.status === "pending" && (midtransEnabled || isMidtransOrder)
+                        ? { label: "Menunggu Pembayaran", tone: "warning" as const }
+                        : baseMeta;
+                    const storedRedirect = fallbackRedirects[ord.id] ?? ord.snapRedirectUrl;
+                    const safeRedirect = isSafeMidtransUrl(storedRedirect)
+                      ? storedRedirect
+                      : null;
+
                     return (
                       <tr key={ord.id}>
                         <td className="px-4 py-2.5 font-mono text-[var(--text-primary)] whitespace-nowrap">
@@ -401,6 +620,47 @@ export function ResellerPointsPanel({
                         <td className="px-4 py-2.5 whitespace-nowrap">
                           <StatusText tone={meta.tone} label={meta.label} />
                         </td>
+                        {midtransEnabled && (
+                          <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                            {ord.status === "pending" ? (
+                              <div className="inline-flex items-center justify-end gap-2">
+                                {ord.priceIdr > 0 && !isSuspended && (
+                                  <button
+                                    type="button"
+                                    disabled={payingOrderId !== null || syncingOrderId !== null}
+                                    onClick={() =>
+                                      void payOrderWithMidtrans(ord.id, ord.orderCode)
+                                    }
+                                    className="btn-editorial-filled !w-auto !min-h-[30px] !py-1 !px-3 text-xs disabled:opacity-50"
+                                  >
+                                    {payingOrderId === ord.id ? "Membuka…" : "Bayar"}
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  disabled={syncingOrderId !== null || payingOrderId !== null}
+                                  onClick={() => void syncOrderStatus(ord.id)}
+                                  className="btn-editorial-sm !min-h-[30px] !py-1 !px-2.5 text-xs disabled:opacity-50"
+                                >
+                                  {syncingOrderId === ord.id ? "Mengecek…" : "Cek Status"}
+                                </button>
+                                {safeRedirect && (
+                                  <a
+                                    href={safeRedirect}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)]"
+                                  >
+                                    Buka
+                                    <ExternalLink size={11} aria-hidden="true" />
+                                  </a>
+                                )}
+                              </div>
+                            ) : (
+                              <span className="text-[var(--text-tertiary)]">—</span>
+                            )}
+                          </td>
+                        )}
                       </tr>
                     );
                   })}

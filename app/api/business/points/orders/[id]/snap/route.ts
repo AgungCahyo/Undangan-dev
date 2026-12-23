@@ -1,0 +1,52 @@
+import { NextResponse } from "next/server";
+import { fail } from "@/src/server/http";
+import { requireUser } from "@/src/server/auth";
+import { enforceRateLimit } from "@/src/server/rate-limit";
+import { UUID_RE } from "@/src/lib/validation/public-inputs";
+import { createOrGetResellerPointOrderSnapToken } from "@/src/modules/reseller/points";
+
+export const dynamic = "force-dynamic";
+
+const SNAP_RATE_RULE = {
+  bucket: "reseller-point-snap",
+  limit: 30,
+  windowMs: 60 * 60 * 1000,
+};
+
+interface RouteContext {
+  params: Promise<{ id: string }>;
+}
+
+export async function POST(req: Request, { params }: RouteContext) {
+  const limited = enforceRateLimit(req, SNAP_RATE_RULE);
+  if (limited) return limited;
+
+  const { id } = await params;
+  if (!UUID_RE.test(id)) {
+    return fail("ID pesanan poin tidak valid.", 400);
+  }
+
+  const auth = await requireUser();
+  if (auth.res || !auth.ctx) return auth.res;
+
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "").trim().replace(/\/+$/, "");
+
+  const result = await createOrGetResellerPointOrderSnapToken(auth.ctx, {
+    orderId: id,
+    originUrl: siteUrl || undefined,
+  });
+  if (!result.ok) {
+    return fail(result.error, result.status);
+  }
+
+  return NextResponse.json(
+    {
+      ok: true,
+      order: result.data.order,
+      snapToken: result.data.snapToken,
+      redirectUrl: result.data.redirectUrl,
+      environment: result.data.environment,
+    },
+    { headers: { "Cache-Control": "private, no-store" } }
+  );
+}

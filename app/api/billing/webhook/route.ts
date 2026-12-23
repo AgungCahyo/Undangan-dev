@@ -8,6 +8,10 @@ import {
   verifyWebhookHmacSignature,
 } from "@/src/modules/billing/webhook";
 import { processVerifiedBillingWebhook } from "@/src/modules/billing/supabase-billing";
+import {
+  isResellerPointOrderCode,
+  processVerifiedResellerPointWebhook,
+} from "@/src/modules/reseller/points";
 
 export const dynamic = "force-dynamic";
 
@@ -79,6 +83,18 @@ export async function POST(req: Request) {
 
   if (verifiedSource === "midtrans" && parsed.event.provider !== "midtrans") {
     return fail("Sumber notifikasi Midtrans tidak sesuai format payload.", 400);
+  }
+
+  if (isResellerPointOrderCode(parsed.event.orderCode)) {
+    const pointResult = await processVerifiedResellerPointWebhook(parsed.event);
+    if (!pointResult.ok) {
+      return fail(pointResult.error, pointResult.status);
+    }
+    return NextResponse.json({
+      ok: true,
+      scope: "reseller_points",
+      ...pointResult.data,
+    });
   }
 
   const result = await processVerifiedBillingWebhook(parsed.event);

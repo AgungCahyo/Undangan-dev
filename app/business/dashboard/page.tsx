@@ -8,6 +8,7 @@ import { WorkspaceHeader } from "@/src/components/dashboard/WorkspaceHeader";
 import { BusinessDashboardClient } from "@/src/components/business/BusinessDashboardClient";
 import { BRAND_META_SUFFIX } from "@/src/config/brand";
 import { isApprovedResellerTenantType } from "@/src/server/reseller-auth";
+import { getMidtransPublicClientConfig } from "@/src/modules/billing/midtrans";
 
 export const dynamic = "force-dynamic";
 
@@ -81,6 +82,7 @@ export default async function BusinessDashboardPage({
           }))}
           initialEditLinks={overviewRes.data.editLinks}
           initialPointSnapshot={pointRes.ok ? pointRes.data : null}
+          midtransConfig={getMidtransPublicClientConfig()}
         />
       </main>
     </div>

@@ -309,7 +309,12 @@ export function ResellerPointsPanel({
 
         window.snap.pay(body.snapToken, {
           onSuccess: () => {
-            void syncOrderStatus(orderId);
+            void (async () => {
+              await syncOrderStatus(orderId);
+              window.setTimeout(() => {
+                void syncOrderStatus(orderId, { silent: true });
+              }, 1800);
+            })();
           },
           onPending: () => {
             toast.info(
@@ -366,7 +371,7 @@ export function ResellerPointsPanel({
         await payOrderWithMidtrans(json.order.id, json.order.orderCode);
       } else {
         toast.success(
-          `Pesanan ${json.order?.orderCode ?? ""} (${formatPoints(pkg.points)}) dibuat. Silakan konfirmasi pembayaran ke admin.`
+          `Pesanan ${json.order?.orderCode ?? ""} (${formatPoints(pkg.points)}) dibuat. Cantumkan kode pesanan ini saat konfirmasi pembayaran ke admin.`
         );
       }
     } catch (err) {

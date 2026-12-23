@@ -518,4 +518,81 @@ describe("reseller point orders — automatic Midtrans flow", () => {
     expect(executableSql).toContain("from public, anon, authenticated");
     expect(executableSql).toContain("to service_role");
   });
+
+  it("rejects paid webhook when amountIdr is missing and logs amount_missing audit", async () => {
+    seedOrder();
+    const res = await processVerifiedResellerPointWebhook(
+      makeEvent({ eventId: "mt:missing-amt:1", amountIdr: undefined })
+    );
+    expect(res.ok).toBe(false);
+    if (res.ok) return;
+    expect(res.status).toBe(400);
+    expect(state.balancePoints).toBe(0);
+    expect(
+      state.auditLogs.some((log) => log.action === "reseller_point_order.amount_missing")
+    ).toBe(true);
+  });
+
+  it("logs high-priority reconciliation alert on paid -> refunded without auto-clawback", async () => {
+    seedOrder({ status: "paid", points_granted_at: "2026-01-01T00:00:00.000Z" });
+    state.balancePoints = 10;
+    const res = await processVerifiedResellerPointWebhook(
+      makeEvent({ eventId: "mt:refund:1", status: "refunded", rawTxStatus: "refund" })
+    );
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.data.order.status).toBe("refunded");
+    // No auto-clawback or auto-refund mutation; balance stays intact pending admin review.
+    expect(state.balancePoints).toBe(10);
+    expect(
+      state.auditLogs.some(
+        (log) => log.action === "reseller_point_order.refund_requires_reconciliation"
+      )
+    ).toBe(true);
+  });
+
+  it("logs late_settlement_after_close when a cancelled order receives real Midtrans settlement", async () => {
+    seedOrder({ status: "cancelled" });
+    const res = await processVerifiedResellerPointWebhook(
+      makeEvent({ eventId: "mt:late-cancel:1", status: "paid" })
+    );
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.data.order.status).toBe("paid");
+    expect(res.data.pointsGranted).toBe(true);
+    expect(
+      state.auditLogs.some(
+        (log) => log.action === "reseller_point_order.late_settlement_after_close"
+      )
+    ).toBe(true);
+  });
+
+  it("hardens legacy reseller_credit_* RPCs, payment_ref uniqueness, and client grants in migration 041 and init SQL", () => {
+    const m041 = readFileSync("supabase/migrations/041_payment_system_hardening.sql", "utf8");
+    const exec041 = m041
+      .split("\n")
+      .filter((line) => !line.trim().startsWith("--"))
+      .join("\n");
+    expect(exec041).toContain("update public.reseller_credit_accounts as acc");
+    expect(exec041).not.toMatch(/set\s+(balance|reserved)_idr\s*=\s*(balance|reserved)_idr\b/i);
+    expect(exec041).toContain("reseller_point_orders_payment_ref_uniq");
+    expect(exec041).toContain('drop policy if exists "orders_owner_insert_pending" on public.orders');
+    expect(exec041).toContain("revoke insert, update, delete on public.reseller_orders from anon, authenticated");
+
+    const initSql = readFileSync("supabase/init_kalanikah_full.sql", "utf8");
+    const execInit = initSql
+      .split("\n")
+      .filter((line) => !line.trim().startsWith("--"))
+      .join("\n");
+    expect(execInit).toContain("reseller_point_order_events");
+    expect(execInit).toContain("reseller_point_orders_payment_ref_uniq");
+    expect(execInit).toContain("reseller_addon_configs");
+    expect(execInit).toContain("'addon-photobooth'");
+    expect(execInit).toContain("'addon-photowall'");
+    expect(execInit).toContain("'addon-photobooth-bundle'");
+    expect(execInit).toContain("'poin-5'");
+    expect(execInit).toContain("'poin-50'");
+    expect(execInit).not.toMatch(/set\s+(balance|reserved)_idr\s*=\s*(balance|reserved)_idr\b/i);
+  });
 });
+

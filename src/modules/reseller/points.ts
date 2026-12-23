@@ -34,8 +34,11 @@ import {
 } from "@/src/modules/billing/midtrans";
 import {
   parseIncomingWebhookEvent,
+  verifyMidtransSignature,
   type BillingWebhookEvent,
 } from "@/src/modules/billing/webhook";
+
+const inFlightAddonPurchases = new Set<string>();
 
 export interface ResellerPointLedgerEntry {
   id: string;
@@ -1301,8 +1304,37 @@ export async function publishOrReactivateResellerInvitation(
   });
 
   if (consumeErr) {
+    // Roll back invitation publication state so failed consumption never grants a free publish.
+    await db
+      .from("invitations")
+      .update({
+        status: inv.status,
+        draft_revision_id: inv.draft_revision_id,
+        published_revision_id: inv.published_revision_id,
+        published_at: inv.published_at,
+        first_published_at: inv.first_published_at,
+        expires_at: inv.expires_at,
+        grace_ends_at: inv.grace_ends_at,
+        renewal_count: currentRenewalCount,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", input.invitationId)
+      .eq("workspace_id", input.workspaceId)
+      .then(() => undefined, () => undefined);
     await releaseOnFailure(consumeErr.message || "Gagal menyelesaikan pemotongan poin");
-    return { ok: false, status: 500, error: "Gagal menyelesaikan pemotongan poin." };
+    await db
+      .from("audit_logs")
+      .insert({
+        actor_user_id: auth.user.id,
+        workspace_id: input.workspaceId,
+        invitation_id: input.invitationId,
+        action: "invitation.reseller_publish_rolled_back",
+        target_type: "invitation",
+        target_id: input.invitationId,
+        diff: { slug: String(inv.slug), mode, error: consumeErr.message ?? "consume_failed" },
+      })
+      .then(() => undefined, () => undefined);
+    return { ok: false, status: 500, error: "Gagal menyelesaikan pemotongan poin. Status undangan telah dikembalikan." };
   }
 
   const consumed = parsePointRpcRow(consumeRes);
@@ -1311,7 +1343,7 @@ export async function publishOrReactivateResellerInvitation(
   }
 
   // 7) Record publication period & idempotent full-standard entitlement (6 months)
-  await db
+  const { error: periodInsertErr } = await db
     .from("invitation_publication_periods")
     .insert({
       invitation_id: input.invitationId,
@@ -1322,8 +1354,22 @@ export async function publishOrReactivateResellerInvitation(
       ends_at: window.endsAt,
       grace_ends_at: window.graceEndsAt,
       created_by: auth.user.id,
-    })
-    .then(() => undefined, () => undefined);
+    });
+  if (periodInsertErr && periodInsertErr.code !== "23505") {
+    console.error("[reseller-points] Failed recording publication period:", periodInsertErr);
+    await db
+      .from("audit_logs")
+      .insert({
+        actor_user_id: auth.user.id,
+        workspace_id: input.workspaceId,
+        invitation_id: input.invitationId,
+        action: "invitation.reseller_period_insert_failed",
+        target_type: "invitation",
+        target_id: input.invitationId,
+        diff: { error: periodInsertErr.message, ledgerId: consumed.ledgerId },
+      })
+      .then(() => undefined, () => undefined);
+  }
 
   const entRes = await grantResellerStandardEntitlementIdempotent(db, {
     workspaceId: input.workspaceId,
@@ -1333,7 +1379,19 @@ export async function publishOrReactivateResellerInvitation(
     sourceRef: consumeKey,
   });
   if (!entRes.ok) {
-    console.warn("Reseller entitlement upsert warning:", entRes.error);
+    console.error("[reseller-points] Reseller entitlement upsert failed:", entRes.error);
+    await db
+      .from("audit_logs")
+      .insert({
+        actor_user_id: auth.user.id,
+        workspace_id: input.workspaceId,
+        invitation_id: input.invitationId,
+        action: "invitation.reseller_entitlement_grant_failed",
+        target_type: "invitation",
+        target_id: input.invitationId,
+        diff: { error: entRes.error, ledgerId: consumed.ledgerId, consumeKey },
+      })
+      .then(() => undefined, () => undefined);
   }
 
   await db
@@ -1683,7 +1741,18 @@ export async function purchaseResellerInvitationAddon(
   const pointCost = Number(addonCfg.point_cost);
   const cfgMapped = mapResellerAddonConfigRow(addonCfg as Record<string, unknown>);
 
-  // 3) Guard against duplicate active add-on entitlement on the same invitation
+  // 3) Guard against concurrent double-purchase on the same invitation (even with different clientRequestId)
+  const addonLockKey = `${input.workspaceId}:${input.invitationId}`;
+  if (inFlightAddonPurchases.has(addonLockKey)) {
+    return {
+      ok: false,
+      status: 409,
+      error: "Pembelian add-on untuk undangan ini sedang diproses. Mohon tunggu sebentar.",
+    };
+  }
+  inFlightAddonPurchases.add(addonLockKey);
+  try {
+  // Guard against duplicate active add-on entitlement on the same invitation
   const currentEnt = await getInvitationEntitlements(db, input.invitationId, input.workspaceId, {
     isLegacyRoot: false,
   });
@@ -1853,6 +1922,9 @@ export async function purchaseResellerInvitationAddon(
       duplicate: consumed.duplicate,
     },
   };
+  } finally {
+    inFlightAddonPurchases.delete(addonLockKey);
+  }
 }
 
 /**
@@ -1977,7 +2049,18 @@ export async function createOrGetResellerPointOrderSnapToken(
       ? order.snap_redirect_url
       : null;
 
-  if (existingToken) {
+  let tokenEnvMatches = false;
+  if (existingToken && existingRedirect) {
+    try {
+      const host = new URL(existingRedirect).hostname.toLowerCase();
+      const isSandboxUrl = host.includes(".sandbox.");
+      tokenEnvMatches = config.environment === "sandbox" ? isSandboxUrl : !isSandboxUrl;
+    } catch {
+      tokenEnvMatches = false;
+    }
+  }
+
+  if (existingToken && tokenEnvMatches) {
     return {
       ok: true,
       data: {
@@ -2096,17 +2179,72 @@ export async function processVerifiedResellerPointWebhook(
   }
 
   const expectedAmount = Math.round(Number(order.price_idr ?? 0));
-  if (
-    event.status === "paid" &&
-    typeof event.amountIdr === "number" &&
-    expectedAmount > 0 &&
-    event.amountIdr < expectedAmount
-  ) {
-    return {
-      ok: false,
-      status: 400,
-      error: "Nominal pembayaran kurang dari total pesanan poin.",
-    };
+  if (event.status === "paid" && expectedAmount > 0) {
+    if (typeof event.amountIdr !== "number" || !Number.isFinite(event.amountIdr) || event.amountIdr <= 0) {
+      await db
+        .from("audit_logs")
+        .insert({
+          actor_user_id: null,
+          workspace_id: String(order.workspace_id),
+          action: "reseller_point_order.amount_missing",
+          target_type: "reseller_point_order",
+          target_id: String(order.id),
+          diff: {
+            orderCode: String(order.order_code),
+            expected: expectedAmount,
+            received: event.amountIdr ?? null,
+            eventId: event.eventId,
+          },
+        })
+        .then(() => undefined, () => undefined);
+      return {
+        ok: false,
+        status: 400,
+        error: "Nominal pembayaran poin tidak valid atau tidak tersedia.",
+      };
+    }
+    if (event.amountIdr < expectedAmount) {
+      await db
+        .from("audit_logs")
+        .insert({
+          actor_user_id: null,
+          workspace_id: String(order.workspace_id),
+          action: "reseller_point_order.amount_mismatch",
+          target_type: "reseller_point_order",
+          target_id: String(order.id),
+          diff: {
+            orderCode: String(order.order_code),
+            expected: expectedAmount,
+            received: event.amountIdr,
+            eventId: event.eventId,
+          },
+        })
+        .then(() => undefined, () => undefined);
+      return {
+        ok: false,
+        status: 400,
+        error: "Nominal pembayaran kurang dari total pesanan poin.",
+      };
+    }
+    if (event.amountIdr > expectedAmount) {
+      await db
+        .from("audit_logs")
+        .insert({
+          actor_user_id: null,
+          workspace_id: String(order.workspace_id),
+          action: "reseller_point_order.overpayment_detected",
+          target_type: "reseller_point_order",
+          target_id: String(order.id),
+          diff: {
+            orderCode: String(order.order_code),
+            expected: expectedAmount,
+            received: event.amountIdr,
+            overpaidBy: event.amountIdr - expectedAmount,
+            eventId: event.eventId,
+          },
+        })
+        .then(() => undefined, () => undefined);
+    }
   }
 
   // Record webhook event idempotently (skip gracefully if migration 039 event table not applied yet)
@@ -2261,27 +2399,40 @@ export async function processVerifiedResellerPointWebhook(
           .maybeSingle();
         if (fallbackUpd.error) {
           console.error("[reseller-points] Fallback order paid update failed:", fallbackUpd.error);
-        } else {
-          updated = (fallbackUpd.data as Record<string, unknown> | null) ?? null;
+          return {
+            ok: false,
+            status: 500,
+            error: "Poin sudah ditambahkan, tetapi gagal memperbarui status pesanan. Webhook akan diulang.",
+          };
         }
+        updated = (fallbackUpd.data as Record<string, unknown> | null) ?? null;
       } else {
         console.error("[reseller-points] Order paid update failed:", updRes.error);
+        return {
+          ok: false,
+          status: 500,
+          error: "Poin sudah ditambahkan, tetapi gagal memperbarui status pesanan. Webhook akan diulang.",
+        };
       }
     } else {
       updated = (updRes.data as Record<string, unknown> | null) ?? null;
     }
 
     if (!parsed.duplicate) {
+      const isLateSettlement = currentStatus === "cancelled" || currentStatus === "expired";
       await db
         .from("audit_logs")
         .insert({
           actor_user_id: null,
           workspace_id: workspaceId,
-          action: "reseller_point_order.paid_auto",
+          action: isLateSettlement
+            ? "reseller_point_order.late_settlement_after_close"
+            : "reseller_point_order.paid_auto",
           target_type: "reseller_point_order",
           target_id: String(order.id),
           diff: {
             orderCode: String(order.order_code),
+            previousStatus: currentStatus,
             pointsAmount,
             provider: event.provider,
             providerRef: event.providerRef ?? null,
@@ -2316,7 +2467,7 @@ export async function processVerifiedResellerPointWebhook(
   }
 
   const now = new Date().toISOString();
-  const { data: updated } = await db
+  const { data: updated, error: statusUpdErr } = await db
     .from("reseller_point_orders")
     .update({
       status: targetStatus,
@@ -2327,6 +2478,56 @@ export async function processVerifiedResellerPointWebhook(
     .eq("status", currentStatus)
     .select("*")
     .maybeSingle();
+
+  if (statusUpdErr) {
+    return {
+      ok: false,
+      status: 500,
+      error: "Gagal memperbarui status pesanan poin reseller.",
+    };
+  }
+
+  // Flag paid -> refunded for mandatory manual admin reconciliation (no auto-refund / no auto-clawback).
+  if (currentStatus === "paid" && targetStatus === "refunded") {
+    await db
+      .from("audit_logs")
+      .insert({
+        actor_user_id: null,
+        workspace_id: String(order.workspace_id),
+        action: "reseller_point_order.refund_requires_reconciliation",
+        target_type: "reseller_point_order",
+        target_id: String(order.id),
+        diff: {
+          orderCode: String(order.order_code),
+          pointsAmount: Number(order.points_amount ?? 0),
+          priceIdr: expectedAmount,
+          provider: event.provider,
+          providerRef: event.providerRef ?? null,
+          eventId: event.eventId,
+          requiresAdminAdjustment: true,
+        },
+      })
+      .then(() => undefined, () => undefined);
+  } else if (updated) {
+    await db
+      .from("audit_logs")
+      .insert({
+        actor_user_id: null,
+        workspace_id: String(order.workspace_id),
+        action: `reseller_point_order.webhook_${targetStatus}`,
+        target_type: "reseller_point_order",
+        target_id: String(order.id),
+        diff: {
+          orderCode: String(order.order_code),
+          from: currentStatus,
+          to: targetStatus,
+          provider: event.provider,
+          providerRef: event.providerRef ?? null,
+          eventId: event.eventId,
+        },
+      })
+      .then(() => undefined, () => undefined);
+  }
 
   return {
     ok: true,
@@ -2374,7 +2575,7 @@ export async function syncResellerPointOrderFromMidtrans(
   });
   if (!access.ok) return access;
 
-  if (order.status === "paid" || order.status === "refunded") {
+  if (order.status === "refunded") {
     return {
       ok: true,
       data: {
@@ -2384,7 +2585,8 @@ export async function syncResellerPointOrderFromMidtrans(
     };
   }
 
-  const statusRes = await fetchMidtransTransactionStatus(String(order.order_code));
+  const config = getMidtransConfig();
+  const statusRes = await fetchMidtransTransactionStatus(String(order.order_code), config ?? undefined);
   if (!statusRes.ok) {
     return { ok: false, status: statusRes.status, error: statusRes.error };
   }
@@ -2398,7 +2600,31 @@ export async function syncResellerPointOrderFromMidtrans(
     };
   }
 
-  const parsed = parseIncomingWebhookEvent(statusRes.payload);
+  const payload = statusRes.payload;
+  if (
+    config &&
+    typeof payload.signature_key === "string" &&
+    typeof payload.status_code === "string" &&
+    typeof payload.gross_amount === "string" &&
+    typeof payload.order_id === "string"
+  ) {
+    const validSig = verifyMidtransSignature({
+      orderId: payload.order_id,
+      statusCode: payload.status_code,
+      grossAmount: payload.gross_amount,
+      signatureKey: payload.signature_key,
+      serverKey: config.serverKey,
+    });
+    if (!validSig) {
+      return {
+        ok: false,
+        status: 502,
+        error: "Tanda tangan status Midtrans tidak valid.",
+      };
+    }
+  }
+
+  const parsed = parseIncomingWebhookEvent(payload);
   if (!parsed.ok) {
     return {
       ok: true,

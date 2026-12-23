@@ -809,6 +809,11 @@ create table if not exists public.reseller_point_orders (
   status            text not null default 'pending'
     check (status in ('pending', 'paid', 'cancelled', 'expired', 'refunded')),
   payment_method    text not null default 'manual_transfer' check (char_length(payment_method) <= 40),
+  payment_provider  text not null default 'manual' check (payment_provider in ('manual', 'midtrans')),
+  payment_ref       text,
+  snap_token        text,
+  snap_redirect_url text,
+  paid_at           timestamptz,
   payment_note      text not null default '' check (char_length(payment_note) <= 500),
   idempotency_key   text not null unique check (char_length(btrim(idempotency_key)) between 4 and 180),
   points_granted_at timestamptz,
@@ -823,6 +828,80 @@ create index if not exists reseller_point_orders_ws_idx
 
 create index if not exists reseller_point_orders_status_idx
   on public.reseller_point_orders (status, created_at desc);
+
+create index if not exists reseller_point_orders_provider_ref_idx
+  on public.reseller_point_orders (payment_provider, payment_ref)
+  where payment_ref is not null;
+
+create unique index if not exists reseller_point_orders_payment_ref_uniq
+  on public.reseller_point_orders (payment_ref)
+  where payment_ref is not null;
+
+create table if not exists public.reseller_point_order_events (
+  id          uuid primary key default gen_random_uuid(),
+  order_id    uuid not null references public.reseller_point_orders (id) on delete cascade,
+  event_id    text not null unique check (char_length(btrim(event_id)) between 1 and 180),
+  provider    text not null default 'midtrans',
+  status      text not null,
+  amount_idr  bigint,
+  payload     jsonb not null default '{}'::jsonb,
+  created_at  timestamptz not null default now()
+);
+
+create index if not exists reseller_point_order_events_order_idx
+  on public.reseller_point_order_events (order_id, created_at desc);
+
+alter table public.reseller_point_order_events enable row level security;
+
+drop policy if exists "reseller_point_order_events_admin_read" on public.reseller_point_order_events;
+create policy "reseller_point_order_events_admin_read"
+  on public.reseller_point_order_events for select to authenticated
+  using (public.is_platform_admin());
+
+revoke insert, update, delete on public.reseller_point_order_events from anon, authenticated;
+grant select on public.reseller_point_order_events to authenticated;
+grant all on public.reseller_point_order_events to service_role;
+
+create table if not exists public.reseller_addon_configs (
+  code          text primary key check (code in ('photobooth', 'photowall', 'photobooth_bundle')),
+  name          text not null check (char_length(btrim(name)) between 2 and 80),
+  description   text not null default '',
+  features      jsonb not null default '{}'::jsonb,
+  point_cost    integer not null default 0 check (point_cost >= 0),
+  is_active     boolean not null default false,
+  sort_order    integer not null default 10,
+  updated_by    uuid references public.profiles (id) on delete set null,
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now()
+);
+
+alter table public.reseller_addon_configs enable row level security;
+
+drop policy if exists "reseller_addon_configs_read" on public.reseller_addon_configs;
+create policy "reseller_addon_configs_read"
+  on public.reseller_addon_configs for select to authenticated
+  using (
+    public.is_platform_admin()
+    or (
+      is_active = true
+      and exists (
+        select 1
+        from public.workspace_members wm
+        join public.workspaces w on w.id = wm.workspace_id
+        where wm.user_id = auth.uid()
+          and w.tenant_type in ('reseller', 'whitelabel')
+      )
+    )
+  );
+
+drop policy if exists "reseller_addon_configs_admin_write" on public.reseller_addon_configs;
+create policy "reseller_addon_configs_admin_write"
+  on public.reseller_addon_configs for all to authenticated
+  using (public.is_platform_admin())
+  with check (public.is_platform_admin());
+
+grant select on public.reseller_addon_configs to authenticated;
+grant all on public.reseller_addon_configs to service_role;
 
 do $$
 begin
@@ -1403,16 +1482,16 @@ security definer
 set search_path = public
 as $$
 declare
-  v_existing public.reseller_credit_ledger%rowtype;
-  v_acc      public.reseller_credit_accounts%rowtype;
-  v_ws       public.workspaces%rowtype;
+  v_existing  public.reseller_credit_ledger%rowtype;
+  v_acc       public.reseller_credit_accounts%rowtype;
+  v_ws        public.workspaces%rowtype;
   v_ledger_id uuid;
 begin
   if p_amount_idr is null or p_amount_idr <= 0 then
     raise exception 'amount_idr must be positive';
   end if;
 
-  select * into v_ws from public.workspaces where id = p_workspace_id;
+  select * into v_ws from public.workspaces as w where w.id = p_workspace_id;
   if not found then
     raise exception 'WORKSPACE_NOT_FOUND';
   end if;
@@ -1424,14 +1503,14 @@ begin
   end if;
 
   select * into v_existing
-  from public.reseller_credit_ledger
-  where idempotency_key = p_idempotency_key;
+  from public.reseller_credit_ledger as l
+  where l.idempotency_key = p_idempotency_key;
 
   if found then
     if v_existing.workspace_id <> p_workspace_id then
       raise exception 'IDEMPOTENCY_KEY_CONFLICT';
     end if;
-    select * into v_acc from public.reseller_credit_accounts where workspace_id = p_workspace_id;
+    select * into v_acc from public.reseller_credit_accounts as a where a.workspace_id = p_workspace_id;
     return query select
       v_existing.id,
       coalesce(v_acc.balance_idr, v_existing.balance_after_idr),
@@ -1446,14 +1525,31 @@ begin
   on conflict (workspace_id) do nothing;
 
   select * into v_acc
-  from public.reseller_credit_accounts
-  where workspace_id = p_workspace_id
+  from public.reseller_credit_accounts as a
+  where a.workspace_id = p_workspace_id
   for update;
 
-  update public.reseller_credit_accounts
-  set balance_idr = balance_idr + p_amount_idr,
+  select * into v_existing
+  from public.reseller_credit_ledger as l
+  where l.idempotency_key = p_idempotency_key;
+
+  if found then
+    if v_existing.workspace_id <> p_workspace_id then
+      raise exception 'IDEMPOTENCY_KEY_CONFLICT';
+    end if;
+    return query select
+      v_existing.id,
+      v_acc.balance_idr,
+      v_acc.reserved_idr,
+      (v_acc.balance_idr - v_acc.reserved_idr),
+      true;
+    return;
+  end if;
+
+  update public.reseller_credit_accounts as acc
+  set balance_idr = acc.balance_idr + p_amount_idr,
       updated_at = now()
-  where workspace_id = p_workspace_id
+  where acc.workspace_id = p_workspace_id
   returning * into v_acc;
 
   insert into public.reseller_credit_ledger (
@@ -1461,7 +1557,7 @@ begin
     reference_type, reference_id, idempotency_key, note, actor_user_id, metadata
   ) values (
     p_workspace_id, 'topup', p_amount_idr, v_acc.balance_idr, v_acc.reserved_idr,
-    p_reference_type, p_reference_id, p_idempotency_key, coalesce(p_note, ''), p_actor_user_id, coalesce(p_metadata, '{}'::jsonb)
+    p_reference_type, p_reference_id, p_idempotency_key, left(coalesce(p_note, ''), 500), p_actor_user_id, coalesce(p_metadata, '{}'::jsonb)
   )
   returning id into v_ledger_id;
 
@@ -1491,16 +1587,16 @@ security definer
 set search_path = public
 as $$
 declare
-  v_existing public.reseller_credit_ledger%rowtype;
-  v_acc      public.reseller_credit_accounts%rowtype;
-  v_ws       public.workspaces%rowtype;
+  v_existing  public.reseller_credit_ledger%rowtype;
+  v_acc       public.reseller_credit_accounts%rowtype;
+  v_ws        public.workspaces%rowtype;
   v_ledger_id uuid;
 begin
   if p_amount_idr is null or p_amount_idr <= 0 then
     raise exception 'amount_idr must be positive';
   end if;
 
-  select * into v_ws from public.workspaces where id = p_workspace_id;
+  select * into v_ws from public.workspaces as w where w.id = p_workspace_id;
   if not found then
     raise exception 'WORKSPACE_NOT_FOUND';
   end if;
@@ -1512,14 +1608,14 @@ begin
   end if;
 
   select * into v_existing
-  from public.reseller_credit_ledger
-  where idempotency_key = p_idempotency_key;
+  from public.reseller_credit_ledger as l
+  where l.idempotency_key = p_idempotency_key;
 
   if found then
     if v_existing.workspace_id <> p_workspace_id then
       raise exception 'IDEMPOTENCY_KEY_CONFLICT';
     end if;
-    select * into v_acc from public.reseller_credit_accounts where workspace_id = p_workspace_id;
+    select * into v_acc from public.reseller_credit_accounts as a where a.workspace_id = p_workspace_id;
     return query select
       v_existing.id,
       coalesce(v_acc.balance_idr, v_existing.balance_after_idr),
@@ -1530,18 +1626,35 @@ begin
   end if;
 
   select * into v_acc
-  from public.reseller_credit_accounts
-  where workspace_id = p_workspace_id
+  from public.reseller_credit_accounts as a
+  where a.workspace_id = p_workspace_id
   for update;
 
-  if not found or (v_acc.balance_idr - v_acc.reserved_idr) < p_amount_idr then
+  select * into v_existing
+  from public.reseller_credit_ledger as l
+  where l.idempotency_key = p_idempotency_key;
+
+  if found then
+    if v_existing.workspace_id <> p_workspace_id then
+      raise exception 'IDEMPOTENCY_KEY_CONFLICT';
+    end if;
+    return query select
+      v_existing.id,
+      coalesce(v_acc.balance_idr, v_existing.balance_after_idr),
+      coalesce(v_acc.reserved_idr, v_existing.reserved_after_idr),
+      coalesce(v_acc.balance_idr - v_acc.reserved_idr, 0::bigint),
+      true;
+    return;
+  end if;
+
+  if v_acc.workspace_id is null or (v_acc.balance_idr - v_acc.reserved_idr) < p_amount_idr then
     raise exception 'INSUFFICIENT_CREDIT';
   end if;
 
-  update public.reseller_credit_accounts
-  set reserved_idr = reserved_idr + p_amount_idr,
+  update public.reseller_credit_accounts as acc
+  set reserved_idr = acc.reserved_idr + p_amount_idr,
       updated_at = now()
-  where workspace_id = p_workspace_id
+  where acc.workspace_id = p_workspace_id
   returning * into v_acc;
 
   insert into public.reseller_credit_ledger (
@@ -1549,7 +1662,7 @@ begin
     reference_type, reference_id, idempotency_key, note, actor_user_id, metadata
   ) values (
     p_workspace_id, 'reserve', p_amount_idr, v_acc.balance_idr, v_acc.reserved_idr,
-    p_reference_type, p_reference_id, p_idempotency_key, coalesce(p_note, ''), p_actor_user_id, coalesce(p_metadata, '{}'::jsonb)
+    p_reference_type, p_reference_id, p_idempotency_key, left(coalesce(p_note, ''), 500), p_actor_user_id, coalesce(p_metadata, '{}'::jsonb)
   )
   returning id into v_ledger_id;
 
@@ -1579,16 +1692,16 @@ security definer
 set search_path = public
 as $$
 declare
-  v_existing public.reseller_credit_ledger%rowtype;
-  v_acc      public.reseller_credit_accounts%rowtype;
-  v_ws       public.workspaces%rowtype;
+  v_existing  public.reseller_credit_ledger%rowtype;
+  v_acc       public.reseller_credit_accounts%rowtype;
+  v_ws        public.workspaces%rowtype;
   v_ledger_id uuid;
 begin
   if p_amount_idr is null or p_amount_idr <= 0 then
     raise exception 'amount_idr must be positive';
   end if;
 
-  select * into v_ws from public.workspaces where id = p_workspace_id;
+  select * into v_ws from public.workspaces as w where w.id = p_workspace_id;
   if not found then
     raise exception 'WORKSPACE_NOT_FOUND';
   end if;
@@ -1600,14 +1713,14 @@ begin
   end if;
 
   select * into v_existing
-  from public.reseller_credit_ledger
-  where idempotency_key = p_idempotency_key;
+  from public.reseller_credit_ledger as l
+  where l.idempotency_key = p_idempotency_key;
 
   if found then
     if v_existing.workspace_id <> p_workspace_id then
       raise exception 'IDEMPOTENCY_KEY_CONFLICT';
     end if;
-    select * into v_acc from public.reseller_credit_accounts where workspace_id = p_workspace_id;
+    select * into v_acc from public.reseller_credit_accounts as a where a.workspace_id = p_workspace_id;
     return query select
       v_existing.id,
       coalesce(v_acc.balance_idr, v_existing.balance_after_idr),
@@ -1618,19 +1731,36 @@ begin
   end if;
 
   select * into v_acc
-  from public.reseller_credit_accounts
-  where workspace_id = p_workspace_id
+  from public.reseller_credit_accounts as a
+  where a.workspace_id = p_workspace_id
   for update;
 
-  if not found or v_acc.reserved_idr < p_amount_idr or v_acc.balance_idr < p_amount_idr then
+  select * into v_existing
+  from public.reseller_credit_ledger as l
+  where l.idempotency_key = p_idempotency_key;
+
+  if found then
+    if v_existing.workspace_id <> p_workspace_id then
+      raise exception 'IDEMPOTENCY_KEY_CONFLICT';
+    end if;
+    return query select
+      v_existing.id,
+      coalesce(v_acc.balance_idr, v_existing.balance_after_idr),
+      coalesce(v_acc.reserved_idr, v_existing.reserved_after_idr),
+      coalesce(v_acc.balance_idr - v_acc.reserved_idr, 0::bigint),
+      true;
+    return;
+  end if;
+
+  if v_acc.workspace_id is null or v_acc.reserved_idr < p_amount_idr or v_acc.balance_idr < p_amount_idr then
     raise exception 'INVALID_RESERVATION_STATE';
   end if;
 
-  update public.reseller_credit_accounts
-  set balance_idr = balance_idr - p_amount_idr,
-      reserved_idr = reserved_idr - p_amount_idr,
+  update public.reseller_credit_accounts as acc
+  set balance_idr = acc.balance_idr - p_amount_idr,
+      reserved_idr = acc.reserved_idr - p_amount_idr,
       updated_at = now()
-  where workspace_id = p_workspace_id
+  where acc.workspace_id = p_workspace_id
   returning * into v_acc;
 
   insert into public.reseller_credit_ledger (
@@ -1638,7 +1768,7 @@ begin
     reference_type, reference_id, idempotency_key, note, actor_user_id, metadata
   ) values (
     p_workspace_id, 'consume', p_amount_idr, v_acc.balance_idr, v_acc.reserved_idr,
-    p_reference_type, p_reference_id, p_idempotency_key, coalesce(p_note, ''), p_actor_user_id, coalesce(p_metadata, '{}'::jsonb)
+    p_reference_type, p_reference_id, p_idempotency_key, left(coalesce(p_note, ''), 500), p_actor_user_id, coalesce(p_metadata, '{}'::jsonb)
   )
   returning id into v_ledger_id;
 
@@ -1668,8 +1798,8 @@ security definer
 set search_path = public
 as $$
 declare
-  v_existing public.reseller_credit_ledger%rowtype;
-  v_acc      public.reseller_credit_accounts%rowtype;
+  v_existing  public.reseller_credit_ledger%rowtype;
+  v_acc       public.reseller_credit_accounts%rowtype;
   v_ledger_id uuid;
 begin
   if p_amount_idr is null or p_amount_idr <= 0 then
@@ -1677,14 +1807,14 @@ begin
   end if;
 
   select * into v_existing
-  from public.reseller_credit_ledger
-  where idempotency_key = p_idempotency_key;
+  from public.reseller_credit_ledger as l
+  where l.idempotency_key = p_idempotency_key;
 
   if found then
     if v_existing.workspace_id <> p_workspace_id then
       raise exception 'IDEMPOTENCY_KEY_CONFLICT';
     end if;
-    select * into v_acc from public.reseller_credit_accounts where workspace_id = p_workspace_id;
+    select * into v_acc from public.reseller_credit_accounts as a where a.workspace_id = p_workspace_id;
     return query select
       v_existing.id,
       coalesce(v_acc.balance_idr, v_existing.balance_after_idr),
@@ -1695,18 +1825,35 @@ begin
   end if;
 
   select * into v_acc
-  from public.reseller_credit_accounts
-  where workspace_id = p_workspace_id
+  from public.reseller_credit_accounts as a
+  where a.workspace_id = p_workspace_id
   for update;
 
-  if not found or v_acc.reserved_idr < p_amount_idr then
+  select * into v_existing
+  from public.reseller_credit_ledger as l
+  where l.idempotency_key = p_idempotency_key;
+
+  if found then
+    if v_existing.workspace_id <> p_workspace_id then
+      raise exception 'IDEMPOTENCY_KEY_CONFLICT';
+    end if;
+    return query select
+      v_existing.id,
+      coalesce(v_acc.balance_idr, v_existing.balance_after_idr),
+      coalesce(v_acc.reserved_idr, v_existing.reserved_after_idr),
+      coalesce(v_acc.balance_idr - v_acc.reserved_idr, 0::bigint),
+      true;
+    return;
+  end if;
+
+  if v_acc.workspace_id is null or v_acc.reserved_idr < p_amount_idr then
     raise exception 'INVALID_RESERVATION_STATE';
   end if;
 
-  update public.reseller_credit_accounts
-  set reserved_idr = reserved_idr - p_amount_idr,
+  update public.reseller_credit_accounts as acc
+  set reserved_idr = acc.reserved_idr - p_amount_idr,
       updated_at = now()
-  where workspace_id = p_workspace_id
+  where acc.workspace_id = p_workspace_id
   returning * into v_acc;
 
   insert into public.reseller_credit_ledger (
@@ -1714,7 +1861,7 @@ begin
     reference_type, reference_id, idempotency_key, note, actor_user_id, metadata
   ) values (
     p_workspace_id, 'release', p_amount_idr, v_acc.balance_idr, v_acc.reserved_idr,
-    p_reference_type, p_reference_id, p_idempotency_key, coalesce(p_note, ''), p_actor_user_id, coalesce(p_metadata, '{}'::jsonb)
+    p_reference_type, p_reference_id, p_idempotency_key, left(coalesce(p_note, ''), 500), p_actor_user_id, coalesce(p_metadata, '{}'::jsonb)
   )
   returning id into v_ledger_id;
 
@@ -2211,7 +2358,8 @@ grant select on public.invitation_publication_periods to authenticated;
 grant select, insert on public.audit_logs to authenticated;
 grant select on public.domains to authenticated;
 grant select, insert, update, delete on public.customers to authenticated;
-grant select, insert, update, delete on public.reseller_orders to authenticated;
+revoke insert, update, delete on public.reseller_orders from anon, authenticated;
+grant select on public.reseller_orders to authenticated;
 grant select, insert, update, delete on public.invitation_edit_links to authenticated;
 grant select, insert, update, delete on public.tenant_template_settings to authenticated;
 grant select on public.reseller_credit_accounts to authenticated;
@@ -2558,10 +2706,6 @@ create policy reseller_orders_select_member
   using (public.is_workspace_member(workspace_id) or public.is_platform_admin());
 
 drop policy if exists reseller_orders_write_editor on public.reseller_orders;
-create policy reseller_orders_write_editor
-  on public.reseller_orders for all to authenticated
-  using (public.has_workspace_role(workspace_id, array['owner', 'editor']) or public.is_platform_admin())
-  with check (public.has_workspace_role(workspace_id, array['owner', 'editor']) or public.is_platform_admin());
 
 drop policy if exists invitation_edit_links_select_editor on public.invitation_edit_links;
 create policy invitation_edit_links_select_editor
@@ -2929,7 +3073,7 @@ values
   (
     'basic',
     'Basic',
-    'Terbitkan undangan 12 bulan dengan tamu tak terbatas, musik latar, galeri, RSVP, PhotoBooth, dan bebas edit.',
+    'Terbitkan undangan 12 bulan dengan tamu tak terbatas, musik latar, galeri, RSVP, dan bebas edit. PhotoBooth & PhotoWall tersedia sebagai add-on.',
     'plan',
     49000,
     'annual',
@@ -2938,7 +3082,7 @@ values
       "maxGuests": null,
       "maxStorageMb": 200,
       "canPublish": true,
-      "photoBooth": true,
+      "photoBooth": false,
       "photoWall": false,
       "whatsappBlast": false,
       "removeBranding": false,
@@ -2951,12 +3095,12 @@ values
     true,
     false,
     20,
-    3
+    4
   ),
   (
     'premium',
     'Premium',
-    'Semua fitur Basic plus template premium, lirik tersinkron, Mini Game, PhotoWall venue, tanpa label KalaNikah, dan ruang media 1.000 MB.',
+    'Semua fitur Basic plus template premium, lirik tersinkron, Mini Game, tanpa label KalaNikah, dan ruang media 1.000 MB. PhotoBooth & PhotoWall tersedia sebagai add-on.',
     'plan',
     89000,
     'annual',
@@ -2965,8 +3109,8 @@ values
       "maxGuests": null,
       "maxStorageMb": 1000,
       "canPublish": true,
-      "photoBooth": true,
-      "photoWall": true,
+      "photoBooth": false,
+      "photoWall": false,
       "whatsappBlast": false,
       "removeBranding": true,
       "premiumTemplates": true,
@@ -2978,12 +3122,12 @@ values
     true,
     true,
     30,
-    3
+    4
   ),
   (
     'addon-photobooth-wall',
     'Add-on PhotoBooth & Wall',
-    'Paket lama yang disatukan ke Basic (PhotoBooth) dan Premium (PhotoWall).',
+    'Paket bundel lama yang telah digantikan oleh add-on PhotoBooth, PhotoWall, dan bundel terbarunya.',
     'addon',
     99000,
     'one_time',
@@ -2996,6 +3140,52 @@ values
     false,
     40,
     1
+  ),
+  (
+    'addon-photobooth',
+    'Add-on PhotoBooth',
+    'Aktifkan kamera PhotoBooth tamu untuk undangan ini. Mengikuti masa aktif publikasi undangan.',
+    'addon',
+    29000,
+    'one_time',
+    '{
+      "photoBooth": true
+    }'::jsonb,
+    true,
+    false,
+    42,
+    2
+  ),
+  (
+    'addon-photowall',
+    'Add-on PhotoWall',
+    'Aktifkan layar Live PhotoWall untuk venue acara. Mengikuti masa aktif publikasi undangan.',
+    'addon',
+    25000,
+    'one_time',
+    '{
+      "photoWall": true
+    }'::jsonb,
+    true,
+    false,
+    44,
+    2
+  ),
+  (
+    'addon-photobooth-bundle',
+    'Bundel PhotoBooth & PhotoWall',
+    'Aktifkan PhotoBooth tamu dan Live PhotoWall sekaligus. Mengikuti masa aktif publikasi undangan.',
+    'addon',
+    45000,
+    'one_time',
+    '{
+      "photoBooth": true,
+      "photoWall": true
+    }'::jsonb,
+    true,
+    false,
+    46,
+    2
   ),
   (
     'addon-custom-domain',
@@ -3039,6 +3229,85 @@ on conflict (code) do update set
   sort_order = excluded.sort_order,
   price_version = excluded.price_version,
   updated_at = now();
+
+insert into public.reseller_addon_configs (code, name, description, features, point_cost, is_active, sort_order)
+values
+  (
+    'photobooth',
+    'Add-on PhotoBooth',
+    'Aktifkan fitur kamera PhotoBooth tamu untuk satu undangan klien. Tetap aktif saat undangan diaktifkan ulang.',
+    '{"photoBooth":true}'::jsonb,
+    1,
+    true,
+    10
+  ),
+  (
+    'photowall',
+    'Add-on PhotoWall',
+    'Aktifkan layar Live PhotoWall venue untuk satu undangan klien. Tetap aktif saat undangan diaktifkan ulang.',
+    '{"photoWall":true}'::jsonb,
+    1,
+    true,
+    20
+  ),
+  (
+    'photobooth_bundle',
+    'Bundel PhotoBooth & PhotoWall',
+    'Aktifkan PhotoBooth dan PhotoWall sekaligus untuk satu undangan klien. Tetap aktif saat undangan diaktifkan ulang.',
+    '{"photoBooth":true,"photoWall":true}'::jsonb,
+    2,
+    true,
+    30
+  )
+on conflict (code) do nothing;
+
+insert into public.reseller_point_packages (
+  code,
+  name,
+  description,
+  points,
+  price_idr,
+  is_active,
+  sort_order
+)
+values
+  (
+    'poin-5',
+    'Paket Pemula',
+    'Cocok untuk mulai menawarkan undangan digital. Setara Rp25.000 per poin.',
+    5,
+    125000,
+    true,
+    10
+  ),
+  (
+    'poin-10',
+    'Paket Berkembang',
+    'Hemat 12% untuk WO dan freelancer aktif. Setara Rp22.000 per poin.',
+    10,
+    220000,
+    true,
+    20
+  ),
+  (
+    'poin-25',
+    'Paket Studio',
+    'Hemat 24% untuk vendor rutin bulanan. Setara Rp19.000 per poin.',
+    25,
+    475000,
+    true,
+    30
+  ),
+  (
+    'poin-50',
+    'Paket Agensi',
+    'Hemat 36% untuk volume tinggi dan tim besar. Setara Rp16.000 per poin.',
+    50,
+    800000,
+    true,
+    40
+  )
+on conflict (code) do nothing;
 
 -- ============================================================================
 -- 16) OPTIONAL MANUAL STEPS (DO NOT AUTO-EXECUTE WITH PLACEHOLDERS)

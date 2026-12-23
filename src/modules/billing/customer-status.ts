@@ -340,9 +340,9 @@ export type OrderEligibilityResult =
     };
 
 const RETIRED_CUSTOMER_PACKAGES: Record<string, string> = {
-  standard: "Paket Standard sudah digantikan oleh paket Basic & Premium.",
+  standard: "Paket Standard sudah tidak tersedia untuk pembelian baru.",
   "addon-photobooth-wall":
-    "Add-on ini sudah tidak dijual terpisah karena PhotoBooth tersedia di paket Basic dan Live PhotoWall tersedia di paket Premium.",
+    "Paket bundel lama ini sudah digantikan. PhotoBooth, PhotoWall, dan bundel terbarunya tersedia sebagai add-on terpisah untuk undangan Anda.",
 };
 
 const FRESH_PENDING_REUSE_MS = 20 * 60 * 60 * 1000;

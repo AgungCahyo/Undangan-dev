@@ -911,7 +911,7 @@ export async function syncOrderMidtransStatus(
   }
 
   const currentStatus = String(order.status) as OrderStatus;
-  if (currentStatus !== "pending") {
+  if (currentStatus !== "pending" && currentStatus !== "paid") {
     return {
       ok: true,
       data: {
@@ -1117,7 +1117,19 @@ export async function processVerifiedBillingWebhook(
     };
   }
 
-  if (event.status === "paid" && typeof event.amountIdr === "number") {
+  if (event.status === "paid") {
+    if (typeof event.amountIdr !== "number" || !Number.isFinite(event.amountIdr) || event.amountIdr <= 0) {
+      await appendAuditLog(db, {
+        actorUserId: null,
+        workspaceId: String(order.workspace_id),
+        invitationId: order.invitation_id ? String(order.invitation_id) : null,
+        action: "order.amount_missing",
+        targetType: "order",
+        targetId: String(order.id),
+        diff: { expected: Number(order.final_amount_idr ?? 0), received: event.amountIdr ?? null, eventId: event.eventId },
+      });
+      return { ok: false, status: 400, error: "Nominal pembayaran tidak valid atau tidak tersedia." };
+    }
     const expectedAmount = Number(order.final_amount_idr ?? 0);
     if (event.amountIdr < expectedAmount) {
       await appendAuditLog(db, {
@@ -1166,6 +1178,7 @@ export async function processVerifiedBillingWebhook(
     };
   }
 
+  let isDuplicateEvent = false;
   const { error: evErr } = await db.from("order_events").insert({
     order_id: order.id,
     provider: event.provider,
@@ -1176,15 +1189,43 @@ export async function processVerifiedBillingWebhook(
 
   if (evErr) {
     if (evErr.code === "23505") {
-      return {
-        ok: true,
-        data: { orderCode: event.orderCode, status: currentStatus, duplicate: true },
-      };
+      isDuplicateEvent = true;
+    } else {
+      return { ok: false, status: 500, error: "Gagal mencatat event pembayaran." };
     }
-    return { ok: false, status: 500, error: "Gagal mencatat event pembayaran." };
   }
 
+  // Allow duplicate webhook retries to complete stuck status transitions or repair missing entitlements.
   if (currentStatus === event.status) {
+    if (event.status === "paid") {
+      const repairGrant = await grantEntitlementForOrder(db, order as Record<string, unknown>, null);
+      if (!repairGrant.ok) {
+        await appendAuditLog(db, {
+          actorUserId: null,
+          workspaceId: String(order.workspace_id),
+          invitationId: order.invitation_id ? String(order.invitation_id) : null,
+          action: "order.entitlement_grant_failed",
+          targetType: "order",
+          targetId: String(order.id),
+          diff: { error: repairGrant.error, eventId: event.eventId, retry: true },
+        });
+        return {
+          ok: false,
+          status: 500,
+          error: "Gagal mengaktifkan hak akses pesanan. Sistem akan mencoba ulang.",
+        };
+      }
+      if (String(order.package_code) === "renewal-12m" && order.invitation_id) {
+        const renewRes = await applyRenewalForPaidOrder(db, order as Record<string, unknown>, null);
+        if (!renewRes.ok) {
+          return {
+            ok: false,
+            status: 500,
+            error: renewRes.error ?? "Gagal menerapkan perpanjangan masa aktif.",
+          };
+        }
+      }
+    }
     return {
       ok: true,
       data: { orderCode: event.orderCode, status: currentStatus, duplicate: true },
@@ -1210,9 +1251,30 @@ export async function processVerifiedBillingWebhook(
     return { ok: false, status: 500, error: "Gagal memperbarui status pesanan." };
   }
   if (!updatedOrder) {
+    // Another concurrent worker updated the order; if target is `paid`, still ensure entitlement exists.
+    if (event.status === "paid") {
+      const repairGrant = await grantEntitlementForOrder(db, order as Record<string, unknown>, null);
+      if (!repairGrant.ok) {
+        return {
+          ok: false,
+          status: 500,
+          error: "Gagal memastikan hak akses pesanan yang sudah dibayar.",
+        };
+      }
+      if (String(order.package_code) === "renewal-12m" && order.invitation_id) {
+        const renewRes = await applyRenewalForPaidOrder(db, order as Record<string, unknown>, null);
+        if (!renewRes.ok) {
+          return {
+            ok: false,
+            status: 500,
+            error: renewRes.error ?? "Gagal menerapkan perpanjangan masa aktif.",
+          };
+        }
+      }
+    }
     return {
       ok: true,
-      data: { orderCode: event.orderCode, status: currentStatus, duplicate: true },
+      data: { orderCode: event.orderCode, status: event.status, duplicate: true },
     };
   }
 
@@ -1228,9 +1290,30 @@ export async function processVerifiedBillingWebhook(
         targetId: String(order.id),
         diff: { error: entGrant.error, eventId: event.eventId },
       });
+      return {
+        ok: false,
+        status: 500,
+        error: "Pembayaran tercatat tetapi aktivasi hak akses gagal. Silakan coba ulang webhook.",
+      };
     }
     if (String(order.package_code) === "renewal-12m" && order.invitation_id) {
-      await applyRenewalForPaidOrder(db, order as Record<string, unknown>, null);
+      const renewRes = await applyRenewalForPaidOrder(db, order as Record<string, unknown>, null);
+      if (!renewRes.ok) {
+        await appendAuditLog(db, {
+          actorUserId: null,
+          workspaceId: String(order.workspace_id),
+          invitationId: order.invitation_id ? String(order.invitation_id) : null,
+          action: "order.renewal_apply_failed",
+          targetType: "order",
+          targetId: String(order.id),
+          diff: { error: renewRes.error ?? "unknown", eventId: event.eventId },
+        });
+        return {
+          ok: false,
+          status: 500,
+          error: renewRes.error ?? "Gagal menerapkan perpanjangan masa aktif.",
+        };
+      }
     }
   } else if (event.status === "refunded") {
     await db
@@ -1246,12 +1329,12 @@ export async function processVerifiedBillingWebhook(
     action: `order.webhook_${event.status}`,
     targetType: "order",
     targetId: String(order.id),
-    diff: { eventId: event.eventId, provider: event.provider },
+    diff: { eventId: event.eventId, provider: event.provider, retriedEvent: isDuplicateEvent },
   });
 
   return {
     ok: true,
-    data: { orderCode: event.orderCode, status: event.status, duplicate: false },
+    data: { orderCode: event.orderCode, status: event.status, duplicate: isDuplicateEvent },
   };
 }
 
@@ -1408,7 +1491,8 @@ export async function platformAdminTransitionOrder(
   const currentStatus = String(order.status) as OrderStatus;
   const nextStatus: OrderStatus =
     action === "mark_paid" ? "paid" : action === "mark_refunded" ? "refunded" : "expired";
-  if (!canTransitionOrderStatus(currentStatus, nextStatus)) {
+  const isPaidRepair = currentStatus === "paid" && nextStatus === "paid";
+  if (!isPaidRepair && !canTransitionOrderStatus(currentStatus, nextStatus)) {
     return {
       ok: false,
       status: 409,
@@ -1417,18 +1501,20 @@ export async function platformAdminTransitionOrder(
   }
   const nowIso = new Date().toISOString();
 
-  const { data: updated, error: updErr } = await db
-    .from("orders")
-    .update({
-      status: nextStatus,
-      paid_at: nextStatus === "paid" ? order.paid_at ?? nowIso : order.paid_at,
-      verified_by: actorUserId,
-      payment_note: note?.trim().slice(0, 300) || order.payment_note || null,
-      updated_at: nowIso,
-    })
-    .eq("id", orderId)
-    .select("*")
-    .single();
+  const { data: updated, error: updErr } = isPaidRepair
+    ? { data: order, error: null }
+    : await db
+        .from("orders")
+        .update({
+          status: nextStatus,
+          paid_at: nextStatus === "paid" ? order.paid_at ?? nowIso : order.paid_at,
+          verified_by: actorUserId,
+          payment_note: note?.trim().slice(0, 300) || order.payment_note || null,
+          updated_at: nowIso,
+        })
+        .eq("id", orderId)
+        .select("*")
+        .single();
 
   if (updErr || !updated) {
     return { ok: false, status: 500, error: "Gagal memperbarui status pesanan." };
@@ -1444,7 +1530,7 @@ export async function platformAdminTransitionOrder(
         action: "platform_admin.entitlement_grant_failed",
         targetType: "order",
         targetId: orderId,
-        diff: { error: entGrant.error },
+        diff: { error: entGrant.error, repair: isPaidRepair },
       });
       return {
         ok: false,
@@ -1453,7 +1539,14 @@ export async function platformAdminTransitionOrder(
       };
     }
     if (String(updated.package_code) === "renewal-12m" && updated.invitation_id) {
-      await applyRenewalForPaidOrder(db, updated as Record<string, unknown>, actorUserId);
+      const renewRes = await applyRenewalForPaidOrder(db, updated as Record<string, unknown>, actorUserId);
+      if (!renewRes.ok) {
+        return {
+          ok: false,
+          status: 500,
+          error: renewRes.error ?? "Gagal menerapkan perpanjangan masa aktif.",
+        };
+      }
     }
   } else if (nextStatus === "refunded") {
     await db
@@ -1604,11 +1697,11 @@ async function applyRenewalForPaidOrder(
   db: SupabaseClient,
   order: Record<string, unknown>,
   actorUserId: string | null
-) {
+): Promise<{ ok: boolean; error?: string }> {
   const invitationId = order.invitation_id ? String(order.invitation_id) : null;
   const workspaceId = String(order.workspace_id);
   const orderId = String(order.id);
-  if (!invitationId) return;
+  if (!invitationId) return { ok: true };
 
   const { data: inv, error: invErr } = await db
     .from("invitations")
@@ -1617,7 +1710,12 @@ async function applyRenewalForPaidOrder(
     .eq("workspace_id", workspaceId)
     .maybeSingle();
 
-  if (invErr || !inv) return;
+  if (invErr) {
+    return { ok: false, error: "Gagal membaca data undangan untuk perpanjangan." };
+  }
+  if (!inv) {
+    return { ok: false, error: "Undangan untuk perpanjangan tidak ditemukan." };
+  }
 
   const window = computeRenewalWindow(
     inv.expires_at ? String(inv.expires_at) : null,
@@ -1637,13 +1735,16 @@ async function applyRenewalForPaidOrder(
   });
 
   if (periodErr && periodErr.code === "23505") {
-    return;
+    return { ok: true };
+  }
+  if (periodErr) {
+    return { ok: false, error: "Gagal mencatat periode perpanjangan publikasi." };
   }
 
   const nextStatus = inv.status === "archived" ? "published" : String(inv.status);
   const nextRenewalCount = Number(inv.renewal_count ?? 0) + 1;
 
-  await db
+  const { error: updInvErr } = await db
     .from("invitations")
     .update({
       status: nextStatus,
@@ -1655,6 +1756,10 @@ async function applyRenewalForPaidOrder(
     })
     .eq("id", invitationId)
     .eq("workspace_id", workspaceId);
+
+  if (updInvErr) {
+    return { ok: false, error: "Gagal memperbarui masa aktif undangan setelah perpanjangan." };
+  }
 
   await appendAuditLog(db, {
     actorUserId,
@@ -1671,6 +1776,8 @@ async function applyRenewalForPaidOrder(
       renewalCount: nextRenewalCount,
     },
   });
+
+  return { ok: true };
 }
 
 export interface LifecycleScanItem {

@@ -1,5 +1,21 @@
 "use client";
 
+const ALLOWED_MIDTRANS_SUFFIXES = [".midtrans.com", ".veritrans.co.id"] as const;
+
+export function isSafeMidtransUrl(raw?: string | null): raw is string {
+  if (!raw) return false;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== "https:") return false;
+    const host = parsed.hostname.toLowerCase();
+    return ALLOWED_MIDTRANS_SUFFIXES.some(
+      (suffix) => host === suffix.slice(1) || host.endsWith(suffix)
+    );
+  } catch {
+    return false;
+  }
+}
+
 export interface MidtransSnapCallbacks {
   onSuccess?: (result: unknown) => void;
   onPending?: (result: unknown) => void;

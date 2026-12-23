@@ -16,7 +16,7 @@ import type {
 } from "@/src/modules/reseller/points";
 import { InlineFeedback, StatusText, TableSkeleton, type StatusTone } from "@/src/components/ui/primitives";
 import { useToast } from "@/src/components/ui/Toast";
-import { loadMidtransSnapScript } from "@/src/components/dashboard/billing/midtrans-client";
+import { isSafeMidtransUrl, loadMidtransSnapScript } from "@/src/components/dashboard/billing/midtrans-client";
 import { ResellerPublishDialog, type ResellerPublishTarget } from "./ResellerPublishDialog";
 import { ResellerPhotoAddonsPanel } from "./ResellerPhotoAddonsPanel";
 
@@ -49,22 +49,6 @@ interface ResellerPointsPanelProps {
   initialSnapshot?: ResellerPointSnapshot | null;
   midtransConfig?: MidtransClientConfig;
   onUpdated?: () => Promise<void> | void;
-}
-
-const ALLOWED_MIDTRANS_SUFFIXES = [".midtrans.com", ".veritrans.co.id"] as const;
-
-function isSafeMidtransUrl(raw?: string | null): raw is string {
-  if (!raw) return false;
-  try {
-    const parsed = new URL(raw);
-    if (parsed.protocol !== "https:") return false;
-    const host = parsed.hostname.toLowerCase();
-    return ALLOWED_MIDTRANS_SUFFIXES.some(
-      (suffix) => host === suffix.slice(1) || host.endsWith(suffix)
-    );
-  } catch {
-    return false;
-  }
 }
 
 const ORDER_STATUS_META: Record<

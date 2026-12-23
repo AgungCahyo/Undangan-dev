@@ -12,7 +12,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { WorkspaceHeader } from "@/src/components/dashboard/WorkspaceHeader";
-import { loadMidtransSnapScript } from "@/src/components/dashboard/billing/midtrans-client";
+import { isSafeMidtransUrl, loadMidtransSnapScript } from "@/src/components/dashboard/billing/midtrans-client";
 import {
   formatIdr,
   getBillingCycleLabel,
@@ -84,23 +84,6 @@ const ORDER_STATUS_TONE: Record<OrderRecord["status"], StatusTone> = {
   failed: "error",
   refunded: "info",
 };
-
-function isSafeMidtransUrl(url?: string | null): url is string {
-  if (!url) return false;
-  try {
-    const parsed = new URL(url);
-    if (parsed.protocol !== "https:") return false;
-    const host = parsed.hostname.toLowerCase();
-    return (
-      host === "midtrans.com" ||
-      host.endsWith(".midtrans.com") ||
-      host === "veritrans.co.id" ||
-      host.endsWith(".veritrans.co.id")
-    );
-  } catch {
-    return false;
-  }
-}
 
 export function BillingClient({
   workspaceId,

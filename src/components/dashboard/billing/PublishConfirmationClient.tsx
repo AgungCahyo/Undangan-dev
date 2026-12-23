@@ -20,7 +20,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { WorkspaceHeader } from "@/src/components/dashboard/WorkspaceHeader";
-import { loadMidtransSnapScript } from "@/src/components/dashboard/billing/midtrans-client";
+import { isSafeMidtransUrl, loadMidtransSnapScript } from "@/src/components/dashboard/billing/midtrans-client";
 import {
   formatIdr,
   type EntitlementsMap,
@@ -42,23 +42,6 @@ import {
   StatusText,
 } from "@/src/components/ui/primitives";
 import { useToast } from "@/src/components/ui/Toast";
-
-function isSafeMidtransUrl(url?: string | null): url is string {
-  if (!url) return false;
-  try {
-    const parsed = new URL(url);
-    if (parsed.protocol !== "https:") return false;
-    const host = parsed.hostname.toLowerCase();
-    return (
-      host === "midtrans.com" ||
-      host.endsWith(".midtrans.com") ||
-      host === "veritrans.co.id" ||
-      host.endsWith(".veritrans.co.id")
-    );
-  } catch {
-    return false;
-  }
-}
 
 interface MidtransClientConfig {
   clientKey: string;
@@ -120,7 +103,6 @@ export function PublishConfirmationClient({
   const [selectedPlanCode, setSelectedPlanCode] = useState<"basic" | "premium">(
     premiumConflicts.length > 0 ? "premium" : "basic"
   );
-  const [includeCustomDomain, setIncludeCustomDomain] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [creatingPayment, setCreatingPayment] = useState(false);
   const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
@@ -171,11 +153,7 @@ export function PublishConfirmationClient({
     (selectedPlanCode === "premium" ? premiumPlan : basicPlan) ?? plans[0] ?? null;
 
   const domainAlreadyOwned = customerStatus.hasCustomDomainAddon;
-  const selectedTotalIdr =
-    (chosenPlan?.priceIdr ?? 0) +
-    (includeCustomDomain && !domainAlreadyOwned && customDomainAddon
-      ? customDomainAddon.priceIdr
-      : 0);
+  const selectedTotalIdr = chosenPlan?.priceIdr ?? 0;
 
   const publicUrl = `${origin}/i/${invitation.slug}`;
 
@@ -408,31 +386,6 @@ export function PublishConfirmationClient({
         const exists = prev.some((o) => o.id === planOrder.id);
         return exists ? prev.map((o) => (o.id === planOrder.id ? planOrder : o)) : [planOrder, ...prev];
       });
-
-      if (includeCustomDomain && !domainAlreadyOwned && customDomainAddon) {
-        const addonRes = await fetch("/api/dashboard/orders", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            workspaceId,
-            invitationId: invitation.id,
-            packageCode: customDomainAddon.code,
-          }),
-        });
-        const addonJson = (await addonRes.json().catch(() => ({}))) as {
-          ok?: boolean;
-          order?: OrderRecord;
-        };
-        if (addonRes.ok && addonJson.ok && addonJson.order) {
-          const addonOrder = addonJson.order;
-          setOrders((prev) => {
-            const exists = prev.some((o) => o.id === addonOrder.id);
-            return exists
-              ? prev.map((o) => (o.id === addonOrder.id ? addonOrder : o))
-              : [addonOrder, ...prev];
-          });
-        }
-      }
 
       await openSnapForOrder(planOrder);
     } catch (err) {
@@ -965,31 +918,23 @@ export function PublishConfirmationClient({
                   })}
               </div>
 
-              {/* Contextual Custom Domain Option */}
+              {/* Contextual Custom Domain Info (purchased separately to avoid orphan unpaid orders) */}
               {chosenPlan && customDomainAddon && !domainAlreadyOwned && (
-                <label className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 flex items-start gap-3.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={includeCustomDomain}
-                    onChange={(e) => setIncludeCustomDomain(e.target.checked)}
-                    className="mt-1 h-4 w-4 accent-[var(--accent)] shrink-0"
-                  />
-                  <div className="flex-1 min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <span className="font-display text-xl text-[var(--text-primary)]">
-                        Tambah Domain Pribadi (Custom Domain) — Opsional
-                      </span>
-                      <span className="font-body text-sm font-medium tabular-nums text-[var(--text-primary)]">
-                        +{formatIdr(customDomainAddon.priceIdr)} / tahun
-                      </span>
-                    </div>
-                    <p className="font-body text-xs text-[var(--text-secondary)] leading-relaxed">
-                      Tautan <span className="font-mono">/i/{invitation.slug}</span> sudah termasuk
-                      di paket Basic &amp; Premium. Centang opsi ini hanya jika Anda ingin memakai
-                      domain pribadi sendiri (masa aktif 1 tahun terpisah).
-                    </p>
+                <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-1">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <span className="font-display text-lg text-[var(--text-primary)]">
+                      Butuh Domain Pribadi (Custom Domain)?
+                    </span>
+                    <span className="font-body text-xs font-medium tabular-nums text-[var(--text-secondary)]">
+                      +{formatIdr(customDomainAddon.priceIdr)} / tahun
+                    </span>
                   </div>
-                </label>
+                  <p className="font-body text-xs text-[var(--text-secondary)] leading-relaxed">
+                    Tautan <span className="font-mono">/i/{invitation.slug}</span> sudah termasuk
+                    di paket Basic &amp; Premium. Tambahan domain pribadi dapat dibeli terpisah melalui
+                    halaman Pembayaran setelah paket utama aktif.
+                  </p>
+                </div>
               )}
 
               {/* Total & Submit Bar */}
@@ -1004,7 +949,6 @@ export function PublishConfirmationClient({
                     </p>
                     <p className="font-body text-xs text-[var(--text-secondary)]">
                       Paket {chosenPlan.name} (12 bulan)
-                      {includeCustomDomain && !domainAlreadyOwned ? " + Domain Pribadi (1 tahun)" : ""}
                     </p>
                   </div>
 
@@ -1045,14 +989,6 @@ export function PublishConfirmationClient({
               <dt className="text-[var(--text-tertiary)]">Paket Publikasi</dt>
               <dd className="text-[var(--text-primary)] font-medium text-right">
                 {chosenPlan.name} (12 bulan sejak terbit)
-              </dd>
-            </div>
-            <div className="py-2.5 flex justify-between gap-4">
-              <dt className="text-[var(--text-tertiary)]">Tambahan Opsional</dt>
-              <dd className="text-[var(--text-primary)] text-right">
-                {includeCustomDomain && !domainAlreadyOwned
-                  ? "Custom Domain (+Rp129.000 / tahun)"
-                  : "Tidak ada"}
               </dd>
             </div>
             <div className="py-2.5 flex justify-between gap-4">

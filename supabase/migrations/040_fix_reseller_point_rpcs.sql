@@ -1,27 +1,16 @@
 -- ============================================================================
--- Migration 040: Fix PL/pgSQL Ambiguous Column References & Race Condition
---               in Reseller Point RPCs
+-- Migration 040: Fix Reseller Point RPCs (42702 Ambiguity + Lock-Time Idempotency)
 -- ============================================================================
--- Root cause fixed:
---   In migration 035, all 5 reseller point RPCs declare
---     RETURNS TABLE (ledger_id, balance_points, reserved_points, available_points, duplicate)
---   while their UPDATE statements wrote unqualified:
---     SET balance_points = balance_points + p_points
---     SET reserved_points = reserved_points + p_points
---   Under PostgreSQL's default `plpgsql.variable_conflict = error`, calling
---   `reseller_point_grant` (including from automatic Midtrans webhook / sync)
---   fails immediately with:
---     ERROR 42702: column reference "balance_points" is ambiguous
---
--- Also fixes concurrent webhook + sync race conditions by re-checking
--- `idempotency_key` AFTER acquiring the `FOR UPDATE` row lock on
--- `reseller_point_accounts`, returning `duplicate = true` cleanly instead of
--- raising `23505 unique_violation`.
---
--- Non-destructive & idempotent. Preserves `service_role`-only execution.
+-- Fixes PostgreSQL SQLSTATE 42702 ("column reference ... is ambiguous") in all
+-- five reseller point RPCs introduced in migration 035 by:
+--   1. Fully qualifying every table column with explicit table aliases (`acc`, `a`, `l`, `w`).
+--   2. Re-checking `idempotency_key` AFTER acquiring `FOR UPDATE` row lock to prevent
+--      concurrent webhook + sync race errors.
+--   3. Rejecting conflicting idempotency reuse where `workspace_id`, `entry_type`, or
+--      `points` do not match the original ledger row.
+--   4. Preserving strict `service_role`-only EXECUTE privileges.
 -- ============================================================================
 
--- 1) reseller_point_grant
 create or replace function public.reseller_point_grant(
   p_workspace_id    uuid,
   p_points          integer,
@@ -71,13 +60,14 @@ begin
     raise exception 'WORKSPACE_SUSPENDED';
   end if;
 
-  -- Fast-path idempotency check
   select * into v_existing
   from public.reseller_point_ledger as l
   where l.idempotency_key = p_idempotency_key;
 
   if found then
-    if v_existing.workspace_id <> p_workspace_id then
+    if v_existing.workspace_id <> p_workspace_id
+      or v_existing.entry_type <> p_entry_type
+      or v_existing.points <> p_points then
       raise exception 'IDEMPOTENCY_KEY_CONFLICT';
     end if;
     select * into v_acc
@@ -96,19 +86,19 @@ begin
   values (p_workspace_id, 0, 0)
   on conflict (workspace_id) do nothing;
 
-  -- Serialize mutations per workspace row
   select * into v_acc
   from public.reseller_point_accounts as a
   where a.workspace_id = p_workspace_id
   for update;
 
-  -- Re-check idempotency after acquiring row lock (handles concurrent webhook + sync)
   select * into v_existing
   from public.reseller_point_ledger as l
   where l.idempotency_key = p_idempotency_key;
 
   if found then
-    if v_existing.workspace_id <> p_workspace_id then
+    if v_existing.workspace_id <> p_workspace_id
+      or v_existing.entry_type <> p_entry_type
+      or v_existing.points <> p_points then
       raise exception 'IDEMPOTENCY_KEY_CONFLICT';
     end if;
     return query select
@@ -144,7 +134,6 @@ begin
 end;
 $$;
 
--- 2) reseller_point_deduct_adjustment
 create or replace function public.reseller_point_deduct_adjustment(
   p_workspace_id    uuid,
   p_points          integer,
@@ -192,7 +181,9 @@ begin
   where l.idempotency_key = p_idempotency_key;
 
   if found then
-    if v_existing.workspace_id <> p_workspace_id then
+    if v_existing.workspace_id <> p_workspace_id
+      or v_existing.entry_type <> 'adjustment_debit'
+      or v_existing.points <> p_points then
       raise exception 'IDEMPOTENCY_KEY_CONFLICT';
     end if;
     select * into v_acc
@@ -217,7 +208,9 @@ begin
   where l.idempotency_key = p_idempotency_key;
 
   if found then
-    if v_existing.workspace_id <> p_workspace_id then
+    if v_existing.workspace_id <> p_workspace_id
+      or v_existing.entry_type <> 'adjustment_debit'
+      or v_existing.points <> p_points then
       raise exception 'IDEMPOTENCY_KEY_CONFLICT';
     end if;
     return query select
@@ -257,7 +250,6 @@ begin
 end;
 $$;
 
--- 3) reseller_point_reserve
 create or replace function public.reseller_point_reserve(
   p_workspace_id    uuid,
   p_points          integer,
@@ -308,7 +300,9 @@ begin
   where l.idempotency_key = p_idempotency_key;
 
   if found then
-    if v_existing.workspace_id <> p_workspace_id then
+    if v_existing.workspace_id <> p_workspace_id
+      or v_existing.entry_type <> 'reserve'
+      or v_existing.points <> p_points then
       raise exception 'IDEMPOTENCY_KEY_CONFLICT';
     end if;
     select * into v_acc
@@ -333,7 +327,9 @@ begin
   where l.idempotency_key = p_idempotency_key;
 
   if found then
-    if v_existing.workspace_id <> p_workspace_id then
+    if v_existing.workspace_id <> p_workspace_id
+      or v_existing.entry_type <> 'reserve'
+      or v_existing.points <> p_points then
       raise exception 'IDEMPOTENCY_KEY_CONFLICT';
     end if;
     return query select
@@ -373,7 +369,6 @@ begin
 end;
 $$;
 
--- 4) reseller_point_consume
 create or replace function public.reseller_point_consume(
   p_workspace_id    uuid,
   p_points          integer,
@@ -424,7 +419,9 @@ begin
   where l.idempotency_key = p_idempotency_key;
 
   if found then
-    if v_existing.workspace_id <> p_workspace_id then
+    if v_existing.workspace_id <> p_workspace_id
+      or v_existing.entry_type <> 'consume'
+      or v_existing.points <> p_points then
       raise exception 'IDEMPOTENCY_KEY_CONFLICT';
     end if;
     select * into v_acc
@@ -449,7 +446,9 @@ begin
   where l.idempotency_key = p_idempotency_key;
 
   if found then
-    if v_existing.workspace_id <> p_workspace_id then
+    if v_existing.workspace_id <> p_workspace_id
+      or v_existing.entry_type <> 'consume'
+      or v_existing.points <> p_points then
       raise exception 'IDEMPOTENCY_KEY_CONFLICT';
     end if;
     return query select
@@ -490,7 +489,6 @@ begin
 end;
 $$;
 
--- 5) reseller_point_release
 create or replace function public.reseller_point_release(
   p_workspace_id    uuid,
   p_points          integer,
@@ -526,7 +524,9 @@ begin
   where l.idempotency_key = p_idempotency_key;
 
   if found then
-    if v_existing.workspace_id <> p_workspace_id then
+    if v_existing.workspace_id <> p_workspace_id
+      or v_existing.entry_type <> 'release'
+      or v_existing.points <> p_points then
       raise exception 'IDEMPOTENCY_KEY_CONFLICT';
     end if;
     select * into v_acc
@@ -551,7 +551,9 @@ begin
   where l.idempotency_key = p_idempotency_key;
 
   if found then
-    if v_existing.workspace_id <> p_workspace_id then
+    if v_existing.workspace_id <> p_workspace_id
+      or v_existing.entry_type <> 'release'
+      or v_existing.points <> p_points then
       raise exception 'IDEMPOTENCY_KEY_CONFLICT';
     end if;
     return query select

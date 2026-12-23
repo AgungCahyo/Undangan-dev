@@ -101,6 +101,7 @@ import {
   fetchMidtransTransactionStatus,
   isValidMidtransRedirectUrl,
   sanitizeDashboardReturnPath,
+  sanitizeSafeHttpsUrl,
   type MidtransConfig,
 } from "./midtrans";
 import { isMidtransWebhookPayload, parseIncomingWebhookEvent } from "./webhook";
@@ -148,6 +149,20 @@ describe("Midtrans Snap client & URL safety", () => {
     expect(sanitizeDashboardReturnPath("/login")).toBeNull();
     expect(sanitizeDashboardReturnPath("/dashboard/../admin")).toBeNull();
     expect(sanitizeDashboardReturnPath("javascript:alert(1)")).toBeNull();
+  });
+
+  it("restricts finish callback URLs to HTTPS or local dev HTTP hosts", () => {
+    expect(sanitizeSafeHttpsUrl("https://kalanikah.com/dashboard/billing")).toBe(
+      "https://kalanikah.com/dashboard/billing"
+    );
+    expect(sanitizeSafeHttpsUrl("http://localhost:3000/dashboard/billing")).toBe(
+      "http://localhost:3000/dashboard/billing"
+    );
+    expect(sanitizeSafeHttpsUrl("http://127.0.0.1:3000/dashboard/billing")).toBe(
+      "http://127.0.0.1:3000/dashboard/billing"
+    );
+    expect(sanitizeSafeHttpsUrl("http://kalanikah.com/dashboard/billing")).toBeUndefined();
+    expect(sanitizeSafeHttpsUrl("javascript:alert(1)")).toBeUndefined();
   });
 
   it("sends properly authenticated Sandbox Snap transaction requests and returns token", async () => {

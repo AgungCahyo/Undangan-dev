@@ -57,10 +57,13 @@ function makeFakeDb() {
             const match = findOrder();
             if (updatePayload) {
               if (!match) return { data: null, error: null };
-              if (state.failOrderUpdateColumns && "payment_provider" in updatePayload) {
+              if (
+                state.failOrderUpdateColumns &&
+                ("payment_provider" in updatePayload || "payment_ref" in updatePayload)
+              ) {
                 return {
                   data: null,
-                  error: { code: "42703", message: 'column "payment_provider" does not exist' },
+                  error: { code: "42703", message: 'column "payment_ref" does not exist' },
                 };
               }
               const updated = { ...match, ...updatePayload };
@@ -226,7 +229,12 @@ vi.mock("@/src/modules/billing/midtrans", () => ({
 }));
 
 import {
+  createMidtransSnapTransaction,
+  getMidtransConfig,
+} from "@/src/modules/billing/midtrans";
+import {
   adminProcessResellerPointOrder,
+  createOrGetResellerPointOrderSnapToken,
   isResellerPointOrderCode,
   processVerifiedResellerPointWebhook,
   syncResellerPointOrderFromMidtrans,
@@ -490,6 +498,18 @@ describe("reseller point orders — automatic Midtrans flow", () => {
     expect(res.data.duplicate).toBe(true);
   });
 
+  it("falls back cleanly on non-paid webhook when migration 039 columns are missing", async () => {
+    seedOrder();
+    state.failOrderUpdateColumns = true;
+
+    const expRes = await processVerifiedResellerPointWebhook(
+      makeEvent({ eventId: "mt:exp-fallback:1", status: "expired", rawTxStatus: "expire" })
+    );
+    expect(expRes.ok).toBe(true);
+    if (!expRes.ok) return;
+    expect(expRes.data.order.status).toBe("expired");
+  });
+
   it("falls back to core status/points_granted_at update if migration 039 columns are missing and truncates p_note", async () => {
     seedOrder({ package_name: "P".repeat(600) });
     state.failOrderUpdateColumns = true;
@@ -594,5 +614,73 @@ describe("reseller point orders — automatic Midtrans flow", () => {
     expect(execInit).toContain("'poin-50'");
     expect(execInit).not.toMatch(/set\s+(balance|reserved)_idr\s*=\s*(balance|reserved)_idr\b/i);
   });
+
+  it("refuses expired cached Snap token (>22h) and reconciles paid orders on stale or 409 alreadyExists", async () => {
+    vi.mocked(getMidtransConfig).mockReturnValue({
+      serverKey: "SB-Mid-server-TEST",
+      clientKey: "SB-Mid-client-TEST",
+      isProduction: false,
+      environment: "sandbox",
+      snapApiUrl: "https://app.sandbox.midtrans.com/snap/v1/transactions",
+      snapScriptUrl: "https://app.sandbox.midtrans.com/snap/snap.js",
+      statusApiBaseUrl: "https://api.sandbox.midtrans.com/v2",
+    });
+
+    const staleUpdatedAt = new Date(Date.now() - 23 * 60 * 60 * 1000).toISOString();
+    seedOrder({
+      updated_at: staleUpdatedAt,
+      created_at: staleUpdatedAt,
+      snap_token: "stale-snap-tok",
+    });
+    fetchMidtransTransactionStatusMock.mockResolvedValueOnce({
+      ok: true,
+      found: true,
+      payload: {
+        order_id: "PTS-261222-ABC123",
+        transaction_id: "tx-settled-stale",
+        transaction_status: "settlement",
+        gross_amount: "220000.00",
+        status_code: "200",
+      },
+    });
+
+    const staleRes = await createOrGetResellerPointOrderSnapToken(dummyAuth, {
+      orderId: ORDER_ID,
+    });
+    expect(staleRes.ok).toBe(false);
+    if (!staleRes.ok) expect(staleRes.status).toBe(409);
+    expect(state.balancePoints).toBe(10);
+
+    // Also verify 409 alreadyExists reconciles freshly uncached paid orders
+    state.orders.clear();
+    state.ledgerByKey.clear();
+    state.balancePoints = 0;
+    seedOrder({ snap_token: null, snap_redirect_url: null });
+    vi.mocked(createMidtransSnapTransaction).mockResolvedValueOnce({
+      ok: false,
+      status: 409,
+      alreadyExists: true,
+      error: "Sudah ada",
+    });
+    fetchMidtransTransactionStatusMock.mockResolvedValueOnce({
+      ok: true,
+      found: true,
+      payload: {
+        order_id: "PTS-261222-ABC123",
+        transaction_id: "tx-409-sync",
+        transaction_status: "settlement",
+        gross_amount: "220000.00",
+        status_code: "200",
+      },
+    });
+
+    const dupRes = await createOrGetResellerPointOrderSnapToken(dummyAuth, {
+      orderId: ORDER_ID,
+    });
+    expect(dupRes.ok).toBe(false);
+    if (!dupRes.ok) expect(dupRes.status).toBe(409);
+    expect(state.balancePoints).toBe(10);
+  });
 });
+
 

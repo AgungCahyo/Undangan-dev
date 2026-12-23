@@ -374,6 +374,17 @@ describe("billing webhooks", () => {
       expect(midtrans.event.amountIdr).toBe(149000);
     }
 
+    const midtransCaptureNoFraud = parseIncomingWebhookEvent({
+      order_id: "ORD-261220-CAP0",
+      transaction_id: "tx-cap0",
+      transaction_status: "capture",
+      gross_amount: "89000.00",
+    });
+    expect(midtransCaptureNoFraud.ok).toBe(true);
+    if (midtransCaptureNoFraud.ok) {
+      expect(midtransCaptureNoFraud.event.status).toBe("pending");
+    }
+
     expect(parseIncomingWebhookEvent({ random: true }).ok).toBe(false);
   });
 });

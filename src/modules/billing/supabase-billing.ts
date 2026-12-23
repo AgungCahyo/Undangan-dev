@@ -156,13 +156,14 @@ function extractMidtransMetadata(metadata: unknown): {
   snapToken: string | null;
   snapRedirectUrl: string | null;
   paymentEnvironment: MidtransEnvironment | null;
+  createdAt: string | null;
 } {
   if (!metadata || typeof metadata !== "object") {
-    return { snapToken: null, snapRedirectUrl: null, paymentEnvironment: null };
+    return { snapToken: null, snapRedirectUrl: null, paymentEnvironment: null, createdAt: null };
   }
   const midtrans = (metadata as Record<string, unknown>).midtrans;
   if (!midtrans || typeof midtrans !== "object") {
-    return { snapToken: null, snapRedirectUrl: null, paymentEnvironment: null };
+    return { snapToken: null, snapRedirectUrl: null, paymentEnvironment: null, createdAt: null };
   }
   const m = midtrans as Record<string, unknown>;
   const rawRedirect = typeof m.redirectUrl === "string" ? m.redirectUrl : null;
@@ -174,6 +175,7 @@ function extractMidtransMetadata(metadata: unknown): {
     snapToken: typeof m.snapToken === "string" && m.snapToken ? m.snapToken : null,
     snapRedirectUrl: safeRedirect,
     paymentEnvironment: env,
+    createdAt: typeof m.createdAt === "string" && m.createdAt ? m.createdAt : null,
   };
 }
 
@@ -407,7 +409,39 @@ export async function listWorkspaceOrders(
   };
 }
 
+const SNAP_TOKEN_MAX_AGE_MS = 22 * 60 * 60 * 1000;
+const inFlightOrderCreations = new Map<string, Promise<unknown>>();
+
 export async function createWorkspaceOrder(
+  auth: AuthContext,
+  input: {
+    workspaceId: string;
+    packageCode: string;
+    invitationId?: string | null;
+    paymentNote?: string;
+  }
+): Promise<BillingResult<{ order: OrderRecord; reused: boolean }>> {
+  const lockKey = `${input.workspaceId}:${input.invitationId ?? "none"}:${input.packageCode}`;
+  const prev = inFlightOrderCreations.get(lockKey);
+  if (prev) {
+    await prev.catch(() => undefined);
+  }
+  let releaseLock!: () => void;
+  const currentLock = new Promise<void>((resolve) => {
+    releaseLock = resolve;
+  });
+  inFlightOrderCreations.set(lockKey, currentLock);
+  try {
+    return await createWorkspaceOrderInternal(auth, input);
+  } finally {
+    if (inFlightOrderCreations.get(lockKey) === currentLock) {
+      inFlightOrderCreations.delete(lockKey);
+    }
+    releaseLock();
+  }
+}
+
+async function createWorkspaceOrderInternal(
   auth: AuthContext,
   input: {
     workspaceId: string;
@@ -755,15 +789,36 @@ export async function createOrGetOrderSnapToken(
     existingSnap.snapRedirectUrl &&
     existingSnap.paymentEnvironment === config.environment
   ) {
+    const tokenCreatedMs = existingSnap.createdAt
+      ? Date.parse(existingSnap.createdAt)
+      : Date.parse(String(order.updated_at ?? order.created_at ?? ""));
+    const tokenAgeMs = Number.isNaN(tokenCreatedMs) ? 0 : Date.now() - tokenCreatedMs;
+    if (tokenAgeMs < SNAP_TOKEN_MAX_AGE_MS) {
+      return {
+        ok: true,
+        data: {
+          order: mapOrderRow(order as Record<string, unknown>),
+          snapToken: existingSnap.snapToken,
+          redirectUrl: existingSnap.snapRedirectUrl,
+          environment: config.environment,
+          reused: true,
+        },
+      };
+    }
+
+    const synced = await syncOrderMidtransStatus(auth, orderId);
+    if (synced.ok && synced.data.order.status === "paid") {
+      return {
+        ok: false,
+        status: 409,
+        error: "Pesanan ini sudah berhasil dibayar.",
+      };
+    }
     return {
-      ok: true,
-      data: {
-        order: mapOrderRow(order as Record<string, unknown>),
-        snapToken: existingSnap.snapToken,
-        redirectUrl: existingSnap.snapRedirectUrl,
-        environment: config.environment,
-        reused: true,
-      },
+      ok: false,
+      status: 409,
+      error:
+        "Sesi pembayaran Midtrans untuk pesanan ini sudah kedaluwarsa. Silakan buat pesanan baru.",
     };
   }
 
@@ -789,6 +844,16 @@ export async function createOrGetOrderSnapToken(
   );
 
   if (!snapRes.ok) {
+    if (snapRes.alreadyExists) {
+      const synced = await syncOrderMidtransStatus(auth, orderId);
+      if (synced.ok && synced.data.order.status === "paid") {
+        return {
+          ok: false,
+          status: 409,
+          error: "Pesanan ini sudah lunas di Midtrans dan statusnya telah diperbarui.",
+        };
+      }
+    }
     return { ok: false, status: snapRes.status, error: snapRes.error };
   }
 
@@ -1363,7 +1428,7 @@ export async function getPlatformAdminOverview(): Promise<BillingResult<Platform
 
   const billingReady = !ordErr || !isMissingRelationError(ordErr);
 
-  const [wsRes, profRes, entRes, logsRes] = await Promise.all([
+  const [wsRes, profRes, entRes, logsRes, orderStatsRes] = await Promise.all([
     db
       .from("workspaces")
       .select("id, name, slug, created_at")
@@ -1384,6 +1449,9 @@ export async function getPlatformAdminOverview(): Promise<BillingResult<Platform
       .select("id, actor_user_id, workspace_id, invitation_id, action, target_type, target_id, diff, created_at")
       .order("created_at", { ascending: false })
       .limit(50),
+    billingReady
+      ? db.from("orders").select("status, final_amount_idr").limit(5000)
+      : Promise.resolve({ data: null, error: null }),
   ]);
 
   const invitations: PlatformInvitationRow[] = (invData ?? []).map((row) => ({
@@ -1443,9 +1511,14 @@ export async function getPlatformAdminOverview(): Promise<BillingResult<Platform
     createdAt: String(row.created_at),
   }));
 
-  const paidRevenueIdr = orders
-    .filter((o) => o.status === "paid")
-    .reduce((sum, o) => sum + o.finalAmountIdr, 0);
+  const allOrderStats =
+    billingReady && !orderStatsRes.error && Array.isArray(orderStatsRes.data)
+      ? orderStatsRes.data
+      : (ordersData ?? []);
+
+  const paidRevenueIdr = allOrderStats
+    .filter((o) => String(o.status) === "paid")
+    .reduce((sum, o) => sum + Number(o.final_amount_idr ?? 0), 0);
 
   return {
     ok: true,
@@ -1454,9 +1527,9 @@ export async function getPlatformAdminOverview(): Promise<BillingResult<Platform
       stats: {
         totalInvitations: invitations.length,
         publishedInvitations: invitations.filter((i) => i.status === "published").length,
-        totalOrders: orders.length,
+        totalOrders: allOrderStats.length,
         paidRevenueIdr,
-        pendingOrders: orders.filter((o) => o.status === "pending").length,
+        pendingOrders: allOrderStats.filter((o) => String(o.status) === "pending").length,
       },
       packages: pkgRes.packages,
       orders,
@@ -1633,7 +1706,7 @@ export async function platformAdminManageInvitation(
       .eq("code", "premium")
       .maybeSingle();
 
-    await db.from("entitlements").insert({
+    const { error: entInsErr } = await db.from("entitlements").insert({
       workspace_id: inv.workspace_id,
       invitation_id: inv.id,
       source_type: "override",
@@ -1656,6 +1729,10 @@ export async function platformAdminManageInvitation(
       is_active: true,
       granted_by: actorUserId,
     });
+
+    if (entInsErr) {
+      return { ok: false, status: 500, error: "Gagal memberikan akses Premium untuk undangan ini." };
+    }
 
     await appendAuditLog(db, {
       actorUserId,

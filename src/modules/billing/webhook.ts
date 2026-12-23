@@ -90,9 +90,9 @@ export function parseIncomingWebhookEvent(
       if (txStatus === "settlement") {
         mapped = "paid";
       } else if (txStatus === "capture") {
-        if (fraudStatus === "challenge") mapped = "pending";
+        if (fraudStatus === "accept") mapped = "paid";
         else if (fraudStatus === "deny") mapped = "failed";
-        else mapped = "paid";
+        else mapped = "pending";
       } else if (txStatus === "pending") {
         mapped = "pending";
       } else if (txStatus === "expire") {

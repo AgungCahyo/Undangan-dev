@@ -483,7 +483,8 @@ export async function createResellerOrder(
     }
   }
 
-  const { data, error } = await auth.supabase
+  const writerDb = serviceClient() ?? auth.supabase;
+  const { data, error } = await writerDb
     .from("reseller_orders")
     .insert({
       workspace_id: workspaceId,
@@ -507,7 +508,7 @@ export async function createResellerOrder(
   }
 
   if (input.invitationId) {
-    await auth.supabase
+    await writerDb
       .from("invitations")
       .update({ customer_id: input.customerId, updated_at: new Date().toISOString() })
       .eq("id", input.invitationId)
@@ -573,7 +574,8 @@ export async function updateResellerOrder(
     updates.customer_paid_at = patch.customerPaymentStatus === "paid" ? now : null;
   }
 
-  const { data, error } = await auth.supabase
+  const writerDb = serviceClient() ?? auth.supabase;
+  const { data, error } = await writerDb
     .from("reseller_orders")
     .update(updates)
     .eq("id", orderId)
@@ -587,7 +589,7 @@ export async function updateResellerOrder(
 
   if (patch.invitationId !== undefined && patch.invitationId !== current.invitation_id) {
     if (patch.invitationId) {
-      await auth.supabase
+      await writerDb
         .from("invitations")
         .update({ customer_id: String(current.customer_id), updated_at: now })
         .eq("id", patch.invitationId)

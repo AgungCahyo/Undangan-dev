@@ -1,24 +1,17 @@
 -- ============================================================================
--- Migration 041: Payment System Hardening (Audit Remediation)
+-- Migration 041: Payment System Hardening
 -- ============================================================================
--- Remediates audit findings WITHOUT touching Personal prices, point package
--- prices, publication durations (12m/6m), historical transactions, or ledger:
---   1. Fixes PostgreSQL 42702 ambiguous column references AND adds post-lock
---      idempotency_key re-checks on all 4 legacy `reseller_credit_*` RPCs
---      (`topup`, `reserve`, `consume`, `release`).
---   2. Adds partial UNIQUE index on `public.reseller_point_orders (payment_ref)`
---      (guarded safely so pre-existing duplicates abort with a clear notice
---      instead of corrupting data).
---   3. Removes dead/permissive RLS policy `orders_owner_insert_pending` on
---      `public.orders` (INSERT was already revoked from `authenticated` in 034).
---   4. Revokes client write privileges (`insert`, `update`, `delete`) on legacy
---      `public.reseller_orders` from `anon, authenticated` (keeps read-only
---      `select` for authenticated history and full access for `service_role`).
---
--- Non-destructive & idempotent.
+-- 1. Fixes SQLSTATE 42702 ambiguous column references + post-lock idempotency
+--    in the four legacy `reseller_credit_*` RPCs (migration 030).
+-- 2. Adds unique index `reseller_point_orders_payment_ref_uniq` so one Midtrans
+--    transaction_id cannot be claimed by two separate reseller point orders.
+-- 3. Adds partial unique index `entitlements_active_reseller_addon_uniq` so
+--    concurrent add-on purchases cannot double-grant the same add-on across
+--    server instances.
+-- 4. Removes legacy client write grants/policies (`orders_owner_insert_pending`
+--    on `public.orders` and client write access on `public.reseller_orders`).
 -- ============================================================================
 
--- ── 1) Fix 4 legacy `reseller_credit_*` RPCs (42702 + lock race) ────────────
 create or replace function public.reseller_credit_topup(
   p_workspace_id    uuid,
   p_amount_idr      bigint,
@@ -50,10 +43,7 @@ begin
     raise exception 'amount_idr must be positive';
   end if;
 
-  select * into v_ws
-  from public.workspaces as w
-  where w.id = p_workspace_id;
-
+  select * into v_ws from public.workspaces as w where w.id = p_workspace_id;
   if not found then
     raise exception 'WORKSPACE_NOT_FOUND';
   end if;
@@ -69,12 +59,12 @@ begin
   where l.idempotency_key = p_idempotency_key;
 
   if found then
-    if v_existing.workspace_id <> p_workspace_id then
+    if v_existing.workspace_id <> p_workspace_id
+      or v_existing.entry_type <> 'topup'
+      or v_existing.amount_idr <> p_amount_idr then
       raise exception 'IDEMPOTENCY_KEY_CONFLICT';
     end if;
-    select * into v_acc
-    from public.reseller_credit_accounts as a
-    where a.workspace_id = p_workspace_id;
+    select * into v_acc from public.reseller_credit_accounts as a where a.workspace_id = p_workspace_id;
     return query select
       v_existing.id,
       coalesce(v_acc.balance_idr, v_existing.balance_after_idr),
@@ -98,7 +88,9 @@ begin
   where l.idempotency_key = p_idempotency_key;
 
   if found then
-    if v_existing.workspace_id <> p_workspace_id then
+    if v_existing.workspace_id <> p_workspace_id
+      or v_existing.entry_type <> 'topup'
+      or v_existing.amount_idr <> p_amount_idr then
       raise exception 'IDEMPOTENCY_KEY_CONFLICT';
     end if;
     return query select
@@ -160,10 +152,7 @@ begin
     raise exception 'amount_idr must be positive';
   end if;
 
-  select * into v_ws
-  from public.workspaces as w
-  where w.id = p_workspace_id;
-
+  select * into v_ws from public.workspaces as w where w.id = p_workspace_id;
   if not found then
     raise exception 'WORKSPACE_NOT_FOUND';
   end if;
@@ -179,12 +168,12 @@ begin
   where l.idempotency_key = p_idempotency_key;
 
   if found then
-    if v_existing.workspace_id <> p_workspace_id then
+    if v_existing.workspace_id <> p_workspace_id
+      or v_existing.entry_type <> 'reserve'
+      or v_existing.amount_idr <> p_amount_idr then
       raise exception 'IDEMPOTENCY_KEY_CONFLICT';
     end if;
-    select * into v_acc
-    from public.reseller_credit_accounts as a
-    where a.workspace_id = p_workspace_id;
+    select * into v_acc from public.reseller_credit_accounts as a where a.workspace_id = p_workspace_id;
     return query select
       v_existing.id,
       coalesce(v_acc.balance_idr, v_existing.balance_after_idr),
@@ -204,7 +193,9 @@ begin
   where l.idempotency_key = p_idempotency_key;
 
   if found then
-    if v_existing.workspace_id <> p_workspace_id then
+    if v_existing.workspace_id <> p_workspace_id
+      or v_existing.entry_type <> 'reserve'
+      or v_existing.amount_idr <> p_amount_idr then
       raise exception 'IDEMPOTENCY_KEY_CONFLICT';
     end if;
     return query select
@@ -270,10 +261,7 @@ begin
     raise exception 'amount_idr must be positive';
   end if;
 
-  select * into v_ws
-  from public.workspaces as w
-  where w.id = p_workspace_id;
-
+  select * into v_ws from public.workspaces as w where w.id = p_workspace_id;
   if not found then
     raise exception 'WORKSPACE_NOT_FOUND';
   end if;
@@ -289,12 +277,12 @@ begin
   where l.idempotency_key = p_idempotency_key;
 
   if found then
-    if v_existing.workspace_id <> p_workspace_id then
+    if v_existing.workspace_id <> p_workspace_id
+      or v_existing.entry_type <> 'consume'
+      or v_existing.amount_idr <> p_amount_idr then
       raise exception 'IDEMPOTENCY_KEY_CONFLICT';
     end if;
-    select * into v_acc
-    from public.reseller_credit_accounts as a
-    where a.workspace_id = p_workspace_id;
+    select * into v_acc from public.reseller_credit_accounts as a where a.workspace_id = p_workspace_id;
     return query select
       v_existing.id,
       coalesce(v_acc.balance_idr, v_existing.balance_after_idr),
@@ -314,7 +302,9 @@ begin
   where l.idempotency_key = p_idempotency_key;
 
   if found then
-    if v_existing.workspace_id <> p_workspace_id then
+    if v_existing.workspace_id <> p_workspace_id
+      or v_existing.entry_type <> 'consume'
+      or v_existing.amount_idr <> p_amount_idr then
       raise exception 'IDEMPOTENCY_KEY_CONFLICT';
     end if;
     return query select
@@ -385,12 +375,12 @@ begin
   where l.idempotency_key = p_idempotency_key;
 
   if found then
-    if v_existing.workspace_id <> p_workspace_id then
+    if v_existing.workspace_id <> p_workspace_id
+      or v_existing.entry_type <> 'release'
+      or v_existing.amount_idr <> p_amount_idr then
       raise exception 'IDEMPOTENCY_KEY_CONFLICT';
     end if;
-    select * into v_acc
-    from public.reseller_credit_accounts as a
-    where a.workspace_id = p_workspace_id;
+    select * into v_acc from public.reseller_credit_accounts as a where a.workspace_id = p_workspace_id;
     return query select
       v_existing.id,
       coalesce(v_acc.balance_idr, v_existing.balance_after_idr),
@@ -410,7 +400,9 @@ begin
   where l.idempotency_key = p_idempotency_key;
 
   if found then
-    if v_existing.workspace_id <> p_workspace_id then
+    if v_existing.workspace_id <> p_workspace_id
+      or v_existing.entry_type <> 'release'
+      or v_existing.amount_idr <> p_amount_idr then
       raise exception 'IDEMPOTENCY_KEY_CONFLICT';
     end if;
     return query select
@@ -455,42 +447,25 @@ grant execute on function public.reseller_credit_reserve(uuid, bigint, text, tex
 grant execute on function public.reseller_credit_consume(uuid, bigint, text, text, text, text, uuid, jsonb) to service_role;
 grant execute on function public.reseller_credit_release(uuid, bigint, text, text, text, text, uuid, jsonb) to service_role;
 
--- ── 2) Enforce unique `payment_ref` on reseller point orders (after 039) ───
-do $$
-begin
-  if exists (
-    select 1
-    from information_schema.columns
-    where table_schema = 'public'
-      and table_name = 'reseller_point_orders'
-      and column_name = 'payment_ref'
-  ) then
-    if exists (
-      select 1
-      from public.reseller_point_orders
-      where payment_ref is not null
-      group by payment_ref
-      having count(*) > 1
-    ) then
-      raise notice 'Skipping reseller_point_orders_payment_ref_uniq: duplicate payment_ref values detected. Reconcile duplicates first.';
-    else
-      create unique index if not exists reseller_point_orders_payment_ref_uniq
-        on public.reseller_point_orders (payment_ref)
-        where payment_ref is not null;
-    end if;
-  end if;
-end $$;
+-- Enforce unique Midtrans payment references across reseller point orders
+alter table public.reseller_point_orders
+  add column if not exists payment_ref text;
 
--- ── 3) Drop dead/permissive client insert policy on `public.orders` ─────────
+create unique index if not exists reseller_point_orders_payment_ref_uniq
+  on public.reseller_point_orders (payment_ref)
+  where payment_ref is not null;
+
+-- Prevent multi-instance concurrent duplicate reseller add-on entitlements per invitation
+create unique index if not exists entitlements_active_reseller_addon_uniq
+  on public.entitlements (invitation_id, package_code)
+  where is_active = true
+    and invitation_id is not null
+    and package_code like 'reseller-addon-%';
+
+-- Harden direct client write permissions on orders & reseller_orders
 drop policy if exists "orders_owner_insert_pending" on public.orders;
+revoke insert, update, delete on public.orders from anon, authenticated;
 
--- ── 4) Revoke direct client writes on legacy `public.reseller_orders` ────────
-do $$
-begin
-  if to_regclass('public.reseller_orders') is not null then
-    drop policy if exists "reseller_orders_write_editor" on public.reseller_orders;
-    revoke insert, update, delete on public.reseller_orders from anon, authenticated;
-    grant select on public.reseller_orders to authenticated;
-    grant all on public.reseller_orders to service_role;
-  end if;
-end $$;
+drop policy if exists reseller_orders_write_editor on public.reseller_orders;
+revoke insert, update, delete on public.reseller_orders from anon, authenticated;
+grant select on public.reseller_orders to authenticated;

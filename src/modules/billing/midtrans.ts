@@ -121,11 +121,17 @@ function sanitizeItemName(name: string): string {
   return (cleaned || "Paket KalaNikah").slice(0, 50);
 }
 
-function sanitizeSafeHttpsUrl(raw?: string | null): string | undefined {
+export function sanitizeSafeHttpsUrl(raw?: string | null): string | undefined {
   if (!raw) return undefined;
   try {
     const parsed = new URL(raw);
-    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+    if (parsed.protocol === "https:") {
+      return parsed.toString();
+    }
+    if (
+      parsed.protocol === "http:" &&
+      (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1")
+    ) {
       return parsed.toString();
     }
     return undefined;

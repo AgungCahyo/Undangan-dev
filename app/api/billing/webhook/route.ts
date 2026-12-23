@@ -15,14 +15,20 @@ import {
 
 export const dynamic = "force-dynamic";
 
-const WEBHOOK_RATE_RULE = {
+const WEBHOOK_INGRESS_RATE_RULE = {
   bucket: "billing-webhook",
-  limit: 120,
+  limit: 600,
+  windowMs: 60 * 1000,
+};
+
+const WEBHOOK_INVALID_SIG_RULE = {
+  bucket: "billing-webhook-invalid-sig",
+  limit: 60,
   windowMs: 60 * 1000,
 };
 
 export async function POST(req: Request) {
-  const limited = enforceRateLimit(req, WEBHOOK_RATE_RULE);
+  const limited = enforceRateLimit(req, WEBHOOK_INGRESS_RATE_RULE);
   if (limited) return limited;
 
   const midtransServerKey = (process.env.MIDTRANS_SERVER_KEY ?? "").trim();
@@ -73,6 +79,8 @@ export async function POST(req: Request) {
   }
 
   if (!verified || !verifiedSource) {
+    const invalidLimited = enforceRateLimit(req, WEBHOOK_INVALID_SIG_RULE);
+    if (invalidLimited) return invalidLimited;
     return fail("Signature webhook tidak valid.", 401);
   }
 

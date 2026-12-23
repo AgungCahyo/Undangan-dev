@@ -23,6 +23,7 @@ import {
 } from "@/src/components/ui/primitives";
 import { SectionTabs } from "@/src/components/ui/SectionTabs";
 import { ResellerAdminTab } from "./ResellerAdminTab";
+import { ReconciliationAdminTab } from "./ReconciliationAdminTab";
 
 const PAGE_SIZE = 15;
 
@@ -69,6 +70,7 @@ export function PlatformAdminClient({
     | "customers"
     | "entitlements"
     | "audit"
+    | "reconciliation"
   >("orders");
   const [search, setSearch] = useState("");
   const [orderStatusFilter, setOrderStatusFilter] = useState<"all" | OrderRecord["status"]>("all");
@@ -300,6 +302,7 @@ export function PlatformAdminClient({
               { key: "customers", label: "Pengguna", count: overview.customers.length },
               { key: "entitlements", label: "Hak Akses", count: overview.entitlements.length },
               { key: "audit", label: "Log Audit", count: overview.auditLogs.length },
+              { key: "reconciliation", label: "Rekonsiliasi" },
             ]}
           />
 
@@ -338,6 +341,7 @@ export function PlatformAdminClient({
         </div>
 
         {tab === "resellers" && <ResellerAdminTab />}
+        {tab === "reconciliation" && <ReconciliationAdminTab />}
 
         {tab === "orders" && (
           <section className="space-y-4">

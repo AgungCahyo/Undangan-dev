@@ -774,11 +774,19 @@ export async function adminProcessResellerPointOrder(
         updated_at: now,
       })
       .eq("id", order.id)
+      .eq("status", order.status)
       .select("*")
-      .single();
+      .maybeSingle();
 
-    if (cancelErr || !cancelled) {
+    if (cancelErr) {
       return { ok: false, status: 500, error: "Gagal membatalkan pesanan poin." };
+    }
+    if (!cancelled) {
+      return {
+        ok: false,
+        status: 409,
+        error: "Status pesanan baru saja berubah. Muat ulang halaman sebelum membatalkan.",
+      };
     }
     return {
       ok: true,
@@ -810,8 +818,10 @@ export async function adminProcessResellerPointOrder(
     p_reference_id: String(order.id),
     p_idempotency_key: grantIdemKey,
     p_note:
-      input.note?.trim() ||
-      `Pembelian paket ${String(order.package_name)} (${String(order.order_code)})`,
+      (
+        input.note?.trim() ||
+        `Pembelian paket ${String(order.package_name)} (${String(order.order_code)})`
+      ).slice(0, 500),
     p_actor_user_id: actorUserId,
     p_metadata: {
       orderCode: String(order.order_code),
@@ -820,12 +830,39 @@ export async function adminProcessResellerPointOrder(
     },
   });
 
+  let parsed: ReturnType<typeof parsePointRpcRow> = null;
   if (rpcErr) {
-    const mapped = mapPointRpcError(rpcErr, "Gagal menambahkan poin dari pesanan.");
-    return { ok: false, status: mapped.status, error: mapped.error };
+    if (rpcErr.code === "23505" || /idempotency_key/i.test(rpcErr.message ?? "")) {
+      const { data: existingLed } = await db
+        .from("reseller_point_ledger")
+        .select("id, workspace_id, balance_after_points, reserved_after_points")
+        .eq("idempotency_key", grantIdemKey)
+        .maybeSingle();
+      if (existingLed && String(existingLed.workspace_id) === workspaceId) {
+        const { data: accNow } = await db
+          .from("reseller_point_accounts")
+          .select("balance_points, reserved_points")
+          .eq("workspace_id", workspaceId)
+          .maybeSingle();
+        const bal = Number(accNow?.balance_points ?? existingLed.balance_after_points ?? 0);
+        const resv = Number(accNow?.reserved_points ?? existingLed.reserved_after_points ?? 0);
+        parsed = {
+          ledgerId: String(existingLed.id),
+          balancePoints: bal,
+          reservedPoints: resv,
+          availablePoints: Math.max(0, bal - resv),
+          duplicate: true,
+        };
+      }
+    }
+    if (!parsed) {
+      const mapped = mapPointRpcError(rpcErr, "Gagal menambahkan poin dari pesanan.");
+      return { ok: false, status: mapped.status, error: mapped.error };
+    }
+  } else {
+    parsed = parsePointRpcRow(rpcData);
   }
 
-  const parsed = parsePointRpcRow(rpcData);
   if (!parsed) {
     return { ok: false, status: 500, error: "Respons pemberian poin tidak valid." };
   }
@@ -843,15 +880,34 @@ export async function adminProcessResellerPointOrder(
       updated_at: now,
     })
     .eq("id", order.id)
+    .eq("status", order.status)
     .select("*")
-    .single();
+    .maybeSingle();
 
-  if (updErr || !updatedOrder) {
+  if (updErr) {
     return {
       ok: false,
       status: 500,
       error: "Poin berhasil ditambahkan, namun status pesanan gagal diperbarui.",
     };
+  }
+
+  let finalOrderRow = updatedOrder as Record<string, unknown> | null;
+  if (!finalOrderRow) {
+    const { data: racedOrder } = await db
+      .from("reseller_point_orders")
+      .select("*")
+      .eq("id", order.id)
+      .maybeSingle();
+    if (racedOrder && String(racedOrder.status) === "paid") {
+      finalOrderRow = racedOrder as Record<string, unknown>;
+    } else {
+      return {
+        ok: false,
+        status: 409,
+        error: "Status pesanan berubah oleh proses lain saat verifikasi berlangsung.",
+      };
+    }
   }
 
   if (!parsed.duplicate && !wasAlreadyPaid) {
@@ -875,7 +931,7 @@ export async function adminProcessResellerPointOrder(
   return {
     ok: true,
     data: {
-      order: mapPointOrderRow(updatedOrder as Record<string, unknown>),
+      order: mapPointOrderRow(finalOrderRow),
       duplicate: parsed.duplicate || wasAlreadyPaid,
       balancePoints: parsed.balancePoints,
       availablePoints: parsed.availablePoints,
@@ -938,6 +994,26 @@ export async function adminAdjustOrGrantResellerPoints(input: {
     }
     const parsed = parsePointRpcRow(data);
     if (!parsed) return { ok: false, status: 500, error: "Respons penyesuaian poin tidak valid." };
+
+    if (!parsed.duplicate) {
+      await db
+        .from("audit_logs")
+        .insert({
+          actor_user_id: input.actorUserId,
+          workspace_id: input.workspaceId,
+          action: "reseller_point.admin_deducted",
+          target_type: "reseller_point_account",
+          target_id: input.workspaceId,
+          diff: {
+            points: input.points,
+            referenceId: input.referenceId,
+            balancePoints: parsed.balancePoints,
+            note: input.note.trim().slice(0, 200),
+          },
+        })
+        .then(() => undefined, () => undefined);
+    }
+
     return { ok: true, data: parsed };
   }
 
@@ -1392,6 +1468,11 @@ export async function publishOrReactivateResellerInvitation(
         diff: { error: entRes.error, ledgerId: consumed.ledgerId, consumeKey },
       })
       .then(() => undefined, () => undefined);
+    return {
+      ok: false,
+      status: 500,
+      error: "Poin terpotong dan undangan terbit, namun gagal mengaktifkan hak akses. Hubungi admin.",
+    };
   }
 
   await db
@@ -1852,6 +1933,13 @@ export async function purchaseResellerInvitationAddon(
 
   if (entErr) {
     await releaseOnFailure(entErr.message || "Gagal mengaktifkan entitlement add-on");
+    if (entErr.code === "23505") {
+      return {
+        ok: false,
+        status: 409,
+        error: "Add-on ini sudah aktif pada undangan ini.",
+      };
+    }
     return {
       ok: false,
       status: 500,
@@ -2060,15 +2148,35 @@ export async function createOrGetResellerPointOrderSnapToken(
     }
   }
 
+  const SNAP_TOKEN_MAX_AGE_MS = 22 * 60 * 60 * 1000;
   if (existingToken && tokenEnvMatches) {
+    const tokenCreatedMs = Date.parse(String(order.updated_at ?? order.created_at ?? ""));
+    const tokenAgeMs = Number.isNaN(tokenCreatedMs) ? 0 : Date.now() - tokenCreatedMs;
+    if (tokenAgeMs < SNAP_TOKEN_MAX_AGE_MS) {
+      return {
+        ok: true,
+        data: {
+          order: mapPointOrderRow(order as Record<string, unknown>),
+          snapToken: existingToken,
+          redirectUrl: existingRedirect,
+          environment: config.environment,
+        },
+      };
+    }
+
+    const synced = await syncResellerPointOrderFromMidtrans(auth, String(order.id));
+    if (synced.ok && synced.data.order.status === "paid") {
+      return {
+        ok: false,
+        status: 409,
+        error: "Pesanan poin ini sudah lunas dan poin telah ditambahkan.",
+      };
+    }
     return {
-      ok: true,
-      data: {
-        order: mapPointOrderRow(order as Record<string, unknown>),
-        snapToken: existingToken,
-        redirectUrl: existingRedirect,
-        environment: config.environment,
-      },
+      ok: false,
+      status: 409,
+      error:
+        "Sesi pembayaran Midtrans sebelumnya telah kedaluwarsa. Silakan buat pesanan poin baru.",
     };
   }
 
@@ -2089,6 +2197,16 @@ export async function createOrGetResellerPointOrderSnapToken(
   );
 
   if (!snap.ok) {
+    if (snap.alreadyExists) {
+      const synced = await syncResellerPointOrderFromMidtrans(auth, String(order.id));
+      if (synced.ok && synced.data.order.status === "paid") {
+        return {
+          ok: false,
+          status: 409,
+          error: "Pesanan poin ini sudah lunas di Midtrans dan poin telah ditambahkan.",
+        };
+      }
+    }
     return { ok: false, status: snap.status, error: snap.error };
   }
 
@@ -2111,7 +2229,7 @@ export async function createOrGetResellerPointOrderSnapToken(
     if (isMissingColumnError(updRes.error)) {
       console.warn(
         "[reseller-points] Migration 039 columns missing when saving Snap metadata; falling back to core columns.",
-        updRes.error.message
+        { orderId: order.id, message: updRes.error.message }
       );
       const fallbackUpd = await db
         .from("reseller_point_orders")
@@ -2122,9 +2240,20 @@ export async function createOrGetResellerPointOrderSnapToken(
         .eq("id", order.id)
         .select("*")
         .maybeSingle();
+      if (fallbackUpd.error) {
+        console.error("[reseller-points] Fallback Snap metadata save failed:", {
+          orderId: order.id,
+          code: fallbackUpd.error.code,
+          message: fallbackUpd.error.message,
+        });
+      }
       updated = (fallbackUpd.data as Record<string, unknown> | null) ?? null;
     } else {
-      console.error("[reseller-points] Failed saving Snap metadata:", updRes.error);
+      console.error("[reseller-points] Failed saving Snap metadata:", {
+        orderId: order.id,
+        code: updRes.error.code,
+        message: updRes.error.message,
+      });
     }
   } else {
     updated = (updRes.data as Record<string, unknown> | null) ?? null;
@@ -2467,7 +2596,8 @@ export async function processVerifiedResellerPointWebhook(
   }
 
   const now = new Date().toISOString();
-  const { data: updated, error: statusUpdErr } = await db
+  let updated: Record<string, unknown> | null = null;
+  const statusUpdRes = await db
     .from("reseller_point_orders")
     .update({
       status: targetStatus,
@@ -2479,12 +2609,35 @@ export async function processVerifiedResellerPointWebhook(
     .select("*")
     .maybeSingle();
 
-  if (statusUpdErr) {
-    return {
-      ok: false,
-      status: 500,
-      error: "Gagal memperbarui status pesanan poin reseller.",
-    };
+  if (statusUpdRes.error) {
+    if (isMissingColumnError(statusUpdRes.error)) {
+      const fallbackStatusRes = await db
+        .from("reseller_point_orders")
+        .update({
+          status: targetStatus,
+          updated_at: now,
+        })
+        .eq("id", order.id)
+        .eq("status", currentStatus)
+        .select("*")
+        .maybeSingle();
+      if (fallbackStatusRes.error) {
+        return {
+          ok: false,
+          status: 500,
+          error: "Gagal memperbarui status pesanan poin reseller.",
+        };
+      }
+      updated = (fallbackStatusRes.data as Record<string, unknown> | null) ?? null;
+    } else {
+      return {
+        ok: false,
+        status: 500,
+        error: "Gagal memperbarui status pesanan poin reseller.",
+      };
+    }
+  } else {
+    updated = (statusUpdRes.data as Record<string, unknown> | null) ?? null;
   }
 
   // Flag paid -> refunded for mandatory manual admin reconciliation (no auto-refund / no auto-clawback).

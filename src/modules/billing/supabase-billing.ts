@@ -290,6 +290,10 @@ export async function listActivePackages(includeInactive = false): Promise<{
   };
 }
 
+/**
+ * @deprecated Prefer {@link getInvitationEntitlements} so paid grants remain strictly
+ * scoped to each invitation rather than leaking across sibling invitations in a workspace.
+ */
 export async function getWorkspaceEntitlements(
   supabase: SupabaseClient,
   workspaceId: string,

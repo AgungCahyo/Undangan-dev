@@ -74,11 +74,6 @@ function slugifySuggestion(input: string): string {
     .slice(0, 60);
 }
 
-const getDashboardTierHint = (item: PublicTemplateSummary): string =>
-  item.tier === "premium"
-    ? "Gratis dicoba di draft · butuh paket Premium saat terbit"
-    : "Gratis untuk draft & publikasi Basic";
-
 export function DashboardClient({
   userEmail,
   workspaces,
@@ -385,7 +380,6 @@ export function DashboardClient({
 
   const previewSlug = slug.trim().toLowerCase() || "nama-pasangan";
   const selectedLabel = selectedTemplate?.label ?? selectedFallbackOption.label;
-  const selectedTier = selectedTemplate?.tier ?? selectedFallbackOption.tier;
   const selectedSlug = selectedTemplate?.slug ?? selectedFallbackOption.key;
   const selectedRawImage = selectedTemplate?.previewImage ?? selectedFallbackOption.previewImage;
   const selectedImgSrc = resolvePreviewImageUrl(selectedRawImage, 640);
@@ -477,27 +471,15 @@ export function DashboardClient({
                             {selectedLabel}
                           </h2>
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-body text-xs text-[var(--text-secondary)]">
-                            <span
-                              className={
-                                selectedTier === "premium"
-                                  ? "text-[var(--accent)] font-medium"
-                                  : "font-medium"
-                              }
-                            >
-                              {selectedTier === "premium" ? "Premium" : "Gratis"}
-                            </span>
                             {selectedPalette ? (
-                              <>
-                                <span aria-hidden="true">·</span>
-                                <span className="inline-flex items-center gap-1.5">
-                                  <span
-                                    aria-hidden="true"
-                                    className="h-2.5 w-2.5 border border-[var(--border)] shrink-0"
-                                    style={{ backgroundColor: selectedPalette.accent }}
-                                  />
-                                  {selectedPalette.label}
-                                </span>
-                              </>
+                              <span className="inline-flex items-center gap-1.5">
+                                <span
+                                  aria-hidden="true"
+                                  className="h-2.5 w-2.5 border border-[var(--border)] shrink-0"
+                                  style={{ backgroundColor: selectedPalette.accent }}
+                                />
+                                {selectedPalette.label}
+                              </span>
                             ) : null}
                             <span aria-hidden="true">·</span>
                             <Link
@@ -627,7 +609,7 @@ export function DashboardClient({
                   <TemplateCatalogBrowser
                     items={templates}
                     selectedKey={showCreate ? starterKey : null}
-                    getTierHint={getDashboardTierHint}
+                    showTierControls={false}
                     renderActions={renderTemplateActions}
                   />
                 ) : (

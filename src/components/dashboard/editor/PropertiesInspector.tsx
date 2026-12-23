@@ -1504,23 +1504,7 @@ export function PropertiesInspector({
           <div className="space-y-3 border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3">
             <div className="flex items-center justify-between gap-2">
               <span className="eyebrow text-[var(--accent)]">Mini Game Catch the Love</span>
-              {entitlements?.miniGame ? (
-                <span className="font-body text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--status-success)]">
-                  Aktif
-                </span>
-              ) : (
-                <span className="font-body text-[10px] font-medium uppercase tracking-[0.12em] text-amber-800">
-                  Premium
-                </span>
-              )}
             </div>
-
-            {!(entitlements?.miniGame ?? false) && (
-              <p className="font-body text-[11px] text-[var(--text-tertiary)] leading-relaxed border-b border-[var(--border-subtle)] pb-2.5">
-                Bebas dicoba di editor &amp; pratinjau. Menampilkan mini game ke tamu saat terbit
-                memerlukan paket Premium.
-              </p>
-            )}
 
             <p className="font-body text-xs text-[var(--text-secondary)] leading-relaxed">
               Mini game interaktif <strong>Catch the Love</strong> berjalan otomatis untuk tamu

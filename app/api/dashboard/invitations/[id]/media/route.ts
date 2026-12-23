@@ -170,16 +170,16 @@ export async function POST(req: Request, { params }: RouteContext) {
     ext = extensionForImageMime(imageMime);
   }
 
-  // Enforce workspace storage quota for both images and audio when strict billing is enabled
+  // Enforce per-invitation storage limit for both images and audio when strict billing is enabled
   const { data: usageRows } = await auth.ctx.supabase
     .from("invitation_assets")
     .select("byte_size")
-    .eq("workspace_id", invRow.workspace_id);
+    .eq("invitation_id", id);
   const usedBytes = (usageRows ?? []).reduce((sum, r) => sum + Number(r.byte_size ?? 0), 0);
   const quotaBytes = Math.max(1, entRes.effective.maxStorageMb) * 1024 * 1024;
   if (isBillingEnforcementEnabled() && usedBytes + buffer.length > quotaBytes) {
     return fail(
-      `Kuota penyimpanan (${entRes.effective.maxStorageMb} MB) sudah penuh.`,
+      `Batas penyimpanan media untuk undangan ini (${entRes.effective.maxStorageMb} MB) sudah tercapai.`,
       403
     );
   }

@@ -435,7 +435,7 @@ export function validateCustomerOrderEligibility(input: {
         allowed: false,
         status: 409,
         error:
-          "Undangan ini sudah memiliki paket Basic. Pilih Upgrade ke Premium jika membutuhkan fitur Premium.",
+          "Undangan ini sudah menggunakan paket Basic. Pilih paket Premium jika ingin menambahkan fitur Premium pada undangan ini.",
       };
     }
 

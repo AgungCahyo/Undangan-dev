@@ -177,10 +177,10 @@ export function InvitationWorkspaceClient({
         ? "Reseller Poin (6 Bulan)"
         : "Draft Gratis (1 Poin saat terbit)"
     : detail.entitlements.premiumTemplates
-      ? "Premium"
+      ? "Paket Premium"
       : detail.entitlements.canPublish || invitation.isLegacyRoot
-        ? "Basic"
-        : "Draft Gratis";
+        ? "Paket Basic"
+        : "Draft Undangan";
   const lifecycleLabel = getPublicationStatusLabel(lifecycleStatus);
 
   const recoveryStorageKey = `kalanikah:draft-recovery:${invitation.id}`;
@@ -887,9 +887,10 @@ export function InvitationWorkspaceClient({
       )}
 
       {!isResellerWorkspace &&
-        ((premiumPublishConflicts && premiumPublishConflicts.length > 0 && !premiumEval.allowed) ||
-          (showReadiness && !premiumEval.allowed)) && (() => {
-        const activeConflicts = premiumPublishConflicts ?? premiumEval.conflicts;
+        premiumPublishConflicts &&
+        premiumPublishConflicts.length > 0 &&
+        !premiumEval.allowed && (() => {
+        const activeConflicts = premiumPublishConflicts;
         const hasTemplateConflict = activeConflicts.some((c) => c.featureKey === "premiumTemplate");
         const hasToggleableFeatureConflict = activeConflicts.some(
           (c) => c.featureKey === "syncedLyrics" || c.featureKey === "miniGame"
@@ -899,12 +900,13 @@ export function InvitationWorkspaceClient({
             <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3 font-body text-xs text-[var(--text-primary)]">
               <div className="space-y-1 max-w-3xl">
                 <p className="font-medium">
-                  Draft menggunakan fitur Premium: {activeConflicts.map((c) => c.label).join(" · ")}
+                  Publikasi memerlukan paket Premium untuk:{" "}
+                  {activeConflicts.map((c) => c.label).join(" · ")}
                 </p>
                 <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
                   {hasTemplateConflict
-                    ? "Anda bebas mendesain template ini di editor. Paket Premium diperlukan saat akan diterbitkan, atau gunakan template Gratis."
-                    : "Musik latar tetap gratis. Anda bisa menonaktifkan Lirik Tersinkron & Mini Game sementara tanpa menghapus pengaturannya."}
+                    ? "Anda bebas mendesain template ini di draft. Pilih paket Premium saat menerbitkan undangan ini, atau pilih template Basic."
+                    : "Musik latar tetap termasuk. Anda bisa menonaktifkan Lirik Tersinkron & Mini Game sementara tanpa menghapus pengaturannya."}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -912,7 +914,7 @@ export function InvitationWorkspaceClient({
                   href={`/dashboard/${invitation.id}/publish`}
                   className="btn-editorial-sm min-h-[34px] text-[11px] whitespace-nowrap"
                 >
-                  Lanjut ke Publikasi
+                  Pilih Paket Publikasi
                 </Link>
                 {canEdit && hasToggleableFeatureConflict && (
                   <button
@@ -921,7 +923,7 @@ export function InvitationWorkspaceClient({
                       updateDraft(disablePremiumFeaturesNonDestructively);
                       setPremiumPublishConflicts(null);
                       const msg =
-                        "Fitur Premium dinonaktifkan sementara (musik latar & seluruh pengaturan tetap tersimpan).";
+                        "Fitur tambahan dinonaktifkan sementara (musik latar & seluruh pengaturan tetap tersimpan).";
                       setFeedback({
                         kind: "ok",
                         text: msg,

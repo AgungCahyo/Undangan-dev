@@ -97,7 +97,6 @@ function SortableLayerRow({
   canEdit,
   canDelete,
   dragDisabled,
-  miniGameEntitled = false,
   selectedElementId,
   selectedElementIds,
   onSelect,
@@ -123,7 +122,6 @@ function SortableLayerRow({
   canEdit: boolean;
   canDelete: boolean;
   dragDisabled: boolean;
-  miniGameEntitled?: boolean;
   selectedElementId?: string | null;
   selectedElementIds?: string[];
   onSelect: () => void;
@@ -215,11 +213,6 @@ function SortableLayerRow({
             >
               {def.label}
             </p>
-            {section.type === "catch_the_love" && !miniGameEntitled && (
-              <span className="font-body text-[9px] uppercase tracking-[0.08em] text-amber-800 shrink-0">
-                · Premium
-              </span>
-            )}
             {isLocked && (
               <Lock size={10} className="text-amber-700 shrink-0" aria-label="Terkunci" />
             )}
@@ -517,7 +510,6 @@ export function LayersPanel({
   selectedElementIds,
   savedCompositions,
   canEdit,
-  miniGameEntitled = false,
   onSelectSection,
   onSelectElement,
   onReorder,
@@ -716,7 +708,6 @@ export function LayersPanel({
                       canEdit={canEdit}
                       canDelete={sections.length > 1}
                       dragDisabled={isFiltering}
-                      miniGameEntitled={miniGameEntitled}
                       selectedElementId={selectedElementId}
                       selectedElementIds={selectedElementIds}
                       onSelect={() => onSelectSection(section.id)}
@@ -801,7 +792,6 @@ export function LayersPanel({
                   .filter((t) => REGISTERED_SECTION_TYPES.includes(t))
                   .map((type) => {
                     const def = getSectionDefinition(type);
-                    const isPremiumSection = type === "catch_the_love" && !miniGameEntitled;
                     return (
                       <button
                         key={type}
@@ -816,16 +806,9 @@ export function LayersPanel({
                           <p className="font-body text-xs font-medium text-[var(--text-primary)]">
                             {def.label}
                           </p>
-                          {isPremiumSection && (
-                            <span className="font-body text-[9px] uppercase tracking-[0.1em] text-amber-800 shrink-0">
-                              Premium
-                            </span>
-                          )}
                         </div>
                         <p className="font-body text-[10px] text-[var(--text-tertiary)] line-clamp-2">
-                          {isPremiumSection
-                            ? `${def.description} (Pratinjau bebas · Terbit butuh Premium)`
-                            : def.description}
+                          {def.description}
                         </p>
                       </button>
                     );

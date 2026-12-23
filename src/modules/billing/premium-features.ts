@@ -56,8 +56,8 @@ export function evaluatePremiumPublishConflicts(
     conflicts.push({
       featureKey: "premiumTemplate",
       code: "PREMIUM_TEMPLATE_REQUIRED",
-      label: `Template Premium (${templateItem.label})`,
-      reason: `Template ${templateItem.label} termasuk koleksi Premium. Tingkatkan paket untuk menerbitkan template ini, atau pilih template Gratis (data undangan Anda tetap tersimpan).`,
+      label: `Template ${templateItem.label}`,
+      reason: `Template ${templateItem.label} termasuk dalam paket publikasi Premium. Pilih paket Premium saat menerbitkan undangan ini, atau pilih template Basic (data undangan Anda tetap tersimpan).`,
     });
   }
 
@@ -67,7 +67,7 @@ export function evaluatePremiumPublishConflicts(
       code: "PREMIUM_LYRICS_REQUIRED",
       label: "Lirik Musik Tersinkron",
       reason:
-        "Tampilan lirik tersinkron termasuk fitur Premium. Anda tetap dapat memutar dan menerbitkan musik latar secara gratis dengan menonaktifkan tampilan lirik sementara.",
+        "Tampilan lirik tersinkron termasuk dalam paket publikasi Premium. Anda tetap dapat memutar dan menerbitkan musik latar pada paket Basic dengan menonaktifkan lirik sementara.",
     });
   }
 
@@ -77,7 +77,7 @@ export function evaluatePremiumPublishConflicts(
       code: "PREMIUM_MINIGAME_REQUIRED",
       label: "Mini Game Catch the Love",
       reason:
-        "Mini Game Catch the Love termasuk fitur Premium. Tingkatkan ke paket Premium atau sembunyikan bagian ini sementara sebelum menerbitkan (konfigurasi tetap tersimpan).",
+        "Mini Game Catch the Love termasuk dalam paket publikasi Premium. Pilih paket Premium saat menerbitkan undangan ini, atau sembunyikan bagian ini sementara (konfigurasi tetap tersimpan).",
     });
   }
 
@@ -91,8 +91,8 @@ export function evaluatePremiumPublishConflicts(
     allowed: false,
     conflicts,
     message: hasTemplateConflict
-      ? `Undangan Anda menggunakan item Premium (${names}). Tingkatkan ke paket Premium atau beralih ke template Gratis / nonaktifkan fitur tambahan sementara sebelum menerbitkan.`
-      : `Undangan Anda masih mengaktifkan fitur Premium (${names}). Musik latar tetap dapat diterbitkan gratis; tingkatkan ke paket Premium atau nonaktifkan sementara fitur tersebut sebelum menerbitkan.`,
+      ? `Undangan ini menggunakan item paket Premium (${names}). Pilih paket Premium saat menerbitkan undangan ini, atau beralih ke template Basic / nonaktifkan fitur tambahan sementara.`
+      : `Undangan ini mengaktifkan fitur paket Premium (${names}). Musik latar tetap termasuk di paket Basic; pilih paket Premium saat menerbitkan atau nonaktifkan sementara fitur tersebut.`,
   };
 }
 

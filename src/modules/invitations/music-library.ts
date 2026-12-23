@@ -21,7 +21,7 @@ export const MUSIC_CATEGORY_FILTERS: readonly MusicCategoryFilterOption[] = [
   { id: "instrumental", label: "Instrumental" },
   { id: "modern", label: "Modern" },
   { id: "traditional", label: "Tradisional" },
-  { id: "with-lyrics", label: "Lirik Premium" },
+  { id: "with-lyrics", label: "Dengan Lirik" },
 ];
 
 export type MusicPlayerPresetId = "minimal" | "vinyl" | "editorial-card" | "bottom-bar";

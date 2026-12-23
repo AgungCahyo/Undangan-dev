@@ -31,6 +31,7 @@ interface TemplateCatalogBrowserProps {
   items: readonly PublicTemplateSummary[];
   selectedKey?: string | null;
   showPairOverlay?: boolean;
+  showTierControls?: boolean;
   renderActions: (item: PublicTemplateSummary) => ReactNode;
   getTierHint?: (item: PublicTemplateSummary) => string | undefined;
 }
@@ -43,6 +44,7 @@ export function TemplateCatalogBrowser({
   items,
   selectedKey,
   showPairOverlay = true,
+  showTierControls = true,
   renderActions,
   getTierHint,
 }: TemplateCatalogBrowserProps) {
@@ -55,7 +57,7 @@ export function TemplateCatalogBrowser({
     const q = deferredQuery.trim().toLowerCase();
     return items.filter((item) => {
       if (category !== "all" && item.category !== category) return false;
-      if (tierFilter !== "all" && item.tier !== tierFilter) return false;
+      if (showTierControls && tierFilter !== "all" && item.tier !== tierFilter) return false;
       if (!q) return true;
       return (
         item.label.toLowerCase().includes(q) ||
@@ -66,9 +68,10 @@ export function TemplateCatalogBrowser({
         (item.tier === "free" ? "gratis free" : "premium").includes(q)
       );
     });
-  }, [items, category, tierFilter, deferredQuery]);
+  }, [items, category, tierFilter, deferredQuery, showTierControls]);
 
-  const hasActiveFilter = category !== "all" || tierFilter !== "all" || query.trim().length > 0;
+  const hasActiveFilter =
+    category !== "all" || (showTierControls && tierFilter !== "all") || query.trim().length > 0;
 
   return (
     <div className="space-y-6">
@@ -96,37 +99,41 @@ export function TemplateCatalogBrowser({
             );
           })}
 
-          <span
-            aria-hidden="true"
-            className="hidden sm:inline-block h-5 w-px bg-[var(--border)] mx-1"
-          />
+          {showTierControls ? (
+            <>
+              <span
+                aria-hidden="true"
+                className="hidden sm:inline-block h-5 w-px bg-[var(--border)] mx-1"
+              />
 
-          <div
-            role="group"
-            aria-label="Filter tingkat template"
-            className="inline-flex border border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
-          >
-            {TIER_FILTERS.map((tf, idx) => {
-              const isSelected = tierFilter === tf.key;
-              return (
-                <button
-                  key={tf.key}
-                  type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => setTierFilter(tf.key)}
-                  className={`whitespace-nowrap shrink-0 px-3 py-1.5 min-h-[38px] font-body text-xs transition-colors ${
-                    idx > 0 ? "border-l border-[var(--border-subtle)]" : ""
-                  } ${
-                    isSelected
-                      ? "bg-[var(--accent)] text-white font-medium"
-                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                  }`}
-                >
-                  {tf.label}
-                </button>
-              );
-            })}
-          </div>
+              <div
+                role="group"
+                aria-label="Filter tingkat template"
+                className="inline-flex border border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
+              >
+                {TIER_FILTERS.map((tf, idx) => {
+                  const isSelected = tierFilter === tf.key;
+                  return (
+                    <button
+                      key={tf.key}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => setTierFilter(tf.key)}
+                      className={`whitespace-nowrap shrink-0 px-3 py-1.5 min-h-[38px] font-body text-xs transition-colors ${
+                        idx > 0 ? "border-l border-[var(--border-subtle)]" : ""
+                      } ${
+                        isSelected
+                          ? "bg-[var(--accent)] text-white font-medium"
+                          : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      {tf.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          ) : null}
         </div>
 
         <div className="flex items-center gap-3 w-full lg:w-auto">
@@ -191,6 +198,7 @@ export function TemplateCatalogBrowser({
               priority={idx < 3}
               selected={selectedKey === item.key}
               showPairOverlay={showPairOverlay}
+              showTierBadge={showTierControls}
               tierHint={getTierHint?.(item)}
               actions={renderActions(item)}
             />

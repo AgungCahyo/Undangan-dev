@@ -169,7 +169,6 @@ export function OnboardingClient({
                           {selectedTemplate.label}
                         </p>
                         <p className="font-body text-[11px] text-[var(--text-tertiary)]">
-                          {selectedTemplate.tier === "premium" ? "Premium" : "Gratis"} ·{" "}
                           {selectedTemplate.categoryLabel}
                         </p>
                       </div>
@@ -224,7 +223,7 @@ export function OnboardingClient({
                                 {tpl.label}
                               </p>
                               <p className="font-body text-[11px] text-[var(--text-tertiary)]">
-                                {tpl.tier === "premium" ? "Premium" : "Gratis"} · {tpl.categoryLabel}
+                                {tpl.categoryLabel}
                               </p>
                             </div>
                           </button>

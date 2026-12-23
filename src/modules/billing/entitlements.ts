@@ -102,10 +102,14 @@ export function checkCanPublish(
   return {
     allowed: false,
     reason:
-      "Paket aktif Anda hanya mendukung mode draft. Pilih paket Basic atau Premium untuk mempublikasikan undangan.",
+      "Undangan ini masih berupa draft. Pilih paket Basic atau Premium untuk menerbitkan undangan ini.",
   };
 }
 
+/**
+ * @deprecated Legacy workspace-level invitation limit helper retained for backward compatibility.
+ * Personal accounts can create unlimited free draft invitations.
+ */
 export function checkCanCreateInvitation(
   entitlements: EntitlementsMap,
   currentInvitationCount: number,
@@ -116,10 +120,14 @@ export function checkCanCreateInvitation(
   }
   return {
     allowed: false,
-    reason: `Batas undangan tercapai (${entitlements.maxInvitations}). Tingkatkan paket untuk membuat undangan tambahan.`,
+    reason: `Batas undangan tercapai (${entitlements.maxInvitations}).`,
   };
 }
 
+/**
+ * @deprecated Legacy guest quota helper retained for backward compatibility.
+ * Active Personal & Reseller packages do not enforce guest count caps.
+ */
 export function checkCanAddGuests(
   entitlements: EntitlementsMap,
   currentGuestCount: number,
@@ -140,6 +148,10 @@ export function checkCanAddGuests(
   };
 }
 
+/**
+ * @deprecated Legacy generic feature-gate helper retained for backward compatibility.
+ * Use per-invitation publish conflict evaluation or add-on entitlement checks instead.
+ */
 export function checkCanUseFeature(
   entitlements: EntitlementsMap,
   feature: BooleanEntitlementKey,
@@ -151,6 +163,6 @@ export function checkCanUseFeature(
   }
   return {
     allowed: false,
-    reason: `Fitur ${label} belum termasuk dalam paket aktif Anda.`,
+    reason: `Fitur ${label} belum termasuk dalam paket publikasi undangan ini.`,
   };
 }

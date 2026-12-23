@@ -33,6 +33,7 @@ interface TemplateCatalogCardProps {
   selected?: boolean;
   selectedBadgeLabel?: string;
   showPairOverlay?: boolean;
+  showTierBadge?: boolean;
   tierHint?: string;
   actions: ReactNode;
 }
@@ -48,6 +49,7 @@ export const TemplateCatalogCard = memo(function TemplateCatalogCard({
   selected = false,
   selectedBadgeLabel = "Dipilih",
   showPairOverlay = true,
+  showTierBadge = true,
   tierHint,
   actions,
 }: TemplateCatalogCardProps) {
@@ -100,16 +102,20 @@ export const TemplateCatalogCard = memo(function TemplateCatalogCard({
         <div className="p-5 space-y-2">
           <div className="flex items-center justify-between gap-2 font-body text-xs text-[var(--text-tertiary)]">
             <span>
-              <span
-                className={
-                  item.tier === "premium"
-                    ? "text-[var(--accent)] font-medium"
-                    : "text-[var(--text-secondary)] font-medium"
-                }
-              >
-                {item.tier === "premium" ? "Premium" : "Gratis"}
-              </span>
-              <span aria-hidden="true"> · </span>
+              {showTierBadge ? (
+                <>
+                  <span
+                    className={
+                      item.tier === "premium"
+                        ? "text-[var(--accent)] font-medium"
+                        : "text-[var(--text-secondary)] font-medium"
+                    }
+                  >
+                    {item.tier === "premium" ? "Premium" : "Gratis"}
+                  </span>
+                  <span aria-hidden="true"> · </span>
+                </>
+              ) : null}
               <span>{categoryLabel}</span>
               <span aria-hidden="true"> · </span>
               <span>{palette.label}</span>

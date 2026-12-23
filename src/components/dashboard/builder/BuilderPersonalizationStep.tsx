@@ -142,7 +142,7 @@ function FeatureCardShell({
   icon: ReactNode;
   title: string;
   description: string;
-  tierLabel: string;
+  tierLabel?: string;
   isPremiumTier?: boolean;
   enabled: boolean;
   disabled?: boolean;
@@ -173,15 +173,17 @@ function FeatureCardShell({
               <h3 className="font-display text-xl text-[var(--text-primary)] leading-snug">
                 {title}
               </h3>
-              <p
-                className={`font-body text-xs mt-0.5 ${
-                  isPremiumTier
-                    ? "font-medium text-[var(--accent)]"
-                    : "text-[var(--text-tertiary)]"
-                }`}
-              >
-                {tierLabel}
-              </p>
+              {tierLabel ? (
+                <p
+                  className={`font-body text-xs mt-0.5 ${
+                    isPremiumTier
+                      ? "font-medium text-[var(--accent)]"
+                      : "text-[var(--text-tertiary)]"
+                  }`}
+                >
+                  {tierLabel}
+                </p>
+              ) : null}
             </div>
           </div>
 
@@ -229,8 +231,6 @@ export function BuilderPersonalizationStep({
   doc,
   canEdit,
   isResellerWorkspace = false,
-  syncedLyricsEntitled,
-  miniGameEntitled,
   photoBoothEntitled,
   onUpdateDocument,
   onOpenTemplateGallery,
@@ -385,7 +385,7 @@ export function BuilderPersonalizationStep({
       const prev = d.audio;
       const shouldEnableLyrics =
         options?.alsoEnableLyrics === true ||
-        (track.hasSyncedLyrics && (syncedLyricsEntitled || d.features.lyricsRail === true));
+        (track.hasSyncedLyrics && d.features.lyricsRail === true);
 
       return {
         ...d,
@@ -667,13 +667,12 @@ export function BuilderPersonalizationStep({
       </section>
 
       <div className="space-y-4">
-        {/* 1. MUSIK LATAR (Selalu Gratis) */}
+        {/* 1. MUSIK LATAR */}
         <FeatureCardShell
           testId="personalization-music"
           icon={<Music size={17} />}
           title="Musik Latar"
           description="Putar alunan musik romantis otomatis saat tamu membuka undangan Anda."
-          tierLabel="Gratis untuk semua paket"
           enabled={isMusicEnabled}
           disabled={!canEdit}
           onToggle={handleToggleMusic}
@@ -1006,20 +1005,12 @@ export function BuilderPersonalizationStep({
           </div>
         </FeatureCardShell>
 
-        {/* 2. LIRIK MUSIK TERSINKRON (Premium) */}
+        {/* 2. LIRIK MUSIK TERSINKRON */}
         <FeatureCardShell
           testId="personalization-lyrics"
           icon={<ScrollText size={17} />}
           title="Lirik Musik Tersinkron"
           description="Tampilkan lirik berjalan otomatis selaras dengan alunan musik latar pilihan Anda."
-          tierLabel={
-            isResellerWorkspace
-              ? "Termasuk di Akun Reseller"
-              : syncedLyricsEntitled
-                ? "Premium · Aktif di Paket Anda"
-                : "Premium"
-          }
-          isPremiumTier={!isResellerWorkspace}
           enabled={isLyricsEnabled}
           disabled={!canEdit}
           onToggle={handleToggleLyrics}
@@ -1055,55 +1046,31 @@ export function BuilderPersonalizationStep({
                 mengikuti ketukan musik saat tamu membuka undangan.
               </p>
             )}
-
-            {!syncedLyricsEntitled && !isResellerWorkspace && (
-              <p className="font-body text-[11px] text-[var(--text-tertiary)]">
-                Lirik tersinkron bebas dicoba saat menyusun draft. Publikasi dengan lirik aktif
-                memerlukan paket Premium (musik latar tanpa lirik tetap gratis).
-              </p>
-            )}
           </div>
         </FeatureCardShell>
 
-        {/* 3. MINI GAME CATCH THE LOVE (Premium / Termasuk Reseller) */}
+        {/* 3. MINI GAME CATCH THE LOVE */}
         <FeatureCardShell
           testId="personalization-minigame"
           icon={<Gamepad2 size={17} />}
           title="Mini Game Catch the Love"
           description="Permainan interaktif singkat di dalam undangan agar tamu terhibur sambil mendoakan Anda."
-          tierLabel={
-            isResellerWorkspace
-              ? "Termasuk di Akun Reseller"
-              : miniGameEntitled
-                ? "Premium · Aktif di Paket Anda"
-                : "Premium"
-          }
-          isPremiumTier={!isResellerWorkspace}
           enabled={isMiniGameEnabled}
           disabled={!canEdit}
           onToggle={(next) => handleToggleSectionFeature("catch_the_love", next)}
         >
-          <div className="space-y-3">
-            <p className="font-body text-xs text-[var(--text-secondary)] leading-relaxed">
-              Mini game akan muncul sebelum bagian penutup undangan. Tamu dapat mengumpulkan hati
-              selama 25 detik langsung dari layar HP atau desktop.
-            </p>
-            {!miniGameEntitled && !isResellerWorkspace && (
-              <p className="font-body text-[11px] text-[var(--text-tertiary)]">
-                Mini Game bebas dicoba di pratinjau dan memerlukan paket Premium saat undangan
-                diterbitkan.
-              </p>
-            )}
-          </div>
+          <p className="font-body text-xs text-[var(--text-secondary)] leading-relaxed">
+            Mini game akan muncul sebelum bagian penutup undangan. Tamu dapat mengumpulkan hati
+            selama 25 detik langsung dari layar HP atau desktop.
+          </p>
         </FeatureCardShell>
 
-        {/* 4. HITUNG MUNDUR HARI H (Gratis) */}
+        {/* 4. HITUNG MUNDUR HARI H */}
         <FeatureCardShell
           testId="personalization-countdown"
           icon={<Clock size={17} />}
           title="Hitung Mundur Menuju Hari H"
           description="Tampilkan hitungan hari, jam, dan menit menuju tanggal pernikahan Anda."
-          tierLabel="Gratis"
           enabled={isCountdownEnabled}
           disabled={!canEdit}
           onToggle={(next) => handleToggleSectionFeature("countdown", next)}
@@ -1164,7 +1131,7 @@ export function BuilderPersonalizationStep({
           icon={<Camera size={17} />}
           title="PhotoBooth Tamu"
           description="Sediakan bingkai foto digital agar tamu dapat berswafoto dan menyimpan kenangan di hari acara."
-          tierLabel={photoBoothEntitled ? "Add-on Aktif" : "Add-on Belum Aktif"}
+          tierLabel={photoBoothEntitled ? "Add-on Aktif" : "Add-on Opsional"}
           enabled={isPhotoBoothEnabled}
           disabled={!canEdit}
           onToggle={(next) =>
@@ -1201,13 +1168,12 @@ export function BuilderPersonalizationStep({
           </div>
         </FeatureCardShell>
 
-        {/* 6. BAR NAVIGASI BAWAH (Gratis) */}
+        {/* 6. BAR NAVIGASI BAWAH */}
         <FeatureCardShell
           testId="personalization-floatingbar"
           icon={<Menu size={17} />}
           title="Bar Navigasi Bawah"
           description="Bantu tamu melompat cepat ke bagian Acara, Galeri, RSVP, dan Ucapan."
-          tierLabel="Gratis"
           enabled={isFloatingBarEnabled}
           disabled={!canEdit}
           onToggle={(next) =>

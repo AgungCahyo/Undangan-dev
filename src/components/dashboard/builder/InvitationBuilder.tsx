@@ -142,11 +142,6 @@ const BuilderTemplateCard = memo(function BuilderTemplateCard({
   const catalog = getTemplateCatalogItem(tpl.id);
   const palette = themes[tpl.appearance.defaultTheme];
   const categoryLabel = TEMPLATE_CATEGORY_LABELS[tpl.category];
-  const tierLabel = isResellerWorkspace
-    ? "Termasuk Reseller"
-    : catalog?.tier === "premium"
-      ? "Premium"
-      : "Gratis";
 
   return (
     <article
@@ -183,19 +178,7 @@ const BuilderTemplateCard = memo(function BuilderTemplateCard({
       <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2 font-body text-[11px] text-[var(--text-tertiary)]">
-            <span>
-              {categoryLabel}
-              <span aria-hidden="true"> · </span>
-              <span
-                className={
-                  isResellerWorkspace || catalog?.tier === "premium"
-                    ? "font-medium text-[var(--accent)]"
-                    : "text-[var(--text-secondary)] font-medium"
-                }
-              >
-                {tierLabel}
-              </span>
-            </span>
+            <span>{categoryLabel}</span>
             <span className="inline-flex items-center gap-1 shrink-0">
               <span
                 aria-hidden="true"
@@ -954,14 +937,8 @@ export function InvitationBuilder({
                 </div>
                 <div className="text-left sm:text-right space-y-1">
                   <p className="font-body text-xs text-[var(--text-secondary)]">
-                    {isResellerWorkspace ? (
-                      <strong className="text-[var(--text-primary)]">{packageTierLabel}</strong>
-                    ) : (
-                      <>
-                        Paket <strong className="text-[var(--text-primary)]">{packageTierLabel}</strong>
-                      </>
-                    )}{" "}
-                    · {lifecycleLabel} · {activeTemplate.displayName}
+                    <strong className="text-[var(--text-primary)]">{packageTierLabel}</strong> ·{" "}
+                    {lifecycleLabel} · {activeTemplate.displayName}
                   </p>
                   <p className="font-body text-[11px] text-[var(--text-tertiary)] tabular-nums">
                     {expiresAt
@@ -1030,7 +1007,8 @@ export function InvitationBuilder({
                 <div className="border border-[var(--status-warning)]/35 bg-[var(--status-warning-bg)] p-4 space-y-3 font-body text-xs text-[var(--status-warning)]">
                   <p className="font-semibold inline-flex items-center gap-1.5">
                     <Sparkles size={14} className="shrink-0" />
-                    Fitur Premium aktif: {premiumConflicts.map((c) => c.label).join(" · ")}
+                    Menggunakan item paket Premium:{" "}
+                    {premiumConflicts.map((c) => c.label).join(" · ")}
                   </p>
                   <p className="leading-relaxed opacity-90">{premiumMessage}</p>
                   <div className="flex flex-wrap gap-2">
@@ -1040,7 +1018,7 @@ export function InvitationBuilder({
                     >
                       {isResellerWorkspace
                         ? "Konfirmasi Poin & Terbitkan"
-                        : "Lanjut ke Pembayaran"}
+                        : "Pilih Paket Publikasi"}
                     </Link>
                     {canEdit && (
                       <button
@@ -1048,7 +1026,7 @@ export function InvitationBuilder({
                         onClick={onDisablePremiumNonDestructive}
                         className="min-h-[40px] px-3.5 inline-flex items-center border border-[var(--status-warning)]/40 bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium hover:border-[var(--text-primary)]"
                       >
-                        Tayangkan Tanpa Fitur Premium
+                        Terbitkan Tanpa Fitur Tambahan
                       </button>
                     )}
                   </div>
@@ -1219,13 +1197,8 @@ export function InvitationBuilder({
                   {templatePreviewMeta.sys.displayName}
                 </p>
                 <p className="font-body text-xs text-[var(--text-tertiary)] truncate">
-                  {TEMPLATE_CATEGORY_LABELS[templatePreviewMeta.sys.category]} ·{" "}
-                  {isResellerWorkspace
-                    ? "Termasuk Reseller"
-                    : templatePreviewMeta.cat?.tier === "premium"
-                      ? "Premium"
-                      : "Gratis"}{" "}
-                  · Dengan isi undangan Anda
+                  {TEMPLATE_CATEGORY_LABELS[templatePreviewMeta.sys.category]} · Dengan isi undangan
+                  Anda
                 </p>
               </div>
 

@@ -1,6 +1,7 @@
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase, isSupabaseConfigured } from "@/src/lib/supabase";
 import { adminFetch } from "@/src/lib/admin-fetch";
+import { MAX_PHOTOBOOTH_BYTES } from "@/src/lib/validation/media";
 import type { PhotoRecord, PhotoSettings, PhotoStatus } from "@/src/types/photo";
 
 export type { PhotoRecord, PhotoSettings } from "@/src/types/photo";
@@ -45,6 +46,9 @@ export async function uploadPhoto(
   options?: { invitationSlug?: string; invitationId?: string }
 ): Promise<PhotoRecord> {
   if (!supabase || !isSupabaseConfigured) throw new Error(NOT_CONFIGURED);
+  if (blob.size <= 0 || blob.size > MAX_PHOTOBOOTH_BYTES) {
+    throw new Error("Ukuran foto melebihi batas maksimal 2 MB.");
+  }
 
   const id = crypto.randomUUID();
   const storage_path = options?.invitationId

@@ -241,15 +241,33 @@ describe("photo upload permissions & route regression coverage", () => {
           remove: vi.fn(async () => ({ error: null })),
         })),
       },
-      from: vi.fn(() => ({
-        insert: vi.fn(() => ({
+      from: vi.fn((table: string) => {
+        if (table === "invitations") {
+          return {
+            select: vi.fn(() => ({
+              eq: vi.fn(() => ({
+                maybeSingle: vi.fn(async () => ({
+                  data: { is_legacy_root: false },
+                  error: null,
+                })),
+              })),
+            })),
+          };
+        }
+        return {
           select: vi.fn(() => ({
-            single: vi.fn(async () => ({ data: { id: ASSET_ID }, error: null })),
+            eq: vi.fn(async () => ({ data: [], error: null })),
           })),
-        })),
-        delete: vi.fn(() => ({ eq: vi.fn(async () => ({ error: null })) })),
-      })),
+          insert: vi.fn(() => ({
+            select: vi.fn(() => ({
+              single: vi.fn(async () => ({ data: { id: ASSET_ID }, error: null })),
+            })),
+          })),
+          delete: vi.fn(() => ({ eq: vi.fn(async () => ({ error: null })) })),
+        };
+      }),
     };
+    mockGetWorkspaceTenantType.mockResolvedValue("reseller");
     mockServiceClient.mockReturnValue(shareDb);
     mockResolveInvitationByEditToken.mockResolvedValue({
       ok: true,

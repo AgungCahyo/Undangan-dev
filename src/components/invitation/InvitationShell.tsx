@@ -273,6 +273,7 @@ export function InvitationShell({
             bride={doc?.couple.bride}
             groom={doc?.couple.groom}
             displayDate={doc?.wedding.displayDate}
+            maker={doc ? (doc.maker ?? null) : undefined}
           />
         ) : (
           <div className="relative" data-inv-editor-floating-layer="true">
@@ -363,6 +364,7 @@ export function InvitationShell({
                 bride={doc?.couple.bride}
                 groom={doc?.couple.groom}
                 displayDate={doc?.wedding.displayDate}
+                maker={doc ? (doc.maker ?? null) : undefined}
               />
             )}
           </AnimatePresence>
@@ -462,6 +464,7 @@ export function InvitationShell({
                 bride={doc?.couple.bride}
                 groom={doc?.couple.groom}
                 displayDate={doc?.wedding.displayDate}
+                maker={doc ? (doc.maker ?? null) : undefined}
               />
             )}
           </AnimatePresence>

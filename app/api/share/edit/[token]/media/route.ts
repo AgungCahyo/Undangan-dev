@@ -14,6 +14,10 @@ import {
   resolveInvitationByEditToken,
   type ShareMediaSlot,
 } from "@/src/modules/reseller/supabase-reseller";
+import { getInvitationEntitlements } from "@/src/modules/billing/supabase-billing";
+import { getWorkspaceTenantType } from "@/src/server/workspace-tenant";
+import { isApprovedResellerTenantType } from "@/src/server/reseller-auth";
+import { resolveResellerEffectiveEntitlements } from "@/src/modules/reseller/point-helpers";
 
 export const dynamic = "force-dynamic";
 
@@ -77,6 +81,52 @@ export async function POST(req: Request, { params }: RouteContext) {
   const db = serviceClient();
   if (!db) {
     return fail("Konfigurasi penyimpanan server belum tersedia.", 503);
+  }
+
+  const [{ data: invRow }, entRes, tenantType] = await Promise.all([
+    db
+      .from("invitations")
+      .select("is_legacy_root")
+      .eq("id", resolved.data.invitationId)
+      .maybeSingle(),
+    getInvitationEntitlements(
+      db,
+      resolved.data.invitationId,
+      resolved.data.workspaceId
+    ),
+    getWorkspaceTenantType(db, resolved.data.workspaceId),
+  ]);
+  const isLegacyRoot = Boolean(invRow?.is_legacy_root);
+  const resolvedEnt = isLegacyRoot
+    ? (
+        await getInvitationEntitlements(
+          db,
+          resolved.data.invitationId,
+          resolved.data.workspaceId,
+          { isLegacyRoot: true }
+        )
+      ).effective
+    : entRes.effective;
+  const effectiveEntitlements =
+    !isLegacyRoot && isApprovedResellerTenantType(tenantType)
+      ? resolveResellerEffectiveEntitlements(resolvedEnt)
+      : resolvedEnt;
+
+  const { data: usageRows } = await db
+    .from("invitation_assets")
+    .select("byte_size")
+    .eq("invitation_id", resolved.data.invitationId);
+  const usedBytes = (usageRows ?? []).reduce(
+    (sum, r) => sum + Number((r as { byte_size?: unknown }).byte_size ?? 0),
+    0
+  );
+  const maxStorageMb = Math.max(1, effectiveEntitlements.maxStorageMb ?? 25);
+  const quotaBytes = maxStorageMb * 1024 * 1024;
+  if (usedBytes + bytes.byteLength > quotaBytes) {
+    return fail(
+      `Batas penyimpanan media untuk undangan ini (${maxStorageMb} MB) sudah tercapai.`,
+      403
+    );
   }
 
   const ext = extensionForImageMime(detectedMime);

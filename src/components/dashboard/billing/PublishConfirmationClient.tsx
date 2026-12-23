@@ -74,6 +74,7 @@ export interface PublishConfirmationProps {
   initialEntitlements: EntitlementsMap;
   initialOrders: OrderRecord[];
   plans: PackageCatalogItem[];
+  photoAddons?: PackageCatalogItem[];
   customDomainAddon: PackageCatalogItem | null;
   midtransConfig: MidtransClientConfig;
 }
@@ -89,6 +90,7 @@ export function PublishConfirmationClient({
   initialEntitlements,
   initialOrders,
   plans,
+  photoAddons = [],
   customDomainAddon,
   midtransConfig,
 }: PublishConfirmationProps) {
@@ -97,7 +99,8 @@ export function PublishConfirmationClient({
   const [invitation, setInvitation] = useState(initialInvitation);
   const [entitlements, setEntitlements] = useState(initialEntitlements);
   const [orders, setOrders] = useState<OrderRecord[]>(initialOrders);
-  const [selectedPlanCode, setSelectedPlanCode] = useState<"basic" | "premium">("basic");
+  const [wantPhotoBooth, setWantPhotoBooth] = useState(false);
+  const [wantPhotoWall, setWantPhotoWall] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [creatingPayment, setCreatingPayment] = useState(false);
   const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
@@ -135,13 +138,45 @@ export function PublishConfirmationClient({
     [invitation, entitlements, orders]
   );
 
-  const basicPlan = plans.find((p) => p.code === "basic") ?? null;
-  const premiumPlan = plans.find((p) => p.code === "premium") ?? null;
-  const chosenPlan =
-    (selectedPlanCode === "premium" ? premiumPlan : basicPlan) ?? plans[0] ?? null;
+  const chosenPlan = plans.find((p) => p.code === "basic") ?? plans[0] ?? null;
+  const photoBoothPkg = photoAddons.find((p) => p.code === "addon-photobooth") ?? null;
+  const photoWallPkg = photoAddons.find((p) => p.code === "addon-photowall") ?? null;
+  const photoBundlePkg = photoAddons.find((p) => p.code === "addon-photobooth-bundle") ?? null;
 
+  const canBuyPhotoBooth = Boolean(photoBoothPkg && !customerStatus.hasPhotoBoothAddon);
+  const canBuyPhotoWall = Boolean(photoWallPkg && !customerStatus.hasPhotoWallAddon);
+  const canBuyPhotoBundle = Boolean(
+    photoBundlePkg && !customerStatus.hasPhotoBoothAddon && !customerStatus.hasPhotoWallAddon
+  );
+
+  const selectedAddons = useMemo(() => {
+    const activeBooth = canBuyPhotoBooth && wantPhotoBooth;
+    const activeWall = canBuyPhotoWall && wantPhotoWall;
+    if (activeBooth && activeWall && canBuyPhotoBundle && photoBundlePkg) {
+      return [photoBundlePkg];
+    }
+    const items: PackageCatalogItem[] = [];
+    if (activeBooth && photoBoothPkg) items.push(photoBoothPkg);
+    if (activeWall && photoWallPkg) items.push(photoWallPkg);
+    return items;
+  }, [
+    canBuyPhotoBooth,
+    canBuyPhotoWall,
+    canBuyPhotoBundle,
+    wantPhotoBooth,
+    wantPhotoWall,
+    photoBoothPkg,
+    photoWallPkg,
+    photoBundlePkg,
+  ]);
+
+  const selectedAddonCodes = useMemo(
+    () => selectedAddons.map((a) => a.code),
+    [selectedAddons]
+  );
+  const addonsTotalIdr = selectedAddons.reduce((sum, item) => sum + item.priceIdr, 0);
   const domainAlreadyOwned = customerStatus.hasCustomDomainAddon;
-  const selectedTotalIdr = chosenPlan?.priceIdr ?? 0;
+  const selectedTotalIdr = (chosenPlan?.priceIdr ?? 0) + addonsTotalIdr;
 
   const publicUrl = `${origin}/i/${invitation.slug}`;
 
@@ -358,6 +393,7 @@ export function PublishConfirmationClient({
           workspaceId,
           invitationId: invitation.id,
           packageCode: chosenPlan.code,
+          addonPackageCodes: selectedAddonCodes,
         }),
       });
       const json = (await res.json().catch(() => ({}))) as {
@@ -802,114 +838,177 @@ export function PublishConfirmationClient({
           </section>
         )}
 
-        {/* Package Selection for Free Draft (or Basic upgrade) */}
-        {customerStatus.statusKey !== "active" &&
+        {/* Single Personal Plan & Optional PhotoBooth/PhotoWall Checkout */}
+        {!customerStatus.hasPaidPlan &&
+          customerStatus.statusKey !== "active" &&
           customerStatus.statusKey !== "expiring_soon" &&
           customerStatus.statusKey !== "expired" &&
-          customerStatus.packageTier !== "premium" &&
-          !pendingOrder && (
+          !pendingOrder &&
+          chosenPlan && (
             <section className="space-y-6">
               <div className="space-y-1">
                 <h2 className="font-display text-2xl sm:text-3xl font-light text-[var(--text-primary)]">
-                  {customerStatus.packageTier === "basic"
-                    ? "Opsional: Upgrade ke Paket Premium"
-                    : "Pilih Paket untuk Menerbitkan Undangan"}
+                  Aktifkan {chosenPlan.name} untuk Menerbitkan Undangan
                 </h2>
                 <p className="font-body text-sm text-[var(--text-secondary)]">
-                  Sekali bayar untuk 12 bulan masa aktif. Bebas edit isi, foto &amp; ganti template
-                  kapan saja tanpa biaya ulang.
+                  Satu paket Personal transparan untuk 12 bulan masa aktif. Bebas edit isi, foto,
+                  musik &amp; ganti template kapan saja tanpa biaya ulang.
                 </p>
               </div>
 
               {customerStatus.latestFailedOrExpiredOrder && (
                 <InlineFeedback
                   kind="info"
-                  message={`Pembayaran sebelumnya (${customerStatus.latestFailedOrExpiredOrder.orderCode}) tidak selesai dan tidak menagih biaya. Kamu bisa memilih paket lagi di bawah.`}
+                  message={`Pembayaran sebelumnya (${customerStatus.latestFailedOrExpiredOrder.orderCode}) tidak selesai dan tidak menagih biaya. Kamu bisa mencoba lagi di bawah.`}
                 />
               )}
 
-              <div className="grid gap-5 md:grid-cols-2">
-                {plans
-                  .filter((p) => !(customerStatus.packageTier === "basic" && p.code === "basic"))
-                  .map((pkg) => {
-                    const isSelected = chosenPlan?.code === pkg.code;
-                    const isPremium = pkg.code === "premium";
-                    const features = isPremium
-                      ? [
-                          "Semua fitur paket Basic",
-                          "Ruang foto & audio lebih besar (1.000 MB)",
-                          "Tanpa label KalaNikah di kaki undangan",
-                          "Add-on PhotoBooth & PhotoWall dapat ditambahkan terpisah",
-                        ]
-                      : [
-                          "Aktif 12 bulan sejak undangan diterbitkan",
-                          "Semua template, lirik tersinkron & Mini Game",
-                          "Tamu & tautan tamu tidak dibatasi",
-                          "Musik latar, galeri, RSVP & ruang media 200 MB",
-                          "Bebas edit konten & foto selama masa aktif",
-                        ];
+              {/* Main Personal Plan Card */}
+              <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-elevated)] p-6 space-y-5">
+                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
+                  <div>
+                    <p className="eyebrow text-[var(--accent)]">Paket Utama Personal</p>
+                    <h3 className="font-display text-2xl sm:text-3xl text-[var(--text-primary)] mt-1">
+                      {chosenPlan.name}
+                    </h3>
+                  </div>
+                  <div className="sm:text-right">
+                    <p className="font-display text-3xl sm:text-4xl tabular-nums text-[var(--text-primary)]">
+                      {formatIdr(chosenPlan.priceIdr)}
+                    </p>
+                    <p className="font-body text-xs text-[var(--text-tertiary)] mt-0.5">
+                      aktif 12 bulan sejak terbit · per undangan
+                    </p>
+                  </div>
+                </div>
 
-                    return (
-                      <button
-                        key={pkg.code}
-                        type="button"
-                        aria-pressed={isSelected}
-                        onClick={() => setSelectedPlanCode(isPremium ? "premium" : "basic")}
-                        className={`text-left border p-6 flex flex-col justify-between gap-5 transition-colors ${
-                          isSelected
-                            ? "border-2 border-[var(--text-primary)] bg-[var(--bg-elevated)]"
-                            : "border-[var(--border)] bg-[var(--bg-primary)] hover:border-[var(--text-primary)]/60"
-                        }`}
-                      >
-                        <div className="space-y-4 w-full">
-                          <div className="flex items-start justify-between gap-3">
-                            <div>
-                              <h3 className="font-display text-2xl text-[var(--text-primary)]">
-                                {pkg.name}
-                              </h3>
-                              <p className="font-body text-xs text-[var(--accent)] mt-0.5">
-                                {isPremium ? "Paling Lengkap" : "Paket Utama"}
-                              </p>
-                            </div>
-                            <span
-                              className={`px-2.5 py-1 font-body text-[11px] border ${
-                                isSelected
-                                  ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
-                                  : "border-[var(--border)] text-[var(--text-secondary)]"
-                              }`}
-                            >
-                              {isSelected ? "Dipilih" : "Pilih"}
-                            </span>
-                          </div>
+                <ul className="grid gap-2.5 sm:grid-cols-2">
+                  {[
+                    "Aktif 12 bulan sejak undangan diterbitkan (+30 hari masa tenggang)",
+                    "Semua template standar (termasuk Editorial Gold)",
+                    "Musik latar, lirik tersinkronisasi & Mini Game Catch the Love",
+                    "Tamu & tautan tamu tidak dibatasi + RSVP & Ucapan",
+                    "Ruang media undangan 200 MB per undangan",
+                    "Bebas edit teks, foto & ganti template kapan saja",
+                  ].map((feat) => (
+                    <li
+                      key={feat}
+                      className="flex items-start gap-2 font-body text-xs sm:text-sm text-[var(--text-secondary)]"
+                    >
+                      <Check size={14} className="mt-0.5 shrink-0 text-[var(--accent)]" />
+                      <span>{feat}</span>
+                    </li>
+                  ))}
+                </ul>
 
-                          <div className="border-y border-[var(--border-subtle)] py-3.5">
-                            <p className="font-display text-3xl tabular-nums text-[var(--text-primary)]">
-                              {formatIdr(pkg.priceIdr)}
-                            </p>
-                            <p className="font-body text-xs text-[var(--text-tertiary)] mt-0.5">
-                              aktif 12 bulan sejak terbit · per undangan
-                            </p>
-                          </div>
-
-                          <ul className="space-y-2">
-                            {features.map((feat) => (
-                              <li
-                                key={feat}
-                                className="flex items-start gap-2 font-body text-xs sm:text-sm text-[var(--text-secondary)]"
-                              >
-                                <Check size={14} className="mt-0.5 shrink-0 text-[var(--accent)]" />
-                                <span>{feat}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      </button>
-                    );
-                  })}
+                <p className="font-body text-[11px] text-[var(--text-tertiary)] border-t border-[var(--border-subtle)] pt-3">
+                  Undangan Personal menampilkan label halus &ldquo;Made with KalaNikah&rdquo; di
+                  kaki undangan.
+                </p>
               </div>
 
-              {/* Contextual Custom Domain Info (purchased separately to avoid orphan unpaid orders) */}
-              {chosenPlan && customDomainAddon && !domainAlreadyOwned && (
+              {/* Optional PhotoBooth & PhotoWall Add-ons */}
+              {(canBuyPhotoBooth || canBuyPhotoWall) && (
+                <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="eyebrow text-[var(--accent)]">Add-on Acara Opsional</p>
+                      <h3 className="font-display text-xl sm:text-2xl text-[var(--text-primary)] mt-0.5">
+                        Tambahkan PhotoBooth &amp; PhotoWall Venue
+                      </h3>
+                      <p className="font-body text-xs text-[var(--text-secondary)] mt-1 max-w-2xl">
+                        Kuota penyimpanan PhotoBooth &amp; PhotoWall terpisah dari media undangan
+                        (maks. 300 foto atau 250 MB, maks. 2 MB/foto). PhotoWall memakai foto
+                        PhotoBooth yang sama tanpa kuota penyimpanan tambahan.
+                      </p>
+                    </div>
+                    {canBuyPhotoBundle && photoBundlePkg && !(wantPhotoBooth && wantPhotoWall) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setWantPhotoBooth(true);
+                          setWantPhotoWall(true);
+                        }}
+                        className="btn-editorial-sm min-h-[38px] !px-3.5 text-xs whitespace-nowrap"
+                      >
+                        Pilih Bundel Hemat ({formatIdr(photoBundlePkg.priceIdr)})
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="grid gap-3 md:grid-cols-2">
+                    {canBuyPhotoBooth && photoBoothPkg && (
+                      <button
+                        type="button"
+                        aria-pressed={wantPhotoBooth}
+                        onClick={() => setWantPhotoBooth((v) => !v)}
+                        className={`text-left border p-4 flex items-start justify-between gap-3 transition-colors ${
+                          wantPhotoBooth
+                            ? "border-2 border-[var(--text-primary)] bg-[var(--bg-primary)]"
+                            : "border-[var(--border)] bg-[var(--bg-primary)]/60 hover:border-[var(--text-primary)]/60"
+                        }`}
+                      >
+                        <div className="space-y-1">
+                          <p className="font-display text-lg text-[var(--text-primary)]">
+                            {photoBoothPkg.name}
+                          </p>
+                          <p className="font-body text-xs text-[var(--text-secondary)] leading-relaxed">
+                            Kamera PhotoBooth interaktif untuk tamu langsung dari undangan.
+                          </p>
+                        </div>
+                        <div className="text-right shrink-0 space-y-1">
+                          <p className="font-body text-sm font-medium tabular-nums text-[var(--text-primary)]">
+                            +{formatIdr(photoBoothPkg.priceIdr)}
+                          </p>
+                          <span className="inline-block font-body text-[11px] text-[var(--accent)]">
+                            {wantPhotoBooth ? "Dipilih" : "Tambah"}
+                          </span>
+                        </div>
+                      </button>
+                    )}
+
+                    {canBuyPhotoWall && photoWallPkg && (
+                      <button
+                        type="button"
+                        aria-pressed={wantPhotoWall}
+                        onClick={() => setWantPhotoWall((v) => !v)}
+                        className={`text-left border p-4 flex items-start justify-between gap-3 transition-colors ${
+                          wantPhotoWall
+                            ? "border-2 border-[var(--text-primary)] bg-[var(--bg-primary)]"
+                            : "border-[var(--border)] bg-[var(--bg-primary)]/60 hover:border-[var(--text-primary)]/60"
+                        }`}
+                      >
+                        <div className="space-y-1">
+                          <p className="font-display text-lg text-[var(--text-primary)]">
+                            {photoWallPkg.name}
+                          </p>
+                          <p className="font-body text-xs text-[var(--text-secondary)] leading-relaxed">
+                            Layar live galeri foto tamu untuk proyektor/TV di lokasi acara.
+                          </p>
+                        </div>
+                        <div className="text-right shrink-0 space-y-1">
+                          <p className="font-body text-sm font-medium tabular-nums text-[var(--text-primary)]">
+                            +{formatIdr(photoWallPkg.priceIdr)}
+                          </p>
+                          <span className="inline-block font-body text-[11px] text-[var(--accent)]">
+                            {wantPhotoWall ? "Dipilih" : "Tambah"}
+                          </span>
+                        </div>
+                      </button>
+                    )}
+                  </div>
+
+                  {wantPhotoBooth && wantPhotoWall && canBuyPhotoBundle && photoBundlePkg && (
+                    <InlineFeedback
+                      kind="success"
+                      message={`Harga bundel otomatis diterapkan (${photoBundlePkg.name} ${formatIdr(photoBundlePkg.priceIdr)} — hemat Rp9.000 dibanding beli terpisah).`}
+                    />
+                  )}
+                </div>
+              )}
+
+              {/* Contextual Custom Domain Info */}
+              {customDomainAddon && !domainAlreadyOwned && (
                 <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-1">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <span className="font-display text-lg text-[var(--text-primary)]">
@@ -920,39 +1019,40 @@ export function PublishConfirmationClient({
                     </span>
                   </div>
                   <p className="font-body text-xs text-[var(--text-secondary)] leading-relaxed">
-                    Tautan <span className="font-mono">/i/{invitation.slug}</span> sudah termasuk
-                    di paket Basic &amp; Premium. Tambahan domain pribadi dapat dibeli terpisah melalui
-                    halaman Pembayaran setelah paket utama aktif.
+                    Tautan <span className="font-mono">/i/{invitation.slug}</span> sudah termasuk di{" "}
+                    {chosenPlan.name}. Tambahan domain pribadi dapat dibeli terpisah melalui halaman
+                    Pembayaran setelah undangan aktif.
                   </p>
                 </div>
               )}
 
               {/* Total & Submit Bar */}
-              {chosenPlan && (
-                <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="space-y-0.5">
-                    <p className="font-body text-xs text-[var(--text-tertiary)]">
-                      Ringkasan Pilihan untuk &ldquo;{invitation.title}&rdquo;
-                    </p>
-                    <p className="font-display text-2xl sm:text-3xl tabular-nums text-[var(--text-primary)]">
-                      {formatIdr(selectedTotalIdr)}
-                    </p>
-                    <p className="font-body text-xs text-[var(--text-secondary)]">
-                      Paket {chosenPlan.name} (12 bulan)
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    disabled={creatingPayment}
-                    onClick={() => setConfirmOpen(true)}
-                    className="btn-editorial-filled !w-auto !py-3 !px-6 min-h-[48px] inline-flex items-center justify-center gap-2 whitespace-nowrap"
-                  >
-                    <span>{creatingPayment ? "Memproses..." : "Lanjut ke Pembayaran"}</span>
-                    <ArrowRight size={15} aria-hidden="true" />
-                  </button>
+              <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-0.5">
+                  <p className="font-body text-xs text-[var(--text-tertiary)]">
+                    Ringkasan Pembayaran untuk &ldquo;{invitation.title}&rdquo;
+                  </p>
+                  <p className="font-display text-2xl sm:text-3xl tabular-nums text-[var(--text-primary)]">
+                    {formatIdr(selectedTotalIdr)}
+                  </p>
+                  <p className="font-body text-xs text-[var(--text-secondary)]">
+                    {chosenPlan.name} (12 bulan)
+                    {selectedAddons.length > 0
+                      ? ` + ${selectedAddons.map((a) => a.name).join(" + ")}`
+                      : ""}
+                  </p>
                 </div>
-              )}
+
+                <button
+                  type="button"
+                  disabled={creatingPayment}
+                  onClick={() => setConfirmOpen(true)}
+                  className="btn-editorial-filled !w-auto !py-3 !px-6 min-h-[48px] inline-flex items-center justify-center gap-2 whitespace-nowrap"
+                >
+                  <span>{creatingPayment ? "Memproses..." : "Lanjut ke Pembayaran"}</span>
+                  <ArrowRight size={15} aria-hidden="true" />
+                </button>
+              </div>
             </section>
           )}
       </main>
@@ -960,7 +1060,7 @@ export function PublishConfirmationClient({
       <ConfirmDialog
         open={confirmOpen && chosenPlan !== null}
         title="Konfirmasi Pembayaran Undangan"
-        description="Periksa kembali detail paket yang akan dibeli untuk undangan ini."
+        description="Periksa kembali detail paket dan add-on yang akan dibayar dalam satu transaksi."
         confirmLabel={midtransConfig.configured ? "Bayar Sekarang" : "Buat Pesanan"}
         cancelLabel="Kembali"
         busy={creatingPayment}
@@ -976,11 +1076,19 @@ export function PublishConfirmationClient({
               </dd>
             </div>
             <div className="py-2.5 flex justify-between gap-4">
-              <dt className="text-[var(--text-tertiary)]">Paket Publikasi</dt>
-              <dd className="text-[var(--text-primary)] font-medium text-right">
-                {chosenPlan.name} (12 bulan sejak terbit)
+              <dt className="text-[var(--text-tertiary)]">{chosenPlan.name}</dt>
+              <dd className="text-[var(--text-primary)] tabular-nums text-right">
+                {formatIdr(chosenPlan.priceIdr)} (12 bulan)
               </dd>
             </div>
+            {selectedAddons.map((addon) => (
+              <div key={addon.code} className="py-2.5 flex justify-between gap-4">
+                <dt className="text-[var(--text-tertiary)]">{addon.name}</dt>
+                <dd className="text-[var(--text-primary)] tabular-nums text-right">
+                  {formatIdr(addon.priceIdr)}
+                </dd>
+              </div>
+            ))}
             <div className="py-2.5 flex justify-between gap-4">
               <dt className="text-[var(--text-tertiary)]">Total Pembayaran</dt>
               <dd className="font-display text-xl tabular-nums text-[var(--text-primary)] text-right">

@@ -30,6 +30,7 @@ import {
 import { PHOTOBOOTH_LAST_SEND_KEY } from "@/src/constants/storage-keys";
 import { sleep } from "@/src/lib/sleep";
 import { getErrorMessage } from "@/src/lib/errors";
+import { MAX_PHOTOBOOTH_BYTES } from "@/src/lib/validation/media";
 import { useInvitationRuntime } from "@/src/context/InvitationRuntimeContext";
 
 const { wedding } = invitation;
@@ -314,7 +315,16 @@ export function PhotoBoothModal({
         theme: readFrameTheme(),
         info: frameInfo,
       });
-      const blob = await canvasToBlob(canvas);
+      let blob = await canvasToBlob(canvas);
+      if (blob.size > MAX_PHOTOBOOTH_BYTES) {
+        for (const q of [0.72, 0.62, 0.5]) {
+          blob = await canvasToBlob(canvas, q);
+          if (blob.size <= MAX_PHOTOBOOTH_BYTES) break;
+        }
+      }
+      if (blob.size > MAX_PHOTOBOOTH_BYTES) {
+        throw new Error("Ukuran foto melebihi batas 2 MB.");
+      }
       if (!aliveRef.current) return;
       setConsent(false);
       setSendState("idle");

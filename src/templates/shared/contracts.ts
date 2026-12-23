@@ -41,6 +41,7 @@ export interface TemplateOpeningProps {
   bride?: TemplateOpeningPerson;
   groom?: TemplateOpeningPerson;
   displayDate?: string;
+  maker?: { name: string; url?: string } | null;
 }
 
 export interface TemplatePersonProfile {

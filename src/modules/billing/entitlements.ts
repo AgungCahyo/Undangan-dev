@@ -1,6 +1,8 @@
 import {
   FREE_DRAFT_ENTITLEMENTS,
   FULL_LEGACY_ENTITLEMENTS,
+  PHOTOBOOTH_DEFAULT_MAX_MB,
+  PHOTOBOOTH_DEFAULT_MAX_PHOTOS,
   partialEntitlementsSchema,
   type EntitlementsMap,
   type OrderStatus,
@@ -28,7 +30,7 @@ export interface EntitlementRecordInput {
 }
 
 export type BooleanEntitlementKey = {
-  [K in keyof EntitlementsMap]: EntitlementsMap[K] extends boolean ? K : never;
+  [K in keyof EntitlementsMap]-?: Exclude<EntitlementsMap[K], undefined> extends boolean ? K : never;
 }[keyof EntitlementsMap];
 
 export interface EntitlementDecision {
@@ -79,6 +81,18 @@ export function mergeEntitlements(
     if (typeof f.maxStorageMb === "number") {
       effective.maxStorageMb = Math.max(effective.maxStorageMb, f.maxStorageMb);
     }
+    if (typeof f.maxPhotoBoothPhotos === "number") {
+      effective.maxPhotoBoothPhotos = Math.max(
+        effective.maxPhotoBoothPhotos ?? 0,
+        f.maxPhotoBoothPhotos
+      );
+    }
+    if (typeof f.maxPhotoBoothMb === "number") {
+      effective.maxPhotoBoothMb = Math.max(
+        effective.maxPhotoBoothMb ?? 0,
+        f.maxPhotoBoothMb
+      );
+    }
     if (f.canPublish) effective.canPublish = true;
     if (f.photoBooth) effective.photoBooth = true;
     if (f.photoWall) effective.photoWall = true;
@@ -97,6 +111,16 @@ export function mergeEntitlements(
   effective.syncedLyrics = true;
   effective.miniGame = true;
 
+  // Fallback for legacy PhotoBooth entitlement rows granted before explicit quota keys.
+  if (effective.photoBooth) {
+    if ((effective.maxPhotoBoothPhotos ?? 0) <= 0) {
+      effective.maxPhotoBoothPhotos = PHOTOBOOTH_DEFAULT_MAX_PHOTOS;
+    }
+    if ((effective.maxPhotoBoothMb ?? 0) <= 0) {
+      effective.maxPhotoBoothMb = PHOTOBOOTH_DEFAULT_MAX_MB;
+    }
+  }
+
   return effective;
 }
 
@@ -108,7 +132,7 @@ export function checkCanPublish(
   return {
     allowed: false,
     reason:
-      "Undangan ini masih berupa draft. Pilih paket Basic atau Premium untuk menerbitkan undangan ini.",
+      "Undangan ini masih berupa draft. Aktifkan Paket Personal untuk menerbitkan undangan ini.",
   };
 }
 

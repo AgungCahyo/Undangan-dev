@@ -14,6 +14,8 @@ export const entitlementsSchema = z.object({
   backgroundMusic: z.boolean().default(true),
   syncedLyrics: z.boolean().default(false),
   miniGame: z.boolean().default(false),
+  maxPhotoBoothPhotos: z.number().int().min(0).max(50000).optional(),
+  maxPhotoBoothMb: z.number().int().min(0).max(100000).optional(),
 });
 
 export type EntitlementsMap = z.infer<typeof entitlementsSchema>;
@@ -55,6 +57,8 @@ export const FREE_DRAFT_ENTITLEMENTS: EntitlementsMap = {
   backgroundMusic: true,
   syncedLyrics: true,
   miniGame: true,
+  maxPhotoBoothPhotos: 0,
+  maxPhotoBoothMb: 0,
 };
 
 export const FULL_LEGACY_ENTITLEMENTS: EntitlementsMap = {
@@ -71,10 +75,13 @@ export const FULL_LEGACY_ENTITLEMENTS: EntitlementsMap = {
   backgroundMusic: true,
   syncedLyrics: true,
   miniGame: true,
+  maxPhotoBoothPhotos: 1000,
+  maxPhotoBoothMb: 2000,
 };
 
 export const HIDDEN_CUSTOMER_PACKAGE_CODES: ReadonlySet<string> = new Set([
   "standard",
+  "premium",
   "addon-photobooth-wall",
 ]);
 
@@ -142,9 +149,9 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
   {
     id: "seed-basic",
     code: "basic",
-    name: "Basic",
+    name: "Paket Personal",
     tagline:
-      "Terbitkan undangan 12 bulan dengan semua template, tamu tak terbatas, musik latar, lirik tersinkron, Mini Game, galeri, RSVP, dan bebas edit. Ruang media 200 MB. PhotoBooth & PhotoWall tersedia sebagai add-on.",
+      "Semua template standar, musik latar, lirik tersinkron, Mini Game, tamu & edit tak terbatas, ruang media 200 MB, serta label halus KalaNikah. Aktif 12 bulan sejak terbit. PhotoBooth & PhotoWall tersedia sebagai add-on.",
     kind: "plan",
     priceIdr: 49000,
     billingCycle: "annual",
@@ -164,16 +171,16 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
       miniGame: true,
     },
     isActive: true,
-    isFeatured: false,
+    isFeatured: true,
     sortOrder: 20,
-    priceVersion: 4,
+    priceVersion: 5,
   },
   {
     id: "seed-premium",
     code: "premium",
     name: "Premium",
     tagline:
-      "Semua fitur Basic dengan ruang media 1.000 MB dan tanpa label KalaNikah di kaki undangan. PhotoBooth & PhotoWall tersedia sebagai add-on.",
+      "Paket lama yang diarsipkan untuk menjaga histori pesanan dan hak akses pelanggan sebelumnya.",
     kind: "plan",
     priceIdr: 89000,
     billingCycle: "annual",
@@ -192,8 +199,8 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
       syncedLyrics: true,
       miniGame: true,
     },
-    isActive: true,
-    isFeatured: true,
+    isActive: false,
+    isFeatured: false,
     sortOrder: 30,
     priceVersion: 4,
   },
@@ -220,12 +227,14 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
     code: "addon-photobooth",
     name: "Add-on PhotoBooth",
     tagline:
-      "Aktifkan kamera PhotoBooth tamu untuk undangan ini. Mengikuti masa aktif publikasi undangan.",
+      "Aktifkan kamera PhotoBooth tamu untuk undangan ini (kuota terpisah maks. 300 foto atau 250 MB · maks. 2 MB/foto). Mengikuti masa aktif publikasi undangan.",
     kind: "addon",
     priceIdr: 29000,
     billingCycle: "one_time",
     entitlements: {
       photoBooth: true,
+      maxPhotoBoothPhotos: 300,
+      maxPhotoBoothMb: 250,
     },
     isActive: true,
     isFeatured: false,
@@ -237,7 +246,7 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
     code: "addon-photowall",
     name: "Add-on PhotoWall",
     tagline:
-      "Aktifkan layar Live PhotoWall untuk venue acara. Mengikuti masa aktif publikasi undangan.",
+      "Aktifkan layar Live PhotoWall untuk venue acara menggunakan foto PhotoBooth yang sama (tanpa kuota penyimpanan tambahan). Mengikuti masa aktif publikasi undangan.",
     kind: "addon",
     priceIdr: 25000,
     billingCycle: "one_time",
@@ -254,13 +263,15 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
     code: "addon-photobooth-bundle",
     name: "Bundel PhotoBooth & PhotoWall",
     tagline:
-      "Aktifkan PhotoBooth tamu dan Live PhotoWall sekaligus. Mengikuti masa aktif publikasi undangan.",
+      "Aktifkan PhotoBooth tamu dan Live PhotoWall sekaligus (kuota bersama maks. 300 foto atau 250 MB · maks. 2 MB/foto). Mengikuti masa aktif publikasi undangan.",
     kind: "addon",
     priceIdr: 45000,
     billingCycle: "one_time",
     entitlements: {
       photoBooth: true,
       photoWall: true,
+      maxPhotoBoothPhotos: 300,
+      maxPhotoBoothMb: 250,
     },
     isActive: true,
     isFeatured: false,
@@ -305,6 +316,9 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
 export const PUBLICATION_DURATION_MONTHS = 12;
 export const PUBLICATION_GRACE_DAYS = 30;
 export const RENEWAL_PRICE_IDR = 29000;
+export const PERSONAL_INVITATION_STORAGE_MB = 200;
+export const PHOTOBOOTH_DEFAULT_MAX_PHOTOS = 300;
+export const PHOTOBOOTH_DEFAULT_MAX_MB = 250;
 
 export const RESELLER_POINT_POLICY = {
   pointsPerPublish: 1,

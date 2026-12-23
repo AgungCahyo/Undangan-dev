@@ -203,9 +203,9 @@ export function InvitationWorkspaceClient({
         ? "Reseller Poin (6 Bulan)"
         : "Draft Gratis (1 Poin saat terbit)"
     : detail.entitlements.removeBranding
-      ? "Paket Premium"
+      ? "Paket Premium (Legacy)"
       : detail.entitlements.canPublish || invitation.isLegacyRoot
-        ? "Paket Basic"
+        ? "Paket Personal"
         : "Draft Undangan";
   const lifecycleLabel = getPublicationStatusLabel(lifecycleStatus);
 

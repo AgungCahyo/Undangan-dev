@@ -176,7 +176,11 @@ export function MinimalOpening(props: TemplateOpeningProps) {
 
       {/* Bottom Swiss Rule */}
       <div className="w-full border-t border-[var(--border)] pt-1.5 sm:pt-3 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-[var(--text-tertiary)] uppercase tracking-[0.12em] sm:tracking-[0.14em]">
-        <span>KalaNikah // Modern Grid</span>
+        <span>
+          {(props.maker === undefined ? "KalaNikah" : props.maker?.name?.trim() || null)
+            ? `${props.maker === undefined ? "KalaNikah" : props.maker!.name!.trim()} // Modern Grid`
+            : "Modern Grid"}
+        </span>
         <span>00 / COVER</span>
       </div>
     </div>

@@ -12,7 +12,10 @@ import {
   listActivePackages,
   listWorkspaceOrders,
 } from "@/src/modules/billing/supabase-billing";
-import { isCustomerVisiblePackage } from "@/src/modules/billing/packages-catalog";
+import {
+  isCustomerVisiblePackage,
+  isPersonalPhotoAddonCode,
+} from "@/src/modules/billing/packages-catalog";
 import { getMidtransPublicClientConfig } from "@/src/modules/billing/midtrans";
 import { getTemplateCatalogItem } from "@/src/modules/invitations/templates-catalog";
 import { resolvePreviewImageUrl } from "@/src/lib/image-optimization";
@@ -106,6 +109,7 @@ export default async function DashboardInvitationPublishPage({
 
   const visiblePackages = packagesRes.packages.filter(isCustomerVisiblePackage);
   const paidPlans = visiblePackages.filter((p) => p.kind === "plan" && p.priceIdr > 0);
+  const photoAddons = visiblePackages.filter((p) => isPersonalPhotoAddonCode(p.code));
   const customDomainAddon =
     visiblePackages.find((p) => p.code === "addon-custom-domain") ?? null;
 
@@ -132,6 +136,7 @@ export default async function DashboardInvitationPublishPage({
       initialEntitlements={entitlements}
       initialOrders={ordersRes.orders}
       plans={paidPlans}
+      photoAddons={photoAddons}
       customDomainAddon={customDomainAddon}
       midtransConfig={getMidtransPublicClientConfig()}
     />

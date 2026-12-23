@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Camera, Maximize2 } from "lucide-react";
 import { invitation } from "@/src/data/invitation";
 import { isSupabaseConfigured } from "@/src/lib/supabase";
+import { resolvePreviewImageUrl } from "@/src/lib/image-optimization";
 import {
   fetchApprovedPhotos,
   photoUrl,
@@ -15,11 +16,11 @@ import {
 
 const SPOT_MS = 7000; // normal time per photo in the spotlight
 const FRESH_MS = 12000; // a brand-new photo stays longer
-const POLL_MS = 20000; // safety net if realtime drops
+const POLL_MS = 60000; // safety net if realtime drops
 const FOLLOW_HOLD_MS = 8000; // pause the auto-follow after the guest scrolls by hand
 const IDLE_MS = 3000; // hide cursor + controls on the venue screen
 
-const { wedding, maker } = invitation;
+const { wedding, maker: staticMaker } = invitation;
 
 const byNewest = (a: PhotoRecord, b: PhotoRecord) =>
   b.created_at.localeCompare(a.created_at);
@@ -31,6 +32,7 @@ export interface PhotoWallProps {
   groomShortName?: string;
   displayDate?: string;
   specialCredit?: string;
+  maker?: { name: string; url?: string } | null;
 }
 
 export function PhotoWall({
@@ -40,8 +42,14 @@ export function PhotoWall({
   groomShortName = groomFirstName,
   displayDate = wedding.displayDate,
   specialCredit = "Sachi Portrait · Novel Rumah Jahit",
+  maker,
 }: PhotoWallProps = {}) {
   const coupleDisplay = `${brideShortName} & ${groomShortName}`;
+  const resolvedMaker = invitationSlug
+    ? (maker ?? null)
+    : maker !== undefined
+      ? maker
+      : staticMaker;
   const [photos, setPhotos] = useState<PhotoRecord[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [spotId, setSpotId] = useState<string | null>(null);
@@ -71,7 +79,10 @@ export function PhotoWall({
   useEffect(() => {
     if (!isSupabaseConfigured) return;
     const first = setTimeout(() => void reconcile(), 0);
-    const poll = setInterval(() => void reconcile(), POLL_MS);
+    const poll = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      void reconcile();
+    }, POLL_MS);
 
     const unsubscribe = subscribePhotos({
       invitationId,
@@ -320,31 +331,28 @@ export function PhotoWall({
                 </span>
               </div>
 
-              {/* Maker credit — styled like Special Thanks */}
-
-              <footer className="shrink-0 mt-[2.4vh] pt-[2.2vh] border-t border-[var(--accent)]/25 flex flex-wrap items-baseline justify-center lg:justify-start gap-x-[1.4vw] gap-y-1">
-                {maker && (
-                  <>
-                    <span className={`${EYEBROW} text-[var(--text-tertiary)]`}>
-                      Made with <span aria-hidden>&#9825;</span> by
-                    </span>
-                    <span className="font-display italic text-[clamp(1rem,1.25vw,1.8rem)] text-[var(--text-secondary)]">
-                      {maker.url ? (
-                        <a
-                          href={maker.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="hover:text-[var(--accent)] transition-colors"
-                        >
-                          {maker.name}
-                        </a>
-                      ) : (
-                        maker.name
-                      )}
-                    </span>
-                  </>
-                )}
-              </footer>
+              {/* Maker credit — respects legacy Premium and Reseller whitelabel */}
+              {resolvedMaker && (
+                <footer className="shrink-0 mt-[2.4vh] pt-[2.2vh] border-t border-[var(--accent)]/25 flex flex-wrap items-baseline justify-center lg:justify-start gap-x-[1.4vw] gap-y-1">
+                  <span className={`${EYEBROW} text-[var(--text-tertiary)]`}>
+                    Made with <span aria-hidden>&#9825;</span> by
+                  </span>
+                  <span className="font-display italic text-[clamp(1rem,1.25vw,1.8rem)] text-[var(--text-secondary)]">
+                    {resolvedMaker.url ? (
+                      <a
+                        href={resolvedMaker.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="hover:text-[var(--accent)] transition-colors"
+                      >
+                        {resolvedMaker.name}
+                      </a>
+                    ) : (
+                      resolvedMaker.name
+                    )}
+                  </span>
+                </footer>
+              )}
             </div>
           </aside>
 
@@ -473,7 +481,7 @@ export function PhotoWall({
                       >
                         <div className="relative w-full h-full overflow-hidden">
                           <img
-                            src={photoUrl(p.storage_path)}
+                            src={resolvePreviewImageUrl(photoUrl(p.storage_path), 384)}
                             alt=""
                             loading="lazy"
                             className="absolute inset-0 w-full h-full object-cover"

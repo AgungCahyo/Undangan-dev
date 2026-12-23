@@ -24,6 +24,7 @@ export interface CustomerStatusOrderInput {
   status: "pending" | "paid" | "expired" | "failed" | "refunded";
   createdAt: string;
   paidAt: string | null;
+  bundledAddonCodes?: string[];
 }
 
 export interface CustomerStatusInvitationInput {
@@ -105,7 +106,7 @@ export function deriveCustomerInvitationStatus(input: {
     packageTier === "premium"
       ? "Premium"
       : packageTier === "basic"
-        ? "Basic"
+        ? "Personal"
         : "Draft Gratis";
 
   const hasPaidPlan = packageTier !== "free";
@@ -338,15 +339,23 @@ export type OrderEligibilityResult =
 
 const RETIRED_CUSTOMER_PACKAGES: Record<string, string> = {
   standard: "Paket Standard sudah tidak tersedia untuk pembelian baru.",
+  premium:
+    "Paket Premium sudah diarsipkan dan tidak tersedia untuk pembelian baru. Publikasi baru menggunakan Paket Personal.",
   "addon-photobooth-wall":
     "Paket bundel lama ini sudah digantikan. PhotoBooth, PhotoWall, dan bundel terbarunya tersedia sebagai add-on terpisah untuk undangan Anda.",
 };
 
 const FRESH_PENDING_REUSE_MS = 20 * 60 * 60 * 1000;
 
+function normalizeAddonSignature(codes?: readonly string[]): string {
+  if (!codes || codes.length === 0) return "";
+  return [...new Set(codes.map((c) => c.trim()).filter(Boolean))].sort().join(",");
+}
+
 export function validateCustomerOrderEligibility(input: {
   packageCode: string;
   packageKind: "plan" | "addon";
+  addonPackageCodes?: readonly string[];
   invitationId: string;
   invitationStatus: "draft" | "published" | "archived" | "suspended";
   isLegacyRoot?: boolean;
@@ -357,6 +366,7 @@ export function validateCustomerOrderEligibility(input: {
   const {
     packageCode,
     packageKind,
+    addonPackageCodes = [],
     invitationId,
     invitationStatus,
     isLegacyRoot,
@@ -390,12 +400,27 @@ export function validateCustomerOrderEligibility(input: {
     };
   }
 
+  const normalizedAddons = [...new Set(addonPackageCodes.map((c) => c.trim()).filter(Boolean))];
+  if (
+    normalizedAddons.includes("addon-photobooth-bundle") &&
+    (normalizedAddons.includes("addon-photobooth") || normalizedAddons.includes("addon-photowall"))
+  ) {
+    return {
+      allowed: false,
+      status: 400,
+      error:
+        "Bundel PhotoBooth & PhotoWall tidak perlu digabung dengan add-on PhotoBooth atau PhotoWall satuan.",
+    };
+  }
+
   const invOrders = orders
     .filter((o) => o.invitationId === invitationId)
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
 
+  const requestedAddonSig = normalizeAddonSignature(normalizedAddons);
   const reusablePending = invOrders.find((o) => {
     if (o.status !== "pending" || o.packageCode !== packageCode) return false;
+    if (normalizeAddonSignature(o.bundledAddonCodes) !== requestedAddonSig) return false;
     const createdMs = Date.parse(o.createdAt);
     return Number.isNaN(createdMs) || nowMs - createdMs < FRESH_PENDING_REUSE_MS;
   });
@@ -422,7 +447,7 @@ export function validateCustomerOrderEligibility(input: {
       return {
         allowed: false,
         status: 409,
-        error: "Undangan ini sudah menggunakan paket Premium.",
+        error: "Undangan ini sudah menggunakan paket Premium aktif.",
       };
     }
 
@@ -430,15 +455,44 @@ export function validateCustomerOrderEligibility(input: {
       return {
         allowed: false,
         status: 409,
-        error:
-          "Undangan ini sudah menggunakan paket Basic. Pilih paket Premium jika ingin menambahkan fitur Premium pada undangan ini.",
+        error: "Undangan ini sudah memiliki Paket Personal aktif.",
       };
     }
 
-    return {
-      allowed: true,
-      isUpgradeFromBasic: hasPaidBasic && packageCode === "premium",
-    };
+    if (normalizedAddons.length > 0 && isLegacyRoot) {
+      return {
+        allowed: false,
+        status: 409,
+        error: "Fitur PhotoBooth dan PhotoWall sudah aktif untuk undangan ini.",
+      };
+    }
+    if (normalizedAddons.includes("addon-photobooth") && entitlements?.photoBooth) {
+      return {
+        allowed: false,
+        status: 409,
+        error: "Fitur PhotoBooth sudah aktif untuk undangan ini.",
+      };
+    }
+    if (normalizedAddons.includes("addon-photowall") && entitlements?.photoWall) {
+      return {
+        allowed: false,
+        status: 409,
+        error: "Fitur PhotoWall sudah aktif untuk undangan ini.",
+      };
+    }
+    if (
+      normalizedAddons.includes("addon-photobooth-bundle") &&
+      entitlements?.photoBooth &&
+      entitlements?.photoWall
+    ) {
+      return {
+        allowed: false,
+        status: 409,
+        error: "Fitur PhotoBooth dan PhotoWall sudah aktif untuk undangan ini.",
+      };
+    }
+
+    return { allowed: true };
   }
 
   if (packageCode === "renewal-12m") {

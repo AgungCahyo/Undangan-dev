@@ -7,6 +7,7 @@ import { serviceClient } from "@/src/server/db";
 import { isMissingRelationError } from "@/src/server/invitation-scope";
 import {
   DEFAULT_PACKAGES,
+  isPersonalPhotoAddonCode,
   partialEntitlementsSchema,
   type BillingCycle,
   type EntitlementsMap,
@@ -58,6 +59,7 @@ export interface OrderRecord {
   snapToken?: string | null;
   snapRedirectUrl?: string | null;
   paymentEnvironment?: MidtransEnvironment | null;
+  bundledAddonCodes?: string[];
 }
 
 export interface EntitlementRowSummary {
@@ -190,8 +192,22 @@ function extractMidtransMetadata(metadata: unknown): {
   };
 }
 
+function extractBundledAddonCodes(metadata: unknown): string[] {
+  if (!metadata || typeof metadata !== "object") return [];
+  const raw = (metadata as Record<string, unknown>).bundledAddons;
+  if (!Array.isArray(raw)) return [];
+  const codes: string[] = [];
+  for (const item of raw) {
+    if (item && typeof item === "object" && typeof (item as Record<string, unknown>).packageCode === "string") {
+      codes.push(String((item as Record<string, unknown>).packageCode));
+    }
+  }
+  return [...new Set(codes)].sort();
+}
+
 function mapOrderRow(row: Record<string, unknown>): OrderRecord {
   const snapMeta = extractMidtransMetadata(row.metadata);
+  const bundledAddonCodes = extractBundledAddonCodes(row.metadata);
   return {
     id: String(row.id),
     orderCode: String(row.order_code),
@@ -213,6 +229,7 @@ function mapOrderRow(row: Record<string, unknown>): OrderRecord {
     snapToken: snapMeta.snapToken,
     snapRedirectUrl: snapMeta.snapRedirectUrl,
     paymentEnvironment: snapMeta.paymentEnvironment,
+    ...(bundledAddonCodes.length > 0 ? { bundledAddonCodes } : {}),
   };
 }
 
@@ -432,11 +449,13 @@ export async function createWorkspaceOrder(
   input: {
     workspaceId: string;
     packageCode: string;
+    addonPackageCodes?: readonly string[];
     invitationId?: string | null;
     paymentNote?: string;
   }
 ): Promise<BillingResult<{ order: OrderRecord; reused: boolean }>> {
-  const lockKey = `${input.workspaceId}:${input.invitationId ?? "none"}:${input.packageCode}`;
+  const normalizedAddons = [...new Set((input.addonPackageCodes ?? []).map((c) => c.trim()).filter(Boolean))].sort();
+  const lockKey = `${input.workspaceId}:${input.invitationId ?? "none"}:${input.packageCode}:${normalizedAddons.join(",")}`;
   const prev = inFlightOrderCreations.get(lockKey);
   if (prev) {
     await prev.catch(() => undefined);
@@ -447,7 +466,10 @@ export async function createWorkspaceOrder(
   });
   inFlightOrderCreations.set(lockKey, currentLock);
   try {
-    return await createWorkspaceOrderInternal(auth, input);
+    return await createWorkspaceOrderInternal(auth, {
+      ...input,
+      addonPackageCodes: normalizedAddons,
+    });
   } finally {
     if (inFlightOrderCreations.get(lockKey) === currentLock) {
       inFlightOrderCreations.delete(lockKey);
@@ -461,6 +483,7 @@ async function createWorkspaceOrderInternal(
   input: {
     workspaceId: string;
     packageCode: string;
+    addonPackageCodes?: readonly string[];
     invitationId?: string | null;
     paymentNote?: string;
   }
@@ -498,8 +521,45 @@ async function createWorkspaceOrderInternal(
     return {
       ok: false,
       status: 400,
-      error: "Paket Standard sudah digantikan oleh paket Basic & Premium.",
+      error: "Paket Standard sudah digantikan oleh Paket Personal.",
     };
+  }
+  if (input.packageCode === "premium") {
+    return {
+      ok: false,
+      status: 400,
+      error:
+        "Paket Premium sudah diarsipkan dan tidak tersedia untuk pembelian baru. Publikasi baru menggunakan Paket Personal.",
+    };
+  }
+
+  const addonCodes = [...new Set((input.addonPackageCodes ?? []).map((c) => c.trim()).filter(Boolean))].sort();
+  if (addonCodes.length > 0) {
+    if (input.packageCode !== "basic") {
+      return {
+        ok: false,
+        status: 400,
+        error: "Add-on gabungan hanya dapat dipilih bersamaan dengan Paket Personal.",
+      };
+    }
+    if (addonCodes.some((c) => !isPersonalPhotoAddonCode(c))) {
+      return {
+        ok: false,
+        status: 400,
+        error: "Pilihan add-on gabungan tidak valid.",
+      };
+    }
+    if (
+      addonCodes.includes("addon-photobooth-bundle") &&
+      (addonCodes.includes("addon-photobooth") || addonCodes.includes("addon-photowall"))
+    ) {
+      return {
+        ok: false,
+        status: 400,
+        error:
+          "Bundel PhotoBooth & PhotoWall tidak perlu digabung dengan add-on PhotoBooth atau PhotoWall satuan.",
+      };
+    }
   }
 
   const db = serviceClient();
@@ -529,10 +589,60 @@ async function createWorkspaceOrderInternal(
     return { ok: false, status: 404, error: "Paket tidak ditemukan atau sedang tidak aktif." };
   }
 
-  const priceIdr = Number(pkg.price_idr ?? 0);
-  if (priceIdr <= 0) {
+  const basePriceIdr = Number(pkg.price_idr ?? 0);
+  if (basePriceIdr <= 0) {
     return { ok: false, status: 400, error: "Paket gratis tidak memerlukan pesanan pembayaran." };
   }
+
+  const bundledAddons: Array<{
+    packageId: string;
+    packageCode: string;
+    packageName: string;
+    priceIdr: number;
+    entitlements: Record<string, unknown>;
+  }> = [];
+
+  if (addonCodes.length > 0) {
+    const { data: addonRows, error: addonErr } = await db
+      .from("packages")
+      .select("*")
+      .in("code", addonCodes)
+      .eq("is_active", true);
+
+    if (addonErr) {
+      return { ok: false, status: 500, error: "Gagal membaca katalog add-on." };
+    }
+    const foundByCode = new Map(
+      (addonRows ?? []).map((row) => [String(row.code), row as Record<string, unknown>])
+    );
+    for (const code of addonCodes) {
+      const row = foundByCode.get(code);
+      if (!row || Number(row.price_idr ?? 0) <= 0) {
+        return {
+          ok: false,
+          status: 404,
+          error: `Add-on ${code} tidak ditemukan atau sedang tidak aktif.`,
+        };
+      }
+      bundledAddons.push({
+        packageId: String(row.id),
+        packageCode: String(row.code),
+        packageName: String(row.name),
+        priceIdr: Number(row.price_idr ?? 0),
+        entitlements:
+          row.entitlements && typeof row.entitlements === "object"
+            ? (row.entitlements as Record<string, unknown>)
+            : {},
+      });
+    }
+  }
+
+  const addonsTotalIdr = bundledAddons.reduce((sum, a) => sum + a.priceIdr, 0);
+  const totalAmountIdr = basePriceIdr + addonsTotalIdr;
+  const combinedPackageName =
+    bundledAddons.length > 0
+      ? `${String(pkg.name)} + ${bundledAddons.map((a) => a.packageName).join(" & ")}`
+      : String(pkg.name);
 
   if (!input.invitationId) {
     return {
@@ -571,6 +681,7 @@ async function createWorkspaceOrderInternal(
   const eligibility = validateCustomerOrderEligibility({
     packageCode: String(pkg.code),
     packageKind: pkg.kind === "addon" ? "addon" : "plan",
+    addonPackageCodes: addonCodes,
     invitationId: input.invitationId,
     invitationStatus: (String(inv.status) as "draft" | "published" | "archived" | "suspended") || "draft",
     isLegacyRoot: Boolean(inv.is_legacy_root),
@@ -592,6 +703,19 @@ async function createWorkspaceOrderInternal(
   }
 
   const orderCode = generateOrderCode();
+  const orderMetadata =
+    bundledAddons.length > 0
+      ? {
+          bundledAddons: bundledAddons.map((a) => ({
+            packageId: a.packageId,
+            packageCode: a.packageCode,
+            packageName: a.packageName,
+            priceIdr: a.priceIdr,
+            entitlements: a.entitlements,
+          })),
+        }
+      : {};
+
   const { data: created, error: insErr } = await db
     .from("orders")
     .insert({
@@ -600,13 +724,14 @@ async function createWorkspaceOrderInternal(
       invitation_id: input.invitationId ?? null,
       package_id: pkg.id,
       package_code: pkg.code,
-      package_name: pkg.name,
-      amount_idr: priceIdr,
+      package_name: combinedPackageName,
+      amount_idr: totalAmountIdr,
       discount_idr: 0,
-      final_amount_idr: priceIdr,
+      final_amount_idr: totalAmountIdr,
       status: "pending",
       payment_provider: "manual",
       payment_note: input.paymentNote?.trim().slice(0, 300) || null,
+      metadata: orderMetadata,
       created_by: auth.user.id,
     })
     .select("*")
@@ -626,8 +751,8 @@ async function createWorkspaceOrderInternal(
     diff: {
       orderCode,
       packageCode: pkg.code,
-      finalAmountIdr: priceIdr,
-      isUpgradeFromBasic: Boolean(eligibility.isUpgradeFromBasic),
+      bundledAddonCodes: addonCodes,
+      finalAmountIdr: totalAmountIdr,
     },
   });
 
@@ -637,7 +762,27 @@ async function createWorkspaceOrderInternal(
   };
 }
 
-async function grantEntitlementForOrder(
+function mergeRawEntitlementFeatures(
+  base: Record<string, unknown>,
+  extras: readonly Record<string, unknown>[]
+): Record<string, unknown> {
+  const result: Record<string, unknown> = { ...base };
+  for (const extra of extras) {
+    for (const [k, v] of Object.entries(extra)) {
+      if (typeof v === "boolean") {
+        result[k] = Boolean(result[k]) || v;
+      } else if (typeof v === "number") {
+        const prev = typeof result[k] === "number" ? Number(result[k]) : 0;
+        result[k] = Math.max(prev, v);
+      } else if (v === null && result[k] === undefined) {
+        result[k] = null;
+      }
+    }
+  }
+  return result;
+}
+
+export async function grantEntitlementForOrder(
   db: SupabaseClient,
   order: Record<string, unknown>,
   actorUserId: string | null
@@ -647,6 +792,25 @@ async function grantEntitlementForOrder(
     .select("kind, entitlements, billing_cycle")
     .eq("id", order.package_id)
     .maybeSingle();
+
+  const meta =
+    order.metadata && typeof order.metadata === "object"
+      ? (order.metadata as Record<string, unknown>)
+      : {};
+  const bundledRaw = Array.isArray(meta.bundledAddons) ? meta.bundledAddons : [];
+  const bundledFeatures = bundledRaw
+    .map((item) =>
+      item && typeof item === "object" && (item as Record<string, unknown>).entitlements
+        ? ((item as Record<string, unknown>).entitlements as Record<string, unknown>)
+        : null
+    )
+    .filter((f): f is Record<string, unknown> => f !== null);
+
+  const baseFeatures =
+    pkg?.entitlements && typeof pkg.entitlements === "object"
+      ? (pkg.entitlements as Record<string, unknown>)
+      : {};
+  const combinedFeatures = mergeRawEntitlementFeatures(baseFeatures, bundledFeatures);
 
   // OD-03: Publication plans (`kind === 'plan'`) start their 12-month clock at FIRST
   // successful publication (not at payment time). Annual add-ons (e.g. custom domain)
@@ -662,7 +826,7 @@ async function grantEntitlementForOrder(
     source_type: "order",
     source_order_id: order.id,
     package_code: order.package_code,
-    features: pkg?.entitlements ?? {},
+    features: combinedFeatures,
     expires_at: expiresAt,
     is_active: true,
     granted_by: actorUserId,

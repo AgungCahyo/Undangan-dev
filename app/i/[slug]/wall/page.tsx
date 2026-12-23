@@ -38,6 +38,7 @@ export default async function TenantPhotoWallPage({
       brideShortName={doc.couple.bride.shortName}
       groomShortName={doc.couple.groom.shortName}
       displayDate={doc.wedding.displayDate}
+      maker={doc.maker ?? null}
     />
   );
 }

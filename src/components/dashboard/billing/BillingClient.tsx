@@ -428,7 +428,6 @@ export function BillingClient({
   };
 
   const renewalPkg = packageByCode.get("renewal-12m") ?? null;
-  const premiumPkg = packageByCode.get("premium") ?? null;
   const customDomainPkg = packageByCode.get("addon-custom-domain") ?? null;
   const photoBoothPkg = (() => {
     const p = packageByCode.get("addon-photobooth");
@@ -772,23 +771,6 @@ export function BillingClient({
                           {summary.statusKey === "expired"
                             ? `Aktifkan Kembali (${formatIdr(renewalPkg.priceIdr)})`
                             : `Perpanjang 12 Bulan (${formatIdr(renewalPkg.priceIdr)})`}
-                        </button>
-                      )}
-
-                      {summary.packageTier === "basic" && premiumPkg && (
-                        <button
-                          type="button"
-                          disabled={creatingActionKey !== null || !schemaReady}
-                          onClick={() =>
-                            setConfirmAction({
-                              invitation: inv,
-                              pkg: premiumPkg,
-                              label: "Upgrade ke Paket Premium",
-                            })
-                          }
-                          className="btn-editorial-sm min-h-[42px] !px-4 whitespace-nowrap disabled:opacity-50"
-                        >
-                          Upgrade ke Premium ({formatIdr(premiumPkg.priceIdr)})
                         </button>
                       )}
 

@@ -2,6 +2,9 @@ export const MAX_MEDIA_BYTES = 5 * 1024 * 1024; // 5 MB
 export const MAX_AUDIO_BYTES = 10 * 1024 * 1024; // 10 MB
 export const MAX_ADMIN_AUDIO_BYTES = 15 * 1024 * 1024; // 15 MB (within bucket's 15.72 MB limit)
 export const MAX_COVER_BYTES = 2 * 1024 * 1024; // 2 MB
+export const MAX_PHOTOBOOTH_BYTES = 2 * 1024 * 1024; // 2 MB per photo
+export const MAX_PHOTOBOOTH_PHOTOS = 300;
+export const MAX_PHOTOBOOTH_TOTAL_BYTES = 250 * 1024 * 1024; // 250 MB per invitation
 
 export type AllowedImageMime = "image/jpeg" | "image/png" | "image/webp";
 export type AllowedAudioMime = "audio/mpeg" | "audio/wav" | "audio/ogg" | "audio/mp4";

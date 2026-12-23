@@ -16,6 +16,11 @@ import {
   evaluatePublicationLifecycle,
   isPublicationExpiryEnforced,
 } from "@/src/modules/billing/publication-lifecycle";
+import {
+  MAX_PHOTOBOOTH_BYTES,
+  MAX_PHOTOBOOTH_PHOTOS,
+  MAX_PHOTOBOOTH_TOTAL_BYTES,
+} from "@/src/lib/validation/media";
 
 /**
  * Guest photo registration. Verifies the uploaded file actually exists in
@@ -84,10 +89,19 @@ export async function POST(req: Request) {
   const { data: listed, error: listErr } = await db.storage
     .from(BUCKET)
     .list(folder, { search: fileName, limit: 1 });
-  const fileExists = !listErr && Boolean(listed?.some((item) => item.name === fileName));
-  if (!fileExists) {
+  const listedItem = !listErr ? listed?.find((item) => item.name === fileName) : undefined;
+  if (!listedItem) {
     return fail("File foto belum ditemukan di penyimpanan.", 400);
   }
+  const rawMetaSize = (listedItem as { metadata?: { size?: unknown } }).metadata?.size;
+  const parsedSize =
+    typeof rawMetaSize === "number" && Number.isFinite(rawMetaSize) ? rawMetaSize : null;
+  if (parsedSize !== null && parsedSize > MAX_PHOTOBOOTH_BYTES) {
+    await cleanupUploadedPhoto(db, pathCheck.storagePath);
+    return fail("Ukuran foto PhotoBooth maksimal 2 MB.", 413);
+  }
+  const fileBytes =
+    parsedSize !== null && parsedSize > 0 ? Math.min(parsedSize, MAX_PHOTOBOOTH_BYTES) : null;
 
   // Admin can switch on auto-approve; any read problem falls back to manual review.
   const autoApprove = (await readBoolSetting(db, PHOTO_AUTO_APPROVE_KEY)).value;
@@ -181,28 +195,68 @@ export async function POST(req: Request) {
 
     const maxPhotos = invRow.is_legacy_root
       ? 1000
-      : effective.maxStorageMb >= 1000
-        ? 500
-        : effective.maxStorageMb >= 500
-          ? 300
-          : 200;
-    const { count: existingPhotoCount } = await db
+      : (effective.maxPhotoBoothPhotos ?? MAX_PHOTOBOOTH_PHOTOS);
+    const maxPhotoBytes = invRow.is_legacy_root
+      ? 2000 * 1024 * 1024
+      : typeof effective.maxPhotoBoothMb === "number"
+        ? effective.maxPhotoBoothMb * 1024 * 1024
+        : MAX_PHOTOBOOTH_TOTAL_BYTES;
+
+    const { data: photoRows, count: existingPhotoCount } = await db
       .from("photobooth_photos")
-      .select("id", { count: "exact", head: true })
+      .select("byte_size", { count: "exact" })
       .eq("invitation_id", targetInvitationId);
-    if (typeof existingPhotoCount === "number" && existingPhotoCount >= maxPhotos) {
+
+    const rowCount = Array.isArray(photoRows) ? photoRows.length : 0;
+    const resolvedPhotoCount =
+      typeof existingPhotoCount === "number" ? existingPhotoCount : rowCount;
+    if (
+      (typeof existingPhotoCount === "number" && existingPhotoCount >= maxPhotos) ||
+      resolvedPhotoCount >= maxPhotos
+    ) {
       await cleanupUploadedPhoto(db, pathCheck.storagePath);
       return fail(
         `Batas jumlah foto PhotoBooth untuk undangan ini (${maxPhotos} foto) telah tercapai.`,
         429
       );
     }
+
+    const usedPhotoBytes = Array.isArray(photoRows)
+      ? photoRows.reduce(
+          (sum, row) => sum + Number((row as { byte_size?: unknown }).byte_size ?? 0),
+          0
+        )
+      : 0;
+    if (usedPhotoBytes + (fileBytes ?? 0) > maxPhotoBytes) {
+      await cleanupUploadedPhoto(db, pathCheck.storagePath);
+      return fail(
+        `Batas penyimpanan PhotoBooth untuk undangan ini (${Math.round(
+          maxPhotoBytes / (1024 * 1024)
+        )} MB) telah tercapai.`,
+        429
+      );
+    }
   }
 
-  const { data, error } = await db
+  if (fileBytes !== null) {
+    insertRow.byte_size = fileBytes;
+  }
+
+  let { data, error } = await db
     .from("photobooth_photos")
     .insert(insertRow)
     .select(COLUMNS);
+
+  if (error?.code === "42703" && "byte_size" in insertRow) {
+    const fallbackRow = { ...insertRow };
+    delete fallbackRow.byte_size;
+    const retry = await db
+      .from("photobooth_photos")
+      .insert(fallbackRow)
+      .select(COLUMNS);
+    data = retry.data;
+    error = retry.error;
+  }
 
   if (error) {
     if (error.code === "23505") {

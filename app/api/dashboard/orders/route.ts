@@ -25,6 +25,7 @@ const CREATE_ORDER_RATE = {
 const createOrderSchema = z.object({
   workspaceId: z.string().regex(UUID_RE, "Workspace ID tidak valid.").optional(),
   packageCode: z.string().trim().min(1).max(60),
+  addonPackageCodes: z.array(z.string().trim().min(1).max(60)).max(3).optional(),
   invitationId: z.string().regex(UUID_RE).nullable().optional(),
   paymentNote: z.string().trim().max(300).optional(),
 });
@@ -102,6 +103,7 @@ export async function POST(req: Request) {
   const result = await createWorkspaceOrder(auth.ctx, {
     workspaceId: targetWsId,
     packageCode: parsed.data.packageCode,
+    addonPackageCodes: parsed.data.addonPackageCodes,
     invitationId: parsed.data.invitationId ?? null,
     paymentNote: parsed.data.paymentNote,
   });

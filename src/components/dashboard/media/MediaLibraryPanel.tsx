@@ -38,6 +38,50 @@ function formatKb(bytes: number): string {
     : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
+const MAX_UPLOAD_EDGE_PX = 1920;
+
+async function optimizeImageForUpload(file: File): Promise<File> {
+  if (file.type !== "image/jpeg" && file.type !== "image/webp") {
+    return file;
+  }
+  try {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error("decode_failed"));
+        el.src = url;
+      });
+      const maxEdge = Math.max(img.naturalWidth, img.naturalHeight);
+      if (!maxEdge || maxEdge <= MAX_UPLOAD_EDGE_PX) {
+        return file;
+      }
+      const scale = MAX_UPLOAD_EDGE_PX / maxEdge;
+      const w = Math.max(1, Math.round(img.naturalWidth * scale));
+      const h = Math.max(1, Math.round(img.naturalHeight * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return file;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(img, 0, 0, w, h);
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob((b) => resolve(b), file.type, 0.85)
+      );
+      if (!blob || blob.size <= 0 || blob.size >= file.size) {
+        return file;
+      }
+      return new File([blob], file.name, { type: file.type });
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  } catch {
+    return file;
+  }
+}
+
 export function MediaLibraryPanel({
   invitationId,
   canEdit,
@@ -83,8 +127,9 @@ export function MediaLibraryPanel({
     setUploading(true);
     setError(null);
     try {
+      const uploadFile = await optimizeImageForUpload(file);
       const form = new FormData();
-      form.append("file", file);
+      form.append("file", uploadFile);
       if (altText.trim()) form.append("altText", altText.trim());
 
       const res = await fetch(`/api/dashboard/invitations/${invitationId}/media`, {
@@ -223,7 +268,7 @@ export function MediaLibraryPanel({
         <div className="flex items-center justify-between gap-2">
           <p className="eyebrow text-[var(--accent)]">Foto Unggahan Anda</p>
           <span className="font-body text-xs tabular-nums text-[var(--text-tertiary)]">
-            {assets.length} berkas
+            {assets.length} berkas · {formatKb(assets.reduce((sum, asset) => sum + asset.byteSize, 0))}
           </span>
         </div>
 

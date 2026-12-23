@@ -372,6 +372,7 @@ create table if not exists public.photobooth_photos (
   consent        boolean not null default false check (consent = true),
   status         text not null default 'pending'
     check (status in ('pending', 'approved', 'hidden')),
+  byte_size      integer check (byte_size is null or byte_size >= 0),
   created_at     timestamptz not null default now()
 );
 
@@ -1033,6 +1034,35 @@ as $$
   );
 $$;
 
+create or replace function public.has_photobooth_entitlement_for_public(p_invitation_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select case
+    when p_invitation_id is null then false
+    else exists (
+      select 1
+        from public.invitations i
+       where i.id = p_invitation_id
+         and i.status = 'published'
+         and (
+           i.is_legacy_root = true
+           or exists (
+             select 1
+               from public.entitlements e
+              where e.invitation_id = i.id
+                and e.is_active = true
+                and (e.expires_at is null or e.expires_at > now())
+                and coalesce((e.features ->> 'photoBooth')::boolean, false) = true
+           )
+         )
+    )
+  end;
+$$;
+
 -- Restrict helper execution to authenticated/service roles (not anon where unnecessary)
 revoke execute on function public.is_platform_admin() from public, anon;
 revoke execute on function public.is_workspace_member(uuid) from public, anon;
@@ -1040,6 +1070,7 @@ revoke execute on function public.has_workspace_role(uuid, text[]) from public, 
 revoke execute on function public.owns_invitation(uuid, text[]) from public, anon;
 revoke all on function public.is_invitation_published_for_public(uuid) from public;
 revoke all on function public.has_published_legacy_root_invitation() from public;
+revoke all on function public.has_photobooth_entitlement_for_public(uuid) from public;
 
 grant execute on function public.is_platform_admin() to authenticated, service_role;
 grant execute on function public.is_workspace_member(uuid) to authenticated, service_role;
@@ -1047,6 +1078,7 @@ grant execute on function public.has_workspace_role(uuid, text[]) to authenticat
 grant execute on function public.owns_invitation(uuid, text[]) to authenticated, service_role;
 grant execute on function public.is_invitation_published_for_public(uuid) to anon, authenticated, service_role;
 grant execute on function public.has_published_legacy_root_invitation() to anon, authenticated, service_role;
+grant execute on function public.has_photobooth_entitlement_for_public(uuid) to anon, authenticated, service_role;
 
 -- ── 9) Auth Signup Trigger & Protective Triggers ────────────────────────────
 
@@ -2864,18 +2896,18 @@ create policy reseller_point_orders_select_member
 
 -- ── 13) Storage Buckets & Policies ──────────────────────────────────────────
 
--- 13.1) `photobooth` bucket (guest JPEG uploads + public wall display)
+-- 13.1) `photobooth` bucket (guest JPEG uploads + public wall display, max 2 MB/foto)
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
   'photobooth',
   'photobooth',
   true,
-  5242880,
+  2097152,
   array['image/jpeg']
 )
 on conflict (id) do update set
   public = true,
-  file_size_limit = 5242880,
+  file_size_limit = 2097152,
   allowed_mime_types = array['image/jpeg'];
 
 -- 13.2) `invitation-media` bucket (tenant Visual Studio images + background audio)
@@ -2928,7 +2960,7 @@ create policy "photobooth_public_read"
   using (bucket_id = 'photobooth');
 
 -- `photobooth` INSERT (supports tenant `invitations/<uuid>/photos/<uuid>.jpg`
--- and legacy root `<uuid>.jpg` ONLY when a published target invitation exists)
+-- and legacy root `<uuid>.jpg` ONLY when published + entitled for PhotoBooth)
 drop policy if exists "photobooth_guest_upload" on storage.objects;
 create policy "photobooth_guest_upload"
   on storage.objects for insert to anon, authenticated
@@ -2938,6 +2970,7 @@ create policy "photobooth_guest_upload"
       case
         when name ~* '^invitations/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/photos/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.jpg$'
           then public.is_invitation_published_for_public(((storage.foldername(name))[2])::uuid)
+           and public.has_photobooth_entitlement_for_public(((storage.foldername(name))[2])::uuid)
         when name ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.jpg$'
           then public.has_published_legacy_root_invitation()
         else false
@@ -3095,8 +3128,8 @@ values
   ),
   (
     'basic',
-    'Basic',
-    'Terbitkan undangan 12 bulan dengan tamu tak terbatas, musik latar, galeri, RSVP, dan bebas edit. PhotoBooth & PhotoWall tersedia sebagai add-on.',
+    'Paket Personal',
+    'Semua template standar, musik latar, lirik tersinkron, Mini Game, tamu & edit tak terbatas, ruang media 200 MB, serta label halus KalaNikah. Aktif 12 bulan sejak terbit. PhotoBooth & PhotoWall tersedia sebagai add-on.',
     'plan',
     49000,
     'annual',
@@ -3109,21 +3142,21 @@ values
       "photoWall": false,
       "whatsappBlast": false,
       "removeBranding": false,
-      "premiumTemplates": false,
+      "premiumTemplates": true,
       "customDomain": false,
       "backgroundMusic": true,
-      "syncedLyrics": false,
-      "miniGame": false
+      "syncedLyrics": true,
+      "miniGame": true
     }'::jsonb,
     true,
-    false,
+    true,
     20,
-    4
+    5
   ),
   (
     'premium',
     'Premium',
-    'Semua fitur Basic plus template premium, lirik tersinkron, Mini Game, tanpa label KalaNikah, dan ruang media 1.000 MB. PhotoBooth & PhotoWall tersedia sebagai add-on.',
+    'Paket lama yang diarsipkan untuk menjaga histori pesanan sebelumnya.',
     'plan',
     89000,
     'annual',
@@ -3142,8 +3175,8 @@ values
       "syncedLyrics": true,
       "miniGame": true
     }'::jsonb,
-    true,
-    true,
+    false,
+    false,
     30,
     4
   ),
@@ -3167,12 +3200,14 @@ values
   (
     'addon-photobooth',
     'Add-on PhotoBooth',
-    'Aktifkan kamera PhotoBooth tamu untuk undangan ini. Mengikuti masa aktif publikasi undangan.',
+    'Aktifkan kamera PhotoBooth tamu untuk undangan ini (kuota terpisah maks. 300 foto atau 250 MB · maks. 2 MB/foto). Mengikuti masa aktif publikasi undangan.',
     'addon',
     29000,
     'one_time',
     '{
-      "photoBooth": true
+      "photoBooth": true,
+      "maxPhotoBoothPhotos": 300,
+      "maxPhotoBoothMb": 250
     }'::jsonb,
     true,
     false,
@@ -3182,7 +3217,7 @@ values
   (
     'addon-photowall',
     'Add-on PhotoWall',
-    'Aktifkan layar Live PhotoWall untuk venue acara. Mengikuti masa aktif publikasi undangan.',
+    'Aktifkan layar Live PhotoWall untuk venue acara menggunakan foto PhotoBooth yang sama (tanpa kuota penyimpanan tambahan). Mengikuti masa aktif publikasi undangan.',
     'addon',
     25000,
     'one_time',
@@ -3197,13 +3232,15 @@ values
   (
     'addon-photobooth-bundle',
     'Bundel PhotoBooth & PhotoWall',
-    'Aktifkan PhotoBooth tamu dan Live PhotoWall sekaligus. Mengikuti masa aktif publikasi undangan.',
+    'Aktifkan PhotoBooth tamu dan Live PhotoWall sekaligus (kuota bersama maks. 300 foto atau 250 MB · maks. 2 MB/foto). Mengikuti masa aktif publikasi undangan.',
     'addon',
     45000,
     'one_time',
     '{
       "photoBooth": true,
-      "photoWall": true
+      "photoWall": true,
+      "maxPhotoBoothPhotos": 300,
+      "maxPhotoBoothMb": 250
     }'::jsonb,
     true,
     false,

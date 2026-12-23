@@ -54,7 +54,7 @@ describe("commercial pricing v2 (OD-01..OD-07)", () => {
     expect(basic.entitlements.miniGame).toBe(true);
     expect(basic.entitlements.customDomain).toBe(false);
 
-    expect(premium.isActive).toBe(true);
+    expect(premium.isActive).toBe(false);
     expect(premium.priceIdr).toBe(89000);
     expect(premium.entitlements.maxGuests).toBeNull();
     expect(premium.entitlements.premiumTemplates).toBe(true);
@@ -70,7 +70,7 @@ describe("commercial pricing v2 (OD-01..OD-07)", () => {
     expect(standard.priceIdr).toBe(149000);
     expect(addonWall.isActive).toBe(false);
     expect(isCustomerVisiblePackage(basic)).toBe(true);
-    expect(isCustomerVisiblePackage(premium)).toBe(true);
+    expect(isCustomerVisiblePackage(premium)).toBe(false);
     expect(isCustomerVisiblePackage(standard)).toBe(false);
     expect(isCustomerVisiblePackage(addonWall)).toBe(false);
 

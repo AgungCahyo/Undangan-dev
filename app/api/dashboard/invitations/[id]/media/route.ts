@@ -16,7 +16,9 @@ import {
 } from "@/src/lib/validation/media";
 import { CURATED_MUSIC_LIBRARY } from "@/src/modules/invitations/music-library";
 import { getInvitationEntitlements } from "@/src/modules/billing/supabase-billing";
-import { isBillingEnforcementEnabled } from "@/src/modules/billing/entitlements";
+import { getWorkspaceTenantType } from "@/src/server/workspace-tenant";
+import { isApprovedResellerTenantType } from "@/src/server/reseller-auth";
+import { resolveResellerEffectiveEntitlements } from "@/src/modules/reseller/point-helpers";
 
 export const dynamic = "force-dynamic";
 
@@ -170,16 +172,24 @@ export async function POST(req: Request, { params }: RouteContext) {
     ext = extensionForImageMime(imageMime);
   }
 
-  // Enforce per-invitation storage limit for both images and audio when strict billing is enabled
+  const tenantType = await getWorkspaceTenantType(auth.ctx.supabase, String(invRow.workspace_id));
+  const isResellerTenant =
+    isApprovedResellerTenantType(tenantType) && !Boolean(invRow.is_legacy_root);
+  const effectiveEntitlements = isResellerTenant
+    ? resolveResellerEffectiveEntitlements(entRes.effective)
+    : entRes.effective;
+
+  // Enforce per-invitation storage limit for both images and audio
   const { data: usageRows } = await auth.ctx.supabase
     .from("invitation_assets")
     .select("byte_size")
     .eq("invitation_id", id);
   const usedBytes = (usageRows ?? []).reduce((sum, r) => sum + Number(r.byte_size ?? 0), 0);
-  const quotaBytes = Math.max(1, entRes.effective.maxStorageMb) * 1024 * 1024;
-  if (isBillingEnforcementEnabled() && usedBytes + buffer.length > quotaBytes) {
+  const maxStorageMb = Math.max(1, effectiveEntitlements.maxStorageMb ?? 25);
+  const quotaBytes = maxStorageMb * 1024 * 1024;
+  if (usedBytes + buffer.length > quotaBytes) {
     return fail(
-      `Batas penyimpanan media untuk undangan ini (${entRes.effective.maxStorageMb} MB) sudah tercapai.`,
+      `Batas penyimpanan media untuk undangan ini (${maxStorageMb} MB) sudah tercapai.`,
       403
     );
   }

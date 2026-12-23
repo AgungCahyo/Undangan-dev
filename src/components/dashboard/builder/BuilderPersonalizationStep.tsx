@@ -803,7 +803,7 @@ export function BuilderPersonalizationStep({
               <div className="border border-dashed border-[var(--border)] bg-[var(--bg-elevated)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="space-y-0.5">
                   <p className="font-body text-xs font-semibold text-[var(--text-primary)]">
-                    Unggah Berkas MP3 / M4A (Maks. 15 MB)
+                    Unggah Berkas MP3 / M4A (Maks. 10 MB)
                   </p>
                   <p className="font-body text-[11px] text-[var(--text-tertiary)]">
                     {CUSTOM_AUDIO_RIGHTS_NOTICE}

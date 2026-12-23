@@ -185,7 +185,7 @@ describe("validateCustomerOrderEligibility", () => {
     }
   });
 
-  it("prevents redundant Basic purchase when Basic is active, allows Basic -> Premium upgrade, and locks Premium", () => {
+  it("prevents redundant Personal purchase, blocks retired Premium SKU (400), and validates bundled add-ons", () => {
     const duplicateBasic = validateCustomerOrderEligibility({
       packageCode: "basic",
       packageKind: "plan",
@@ -198,7 +198,7 @@ describe("validateCustomerOrderEligibility", () => {
     expect(duplicateBasic.allowed).toBe(false);
     if (!duplicateBasic.allowed) expect(duplicateBasic.status).toBe(409);
 
-    const upgradePremium = validateCustomerOrderEligibility({
+    const retiredPremiumForBasic = validateCustomerOrderEligibility({
       packageCode: "premium",
       packageKind: "plan",
       invitationId: "inv-1",
@@ -207,8 +207,8 @@ describe("validateCustomerOrderEligibility", () => {
       orders: [],
       nowMs: NOW,
     });
-    expect(upgradePremium.allowed).toBe(true);
-    if (upgradePremium.allowed) expect(upgradePremium.isUpgradeFromBasic).toBe(true);
+    expect(retiredPremiumForBasic.allowed).toBe(false);
+    if (!retiredPremiumForBasic.allowed) expect(retiredPremiumForBasic.status).toBe(400);
 
     const alreadyPremium = validateCustomerOrderEligibility({
       packageCode: "premium",
@@ -220,6 +220,32 @@ describe("validateCustomerOrderEligibility", () => {
       nowMs: NOW,
     });
     expect(alreadyPremium.allowed).toBe(false);
+    if (!alreadyPremium.allowed) expect(alreadyPremium.status).toBe(400);
+
+    const bundledAllowed = validateCustomerOrderEligibility({
+      packageCode: "basic",
+      packageKind: "plan",
+      addonPackageCodes: ["addon-photobooth-bundle"],
+      invitationId: "inv-1",
+      invitationStatus: "draft",
+      entitlements: mergeEntitlements([]),
+      orders: [],
+      nowMs: NOW,
+    });
+    expect(bundledAllowed.allowed).toBe(true);
+
+    const mixedBundleRejected = validateCustomerOrderEligibility({
+      packageCode: "basic",
+      packageKind: "plan",
+      addonPackageCodes: ["addon-photobooth-bundle", "addon-photobooth"],
+      invitationId: "inv-1",
+      invitationStatus: "draft",
+      entitlements: mergeEntitlements([]),
+      orders: [],
+      nowMs: NOW,
+    });
+    expect(mixedBundleRejected.allowed).toBe(false);
+    if (!mixedBundleRejected.allowed) expect(mixedBundleRejected.status).toBe(400);
   });
 
   it("blocks retired packages, renewal before publish/paid plan, and duplicate custom domain addon", () => {

@@ -27,7 +27,6 @@ const FEATURE_ROWS: ReadonlyArray<{
     | "miniGame"
     | "photoBooth"
     | "photoWall"
-    | "removeBranding"
     | "premiumTemplates";
   label: string;
   alwaysIncluded?: boolean;
@@ -55,7 +54,6 @@ const FEATURE_ROWS: ReadonlyArray<{
   },
   { key: "photoBooth", label: "PhotoBooth tamu di venue (add-on)" },
   { key: "photoWall", label: "Layar PhotoWall langsung di lokasi acara (add-on)" },
-  { key: "removeBranding", label: "Tanpa label KalaNikah di kaki undangan" },
 ];
 
 function PlanCard({ pkg }: { pkg: PackageCatalogItem }) {
@@ -170,7 +168,7 @@ function AddonRow({ pkg }: { pkg: PackageCatalogItem }) {
         </p>
         {isCustomDomain && (
           <p className="font-body text-xs text-[var(--text-tertiary)]">
-            Tautan KalaNikah (/i/nama-pasangan) sudah termasuk di Basic &amp; Premium. Custom domain bersifat opsional, tidak menggantikan paket publikasi, dan masa aktif 1 tahunnya dihitung terpisah.
+            Tautan KalaNikah (/i/nama-pasangan) sudah termasuk di Paket Personal. Custom domain bersifat opsional, tidak menggantikan paket publikasi, dan masa aktif 1 tahunnya dihitung terpisah.
           </p>
         )}
         {isRenewal && (
@@ -258,7 +256,13 @@ export default async function PricingPage() {
           aria-label="Daftar paket publikasi"
           className="space-y-4"
         >
-          <div className="grid gap-6 md:grid-cols-2">
+          <div
+            className={
+              paidPlans.length === 1
+                ? "grid gap-6 max-w-2xl mx-auto"
+                : "grid gap-6 md:grid-cols-2"
+            }
+          >
             {paidPlans.map((pkg) => (
               <PlanCard key={pkg.code} pkg={pkg} />
             ))}
@@ -392,8 +396,7 @@ export default async function PricingPage() {
                 Tambahan &amp; Perpanjangan Opsional
               </h2>
               <p className="font-body text-sm text-[var(--text-secondary)]">
-                Semua undangan Basic dan Premium sudah termasuk tautan KalaNikah. Custom domain
-                atau perpanjangan hanya diperlukan jika Anda membutuhkannya.
+                Semua undangan Personal sudah termasuk tautan KalaNikah dengan label halus &ldquo;Made with KalaNikah&rdquo;. Add-on PhotoBooth &amp; PhotoWall memiliki kuota penyimpanan terpisah (maks. 300 foto atau 250 MB, maks. 2 MB/foto), dan PhotoWall menggunakan foto PhotoBooth yang sama.
               </p>
             </div>
             <div className="space-y-4">

@@ -1796,11 +1796,17 @@ begin
   end if;
 
   insert into public.reseller_point_accounts (workspace_id, balance_points, reserved_points) values (p_workspace_id, 0, 0) on conflict (workspace_id) do nothing;
-  select * into v_acc from public.reseller_point_accounts where workspace_id = p_workspace_id for update;
-  update public.reseller_point_accounts set balance_points = balance_points + p_points, updated_at = now() where workspace_id = p_workspace_id returning * into v_acc;
+  select * into v_acc from public.reseller_point_accounts as a where a.workspace_id = p_workspace_id for update;
+  select * into v_existing from public.reseller_point_ledger as l where l.idempotency_key = p_idempotency_key;
+  if found then
+    if v_existing.workspace_id <> p_workspace_id then raise exception 'IDEMPOTENCY_KEY_CONFLICT'; end if;
+    return query select v_existing.id, v_acc.balance_points, v_acc.reserved_points, (v_acc.balance_points - v_acc.reserved_points), true;
+    return;
+  end if;
+  update public.reseller_point_accounts as acc set balance_points = acc.balance_points + p_points, updated_at = now() where acc.workspace_id = p_workspace_id returning * into v_acc;
 
   insert into public.reseller_point_ledger (workspace_id, entry_type, points, balance_after_points, reserved_after_points, reference_type, reference_id, idempotency_key, note, actor_user_id, metadata)
-  values (p_workspace_id, p_entry_type, p_points, v_acc.balance_points, v_acc.reserved_points, p_reference_type, p_reference_id, p_idempotency_key, coalesce(p_note, ''), p_actor_user_id, coalesce(p_metadata, '{}'::jsonb))
+  values (p_workspace_id, p_entry_type, p_points, v_acc.balance_points, v_acc.reserved_points, p_reference_type, p_reference_id, p_idempotency_key, left(coalesce(p_note, ''), 500), p_actor_user_id, coalesce(p_metadata, '{}'::jsonb))
   returning id into v_ledger_id;
 
   return query select v_ledger_id, v_acc.balance_points, v_acc.reserved_points, (v_acc.balance_points - v_acc.reserved_points), false;
@@ -1847,12 +1853,18 @@ begin
     return;
   end if;
 
-  select * into v_acc from public.reseller_point_accounts where workspace_id = p_workspace_id for update;
-  if not found or (v_acc.balance_points - v_acc.reserved_points) < p_points then raise exception 'INSUFFICIENT_RESELLER_POINTS'; end if;
-  update public.reseller_point_accounts set balance_points = balance_points - p_points, updated_at = now() where workspace_id = p_workspace_id returning * into v_acc;
+  select * into v_acc from public.reseller_point_accounts as a where a.workspace_id = p_workspace_id for update;
+  select * into v_existing from public.reseller_point_ledger as l where l.idempotency_key = p_idempotency_key;
+  if found then
+    if v_existing.workspace_id <> p_workspace_id then raise exception 'IDEMPOTENCY_KEY_CONFLICT'; end if;
+    return query select v_existing.id, coalesce(v_acc.balance_points, v_existing.balance_after_points), coalesce(v_acc.reserved_points, v_existing.reserved_after_points), coalesce(v_acc.balance_points - v_acc.reserved_points, 0), true;
+    return;
+  end if;
+  if v_acc.workspace_id is null or (v_acc.balance_points - v_acc.reserved_points) < p_points then raise exception 'INSUFFICIENT_RESELLER_POINTS'; end if;
+  update public.reseller_point_accounts as acc set balance_points = acc.balance_points - p_points, updated_at = now() where acc.workspace_id = p_workspace_id returning * into v_acc;
 
   insert into public.reseller_point_ledger (workspace_id, entry_type, points, balance_after_points, reserved_after_points, reference_type, reference_id, idempotency_key, note, actor_user_id, metadata)
-  values (p_workspace_id, 'adjustment_debit', p_points, v_acc.balance_points, v_acc.reserved_points, p_reference_type, p_reference_id, p_idempotency_key, coalesce(p_note, ''), p_actor_user_id, coalesce(p_metadata, '{}'::jsonb))
+  values (p_workspace_id, 'adjustment_debit', p_points, v_acc.balance_points, v_acc.reserved_points, p_reference_type, p_reference_id, p_idempotency_key, left(coalesce(p_note, ''), 500), p_actor_user_id, coalesce(p_metadata, '{}'::jsonb))
   returning id into v_ledger_id;
 
   return query select v_ledger_id, v_acc.balance_points, v_acc.reserved_points, (v_acc.balance_points - v_acc.reserved_points), false;
@@ -1900,12 +1912,18 @@ begin
     return;
   end if;
 
-  select * into v_acc from public.reseller_point_accounts where workspace_id = p_workspace_id for update;
-  if not found or (v_acc.balance_points - v_acc.reserved_points) < p_points then raise exception 'INSUFFICIENT_RESELLER_POINTS'; end if;
-  update public.reseller_point_accounts set reserved_points = reserved_points + p_points, updated_at = now() where workspace_id = p_workspace_id returning * into v_acc;
+  select * into v_acc from public.reseller_point_accounts as a where a.workspace_id = p_workspace_id for update;
+  select * into v_existing from public.reseller_point_ledger as l where l.idempotency_key = p_idempotency_key;
+  if found then
+    if v_existing.workspace_id <> p_workspace_id then raise exception 'IDEMPOTENCY_KEY_CONFLICT'; end if;
+    return query select v_existing.id, coalesce(v_acc.balance_points, v_existing.balance_after_points), coalesce(v_acc.reserved_points, v_existing.reserved_after_points), coalesce(v_acc.balance_points - v_acc.reserved_points, 0), true;
+    return;
+  end if;
+  if v_acc.workspace_id is null or (v_acc.balance_points - v_acc.reserved_points) < p_points then raise exception 'INSUFFICIENT_RESELLER_POINTS'; end if;
+  update public.reseller_point_accounts as acc set reserved_points = acc.reserved_points + p_points, updated_at = now() where acc.workspace_id = p_workspace_id returning * into v_acc;
 
   insert into public.reseller_point_ledger (workspace_id, entry_type, points, balance_after_points, reserved_after_points, reference_type, reference_id, idempotency_key, note, actor_user_id, metadata)
-  values (p_workspace_id, 'reserve', p_points, v_acc.balance_points, v_acc.reserved_points, p_reference_type, p_reference_id, p_idempotency_key, coalesce(p_note, ''), p_actor_user_id, coalesce(p_metadata, '{}'::jsonb))
+  values (p_workspace_id, 'reserve', p_points, v_acc.balance_points, v_acc.reserved_points, p_reference_type, p_reference_id, p_idempotency_key, left(coalesce(p_note, ''), 500), p_actor_user_id, coalesce(p_metadata, '{}'::jsonb))
   returning id into v_ledger_id;
 
   return query select v_ledger_id, v_acc.balance_points, v_acc.reserved_points, (v_acc.balance_points - v_acc.reserved_points), false;
@@ -1953,12 +1971,18 @@ begin
     return;
   end if;
 
-  select * into v_acc from public.reseller_point_accounts where workspace_id = p_workspace_id for update;
-  if not found or v_acc.reserved_points < p_points or v_acc.balance_points < p_points then raise exception 'INVALID_POINT_RESERVATION_STATE'; end if;
-  update public.reseller_point_accounts set balance_points = balance_points - p_points, reserved_points = reserved_points - p_points, updated_at = now() where workspace_id = p_workspace_id returning * into v_acc;
+  select * into v_acc from public.reseller_point_accounts as a where a.workspace_id = p_workspace_id for update;
+  select * into v_existing from public.reseller_point_ledger as l where l.idempotency_key = p_idempotency_key;
+  if found then
+    if v_existing.workspace_id <> p_workspace_id then raise exception 'IDEMPOTENCY_KEY_CONFLICT'; end if;
+    return query select v_existing.id, coalesce(v_acc.balance_points, v_existing.balance_after_points), coalesce(v_acc.reserved_points, v_existing.reserved_after_points), coalesce(v_acc.balance_points - v_acc.reserved_points, 0), true;
+    return;
+  end if;
+  if v_acc.workspace_id is null or v_acc.reserved_points < p_points or v_acc.balance_points < p_points then raise exception 'INVALID_POINT_RESERVATION_STATE'; end if;
+  update public.reseller_point_accounts as acc set balance_points = acc.balance_points - p_points, reserved_points = acc.reserved_points - p_points, updated_at = now() where acc.workspace_id = p_workspace_id returning * into v_acc;
 
   insert into public.reseller_point_ledger (workspace_id, entry_type, points, balance_after_points, reserved_after_points, reference_type, reference_id, idempotency_key, note, actor_user_id, metadata)
-  values (p_workspace_id, 'consume', p_points, v_acc.balance_points, v_acc.reserved_points, p_reference_type, p_reference_id, p_idempotency_key, coalesce(p_note, ''), p_actor_user_id, coalesce(p_metadata, '{}'::jsonb))
+  values (p_workspace_id, 'consume', p_points, v_acc.balance_points, v_acc.reserved_points, p_reference_type, p_reference_id, p_idempotency_key, left(coalesce(p_note, ''), 500), p_actor_user_id, coalesce(p_metadata, '{}'::jsonb))
   returning id into v_ledger_id;
 
   return query select v_ledger_id, v_acc.balance_points, v_acc.reserved_points, (v_acc.balance_points - v_acc.reserved_points), false;
@@ -2000,12 +2024,18 @@ begin
     return;
   end if;
 
-  select * into v_acc from public.reseller_point_accounts where workspace_id = p_workspace_id for update;
-  if not found or v_acc.reserved_points < p_points then raise exception 'INVALID_POINT_RESERVATION_STATE'; end if;
-  update public.reseller_point_accounts set reserved_points = reserved_points - p_points, updated_at = now() where workspace_id = p_workspace_id returning * into v_acc;
+  select * into v_acc from public.reseller_point_accounts as a where a.workspace_id = p_workspace_id for update;
+  select * into v_existing from public.reseller_point_ledger as l where l.idempotency_key = p_idempotency_key;
+  if found then
+    if v_existing.workspace_id <> p_workspace_id then raise exception 'IDEMPOTENCY_KEY_CONFLICT'; end if;
+    return query select v_existing.id, coalesce(v_acc.balance_points, v_existing.balance_after_points), coalesce(v_acc.reserved_points, v_existing.reserved_after_points), coalesce(v_acc.balance_points - v_acc.reserved_points, 0), true;
+    return;
+  end if;
+  if v_acc.workspace_id is null or v_acc.reserved_points < p_points then raise exception 'INVALID_POINT_RESERVATION_STATE'; end if;
+  update public.reseller_point_accounts as acc set reserved_points = acc.reserved_points - p_points, updated_at = now() where acc.workspace_id = p_workspace_id returning * into v_acc;
 
   insert into public.reseller_point_ledger (workspace_id, entry_type, points, balance_after_points, reserved_after_points, reference_type, reference_id, idempotency_key, note, actor_user_id, metadata)
-  values (p_workspace_id, 'release', p_points, v_acc.balance_points, v_acc.reserved_points, p_reference_type, p_reference_id, p_idempotency_key, coalesce(p_note, ''), p_actor_user_id, coalesce(p_metadata, '{}'::jsonb))
+  values (p_workspace_id, 'release', p_points, v_acc.balance_points, v_acc.reserved_points, p_reference_type, p_reference_id, p_idempotency_key, left(coalesce(p_note, ''), 500), p_actor_user_id, coalesce(p_metadata, '{}'::jsonb))
   returning id into v_ledger_id;
 
   return query select v_ledger_id, v_acc.balance_points, v_acc.reserved_points, (v_acc.balance_points - v_acc.reserved_points), false;

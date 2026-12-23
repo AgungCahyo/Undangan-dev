@@ -6,10 +6,12 @@ import type { BillingWebhookEvent } from "@/src/modules/billing/webhook";
 const state = vi.hoisted(() => ({
   orders: new Map<string, Record<string, unknown>>(),
   events: new Set<string>(),
-  ledgerByKey: new Map<string, { ledgerId: string; balancePoints: number; reservedPoints: number }>(),
+  ledgerByKey: new Map<string, { ledgerId: string; workspaceId?: string; balancePoints: number; reservedPoints: number }>(),
   balancePoints: 0,
   auditLogs: [] as Array<Record<string, unknown>>,
   rpcCalls: [] as Array<{ fn: string; params: Record<string, unknown> }>,
+  nextRpcError: null as null | { code: string; message: string },
+  failOrderUpdateColumns: false,
 }));
 
 function makeFakeDb() {
@@ -55,6 +57,12 @@ function makeFakeDb() {
             const match = findOrder();
             if (updatePayload) {
               if (!match) return { data: null, error: null };
+              if (state.failOrderUpdateColumns && "payment_provider" in updatePayload) {
+                return {
+                  data: null,
+                  error: { code: "42703", message: 'column "payment_provider" does not exist' },
+                };
+              }
               const updated = { ...match, ...updatePayload };
               state.orders.set(String(match.id), updated);
               return { data: updated, error: null };
@@ -98,10 +106,63 @@ function makeFakeDb() {
         };
       }
 
+      if (table === "reseller_point_ledger") {
+        let keyVal = "";
+        const chain = {
+          select() {
+            return chain;
+          },
+          eq(field: string, value: unknown) {
+            if (field === "idempotency_key") keyVal = String(value);
+            return chain;
+          },
+          async maybeSingle() {
+            const hit = state.ledgerByKey.get(keyVal);
+            if (!hit) return { data: null, error: null };
+            return {
+              data: {
+                id: hit.ledgerId,
+                workspace_id: hit.workspaceId ?? WORKSPACE_ID,
+                balance_after_points: hit.balancePoints,
+                reserved_after_points: hit.reservedPoints,
+              },
+              error: null,
+            };
+          },
+        };
+        return chain;
+      }
+
+      if (table === "reseller_point_accounts") {
+        const chain = {
+          select() {
+            return chain;
+          },
+          eq() {
+            return chain;
+          },
+          async maybeSingle() {
+            return {
+              data: {
+                balance_points: state.balancePoints,
+                reserved_points: 0,
+              },
+              error: null,
+            };
+          },
+        };
+        return chain;
+      }
+
       throw new Error(`Unexpected table: ${table}`);
     },
     async rpc(fn: string, params: Record<string, unknown>) {
       state.rpcCalls.push({ fn, params });
+      if (state.nextRpcError) {
+        const err = state.nextRpcError;
+        state.nextRpcError = null;
+        return { data: null, error: err };
+      }
       if (fn === "reseller_point_grant") {
         const key = String(params.p_idempotency_key);
         const existing = state.ledgerByKey.get(key);
@@ -230,6 +291,8 @@ beforeEach(() => {
   state.balancePoints = 0;
   state.auditLogs.length = 0;
   state.rpcCalls.length = 0;
+  state.nextRpcError = null;
+  state.failOrderUpdateColumns = false;
   requireApprovedResellerWorkspaceMock.mockReset();
   fetchMidtransTransactionStatusMock.mockReset();
   requireApprovedResellerWorkspaceMock.mockResolvedValue({ ok: true, workspace: { id: WORKSPACE_ID } });
@@ -389,5 +452,70 @@ describe("reseller point orders — automatic Midtrans flow", () => {
       "revoke insert, update, delete on public.reseller_point_order_events from anon, authenticated"
     );
     expect(sql).not.toMatch(/alter\s+table\s+public\.orders\b/i);
+  });
+
+  it("maps PostgreSQL 42702 ambiguous column error to a clear migration 040 instruction", async () => {
+    seedOrder();
+    state.nextRpcError = {
+      code: "42702",
+      message: 'column reference "balance_points" is ambiguous',
+    };
+    const res = await processVerifiedResellerPointWebhook(makeEvent());
+    expect(res.ok).toBe(false);
+    if (res.ok) return;
+    expect(res.status).toBe(500);
+    expect(res.error).toContain("040_fix_reseller_point_rpcs.sql");
+  });
+
+  it("recovers idempotently from a concurrent 23505 grant race when ledger row exists", async () => {
+    seedOrder();
+    state.balancePoints = 10;
+    state.ledgerByKey.set(`rp:purchase:${ORDER_ID}`, {
+      ledgerId: "led-race-1",
+      workspaceId: WORKSPACE_ID,
+      balancePoints: 10,
+      reservedPoints: 0,
+    });
+    state.nextRpcError = {
+      code: "23505",
+      message: 'duplicate key value violates unique constraint "reseller_point_ledger_idempotency_key_key"',
+    };
+
+    const res = await processVerifiedResellerPointWebhook(makeEvent({ eventId: "mt:race:1" }));
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.data.order.status).toBe("paid");
+    expect(res.data.balancePoints).toBe(10);
+    expect(res.data.pointsGranted).toBe(false);
+    expect(res.data.duplicate).toBe(true);
+  });
+
+  it("falls back to core status/points_granted_at update if migration 039 columns are missing and truncates p_note", async () => {
+    seedOrder({ package_name: "P".repeat(600) });
+    state.failOrderUpdateColumns = true;
+
+    const res = await processVerifiedResellerPointWebhook(makeEvent({ eventId: "mt:fallback:1" }));
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.data.order.status).toBe("paid");
+    expect(res.data.pointsGranted).toBe(true);
+    const grantCall = state.rpcCalls.find((c) => c.fn === "reseller_point_grant");
+    expect(String(grantCall?.params.p_note ?? "").length).toBeLessThanOrEqual(500);
+  });
+
+  it("qualifies all UPDATE column references in migration 040 and preserves service_role-only grants", () => {
+    const sql = readFileSync("supabase/migrations/040_fix_reseller_point_rpcs.sql", "utf8");
+    const executableSql = sql
+      .split("\n")
+      .filter((line) => !line.trim().startsWith("--"))
+      .join("\n");
+    expect(executableSql).toContain("update public.reseller_point_accounts as acc");
+    expect(executableSql).toContain("set balance_points = acc.balance_points + p_points");
+    expect(executableSql).toContain("set balance_points = acc.balance_points - p_points");
+    expect(executableSql).toContain("set reserved_points = acc.reserved_points + p_points");
+    expect(executableSql).toContain("set reserved_points = acc.reserved_points - p_points");
+    expect(executableSql).not.toMatch(/set\s+(balance|reserved)_points\s*=\s*(balance|reserved)_points\b/i);
+    expect(executableSql).toContain("from public, anon, authenticated");
+    expect(executableSql).toContain("to service_role");
   });
 });

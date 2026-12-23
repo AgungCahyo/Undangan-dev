@@ -180,11 +180,27 @@ function parsePointRpcRow(data: unknown): {
   };
 }
 
+function isMissingColumnError(
+  err: { code?: string; message?: string } | null | undefined
+): boolean {
+  if (!err) return false;
+  return err.code === "42703" || /column .* does not exist/i.test(err.message ?? "");
+}
+
 function mapPointRpcError(
-  err: { message?: string; code?: string } | null | undefined,
+  err: { message?: string; code?: string; details?: string; hint?: string } | null | undefined,
   fallback: string
 ): { status: number; error: string } {
   const msg = err?.message ?? "";
+  const code = err?.code ?? "";
+  if (err) {
+    console.error("[reseller-points] RPC failed", {
+      code,
+      message: msg,
+      details: err.details,
+      hint: err.hint,
+    });
+  }
   if (msg.includes("INSUFFICIENT_RESELLER_POINTS")) {
     return {
       status: 402,
@@ -214,6 +230,27 @@ function mapPointRpcError(
   }
   if (msg.includes("WORKSPACE_NOT_FOUND")) {
     return { status: 404, error: "Workspace reseller tidak ditemukan." };
+  }
+  if (code === "42702" || /ambiguous/i.test(msg)) {
+    return {
+      status: 500,
+      error:
+        "Fungsi saldo poin perlu diperbarui di database. Jalankan migrasi 040_fix_reseller_point_rpcs.sql di Supabase SQL Editor.",
+    };
+  }
+  if (code === "42883" || /could not find the function/i.test(msg)) {
+    return {
+      status: 503,
+      error:
+        "Fungsi saldo poin belum tersedia di database. Jalankan migrasi 035 & 040 di Supabase SQL Editor.",
+    };
+  }
+  if (code === "42501" || /permission denied/i.test(msg)) {
+    return {
+      status: 500,
+      error:
+        "Server tidak memiliki izin menjalankan fungsi saldo poin. Jalankan ulang GRANT di migrasi 040.",
+    };
   }
   if (isMissingRelationError(err)) {
     return { status: 503, error: "Skema poin reseller belum siap. Jalankan migrasi 035 terlebih dahulu." };
@@ -1973,7 +2010,8 @@ export async function createOrGetResellerPointOrderSnapToken(
   }
 
   const now = new Date().toISOString();
-  const { data: updated } = await db
+  let updated: Record<string, unknown> | null = null;
+  const updRes = await db
     .from("reseller_point_orders")
     .update({
       payment_method: "midtrans_snap",
@@ -1985,6 +2023,29 @@ export async function createOrGetResellerPointOrderSnapToken(
     .eq("id", order.id)
     .select("*")
     .maybeSingle();
+
+  if (updRes.error) {
+    if (isMissingColumnError(updRes.error)) {
+      console.warn(
+        "[reseller-points] Migration 039 columns missing when saving Snap metadata; falling back to core columns.",
+        updRes.error.message
+      );
+      const fallbackUpd = await db
+        .from("reseller_point_orders")
+        .update({
+          payment_method: "midtrans_snap",
+          updated_at: now,
+        })
+        .eq("id", order.id)
+        .select("*")
+        .maybeSingle();
+      updated = (fallbackUpd.data as Record<string, unknown> | null) ?? null;
+    } else {
+      console.error("[reseller-points] Failed saving Snap metadata:", updRes.error);
+    }
+  } else {
+    updated = (updRes.data as Record<string, unknown> | null) ?? null;
+  }
 
   return {
     ok: true,
@@ -2103,6 +2164,12 @@ export async function processVerifiedResellerPointWebhook(
     const pointsAmount = Number(order.points_amount);
     const grantIdemKey = buildResellerPointIdempotencyKey("purchase", String(order.id));
 
+    const grantNote =
+      `Pembayaran otomatis Midtrans ${String(order.package_name)} (${String(order.order_code)})`.slice(
+        0,
+        500
+      );
+
     const { data: rpcData, error: rpcErr } = await db.rpc("reseller_point_grant", {
       p_workspace_id: workspaceId,
       p_points: pointsAmount,
@@ -2110,7 +2177,7 @@ export async function processVerifiedResellerPointWebhook(
       p_reference_type: "reseller_point_order",
       p_reference_id: String(order.id),
       p_idempotency_key: grantIdemKey,
-      p_note: `Pembayaran otomatis Midtrans ${String(order.package_name)} (${String(order.order_code)})`,
+      p_note: grantNote,
       p_actor_user_id: null,
       p_metadata: {
         orderCode: String(order.order_code),
@@ -2121,18 +2188,48 @@ export async function processVerifiedResellerPointWebhook(
       },
     });
 
+    let parsed: ReturnType<typeof parsePointRpcRow> = null;
     if (rpcErr) {
-      const mapped = mapPointRpcError(rpcErr, "Gagal menambahkan poin dari pembayaran otomatis.");
-      return { ok: false, status: mapped.status, error: mapped.error };
+      if (rpcErr.code === "23505" || /idempotency_key/i.test(rpcErr.message ?? "")) {
+        // Concurrent webhook + sync race: the winning transaction already committed the ledger entry.
+        const { data: existingLed } = await db
+          .from("reseller_point_ledger")
+          .select("id, workspace_id, balance_after_points, reserved_after_points")
+          .eq("idempotency_key", grantIdemKey)
+          .maybeSingle();
+        if (existingLed && String(existingLed.workspace_id) === workspaceId) {
+          const { data: accNow } = await db
+            .from("reseller_point_accounts")
+            .select("balance_points, reserved_points")
+            .eq("workspace_id", workspaceId)
+            .maybeSingle();
+          const bal = Number(accNow?.balance_points ?? existingLed.balance_after_points ?? 0);
+          const resv = Number(accNow?.reserved_points ?? existingLed.reserved_after_points ?? 0);
+          parsed = {
+            ledgerId: String(existingLed.id),
+            balancePoints: bal,
+            reservedPoints: resv,
+            availablePoints: Math.max(0, bal - resv),
+            duplicate: true,
+          };
+        }
+      }
+
+      if (!parsed) {
+        const mapped = mapPointRpcError(rpcErr, "Gagal menambahkan poin dari pembayaran otomatis.");
+        return { ok: false, status: mapped.status, error: mapped.error };
+      }
+    } else {
+      parsed = parsePointRpcRow(rpcData);
     }
 
-    const parsed = parsePointRpcRow(rpcData);
     if (!parsed) {
       return { ok: false, status: 500, error: "Respons pemberian poin otomatis tidak valid." };
     }
 
     const now = new Date().toISOString();
-    const { data: updated } = await db
+    let updated: Record<string, unknown> | null = null;
+    const updRes = await db
       .from("reseller_point_orders")
       .update({
         status: "paid",
@@ -2145,6 +2242,34 @@ export async function processVerifiedResellerPointWebhook(
       .eq("id", order.id)
       .select("*")
       .maybeSingle();
+
+    if (updRes.error) {
+      if (isMissingColumnError(updRes.error)) {
+        console.warn(
+          "[reseller-points] Migration 039 columns missing when marking order paid; falling back to core columns.",
+          updRes.error.message
+        );
+        const fallbackUpd = await db
+          .from("reseller_point_orders")
+          .update({
+            status: "paid",
+            points_granted_at: order.points_granted_at ?? now,
+            updated_at: now,
+          })
+          .eq("id", order.id)
+          .select("*")
+          .maybeSingle();
+        if (fallbackUpd.error) {
+          console.error("[reseller-points] Fallback order paid update failed:", fallbackUpd.error);
+        } else {
+          updated = (fallbackUpd.data as Record<string, unknown> | null) ?? null;
+        }
+      } else {
+        console.error("[reseller-points] Order paid update failed:", updRes.error);
+      }
+    } else {
+      updated = (updRes.data as Record<string, unknown> | null) ?? null;
+    }
 
     if (!parsed.duplicate) {
       await db

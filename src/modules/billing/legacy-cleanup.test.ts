@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PACKAGES } from "./packages-catalog";
 import {
@@ -11,8 +11,32 @@ import {
 import { evaluatePremiumPublishConflicts } from "./premium-features";
 import { nadiaDimasDocument } from "../invitations/seeds/nadia-dimas";
 
-describe("Personal legacy business model cleanup regressions", () => {
-  it("keeps Personal editor components free of legacy tier badges and editing-time paywall copy", () => {
+describe("Personal legacy business model & Studio removal regressions", () => {
+  it("removes the legacy Studio Editor files and keeps /e2e/studio redirecting cleanly", () => {
+    const removedFiles = [
+      "src/components/dashboard/editor/VisualEditorStudio.tsx",
+      "src/components/dashboard/editor/LayersPanel.tsx",
+      "src/components/dashboard/editor/PropertiesInspector.tsx",
+      "src/components/dashboard/editor/GlobalInspectorPanel.tsx",
+      "src/components/dashboard/editor/CustomSectionInspector.tsx",
+      "src/components/dashboard/editor/studio-panel-prefs.ts",
+      "src/components/dashboard/editor/studio-panel-prefs.test.ts",
+      "src/components/dashboard/editor/useStudioPanelPrefs.ts",
+      "src/components/e2e/StudioE2EHarness.tsx",
+      "tests/e2e/studio-modes.spec.ts",
+    ];
+    for (const file of removedFiles) {
+      expect(existsSync(file), `${file} should be deleted`).toBe(false);
+    }
+
+    const redirectRoute = readFileSync("app/e2e/studio/page.tsx", "utf8");
+    expect(redirectRoute).toContain('redirect("/e2e/builder")');
+
+    const pkg = readFileSync("package.json", "utf8");
+    expect(pkg).not.toContain("@dnd-kit/");
+  });
+
+  it("keeps Personal editor components free of legacy tier badges, editing-time paywall copy, and Studio links", () => {
     const personalization = readFileSync(
       "src/components/dashboard/builder/BuilderPersonalizationStep.tsx",
       "utf8"
@@ -21,6 +45,8 @@ describe("Personal legacy business model cleanup regressions", () => {
     expect(personalization).not.toContain("Premium · Aktif di Paket Anda");
     expect(personalization).not.toContain("memerlukan paket Premium");
     expect(personalization).not.toContain('tierLabel="Gratis"');
+    expect(personalization).not.toContain("onOpenVisualStudio");
+    expect(personalization).not.toContain("open-advanced-editor");
     expect(personalization).toContain("Add-on Opsional");
 
     const musicStudio = readFileSync(
@@ -36,23 +62,12 @@ describe("Personal legacy business model cleanup regressions", () => {
     expect(musicLib).not.toContain("Lirik Premium");
     expect(musicLib).toContain("Dengan Lirik");
 
-    const inspector = readFileSync(
-      "src/components/dashboard/editor/PropertiesInspector.tsx",
-      "utf8"
-    );
-    expect(inspector).not.toContain("memerlukan paket Premium");
-
-    const layers = readFileSync(
-      "src/components/dashboard/editor/LayersPanel.tsx",
-      "utf8"
-    );
-    expect(layers).not.toContain("· Premium");
-    expect(layers).not.toContain("Terbit butuh Premium");
-
     const builder = readFileSync(
       "src/components/dashboard/builder/InvitationBuilder.tsx",
       "utf8"
     );
+    expect(builder).not.toContain("VisualEditorStudio");
+    expect(builder).not.toContain("onOpenVisualStudio");
     expect(builder).not.toContain('? "Termasuk Reseller"');
     expect(builder).not.toContain("Tayangkan Tanpa Fitur Premium");
 
@@ -60,6 +75,9 @@ describe("Personal legacy business model cleanup regressions", () => {
       "src/components/dashboard/InvitationWorkspaceClient.tsx",
       "utf8"
     );
+    expect(workspace).not.toContain("VisualEditorStudio");
+    expect(workspace).not.toContain("onOpenVisualStudio");
+    expect(workspace).not.toContain('viewMode === "visual"');
     expect(workspace).not.toContain("showReadiness && !premiumEval.allowed");
     expect(workspace).not.toContain("Draft menggunakan fitur Premium:");
     expect(workspace).not.toContain('"Draft Gratis"');

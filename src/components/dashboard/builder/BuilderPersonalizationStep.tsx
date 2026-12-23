@@ -13,7 +13,6 @@ import {
   Pause,
   Play,
   ScrollText,
-  SlidersHorizontal,
   Upload,
 } from "lucide-react";
 import {
@@ -70,7 +69,6 @@ interface BuilderPersonalizationStepProps {
     coalesceKey?: string
   ) => void;
   onOpenTemplateGallery?: () => void;
-  onOpenVisualStudio?: () => void;
 }
 
 function LayoutVariantPicker<T extends string>({
@@ -234,7 +232,6 @@ export function BuilderPersonalizationStep({
   photoBoothEntitled,
   onUpdateDocument,
   onOpenTemplateGallery,
-  onOpenVisualStudio,
 }: BuilderPersonalizationStepProps) {
   const activeTemplate = resolveTemplateDesignSystem(doc);
   const coupleSection = doc.sections.find((s) => s.type === "couple");
@@ -1188,29 +1185,6 @@ export function BuilderPersonalizationStep({
           </p>
         </FeatureCardShell>
       </div>
-
-      {onOpenVisualStudio && (
-        <section className="border border-dashed border-[var(--border)] bg-[var(--bg-secondary)]/40 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="space-y-0.5 min-w-0">
-            <p className="font-body text-xs font-semibold text-[var(--text-primary)] inline-flex items-center gap-1.5">
-              <SlidersHorizontal size={13} aria-hidden="true" />
-              Mode Desain Lanjutan (Atur tata letak bebas)
-            </p>
-            <p className="font-body text-xs text-[var(--text-secondary)]">
-              Opsional: atur font, warna, jarak antar bagian, dan urutan tampilan secara mendetail.
-            </p>
-          </div>
-          <button
-            type="button"
-            data-testid="open-advanced-editor"
-            onClick={onOpenVisualStudio}
-            className="min-h-[42px] px-4 shrink-0 inline-flex items-center justify-center gap-1.5 border border-[var(--border)] bg-[var(--bg-elevated)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)] transition-colors whitespace-nowrap"
-          >
-            <SlidersHorizontal size={13} aria-hidden="true" />
-            Buka Mode Lanjutan
-          </button>
-        </section>
-      )}
     </div>
   );
 }

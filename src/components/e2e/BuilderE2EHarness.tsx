@@ -1,11 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Eye, FileText, LayoutGrid, X } from "lucide-react";
+import { Eye, FileText, X } from "lucide-react";
 import { DocumentRenderer } from "@/src/components/invitation/DocumentRenderer";
 import { resolvePreviewImageUrl } from "@/src/lib/image-optimization";
 import { InvitationBuilder } from "@/src/components/dashboard/builder/InvitationBuilder";
-import { VisualEditorStudio } from "@/src/components/dashboard/editor/VisualEditorStudio";
 import { stopAllActiveAudio } from "@/src/lib/audio-coordinator";
 import {
   canRedo,
@@ -33,7 +32,7 @@ export function BuilderE2EHarness({
   initialDocument: InvitationDocumentV1;
 }) {
   const [history, setHistory] = useState(() => createEditorHistory(initialDocument));
-  const [mode, setMode] = useState<"builder" | "visual" | "preview" | "operations">("builder");
+  const [mode, setMode] = useState<"builder" | "preview" | "operations">("builder");
   const [isPublished, setIsPublished] = useState(false);
   const [pickerState, setPickerState] = useState<{
     currentUrl: string;
@@ -45,16 +44,6 @@ export function BuilderE2EHarness({
     () => evaluatePublicationReadiness(doc, "nadia-dimas"),
     [doc]
   );
-
-  const commit = (
-    nextDoc: InvitationDocumentV1,
-    coalesceKey?: string,
-    skipClone = false
-  ) => {
-    setHistory((prev) =>
-      commitEditorHistory(prev, nextDoc, { coalesceKey, skipClone })
-    );
-  };
 
   const update = (
     updater: (prev: InvitationDocumentV1) => InvitationDocumentV1,
@@ -68,25 +57,9 @@ export function BuilderE2EHarness({
     );
   };
 
-  const openMode = (nextMode: "builder" | "visual" | "preview" | "operations") => {
+  const openMode = (nextMode: "builder" | "preview" | "operations") => {
     stopAllActiveAudio({ resetTime: true });
     setMode(nextMode);
-  };
-
-  const entitlements = {
-    maxInvitations: 5,
-    maxGuests: 500,
-    maxStorageMb: 500,
-    canPublish: true,
-    photoBooth: true,
-    photoWall: true,
-    whatsappBlast: true,
-    removeBranding: true,
-    premiumTemplates: true,
-    customDomain: true,
-    backgroundMusic: true,
-    syncedLyrics: true,
-    miniGame: true,
   };
 
   return (
@@ -121,7 +94,6 @@ export function BuilderE2EHarness({
               setIsPublished(true);
             }
           }}
-          onOpenVisualStudio={() => openMode("visual")}
           onOpenOperations={() => openMode("operations")}
           onOpenMediaPicker={(currentUrl, onSelect) =>
             setPickerState({
@@ -133,53 +105,6 @@ export function BuilderE2EHarness({
             })
           }
         />
-      ) : mode === "visual" ? (
-        <div className="h-[100dvh] flex flex-col overflow-hidden bg-[var(--bg-secondary)]">
-          <VisualEditorStudio
-            document={doc}
-            invitationSlug="nadia-dimas"
-            invitationId="e2e-builder"
-            canEdit
-            entitlements={entitlements}
-            canUndo={canUndo(history)}
-            canRedo={canRedo(history)}
-            undoCount={history.past.length}
-            autosaveState="saved"
-            dirty={false}
-            saving={false}
-            workspaceChrome={{
-              title: doc.meta.title,
-              slug: "nadia-dimas",
-              lifecycleLabel: isPublished ? "Terbit" : "Draft",
-              hasUnpublishedChanges: false,
-              isPublished,
-              readinessReady: readiness.ready,
-              readinessMissingCount: readiness.missingCount,
-              showReadiness: false,
-              publishing: false,
-              onToggleReadiness: () => {},
-              onOpenViewMode: (target) => {
-                if (target === "builder") openMode("builder");
-                else if (target === "preview") openMode("preview");
-                else if (target === "operations") openMode("operations");
-              },
-              onPublish: () => setIsPublished(true),
-            }}
-            onUndo={() => setHistory((prev) => undoEditorHistory(prev))}
-            onRedo={() => setHistory((prev) => redoEditorHistory(prev))}
-            onUpdateDocument={update}
-            onCommitDocument={commit}
-            onOpenMediaPicker={(currentUrl, onSelect) =>
-              setPickerState({
-                currentUrl,
-                onSelect: (url) => {
-                  onSelect(url);
-                  setPickerState(null);
-                },
-              })
-            }
-          />
-        </div>
       ) : mode === "operations" ? (
         <div className="min-h-screen flex flex-col">
           <header className="border-b border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-3 flex items-center justify-between gap-3">
@@ -213,15 +138,7 @@ export function BuilderE2EHarness({
                 className="btn-editorial-sm inline-flex items-center gap-1.5"
               >
                 <FileText size={13} />
-                Builder
-              </button>
-              <button
-                type="button"
-                onClick={() => openMode("visual")}
-                className="btn-editorial-sm inline-flex items-center gap-1.5"
-              >
-                <LayoutGrid size={13} />
-                Editor Lanjutan
+                Kembali ke Editor
               </button>
             </div>
           </header>

@@ -41,9 +41,10 @@ import type { PremiumFeatureConflict } from "@/src/modules/billing/premium-featu
 import { formatIndonesianDate } from "@/src/modules/billing/customer-status";
 import { stopAllActiveAudio } from "@/src/lib/audio-coordinator";
 import { resolvePreviewImageUrl } from "@/src/lib/image-optimization";
-import type { AutosaveState } from "@/src/components/dashboard/editor/VisualEditorStudio";
 import { LoadingRows } from "@/src/components/ui/primitives";
 import { useToast } from "@/src/components/ui/Toast";
+
+export type AutosaveState = "idle" | "pending" | "saving" | "saved" | "error" | "conflict";
 import { BuilderStepForms } from "./BuilderStepForms";
 import { BuilderPhotosStep } from "./BuilderPhotosStep";
 import { BuilderPersonalizationStep } from "./BuilderPersonalizationStep";
@@ -103,7 +104,6 @@ interface InvitationBuilderProps {
   ) => void;
   onDisablePremiumNonDestructive: () => void;
   onPublish: () => Promise<void> | void;
-  onOpenVisualStudio: () => void;
   onOpenOperations: () => void;
   onOpenMediaPicker: (currentUrl: string, onSelect: (url: string) => void) => void;
 }
@@ -126,7 +126,6 @@ const BuilderTemplateCard = memo(function BuilderTemplateCard({
   tpl,
   isSelected,
   canEdit,
-  isResellerWorkspace,
   priority,
   onSelect,
   onPreview,
@@ -134,7 +133,6 @@ const BuilderTemplateCard = memo(function BuilderTemplateCard({
   tpl: (typeof TEMPLATE_DESIGN_SYSTEM_LIST)[number];
   isSelected: boolean;
   canEdit: boolean;
-  isResellerWorkspace: boolean;
   priority: boolean;
   onSelect: (id: TemplateId) => void;
   onPreview: (id: TemplateId) => void;
@@ -273,7 +271,6 @@ export function InvitationBuilder({
   onUpdateDocument,
   onDisablePremiumNonDestructive,
   onPublish,
-  onOpenVisualStudio,
   onOpenOperations,
   onOpenMediaPicker,
 }: InvitationBuilderProps) {
@@ -575,7 +572,6 @@ export function InvitationBuilder({
                   tpl={tpl}
                   isSelected={activeTemplate.id === tpl.id}
                   canEdit={canEdit}
-                  isResellerWorkspace={isResellerWorkspace}
                   priority={idx < 3}
                   onSelect={handleSelectTemplate}
                   onPreview={handleOpenTemplatePreview}
@@ -722,10 +718,6 @@ export function InvitationBuilder({
             photoBoothEntitled={photoBoothEntitled}
             onUpdateDocument={onUpdateDocument}
             onOpenTemplateGallery={() => goToStep("template")}
-            onOpenVisualStudio={() => {
-              stopAllActiveAudio({ resetTime: true });
-              onOpenVisualStudio();
-            }}
           />
         )}
 

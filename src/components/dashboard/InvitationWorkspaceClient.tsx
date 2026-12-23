@@ -43,8 +43,7 @@ import { stopAllActiveAudio } from "@/src/lib/audio-coordinator";
 import { InvitationContentEditors } from "./editor/InvitationContentEditors";
 import { SectionTabs } from "@/src/components/ui/SectionTabs";
 import { MusicStudioPanel } from "./editor/MusicStudioPanel";
-import type { AutosaveState } from "./editor/VisualEditorStudio";
-import { InvitationBuilder } from "./builder/InvitationBuilder";
+import { InvitationBuilder, type AutosaveState } from "./builder/InvitationBuilder";
 import { LoadingRows, WorkspacePageSkeleton } from "@/src/components/ui/primitives";
 import { useToast } from "@/src/components/ui/Toast";
 import {
@@ -65,10 +64,6 @@ const InvitationOperationsPanel = dynamic(
 const MediaLibraryPanel = dynamic(
   () => import("./media/MediaLibraryPanel").then((m) => m.MediaLibraryPanel),
   { loading: () => <LoadingRows rows={4} /> }
-);
-const VisualEditorStudio = dynamic(
-  () => import("./editor/VisualEditorStudio").then((m) => m.VisualEditorStudio),
-  { loading: () => <WorkspacePageSkeleton variant="flow" />, ssr: false }
 );
 
 interface InvitationWorkspaceClientProps {
@@ -106,7 +101,7 @@ export function InvitationWorkspaceClient({
   const [history, setHistory] = useState(() => createEditorHistory(initialDetail.draftDocument));
   const draftDoc = history.present;
   const [viewMode, setViewMode] = useState<
-    "builder" | "visual" | "edit" | "operations" | "preview"
+    "builder" | "edit" | "operations" | "preview"
   >(
     initialTab === "operations"
       ? "operations"
@@ -114,9 +109,7 @@ export function InvitationWorkspaceClient({
         ? "edit"
         : initialTab === "preview"
           ? "preview"
-          : initialTab === "visual"
-            ? "visual"
-            : "builder"
+          : "builder"
   );
   const [activeTab, setActiveTab] = useState<
     "general" | "music" | "couple" | "sections" | "media" | "revisions"
@@ -957,14 +950,8 @@ export function InvitationWorkspaceClient({
   );
 
   return (
-    <div
-      className={
-        viewMode === "visual"
-          ? "h-[100dvh] overflow-hidden bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col"
-          : "min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col"
-      }
-    >
-      {viewMode !== "visual" && viewMode !== "builder" && (
+    <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col">
+      {viewMode !== "builder" && (
         <header
           className={`sticky top-0 ${
             viewMode === "preview" ? "z-[60]" : "z-30"
@@ -1137,56 +1124,7 @@ export function InvitationWorkspaceClient({
             toast.success(msg);
           }}
           onPublish={() => handlePublish()}
-          onOpenVisualStudio={() => setViewMode("visual")}
           onOpenOperations={() => setViewMode("operations")}
-          onOpenMediaPicker={(currentUrl, onSelect) =>
-            setPickerState({
-              currentUrl,
-              onSelect: (url) => {
-                onSelect(url);
-                setPickerState(null);
-              },
-            })
-          }
-        />
-      ) : viewMode === "visual" ? (
-        <VisualEditorStudio
-          document={draftDoc}
-          invitationSlug={invitation.slug}
-          invitationId={invitation.id}
-          canEdit={canEdit}
-          entitlements={{
-            ...detail.entitlements,
-            syncedLyrics: effectiveSyncedLyricsEntitled,
-            miniGame: effectiveMiniGameEntitled,
-          }}
-          canUndo={canUndo(history)}
-          canRedo={canRedo(history)}
-          undoCount={history.past.length}
-          autosaveState={autosaveState}
-          autosaveError={autosaveError}
-          dirty={dirty}
-          saving={saving}
-          workspaceChrome={{
-            title: draftDoc.meta.title,
-            slug: invitation.slug,
-            lifecycleLabel,
-            hasUnpublishedChanges: invitation.hasUnpublishedChanges,
-            isPublished: lifecycleStatus === "published",
-            readinessReady: readiness.ready,
-            readinessMissingCount: readiness.missingCount,
-            showReadiness,
-            publishing,
-            onToggleReadiness: () => setShowReadiness((prev) => !prev),
-            onOpenViewMode: (mode) => setViewMode(mode),
-            onPublish: () => void handlePublish(),
-          }}
-          banners={workspaceBanners}
-          onUndo={handleUndo}
-          onRedo={handleRedo}
-          onManualSave={() => void handleSaveDraft()}
-          onUpdateDocument={updateDraft}
-          onCommitDocument={commitDraft}
           onOpenMediaPicker={(currentUrl, onSelect) =>
             setPickerState({
               currentUrl,

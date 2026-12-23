@@ -270,6 +270,17 @@ describe("migration 036 & architectural isolation invariants", () => {
     expect(sql037).not.toMatch(/drop\s+table/i);
     expect(sql037).not.toMatch(/where code = 'basic'/i);
     expect(sql037).not.toMatch(/where code = 'premium'/i);
+
+    const sql038 = readFileSync(
+      "supabase/migrations/038_seed_reseller_point_packages.sql",
+      "utf8"
+    );
+    expect(sql038).toContain("'poin-5'");
+    expect(sql038).toContain("'poin-10'");
+    expect(sql038).toContain("'poin-25'");
+    expect(sql038).toContain("'poin-50'");
+    expect(sql038).toContain("on conflict (code) do nothing");
+    expect(sql038).not.toMatch(/drop\s+table/i);
   });
 
   it("enforces optimized PhotoBooth JPEG defaults and per-invitation submit quota", () => {

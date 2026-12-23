@@ -338,6 +338,11 @@ export function ResellerPointsPanel({
                     <p className="font-display text-2xl tabular-nums text-[var(--text-primary)]">
                       {pkg.priceIdr > 0 ? formatIdr(pkg.priceIdr) : "Hubungi Admin"}
                     </p>
+                    {pkg.priceIdr > 0 && pkg.points > 0 && (
+                      <p className="font-body text-xs text-[var(--text-tertiary)] tabular-nums">
+                        {formatIdr(Math.round(pkg.priceIdr / pkg.points))} / poin
+                      </p>
+                    )}
                     {pkg.description && (
                       <p className="font-body text-xs text-[var(--text-secondary)] leading-relaxed">
                         {pkg.description}

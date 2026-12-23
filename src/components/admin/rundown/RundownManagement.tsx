@@ -29,9 +29,13 @@ import {
 import { getErrorMessage } from "@/src/lib/errors";
 import { RundownComposer } from "./RundownComposer";
 import { RundownPreview } from "./RundownPreview";
+import { ConfirmDialog } from "@/src/components/ui/primitives";
+import { useToast } from "@/src/components/ui/Toast";
 
 export function RundownManagement() {
+  const toast = useToast();
   const [items, setItems] = useState<RundownItem[]>([]);
+  const [confirmDeleteItem, setConfirmDeleteItem] = useState<RundownItem | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -90,8 +94,13 @@ export function RundownManagement() {
     }
   };
 
-  const handleDelete = async (item: RundownItem) => {
-    if (!window.confirm(`Hapus item rundown "${item.title}"?`)) return;
+  const handleDelete = (item: RundownItem) => {
+    setConfirmDeleteItem(item);
+  };
+
+  const confirmDelete = async () => {
+    const item = confirmDeleteItem;
+    if (!item) return;
     setBusy(`delete-${item.id}`);
     setError(null);
     setNotice(null);
@@ -100,8 +109,12 @@ export function RundownManagement() {
       setItems((prev) => prev.filter((row) => row.id !== item.id));
       if (editingItem?.id === item.id) setEditingItem(null);
       setNotice("Item rundown dihapus.");
+      toast.success("Item rundown berhasil dihapus.");
+      setConfirmDeleteItem(null);
     } catch (err) {
-      setError(getErrorMessage(err, "Gagal menghapus item rundown."));
+      const msg = getErrorMessage(err, "Gagal menghapus item rundown.");
+      setError(msg);
+      toast.error(msg);
     } finally {
       setBusy(null);
     }
@@ -321,6 +334,17 @@ export function RundownManagement() {
           })}
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmDeleteItem !== null}
+        title="Hapus item rundown?"
+        description={`Item "${confirmDeleteItem?.title ?? ""}" akan dihapus secara permanen dari susunan acara.`}
+        confirmLabel="Hapus Item"
+        destructive
+        busy={confirmDeleteItem !== null && busy === `delete-${confirmDeleteItem.id}`}
+        onCancel={() => setConfirmDeleteItem(null)}
+        onConfirm={() => void confirmDelete()}
+      />
     </div>
   );
 }

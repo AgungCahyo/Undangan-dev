@@ -3,8 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LogOut } from "lucide-react";
+import { ArrowLeftRight, LogOut } from "lucide-react";
 import { BRAND_NAME } from "@/src/config/brand";
+import { useToast } from "@/src/components/ui/Toast";
 
 export type WorkspaceSection = "invitations" | "billing" | "account" | "business";
 
@@ -13,6 +14,7 @@ interface WorkspaceHeaderProps {
   workspaceName?: string;
   userEmail?: string;
   tenantType?: "personal" | "reseller" | "whitelabel";
+  canSwitchWorkspace?: boolean;
 }
 
 const PERSONAL_LINKS: ReadonlyArray<{
@@ -31,7 +33,6 @@ const RESELLER_LINKS: ReadonlyArray<{
   label: string;
 }> = [
   { key: "business", href: "/business/dashboard", label: "Kelola Klien" },
-  { key: "invitations", href: "/dashboard", label: "Undangan Saya" },
   { key: "billing", href: "/business/dashboard?tab=points", label: "Poin & Riwayat" },
   { key: "account", href: "/dashboard/account", label: "Pengaturan Akun" },
 ];
@@ -40,15 +41,18 @@ const RESELLER_LINKS: ReadonlyArray<{
  * Unified authenticated navigation header shared across
  * /dashboard, /dashboard/billing, /dashboard/account, /business/dashboard, and /business/onboarding.
  * Keeps personal couple accounts focused on their own invitations, payments, and account,
- * while approved reseller/whitelabel workspaces get reseller-first navigation.
+ * while approved reseller/whitelabel workspaces stay strictly reseller-focused.
+ * When a user holds both workspace types, an explicit context switch link is shown.
  */
 export function WorkspaceHeader({
   active,
   workspaceName,
   userEmail,
   tenantType = "personal",
+  canSwitchWorkspace = false,
 }: WorkspaceHeaderProps) {
   const router = useRouter();
+  const toast = useToast();
   const [signingOut, setSigningOut] = useState(false);
 
   const isReseller = tenantType !== "personal";
@@ -57,9 +61,21 @@ export function WorkspaceHeader({
   const handleSignOut = async () => {
     if (signingOut) return;
     setSigningOut(true);
-    await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
-    router.replace("/login");
-    router.refresh();
+    try {
+      const res = await fetch("/api/auth/logout", { method: "POST" });
+      if (!res.ok) {
+        const json = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(json.error || "Gagal mengakhiri sesi. Silakan coba kembali.");
+      }
+      toast.success("Anda telah keluar dari akun.");
+      router.replace("/login");
+      router.refresh();
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Gagal mengakhiri sesi. Silakan coba kembali."
+      );
+      setSigningOut(false);
+    }
   };
 
   return (
@@ -73,7 +89,7 @@ export function WorkspaceHeader({
           >
             {BRAND_NAME}
           </Link>
-          {tenantType !== "personal" && workspaceName ? (
+          {isReseller && workspaceName ? (
             <>
               <span aria-hidden="true" className="text-[var(--border)] hidden sm:inline">
                 /
@@ -107,6 +123,15 @@ export function WorkspaceHeader({
               </Link>
             );
           })}
+          {canSwitchWorkspace ? (
+            <Link
+              href={isReseller ? "/dashboard" : "/business/dashboard"}
+              className="snap-start inline-flex items-center gap-1.5 min-h-[42px] md:min-h-[64px] font-body text-xs text-[var(--accent)] hover:text-[var(--text-primary)] whitespace-nowrap shrink-0 border-b-2 border-transparent transition-colors"
+            >
+              <ArrowLeftRight size={13} strokeWidth={1.7} aria-hidden="true" />
+              {isReseller ? "Mode Personal" : "Mode Reseller"}
+            </Link>
+          ) : null}
         </nav>
 
         {/* Zone 3: Account & sign-out */}
@@ -118,7 +143,7 @@ export function WorkspaceHeader({
           ) : null}
           <button
             type="button"
-            onClick={handleSignOut}
+            onClick={() => void handleSignOut()}
             disabled={signingOut}
             className="btn-editorial-sm min-h-[36px] !py-1.5 !px-3 whitespace-nowrap shrink-0 disabled:opacity-60"
           >

@@ -11,6 +11,7 @@ import {
   prependCachedImageAsset,
   removeCachedMediaAsset,
 } from "@/src/lib/media-library-cache";
+import { useToast } from "@/src/components/ui/Toast";
 
 export interface UploadedMediaAsset {
   id: string;
@@ -44,6 +45,7 @@ export function MediaLibraryPanel({
   selectedUrl,
   onClose,
 }: MediaLibraryPanelProps) {
+  const toast = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [assets, setAssets] = useState<UploadedMediaAsset[]>(
     () => getCachedMediaLibrary(invitationId)?.assets ?? []
@@ -104,8 +106,11 @@ export function MediaLibraryPanel({
       if (onSelectUrl && json.asset.publicUrl) {
         onSelectUrl(json.asset.publicUrl);
       }
+      toast.success("Foto berhasil diunggah.");
     } catch (err) {
-      setError(getErrorMessage(err, "Gagal mengunggah gambar."));
+      const msg = getErrorMessage(err, "Gagal mengunggah gambar.");
+      setError(msg);
+      toast.error(msg);
     } finally {
       setUploading(false);
     }
@@ -125,8 +130,11 @@ export function MediaLibraryPanel({
       removeCachedMediaAsset(invitationId, assetId);
       setAssets((prev) => prev.filter((a) => a.id !== assetId));
       setConfirmDeleteId(null);
+      toast.success("Media berhasil dihapus.");
     } catch (err) {
-      setError(getErrorMessage(err, "Gagal menghapus media."));
+      const msg = getErrorMessage(err, "Gagal menghapus media.");
+      setError(msg);
+      toast.error(msg);
     }
   };
 
@@ -138,9 +146,11 @@ export function MediaLibraryPanel({
     try {
       await navigator.clipboard.writeText(url);
       setCopiedUrl(url);
+      toast.success("URL media disalin.");
       setTimeout(() => setCopiedUrl((c) => (c === url ? null : c)), 2000);
     } catch {
       setError(`Salin manual: ${url}`);
+      toast.warning("Tidak dapat menyalin otomatis. Salin URL secara manual.");
     }
   };
 

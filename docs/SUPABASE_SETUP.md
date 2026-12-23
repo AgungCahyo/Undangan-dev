@@ -24,6 +24,9 @@ Di **Authentication → Providers → Email**:
 - Aktifkan **Email** provider.
 - Untuk produksi, aktifkan **Confirm email** dan konfigurasikan **Custom SMTP** di **Project Settings → Auth → SMTP Settings** agar email verifikasi dan reset password terkirim andal.
 
+Di **Authentication → Providers → Google**:
+- Lihat panduan lengkap konfigurasi Google Cloud Console, Authorized Redirect URI, dan allowlist URL per environment di [`docs/GOOGLE_OAUTH_SETUP.md`](./GOOGLE_OAUTH_SETUP.md).
+
 ### Langkah 3 — Jalankan `supabase/init_kalanikah_full.sql`
 1. Buka **SQL Editor → New Query**.
 2. Salin seluruh isi [`supabase/init_kalanikah_full.sql`](../supabase/init_kalanikah_full.sql).

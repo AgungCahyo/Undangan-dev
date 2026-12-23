@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getAuthenticatedUser } from "@/src/server/auth";
-import { safeRedirectPath } from "@/src/lib/safe-redirect";
+import { safeAuthNextPath } from "@/src/lib/safe-redirect";
 import { LoginFormClient } from "@/src/components/auth/LoginFormClient";
 import { BRAND_META_SUFFIX } from "@/src/config/brand";
 
@@ -10,6 +10,22 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: `Masuk — ${BRAND_META_SUFFIX}`,
   robots: { index: false, follow: false },
+};
+
+const LOGIN_ERROR_MESSAGES: Record<string, string> = {
+  auth_callback_failed:
+    "Sesi verifikasi gagal diproses atau tautan sudah kedaluwarsa. Silakan coba masuk kembali atau minta tautan baru.",
+  auth_not_configured:
+    "Autentikasi Supabase belum dikonfigurasi pada environment ini.",
+  oauth_cancelled:
+    "Proses masuk dengan Google dibatalkan. Silakan coba kembali bila Anda ingin melanjutkan.",
+  oauth_provider_disabled:
+    "Login dengan Google belum diaktifkan pada server autentikasi. Gunakan email dan kata sandi untuk masuk.",
+  oauth_account_conflict:
+    "Email Google ini sudah terhubung dengan metode masuk lain. Silakan masuk menggunakan email dan kata sandi Anda terlebih dahulu.",
+  oauth_pkce_expired:
+    "Sesi masuk Google tidak ditemukan atau sudah kedaluwarsa. Silakan ulangi proses masuk dari halaman ini.",
+  session_expired: "Sesi Anda telah berakhir. Silakan masuk kembali.",
 };
 
 export default async function LoginPage({
@@ -21,7 +37,7 @@ export default async function LoginPage({
   const fallbackNext = sp.template
     ? `/dashboard?template=${encodeURIComponent(sp.template)}`
     : "/dashboard";
-  const nextPath = safeRedirectPath(sp.next, fallbackNext);
+  const nextPath = safeAuthNextPath(sp.next, fallbackNext);
 
   const auth = await getAuthenticatedUser();
   if (auth) {
@@ -32,13 +48,7 @@ export default async function LoginPage({
     process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   );
   const allowSignUp = process.env.NEXT_PUBLIC_ALLOW_SIGNUP !== "false";
-
-  const initialError =
-    sp.error === "auth_callback_failed"
-      ? "Sesi verifikasi gagal diproses atau tautan sudah kedaluwarsa. Silakan coba masuk kembali atau minta tautan baru."
-      : sp.error === "session_expired"
-        ? "Sesi Anda telah berakhir. Silakan masuk kembali."
-        : undefined;
+  const initialError = sp.error ? LOGIN_ERROR_MESSAGES[sp.error] : undefined;
 
   return (
     <LoginFormClient

@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getAuthenticatedUser } from "@/src/server/auth";
 import { ensurePersonalWorkspaceForUser } from "@/src/modules/invitations/supabase-repository";
-import { getWorkspaceTenantType } from "@/src/server/workspace-tenant";
+import {
+  getWorkspaceTenantType,
+  pickPersonalWorkspace,
+  summarizeWorkspaceContexts,
+} from "@/src/server/workspace-tenant";
 import { AccountSettingsClient } from "@/src/components/dashboard/AccountSettingsClient";
 import { BRAND_META_SUFFIX } from "@/src/config/brand";
 
@@ -20,7 +24,10 @@ export default async function DashboardAccountPage() {
   }
 
   const wsRes = await ensurePersonalWorkspaceForUser(auth);
-  const activeWs = wsRes.ok ? wsRes.data[0] : undefined;
+  const activeWs = wsRes.ok ? pickPersonalWorkspace(wsRes.data) : undefined;
+  const wsContexts = wsRes.ok
+    ? summarizeWorkspaceContexts(wsRes.data)
+    : { hasPersonal: false, hasReseller: false };
 
   const { data: profile } = await auth.supabase
     .from("profiles")
@@ -30,11 +37,15 @@ export default async function DashboardAccountPage() {
 
   const tenantType = await getWorkspaceTenantType(auth.supabase, activeWs?.id);
 
-  const fallbackName =
-    (typeof auth.user.user_metadata?.full_name === "string" &&
-      auth.user.user_metadata.full_name.trim()) ||
-    auth.user.email?.split("@")[0] ||
-    "Pengguna";
+  const metaFullName =
+    typeof auth.user.user_metadata?.full_name === "string"
+      ? auth.user.user_metadata.full_name.trim()
+      : "";
+  const metaName =
+    typeof auth.user.user_metadata?.name === "string"
+      ? auth.user.user_metadata.name.trim()
+      : "";
+  const fallbackName = metaFullName || metaName || auth.user.email?.split("@")[0] || "Pengguna";
 
   const initialDisplayName =
     (typeof profile?.full_name === "string" && profile.full_name.trim()) || fallbackName;
@@ -48,6 +59,7 @@ export default async function DashboardAccountPage() {
       initialPhone={initialPhone}
       workspaceName={activeWs?.name ?? initialDisplayName}
       tenantType={tenantType}
+      canSwitchWorkspace={wsContexts.hasPersonal && wsContexts.hasReseller}
     />
   );
 }

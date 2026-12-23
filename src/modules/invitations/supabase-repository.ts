@@ -267,29 +267,39 @@ export async function ensurePersonalWorkspaceForUser(
     const wsIds = existingMembers.map((m) => m.workspace_id as string);
     const { data: workspaces, error: wsErr } = await auth.supabase
       .from("workspaces")
-      .select("id, name, slug, tenant_type, status")
-      .in("id", wsIds);
+      .select("id, name, slug, tenant_type, status, created_at")
+      .in("id", wsIds)
+      .order("created_at", { ascending: true });
 
     if (wsErr) {
       return { ok: false, status: 500, error: "Gagal memuat detail workspace." };
     }
 
     const roleById = new Map(existingMembers.map((m) => [m.workspace_id as string, m.role as string]));
+    const mapped = (workspaces ?? []).map((ws) => {
+      const rawType = String(ws.tenant_type ?? "personal");
+      const tenantType: WorkspaceTenantType =
+        rawType === "reseller" || rawType === "whitelabel" ? rawType : "personal";
+      return {
+        id: ws.id as string,
+        name: ws.name as string,
+        slug: ws.slug as string,
+        role: roleById.get(ws.id as string) ?? "viewer",
+        tenantType,
+        status: (ws.status === "suspended" ? "suspended" : "active") as "active" | "suspended",
+      };
+    });
+
+    // Deterministic order: personal workspaces first, then reseller/whitelabel.
+    mapped.sort((a, b) => {
+      const aRank = a.tenantType === "personal" ? 0 : 1;
+      const bRank = b.tenantType === "personal" ? 0 : 1;
+      return aRank - bRank;
+    });
+
     return {
       ok: true,
-      data: (workspaces ?? []).map((ws) => {
-        const rawType = String(ws.tenant_type ?? "personal");
-        const tenantType: WorkspaceTenantType =
-          rawType === "reseller" || rawType === "whitelabel" ? rawType : "personal";
-        return {
-          id: ws.id as string,
-          name: ws.name as string,
-          slug: ws.slug as string,
-          role: roleById.get(ws.id as string) ?? "viewer",
-          tenantType,
-          status: ws.status === "suspended" ? "suspended" : "active",
-        };
-      }),
+      data: mapped,
     };
   }
 
@@ -299,11 +309,15 @@ export async function ensurePersonalWorkspaceForUser(
   }
 
   const emailName = auth.user.email?.split("@")[0]?.trim() || "Pengguna";
-  const displayName =
-    typeof auth.user.user_metadata?.full_name === "string" &&
-    auth.user.user_metadata.full_name.trim().length > 0
-      ? auth.user.user_metadata.full_name.trim().slice(0, 100)
-      : emailName.slice(0, 100);
+  const rawMetaFullName =
+    typeof auth.user.user_metadata?.full_name === "string"
+      ? auth.user.user_metadata.full_name.trim()
+      : "";
+  const rawMetaName =
+    typeof auth.user.user_metadata?.name === "string"
+      ? auth.user.user_metadata.name.trim()
+      : "";
+  const displayName = (rawMetaFullName || rawMetaName || emailName).slice(0, 100);
 
   const { data: existingProfile } = await adminDb
     .from("profiles")

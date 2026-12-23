@@ -14,6 +14,8 @@ import { parseGuestLines } from "@/src/lib/guest-input";
 import { getErrorMessage } from "@/src/lib/errors";
 import { Chip } from "./Chip";
 import { GuestRow } from "./GuestRow";
+import { ConfirmDialog } from "@/src/components/ui/primitives";
+import { useToast } from "@/src/components/ui/Toast";
 
 type WaRow = WaGuestRow;
 
@@ -63,8 +65,10 @@ export function GuestLinkGenerator() {
   const [batchSize, setBatchSize] = useState(25);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [edits, setEdits] = useState<Record<string, { phone?: string; msg?: string }>>({});
+  const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
+  const [pendingSendSlugs, setPendingSendSlugs] = useState<string[] | null>(null);
 
   const groomName = invitation.couple.groom.name.split(" ")[0];
   const brideName = invitation.couple.bride.name.split(" ")[2];
@@ -463,11 +467,17 @@ export function GuestLinkGenerator() {
     }
   };
 
-  const sendMany = async (slugs: string[]) => {
+  const sendMany = (slugs: string[]) => {
     if (slugs.length === 0 || busy) return;
-    if (!window.confirm(`Kirim WhatsApp ke ${slugs.length} tamu sekarang?`)) return;
+    setPendingSendSlugs(slugs);
+  };
+
+  const executeSendMany = async (slugs: string[]) => {
+    if (slugs.length === 0 || busy) return;
+    setPendingSendSlugs(null);
     setBusy(true);
     setNotice(null);
+    toast.info(`Memulai pengiriman WhatsApp ke ${slugs.length} tamu...`);
     let sent = 0;
     let failed = 0;
     let skipped = 0;
@@ -998,6 +1008,18 @@ export function GuestLinkGenerator() {
           </button>
         </div>
       )}
+
+      <ConfirmDialog
+        open={pendingSendSlugs !== null}
+        title="Kirim undangan WhatsApp?"
+        description={`Pesan undangan akan dikirim ke ${pendingSendSlugs?.length ?? 0} tamu yang dipilih. Pastikan nomor dan isi pesan sudah sesuai.`}
+        confirmLabel="Kirim Sekarang"
+        busy={busy}
+        onCancel={() => setPendingSendSlugs(null)}
+        onConfirm={() => {
+          if (pendingSendSlugs) void executeSendMany(pendingSendSlugs);
+        }}
+      />
     </div>
   );
 }

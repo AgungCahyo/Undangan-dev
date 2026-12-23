@@ -1,13 +1,16 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Eye, EyeOff, Minus } from "lucide-react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { getErrorMessage } from "@/src/lib/errors";
 import { BRAND_NAME } from "@/src/config/brand";
 import { MIN_PASSWORD_LENGTH } from "@/src/lib/validation/auth-inputs";
 import { InlineFeedback } from "@/src/components/ui/primitives";
+import { useToast } from "@/src/components/ui/Toast";
+import { GoogleOAuthButton } from "./GoogleOAuthButton";
+import { PasswordStrengthChecklist } from "./PasswordStrengthChecklist";
 
 interface LoginFormClientProps {
   initialMode?: "signin" | "signup";
@@ -20,75 +23,6 @@ interface LoginFormClientProps {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function PasswordStrengthChecklist({ password }: { password: string }) {
-  const checks = useMemo(
-    () => [
-      { ok: password.length >= MIN_PASSWORD_LENGTH, label: `Minimal ${MIN_PASSWORD_LENGTH} karakter` },
-      { ok: /[a-zA-Z]/.test(password), label: "Mengandung huruf" },
-      { ok: /\d/.test(password), label: "Mengandung angka" },
-    ],
-    [password]
-  );
-
-  const score = checks.filter((c) => c.ok).length;
-  const strengthLabel =
-    score === 0 ? "Belum diisi" : score === 1 ? "Lemah" : score === 2 ? "Cukup" : "Kuat";
-  const barColor =
-    score === 3
-      ? "bg-[var(--status-success)]"
-      : score === 2
-        ? "bg-[var(--status-warning)]"
-        : score === 1
-          ? "bg-[var(--status-error)]"
-          : "bg-[var(--border)]";
-
-  return (
-    <div className="mt-2.5 space-y-2" aria-live="polite">
-      <div className="flex items-center justify-between gap-2 text-[11px] font-body text-[var(--text-tertiary)]">
-        <span>Kekuatan kata sandi</span>
-        <span
-          className={
-            score === 3
-              ? "text-[var(--status-success)] font-medium"
-              : score === 2
-                ? "text-[var(--status-warning)] font-medium"
-                : score === 1
-                  ? "text-[var(--status-error)] font-medium"
-                  : ""
-          }
-        >
-          {strengthLabel}
-        </span>
-      </div>
-      <div className="grid grid-cols-3 gap-1" aria-hidden="true">
-        {[1, 2, 3].map((step) => (
-          <div
-            key={step}
-            className={`h-1 transition-colors ${score >= step ? barColor : "bg-[var(--border-subtle)]"}`}
-          />
-        ))}
-      </div>
-      <ul className="grid grid-cols-1 gap-1 pt-0.5">
-        {checks.map((c) => (
-          <li
-            key={c.label}
-            className={`flex items-center gap-1.5 text-[11px] font-body ${
-              c.ok ? "text-[var(--status-success)]" : "text-[var(--text-tertiary)]"
-            }`}
-          >
-            {c.ok ? (
-              <Check size={12} aria-hidden="true" className="shrink-0" />
-            ) : (
-              <Minus size={12} aria-hidden="true" className="shrink-0 opacity-60" />
-            )}
-            <span>{c.label}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 export function LoginFormClient({
   initialMode = "signin",
   nextPath,
@@ -98,7 +32,9 @@ export function LoginFormClient({
   initialError,
 }: LoginFormClientProps) {
   const router = useRouter();
-  const [mode, setMode] = useState<"signin" | "signup">(initialMode);
+  const toast = useToast();
+  const mode: "signin" | "signup" = initialMode === "signup" && allowSignUp ? "signup" : "signin";
+
   const [email, setEmail] = useState("");
   const [emailTouched, setEmailTouched] = useState(false);
   const [password, setPassword] = useState("");
@@ -113,8 +49,20 @@ export function LoginFormClient({
   const [notice, setNotice] = useState<string | null>(null);
 
   const registerNextTarget = selectedTemplate
-    ? `/dashboard?template=${encodeURIComponent(selectedTemplate)}`
+    ? `/onboarding?template=${encodeURIComponent(selectedTemplate)}`
     : nextPath;
+
+  const loginHref = selectedTemplate
+    ? `/login?template=${encodeURIComponent(selectedTemplate)}`
+    : nextPath && nextPath !== "/dashboard" && nextPath !== "/onboarding"
+      ? `/login?next=${encodeURIComponent(nextPath)}`
+      : "/login";
+
+  const registerHref = selectedTemplate
+    ? `/register?template=${encodeURIComponent(selectedTemplate)}`
+    : nextPath && nextPath !== "/dashboard" && nextPath !== "/onboarding"
+      ? `/register?next=${encodeURIComponent(nextPath)}`
+      : "/register";
 
   const emailInvalid = emailTouched && email.trim().length > 0 && !EMAIL_RE.test(email.trim());
   const confirmMismatch =
@@ -144,6 +92,10 @@ export function LoginFormClient({
       }
       if (password.length < MIN_PASSWORD_LENGTH) {
         setError(`Kata sandi minimal ${MIN_PASSWORD_LENGTH} karakter.`);
+        return;
+      }
+      if (!/[a-zA-Z]/.test(password) || !/\d/.test(password)) {
+        setError("Kata sandi harus mengandung minimal 1 huruf dan 1 angka.");
         return;
       }
       if (password !== confirmPassword) {
@@ -178,12 +130,14 @@ export function LoginFormClient({
         }
         if (json.requiresVerification) {
           setShowResend(true);
-          setNotice(
+          const msg =
             json.message ??
-              "Akun berhasil dibuat. Periksa kotak masuk atau folder spam email Anda untuk verifikasi sebelum melanjutkan."
-          );
+            "Akun berhasil dibuat. Periksa kotak masuk atau folder spam email Anda untuk verifikasi sebelum masuk.";
+          setNotice(msg);
+          toast.success("Tautan verifikasi telah dikirim ke email Anda.");
           return;
         }
+        toast.success("Akun berhasil dibuat. Menyiapkan ruang kerja Anda...");
         router.replace(json.redirectTo ?? registerNextTarget);
         router.refresh();
         return;
@@ -209,10 +163,12 @@ export function LoginFormClient({
         throw new Error(json.error || "Email atau kata sandi tidak sesuai.");
       }
 
+      toast.success("Berhasil masuk. Mengalihkan ke dashboard...");
       router.replace(json.redirectTo ?? nextPath);
       router.refresh();
     } catch (err) {
-      setError(getErrorMessage(err, "Terjadi kendala saat memproses permintaan."));
+      const msg = getErrorMessage(err, "Terjadi kendala saat memproses permintaan.");
+      setError(msg);
     } finally {
       setLoading(false);
     }
@@ -236,10 +192,11 @@ export function LoginFormClient({
         error?: string;
       };
       if (!res.ok) throw new Error(json.error || "Gagal mengirim ulang email verifikasi.");
-      setNotice(
+      const msg =
         json.message ??
-          "Jika email terdaftar dan belum diverifikasi, tautan baru telah dikirim."
-      );
+        "Jika email terdaftar dan belum diverifikasi, tautan baru telah dikirim.";
+      setNotice(msg);
+      toast.info("Permintaan kirim ulang verifikasi telah diproses.");
     } catch (err) {
       setError(getErrorMessage(err, "Gagal mengirim ulang email verifikasi."));
     } finally {
@@ -256,22 +213,23 @@ export function LoginFormClient({
     (mode === "signup" && (!fullName.trim() || !confirmPassword));
 
   return (
-    <main className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex items-center justify-center px-4 sm:px-6 py-12 sm:py-16">
+    <main className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex items-center justify-center px-4 sm:px-6 py-10 sm:py-16">
       <div className="w-full max-w-md border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-9 space-y-6">
+        {/* 1. Identity + 2. Title & short description */}
         <header className="space-y-2 text-center">
           <Link
             href="/"
-            className="font-display text-2xl font-light text-[var(--text-primary)] hover:text-[var(--accent)] transition-colors inline-block"
+            className="font-display text-2xl font-light tracking-tight text-[var(--text-primary)] hover:text-[var(--accent)] transition-colors inline-block"
           >
             {BRAND_NAME}
           </Link>
           <h1 className="font-display text-3xl font-light text-[var(--text-primary)]">
-            {mode === "signup" ? "Daftar Akun Baru" : `Masuk ke ${BRAND_NAME}`}
+            {mode === "signup" ? "Buat Akun Baru" : "Selamat Datang Kembali"}
           </h1>
           <p className="font-body text-sm text-[var(--text-secondary)]">
             {mode === "signup"
-              ? "Isi nama, email, dan kata sandi untuk langsung mulai membuat undangan Anda."
-              : "Lanjutkan undangan pernikahan Anda."}
+              ? "Daftar gratis untuk mulai menyusun dan menyimpan draft undangan pernikahan Anda."
+              : "Masuk untuk melanjutkan pengelolaan undangan Anda."}
           </p>
         </header>
 
@@ -284,236 +242,257 @@ export function LoginFormClient({
           />
         ) : null}
 
-        {allowSignUp ? (
-          <div
-            role="tablist"
-            aria-label="Mode autentikasi"
-            className="grid grid-cols-2 border border-[var(--border)] bg-[var(--bg-primary)]"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === "signin"}
-              onClick={() => {
-                setError(null);
-                setNotice(null);
-                setShowResend(false);
-                setMode("signin");
-              }}
-              className={`min-h-[40px] font-body text-xs font-medium transition-colors ${
-                mode === "signin"
-                  ? "bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-              }`}
-            >
-              Masuk
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === "signup"}
-              onClick={() => {
-                setError(null);
-                setNotice(null);
-                setShowResend(false);
-                setMode("signup");
-              }}
-              className={`min-h-[40px] font-body text-xs font-medium border-l border-[var(--border)] transition-colors ${
-                mode === "signup"
-                  ? "bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-              }`}
-            >
-              Daftar Gratis
-            </button>
-          </div>
-        ) : null}
-
         {!isConfigured ? (
           <InlineFeedback
             kind="warning"
-            message="Autentikasi Supabase belum terhubung pada environment ini. Lengkapi NEXT_PUBLIC_SUPABASE_URL dan NEXT_PUBLIC_SUPABASE_ANON_KEY terlebih dahulu."
+            message="Autentikasi Supabase belum terhubung pada environment ini. Lengkapi konfigurasi server sebelum masuk atau mendaftar."
           />
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-            {mode === "signup" && allowSignUp && (
+          <div className="space-y-5">
+            {/* 3. Google OAuth button */}
+            <GoogleOAuthButton
+              mode={mode}
+              nextPath={mode === "signup" ? registerNextTarget : nextPath}
+              disabled={loading}
+              onError={(msg) => {
+                setNotice(null);
+                setError(msg);
+              }}
+            />
+
+            {/* 4. Visual divider */}
+            <div className="relative flex items-center" role="separator" aria-label="atau">
+              <div className="flex-1 border-t border-[var(--border-subtle)]" />
+              <span className="px-3 font-body text-[11px] text-[var(--text-tertiary)] uppercase tracking-[0.14em] whitespace-nowrap">
+                {mode === "signup" ? "atau daftar dengan email" : "atau masuk dengan email"}
+              </span>
+              <div className="flex-1 border-t border-[var(--border-subtle)]" />
+            </div>
+
+            {/* 5. Email & Password form */}
+            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+              {mode === "signup" && allowSignUp && (
+                <div>
+                  <label htmlFor="auth-fullname" className="eyebrow block mb-1.5">
+                    Nama Lengkap
+                  </label>
+                  <input
+                    id="auth-fullname"
+                    type="text"
+                    required
+                    autoComplete="name"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Mis. Nadia Putri"
+                    maxLength={100}
+                    className="input-box"
+                    disabled={loading}
+                  />
+                </div>
+              )}
+
               <div>
-                <label htmlFor="auth-fullname" className="eyebrow block mb-1.5">
-                  Nama Lengkap
+                <label htmlFor="auth-email" className="eyebrow block mb-1.5">
+                  Email
                 </label>
                 <input
-                  id="auth-fullname"
-                  type="text"
+                  id="auth-email"
+                  type="email"
                   required
-                  autoComplete="name"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Mis. Nadia Putri"
-                  maxLength={100}
+                  autoComplete="email"
+                  aria-invalid={emailInvalid}
+                  aria-describedby={emailInvalid ? "auth-email-error" : undefined}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  onBlur={() => setEmailTouched(true)}
+                  placeholder="nama@email.com"
                   className="input-box"
                   disabled={loading}
                 />
+                {emailInvalid ? (
+                  <p id="auth-email-error" className="mt-1 font-body text-xs text-[var(--status-error)]">
+                    Masukkan alamat email yang valid (contoh: nama@domain.com).
+                  </p>
+                ) : null}
               </div>
-            )}
 
-            <div>
-              <label htmlFor="auth-email" className="eyebrow block mb-1.5">
-                Email
-              </label>
-              <input
-                id="auth-email"
-                type="email"
-                required
-                autoComplete="email"
-                aria-invalid={emailInvalid}
-                aria-describedby={emailInvalid ? "auth-email-error" : undefined}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                onBlur={() => setEmailTouched(true)}
-                placeholder="nama@email.com"
-                className="input-box"
-                disabled={loading}
-              />
-              {emailInvalid ? (
-                <p id="auth-email-error" className="mt-1 font-body text-xs text-[var(--status-error)]">
-                  Masukkan alamat email yang valid (contoh: nama@domain.com).
-                </p>
-              ) : null}
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label htmlFor="auth-password" className="eyebrow !mb-0">
-                  Kata Sandi
-                </label>
-                {mode === "signin" && (
-                  <Link
-                    href="/forgot-password"
-                    className="inline-flex items-center min-h-[36px] font-body text-xs text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)]"
-                  >
-                    Lupa kata sandi?
-                  </Link>
-                )}
-              </div>
-              <div className="relative">
-                <input
-                  id="auth-password"
-                  type={showPassword ? "text" : "password"}
-                  required
-                  minLength={mode === "signup" ? MIN_PASSWORD_LENGTH : 1}
-                  autoComplete={mode === "signup" ? "new-password" : "current-password"}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder={
-                    mode === "signup"
-                      ? `Minimal ${MIN_PASSWORD_LENGTH} karakter`
-                      : "Masukkan kata sandi"
-                  }
-                  className="input-box pr-11"
-                  disabled={loading}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-                  className="absolute right-0 top-0 h-full px-3 flex items-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
-                >
-                  {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
-                </button>
-              </div>
-              {mode === "signup" ? <PasswordStrengthChecklist password={password} /> : null}
-            </div>
-
-            {mode === "signup" && allowSignUp && (
               <div>
-                <label htmlFor="auth-confirm-password" className="eyebrow block mb-1.5">
-                  Konfirmasi Kata Sandi
+                <label htmlFor="auth-password" className="eyebrow block mb-1.5">
+                  Kata Sandi
                 </label>
                 <div className="relative">
                   <input
-                    id="auth-confirm-password"
-                    type={showConfirm ? "text" : "password"}
+                    id="auth-password"
+                    type={showPassword ? "text" : "password"}
                     required
-                    minLength={MIN_PASSWORD_LENGTH}
-                    autoComplete="new-password"
-                    aria-invalid={confirmMismatch}
-                    aria-describedby={confirmMismatch ? "auth-confirm-error" : undefined}
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Ulangi kata sandi Anda"
+                    minLength={mode === "signup" ? MIN_PASSWORD_LENGTH : 1}
+                    autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={
+                      mode === "signup"
+                        ? `Minimal ${MIN_PASSWORD_LENGTH} karakter`
+                        : "Masukkan kata sandi"
+                    }
                     className="input-box pr-11"
                     disabled={loading}
                   />
                   <button
                     type="button"
-                    onClick={() => setShowConfirm((v) => !v)}
-                    aria-label={
-                      showConfirm
-                        ? "Sembunyikan konfirmasi kata sandi"
-                        : "Tampilkan konfirmasi kata sandi"
-                    }
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
                     className="absolute right-0 top-0 h-full px-3 flex items-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
                   >
-                    {showConfirm ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+                    {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
                   </button>
                 </div>
-                {confirmMismatch ? (
-                  <p id="auth-confirm-error" className="mt-1 font-body text-xs text-[var(--status-error)]">
-                    Konfirmasi kata sandi belum cocok.
-                  </p>
-                ) : null}
+                {mode === "signup" ? <PasswordStrengthChecklist password={password} /> : null}
               </div>
-            )}
 
-            {error ? <InlineFeedback kind="error" message={error} onDismiss={() => setError(null)} /> : null}
-
-            {notice ? (
-              <InlineFeedback
-                kind="success"
-                message={notice}
-                action={
-                  showResend && email.trim() ? (
+              {mode === "signup" && allowSignUp && (
+                <div>
+                  <label htmlFor="auth-confirm-password" className="eyebrow block mb-1.5">
+                    Konfirmasi Kata Sandi
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="auth-confirm-password"
+                      type={showConfirm ? "text" : "password"}
+                      required
+                      minLength={MIN_PASSWORD_LENGTH}
+                      autoComplete="new-password"
+                      aria-invalid={confirmMismatch}
+                      aria-describedby={confirmMismatch ? "auth-confirm-error" : undefined}
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="Ulangi kata sandi Anda"
+                      className="input-box pr-11"
+                      disabled={loading}
+                    />
                     <button
                       type="button"
-                      disabled={resending}
-                      onClick={() => void handleResendVerification()}
-                      className="font-body text-xs font-medium underline underline-offset-4 hover:opacity-80 disabled:opacity-50"
+                      onClick={() => setShowConfirm((v) => !v)}
+                      aria-label={
+                        showConfirm
+                          ? "Sembunyikan konfirmasi kata sandi"
+                          : "Tampilkan konfirmasi kata sandi"
+                      }
+                      className="absolute right-0 top-0 h-full px-3 flex items-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
                     >
-                      {resending ? "Mengirim ulang..." : "Kirim ulang email verifikasi"}
+                      {showConfirm ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
                     </button>
-                  ) : undefined
-                }
-              />
-            ) : null}
+                  </div>
+                  {confirmMismatch ? (
+                    <p id="auth-confirm-error" className="mt-1 font-body text-xs text-[var(--status-error)]">
+                      Konfirmasi kata sandi belum cocok.
+                    </p>
+                  ) : null}
+                </div>
+              )}
 
-            {!notice && showResend && email.trim() ? (
+              {/* 6. Forgot password link & quiet session note */}
+              {mode === "signin" ? (
+                <div className="flex items-center justify-between gap-3 pt-0.5">
+                  <span className="font-body text-[11px] text-[var(--text-tertiary)]">
+                    Sesi tersimpan aman otomatis
+                  </span>
+                  <Link
+                    href="/forgot-password"
+                    className="inline-flex items-center min-h-[32px] font-body text-xs text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)] whitespace-nowrap"
+                  >
+                    Lupa kata sandi?
+                  </Link>
+                </div>
+              ) : (
+                <p className="font-body text-[11px] text-[var(--text-tertiary)] leading-relaxed pt-0.5">
+                  Akun baru dibuat sebagai akun Personal. Pengajuan program Reseller dapat dilakukan
+                  terpisah setelah masuk melalui menu Program Reseller.
+                </p>
+              )}
+
+              {error ? <InlineFeedback kind="error" message={error} onDismiss={() => setError(null)} /> : null}
+
+              {notice ? (
+                <InlineFeedback
+                  kind="success"
+                  message={notice}
+                  action={
+                    showResend && email.trim() ? (
+                      <button
+                        type="button"
+                        disabled={resending}
+                        onClick={() => void handleResendVerification()}
+                        className="font-body text-xs font-medium underline underline-offset-4 hover:opacity-80 disabled:opacity-50"
+                      >
+                        {resending ? "Mengirim ulang..." : "Kirim ulang email verifikasi"}
+                      </button>
+                    ) : undefined
+                  }
+                />
+              ) : null}
+
+              {!notice && showResend && email.trim() ? (
+                <button
+                  type="button"
+                  disabled={resending}
+                  onClick={() => void handleResendVerification()}
+                  className="w-full btn-editorial-sm min-h-[40px]"
+                >
+                  {resending ? "Mengirim ulang..." : "Kirim ulang email verifikasi"}
+                </button>
+              ) : null}
+
+              {/* 7. Submit button */}
               <button
-                type="button"
-                disabled={resending}
-                onClick={() => void handleResendVerification()}
-                className="w-full btn-editorial-sm min-h-[40px]"
+                type="submit"
+                disabled={submitDisabled}
+                className="btn-editorial-filled w-full min-h-[44px] inline-flex items-center justify-center gap-2"
               >
-                {resending ? "Mengirim ulang..." : "Kirim ulang email verifikasi"}
+                {loading ? (
+                  <>
+                    <Loader2 size={15} className="animate-spin" aria-hidden="true" />
+                    <span>{mode === "signup" ? "Mendaftarkan..." : "Memproses..."}</span>
+                  </>
+                ) : mode === "signup" ? (
+                  "Daftar Akun"
+                ) : (
+                  "Masuk"
+                )}
               </button>
-            ) : null}
+            </form>
 
-            <button
-              type="submit"
-              disabled={submitDisabled}
-              className="btn-editorial-filled w-full min-h-[44px]"
-            >
-              {loading
-                ? "Memproses..."
-                : mode === "signup"
-                  ? "Daftar Akun"
-                  : "Masuk"}
-            </button>
-          </form>
+            {/* 8. Register / Login switch link */}
+            {allowSignUp ? (
+              <p className="text-center font-body text-xs sm:text-sm text-[var(--text-secondary)]">
+                {mode === "signup" ? (
+                  <>
+                    Sudah punya akun?{" "}
+                    <Link
+                      href={loginHref}
+                      className="font-medium text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent)]"
+                    >
+                      Masuk di sini
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    Belum punya akun?{" "}
+                    <Link
+                      href={registerHref}
+                      className="font-medium text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent)]"
+                    >
+                      Daftar gratis
+                    </Link>
+                  </>
+                )}
+              </p>
+            ) : null}
+          </div>
         )}
 
         <footer className="pt-4 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 text-xs font-body text-[var(--text-tertiary)]">
           <Link href="/" className="hover:text-[var(--text-primary)] transition-colors">
-            ← Kembali ke Beranda
+            ← Beranda
           </Link>
           <Link
             href="/i/nadia-dimas"

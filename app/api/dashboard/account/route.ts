@@ -4,6 +4,7 @@ import { requireUser } from "@/src/server/auth";
 import { serviceClient } from "@/src/server/db";
 import { fail } from "@/src/server/http";
 import { enforceRateLimit } from "@/src/server/rate-limit";
+import { isSameOriginRequest } from "@/src/server/origin";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +35,10 @@ const ACCOUNT_RATE_RULE = {
 };
 
 export async function PATCH(req: Request) {
+  if (!isSameOriginRequest(req)) {
+    return fail("Permintaan tidak diizinkan.", 403);
+  }
+
   const limited = enforceRateLimit(req, ACCOUNT_RATE_RULE);
   if (limited) return limited;
 
@@ -70,7 +75,8 @@ export async function PATCH(req: Request) {
           name: workspaceName,
           updated_at: new Date().toISOString(),
         })
-        .eq("owner_id", user.id);
+        .eq("owner_id", user.id)
+        .eq("tenant_type", "personal");
     }
   } else {
     const { error: profileErr } = await supabase

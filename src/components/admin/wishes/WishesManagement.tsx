@@ -22,14 +22,18 @@ import type { WishStatus } from "@/src/types/wish";
 import { formatDate } from "../shared/formatDate";
 import { WishStatusBadge } from "./WishStatusBadge";
 import { getErrorMessage } from "@/src/lib/errors";
+import { ConfirmDialog } from "@/src/components/ui/primitives";
+import { useToast } from "@/src/components/ui/Toast";
 
 export function WishesManagement() {
+  const toast = useToast();
   const [wishes, setWishes] = useState<WishRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   // With approval off, wishes go straight to "approved" — "pending" would always look empty.
   const [filter, setFilter] = useState<WishStatus | "all">(WISH_APPROVAL_REQUIRED ? "pending" : "all");
   const [pendingActionId, setPendingActionId] = useState<number | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
 
   const loadWishes = useCallback(async () => {
     setIsLoading(true);
@@ -62,15 +66,24 @@ export function WishesManagement() {
     }
   };
 
-  const handleDelete = async (id: number) => {
-    if (!window.confirm("Hapus ucapan ini secara permanen?")) return;
+  const handleDelete = (id: number) => {
+    setConfirmDeleteId(id);
+  };
+
+  const confirmDeleteWish = async () => {
+    const id = confirmDeleteId;
+    if (id === null) return;
     setPendingActionId(id);
     setError(null);
     try {
       await deleteWish(id);
       setWishes((prev) => prev.filter((w) => w.id !== id));
+      toast.success("Ucapan berhasil dihapus.");
+      setConfirmDeleteId(null);
     } catch (err) {
-      setError(getErrorMessage(err, "Gagal menghapus ucapan."));
+      const msg = getErrorMessage(err, "Gagal menghapus ucapan.");
+      setError(msg);
+      toast.error(msg);
     } finally {
       setPendingActionId(null);
     }
@@ -227,6 +240,17 @@ export function WishesManagement() {
           ))}
         </ul>
       )}
+
+      <ConfirmDialog
+        open={confirmDeleteId !== null}
+        title="Hapus ucapan secara permanen?"
+        description="Ucapan yang dihapus tidak dapat dipulihkan kembali."
+        confirmLabel="Hapus Ucapan"
+        destructive
+        busy={confirmDeleteId !== null && pendingActionId === confirmDeleteId}
+        onCancel={() => setConfirmDeleteId(null)}
+        onConfirm={() => void confirmDeleteWish()}
+      />
     </div>
   );
 }

@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getAuthenticatedUser } from "@/src/server/auth";
-import { getWorkspaceTenantType } from "@/src/server/workspace-tenant";
+import {
+  getWorkspaceTenantType,
+  pickPersonalWorkspace,
+  summarizeWorkspaceContexts,
+} from "@/src/server/workspace-tenant";
 import {
   ensurePersonalWorkspaceForUser,
   listUserInvitations,
@@ -48,7 +52,11 @@ export default async function DashboardBillingPage({
     redirect("/dashboard");
   }
 
-  const activeWs = wsRes.data[0]!;
+  const activeWs = pickPersonalWorkspace(wsRes.data);
+  if (!activeWs) {
+    redirect("/dashboard");
+  }
+  const wsContexts = summarizeWorkspaceContexts(wsRes.data);
   const [packagesRes, ordersRes, invRes, tenantType] = await Promise.all([
     listActivePackages(false),
     listWorkspaceOrders(auth.supabase, activeWs.id),
@@ -94,6 +102,7 @@ export default async function DashboardBillingPage({
       workspaceName={activeWs.name}
       userEmail={auth.user.email ?? undefined}
       tenantType={tenantType}
+      canSwitchWorkspace={wsContexts.hasPersonal && wsContexts.hasReseller}
       invitations={workspaceInvitations}
       initialInvitationId={
         requestedInvitationId && activeInvitations.some((i) => i.id === requestedInvitationId)

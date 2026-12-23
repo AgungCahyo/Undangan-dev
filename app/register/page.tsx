@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getAuthenticatedUser } from "@/src/server/auth";
-import { safeRedirectPath } from "@/src/lib/safe-redirect";
+import { safeAuthNextPath } from "@/src/lib/safe-redirect";
 import { LoginFormClient } from "@/src/components/auth/LoginFormClient";
 import { BRAND_META_SUFFIX } from "@/src/config/brand";
 
@@ -21,7 +21,7 @@ export default async function RegisterPage({
   const fallbackNext = sp.template
     ? `/onboarding?template=${encodeURIComponent(sp.template)}`
     : "/onboarding";
-  const nextPath = safeRedirectPath(sp.next, fallbackNext);
+  const nextPath = safeAuthNextPath(sp.next, fallbackNext);
 
   const auth = await getAuthenticatedUser();
   if (auth) {

@@ -3,7 +3,7 @@ import { createServerSupabaseClient } from "@/src/lib/supabase/server";
 import { fail, readJson } from "@/src/server/http";
 import { enforceRateLimit } from "@/src/server/rate-limit";
 import { isSameOriginRequest } from "@/src/server/origin";
-import { safeRedirectPath } from "@/src/lib/safe-redirect";
+import { safeAuthNextPath } from "@/src/lib/safe-redirect";
 import {
   buildPublicOrigin,
   mapSupabaseAuthError,
@@ -43,8 +43,8 @@ export async function POST(req: Request) {
   }
 
   const origin = buildPublicOrigin(req);
-  const nextPath = safeRedirectPath(parsed.data.nextPath, "/onboarding");
-  const emailRedirectTo = `${origin}/auth/callback?next=${encodeURIComponent(nextPath)}`;
+  const nextPath = safeAuthNextPath(parsed.data.nextPath, "/onboarding");
+  const emailRedirectTo = `${origin}/auth/callback?intent=signup&next=${encodeURIComponent(nextPath)}`;
 
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,

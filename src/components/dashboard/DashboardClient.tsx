@@ -55,6 +55,7 @@ interface DashboardClientProps {
   userEmail: string;
   workspaces: WorkspaceSummary[];
   tenantType?: "personal" | "reseller" | "whitelabel";
+  canSwitchWorkspace?: boolean;
   templates?: readonly PublicTemplateSummary[];
   initialInvitations: DashboardInvitationSummary[];
   entitlementsByInvitationId?: Record<string, EntitlementsMap>;
@@ -82,6 +83,7 @@ export function DashboardClient({
   userEmail,
   workspaces,
   tenantType = "personal",
+  canSwitchWorkspace = false,
   templates = [],
   initialInvitations,
   entitlementsByInvitationId,
@@ -396,6 +398,7 @@ export function DashboardClient({
         workspaceName={activeWorkspace?.name || "Undangan Saya"}
         userEmail={userEmail}
         tenantType={tenantType}
+        canSwitchWorkspace={canSwitchWorkspace}
       />
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 md:py-10 space-y-6">

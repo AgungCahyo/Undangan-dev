@@ -1,13 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { getErrorMessage } from "@/src/lib/errors";
 import { BRAND_NAME } from "@/src/config/brand";
 import { MIN_PASSWORD_LENGTH } from "@/src/lib/validation/auth-inputs";
 import { InlineFeedback } from "@/src/components/ui/primitives";
+import { useToast } from "@/src/components/ui/Toast";
+import { PasswordStrengthChecklist } from "./PasswordStrengthChecklist";
 
 interface ResetPasswordClientProps {
   hasSession: boolean;
@@ -21,13 +23,30 @@ export function ResetPasswordClient({
   initialError,
 }: ResetPasswordClientProps) {
   const router = useRouter();
+  const toast = useToast();
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showConfirm, setShowConfirm] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(initialError ?? null);
+
+  // Handle legacy hash-fragment recovery errors cleanly if Supabase sends them.
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.location.hash) return;
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    if (hashParams.get("error") || hashParams.get("error_code")) {
+      const timer = window.setTimeout(() => {
+        setError(
+          "Tautan reset kata sandi tidak valid, sudah digunakan, atau sudah kedaluwarsa. Silakan minta tautan baru."
+        );
+        window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      }, 0);
+      return () => window.clearTimeout(timer);
+    }
+  }, []);
 
   const confirmMismatch = confirmPassword.length > 0 && password !== confirmPassword;
 
@@ -38,6 +57,10 @@ export function ResetPasswordClient({
     setError(null);
     if (password.length < MIN_PASSWORD_LENGTH) {
       setError(`Kata sandi minimal ${MIN_PASSWORD_LENGTH} karakter.`);
+      return;
+    }
+    if (!/[a-zA-Z]/.test(password) || !/\d/.test(password)) {
+      setError("Kata sandi harus mengandung minimal 1 huruf dan 1 angka.");
       return;
     }
     if (password !== confirmPassword) {
@@ -60,6 +83,7 @@ export function ResetPasswordClient({
         throw new Error(json.error || "Gagal memperbarui kata sandi.");
       }
       setDone(true);
+      toast.success("Kata sandi Anda berhasil diperbarui.");
     } catch (err) {
       setError(getErrorMessage(err, "Gagal memperbarui kata sandi."));
     } finally {
@@ -67,8 +91,20 @@ export function ResetPasswordClient({
     }
   };
 
+  const handleBackToLogin = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch {
+      // Proceed to login even if logout request fails transiently.
+    }
+    router.replace("/login");
+    router.refresh();
+  };
+
   return (
-    <main className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex items-center justify-center px-4 sm:px-6 py-12 sm:py-16">
+    <main className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex items-center justify-center px-4 sm:px-6 py-10 sm:py-16">
       <div className="w-full max-w-md border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-9 space-y-6">
         <header className="space-y-2 text-center">
           <Link
@@ -92,8 +128,11 @@ export function ResetPasswordClient({
             message="Supabase belum dikonfigurasi pada environment aplikasi ini."
           />
         ) : done ? (
-          <div className="space-y-5">
-            <InlineFeedback kind="success" message="Kata sandi Anda berhasil diperbarui." />
+          <div className="space-y-4">
+            <InlineFeedback
+              kind="success"
+              message="Kata sandi Anda berhasil diperbarui. Anda dapat langsung melanjutkan ke dashboard atau kembali masuk dengan kata sandi baru."
+            />
             <button
               type="button"
               onClick={() => {
@@ -104,6 +143,14 @@ export function ResetPasswordClient({
             >
               Lanjut ke Dashboard
             </button>
+            <button
+              type="button"
+              disabled={signingOut}
+              onClick={() => void handleBackToLogin()}
+              className="btn-editorial-sm w-full min-h-[42px] justify-center"
+            >
+              {signingOut ? "Mengalihkan..." : "Masuk Ulang dengan Kata Sandi Baru"}
+            </button>
           </div>
         ) : !hasSession ? (
           <div className="space-y-5">
@@ -111,7 +158,7 @@ export function ResetPasswordClient({
               kind="error"
               message={
                 error ??
-                "Tautan reset kata sandi tidak valid atau sudah kedaluwarsa. Silakan ajukan permintaan reset baru."
+                "Tautan reset kata sandi tidak valid, sudah digunakan, atau sudah kedaluwarsa. Silakan ajukan permintaan reset baru."
               }
             />
             <Link
@@ -122,7 +169,7 @@ export function ResetPasswordClient({
             </Link>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
             <div>
               <label htmlFor="reset-password" className="eyebrow block mb-1.5">
                 Kata Sandi Baru
@@ -149,6 +196,7 @@ export function ResetPasswordClient({
                   {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
                 </button>
               </div>
+              <PasswordStrengthChecklist password={password} />
             </div>
 
             <div>
@@ -194,9 +242,16 @@ export function ResetPasswordClient({
             <button
               type="submit"
               disabled={loading || !password || !confirmPassword || confirmMismatch}
-              className="btn-editorial-filled w-full min-h-[44px]"
+              className="btn-editorial-filled w-full min-h-[44px] inline-flex items-center justify-center gap-2"
             >
-              {loading ? "Menyimpan..." : "Simpan Kata Sandi Baru"}
+              {loading ? (
+                <>
+                  <Loader2 size={15} className="animate-spin" aria-hidden="true" />
+                  <span>Menyimpan...</span>
+                </>
+              ) : (
+                "Simpan Kata Sandi Baru"
+              )}
             </button>
           </form>
         )}

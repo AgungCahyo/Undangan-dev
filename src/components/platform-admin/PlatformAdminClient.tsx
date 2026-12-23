@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, RefreshCw } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, LogOut, RefreshCw } from "lucide-react";
 import {
   formatIdr,
   getBillingCycleLabel,
@@ -22,6 +23,7 @@ import {
   type StatusTone,
 } from "@/src/components/ui/primitives";
 import { SectionTabs } from "@/src/components/ui/SectionTabs";
+import { useToast } from "@/src/components/ui/Toast";
 import { ResellerAdminTab } from "./ResellerAdminTab";
 import { ReconciliationAdminTab } from "./ReconciliationAdminTab";
 import { MusicLibraryAdminTab } from "./MusicLibraryAdminTab";
@@ -61,6 +63,9 @@ export function PlatformAdminClient({
   initialOverview,
   adminEmail,
 }: PlatformAdminClientProps) {
+  const router = useRouter();
+  const toast = useToast();
+  const [signingOut, setSigningOut] = useState(false);
   const [overview, setOverview] = useState<PlatformAdminOverview>(initialOverview);
   const [tab, setTab] = useState<
     | "orders"
@@ -93,9 +98,26 @@ export function PlatformAdminClient({
       setOverview(json);
       setPriceDrafts(Object.fromEntries(json.packages.map((p) => [p.code, String(p.priceIdr)])));
     } catch (err) {
-      setFeedback({ kind: "err", text: getErrorMessage(err, "Gagal memuat ulang data.") });
+      const msg = getErrorMessage(err, "Gagal memuat ulang data.");
+      setFeedback({ kind: "err", text: msg });
+      toast.error(msg);
     } finally {
       setBusyId(null);
+    }
+  };
+
+  const handleSignOut = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      const res = await fetch("/api/auth/logout", { method: "POST" });
+      if (!res.ok) throw new Error("Gagal mengakhiri sesi.");
+      toast.success("Anda telah keluar dari Konsol Platform Admin.");
+      router.replace("/login");
+      router.refresh();
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Gagal keluar dari sesi."));
+      setSigningOut(false);
     }
   };
 
@@ -115,8 +137,11 @@ export function PlatformAdminClient({
       if (!res.ok) throw new Error(json.error || "Gagal memperbarui pesanan.");
       await refreshOverview();
       setFeedback({ kind: "ok", text: "Status pesanan dan hak akses diperbarui." });
+      toast.success("Status pesanan berhasil diperbarui.");
     } catch (err) {
-      setFeedback({ kind: "err", text: getErrorMessage(err, "Gagal memperbarui pesanan.") });
+      const msg = getErrorMessage(err, "Gagal memperbarui pesanan.");
+      setFeedback({ kind: "err", text: msg });
+      toast.error(msg);
     } finally {
       setBusyId(null);
     }
@@ -125,7 +150,9 @@ export function PlatformAdminClient({
   const handleSavePackage = async (pkg: PackageCatalogItem) => {
     const parsedPrice = Number(priceDrafts[pkg.code] ?? pkg.priceIdr);
     if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
-      setFeedback({ kind: "err", text: "Harga paket harus berupa angka >= 0." });
+      const msg = "Harga paket harus berupa angka >= 0.";
+      setFeedback({ kind: "err", text: msg });
+      toast.error(msg);
       return;
     }
     setBusyId(pkg.code);
@@ -139,9 +166,13 @@ export function PlatformAdminClient({
       const json = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) throw new Error(json.error || "Gagal memperbarui paket.");
       await refreshOverview();
-      setFeedback({ kind: "ok", text: `Harga paket ${pkg.name} berhasil diperbarui.` });
+      const msg = `Harga paket ${pkg.name} berhasil diperbarui.`;
+      setFeedback({ kind: "ok", text: msg });
+      toast.success(msg);
     } catch (err) {
-      setFeedback({ kind: "err", text: getErrorMessage(err, "Gagal memperbarui paket.") });
+      const msg = getErrorMessage(err, "Gagal memperbarui paket.");
+      setFeedback({ kind: "err", text: msg });
+      toast.error(msg);
     } finally {
       setBusyId(null);
     }
@@ -162,15 +193,19 @@ export function PlatformAdminClient({
       const json = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) throw new Error(json.error || "Gagal menjalankan aksi tenant.");
       await refreshOverview();
+      const msg =
+        action === "grant_premium"
+          ? "Override paket Premium diberikan ke workspace."
+          : "Status undangan berhasil diperbarui.";
       setFeedback({
         kind: "ok",
-        text:
-          action === "grant_premium"
-            ? "Override paket Premium diberikan ke workspace."
-            : "Status undangan berhasil diperbarui.",
+        text: msg,
       });
+      toast.success(msg);
     } catch (err) {
-      setFeedback({ kind: "err", text: getErrorMessage(err, "Gagal memperbarui undangan.") });
+      const msg = getErrorMessage(err, "Gagal memperbarui undangan.");
+      setFeedback({ kind: "err", text: msg });
+      toast.error(msg);
     } finally {
       setBusyId(null);
     }
@@ -239,6 +274,15 @@ export function PlatformAdminClient({
                 className={busyId === "refresh" ? "animate-spin" : ""}
               />
               Muat Ulang
+            </button>
+            <button
+              type="button"
+              disabled={signingOut}
+              onClick={() => void handleSignOut()}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 border border-white/20 px-3 py-1.5 min-h-[36px] font-body text-xs text-white hover:border-white/50 disabled:opacity-50"
+            >
+              <LogOut size={12} aria-hidden="true" />
+              {signingOut ? "Keluar..." : "Keluar"}
             </button>
           </div>
         </div>

@@ -99,10 +99,32 @@ export const onboardingInputSchema = z.object({
 
 export function mapSupabaseAuthError(
   message: string,
-  context: "login" | "register" | "recovery" | "reset"
+  context: "login" | "register" | "recovery" | "reset" | "oauth"
 ): string {
   const lower = message.toLowerCase();
 
+  if (lower.includes("access_denied") || lower.includes("cancelled") || lower.includes("canceled")) {
+    return "Proses masuk dengan Google dibatalkan. Silakan coba kembali bila Anda ingin melanjutkan.";
+  }
+  if (lower.includes("provider is not enabled") || lower.includes("unsupported provider")) {
+    return "Login dengan Google belum diaktifkan pada server autentikasi. Gunakan email dan kata sandi untuk masuk.";
+  }
+  if (
+    lower.includes("identity_already_exists") ||
+    lower.includes("account exists with different credential") ||
+    lower.includes("manual linking") ||
+    lower.includes("different provider")
+  ) {
+    return "Email ini sudah terhubung dengan metode masuk lain. Silakan masuk menggunakan email dan kata sandi Anda terlebih dahulu.";
+  }
+  if (
+    lower.includes("invalid_grant") ||
+    lower.includes("code verifier") ||
+    lower.includes("pkce") ||
+    lower.includes("flow state")
+  ) {
+    return "Sesi verifikasi tidak ditemukan atau sudah kedaluwarsa. Silakan ulangi proses masuk dari halaman login.";
+  }
   if (lower.includes("invalid login credentials")) {
     return "Email atau kata sandi tidak sesuai.";
   }
@@ -114,7 +136,9 @@ export function mapSupabaseAuthError(
     lower.includes("already been registered") ||
     lower.includes("already exists")
   ) {
-    return "Alamat email ini sudah terdaftar. Silakan masuk atau gunakan menu lupa kata sandi.";
+    return context === "oauth"
+      ? "Email Google ini sudah terdaftar dengan metode masuk lain. Silakan masuk menggunakan email dan kata sandi Anda."
+      : "Alamat email ini sudah terdaftar. Silakan masuk atau gunakan menu lupa kata sandi.";
   }
   if (lower.includes("rate limit") || lower.includes("too many requests")) {
     return "Terlalu banyak percobaan. Silakan tunggu beberapa menit sebelum mencoba lagi.";
@@ -143,6 +167,8 @@ export function mapSupabaseAuthError(
       return "Permintaan pemulihan kata sandi belum dapat diproses saat ini.";
     case "reset":
       return "Gagal memperbarui kata sandi. Silakan minta tautan reset baru.";
+    case "oauth":
+      return "Gagal masuk dengan Google. Silakan coba kembali atau gunakan email dan kata sandi.";
   }
 }
 

@@ -5,6 +5,7 @@ import {
   ensurePersonalWorkspaceForUser,
   listUserInvitations,
 } from "@/src/modules/invitations/supabase-repository";
+import { pickPersonalWorkspace } from "@/src/server/workspace-tenant";
 import {
   TEMPLATE_KEYS,
   getTemplateCatalogItem,
@@ -37,7 +38,7 @@ export default async function OnboardingPage({
   }
 
   const wsRes = await ensurePersonalWorkspaceForUser(auth);
-  const activeWs = wsRes.ok ? wsRes.data[0] : undefined;
+  const activeWs = wsRes.ok ? pickPersonalWorkspace(wsRes.data) : undefined;
   const invRes = await listUserInvitations(auth.supabase);
   const hasExistingInvitations = invRes.ok && invRes.data.length > 0;
 
@@ -47,12 +48,17 @@ export default async function OnboardingPage({
     .eq("id", auth.user.id)
     .maybeSingle();
 
-  const metaName =
+  const metaFullName =
     typeof auth.user.user_metadata?.full_name === "string"
       ? auth.user.user_metadata.full_name.trim()
       : "";
+  const metaName =
+    typeof auth.user.user_metadata?.name === "string"
+      ? auth.user.user_metadata.name.trim()
+      : "";
   const initialFullName =
     (profile?.full_name as string | null)?.trim() ||
+    metaFullName ||
     metaName ||
     auth.user.email?.split("@")[0] ||
     "";

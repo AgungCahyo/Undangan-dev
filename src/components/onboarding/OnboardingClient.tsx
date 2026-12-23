@@ -10,6 +10,7 @@ import { resolvePreviewImageUrl } from "@/src/lib/image-optimization";
 import { getErrorMessage } from "@/src/lib/errors";
 import { BRAND_NAME } from "@/src/config/brand";
 import { InlineFeedback } from "@/src/components/ui/primitives";
+import { useToast } from "@/src/components/ui/Toast";
 
 interface OnboardingClientProps {
   initialFullName: string;
@@ -37,6 +38,7 @@ export function OnboardingClient({
   hasExistingInvitations,
 }: OnboardingClientProps) {
   const router = useRouter();
+  const toast = useToast();
   const [fullName, setFullName] = useState(initialFullName);
   const [createFirst, setCreateFirst] = useState(!hasExistingInvitations);
   const [starterKey, setStarterKey] = useState<StarterTemplateKey>(initialTemplateKey);
@@ -93,10 +95,17 @@ export function OnboardingClient({
         throw new Error(json.error || "Gagal menyimpan profil Anda.");
       }
 
+      toast.success(
+        createFirst
+          ? "Undangan pertama siap diisi."
+          : "Profil Anda berhasil disimpan."
+      );
       router.replace(json.redirectTo ?? "/dashboard");
       router.refresh();
     } catch (err) {
-      setError(getErrorMessage(err, "Gagal menyelesaikan persiapan awal."));
+      const msg = getErrorMessage(err, "Gagal menyelesaikan persiapan awal.");
+      setError(msg);
+      toast.error(msg);
       setLoading(false);
     }
   };

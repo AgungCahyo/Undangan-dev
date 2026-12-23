@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Check, KeyRound, Mail, Phone, ShieldCheck, User } from "lucide-react";
 import { WorkspaceHeader } from "@/src/components/dashboard/WorkspaceHeader";
 import { InlineFeedback } from "@/src/components/ui/primitives";
+import { useToast } from "@/src/components/ui/Toast";
 import { getErrorMessage } from "@/src/lib/errors";
 
 interface AccountSettingsClientProps {
@@ -13,6 +14,7 @@ interface AccountSettingsClientProps {
   initialPhone: string;
   workspaceName: string;
   tenantType: "personal" | "reseller" | "whitelabel";
+  canSwitchWorkspace?: boolean;
 }
 
 export function AccountSettingsClient({
@@ -21,7 +23,9 @@ export function AccountSettingsClient({
   initialPhone,
   workspaceName,
   tenantType,
+  canSwitchWorkspace = false,
 }: AccountSettingsClientProps) {
+  const toast = useToast();
   const [displayName, setDisplayName] = useState(initialDisplayName);
   const [phone, setPhone] = useState(initialPhone);
   const [saving, setSaving] = useState(false);
@@ -61,11 +65,14 @@ export function AccountSettingsClient({
         kind: "ok",
         text: "Profil akun Anda berhasil diperbarui.",
       });
+      toast.success("Perubahan akun berhasil disimpan.");
     } catch (err) {
+      const msg = getErrorMessage(err, "Gagal menyimpan perubahan akun.");
       setFeedback({
         kind: "err",
-        text: getErrorMessage(err, "Gagal menyimpan perubahan akun."),
+        text: msg,
       });
+      toast.error(msg);
     } finally {
       setSaving(false);
     }
@@ -78,6 +85,7 @@ export function AccountSettingsClient({
         workspaceName={workspaceName}
         userEmail={userEmail}
         tenantType={tenantType}
+        canSwitchWorkspace={canSwitchWorkspace}
       />
 
       <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 md:py-10 space-y-8">

@@ -8,6 +8,10 @@ import { WorkspaceHeader } from "@/src/components/dashboard/WorkspaceHeader";
 import { BusinessDashboardClient } from "@/src/components/business/BusinessDashboardClient";
 import { BRAND_META_SUFFIX } from "@/src/config/brand";
 import { isApprovedResellerTenantType } from "@/src/server/reseller-auth";
+import {
+  pickResellerWorkspace,
+  summarizeWorkspaceContexts,
+} from "@/src/server/workspace-tenant";
 import { getMidtransPublicClientConfig } from "@/src/modules/billing/midtrans";
 import { getInvitationEntitlements } from "@/src/modules/billing/supabase-billing";
 
@@ -34,9 +38,8 @@ export default async function BusinessDashboardPage({
     redirect("/dashboard");
   }
 
-  const activeWs =
-    wsRes.data.find((w) => isApprovedResellerTenantType(w.tenantType ?? "personal")) ??
-    wsRes.data[0]!;
+  const activeWs = pickResellerWorkspace(wsRes.data) ?? wsRes.data[0]!;
+  const wsContexts = summarizeWorkspaceContexts(wsRes.data);
   const [overviewRes, pointRes] = await Promise.all([
     getResellerOverview(auth, activeWs.id),
     getResellerPointSnapshot(auth, activeWs.id),
@@ -74,6 +77,7 @@ export default async function BusinessDashboardPage({
         workspaceName={activeWs.name}
         userEmail={auth.user.email ?? undefined}
         tenantType={overviewRes.data.workspace.tenantType}
+        canSwitchWorkspace={wsContexts.hasPersonal && wsContexts.hasReseller}
       />
       <main>
         <BusinessDashboardClient

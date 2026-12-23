@@ -10,9 +10,9 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from "lucide-react";
+import { AlertCircle, AlertTriangle, CheckCircle2, Info, Loader2, X } from "lucide-react";
 
-export type ToastKind = "success" | "error" | "warning" | "info";
+export type ToastKind = "success" | "error" | "warning" | "info" | "loading";
 
 export interface ToastItem {
   id: string;
@@ -22,28 +22,35 @@ export interface ToastItem {
   durationMs: number;
 }
 
+export interface ToastOptions {
+  kind?: ToastKind;
+  title?: string;
+  message: string;
+  durationMs?: number;
+}
+
 interface ToastContextValue {
-  notify: (input: {
-    kind?: ToastKind;
-    title?: string;
-    message: string;
-    durationMs?: number;
-  }) => void;
-  success: (message: string, title?: string) => void;
-  error: (message: string, title?: string) => void;
-  warning: (message: string, title?: string) => void;
-  info: (message: string, title?: string) => void;
+  notify: (input: ToastOptions) => string;
+  success: (message: string, title?: string) => string;
+  error: (message: string, title?: string) => string;
+  warning: (message: string, title?: string) => string;
+  info: (message: string, title?: string) => string;
+  loading: (message: string, title?: string) => string;
+  update: (id: string, input: ToastOptions) => void;
   dismiss: (id: string) => void;
 }
 
 const ToastContext = createContext<ToastContextValue | null>(null);
 
+const NOOP_ID = "";
 const NOOP_TOAST: ToastContextValue = {
-  notify: () => undefined,
-  success: () => undefined,
-  error: () => undefined,
-  warning: () => undefined,
-  info: () => undefined,
+  notify: () => NOOP_ID,
+  success: () => NOOP_ID,
+  error: () => NOOP_ID,
+  warning: () => NOOP_ID,
+  info: () => NOOP_ID,
+  loading: () => NOOP_ID,
+  update: () => undefined,
   dismiss: () => undefined,
 };
 
@@ -56,6 +63,7 @@ const TONE_BORDER: Record<ToastKind, string> = {
   error: "border-[var(--status-error-border)]",
   warning: "border-[var(--status-warning-border)]",
   info: "border-[var(--border)]",
+  loading: "border-[var(--border)]",
 };
 
 const TONE_ICON_COLOR: Record<ToastKind, string> = {
@@ -63,6 +71,7 @@ const TONE_ICON_COLOR: Record<ToastKind, string> = {
   error: "text-[var(--status-error)]",
   warning: "text-[var(--status-warning)]",
   info: "text-[var(--accent)]",
+  loading: "text-[var(--text-secondary)]",
 };
 
 function ToastIcon({ kind }: { kind: ToastKind }) {
@@ -70,47 +79,59 @@ function ToastIcon({ kind }: { kind: ToastKind }) {
   if (kind === "success") return <CheckCircle2 size={16} className={cls} aria-hidden="true" />;
   if (kind === "error") return <AlertCircle size={16} className={cls} aria-hidden="true" />;
   if (kind === "warning") return <AlertTriangle size={16} className={cls} aria-hidden="true" />;
+  if (kind === "loading") return <Loader2 size={16} className={`${cls} animate-spin`} aria-hidden="true" />;
   return <Info size={16} className={cls} aria-hidden="true" />;
+}
+
+/**
+ * Strips raw stack traces or technical database codes from toast notifications
+ * so end users always receive clean, actionable copy.
+ */
+function sanitizeToastMessage(raw: string, kind: ToastKind): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  if (kind === "error") {
+    if (/PGRST\d{3}|42P01|42501|23505|TypeError: Failed to fetch|SyntaxError|JWT expired/i.test(trimmed)) {
+      return "Terjadi kesalahan. Silakan coba kembali beberapa saat lagi.";
+    }
+    if (trimmed.length > 220) {
+      return `${trimmed.slice(0, 217)}...`;
+    }
+  }
+  return trimmed;
+}
+
+function defaultDurationMs(kind: ToastKind): number {
+  if (kind === "loading") return 0;
+  if (kind === "error") return 5500;
+  if (kind === "warning") return 4600;
+  return 3800;
 }
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
   const timersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
-  const dismiss = useCallback((id: string) => {
+  const clearTimer = useCallback((id: string) => {
     const timer = timersRef.current.get(id);
     if (timer) {
       clearTimeout(timer);
       timersRef.current.delete(id);
     }
-    setItems((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
-  const notify = useCallback(
-    (input: {
-      kind?: ToastKind;
-      title?: string;
-      message: string;
-      durationMs?: number;
-    }) => {
-      const message = input.message.trim();
-      if (!message) return;
+  const dismiss = useCallback(
+    (id: string) => {
+      if (!id) return;
+      clearTimer(id);
+      setItems((prev) => prev.filter((item) => item.id !== id));
+    },
+    [clearTimer]
+  );
 
-      const kind: ToastKind = input.kind ?? "info";
-      const durationMs =
-        typeof input.durationMs === "number"
-          ? input.durationMs
-          : kind === "error"
-            ? 5500
-            : 3800;
-
-      const id = `toast_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-
-      setItems((prev) => {
-        const deduped = prev.filter((p) => p.message !== message || p.kind !== kind);
-        return [...deduped.slice(-2), { id, kind, title: input.title, message, durationMs }];
-      });
-
+  const scheduleDismiss = useCallback(
+    (id: string, durationMs: number) => {
+      clearTimer(id);
       if (durationMs > 0) {
         const timer = setTimeout(() => {
           timersRef.current.delete(id);
@@ -119,7 +140,50 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         timersRef.current.set(id, timer);
       }
     },
-    []
+    [clearTimer]
+  );
+
+  const notify = useCallback(
+    (input: ToastOptions): string => {
+      const kind: ToastKind = input.kind ?? "info";
+      const message = sanitizeToastMessage(input.message, kind);
+      if (!message) return NOOP_ID;
+
+      const durationMs =
+        typeof input.durationMs === "number" ? input.durationMs : defaultDurationMs(kind);
+      const id = `toast_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+      setItems((prev) => {
+        const deduped = prev.filter((p) => p.message !== message || p.kind !== kind);
+        return [...deduped.slice(-2), { id, kind, title: input.title, message, durationMs }];
+      });
+
+      scheduleDismiss(id, durationMs);
+      return id;
+    },
+    [scheduleDismiss]
+  );
+
+  const update = useCallback(
+    (id: string, input: ToastOptions) => {
+      if (!id) return;
+      const kind: ToastKind = input.kind ?? "info";
+      const message = sanitizeToastMessage(input.message, kind);
+      if (!message) {
+        dismiss(id);
+        return;
+      }
+      const durationMs =
+        typeof input.durationMs === "number" ? input.durationMs : defaultDurationMs(kind);
+
+      setItems((prev) =>
+        prev.map((item) =>
+          item.id === id ? { ...item, kind, title: input.title, message, durationMs } : item
+        )
+      );
+      scheduleDismiss(id, durationMs);
+    },
+    [dismiss, scheduleDismiss]
   );
 
   useEffect(() => {
@@ -139,9 +203,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       error: (message, title) => notify({ kind: "error", message, title }),
       warning: (message, title) => notify({ kind: "warning", message, title }),
       info: (message, title) => notify({ kind: "info", message, title }),
+      loading: (message, title) => notify({ kind: "loading", message, title, durationMs: 0 }),
+      update,
       dismiss,
     }),
-    [notify, dismiss]
+    [notify, update, dismiss]
   );
 
   return (
@@ -151,7 +217,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         <div
           aria-live="polite"
           aria-atomic="false"
-          className="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-[360px] z-[95] flex flex-col gap-2 pointer-events-none"
+          className="fixed bottom-20 sm:bottom-5 right-4 left-4 sm:left-auto sm:w-[360px] z-[95] flex flex-col gap-2 pointer-events-none"
         >
           {items.map((item) => (
             <div

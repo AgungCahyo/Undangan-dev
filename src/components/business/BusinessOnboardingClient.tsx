@@ -7,6 +7,8 @@ import { getErrorMessage } from "@/src/lib/errors";
 import type { ResellerApplicationRecord } from "@/src/modules/reseller/applications";
 import type { ResellerWorkspaceStatus, WorkspaceTenantType } from "@/src/server/reseller-auth";
 import { RESELLER_POINT_POLICY } from "@/src/modules/billing/packages-catalog";
+import { InlineFeedback } from "@/src/components/ui/primitives";
+import { useToast } from "@/src/components/ui/Toast";
 
 interface BusinessOnboardingClientProps {
   workspaceId: string;
@@ -35,6 +37,7 @@ export function BusinessOnboardingClient({
   initialDescription,
   canManage,
 }: BusinessOnboardingClientProps) {
+  const toast = useToast();
   const [application, setApplication] = useState<ResellerApplicationRecord | null>(
     initialApplication
   );
@@ -80,8 +83,11 @@ export function BusinessOnboardingClient({
         setApplication(json.application);
       }
       setSuccess("Pengajuan reseller berhasil dikirim dan menunggu persetujuan admin.");
+      toast.success("Pengajuan reseller berhasil dikirim.");
     } catch (err) {
-      setError(getErrorMessage(err, "Gagal mengirim pengajuan reseller."));
+      const msg = getErrorMessage(err, "Gagal mengirim pengajuan reseller.");
+      setError(msg);
+      toast.error(msg);
     } finally {
       setSaving(false);
     }
@@ -115,10 +121,10 @@ export function BusinessOnboardingClient({
       </header>
 
       {!schemaReady && (
-        <div className="border border-amber-700/30 bg-amber-50 px-4 py-3 font-body text-sm text-amber-950">
-          Skema pengajuan reseller (migrasi 033) belum dijalankan pada database. Hubungi admin
-          platform.
-        </div>
+        <InlineFeedback
+          kind="warning"
+          message="Skema pengajuan reseller belum aktif pada database. Hubungi admin platform untuk informasi lebih lanjut."
+        />
       )}
 
       {/* Already approved reseller account state (strictly separated from application status) */}
@@ -228,20 +234,17 @@ export function BusinessOnboardingClient({
           className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-5"
         >
           {error && (
-            <div className="border border-red-700/30 bg-red-50 px-4 py-3 font-body text-sm text-red-900">
-              {error}
-            </div>
+            <InlineFeedback kind="error" message={error} onDismiss={() => setError(null)} />
           )}
           {success && (
-            <div className="border border-emerald-700/30 bg-emerald-50 px-4 py-3 font-body text-sm text-emerald-900">
-              {success}
-            </div>
+            <InlineFeedback kind="success" message={success} />
           )}
 
           {!canManage && (
-            <div className="border border-amber-700/30 bg-amber-50 px-4 py-3 font-body text-sm text-amber-950">
-              Hanya pemilik workspace yang dapat mengirim pengajuan reseller.
-            </div>
+            <InlineFeedback
+              kind="warning"
+              message="Hanya pemilik workspace yang dapat mengirim pengajuan reseller."
+            />
           )}
 
           <label className="block space-y-1.5">

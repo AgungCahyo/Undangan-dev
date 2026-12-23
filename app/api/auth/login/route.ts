@@ -3,7 +3,7 @@ import { createServerSupabaseClient } from "@/src/lib/supabase/server";
 import { fail, readJson } from "@/src/server/http";
 import { enforceRateLimit } from "@/src/server/rate-limit";
 import { isSameOriginRequest } from "@/src/server/origin";
-import { safeRedirectPath } from "@/src/lib/safe-redirect";
+import { safeAuthNextPath } from "@/src/lib/safe-redirect";
 import { loginInputSchema, mapSupabaseAuthError } from "@/src/lib/validation/auth-inputs";
 import { ensurePersonalWorkspaceForUser } from "@/src/modules/invitations/supabase-repository";
 
@@ -57,7 +57,7 @@ export async function POST(req: Request) {
   return NextResponse.json(
     {
       ok: true,
-      redirectTo: safeRedirectPath(parsed.data.nextPath, "/dashboard"),
+      redirectTo: safeAuthNextPath(parsed.data.nextPath, "/dashboard"),
       user: {
         id: data.user.id,
         email: data.user.email ?? parsed.data.email,

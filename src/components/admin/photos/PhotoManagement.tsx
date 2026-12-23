@@ -24,8 +24,11 @@ import {
 import type { PhotoStatus } from "@/src/types/photo";
 import { formatDate } from "../shared/formatDate";
 import { getErrorMessage } from "@/src/lib/errors";
+import { ConfirmDialog } from "@/src/components/ui/primitives";
+import { useToast } from "@/src/components/ui/Toast";
 
 export function PhotoManagement() {
+  const toast = useToast();
   const [photos, setPhotos] = useState<PhotoRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -35,6 +38,7 @@ export function PhotoManagement() {
   const [settingsReady, setSettingsReady] = useState(true);
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [savingAuto, setSavingAuto] = useState(false);
+  const [confirmDeletePhoto, setConfirmDeletePhoto] = useState<PhotoRecord | null>(null);
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -107,16 +111,24 @@ export function PhotoManagement() {
     }
   };
 
-  const handleDelete = async (photo: PhotoRecord) => {
-    if (!window.confirm(`Hapus permanen foto dari ${photo.guest_name}?`))
-      return;
+  const handleDelete = (photo: PhotoRecord) => {
+    setConfirmDeletePhoto(photo);
+  };
+
+  const confirmDelete = async () => {
+    const photo = confirmDeletePhoto;
+    if (!photo) return;
     setBusyId(photo.id);
     setError(null);
     try {
       await deletePhoto(photo);
       setPhotos((prev) => prev.filter((p) => p.id !== photo.id));
+      toast.success("Foto berhasil dihapus.");
+      setConfirmDeletePhoto(null);
     } catch (err) {
-      setError(getErrorMessage(err, "Gagal menghapus foto."));
+      const msg = getErrorMessage(err, "Gagal menghapus foto.");
+      setError(msg);
+      toast.error(msg);
     } finally {
       setBusyId(null);
     }
@@ -381,6 +393,17 @@ export function PhotoManagement() {
           ))}
         </ul>
       )}
+
+      <ConfirmDialog
+        open={confirmDeletePhoto !== null}
+        title="Hapus foto secara permanen?"
+        description={`Foto dari ${confirmDeletePhoto?.guest_name ?? "tamu"} akan dihapus permanen dan tidak dapat dipulihkan.`}
+        confirmLabel="Hapus Foto"
+        destructive
+        busy={confirmDeletePhoto !== null && busyId === confirmDeletePhoto.id}
+        onCancel={() => setConfirmDeletePhoto(null)}
+        onConfirm={() => void confirmDelete()}
+      />
     </div>
   );
 }

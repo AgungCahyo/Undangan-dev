@@ -9,6 +9,7 @@ import {
   resetPasswordInputSchema,
 } from "./auth-inputs";
 import { isSameOriginRequest } from "@/src/server/origin";
+import { safeAuthNextPath, safeRedirectPath } from "@/src/lib/safe-redirect";
 
 describe("auth validation schemas", () => {
   it("validates registration with strong password and matching confirmation", () => {
@@ -117,6 +118,42 @@ describe("auth validation schemas", () => {
     expect(mapSupabaseAuthError("Too many requests", "login")).toContain("Terlalu banyak");
     expect(mapSupabaseAuthError("New password should be different from the old password", "reset")).toContain(
       "berbeda"
+    );
+    expect(mapSupabaseAuthError("access_denied: user cancelled", "oauth")).toContain("dibatalkan");
+    expect(mapSupabaseAuthError("Unsupported provider: provider is not enabled", "oauth")).toContain(
+      "belum diaktifkan"
+    );
+    expect(mapSupabaseAuthError("identity_already_exists", "oauth")).toContain("metode masuk lain");
+    expect(mapSupabaseAuthError("invalid request: code verifier not found", "oauth")).toContain(
+      "kedaluwarsa"
+    );
+    expect(mapSupabaseAuthError("unexpected google failure", "oauth")).toContain("Google");
+    expect(mapSupabaseAuthError("User already registered", "oauth")).toContain("metode masuk lain");
+  });
+});
+
+describe("safeRedirectPath & safeAuthNextPath", () => {
+  it("blocks open redirects, backslashes, control chars, and encoded slashes", () => {
+    expect(safeRedirectPath("https://evil.example/steal", "/dashboard")).toBe("/dashboard");
+    expect(safeRedirectPath("//evil.example", "/dashboard")).toBe("/dashboard");
+    expect(safeRedirectPath("/\\evil.example", "/dashboard")).toBe("/dashboard");
+    expect(safeRedirectPath("/%2fevil.example", "/dashboard")).toBe("/dashboard");
+    expect(safeRedirectPath("/%5cevil.example", "/dashboard")).toBe("/dashboard");
+    expect(safeRedirectPath("/dashboard\r\nSet-Cookie: bad=1", "/dashboard")).toBe("/dashboard");
+    expect(safeRedirectPath("/dashboard?tab=invitations", "/dashboard")).toBe(
+      "/dashboard?tab=invitations"
+    );
+  });
+
+  it("prevents redirect loops back into auth endpoints", () => {
+    expect(safeAuthNextPath("/login", "/dashboard")).toBe("/dashboard");
+    expect(safeAuthNextPath("/login?next=/dashboard", "/dashboard")).toBe("/dashboard");
+    expect(safeAuthNextPath("/register", "/dashboard")).toBe("/dashboard");
+    expect(safeAuthNextPath("/auth/callback?code=123", "/dashboard")).toBe("/dashboard");
+    expect(safeAuthNextPath("/forgot-password", "/dashboard")).toBe("/dashboard");
+    expect(safeAuthNextPath("/api/auth/logout", "/dashboard")).toBe("/dashboard");
+    expect(safeAuthNextPath("/business/dashboard?tab=points", "/dashboard")).toBe(
+      "/business/dashboard?tab=points"
     );
   });
 });

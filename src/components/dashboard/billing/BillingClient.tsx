@@ -60,6 +60,7 @@ interface BillingClientProps {
   workspaceName: string;
   userEmail?: string;
   tenantType?: "personal" | "reseller" | "whitelabel";
+  canSwitchWorkspace?: boolean;
   invitations: BillingInvitationItem[];
   initialInvitationId?: string;
   schemaReady: boolean;
@@ -90,6 +91,7 @@ export function BillingClient({
   workspaceName,
   userEmail,
   tenantType = "personal",
+  canSwitchWorkspace = false,
   invitations,
   initialInvitationId,
   schemaReady,
@@ -450,6 +452,7 @@ export function BillingClient({
         workspaceName={workspaceName}
         userEmail={userEmail}
         tenantType={tenantType}
+        canSwitchWorkspace={canSwitchWorkspace}
       />
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 md:py-10 space-y-10">

@@ -91,10 +91,7 @@ export function deriveCustomerInvitationStatus(input: {
   const paidPlanOrder =
     paidPlanOrders.find((o) => o.packageCode === "premium") ?? paidPlanOrders[0] ?? null;
 
-  const isPremiumByEnt = Boolean(
-    entitlements &&
-      (entitlements.premiumTemplates || entitlements.syncedLyrics || entitlements.miniGame)
-  );
+  const isPremiumByEnt = Boolean(entitlements?.removeBranding);
   const isBasicByEnt = Boolean(entitlements?.canPublish);
 
   let packageTier: CustomerPackageTier = "free";
@@ -406,10 +403,9 @@ export function validateCustomerOrderEligibility(input: {
     return { allowed: true, reusePendingOrder: reusablePending };
   }
 
-  const hasPaidPremium = Boolean(
-    entitlements &&
-      (entitlements.premiumTemplates || entitlements.syncedLyrics || entitlements.miniGame)
-  ) || invOrders.some((o) => o.status === "paid" && o.packageCode === "premium");
+  const hasPaidPremium =
+    Boolean(entitlements?.removeBranding) ||
+    invOrders.some((o) => o.status === "paid" && o.packageCode === "premium");
 
   const hasPaidBasic = Boolean(
     entitlements?.canPublish ||

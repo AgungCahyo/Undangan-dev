@@ -50,11 +50,11 @@ export const FREE_DRAFT_ENTITLEMENTS: EntitlementsMap = {
   photoWall: false,
   whatsappBlast: false,
   removeBranding: false,
-  premiumTemplates: false,
+  premiumTemplates: true,
   customDomain: false,
   backgroundMusic: true,
-  syncedLyrics: false,
-  miniGame: false,
+  syncedLyrics: true,
+  miniGame: true,
 };
 
 export const FULL_LEGACY_ENTITLEMENTS: EntitlementsMap = {
@@ -144,7 +144,7 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
     code: "basic",
     name: "Basic",
     tagline:
-      "Terbitkan undangan 12 bulan dengan tamu tak terbatas, musik latar, galeri, RSVP, dan bebas edit. PhotoBooth & PhotoWall tersedia sebagai add-on.",
+      "Terbitkan undangan 12 bulan dengan semua template, tamu tak terbatas, musik latar, lirik tersinkron, Mini Game, galeri, RSVP, dan bebas edit. Ruang media 200 MB. PhotoBooth & PhotoWall tersedia sebagai add-on.",
     kind: "plan",
     priceIdr: 49000,
     billingCycle: "annual",
@@ -157,11 +157,11 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
       photoWall: false,
       whatsappBlast: false,
       removeBranding: false,
-      premiumTemplates: false,
+      premiumTemplates: true,
       customDomain: false,
       backgroundMusic: true,
-      syncedLyrics: false,
-      miniGame: false,
+      syncedLyrics: true,
+      miniGame: true,
     },
     isActive: true,
     isFeatured: false,
@@ -173,7 +173,7 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
     code: "premium",
     name: "Premium",
     tagline:
-      "Semua fitur Basic plus template premium, lirik tersinkron, Mini Game, tanpa label KalaNikah, dan ruang media 1.000 MB. PhotoBooth & PhotoWall tersedia sebagai add-on.",
+      "Semua fitur Basic dengan ruang media 1.000 MB dan tanpa label KalaNikah di kaki undangan. PhotoBooth & PhotoWall tersedia sebagai add-on.",
     kind: "plan",
     priceIdr: 89000,
     billingCycle: "annual",

@@ -17,7 +17,6 @@ import {
   Pencil,
   RefreshCw,
   Send,
-  Sparkles,
 } from "lucide-react";
 import { WorkspaceHeader } from "@/src/components/dashboard/WorkspaceHeader";
 import { isSafeMidtransUrl, loadMidtransSnapScript } from "@/src/components/dashboard/billing/midtrans-client";
@@ -32,7 +31,6 @@ import {
 } from "@/src/modules/billing/customer-status";
 import type { OrderRecord } from "@/src/modules/billing/supabase-billing";
 import type { PublicationReadinessResult } from "@/src/modules/invitations/readiness";
-import type { PremiumFeatureConflict } from "@/src/modules/billing/premium-features";
 import { getErrorMessage } from "@/src/lib/errors";
 import {
   ConfirmDialog,
@@ -72,7 +70,6 @@ export interface PublishConfirmationProps {
     templateLabel: string;
   };
   readiness: PublicationReadinessResult;
-  premiumConflicts: PremiumFeatureConflict[];
   initialEntitlements: EntitlementsMap;
   initialOrders: OrderRecord[];
   plans: PackageCatalogItem[];
@@ -88,7 +85,6 @@ export function PublishConfirmationClient({
   invitation: initialInvitation,
   preview,
   readiness,
-  premiumConflicts,
   initialEntitlements,
   initialOrders,
   plans,
@@ -100,9 +96,7 @@ export function PublishConfirmationClient({
   const [invitation, setInvitation] = useState(initialInvitation);
   const [entitlements, setEntitlements] = useState(initialEntitlements);
   const [orders, setOrders] = useState<OrderRecord[]>(initialOrders);
-  const [selectedPlanCode, setSelectedPlanCode] = useState<"basic" | "premium">(
-    premiumConflicts.length > 0 ? "premium" : "basic"
-  );
+  const [selectedPlanCode, setSelectedPlanCode] = useState<"basic" | "premium">("basic");
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [creatingPayment, setCreatingPayment] = useState(false);
   const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
@@ -139,13 +133,6 @@ export function PublishConfirmationClient({
       }),
     [invitation, entitlements, orders]
   );
-
-  const effectivePremiumConflicts = useMemo(() => {
-    if (customerStatus.packageTier === "premium" || entitlements.premiumTemplates) {
-      return [];
-    }
-    return premiumConflicts;
-  }, [customerStatus.packageTier, entitlements.premiumTemplates, premiumConflicts]);
 
   const basicPlan = plans.find((p) => p.code === "basic") ?? null;
   const premiumPlan = plans.find((p) => p.code === "premium") ?? null;
@@ -712,19 +699,6 @@ export function PublishConfirmationClient({
               </p>
             </div>
 
-            {effectivePremiumConflicts.length > 0 && (
-              <div className="border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-4 space-y-1.5 font-body text-xs text-[var(--text-primary)]">
-                <p className="font-semibold inline-flex items-center gap-1.5 text-[var(--status-warning)]">
-                  <Sparkles size={14} className="shrink-0" />
-                  Draft undangan memakai fitur Premium: {effectivePremiumConflicts.map((c) => c.label).join(" · ")}
-                </p>
-                <p className="text-[var(--text-secondary)]">
-                  Anda dapat menyesuaikan item tersebut di editor agar langsung terbit dengan paket
-                  Basic, atau pilih Upgrade ke Premium di bawah.
-                </p>
-              </div>
-            )}
-
             {publishError ? (
               <InlineFeedback
                 kind="error"
@@ -736,9 +710,7 @@ export function PublishConfirmationClient({
             <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
-                disabled={
-                  publishing || !readiness.ready || effectivePremiumConflicts.length > 0
-                }
+                disabled={publishing || !readiness.ready}
                 onClick={() => void handlePublishNow()}
                 className="btn-editorial-filled !w-auto !py-3 !px-6 min-h-[46px] inline-flex items-center gap-2 disabled:opacity-50"
               >
@@ -846,16 +818,15 @@ export function PublishConfirmationClient({
                     const features = isPremium
                       ? [
                           "Semua fitur paket Basic",
-                          "Semua template desain Premium",
-                          "Lirik musik tersinkron & Mini Game",
-                          "Ruang foto & audio 1.000 MB",
+                          "Ruang foto & audio lebih besar (1.000 MB)",
                           "Tanpa label KalaNikah di kaki undangan",
+                          "Add-on PhotoBooth & PhotoWall dapat ditambahkan terpisah",
                         ]
                       : [
                           "Aktif 12 bulan sejak undangan diterbitkan",
+                          "Semua template, lirik tersinkron & Mini Game",
                           "Tamu & tautan tamu tidak dibatasi",
-                          "Musik latar, galeri & RSVP",
-                          "Ruang foto & audio 200 MB",
+                          "Musik latar, galeri, RSVP & ruang media 200 MB",
                           "Bebas edit konten & foto selama masa aktif",
                         ];
 
@@ -1033,7 +1004,7 @@ export function PublishConfirmationClient({
               >
                 Tutup
               </button>
-              {readiness.ready && effectivePremiumConflicts.length === 0 && !showPublishedCard ? (
+              {readiness.ready && !showPublishedCard ? (
                 <button
                   type="button"
                   disabled={publishing}
@@ -1062,7 +1033,7 @@ export function PublishConfirmationClient({
               />
               <p className="font-body text-sm text-[var(--text-primary)] leading-relaxed">
                 Pembayaran sudah lunas dan hak akses paket aktif.
-                {readiness.ready && effectivePremiumConflicts.length === 0
+                {readiness.ready
                   ? " Klik Terbitkan Undangan Sekarang untuk menayangkan undangan ke tamu."
                   : " Lanjutkan ke halaman konfirmasi untuk meninjau kelengkapan sebelum terbit."}
               </p>

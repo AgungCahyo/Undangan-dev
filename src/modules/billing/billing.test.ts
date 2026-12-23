@@ -49,9 +49,9 @@ describe("commercial pricing v2 (OD-01..OD-07)", () => {
     expect(basic.entitlements.backgroundMusic).toBe(true);
     expect(basic.entitlements.photoBooth).toBe(false);
     expect(basic.entitlements.photoWall).toBe(false);
-    expect(basic.entitlements.premiumTemplates).toBe(false);
-    expect(basic.entitlements.syncedLyrics).toBe(false);
-    expect(basic.entitlements.miniGame).toBe(false);
+    expect(basic.entitlements.premiumTemplates).toBe(true);
+    expect(basic.entitlements.syncedLyrics).toBe(true);
+    expect(basic.entitlements.miniGame).toBe(true);
     expect(basic.entitlements.customDomain).toBe(false);
 
     expect(premium.isActive).toBe(true);
@@ -123,7 +123,10 @@ describe("billing entitlements", () => {
     expect(merged.maxStorageMb).toBe(500);
     expect(merged.maxGuests).toBeNull();
     expect(merged.customDomain).toBe(false);
-    expect(merged.syncedLyrics).toBe(false);
+    expect(merged.backgroundMusic).toBe(true);
+    expect(merged.premiumTemplates).toBe(true);
+    expect(merged.syncedLyrics).toBe(true);
+    expect(merged.miniGame).toBe(true);
 
     const legacy = mergeEntitlements([], { isLegacyRoot: true });
     expect(legacy.canPublish).toBe(true);
@@ -146,17 +149,24 @@ describe("billing entitlements", () => {
     expect(checkCanAddGuests({ ...free, maxGuests: 25 }, 20, 6, true).allowed).toBe(false);
 
     expect(checkCanUseFeature(free, "photoWall", "PhotoWall", true).allowed).toBe(false);
+    expect(checkCanUseFeature(free, "photoBooth", "PhotoBooth", true).allowed).toBe(false);
     expect(checkCanUseFeature(free, "backgroundMusic", "Musik Latar", true).allowed).toBe(true);
-    expect(checkCanUseFeature(free, "syncedLyrics", "Lirik Tersinkron", true).allowed).toBe(false);
-    expect(checkCanUseFeature(free, "miniGame", "Mini Game", true).allowed).toBe(false);
+    expect(checkCanUseFeature(free, "syncedLyrics", "Lirik Tersinkron", true).allowed).toBe(true);
+    expect(checkCanUseFeature(free, "miniGame", "Mini Game", true).allowed).toBe(true);
   });
 
-  it("keeps background music free while enforcing Premium syncedLyrics and miniGame without removing music on downgrade", () => {
+  it("allows background music, synced lyrics, and Catch the Love as standard features without Premium gating while preserving add-on and branding rules", () => {
     const free = mergeEntitlements([]);
     const standard = mergeEntitlements([
       {
         isActive: true,
         features: DEFAULT_PACKAGES.find((p) => p.code === "standard")!.entitlements,
+      },
+    ]);
+    const basic = mergeEntitlements([
+      {
+        isActive: true,
+        features: DEFAULT_PACKAGES.find((p) => p.code === "basic")!.entitlements,
       },
     ]);
     const premium = mergeEntitlements([
@@ -166,21 +176,22 @@ describe("billing entitlements", () => {
       },
     ]);
 
-    expect(free.backgroundMusic).toBe(true);
-    expect(free.syncedLyrics).toBe(false);
-    expect(free.miniGame).toBe(false);
-    expect(standard.backgroundMusic).toBe(true);
-    expect(standard.syncedLyrics).toBe(false);
-    expect(standard.miniGame).toBe(false);
-    expect(premium.backgroundMusic).toBe(true);
-    expect(premium.syncedLyrics).toBe(true);
-    expect(premium.miniGame).toBe(true);
+    for (const ent of [free, standard, basic, premium]) {
+      expect(ent.backgroundMusic).toBe(true);
+      expect(ent.premiumTemplates).toBe(true);
+      expect(ent.syncedLyrics).toBe(true);
+      expect(ent.miniGame).toBe(true);
+    }
 
-    // 1) Free & Standard CAN publish invitations with background music active (no lyrics rail)
-    const docMusicOnly = structuredClone(nadiaDimasDocument);
-    docMusicOnly.features.backgroundMusic = true;
-    docMusicOnly.features.lyricsRail = false;
-    docMusicOnly.audio = {
+    const docWithAllStandard = structuredClone(nadiaDimasDocument);
+    docWithAllStandard.template = {
+      id: "editorial-gold",
+      version: docWithAllStandard.template?.version ?? "1.0.0",
+    };
+    docWithAllStandard.features.backgroundMusic = true;
+    docWithAllStandard.features.lyricsRail = true;
+    docWithAllStandard.features.photoBooth = true;
+    docWithAllStandard.audio = {
       src: "/audio/wedding3.mp3",
       sourceType: "library",
       libraryTrackId: "kalanikah-you-and-me",
@@ -193,19 +204,12 @@ describe("billing entitlements", () => {
       playerStyle: "vinyl",
       lyricsSrc: "/lyrics/wedding3.lrc",
     };
-
-    expect(evaluatePremiumPublishConflicts(docMusicOnly, free).allowed).toBe(true);
-    expect(evaluatePremiumPublishConflicts(docMusicOnly, standard).allowed).toBe(true);
-
-    // 2) Enabling syncedLyrics + miniGame blocks Free/Standard publish, passes on Premium
-    const docWithPremium = structuredClone(docMusicOnly);
-    docWithPremium.features.lyricsRail = true;
-    if (docWithPremium.sections.some((s) => s.type === "catch_the_love")) {
-      docWithPremium.sections = docWithPremium.sections.map((s) =>
+    if (docWithAllStandard.sections.some((s) => s.type === "catch_the_love")) {
+      docWithAllStandard.sections = docWithAllStandard.sections.map((s) =>
         s.type === "catch_the_love" ? { ...s, visible: true } : s
       );
     } else {
-      docWithPremium.sections.push({
+      docWithAllStandard.sections.push({
         id: "catch-the-love-1",
         type: "catch_the_love",
         visible: true,
@@ -213,45 +217,43 @@ describe("billing entitlements", () => {
       });
     }
 
-    const freeEval = evaluatePremiumPublishConflicts(docWithPremium, free);
-    expect(freeEval.allowed).toBe(false);
-    expect(freeEval.conflicts.map((c) => c.featureKey)).toEqual(["syncedLyrics", "miniGame"]);
+    // 1) Combining Editorial Gold + background music + synced lyrics + Catch the Love never blocks publish
+    for (const ent of [free, standard, basic, premium]) {
+      const res = evaluatePremiumPublishConflicts(docWithAllStandard, ent);
+      expect(res.allowed).toBe(true);
+      expect(res.conflicts).toEqual([]);
+      expect(res.message).toBe("");
+    }
 
-    const standardEval = evaluatePremiumPublishConflicts(docWithPremium, standard);
-    expect(standardEval.allowed).toBe(false);
-    expect(standardEval.conflicts.map((c) => c.featureKey)).toEqual(["syncedLyrics", "miniGame"]);
-
-    expect(evaluatePremiumPublishConflicts(docWithPremium, premium).allowed).toBe(true);
-
-    // 3) Non-destructive pause turns off lyricsRail & mini-game while KEEPING backgroundMusic active
-    const disabledForPublish = disablePremiumFeaturesNonDestructively(docWithPremium);
-    expect(evaluatePremiumPublishConflicts(disabledForPublish, free).allowed).toBe(true);
-    expect(disabledForPublish.features.backgroundMusic).toBe(true);
-    expect(disabledForPublish.features.lyricsRail).toBe(false);
-    expect(disabledForPublish.audio?.src).toBe("/audio/wedding3.mp3");
-    expect(disabledForPublish.audio?.volume).toBe(0.8);
-    expect(disabledForPublish.audio?.startAtSec).toBe(12);
-    expect(disabledForPublish.audio?.playerStyle).toBe("vinyl");
-
-    // 4) Runtime downgrade keeps background music playing & audio intact while hiding synced lyrics and mini-game
-    const publicDowngraded = applyEntitlementsForPublicRender(docWithPremium, free);
-    expect(publicDowngraded.features.backgroundMusic).toBe(true);
-    expect(publicDowngraded.features.lyricsRail).toBe(false);
-    expect(publicDowngraded.audio?.src).toBe("/audio/wedding3.mp3");
-    expect(publicDowngraded.audio?.playerPosition).toBe("bottom-right");
+    // 2) Legacy disable helper is a non-mutating no-op
+    const preserved = disablePremiumFeaturesNonDestructively(docWithAllStandard);
+    expect(preserved.features.backgroundMusic).toBe(true);
+    expect(preserved.features.lyricsRail).toBe(true);
     expect(
-      publicDowngraded.sections.some((s) => s.type === "catch_the_love" && s.visible)
-    ).toBe(false);
-    // Stored source doc completely untouched
-    expect(docWithPremium.features.lyricsRail).toBe(true);
-    expect(
-      docWithPremium.sections.some((s) => s.type === "catch_the_love" && s.visible)
+      preserved.sections.some((s) => s.type === "catch_the_love" && s.visible)
     ).toBe(true);
 
-    // 5) removeBranding strips default KalaNikah maker on Premium, keeps it on Free/Basic
-    const docWithMaker = structuredClone(docMusicOnly);
+    // 3) Public render keeps standard features intact while strictly gating PhotoBooth add-on
+    const publicBasic = applyEntitlementsForPublicRender(docWithAllStandard, basic);
+    expect(publicBasic.features.backgroundMusic).toBe(true);
+    expect(publicBasic.features.lyricsRail).toBe(true);
+    expect(publicBasic.audio?.src).toBe("/audio/wedding3.mp3");
+    expect(
+      publicBasic.sections.some((s) => s.type === "catch_the_love" && s.visible)
+    ).toBe(true);
+    expect(publicBasic.features.photoBooth).toBe(false);
+
+    const publicBasicWithPhotoBooth = applyEntitlementsForPublicRender(docWithAllStandard, {
+      ...basic,
+      photoBooth: true,
+    });
+    expect(publicBasicWithPhotoBooth.features.photoBooth).toBe(true);
+
+    // 4) removeBranding strips default KalaNikah maker on Premium, keeps it on Free/Basic
+    const docWithMaker = structuredClone(docWithAllStandard);
     docWithMaker.maker = { name: "KalaNikah" };
     expect(applyEntitlementsForPublicRender(docWithMaker, premium).maker).toBeUndefined();
+    expect(applyEntitlementsForPublicRender(docWithMaker, basic).maker?.name).toBe("KalaNikah");
     expect(applyEntitlementsForPublicRender(docWithMaker, free).maker?.name).toBe("KalaNikah");
   });
 
@@ -272,9 +274,15 @@ describe("billing entitlements", () => {
     expect(canTransitionOrderStatus("pending", "pending")).toBe(false);
   });
 
-  it("enforces premiumTemplates entitlement when publishing a premium template", () => {
+  it("allows Editorial Gold and all standard templates to be published on every plan without Premium gating", () => {
     const free = mergeEntitlements([]);
-    const standard = mergeEntitlements([
+    const basic = mergeEntitlements([
+      {
+        isActive: true,
+        features: DEFAULT_PACKAGES.find((p) => p.code === "basic")!.entitlements,
+      },
+    ]);
+    const standardLegacy = mergeEntitlements([
       {
         isActive: true,
         features: DEFAULT_PACKAGES.find((p) => p.code === "standard")!.entitlements,
@@ -287,25 +295,17 @@ describe("billing entitlements", () => {
       },
     ]);
 
-    const premiumTplDoc = structuredClone(agungTikaDocument);
-    premiumTplDoc.template = {
+    const editorialGoldDoc = structuredClone(agungTikaDocument);
+    editorialGoldDoc.template = {
       id: "editorial-gold",
-      version: premiumTplDoc.template?.version ?? "1.0.0",
+      version: editorialGoldDoc.template?.version ?? "1.0.0",
     };
-    premiumTplDoc.features.lyricsRail = false;
-    premiumTplDoc.sections = premiumTplDoc.sections.map((s) =>
-      s.type === "catch_the_love" ? { ...s, visible: false } : s
-    );
 
-    const freeEval = evaluatePremiumPublishConflicts(premiumTplDoc, free);
-    expect(freeEval.allowed).toBe(false);
-    expect(freeEval.conflicts.map((c) => c.code)).toEqual(["PREMIUM_TEMPLATE_REQUIRED"]);
-
-    const standardEval = evaluatePremiumPublishConflicts(premiumTplDoc, standard);
-    expect(standardEval.allowed).toBe(false);
-    expect(standardEval.conflicts.map((c) => c.code)).toEqual(["PREMIUM_TEMPLATE_REQUIRED"]);
-
-    expect(evaluatePremiumPublishConflicts(premiumTplDoc, premium).allowed).toBe(true);
+    for (const ent of [free, basic, standardLegacy, premium]) {
+      const res = evaluatePremiumPublishConflicts(editorialGoldDoc, ent);
+      expect(res.allowed).toBe(true);
+      expect(res.conflicts).toEqual([]);
+    }
   });
 });
 

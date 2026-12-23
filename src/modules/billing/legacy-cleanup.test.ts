@@ -11,6 +11,11 @@ import {
 import { evaluatePremiumPublishConflicts } from "./premium-features";
 import { nadiaDimasDocument } from "../invitations/seeds/nadia-dimas";
 
+import { TEMPLATE_CATALOG } from "../invitations/templates-catalog";
+import { STARTER_TEMPLATE_OPTIONS } from "../invitations/template-options";
+import { RESELLER_STANDARD_ENTITLEMENTS } from "../reseller/point-helpers";
+import { RESELLER_POINT_POLICY } from "./packages-catalog";
+
 describe("Personal legacy business model & Studio removal regressions", () => {
   it("removes the legacy Studio Editor files and keeps /e2e/studio redirecting cleanly", () => {
     const removedFiles = [
@@ -36,7 +41,7 @@ describe("Personal legacy business model & Studio removal regressions", () => {
     expect(pkg).not.toContain("@dnd-kit/");
   });
 
-  it("keeps Personal editor components free of legacy tier badges, editing-time paywall copy, and Studio links", () => {
+  it("keeps Personal editor, publish page, and API routes free of legacy Premium gating and Studio links", () => {
     const personalization = readFileSync(
       "src/components/dashboard/builder/BuilderPersonalizationStep.tsx",
       "utf8"
@@ -85,13 +90,46 @@ describe("Personal legacy business model & Studio removal regressions", () => {
     expect(workspace).not.toContain("Draft menggunakan fitur Premium:");
     expect(workspace).not.toContain('"Draft Gratis"');
     expect(workspace).not.toContain("Pratinjau gratis; publikasi memerlukan paket Premium");
+    expect(workspace).not.toContain("evaluatePremiumPublishConflicts");
+    expect(workspace).not.toContain("PREMIUM_ENTITLEMENT_REQUIRED");
     expect(workspace).toContain("const needsPublishCheckout =");
     expect(workspace).toContain(
       "const effectivePhotoBoothEntitled = detail.entitlements.photoBooth;"
     );
+
+    const publishApi = readFileSync(
+      "app/api/dashboard/invitations/[id]/route.ts",
+      "utf8"
+    );
+    expect(publishApi).not.toContain("evaluatePremiumPublishConflicts");
+    expect(publishApi).not.toContain("PREMIUM_ENTITLEMENT_REQUIRED");
+    expect(publishApi).toContain("checkCanPublish");
+
+    const gameScoresApi = readFileSync("app/api/game-scores/route.ts", "utf8");
+    expect(gameScoresApi).not.toContain("ensureMiniGameEntitled");
+    expect(gameScoresApi).not.toContain("memerlukan paket Premium");
+
+    const publishClient = readFileSync(
+      "src/components/dashboard/billing/PublishConfirmationClient.tsx",
+      "utf8"
+    );
+    expect(publishClient).not.toContain("Draft undangan memakai fitur Premium");
+    expect(publishClient).not.toContain("effectivePremiumConflicts");
+    expect(publishClient).not.toContain("Semua template desain Premium");
+
+    const publishPage = readFileSync(
+      "app/dashboard/[invitationId]/publish/page.tsx",
+      "utf8"
+    );
+    expect(publishPage).not.toContain("evaluatePremiumPublishConflicts");
+    expect(publishPage).not.toContain("premiumConflicts=");
+
+    const resellerCredits = readFileSync("src/modules/reseller/credits.ts", "utf8");
+    expect(resellerCredits).not.toContain("evaluatePremiumPublishConflicts");
+    expect(resellerCredits).not.toContain("Draft memakai fitur Premium");
   });
 
-  it("keeps Personal dashboard and onboarding free of Premium/Gratis discovery pressure", () => {
+  it("keeps Personal dashboard, onboarding, and public template browser free of Premium/Gratis pressure", () => {
     const dashboard = readFileSync(
       "src/components/dashboard/DashboardClient.tsx",
       "utf8"
@@ -104,6 +142,12 @@ describe("Personal legacy business model & Studio removal regressions", () => {
       "utf8"
     );
     expect(onboarding).not.toContain('? "Premium" : "Gratis"');
+
+    const browser = readFileSync(
+      "src/components/templates/TemplateCatalogBrowser.tsx",
+      "utf8"
+    );
+    expect(browser).toContain("showTierControls = false");
   });
 
   it("scopes media storage checks strictly per invitation rather than workspace-wide", () => {
@@ -115,18 +159,43 @@ describe("Personal legacy business model & Studio removal regressions", () => {
     expect(mediaRoute).not.toContain('.eq("workspace_id", invRow.workspace_id)');
   });
 
-  it("preserves package prices, legacy compatibility helpers, and per-invitation publish copy", () => {
+  it("classifies all 7 standard templates including Editorial Gold as non-Premium and preserves prices, add-ons, and Reseller/Personal models", () => {
+    expect(TEMPLATE_CATALOG.every((t) => t.tier === "free")).toBe(true);
+    expect(STARTER_TEMPLATE_OPTIONS.every((t) => t.tier === "free")).toBe(true);
+    expect(TEMPLATE_CATALOG.find((t) => t.key === "editorial-gold")?.tier).toBe("free");
+
+    // Package prices & historical standard archive untouched
     expect(DEFAULT_PACKAGES.find((p) => p.code === "basic")?.priceIdr).toBe(49000);
     expect(DEFAULT_PACKAGES.find((p) => p.code === "premium")?.priceIdr).toBe(89000);
     expect(DEFAULT_PACKAGES.find((p) => p.code === "renewal-12m")?.priceIdr).toBe(29000);
+    expect(DEFAULT_PACKAGES.find((p) => p.code === "standard")?.isActive).toBe(false);
+    expect(DEFAULT_PACKAGES.find((p) => p.code === "standard")?.priceIdr).toBe(149000);
 
+    // Reseller remains 1 point / 6 months with all standard features included
+    expect(RESELLER_POINT_POLICY.pointsPerPublish).toBe(1);
+    expect(RESELLER_POINT_POLICY.publicationMonths).toBe(6);
+    expect(RESELLER_STANDARD_ENTITLEMENTS.premiumTemplates).toBe(true);
+    expect(RESELLER_STANDARD_ENTITLEMENTS.syncedLyrics).toBe(true);
+    expect(RESELLER_STANDARD_ENTITLEMENTS.miniGame).toBe(true);
+    expect(RESELLER_STANDARD_ENTITLEMENTS.backgroundMusic).toBe(true);
+    expect(RESELLER_STANDARD_ENTITLEMENTS.photoBooth).toBe(false);
+    expect(RESELLER_STANDARD_ENTITLEMENTS.photoWall).toBe(false);
+
+    // Personal Draft / Basic / Reseller allow Editorial Gold + synced lyrics + Catch the Love + background music
     const free = mergeEntitlements([]);
     expect(checkCanPublish(free, false).allowed).toBe(true);
+    expect(checkCanPublish(free, true).allowed).toBe(false);
     expect(checkCanCreateInvitation(free, 5, false).allowed).toBe(true);
     expect(checkCanAddGuests(free, 5000, 10, true).allowed).toBe(true);
     expect(checkCanUseFeature(free, "backgroundMusic", "Musik", true).allowed).toBe(true);
+    expect(checkCanUseFeature(free, "syncedLyrics", "Lirik", true).allowed).toBe(true);
+    expect(checkCanUseFeature(free, "miniGame", "Mini Game", true).allowed).toBe(true);
+    expect(checkCanUseFeature(free, "photoBooth", "PhotoBooth", true).allowed).toBe(false);
+    expect(checkCanUseFeature(free, "photoWall", "PhotoWall", true).allowed).toBe(false);
 
     const doc = structuredClone(nadiaDimasDocument);
+    doc.template = { id: "editorial-gold", version: doc.template?.version ?? "1.0.0" };
+    doc.features.backgroundMusic = true;
     doc.features.lyricsRail = true;
     doc.audio = {
       src: "/audio/wedding3.mp3",
@@ -141,9 +210,22 @@ describe("Personal legacy business model & Studio removal regressions", () => {
       playerStyle: "vinyl",
       lyricsSrc: "/lyrics/wedding3.lrc",
     };
-    const conflict = evaluatePremiumPublishConflicts(doc, free);
-    expect(conflict.allowed).toBe(false);
-    expect(conflict.message).not.toContain("Tingkatkan");
-    expect(conflict.message).toContain("paket Premium");
+    if (doc.sections.some((s) => s.type === "catch_the_love")) {
+      doc.sections = doc.sections.map((s) =>
+        s.type === "catch_the_love" ? { ...s, visible: true } : s
+      );
+    } else {
+      doc.sections.push({
+        id: "catch-the-love-1",
+        type: "catch_the_love",
+        visible: true,
+        props: {},
+      });
+    }
+
+    const res = evaluatePremiumPublishConflicts(doc, free);
+    expect(res.allowed).toBe(true);
+    expect(res.conflicts).toEqual([]);
+    expect(res.message).toBe("");
   });
 });

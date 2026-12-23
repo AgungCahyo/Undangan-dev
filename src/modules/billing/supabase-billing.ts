@@ -134,16 +134,27 @@ export type BillingResult<T> =
   | { ok: false; status: number; error: string };
 
 function mapPackageRow(row: Record<string, unknown>): PackageCatalogItem {
+  const code = String(row.code);
   const parsedEnt = partialEntitlementsSchema.safeParse(row.entitlements);
+  const rawEnt = parsedEnt.success ? parsedEnt.data : {};
+  const isActivePersonalPlan = code === "free-draft" || code === "basic" || code === "premium";
   return {
     id: String(row.id),
-    code: String(row.code),
+    code,
     name: String(row.name),
     tagline: String(row.tagline ?? ""),
     kind: (row.kind === "addon" ? "addon" : "plan") as PackageKind,
     priceIdr: Number(row.price_idr ?? 0),
     billingCycle: (row.billing_cycle === "annual" ? "annual" : "one_time") as BillingCycle,
-    entitlements: parsedEnt.success ? parsedEnt.data : {},
+    entitlements: isActivePersonalPlan
+      ? {
+          ...rawEnt,
+          backgroundMusic: true,
+          premiumTemplates: true,
+          syncedLyrics: true,
+          miniGame: true,
+        }
+      : rawEnt,
     isActive: Boolean(row.is_active),
     isFeatured: Boolean(row.is_featured),
     sortOrder: Number(row.sort_order ?? 0),

@@ -91,6 +91,12 @@ export function mergeEntitlements(
     if (f.miniGame) effective.miniGame = true;
   }
 
+  // Standard features are never gated by legacy Basic/Premium entitlement flags.
+  effective.backgroundMusic = true;
+  effective.premiumTemplates = true;
+  effective.syncedLyrics = true;
+  effective.miniGame = true;
+
   return effective;
 }
 

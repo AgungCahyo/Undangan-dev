@@ -46,11 +46,6 @@ import { MusicStudioPanel } from "./editor/MusicStudioPanel";
 import { InvitationBuilder, type AutosaveState } from "./builder/InvitationBuilder";
 import { LoadingRows, WorkspacePageSkeleton } from "@/src/components/ui/primitives";
 import { useToast } from "@/src/components/ui/Toast";
-import {
-  disablePremiumFeaturesNonDestructively,
-  evaluatePremiumPublishConflicts,
-  type PremiumFeatureConflict,
-} from "@/src/modules/billing/premium-features";
 
 const DocumentRenderer = dynamic(
   () => import("@/src/components/invitation/DocumentRenderer").then((m) => m.DocumentRenderer),
@@ -137,9 +132,6 @@ export function InvitationWorkspaceClient({
   } | null>(null);
   const [feedback, setFeedback] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [showReadiness, setShowReadiness] = useState(initialTab === "publish");
-  const [premiumPublishConflicts, setPremiumPublishConflicts] = useState<
-    PremiumFeatureConflict[] | null
-  >(null);
   const [justPublished, setJustPublished] = useState(false);
   const [billingBlockedError, setBillingBlockedError] = useState<string | null>(null);
 
@@ -149,15 +141,10 @@ export function InvitationWorkspaceClient({
     () => evaluatePublicationReadiness(draftDoc, invitation.slug),
     [draftDoc, invitation.slug]
   );
-  const premiumEval = useMemo(
-    () => evaluatePremiumPublishConflicts(draftDoc, detail.entitlements),
-    [draftDoc, detail.entitlements]
-  );
-  const effectiveSyncedLyricsEntitled = isResellerWorkspace || detail.entitlements.syncedLyrics;
-  const effectiveMiniGameEntitled = isResellerWorkspace || detail.entitlements.miniGame;
+  const effectiveSyncedLyricsEntitled = true;
+  const effectiveMiniGameEntitled = true;
   const effectivePhotoBoothEntitled = detail.entitlements.photoBooth;
   const effectivePhotoWallEntitled = detail.entitlements.photoWall;
-  const effectivePremiumAllowed = isResellerWorkspace || premiumEval.allowed;
   const lifecycleStatus = derivePublicationLifecycleStatus({
     dbStatus: invitation.status,
     expiresAt: invitation.expiresAt,
@@ -169,7 +156,7 @@ export function InvitationWorkspaceClient({
       : lifecycleStatus === "published"
         ? "Reseller Poin (6 Bulan)"
         : "Draft Gratis (1 Poin saat terbit)"
-    : detail.entitlements.premiumTemplates
+    : detail.entitlements.removeBranding
       ? "Paket Premium"
       : detail.entitlements.canPublish || invitation.isLegacyRoot
         ? "Paket Basic"
@@ -644,16 +631,6 @@ export function InvitationWorkspaceClient({
       return;
     }
 
-    if (!effectivePremiumAllowed) {
-      setPremiumPublishConflicts(premiumEval.conflicts);
-      setFeedback({
-        kind: "err",
-        text: premiumEval.message,
-      });
-      toast.warning(premiumEval.message);
-      return;
-    }
-
     if (dirty || autosaveState === "pending") {
       const savedOk = await handleSaveDraft();
       if (!savedOk) return;
@@ -670,7 +647,6 @@ export function InvitationWorkspaceClient({
       const json = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         code?: string;
-        conflicts?: PremiumFeatureConflict[];
         publishedRevisionId?: string;
         publishedAt?: string;
         expiresAt?: string | null;
@@ -681,19 +657,10 @@ export function InvitationWorkspaceClient({
         router.push(`/dashboard/${invitation.id}/publish`);
         return;
       }
-      if (res.status === 403 && json.code === "PREMIUM_ENTITLEMENT_REQUIRED") {
-        setPremiumPublishConflicts(json.conflicts ?? premiumEval.conflicts);
-        setFeedback({
-          kind: "err",
-          text: json.error || premiumEval.message,
-        });
-        return;
-      }
       if (!res.ok || !json.ok || !json.publishedRevisionId) {
         throw new Error(json.error || "Gagal mempublikasikan undangan.");
       }
 
-      setPremiumPublishConflicts(null);
       setBillingBlockedError(null);
       setJustPublished(true);
       draftRevisionRef.current = json.publishedRevisionId;
@@ -883,61 +850,6 @@ export function InvitationWorkspaceClient({
           </button>
         </div>
       )}
-
-      {!isResellerWorkspace &&
-        premiumPublishConflicts &&
-        premiumPublishConflicts.length > 0 &&
-        !premiumEval.allowed && (() => {
-        const activeConflicts = premiumPublishConflicts;
-        const hasTemplateConflict = activeConflicts.some((c) => c.featureKey === "premiumTemplate");
-        const hasToggleableFeatureConflict = activeConflicts.some(
-          (c) => c.featureKey === "syncedLyrics" || c.featureKey === "miniGame"
-        );
-        return (
-          <div className="border-b border-[var(--border)] bg-[var(--bg-elevated)] px-5 py-3">
-            <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3 font-body text-xs text-[var(--text-primary)]">
-              <div className="space-y-1 max-w-3xl">
-                <p className="font-medium">
-                  Publikasi memerlukan paket Premium untuk:{" "}
-                  {activeConflicts.map((c) => c.label).join(" · ")}
-                </p>
-                <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
-                  {hasTemplateConflict
-                    ? "Anda bebas mendesain template ini di draft. Pilih paket Premium saat menerbitkan undangan ini, atau pilih template Basic."
-                    : "Musik latar tetap termasuk. Anda bisa menonaktifkan Lirik Tersinkron & Mini Game sementara tanpa menghapus pengaturannya."}
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
-                <Link
-                  href={`/dashboard/${invitation.id}/publish`}
-                  className="btn-editorial-sm min-h-[34px] text-[11px] whitespace-nowrap"
-                >
-                  Pilih Paket Publikasi
-                </Link>
-                {canEdit && hasToggleableFeatureConflict && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      updateDraft(disablePremiumFeaturesNonDestructively);
-                      setPremiumPublishConflicts(null);
-                      const msg =
-                        "Fitur tambahan dinonaktifkan sementara (musik latar & seluruh pengaturan tetap tersimpan).";
-                      setFeedback({
-                        kind: "ok",
-                        text: msg,
-                      });
-                      toast.success(msg);
-                    }}
-                    className="btn-editorial-sm min-h-[34px] text-[11px] whitespace-nowrap"
-                  >
-                    Nonaktifkan Sementara
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-        );
-      })()}
 
       {feedback && (
         <div

@@ -8,7 +8,6 @@ import {
   getUserInvitationDetail,
 } from "@/src/modules/invitations/supabase-repository";
 import { evaluatePublicationReadiness } from "@/src/modules/invitations/readiness";
-import { evaluatePremiumPublishConflicts } from "@/src/modules/billing/premium-features";
 import {
   listActivePackages,
   listWorkspaceOrders,
@@ -66,7 +65,6 @@ export default async function DashboardInvitationPublishPage({
     : undefined;
 
   const readiness = evaluatePublicationReadiness(draftDocument, invitation.slug);
-  const premiumEval = evaluatePremiumPublishConflicts(draftDocument, entitlements);
   const tpl = draftDocument.template?.id
     ? getTemplateCatalogItem(draftDocument.template.id)
     : null;
@@ -131,7 +129,6 @@ export default async function DashboardInvitationPublishPage({
       }}
       preview={preview}
       readiness={readiness}
-      premiumConflicts={premiumEval.conflicts}
       initialEntitlements={entitlements}
       initialOrders={ordersRes.orders}
       plans={paidPlans}

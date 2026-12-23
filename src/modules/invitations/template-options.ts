@@ -21,10 +21,10 @@ export interface StarterTemplateOption {
  */
 export const STARTER_TEMPLATE_OPTIONS: readonly StarterTemplateOption[] = [
   { key: "botanical-sage", label: "Botanical Sage", previewImage: "/images/gallery-0.jpg", tier: "free", categoryLabel: "Botanical" },
-  { key: "editorial-gold", label: "Editorial Gold", previewImage: "/images/gallery-1.jpg", tier: "premium", categoryLabel: "Editorial" },
+  { key: "editorial-gold", label: "Editorial Gold", previewImage: "/images/gallery-1.jpg", tier: "free", categoryLabel: "Editorial" },
   { key: "minimal-ivory", label: "Minimal Ivory", previewImage: "/images/gallery-2.jpg", tier: "free", categoryLabel: "Minimalis" },
   { key: "rose-terracotta", label: "Rose Gold", previewImage: "/images/gallery-3.jpg", tier: "free", categoryLabel: "Editorial" },
-  { key: "coastal-navy", label: "Coastal Navy", previewImage: "/images/gallery-4.jpg", tier: "premium", categoryLabel: "Minimalis" },
-  { key: "classic-burgundy", label: "Classic Burgundy", previewImage: "/images/gallery-5.jpg", tier: "premium", categoryLabel: "Klasik" },
+  { key: "coastal-navy", label: "Coastal Navy", previewImage: "/images/gallery-4.jpg", tier: "free", categoryLabel: "Minimalis" },
+  { key: "classic-burgundy", label: "Classic Burgundy", previewImage: "/images/gallery-5.jpg", tier: "free", categoryLabel: "Klasik" },
   { key: "classic-signature", label: "Classic Signature", previewImage: "/images/gallery-6.jpg", tier: "free", categoryLabel: "Klasik" },
 ] as const;

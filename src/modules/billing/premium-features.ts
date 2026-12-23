@@ -1,6 +1,5 @@
 import type { EntitlementsMap } from "./packages-catalog";
 import type { InvitationDocumentV1 } from "@/src/modules/invitations/schema";
-import { getTemplateCatalogItem } from "@/src/modules/invitations/templates-catalog";
 
 export type PremiumFeatureKey = "syncedLyrics" | "miniGame" | "premiumTemplate";
 
@@ -41,91 +40,44 @@ export function isMiniGameActive(doc: InvitationDocumentV1): boolean {
 }
 
 /**
- * Evaluates whether the document tries to publish active Premium features
- * (`premiumTemplate`, `syncedLyrics`, or `miniGame`) without corresponding entitlements.
- * Background music itself is free for every plan and never blocks publishing.
+ * Legacy compatibility helper retained for callers & historical exports.
+ * All standard templates (including Editorial Gold), background music,
+ * synchronized lyrics, and Catch the Love are standard features and NEVER
+ * block publishing under Personal or Reseller models.
+ *
+ * PhotoBooth and PhotoWall remain separate add-ons checked via their own
+ * entitlements (`entitlements.photoBooth`, `entitlements.photoWall`).
  */
 export function evaluatePremiumPublishConflicts(
-  doc: InvitationDocumentV1,
-  entitlements: EntitlementsMap
+  _doc: InvitationDocumentV1,
+  _entitlements: EntitlementsMap
 ): PremiumPublishEvaluation {
-  const conflicts: PremiumFeatureConflict[] = [];
-
-  const templateItem = doc.template?.id ? getTemplateCatalogItem(doc.template.id) : null;
-  if (templateItem?.tier === "premium" && !entitlements.premiumTemplates) {
-    conflicts.push({
-      featureKey: "premiumTemplate",
-      code: "PREMIUM_TEMPLATE_REQUIRED",
-      label: `Template ${templateItem.label}`,
-      reason: `Template ${templateItem.label} termasuk dalam paket publikasi Premium. Pilih paket Premium saat menerbitkan undangan ini, atau pilih template Basic (data undangan Anda tetap tersimpan).`,
-    });
-  }
-
-  if (!entitlements.syncedLyrics && isLyricsRailActive(doc)) {
-    conflicts.push({
-      featureKey: "syncedLyrics",
-      code: "PREMIUM_LYRICS_REQUIRED",
-      label: "Lirik Musik Tersinkron",
-      reason:
-        "Tampilan lirik tersinkron termasuk dalam paket publikasi Premium. Anda tetap dapat memutar dan menerbitkan musik latar pada paket Basic dengan menonaktifkan lirik sementara.",
-    });
-  }
-
-  if (!entitlements.miniGame && isMiniGameActive(doc)) {
-    conflicts.push({
-      featureKey: "miniGame",
-      code: "PREMIUM_MINIGAME_REQUIRED",
-      label: "Mini Game Catch the Love",
-      reason:
-        "Mini Game Catch the Love termasuk dalam paket publikasi Premium. Pilih paket Premium saat menerbitkan undangan ini, atau sembunyikan bagian ini sementara (konfigurasi tetap tersimpan).",
-    });
-  }
-
-  if (conflicts.length === 0) {
-    return { allowed: true, conflicts: [], message: "" };
-  }
-
-  const names = conflicts.map((c) => c.label).join(" dan ");
-  const hasTemplateConflict = conflicts.some((c) => c.featureKey === "premiumTemplate");
-  return {
-    allowed: false,
-    conflicts,
-    message: hasTemplateConflict
-      ? `Undangan ini menggunakan item paket Premium (${names}). Pilih paket Premium saat menerbitkan undangan ini, atau beralih ke template Basic / nonaktifkan fitur tambahan sementara.`
-      : `Undangan ini mengaktifkan fitur paket Premium (${names}). Musik latar tetap termasuk di paket Basic; pilih paket Premium saat menerbitkan atau nonaktifkan sementara fitur tersebut.`,
-  };
+  void _doc;
+  void _entitlements;
+  return { allowed: true, conflicts: [], message: "" };
 }
 
 /**
- * Non-destructive helper for editor UX: turns off active Premium flags
- * (`lyricsRail` and `catch_the_love` visibility) while keeping background music
- * active and preserving all audio, lyrics, and mini-game configuration intact.
+ * @deprecated Legacy helper retained strictly as a non-destructive no-op.
+ * Standard features (synced lyrics & Catch the Love) must never be disabled
+ * in order to publish an invitation.
  */
 export function disablePremiumFeaturesNonDestructively(
   doc: InvitationDocumentV1
 ): InvitationDocumentV1 {
-  const next = structuredClone(doc);
-  next.features = {
-    ...next.features,
-    lyricsRail: false,
-  };
-  next.sections = next.sections.map((section) =>
-    section.type === "catch_the_love" ? { ...section, visible: false } : section
-  );
-  return next;
+  return structuredClone(doc);
 }
 
 /**
  * Runtime view sanitizer for public `/i/[slug]` rendering.
- * Enforces plan expiration / downgrade cleanly without mutating stored documents
- * and without ever disabling or stripping background music playback.
+ * Enforces separate add-on entitlements (PhotoBooth) and branding removal
+ * cleanly without mutating stored documents and without ever stripping
+ * standard features (background music, synced lyrics, Catch the Love).
  */
 export function applyEntitlementsForPublicRender(
   doc: InvitationDocumentV1,
   entitlements: EntitlementsMap
 ): InvitationDocumentV1 {
-  const needsLyricsStrip = !entitlements.syncedLyrics && doc.features.lyricsRail === true;
-  const needsGameStrip = !entitlements.miniGame && isMiniGameActive(doc);
   const needsPhotoBoothStrip = !entitlements.photoBooth && doc.features.photoBooth === true;
   const makerName = doc.maker?.name?.trim().toLowerCase() ?? "";
   const isDefaultKalaNikahMaker =
@@ -134,30 +86,17 @@ export function applyEntitlementsForPublicRender(
     entitlements.removeBranding === true && Boolean(doc.maker) && isDefaultKalaNikahMaker;
   const needsBrandingAdd = !entitlements.removeBranding && !doc.maker;
 
-  if (
-    !needsLyricsStrip &&
-    !needsGameStrip &&
-    !needsPhotoBoothStrip &&
-    !needsBrandingStrip &&
-    !needsBrandingAdd
-  ) {
+  if (!needsPhotoBoothStrip && !needsBrandingStrip && !needsBrandingAdd) {
     return doc;
   }
 
   const runtimeView = structuredClone(doc);
 
-  if (needsLyricsStrip || needsPhotoBoothStrip) {
+  if (needsPhotoBoothStrip) {
     runtimeView.features = {
       ...runtimeView.features,
-      ...(needsLyricsStrip ? { lyricsRail: false } : {}),
-      ...(needsPhotoBoothStrip ? { photoBooth: false } : {}),
+      photoBooth: false,
     };
-  }
-
-  if (needsGameStrip) {
-    runtimeView.sections = runtimeView.sections.map((section) =>
-      section.type === "catch_the_love" ? { ...section, visible: false } : section
-    );
   }
 
   if (needsBrandingStrip) {

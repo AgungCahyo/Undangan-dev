@@ -30,14 +30,31 @@ const FEATURE_ROWS: ReadonlyArray<{
     | "removeBranding"
     | "premiumTemplates";
   label: string;
+  alwaysIncluded?: boolean;
 }> = [
   { key: "canPublish", label: "Terbitkan undangan online (tautan KalaNikah)" },
-  { key: "backgroundMusic", label: "Musik latar (koleksi & unggah MP3 sendiri)" },
-  { key: "photoBooth", label: "PhotoBooth tamu di venue" },
-  { key: "premiumTemplates", label: "Akses semua template desain Premium" },
-  { key: "syncedLyrics", label: "Lirik lagu tersinkronisasi" },
-  { key: "miniGame", label: "Mini Game interaktif Catch the Love" },
-  { key: "photoWall", label: "Layar PhotoWall langsung di lokasi acara" },
+  {
+    key: "premiumTemplates",
+    label: "Semua template desain standar (termasuk Editorial Gold)",
+    alwaysIncluded: true,
+  },
+  {
+    key: "backgroundMusic",
+    label: "Musik latar (koleksi & unggah MP3 sendiri)",
+    alwaysIncluded: true,
+  },
+  {
+    key: "syncedLyrics",
+    label: "Lirik lagu tersinkronisasi",
+    alwaysIncluded: true,
+  },
+  {
+    key: "miniGame",
+    label: "Mini Game interaktif Catch the Love",
+    alwaysIncluded: true,
+  },
+  { key: "photoBooth", label: "PhotoBooth tamu di venue (add-on)" },
+  { key: "photoWall", label: "Layar PhotoWall langsung di lokasi acara (add-on)" },
   { key: "removeBranding", label: "Tanpa label KalaNikah di kaki undangan" },
 ];
 
@@ -49,15 +66,15 @@ function PlanCard({ pkg }: { pkg: PackageCatalogItem }) {
   const highlights = isFree
     ? [
         "Buat banyak draft undangan gratis",
-        "Ubah teks, foto, musik & desain sepuasnya",
+        "Ubah teks, foto, musik, lirik & desain sepuasnya",
         "Pratinjau tampilan tamu sebelum membayar",
       ]
     : [
         "Jumlah tamu & link tamu tidak dibatasi",
         "Bebas edit konten, foto & ganti template selama masa aktif",
-        ...FEATURE_ROWS.filter((row) => Boolean(pkg.entitlements[row.key])).map(
-          (row) => row.label
-        ),
+        ...FEATURE_ROWS.filter(
+          (row) => row.alwaysIncluded || Boolean(pkg.entitlements[row.key])
+        ).map((row) => row.label),
       ];
 
   return (
@@ -343,7 +360,7 @@ export default async function PricingPage() {
                         {row.label}
                       </th>
                       {plans.map((pkg) => {
-                        const enabled = Boolean(pkg.entitlements[row.key]);
+                        const enabled = row.alwaysIncluded || Boolean(pkg.entitlements[row.key]);
                         return (
                           <td key={pkg.code} className="px-4 py-3 text-right whitespace-nowrap">
                             <span

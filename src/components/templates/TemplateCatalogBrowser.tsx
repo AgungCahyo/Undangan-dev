@@ -44,7 +44,7 @@ export function TemplateCatalogBrowser({
   items,
   selectedKey,
   showPairOverlay = true,
-  showTierControls = true,
+  showTierControls = false,
   renderActions,
   getTierHint,
 }: TemplateCatalogBrowserProps) {

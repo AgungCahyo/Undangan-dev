@@ -8,9 +8,6 @@ import {
   requireApprovedResellerWorkspace,
 } from "@/src/server/reseller-auth";
 import { DEFAULT_PACKAGES } from "@/src/modules/billing/packages-catalog";
-import { mergeEntitlements } from "@/src/modules/billing/entitlements";
-import { evaluatePremiumPublishConflicts } from "@/src/modules/billing/premium-features";
-import { validateInvitationDocument } from "@/src/modules/invitations/schema";
 import { publishInvitationDraft } from "@/src/modules/invitations/supabase-repository";
 import {
   buildResellerCreditIdempotencyKey,
@@ -447,7 +444,6 @@ export async function publishInvitationWithResellerCredit(
     // Custom domain & reseller white-label remain deferred
     customDomain: false,
   };
-  const targetEntitlements = mergeEntitlements([{ isActive: true, features: tierFeatures }]);
 
   const costIdr = getResellerPublishCostIdr(input.tier);
   const reserveKey = buildResellerCreditIdempotencyKey("reserve", input.invitationId, input.clientRequestId);
@@ -510,34 +506,7 @@ export async function publishInvitationWithResellerCredit(
     };
   }
 
-  // 3) Validate draft template/features match the chosen reseller tier BEFORE reserving credit
-  const { data: draftRev } = await db
-    .from("invitation_revisions")
-    .select("document")
-    .eq("id", inv.draft_revision_id)
-    .eq("invitation_id", input.invitationId)
-    .maybeSingle();
-
-  if (draftRev?.document) {
-    const validatedDraft = validateInvitationDocument(draftRev.document);
-    if (validatedDraft.ok) {
-      const conflictEval = evaluatePremiumPublishConflicts(
-        validatedDraft.document,
-        targetEntitlements
-      );
-      if (!conflictEval.allowed) {
-        return {
-          ok: false,
-          status: 403,
-          error:
-            conflictEval.message ??
-            "Draft memakai fitur Premium. Pilih paket Premium (Rp45.000) atau nonaktifkan fitur Premium terlebih dahulu.",
-        };
-      }
-    }
-  }
-
-  // 4) Reserve prepaid credit atomically
+  // 3) Reserve prepaid credit atomically (all standard templates & features are allowed)
   const reserveRes = await db.rpc("reseller_credit_reserve", {
     p_workspace_id: input.workspaceId,
     p_amount_idr: costIdr,

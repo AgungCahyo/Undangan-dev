@@ -19,8 +19,6 @@ import {
   checkCanPublish,
   isBillingEnforcementEnabled,
 } from "@/src/modules/billing/entitlements";
-import { evaluatePremiumPublishConflicts } from "@/src/modules/billing/premium-features";
-import { validateInvitationDocument } from "@/src/modules/invitations/schema";
 import { getWorkspaceTenantType } from "@/src/server/workspace-tenant";
 import { isApprovedResellerTenantType } from "@/src/server/reseller-auth";
 import { deriveResellerInvitationLifecycle } from "@/src/modules/reseller/point-helpers";
@@ -193,35 +191,6 @@ export async function POST(req: Request, { params }: RouteContext) {
     const gate = checkCanPublish(entRes.effective, true);
     if (!gate.allowed) {
       return fail(gate.reason ?? "Paket aktif belum mendukung publikasi undangan.", 402);
-    }
-  }
-
-  if (invMeta?.draft_revision_id) {
-    const { data: revRow } = await auth.ctx.supabase
-      .from("invitation_revisions")
-      .select("document")
-      .eq("id", invMeta.draft_revision_id)
-      .eq("invitation_id", id)
-      .maybeSingle();
-
-    if (revRow?.document) {
-      const validatedDraft = validateInvitationDocument(revRow.document);
-      if (validatedDraft.ok) {
-        const premiumEval = evaluatePremiumPublishConflicts(
-          validatedDraft.document,
-          entRes.effective
-        );
-        if (!premiumEval.allowed) {
-          return NextResponse.json(
-            {
-              error: premiumEval.message,
-              code: "PREMIUM_ENTITLEMENT_REQUIRED",
-              conflicts: premiumEval.conflicts,
-            },
-            { status: 403 }
-          );
-        }
-      }
     }
   }
 

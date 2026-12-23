@@ -19,7 +19,6 @@ import {
   ConfirmDialog,
   EmptyState,
   InlineFeedback,
-  LoadingRows,
   StatusText,
   type StatusTone,
 } from "@/src/components/ui/primitives";
@@ -113,10 +112,6 @@ export function ResellerAdminTab() {
   const [recentLedger, setRecentLedger] = useState<AdminRecentLedgerRow[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
-
-  // Reject form state
-  const [rejectTarget, setRejectTarget] = useState<AdminApplicationRow | null>(null);
-  const [rejectReason, setRejectReason] = useState("");
 
   // Point package create/edit form state
   const [showPkgForm, setShowPkgForm] = useState(false);
@@ -317,19 +312,6 @@ export function ResellerAdminTab() {
     }
   };
 
-  const handleRejectSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!rejectTarget) return;
-    const target = rejectTarget;
-    setRejectTarget(null);
-    await callResellerAction(
-      target.id,
-      { action: "reject", applicationId: target.id, reason: rejectReason.trim() || undefined },
-      `Pengajuan "${target.businessName}" ditolak.`
-    );
-    setRejectReason("");
-  };
-
   const openNewPackageForm = () => {
     setEditingPkgId(undefined);
     setPkgCode("");
@@ -483,8 +465,8 @@ export function ResellerAdminTab() {
     }
   };
 
-  const pendingAppCount = applications.filter((a) => a.status === "pending").length;
   const activeResellerCount = resellers.filter((r) => r.status === "active").length;
+  const suspendedResellerCount = resellers.filter((r) => r.status === "suspended").length;
   const pendingOrderCount = pointOrders.filter((o) => o.status === "pending").length;
   const activePackageCount = packages.filter((p) => p.isActive).length;
 
@@ -522,12 +504,12 @@ export function ResellerAdminTab() {
       <div className="flex flex-wrap items-center justify-between gap-4 border border-[var(--border)] bg-[var(--bg-elevated)] p-5">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-10">
           <div>
-            <p className="font-body text-xs text-[var(--text-tertiary)]">Pengajuan Menunggu</p>
-            <p className="font-display text-2xl tabular-nums">{pendingAppCount}</p>
-          </div>
-          <div>
             <p className="font-body text-xs text-[var(--text-tertiary)]">Reseller Aktif</p>
             <p className="font-display text-2xl tabular-nums">{activeResellerCount}</p>
+          </div>
+          <div>
+            <p className="font-body text-xs text-[var(--text-tertiary)]">Reseller Ditangguhkan</p>
+            <p className="font-display text-2xl tabular-nums">{suspendedResellerCount}</p>
           </div>
           <div>
             <p className="font-body text-xs text-[var(--text-tertiary)]">Pesanan Poin Pending</p>
@@ -549,158 +531,10 @@ export function ResellerAdminTab() {
         </button>
       </div>
 
-      {/* Section 1: Reseller Applications */}
-      <section className="space-y-3">
-        <div className="space-y-1">
-          <h2 className="font-display text-xl text-[var(--text-primary)]">Pengajuan Reseller</h2>
-          <p className="font-body text-xs text-[var(--text-tertiary)]">
-            Status pengajuan (Menunggu, Disetujui, Ditolak) terpisah dari status akun operasional
-            (Aktif, Ditangguhkan).
-          </p>
-        </div>
-
-        {loading && applications.length === 0 ? (
-          <LoadingRows rows={3} />
-        ) : applications.length === 0 ? (
-          <EmptyState
-            eyebrow="Pengajuan"
-            title="Belum ada pengajuan reseller"
-            description="Pengajuan baru yang dikirim pengguna dari halaman pendaftaran reseller akan muncul di sini."
-          />
-        ) : (
-          <div className="border border-[var(--border)] bg-[var(--bg-elevated)] overflow-x-auto">
-            <table className="w-full text-left font-body text-sm">
-              <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
-                <tr>
-                  <th className="px-4 py-3 font-medium">Nama Usaha</th>
-                  <th className="px-4 py-3 font-medium">Kontak &amp; Kota</th>
-                  <th className="px-4 py-3 font-medium">Status Pengajuan</th>
-                  <th className="px-4 py-3 font-medium">Diajukan</th>
-                  <th className="px-4 py-3 font-medium text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--border-subtle)]">
-                {applications.map((app) => {
-                  const meta = APP_STATUS_META[app.status];
-                  return (
-                    <tr key={app.id} className="hover:bg-[var(--bg-secondary)]/40">
-                      <td className="px-4 py-3">
-                        <p className="font-medium text-[var(--text-primary)]">{app.businessName}</p>
-                        {app.description && (
-                          <p className="text-xs text-[var(--text-tertiary)] max-w-xs truncate">
-                            {app.description}
-                          </p>
-                        )}
-                        {app.rejectionReason && app.status === "rejected" && (
-                          <p className="text-xs text-[var(--status-error)] mt-0.5">
-                            Alasan: {app.rejectionReason}
-                          </p>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-xs text-[var(--text-secondary)]">
-                        <p>{app.city || "—"}</p>
-                        <p>{app.whatsapp || app.email || "—"}</p>
-                      </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        <StatusText tone={meta.tone} label={meta.label} />
-                      </td>
-                      <td className="px-4 py-3 text-xs tabular-nums text-[var(--text-tertiary)] whitespace-nowrap">
-                        {new Date(app.submittedAt).toLocaleDateString("id-ID")}
-                      </td>
-                      <td className="px-4 py-3 text-right whitespace-nowrap space-x-2">
-                        {app.status === "pending" && (
-                          <>
-                            <button
-                              type="button"
-                              disabled={busyId === app.id}
-                              onClick={() =>
-                                setConfirmState({
-                                  title: `Setujui "${app.businessName}" sebagai reseller?`,
-                                  description:
-                                    "Workspace pemohon akan diaktifkan sebagai akun reseller dengan saldo awal 0 poin.",
-                                  confirmLabel: "Setujui Reseller",
-                                  run: () =>
-                                    callResellerAction(
-                                      app.id,
-                                      { action: "approve", applicationId: app.id },
-                                      `"${app.businessName}" telah disetujui sebagai reseller aktif.`
-                                    ),
-                                })
-                              }
-                              className="btn-editorial-sm !min-h-[32px] !py-1 !px-2.5 text-[var(--status-success)] border-[var(--status-success-border)]"
-                            >
-                              Setujui
-                            </button>
-                            <button
-                              type="button"
-                              disabled={busyId === app.id}
-                              onClick={() => {
-                                setRejectTarget(app);
-                                setRejectReason("");
-                              }}
-                              className="btn-editorial-danger !min-h-[32px] !py-1 !px-2.5"
-                            >
-                              Tolak
-                            </button>
-                          </>
-                        )}
-                        {app.status !== "pending" && (
-                          <span className="text-xs text-[var(--text-tertiary)]">
-                            {app.reviewedAt
-                              ? `Ditinjau ${new Date(app.reviewedAt).toLocaleDateString("id-ID")}`
-                              : "Selesai"}
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
-      {rejectTarget && (
-        <form
-          onSubmit={handleRejectSubmit}
-          className="border border-[var(--status-error-border)] bg-[var(--bg-elevated)] p-5 space-y-4"
-        >
-          <div className="space-y-1">
-            <h3 className="font-display text-lg text-[var(--text-primary)]">
-              Tolak pengajuan &ldquo;{rejectTarget.businessName}&rdquo;
-            </h3>
-            <p className="font-body text-xs text-[var(--text-tertiary)]">
-              Pemohon dapat membaca alasan penolakan dan mengajukan ulang setelah melengkapi data.
-            </p>
-          </div>
-          <label className="block space-y-1.5">
-            <span className="font-body text-xs text-[var(--text-secondary)]">
-              Alasan penolakan (opsional)
-            </span>
-            <textarea
-              rows={2}
-              maxLength={500}
-              value={rejectReason}
-              onChange={(e) => setRejectReason(e.target.value)}
-              placeholder="Contoh: Nomor WhatsApp aktif belum dicantumkan."
-              className="input-box"
-            />
-          </label>
-          <div className="flex items-center gap-3">
-            <button type="submit" disabled={busyId !== null} className="btn-editorial-danger">
-              Konfirmasi Tolak
-            </button>
-            <button
-              type="button"
-              onClick={() => setRejectTarget(null)}
-              className="btn-editorial-sm"
-            >
-              Batal
-            </button>
-          </div>
-        </form>
-      )}
+      <InlineFeedback
+        kind="info"
+        message="Aktivasi reseller berjalan mandiri setelah pembayaran paket poin terverifikasi. Tidak ada antrean persetujuan manual baru."
+      />
 
       {/* Section 2: Configurable Reseller Point Packages */}
       <section className="space-y-3">
@@ -1119,8 +953,8 @@ export function ResellerAdminTab() {
         {resellers.length === 0 ? (
           <EmptyState
             eyebrow="Akun Reseller"
-            title="Belum ada akun reseller yang disetujui"
-            description="Setujui pengajuan reseller di atas untuk mulai mengelola akun dan saldo poin."
+            title="Belum ada akun reseller aktif"
+            description="Akun reseller akan muncul otomatis di sini setelah pengguna menyelesaikan pembayaran paket poin reseller."
           />
         ) : (
           <div className="border border-[var(--border)] bg-[var(--bg-elevated)] overflow-x-auto">
@@ -1387,6 +1221,54 @@ export function ResellerAdminTab() {
             </table>
           </div>
         </section>
+      )}
+
+      {/* Legacy Historical Reseller Applications (Read-Only Archive) */}
+      {applications.length > 0 && (
+        <details className="border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4">
+          <summary className="cursor-pointer font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]">
+            Arsip Pengajuan Reseller Lama ({applications.length} riwayat historis)
+          </summary>
+          <div className="mt-4 space-y-2">
+            <p className="font-body text-xs text-[var(--text-tertiary)]">
+              Data historis dari sistem persetujuan manual lama (hanya-baca). Aktivasi reseller baru
+              kini otomatis melalui pembayaran paket poin.
+            </p>
+            <div className="border border-[var(--border-subtle)] overflow-x-auto">
+              <table className="w-full text-left font-body text-xs">
+                <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-[var(--text-tertiary)]">
+                  <tr>
+                    <th className="px-4 py-2.5 font-medium">Nama Usaha</th>
+                    <th className="px-4 py-2.5 font-medium">Kontak &amp; Kota</th>
+                    <th className="px-4 py-2.5 font-medium">Status Lama</th>
+                    <th className="px-4 py-2.5 font-medium">Tanggal</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-subtle)]">
+                  {applications.map((app) => {
+                    const meta = APP_STATUS_META[app.status];
+                    return (
+                      <tr key={app.id}>
+                        <td className="px-4 py-2.5 font-medium text-[var(--text-primary)]">
+                          {app.businessName}
+                        </td>
+                        <td className="px-4 py-2.5 text-[var(--text-secondary)]">
+                          {app.city || "—"} · {app.whatsapp || app.email || "—"}
+                        </td>
+                        <td className="px-4 py-2.5 whitespace-nowrap">
+                          <StatusText tone={meta.tone} label={meta.label} />
+                        </td>
+                        <td className="px-4 py-2.5 tabular-nums text-[var(--text-tertiary)] whitespace-nowrap">
+                          {new Date(app.submittedAt).toLocaleDateString("id-ID")}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </details>
       )}
 
       <ConfirmDialog

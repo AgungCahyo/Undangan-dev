@@ -8,7 +8,7 @@ import { RESELLER_POINT_POLICY } from "@/src/modules/billing/packages-catalog";
 
 export const metadata: Metadata = {
   title: `Program Reseller — ${BRAND_META_SUFFIX}`,
-  description: `Ajukan akun reseller ${BRAND_NAME} untuk membuat, menerbitkan, dan mengelola undangan pernikahan digital klien dengan sistem poin prabayar yang sederhana.`,
+  description: `Aktifkan akun reseller ${BRAND_NAME} secara mandiri dengan paket poin prabayar untuk membuat, menerbitkan, dan mengelola undangan pernikahan digital klien.`,
 };
 
 export default function BusinessLandingPage() {
@@ -39,7 +39,7 @@ export default function BusinessLandingPage() {
                 href="/business/onboarding"
                 className="btn-editorial-filled inline-flex items-center justify-center gap-2 !w-auto !py-3 !px-7 whitespace-nowrap"
               >
-                Ajukan Jadi Reseller
+                Aktifkan Reseller
                 <ArrowRight size={15} aria-hidden="true" />
               </Link>
               <Link
@@ -128,23 +128,23 @@ export default function BusinessLandingPage() {
         <section className="border-y border-[var(--border-subtle)] bg-[var(--bg-secondary)]">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 md:py-16 grid sm:grid-cols-3 gap-8">
             <div className="space-y-2">
-              <p className="font-body text-xs uppercase tracking-[0.16em] text-[var(--accent)]">1. Pengajuan</p>
+              <p className="font-body text-xs uppercase tracking-[0.16em] text-[var(--accent)]">1. Pilih Paket</p>
               <h3 className="font-display text-xl font-light text-[var(--text-primary)]">
-                Ajukan &amp; Tunggu Persetujuan
+                Pilih Paket Poin &amp; Bayar
               </h3>
               <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
-                Kirim profil usaha singkat Anda. Admin {BRAND_NAME} akan meninjau dan menyetujui
-                pengajuan sebelum fitur reseller aktif.
+                Aktifkan akses reseller langsung dari dashboard Anda dengan memilih paket poin
+                prabayar dan menyelesaikan pembayaran secara aman.
               </p>
             </div>
             <div className="space-y-2">
-              <p className="font-body text-xs uppercase tracking-[0.16em] text-[var(--accent)]">2. Poin Prabayar</p>
+              <p className="font-body text-xs uppercase tracking-[0.16em] text-[var(--accent)]">2. Aktif Otomatis</p>
               <h3 className="font-display text-xl font-light text-[var(--text-primary)]">
-                Beli Poin Saat Dibutuhkan
+                Langsung Masuk Dashboard Reseller
               </h3>
               <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
-                Pesan paket poin melalui dashboard reseller dan konfirmasikan pembayaran kepada admin.
-                Semua penambahan dan pemakaian poin tercatat rapi di riwayat mutasi.
+                Begitu pembayaran terverifikasi, workspace reseller langsung aktif beserta saldo
+                poin sesuai paket. Pembelian berikutnya otomatis menambah saldo Anda.
               </p>
             </div>
             <div className="space-y-2">
@@ -171,8 +171,8 @@ export default function BusinessLandingPage() {
             <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
               {[
                 {
-                  q: "Apakah pengajuan reseller langsung aktif?",
-                  a: "Tidak. Setiap pengajuan wajib ditinjau dan disetujui terlebih dahulu oleh admin platform.",
+                  q: "Apakah saya perlu menunggu persetujuan admin untuk menjadi reseller?",
+                  a: "Tidak perlu. Pilih paket poin reseller dan selesaikan pembayaran melalui halaman Aktivasi Reseller. Setelah pembayaran terverifikasi, akses reseller dan saldo poin langsung aktif otomatis.",
                 },
                 {
                   q: "Apakah membuat atau mengedit draft memotong poin?",
@@ -209,7 +209,7 @@ export default function BusinessLandingPage() {
                 href="/business/onboarding"
                 className="btn-editorial-filled inline-flex items-center gap-2 !w-auto !py-3 !px-6"
               >
-                Ajukan Jadi Reseller
+                Aktifkan Reseller
                 <ArrowRight size={14} aria-hidden="true" />
               </Link>
             </div>

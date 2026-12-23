@@ -7,14 +7,13 @@ import { UUID_RE } from "@/src/lib/validation/public-inputs";
 import { ensurePersonalWorkspaceForUser } from "@/src/modules/invitations/supabase-repository";
 import {
   getResellerApplicationForWorkspace,
-  submitResellerApplication,
   updateResellerBusinessProfile,
 } from "@/src/modules/reseller/applications";
 
 export const dynamic = "force-dynamic";
 
-const APPLICATION_RATE_RULE = {
-  bucket: "business-application",
+const PROFILE_RATE_RULE = {
+  bucket: "business-profile",
   limit: 10,
   windowMs: 60 * 60 * 1000,
 };
@@ -51,43 +50,15 @@ export async function GET(req: Request) {
   });
 }
 
-export async function POST(req: Request) {
-  const limited = enforceRateLimit(req, APPLICATION_RATE_RULE);
-  if (limited) return limited;
-
-  const auth = await requireUser();
-  if (auth.res || !auth.ctx) return auth.res;
-
-  const parsed = businessProfileSchema.safeParse(await readJson<unknown>(req));
-  if (!parsed.success) {
-    return fail(parsed.error.issues[0]?.message ?? "Data pengajuan reseller tidak valid.", 400);
-  }
-
-  const wsRes = await ensurePersonalWorkspaceForUser(auth.ctx);
-  if (!wsRes.ok) return fail(wsRes.error, wsRes.status);
-
-  const targetWsId = parsed.data.workspaceId
-    ? wsRes.data.find((w) => w.id === parsed.data.workspaceId && w.role === "owner")?.id
-    : wsRes.data.find((w) => w.role === "owner")?.id;
-
-  if (!targetWsId) {
-    return fail("Hanya pemilik workspace yang dapat mengajukan akun reseller.", 403);
-  }
-
-  const result = await submitResellerApplication(auth.ctx, targetWsId, {
-    businessName: parsed.data.businessName,
-    city: parsed.data.city,
-    whatsapp: parsed.data.whatsapp,
-    email: parsed.data.email,
-    description: parsed.data.description,
-  });
-
-  if (!result.ok) return fail(result.error, result.status);
-  return NextResponse.json({ ok: true, application: result.data.application }, { status: 201 });
+export async function POST() {
+  return fail(
+    "Pengajuan reseller dengan persetujuan manual sudah tidak digunakan. Silakan aktifkan akun reseller secara otomatis melalui pembelian paket poin di halaman Aktivasi Reseller.",
+    410
+  );
 }
 
 export async function PATCH(req: Request) {
-  const limited = enforceRateLimit(req, APPLICATION_RATE_RULE);
+  const limited = enforceRateLimit(req, PROFILE_RATE_RULE);
   if (limited) return limited;
 
   const auth = await requireUser();

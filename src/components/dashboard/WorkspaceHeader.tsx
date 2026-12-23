@@ -131,6 +131,13 @@ export function WorkspaceHeader({
               <ArrowLeftRight size={13} strokeWidth={1.7} aria-hidden="true" />
               {isReseller ? "Mode Personal" : "Mode Reseller"}
             </Link>
+          ) : !isReseller ? (
+            <Link
+              href="/business/onboarding"
+              className="snap-start inline-flex items-center gap-1.5 min-h-[42px] md:min-h-[64px] font-body text-xs text-[var(--accent)] hover:text-[var(--text-primary)] whitespace-nowrap shrink-0 border-b-2 border-transparent transition-colors"
+            >
+              Aktifkan Reseller
+            </Link>
           ) : null}
         </nav>
 

@@ -7,6 +7,7 @@ import { isMissingRelationError } from "@/src/server/invitation-scope";
 import {
   isApprovedResellerTenantType,
   requireApprovedResellerWorkspace,
+  requireResellerOrderWorkspaceAccess,
 } from "@/src/server/reseller-auth";
 import { validateInvitationDocument } from "@/src/modules/invitations/schema";
 import {
@@ -216,7 +217,8 @@ function mapPointRpcError(
   if (msg.includes("RESELLER_NOT_APPROVED")) {
     return {
       status: 403,
-      error: "Fitur poin reseller hanya tersedia untuk akun yang telah disetujui admin.",
+      error:
+        "Fitur poin reseller hanya tersedia untuk akun reseller aktif. Aktifkan dengan membeli paket poin reseller.",
     };
   }
   if (msg.includes("WORKSPACE_SUSPENDED")) {
@@ -452,6 +454,402 @@ export async function getResellerPointSnapshot(
   };
 }
 
+export interface ResellerActivationSnapshot {
+  schemaReady: boolean;
+  workspaceId: string;
+  hasActiveReseller: boolean;
+  hasSuspendedReseller: boolean;
+  resellerWorkspaceId: string | null;
+  packages: ResellerPointPackageRow[];
+  orders: ResellerPointOrderRow[];
+}
+
+/**
+ * Loads active point packages and the user's own pending/recent activation orders
+ * for the self-service `/business/onboarding` activation page.
+ * Does NOT grant reseller access or points.
+ */
+export async function getResellerActivationSnapshot(
+  auth: AuthContext,
+  personalWorkspaceId: string
+): Promise<PointResult<ResellerActivationSnapshot>> {
+  const access = await requireResellerOrderWorkspaceAccess(auth, personalWorkspaceId, {
+    allowedRoles: ["owner", "editor", "viewer"],
+    requireActive: false,
+  });
+  if (!access.ok) return access;
+
+  const db = serviceClient();
+  if (!db) {
+    return { ok: false, status: 503, error: "Konfigurasi database server belum tersedia." };
+  }
+
+  const [memRes, pkgRes, ordRes] = await Promise.all([
+    db
+      .from("workspace_members")
+      .select("workspace_id, role")
+      .eq("user_id", auth.user.id),
+    db
+      .from("reseller_point_packages")
+      .select("*")
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true })
+      .order("points", { ascending: true }),
+    db
+      .from("reseller_point_orders")
+      .select("*")
+      .eq("workspace_id", personalWorkspaceId)
+      .order("created_at", { ascending: false })
+      .limit(20),
+  ]);
+
+  if (isMissingRelationError(pkgRes.error) || isMissingRelationError(ordRes.error)) {
+    return {
+      ok: true,
+      data: {
+        schemaReady: false,
+        workspaceId: personalWorkspaceId,
+        hasActiveReseller: false,
+        hasSuspendedReseller: false,
+        resellerWorkspaceId: null,
+        packages: [],
+        orders: [],
+      },
+    };
+  }
+
+  const memberWsIds = (memRes.data ?? []).map((m) => String(m.workspace_id)).filter(Boolean);
+  let activeResellerWsId: string | null = null;
+  let hasSuspendedReseller = false;
+
+  if (memberWsIds.length > 0) {
+    const { data: wsRows } = await db
+      .from("workspaces")
+      .select("id, tenant_type, status")
+      .in("id", memberWsIds);
+    for (const row of wsRows ?? []) {
+      const tenant = String(row.tenant_type ?? "personal");
+      if (isApprovedResellerTenantType(tenant)) {
+        if (row.status === "suspended") {
+          hasSuspendedReseller = true;
+          if (!activeResellerWsId) activeResellerWsId = String(row.id);
+        } else {
+          activeResellerWsId = String(row.id);
+          hasSuspendedReseller = false;
+          break;
+        }
+      }
+    }
+  }
+
+  return {
+    ok: true,
+    data: {
+      schemaReady: true,
+      workspaceId: personalWorkspaceId,
+      hasActiveReseller: Boolean(activeResellerWsId && !hasSuspendedReseller),
+      hasSuspendedReseller,
+      resellerWorkspaceId: activeResellerWsId,
+      packages: (pkgRes.data ?? []).map((r) => mapPointPackageRow(r as Record<string, unknown>)),
+      orders: (ordRes.data ?? []).map((r) => mapPointOrderRow(r as Record<string, unknown>)),
+    },
+  };
+}
+
+interface ResolvedResellerTarget {
+  targetWorkspaceId: string;
+  originalWorkspaceId: string;
+  activatedReseller: boolean;
+  createdResellerWorkspace: boolean;
+  alreadyGranted: boolean;
+}
+
+function buildDeterministicResellerSlug(ownerUserId: string): string {
+  const clean = ownerUserId.replace(/[^a-z0-9]/gi, "").slice(0, 12).toLowerCase() || "partner";
+  return `rs-${clean}`;
+}
+
+function buildResellerWorkspaceName(sourceName: string): string {
+  const trimmed = sourceName.trim();
+  if (!trimmed) return "Studio Reseller";
+  if (/\breseller\b/i.test(trimmed)) return trimmed.slice(0, 120);
+  const suffix = " (Reseller)";
+  return `${trimmed.slice(0, 120 - suffix.length)}${suffix}`;
+}
+
+/**
+ * Resolves the active reseller workspace that should receive points for a verified
+ * paid point order.
+ * - If the order's workspace is already reseller/whitelabel: validates it is NOT suspended.
+ * - If the order's workspace is personal: atomically finds or creates a dedicated
+ *   reseller workspace for the owner (keeping the Personal workspace untouched).
+ *   Refuses to activate if the personal workspace or an existing reseller workspace is suspended.
+ */
+async function resolveOrCreateResellerWorkspaceForOrder(
+  db: NonNullable<ReturnType<typeof serviceClient>>,
+  order: Record<string, unknown>,
+  grantIdemKey: string
+): Promise<PointResult<ResolvedResellerTarget>> {
+  const originalWorkspaceId = String(order.workspace_id);
+
+  // 1) If points were already granted for this order, reuse that exact ledger workspace.
+  const { data: existingLed } = await db
+    .from("reseller_point_ledger")
+    .select("workspace_id")
+    .eq("idempotency_key", grantIdemKey)
+    .maybeSingle();
+
+  if (existingLed?.workspace_id) {
+    const ledWsId = String(existingLed.workspace_id);
+    return {
+      ok: true,
+      data: {
+        targetWorkspaceId: ledWsId,
+        originalWorkspaceId,
+        activatedReseller: ledWsId !== originalWorkspaceId,
+        createdResellerWorkspace: false,
+        alreadyGranted: true,
+      },
+    };
+  }
+
+  // 2) Inspect the order's source workspace.
+  const { data: sourceWs, error: sourceWsErr } = await db
+    .from("workspaces")
+    .select("id, owner_id, name, slug, tenant_type, status")
+    .eq("id", originalWorkspaceId)
+    .maybeSingle();
+
+  if (sourceWsErr || !sourceWs) {
+    return { ok: false, status: 404, error: "Workspace pesanan tidak ditemukan." };
+  }
+
+  const sourceTenant = String(sourceWs.tenant_type ?? "personal");
+  if (isApprovedResellerTenantType(sourceTenant)) {
+    if (sourceWs.status === "suspended") {
+      return {
+        ok: false,
+        status: 403,
+        error: "Akun reseller sedang ditangguhkan oleh admin.",
+      };
+    }
+    return {
+      ok: true,
+      data: {
+        targetWorkspaceId: originalWorkspaceId,
+        originalWorkspaceId,
+        activatedReseller: false,
+        createdResellerWorkspace: false,
+        alreadyGranted: false,
+      },
+    };
+  }
+
+  // 3) Personal workspace -> self-service reseller activation after verified payment.
+  if (sourceWs.status === "suspended") {
+    return {
+      ok: false,
+      status: 403,
+      error: "Akun sedang ditangguhkan dan tidak dapat mengaktifkan akses reseller.",
+    };
+  }
+
+  let ownerUserId = String(order.created_by ?? sourceWs.owner_id ?? "").trim();
+  if (!ownerUserId) {
+    const { data: ownerMember } = await db
+      .from("workspace_members")
+      .select("user_id")
+      .eq("workspace_id", originalWorkspaceId)
+      .eq("role", "owner")
+      .limit(1)
+      .maybeSingle();
+    ownerUserId = String(ownerMember?.user_id ?? "").trim();
+  }
+  if (!ownerUserId) {
+    return {
+      ok: false,
+      status: 500,
+      error: "Pemilik workspace tidak ditemukan untuk aktivasi reseller.",
+    };
+  }
+
+  // 4) Reuse existing reseller/whitelabel workspace for this owner if one already exists.
+  const { data: ownedResellers } = await db
+    .from("workspaces")
+    .select("id, owner_id, tenant_type, status")
+    .eq("owner_id", ownerUserId)
+    .in("tenant_type", ["reseller", "whitelabel"])
+    .order("created_at", { ascending: true });
+
+  const existingOwned = (ownedResellers ?? [])[0];
+  if (existingOwned?.id) {
+    if (existingOwned.status === "suspended") {
+      return {
+        ok: false,
+        status: 403,
+        error: "Akun reseller Anda sedang ditangguhkan oleh admin.",
+      };
+    }
+    const existingId = String(existingOwned.id);
+    await db
+      .from("workspace_members")
+      .upsert(
+        { workspace_id: existingId, user_id: ownerUserId, role: "owner" },
+        { onConflict: "workspace_id,user_id", ignoreDuplicates: true }
+      )
+      .then(() => undefined, () => undefined);
+    return {
+      ok: true,
+      data: {
+        targetWorkspaceId: existingId,
+        originalWorkspaceId,
+        activatedReseller: true,
+        createdResellerWorkspace: false,
+        alreadyGranted: false,
+      },
+    };
+  }
+
+  // Also check if owner holds an existing reseller workspace via workspace_members.
+  const { data: memberRows } = await db
+    .from("workspace_members")
+    .select("workspace_id")
+    .eq("user_id", ownerUserId)
+    .eq("role", "owner");
+  const candidateIds = (memberRows ?? [])
+    .map((m) => String(m.workspace_id))
+    .filter((id) => id && id !== originalWorkspaceId);
+
+  if (candidateIds.length > 0) {
+    const { data: memberWsRows } = await db
+      .from("workspaces")
+      .select("id, tenant_type, status")
+      .in("id", candidateIds)
+      .in("tenant_type", ["reseller", "whitelabel"]);
+    const foundMemberReseller = (memberWsRows ?? [])[0];
+    if (foundMemberReseller?.id) {
+      if (foundMemberReseller.status === "suspended") {
+        return {
+          ok: false,
+          status: 403,
+          error: "Akun reseller Anda sedang ditangguhkan oleh admin.",
+        };
+      }
+      return {
+        ok: true,
+        data: {
+          targetWorkspaceId: String(foundMemberReseller.id),
+          originalWorkspaceId,
+          activatedReseller: true,
+          createdResellerWorkspace: false,
+          alreadyGranted: false,
+        },
+      };
+    }
+  }
+
+  // 5) Create a brand-new dedicated reseller workspace with a deterministic unique slug
+  //    so concurrent verified webhooks cannot create duplicate reseller workspaces.
+  const deterministicSlug = buildDeterministicResellerSlug(ownerUserId);
+  const resellerName = buildResellerWorkspaceName(String(sourceWs.name ?? "Studio Reseller"));
+
+  const { data: createdWs, error: createWsErr } = await db
+    .from("workspaces")
+    .insert({
+      owner_id: ownerUserId,
+      name: resellerName,
+      slug: deterministicSlug,
+      tenant_type: "reseller",
+      status: "active",
+    })
+    .select("id, owner_id, tenant_type, status")
+    .single();
+
+  let targetWorkspaceId = "";
+  let createdResellerWorkspace = false;
+
+  if (createWsErr || !createdWs) {
+    if (createWsErr?.code === "23505") {
+      // Concurrent webhook race won creating the deterministic slug — re-read and verify ownership.
+      const { data: racedWs } = await db
+        .from("workspaces")
+        .select("id, owner_id, tenant_type, status")
+        .eq("slug", deterministicSlug)
+        .maybeSingle();
+      if (
+        racedWs?.id &&
+        String(racedWs.owner_id) === ownerUserId &&
+        isApprovedResellerTenantType(String(racedWs.tenant_type ?? ""))
+      ) {
+        if (racedWs.status === "suspended") {
+          return {
+            ok: false,
+            status: 403,
+            error: "Akun reseller Anda sedang ditangguhkan oleh admin.",
+          };
+        }
+        targetWorkspaceId = String(racedWs.id);
+      }
+    }
+    if (!targetWorkspaceId) {
+      return {
+        ok: false,
+        status: 500,
+        error: "Gagal membuat workspace reseller setelah pembayaran terverifikasi.",
+      };
+    }
+  } else {
+    targetWorkspaceId = String(createdWs.id);
+    createdResellerWorkspace = true;
+  }
+
+  const { error: memberErr } = await db.from("workspace_members").upsert(
+    {
+      workspace_id: targetWorkspaceId,
+      user_id: ownerUserId,
+      role: "owner",
+    },
+    { onConflict: "workspace_id,user_id", ignoreDuplicates: true }
+  );
+
+  if (memberErr) {
+    if (createdResellerWorkspace) {
+      await rollbackEmptyCreatedResellerWorkspace(db, targetWorkspaceId);
+    }
+    return {
+      ok: false,
+      status: 500,
+      error: "Gagal menetapkan akses pemilik pada workspace reseller.",
+    };
+  }
+
+  return {
+    ok: true,
+    data: {
+      targetWorkspaceId,
+      originalWorkspaceId,
+      activatedReseller: true,
+      createdResellerWorkspace,
+      alreadyGranted: false,
+    },
+  };
+}
+
+/**
+ * Cleans up a newly created empty reseller workspace if point granting fails immediately
+ * after creation, so users are never left with an active reseller account missing paid points.
+ */
+async function rollbackEmptyCreatedResellerWorkspace(
+  db: NonNullable<ReturnType<typeof serviceClient>>,
+  workspaceId: string
+): Promise<void> {
+  try {
+    await db.from("workspaces").delete().eq("id", workspaceId);
+  } catch {
+    // Best-effort cleanup; webhook retry remains idempotent via deterministic slug & ledger key.
+  }
+}
+
 export async function createResellerPointOrder(
   auth: AuthContext,
   input: {
@@ -461,7 +859,7 @@ export async function createResellerPointOrder(
     paymentNote?: string;
   }
 ): Promise<PointResult<{ order: ResellerPointOrderRow; duplicate: boolean }>> {
-  const access = await requireApprovedResellerWorkspace(auth, input.workspaceId, {
+  const access = await requireResellerOrderWorkspaceAccess(auth, input.workspaceId, {
     allowedRoles: ["owner", "editor"],
     requireActive: true,
   });
@@ -805,9 +1203,21 @@ export async function adminProcessResellerPointOrder(
     };
   }
 
-  const workspaceId = String(order.workspace_id);
   const pointsAmount = Number(order.points_amount);
   const grantIdemKey = buildResellerPointIdempotencyKey("purchase", String(order.id));
+
+  // Resolve/create active reseller workspace BEFORE calling `reseller_point_grant`
+  // so pending activation orders from Personal accounts activate atomically on verification.
+  const targetRes = await resolveOrCreateResellerWorkspaceForOrder(db, order, grantIdemKey);
+  if (!targetRes.ok) {
+    return targetRes;
+  }
+  const {
+    targetWorkspaceId: workspaceId,
+    originalWorkspaceId,
+    activatedReseller,
+    createdResellerWorkspace,
+  } = targetRes.data;
 
   // Idempotently grant points FIRST via atomic `reseller_point_grant` RPC
   const { data: rpcData, error: rpcErr } = await db.rpc("reseller_point_grant", {
@@ -827,6 +1237,7 @@ export async function adminProcessResellerPointOrder(
       orderCode: String(order.order_code),
       packageCode: String(order.package_code),
       priceIdr: Number(order.price_idr),
+      ...(activatedReseller ? { originalWorkspaceId, activatedReseller: true } : {}),
     },
   });
 
@@ -856,6 +1267,9 @@ export async function adminProcessResellerPointOrder(
       }
     }
     if (!parsed) {
+      if (createdResellerWorkspace) {
+        await rollbackEmptyCreatedResellerWorkspace(db, workspaceId);
+      }
       const mapped = mapPointRpcError(rpcErr, "Gagal menambahkan poin dari pesanan.");
       return { ok: false, status: mapped.status, error: mapped.error };
     }
@@ -864,6 +1278,9 @@ export async function adminProcessResellerPointOrder(
   }
 
   if (!parsed) {
+    if (createdResellerWorkspace) {
+      await rollbackEmptyCreatedResellerWorkspace(db, workspaceId);
+    }
     return { ok: false, status: 500, error: "Respons pemberian poin tidak valid." };
   }
 
@@ -871,6 +1288,7 @@ export async function adminProcessResellerPointOrder(
   const { data: updatedOrder, error: updErr } = await db
     .from("reseller_point_orders")
     .update({
+      ...(workspaceId !== originalWorkspaceId ? { workspace_id: workspaceId } : {}),
       status: "paid",
       points_granted_at: order.points_granted_at ?? now,
       verified_by: order.verified_by ?? actorUserId,
@@ -916,13 +1334,18 @@ export async function adminProcessResellerPointOrder(
       .insert({
         actor_user_id: actorUserId,
         workspace_id: workspaceId,
-        action: "reseller_point_order.paid_verified",
+        action: activatedReseller
+          ? "reseller.activated_by_payment"
+          : "reseller_point_order.paid_verified",
         target_type: "reseller_point_order",
         target_id: String(order.id),
         diff: {
           orderCode: String(order.order_code),
           pointsAmount,
           balancePoints: parsed.balancePoints,
+          ...(activatedReseller
+            ? { originalWorkspaceId, resellerWorkspaceId: workspaceId, createdResellerWorkspace }
+            : {}),
         },
       })
       .then(() => undefined, () => undefined);
@@ -2105,7 +2528,7 @@ export async function createOrGetResellerPointOrderSnapToken(
   }
 
   const workspaceId = String(order.workspace_id);
-  const access = await requireApprovedResellerWorkspace(auth, workspaceId, {
+  const access = await requireResellerOrderWorkspaceAccess(auth, workspaceId, {
     allowedRoles: ["owner", "editor"],
     requireActive: true,
   });
@@ -2180,8 +2603,11 @@ export async function createOrGetResellerPointOrderSnapToken(
     };
   }
 
+  const finishPath = isApprovedResellerTenantType(access.data.tenantType)
+    ? "/business/dashboard?tab=points"
+    : `/business/onboarding?checkOrder=${encodeURIComponent(String(order.id))}`;
   const finishUrl = input.originUrl
-    ? `${input.originUrl.replace(/\/+$/, "")}/business/dashboard?tab=points`
+    ? `${input.originUrl.replace(/\/+$/, "")}${finishPath}`
     : undefined;
 
   const snap = await createMidtransSnapTransaction(
@@ -2284,6 +2710,8 @@ export async function processVerifiedResellerPointWebhook(
     pointsGranted: boolean;
     balancePoints?: number;
     availablePoints?: number;
+    activatedReseller?: boolean;
+    resellerWorkspaceId?: string;
   }>
 > {
   const db = serviceClient();
@@ -2427,9 +2855,21 @@ export async function processVerifiedResellerPointWebhook(
       };
     }
 
-    const workspaceId = String(order.workspace_id);
     const pointsAmount = Number(order.points_amount);
     const grantIdemKey = buildResellerPointIdempotencyKey("purchase", String(order.id));
+
+    // Resolve or atomically create dedicated reseller workspace BEFORE `reseller_point_grant`
+    // so verified payment activates self-service reseller accounts without manual admin approval.
+    const targetRes = await resolveOrCreateResellerWorkspaceForOrder(db, order, grantIdemKey);
+    if (!targetRes.ok) {
+      return targetRes;
+    }
+    const {
+      targetWorkspaceId: workspaceId,
+      originalWorkspaceId,
+      activatedReseller,
+      createdResellerWorkspace,
+    } = targetRes.data;
 
     const grantNote =
       `Pembayaran otomatis Midtrans ${String(order.package_name)} (${String(order.order_code)})`.slice(
@@ -2452,6 +2892,7 @@ export async function processVerifiedResellerPointWebhook(
         priceIdr: expectedAmount,
         provider: event.provider,
         providerRef: event.providerRef ?? null,
+        ...(activatedReseller ? { originalWorkspaceId, activatedReseller: true } : {}),
       },
     });
 
@@ -2483,6 +2924,9 @@ export async function processVerifiedResellerPointWebhook(
       }
 
       if (!parsed) {
+        if (createdResellerWorkspace) {
+          await rollbackEmptyCreatedResellerWorkspace(db, workspaceId);
+        }
         const mapped = mapPointRpcError(rpcErr, "Gagal menambahkan poin dari pembayaran otomatis.");
         return { ok: false, status: mapped.status, error: mapped.error };
       }
@@ -2491,6 +2935,9 @@ export async function processVerifiedResellerPointWebhook(
     }
 
     if (!parsed) {
+      if (createdResellerWorkspace) {
+        await rollbackEmptyCreatedResellerWorkspace(db, workspaceId);
+      }
       return { ok: false, status: 500, error: "Respons pemberian poin otomatis tidak valid." };
     }
 
@@ -2499,6 +2946,7 @@ export async function processVerifiedResellerPointWebhook(
     const updRes = await db
       .from("reseller_point_orders")
       .update({
+        ...(workspaceId !== originalWorkspaceId ? { workspace_id: workspaceId } : {}),
         status: "paid",
         payment_provider: event.provider === "midtrans" ? "midtrans" : String(order.payment_provider ?? "manual"),
         payment_ref: event.providerRef ?? order.payment_ref ?? null,
@@ -2519,6 +2967,7 @@ export async function processVerifiedResellerPointWebhook(
         const fallbackUpd = await db
           .from("reseller_point_orders")
           .update({
+            ...(workspaceId !== originalWorkspaceId ? { workspace_id: workspaceId } : {}),
             status: "paid",
             points_granted_at: order.points_granted_at ?? now,
             updated_at: now,
@@ -2554,9 +3003,11 @@ export async function processVerifiedResellerPointWebhook(
         .insert({
           actor_user_id: null,
           workspace_id: workspaceId,
-          action: isLateSettlement
-            ? "reseller_point_order.late_settlement_after_close"
-            : "reseller_point_order.paid_auto",
+          action: activatedReseller
+            ? "reseller.activated_by_payment"
+            : isLateSettlement
+              ? "reseller_point_order.late_settlement_after_close"
+              : "reseller_point_order.paid_auto",
           target_type: "reseller_point_order",
           target_id: String(order.id),
           diff: {
@@ -2566,6 +3017,9 @@ export async function processVerifiedResellerPointWebhook(
             provider: event.provider,
             providerRef: event.providerRef ?? null,
             balancePoints: parsed.balancePoints,
+            ...(activatedReseller
+              ? { originalWorkspaceId, resellerWorkspaceId: workspaceId, createdResellerWorkspace }
+              : {}),
           },
         })
         .then(() => undefined, () => undefined);
@@ -2579,6 +3033,9 @@ export async function processVerifiedResellerPointWebhook(
         pointsGranted: !parsed.duplicate,
         balancePoints: parsed.balancePoints,
         availablePoints: parsed.availablePoints,
+        ...(activatedReseller
+          ? { activatedReseller: true, resellerWorkspaceId: workspaceId }
+          : {}),
       },
     };
   }
@@ -2705,6 +3162,8 @@ export async function syncResellerPointOrderFromMidtrans(
     pointsGranted: boolean;
     balancePoints?: number;
     availablePoints?: number;
+    activatedReseller?: boolean;
+    resellerWorkspaceId?: string;
   }>
 > {
   const db = serviceClient();
@@ -2722,7 +3181,7 @@ export async function syncResellerPointOrderFromMidtrans(
     return { ok: false, status: 404, error: "Pesanan poin tidak ditemukan." };
   }
 
-  const access = await requireApprovedResellerWorkspace(auth, String(order.workspace_id), {
+  const access = await requireResellerOrderWorkspaceAccess(auth, String(order.workspace_id), {
     allowedRoles: ["owner", "editor", "viewer"],
     requireActive: false,
   });
@@ -2802,6 +3261,8 @@ export async function syncResellerPointOrderFromMidtrans(
       pointsGranted: processed.data.pointsGranted,
       balancePoints: processed.data.balancePoints,
       availablePoints: processed.data.availablePoints,
+      activatedReseller: processed.data.activatedReseller,
+      resellerWorkspaceId: processed.data.resellerWorkspaceId,
     },
   };
 }

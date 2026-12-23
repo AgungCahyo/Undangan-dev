@@ -11,6 +11,7 @@ import {
 } from "@/src/server/reseller-auth";
 import {
   createResellerPointOrder,
+  getResellerActivationSnapshot,
   getResellerPointSnapshot,
 } from "@/src/modules/reseller/points";
 
@@ -63,7 +64,31 @@ export async function GET(req: Request) {
   const wsRes = await ensurePersonalWorkspaceForUser(auth.ctx);
   if (!wsRes.ok) return fail(wsRes.error, wsRes.status);
 
-  const requested = new URL(req.url).searchParams.get("workspaceId");
+  const url = new URL(req.url);
+  const scope = url.searchParams.get("scope");
+  const requested = url.searchParams.get("workspaceId");
+
+  if (scope === "activation") {
+    const personalWs =
+      (requested && UUID_RE.test(requested)
+        ? wsRes.data.find((w) => w.id === requested)
+        : undefined) ??
+      wsRes.data.find(
+        (w) => !isApprovedResellerTenantType(w.tenantType ?? "personal") && w.role === "owner"
+      ) ??
+      wsRes.data.find((w) => w.role === "owner") ??
+      wsRes.data[0];
+
+    if (!personalWs) return fail("Workspace aktif tidak ditemukan.", 404);
+
+    const activation = await getResellerActivationSnapshot(auth.ctx, personalWs.id);
+    if (!activation.ok) return fail(activation.error, activation.status);
+
+    return NextResponse.json(activation.data, {
+      headers: { "Cache-Control": "private, no-store" },
+    });
+  }
+
   const targetWsId = selectResellerWorkspaceId(wsRes.data, requested);
   if (!targetWsId) return fail("Workspace aktif tidak ditemukan.", 404);
 

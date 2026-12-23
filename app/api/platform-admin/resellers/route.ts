@@ -4,7 +4,6 @@ import { fail, readJson } from "@/src/server/http";
 import { requirePlatformAdmin } from "@/src/server/auth";
 import { UUID_RE } from "@/src/lib/validation/public-inputs";
 import {
-  adminReviewResellerApplication,
   adminSetResellerAccountStatus,
   listResellersAndApplicationsForAdmin,
 } from "@/src/modules/reseller/applications";
@@ -54,14 +53,10 @@ export async function PATCH(req: Request) {
 
   const body = parsed.data;
   if (body.action === "approve" || body.action === "reject") {
-    const res = await adminReviewResellerApplication(
-      auth.ctx.user.id,
-      body.applicationId,
-      body.action,
-      body.action === "reject" ? body.reason : undefined
+    return fail(
+      "Persetujuan manual reseller sudah dinonaktifkan. Akun reseller baru diaktifkan otomatis setelah pembayaran paket poin terverifikasi.",
+      410
     );
-    if (!res.ok) return fail(res.error, res.status);
-    return NextResponse.json({ ok: true, application: res.data.application });
   }
 
   const nextStatus = body.action === "suspend" ? "suspended" : "active";

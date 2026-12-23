@@ -24,6 +24,7 @@ vi.mock("@/src/server/db", () => ({
 vi.mock("@/src/server/reseller-auth", () => ({
   isApprovedResellerTenantType: (t: string) => t === "reseller" || t === "whitelabel",
   requireApprovedResellerWorkspace: (...args: unknown[]) => mockRequireApprovedReseller(...args),
+  requireResellerOrderWorkspaceAccess: (...args: unknown[]) => mockRequireApprovedReseller(...args),
 }));
 
 import {
@@ -358,6 +359,16 @@ describe("reseller point workflows (mocked Supabase)", () => {
     const seenKeys = new Set<string>();
     const db = createFakeDb({
       tables: {
+        workspaces: [
+          {
+            id: WS_ID,
+            owner_id: USER_ID,
+            name: "Studio Reseller",
+            slug: "studio-reseller",
+            tenant_type: "reseller",
+            status: "active",
+          },
+        ],
         reseller_point_orders: [
           {
             id: ORD_ID,

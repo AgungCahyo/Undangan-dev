@@ -98,7 +98,7 @@ function mapCreditRpcError(
   if (msg.includes("RESELLER_NOT_APPROVED")) {
     return {
       status: 403,
-      error: "Fitur kredit reseller hanya tersedia untuk akun yang telah disetujui admin.",
+      error: "Fitur kredit reseller hanya tersedia untuk akun reseller aktif.",
     };
   }
   if (msg.includes("WORKSPACE_SUSPENDED")) {

@@ -2,7 +2,12 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getAuthenticatedUser } from "@/src/server/auth";
 import { ensurePersonalWorkspaceForUser } from "@/src/modules/invitations/supabase-repository";
-import { getResellerApplicationForWorkspace } from "@/src/modules/reseller/applications";
+import {
+  pickPersonalWorkspace,
+  summarizeWorkspaceContexts,
+} from "@/src/server/workspace-tenant";
+import { getResellerActivationSnapshot } from "@/src/modules/reseller/points";
+import { getMidtransPublicClientConfig } from "@/src/modules/billing/midtrans";
 import { WorkspaceHeader } from "@/src/components/dashboard/WorkspaceHeader";
 import { BusinessOnboardingClient } from "@/src/components/business/BusinessOnboardingClient";
 import { BRAND_META_SUFFIX } from "@/src/config/brand";
@@ -10,11 +15,16 @@ import { BRAND_META_SUFFIX } from "@/src/config/brand";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: `Pengajuan Reseller — ${BRAND_META_SUFFIX}`,
+  title: `Aktivasi Reseller — ${BRAND_META_SUFFIX}`,
   robots: { index: false, follow: false },
 };
 
-export default async function BusinessOnboardingPage() {
+export default async function BusinessOnboardingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ checkOrder?: string }>;
+}) {
+  const sp = await searchParams;
   const auth = await getAuthenticatedUser();
   if (!auth) {
     redirect("/login?next=%2Fbusiness%2Fonboarding");
@@ -25,52 +35,49 @@ export default async function BusinessOnboardingPage() {
     redirect("/dashboard");
   }
 
-  const activeWs = wsRes.data.find((w) => w.role === "owner") ?? wsRes.data[0]!;
-  const appRes = await getResellerApplicationForWorkspace(auth, activeWs.id);
-
-  if (!appRes.ok) {
-    redirect("/dashboard");
+  const wsContexts = summarizeWorkspaceContexts(wsRes.data);
+  if (
+    wsContexts.hasReseller &&
+    wsContexts.resellerWorkspace &&
+    wsContexts.resellerWorkspace.status !== "suspended"
+  ) {
+    redirect("/business/dashboard");
   }
+
+  const personalWs = pickPersonalWorkspace(wsRes.data) ?? wsRes.data[0]!;
+  const activationRes = await getResellerActivationSnapshot(auth, personalWs.id);
+
+  if (activationRes.ok && activationRes.data.hasActiveReseller) {
+    redirect("/business/dashboard");
+  }
+
+  const snapshot = activationRes.ok
+    ? activationRes.data
+    : {
+        schemaReady: false,
+        workspaceId: personalWs.id,
+        hasActiveReseller: false,
+        hasSuspendedReseller: false,
+        resellerWorkspaceId: null,
+        packages: [],
+        orders: [],
+      };
 
   return (
     <div className="min-h-screen bg-[var(--bg-primary)]">
       <WorkspaceHeader
-        active={appRes.data.workspace.tenantType !== "personal" ? "business" : undefined}
-        workspaceName={activeWs.name}
+        workspaceName={personalWs.name}
         userEmail={auth.user.email ?? undefined}
-        tenantType={appRes.data.workspace.tenantType}
+        tenantType="personal"
+        canSwitchWorkspace={wsContexts.hasPersonal && wsContexts.hasReseller}
       />
       <main>
         <BusinessOnboardingClient
-          workspaceId={activeWs.id}
-          schemaReady={appRes.data.schemaReady}
-          tenantType={appRes.data.workspace.tenantType}
-          accountStatus={appRes.data.workspace.status}
-          initialApplication={appRes.data.application}
-          initialBusinessName={String(
-            appRes.data.application?.businessName ??
-              appRes.data.workspace.businessProfile.displayName ??
-              activeWs.name ??
-              ""
-          )}
-          initialCity={String(
-            appRes.data.application?.city ?? appRes.data.workspace.businessProfile.city ?? ""
-          )}
-          initialWhatsapp={String(
-            appRes.data.application?.whatsapp ?? appRes.data.workspace.businessProfile.whatsapp ?? ""
-          )}
-          initialEmail={String(
-            appRes.data.application?.email ??
-              appRes.data.workspace.businessProfile.email ??
-              auth.user.email ??
-              ""
-          )}
-          initialDescription={String(
-            appRes.data.application?.description ??
-              appRes.data.workspace.businessProfile.description ??
-              ""
-          )}
-          canManage={activeWs.role === "owner"}
+          workspaceId={personalWs.id}
+          initialSnapshot={snapshot}
+          initialCheckOrderId={sp.checkOrder}
+          midtransConfig={getMidtransPublicClientConfig()}
+          canManage={personalWs.role === "owner"}
         />
       </main>
     </div>

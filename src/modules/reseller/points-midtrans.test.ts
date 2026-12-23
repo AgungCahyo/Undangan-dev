@@ -5,6 +5,8 @@ import type { BillingWebhookEvent } from "@/src/modules/billing/webhook";
 
 const state = vi.hoisted(() => ({
   orders: new Map<string, Record<string, unknown>>(),
+  workspaces: new Map<string, Record<string, unknown>>(),
+  workspaceMembers: [] as Array<Record<string, unknown>>,
   events: new Set<string>(),
   ledgerByKey: new Map<string, { ledgerId: string; workspaceId?: string; balancePoints: number; reservedPoints: number }>(),
   balancePoints: 0,
@@ -12,6 +14,7 @@ const state = vi.hoisted(() => ({
   rpcCalls: [] as Array<{ fn: string; params: Record<string, unknown> }>,
   nextRpcError: null as null | { code: string; message: string },
   failOrderUpdateColumns: false,
+  createdWsSeq: 0,
 }));
 
 function makeFakeDb() {
@@ -157,6 +160,128 @@ function makeFakeDb() {
         return chain;
       }
 
+      if (table === "workspaces") {
+        let op: "select" | "insert" | "delete" = "select";
+        let insertPayload: Record<string, unknown> | null = null;
+        const eqFilters: Array<[string, unknown]> = [];
+        const inFilters: Array<[string, unknown[]]> = [];
+
+        const filterRows = () =>
+          Array.from(state.workspaces.values()).filter((row) => {
+            for (const [f, v] of eqFilters) {
+              if (row[f] !== v) return false;
+            }
+            for (const [f, vals] of inFilters) {
+              if (!vals.includes(row[f])) return false;
+            }
+            return true;
+          });
+
+        const chain = {
+          select() {
+            return chain;
+          },
+          insert(payload: Record<string, unknown>) {
+            op = "insert";
+            insertPayload = payload;
+            return chain;
+          },
+          delete() {
+            op = "delete";
+            return chain;
+          },
+          eq(field: string, value: unknown) {
+            eqFilters.push([field, value]);
+            if (op === "delete") {
+              for (const row of filterRows()) {
+                state.workspaces.delete(String(row.id));
+              }
+              return Promise.resolve({ error: null });
+            }
+            return chain;
+          },
+          in(field: string, values: unknown[]) {
+            inFilters.push([field, values]);
+            return chain;
+          },
+          order() {
+            return Promise.resolve({ data: filterRows(), error: null });
+          },
+          then<TResult1 = { data: Record<string, unknown>[]; error: null }>(
+            onfulfilled?: ((value: { data: Record<string, unknown>[]; error: null }) => TResult1 | PromiseLike<TResult1>) | null
+          ) {
+            return Promise.resolve({ data: filterRows(), error: null }).then(onfulfilled);
+          },
+          async maybeSingle() {
+            return { data: filterRows()[0] ?? null, error: null };
+          },
+          async single() {
+            if (op === "insert" && insertPayload) {
+              for (const existing of state.workspaces.values()) {
+                if (existing.slug === insertPayload.slug) {
+                  return {
+                    data: null,
+                    error: { code: "23505", message: "duplicate key value violates unique constraint workspaces_slug_key" },
+                  };
+                }
+              }
+              state.createdWsSeq += 1;
+              const newRow: Record<string, unknown> = {
+                id: `99999999-9999-4999-8999-${String(state.createdWsSeq).padStart(12, "0")}`,
+                ...insertPayload,
+              };
+              state.workspaces.set(String(newRow.id), newRow);
+              return { data: newRow, error: null };
+            }
+            const first = filterRows()[0] ?? null;
+            return first
+              ? { data: first, error: null }
+              : { data: null, error: { code: "PGRST116", message: "Not found" } };
+          },
+        };
+        return chain;
+      }
+
+      if (table === "workspace_members") {
+        const eqFilters: Array<[string, unknown]> = [];
+        const filterMembers = () =>
+          state.workspaceMembers.filter((row) =>
+            eqFilters.every(([f, v]) => row[f] === v)
+          );
+
+        const chain = {
+          select() {
+            return chain;
+          },
+          eq(field: string, value: unknown) {
+            eqFilters.push([field, value]);
+            return chain;
+          },
+          limit() {
+            return chain;
+          },
+          async maybeSingle() {
+            return { data: filterMembers()[0] ?? null, error: null };
+          },
+          then<TResult1 = { data: Record<string, unknown>[]; error: null }>(
+            onfulfilled?: ((value: { data: Record<string, unknown>[]; error: null }) => TResult1 | PromiseLike<TResult1>) | null
+          ) {
+            return Promise.resolve({ data: filterMembers(), error: null }).then(onfulfilled);
+          },
+          async upsert(payload: Record<string, unknown>) {
+            const exists = state.workspaceMembers.some(
+              (m) =>
+                m.workspace_id === payload.workspace_id && m.user_id === payload.user_id
+            );
+            if (!exists) {
+              state.workspaceMembers.push({ ...payload });
+            }
+            return { error: null };
+          },
+        };
+        return chain;
+      }
+
       throw new Error(`Unexpected table: ${table}`);
     },
     async rpc(fn: string, params: Record<string, unknown>) {
@@ -214,8 +339,10 @@ vi.mock("@/src/server/db", () => ({
 
 const requireApprovedResellerWorkspaceMock = vi.fn();
 vi.mock("@/src/server/reseller-auth", () => ({
-  isApprovedResellerTenantType: (t: string) => t === "reseller",
+  isApprovedResellerTenantType: (t: string) => t === "reseller" || t === "whitelabel",
   requireApprovedResellerWorkspace: (...args: unknown[]) =>
+    requireApprovedResellerWorkspaceMock(...args),
+  requireResellerOrderWorkspaceAccess: (...args: unknown[]) =>
     requireApprovedResellerWorkspaceMock(...args),
 }));
 
@@ -294,6 +421,8 @@ const dummyAuth = {
 
 beforeEach(() => {
   state.orders.clear();
+  state.workspaces.clear();
+  state.workspaceMembers.length = 0;
   state.events.clear();
   state.ledgerByKey.clear();
   state.balancePoints = 0;
@@ -301,9 +430,28 @@ beforeEach(() => {
   state.rpcCalls.length = 0;
   state.nextRpcError = null;
   state.failOrderUpdateColumns = false;
+  state.createdWsSeq = 0;
+  state.workspaces.set(WORKSPACE_ID, {
+    id: WORKSPACE_ID,
+    owner_id: "55555555-5555-4555-8555-555555555555",
+    name: "Studio Reseller",
+    slug: "studio-reseller",
+    tenant_type: "reseller",
+    status: "active",
+  });
   requireApprovedResellerWorkspaceMock.mockReset();
   fetchMidtransTransactionStatusMock.mockReset();
-  requireApprovedResellerWorkspaceMock.mockResolvedValue({ ok: true, workspace: { id: WORKSPACE_ID } });
+  requireApprovedResellerWorkspaceMock.mockResolvedValue({
+    ok: true,
+    data: {
+      workspaceId: WORKSPACE_ID,
+      role: "owner",
+      tenantType: "reseller",
+      status: "active",
+      name: "Studio Reseller",
+      slug: "studio-reseller",
+    },
+  });
 });
 
 describe("reseller point orders — automatic Midtrans flow", () => {
@@ -683,4 +831,167 @@ describe("reseller point orders — automatic Midtrans flow", () => {
   });
 });
 
+describe("self-service reseller activation via verified point payment", () => {
+  const PERSONAL_WS_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const OWNER_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 
+  function seedPersonalActivationOrder(overrides?: Partial<Record<string, unknown>>) {
+    state.workspaces.set(PERSONAL_WS_ID, {
+      id: PERSONAL_WS_ID,
+      owner_id: OWNER_ID,
+      name: "Rina Personal",
+      slug: "rina-personal",
+      tenant_type: "personal",
+      status: "active",
+    });
+    state.workspaceMembers.push({
+      workspace_id: PERSONAL_WS_ID,
+      user_id: OWNER_ID,
+      role: "owner",
+    });
+    seedOrder({
+      workspace_id: PERSONAL_WS_ID,
+      created_by: OWNER_ID,
+      points_amount: 5,
+      price_idr: 150000,
+      ...overrides,
+    });
+  }
+
+  it("does NOT activate reseller or grant points on pending, expired, or underpaid webhooks", async () => {
+    seedPersonalActivationOrder();
+
+    const pendingRes = await processVerifiedResellerPointWebhook(
+      makeEvent({ eventId: "mt:act-pending:1", status: "pending", amountIdr: 150000 })
+    );
+    expect(pendingRes.ok).toBe(true);
+    expect(state.balancePoints).toBe(0);
+    expect(Array.from(state.workspaces.values()).filter((w) => w.tenant_type === "reseller")).toHaveLength(1); // default fixture only
+
+    const underpaidRes = await processVerifiedResellerPointWebhook(
+      makeEvent({ eventId: "mt:act-under:1", status: "paid", amountIdr: 100000 })
+    );
+    expect(underpaidRes.ok).toBe(false);
+    if (!underpaidRes.ok) expect(underpaidRes.status).toBe(400);
+    expect(state.balancePoints).toBe(0);
+    expect(state.workspaces.get(PERSONAL_WS_ID)?.tenant_type).toBe("personal");
+    expect(Array.from(state.workspaces.values()).filter((w) => w.owner_id === OWNER_ID && w.tenant_type === "reseller")).toHaveLength(0);
+  });
+
+  it("creates a dedicated reseller workspace, keeps Personal untouched, grants points once, and deduplicates replays", async () => {
+    seedPersonalActivationOrder();
+
+    const first = await processVerifiedResellerPointWebhook(
+      makeEvent({ eventId: "mt:act-paid:1", status: "paid", amountIdr: 150000 })
+    );
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    expect(first.data.activatedReseller).toBe(true);
+    expect(first.data.pointsGranted).toBe(true);
+    expect(first.data.balancePoints).toBe(5);
+    expect(first.data.resellerWorkspaceId).toBeTruthy();
+
+    const resellerWsId = first.data.resellerWorkspaceId!;
+    expect(resellerWsId).not.toBe(PERSONAL_WS_ID);
+    expect(state.workspaces.get(PERSONAL_WS_ID)?.tenant_type).toBe("personal");
+    expect(state.workspaces.get(resellerWsId)?.tenant_type).toBe("reseller");
+    expect(state.workspaces.get(resellerWsId)?.status).toBe("active");
+    expect(state.orders.get(ORDER_ID)?.workspace_id).toBe(resellerWsId);
+    expect(
+      state.workspaceMembers.some((m) => m.workspace_id === resellerWsId && m.user_id === OWNER_ID && m.role === "owner")
+    ).toBe(true);
+    expect(state.auditLogs.some((a) => a.action === "reseller.activated_by_payment")).toBe(true);
+
+    // Replay same webhook -> idempotent, zero duplicate credits or workspaces
+    const replay = await processVerifiedResellerPointWebhook(
+      makeEvent({ eventId: "mt:act-paid:1", status: "paid", amountIdr: 150000 })
+    );
+    expect(replay.ok).toBe(true);
+    if (!replay.ok) return;
+    expect(replay.data.duplicate).toBe(true);
+    expect(replay.data.pointsGranted).toBe(false);
+    expect(state.balancePoints).toBe(5);
+    expect(
+      Array.from(state.workspaces.values()).filter((w) => w.owner_id === OWNER_ID && w.tenant_type === "reseller")
+    ).toHaveLength(1);
+
+    // Overlapping admin approval also deduplicates cleanly
+    const adminRetry = await adminProcessResellerPointOrder(ADMIN_ID, {
+      orderId: ORDER_ID,
+      action: "approve_paid",
+    });
+    expect(adminRetry.ok).toBe(true);
+    if (!adminRetry.ok) return;
+    expect(adminRetry.data.duplicate).toBe(true);
+    expect(state.balancePoints).toBe(5);
+
+    // Second package purchase by the now-active reseller adds points to the SAME reseller workspace
+    const ORDER_2_ID = "77777777-7777-4777-8777-777777777777";
+    state.orders.set(ORDER_2_ID, {
+      id: ORDER_2_ID,
+      order_code: "PTS-261223-TOPUP2",
+      workspace_id: resellerWsId,
+      package_id: "44444444-4444-4444-8444-444444444444",
+      package_code: "poin-10",
+      package_name: "Paket 10 Poin",
+      points_amount: 10,
+      price_idr: 220000,
+      status: "pending",
+      payment_method: "midtrans_snap",
+      payment_provider: "midtrans",
+      payment_ref: null,
+      payment_note: "",
+      created_at: "2026-12-23T10:00:00.000Z",
+      updated_at: "2026-12-23T10:00:00.000Z",
+    });
+    const topup = await processVerifiedResellerPointWebhook(
+      makeEvent({
+        eventId: "mt:topup2:1",
+        orderCode: "PTS-261223-TOPUP2",
+        status: "paid",
+        amountIdr: 220000,
+      })
+    );
+    expect(topup.ok).toBe(true);
+    if (!topup.ok) return;
+    expect(topup.data.pointsGranted).toBe(true);
+    expect(topup.data.balancePoints).toBe(15);
+    expect(topup.data.activatedReseller).toBeUndefined();
+  });
+
+  it("refuses to auto-activate or unsuspend a suspended reseller or personal workspace", async () => {
+    seedPersonalActivationOrder();
+    // Owner already has a suspended reseller workspace
+    const suspendedResellerId = "88888888-8888-4888-8888-888888888888";
+    state.workspaces.set(suspendedResellerId, {
+      id: suspendedResellerId,
+      owner_id: OWNER_ID,
+      name: "Suspended Studio",
+      slug: "rs-suspended",
+      tenant_type: "reseller",
+      status: "suspended",
+    });
+
+    const res = await processVerifiedResellerPointWebhook(
+      makeEvent({ eventId: "mt:act-susp:1", status: "paid", amountIdr: 150000 })
+    );
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.status).toBe(403);
+    expect(state.workspaces.get(suspendedResellerId)?.status).toBe("suspended");
+    expect(state.balancePoints).toBe(0);
+  });
+
+  it("rolls back newly created reseller workspace if point granting fails", async () => {
+    seedPersonalActivationOrder();
+    state.nextRpcError = { code: "50000", message: "simulated grant failure" };
+
+    const res = await processVerifiedResellerPointWebhook(
+      makeEvent({ eventId: "mt:act-rollback:1", status: "paid", amountIdr: 150000 })
+    );
+    expect(res.ok).toBe(false);
+    expect(state.balancePoints).toBe(0);
+    expect(
+      Array.from(state.workspaces.values()).filter((w) => w.owner_id === OWNER_ID && w.tenant_type === "reseller")
+    ).toHaveLength(0);
+  });
+});

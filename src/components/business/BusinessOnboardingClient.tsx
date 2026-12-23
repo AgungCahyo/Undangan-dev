@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -21,7 +21,6 @@ import type {
   ResellerPointOrderRow,
   ResellerPointPackageRow,
 } from "@/src/modules/reseller/points";
-import type { MidtransPublicClientConfig } from "@/src/modules/billing/midtrans";
 import {
   isSafeMidtransUrl,
   loadMidtransSnapScript,
@@ -29,11 +28,17 @@ import {
 import { InlineFeedback, StatusText, type StatusTone } from "@/src/components/ui/primitives";
 import { useToast } from "@/src/components/ui/Toast";
 
+interface MidtransClientConfig {
+  clientKey: string;
+  isProduction: boolean;
+  configured: boolean;
+}
+
 interface BusinessOnboardingClientProps {
   workspaceId: string;
   initialSnapshot: ResellerActivationSnapshot;
   initialCheckOrderId?: string;
-  midtransConfig: MidtransPublicClientConfig;
+  midtransConfig: MidtransClientConfig;
   canManage: boolean;
 }
 
@@ -157,12 +162,65 @@ export function BusinessOnboardingClient({
     [refreshSnapshot, router, toast]
   );
 
+  const autoCheckedRef = useRef(false);
+
   // Auto-verify payment status on mount after Midtrans redirect (?checkOrder=...)
   useEffect(() => {
-    if (!initialCheckOrderId) return;
+    if (!initialCheckOrderId || autoCheckedRef.current) return;
     if (activated || snapshot.hasSuspendedReseller) return;
-    void syncOrderStatus(initialCheckOrderId, { silent: false });
-  }, [initialCheckOrderId, activated, snapshot.hasSuspendedReseller, syncOrderStatus]);
+    autoCheckedRef.current = true;
+    let active = true;
+
+    fetch(`/api/business/points/orders/${encodeURIComponent(initialCheckOrderId)}/sync`, {
+      method: "POST",
+    })
+      .then(async (res) => {
+        const body = (await res.json().catch(() => ({}))) as {
+          error?: string;
+          order?: ResellerPointOrderRow;
+          availablePoints?: number;
+          activatedReseller?: boolean;
+        };
+        if (!active) return;
+        if (!res.ok) {
+          setError(body.error ?? "Gagal memeriksa status pembayaran.");
+          return;
+        }
+        if (body.order?.status === "paid" || body.activatedReseller) {
+          setActivated(true);
+          const ptsText =
+            typeof body.availablePoints === "number"
+              ? ` Saldo Anda: ${formatPoints(body.availablePoints)}.`
+              : "";
+          const msg = `Pembayaran terverifikasi. Akses reseller Anda sudah aktif.${ptsText}`;
+          setInfo(msg);
+          toast.success(msg);
+          router.push("/business/dashboard");
+          router.refresh();
+          return;
+        }
+        await refreshSnapshot();
+        if (!active) return;
+        if (body.order?.status === "expired") {
+          setInfo("Sesi pembayaran sudah kedaluwarsa. Silakan buat pesanan paket poin baru.");
+        } else if (body.order?.status === "cancelled") {
+          setInfo("Pesanan dibatalkan. Silakan pilih paket poin untuk melanjutkan.");
+        } else {
+          setInfo(
+            "Pembayaran masih menunggu konfirmasi dari penyedia pembayaran. Akses reseller akan aktif otomatis setelah pembayaran terverifikasi."
+          );
+        }
+      })
+      .catch((err) => {
+        if (active) {
+          setError(getErrorMessage(err, "Gagal memeriksa status pembayaran."));
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [initialCheckOrderId, activated, snapshot.hasSuspendedReseller, refreshSnapshot, router, toast]);
 
   const payOrderWithMidtrans = useCallback(
     async (orderId: string, orderCode?: string) => {

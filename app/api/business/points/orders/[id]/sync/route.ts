@@ -41,6 +41,8 @@ export async function POST(req: Request, { params }: RouteContext) {
       pointsGranted: result.data.pointsGranted,
       balancePoints: result.data.balancePoints,
       availablePoints: result.data.availablePoints,
+      activatedReseller: result.data.activatedReseller,
+      resellerWorkspaceId: result.data.resellerWorkspaceId,
     },
     { headers: { "Cache-Control": "private, no-store" } }
   );

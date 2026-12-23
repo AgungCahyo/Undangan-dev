@@ -9,6 +9,7 @@ import {
   ArrowRight,
   Check,
   CheckCircle2,
+  ChevronDown,
   Copy,
   ExternalLink,
   Eye,
@@ -101,6 +102,8 @@ interface InvitationBuilderProps {
   onPublish: () => Promise<void> | void;
   onOpenOperations: () => void;
   onOpenMediaPicker: (currentUrl: string, onSelect: (url: string) => void) => void;
+  onNavigateInternal?: (href: string) => void;
+  flushingNav?: boolean;
 }
 
 const BUILDER_STEPS: ReadonlyArray<{
@@ -110,11 +113,12 @@ const BUILDER_STEPS: ReadonlyArray<{
   shortLabel: string;
   Icon: typeof LayoutTemplate;
 }> = [
-  { id: "content", stepNum: 1, label: "Data Acara", shortLabel: "Data", Icon: FileText },
-  { id: "photos", stepNum: 2, label: "Foto", shortLabel: "Foto", Icon: ImagePlus },
-  { id: "personalization", stepNum: 3, label: "Tampilan & Musik", shortLabel: "Tampilan", Icon: Sparkles },
-  { id: "preview", stepNum: 4, label: "Lihat Hasil", shortLabel: "Lihat", Icon: Eye },
-  { id: "publish", stepNum: 5, label: "Tayangkan", shortLabel: "Tayang", Icon: Send },
+  { id: "template", stepNum: 1, label: "Template", shortLabel: "Template", Icon: LayoutTemplate },
+  { id: "content", stepNum: 2, label: "Isi Data", shortLabel: "Isi Data", Icon: FileText },
+  { id: "photos", stepNum: 3, label: "Foto", shortLabel: "Foto", Icon: ImagePlus },
+  { id: "personalization", stepNum: 4, label: "Personalisasi", shortLabel: "Personalisasi", Icon: Sparkles },
+  { id: "preview", stepNum: 5, label: "Pratinjau", shortLabel: "Pratinjau", Icon: Eye },
+  { id: "publish", stepNum: 6, label: "Publikasikan", shortLabel: "Publikasikan", Icon: Send },
 ];
 
 const BuilderTemplateCard = memo(function BuilderTemplateCard({
@@ -145,7 +149,12 @@ const BuilderTemplateCard = memo(function BuilderTemplateCard({
           : "border-[var(--border)] hover:border-[var(--text-secondary)]"
       }`}
     >
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-[var(--bg-secondary)] border-b border-[var(--border-subtle)]">
+      <button
+        type="button"
+        onClick={() => onPreview(tpl.id)}
+        aria-label={`Lihat contoh template ${tpl.displayName}`}
+        className="group relative aspect-[4/3] w-full overflow-hidden bg-[var(--bg-secondary)] border-b border-[var(--border-subtle)] text-left cursor-pointer"
+      >
         {catalog?.previewImage ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -156,7 +165,7 @@ const BuilderTemplateCard = memo(function BuilderTemplateCard({
             loading={priority ? "eager" : "lazy"}
             decoding="async"
             referrerPolicy="no-referrer"
-            className="h-full w-full object-cover object-[50%_22%]"
+            className="h-full w-full object-cover object-[50%_22%] transition-transform duration-300 group-hover:scale-[1.03]"
           />
         ) : null}
 
@@ -166,7 +175,7 @@ const BuilderTemplateCard = memo(function BuilderTemplateCard({
             Dipilih
           </div>
         )}
-      </div>
+      </button>
 
       <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
         <div className="space-y-2">
@@ -264,11 +273,14 @@ export function InvitationBuilder({
   onPublish,
   onOpenOperations,
   onOpenMediaPicker,
+  onNavigateInternal,
+  flushingNav = false,
 }: InvitationBuilderProps) {
   const toast = useToast();
   const isResellerWorkspace = tenantType === "reseller" || tenantType === "whitelabel";
   const dashboardHomeHref = isResellerWorkspace ? "/business/dashboard" : "/dashboard";
   const [step, setStep] = useState<BuilderStepId>(initialStep);
+  const [mobileStepMenuOpen, setMobileStepMenuOpen] = useState(false);
   const [openSection, setOpenSection] = useState<FormSectionKey>("couple");
   const [previewDevice, setPreviewDevice] = useState<"mobile" | "desktop">("mobile");
   const [previewScreen, setPreviewScreen] = useState<"content" | "cover">("content");
@@ -334,8 +346,12 @@ export function InvitationBuilder({
               ? "Menunggu simpan"
               : "Tersimpan otomatis";
 
-  const activeNavId: BuilderStepId = step === "template" ? "personalization" : step;
-  const stepIndex = BUILDER_STEPS.findIndex((s) => s.id === activeNavId);
+  const stepIndex = Math.max(
+    0,
+    BUILDER_STEPS.findIndex((s) => s.id === step)
+  );
+  const currentStepMeta = BUILDER_STEPS[stepIndex] ?? BUILDER_STEPS[0]!;
+  const progressPercent = Math.round(((stepIndex + 1) / BUILDER_STEPS.length) * 100);
   const prevStep = stepIndex > 0 ? BUILDER_STEPS[stepIndex - 1] : null;
   const nextStep =
     stepIndex >= 0 && stepIndex < BUILDER_STEPS.length - 1
@@ -345,9 +361,25 @@ export function InvitationBuilder({
   const goToStep = (next: BuilderStepId) => {
     stopAllActiveAudio({ resetTime: true });
     setStep(next);
+    setMobileStepMenuOpen(false);
     if (typeof window !== "undefined") {
+      if (window.location.pathname.startsWith("/dashboard/")) {
+        const url = new URL(window.location.href);
+        url.searchParams.set("step", next);
+        window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+      }
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
+  };
+
+  const handleGuardedLinkClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    href: string
+  ) => {
+    if (!onNavigateInternal) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    onNavigateInternal(href);
   };
 
   const handleSelectTemplate = useCallback(
@@ -401,10 +433,14 @@ export function InvitationBuilder({
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <Link
               href={dashboardHomeHref}
+              onClick={(e) => handleGuardedLinkClick(e, dashboardHomeHref)}
               aria-label="Kembali ke Dashboard"
-              className="min-h-[40px] min-w-[40px] sm:min-w-0 sm:px-2.5 inline-flex items-center justify-center gap-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-body text-xs transition-colors shrink-0"
+              aria-disabled={flushingNav || undefined}
+              className={`min-h-[40px] min-w-[40px] sm:min-w-0 sm:px-2.5 inline-flex items-center justify-center gap-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-body text-xs transition-colors shrink-0 ${
+                flushingNav ? "opacity-60 pointer-events-none" : ""
+              }`}
             >
-              <ArrowLeft size={15} />
+              {flushingNav ? <Loader2 size={14} className="animate-spin" /> : <ArrowLeft size={15} />}
               <span className="hidden sm:inline">Dashboard</span>
             </Link>
             <span aria-hidden="true" className="hidden sm:inline text-[var(--border)]">
@@ -454,15 +490,15 @@ export function InvitationBuilder({
           </div>
         </div>
 
-        {/* Compact 5-Step Progress Navigation */}
+        {/* Responsive 6-Step Progress Navigation */}
         <nav
           aria-label="Langkah pembuatan undangan"
           className="border-t border-[var(--border-subtle)] bg-[var(--bg-primary)]"
         >
-          <div className="max-w-6xl mx-auto px-0.5 sm:px-6 grid grid-cols-5">
+          {/* Desktop 6-Stage Horizontal Stepper */}
+          <div className="hidden sm:grid max-w-6xl mx-auto px-4 sm:px-6 grid-cols-6">
             {BUILDER_STEPS.map((item) => {
-              const Icon = item.Icon;
-              const active = activeNavId === item.id;
+              const active = step === item.id;
               const passed = item.stepNum < stepIndex + 1;
               return (
                 <button
@@ -472,7 +508,7 @@ export function InvitationBuilder({
                   aria-selected={active}
                   data-testid={`builder-step-tab-${item.id}`}
                   onClick={() => goToStep(item.id)}
-                  className={`min-h-[44px] px-0.5 sm:px-2 flex items-center justify-center gap-1.5 border-b-2 font-body transition-colors ${
+                  className={`min-h-[46px] px-2 flex items-center justify-center gap-2 border-b-2 font-body transition-colors ${
                     active
                       ? "border-[var(--text-primary)] text-[var(--text-primary)] bg-[var(--bg-elevated)] font-semibold"
                       : passed
@@ -480,24 +516,90 @@ export function InvitationBuilder({
                         : "border-transparent text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
                   }`}
                 >
-                  <span className="hidden md:inline-flex items-center justify-center shrink-0">
-                    {passed && !active ? (
-                      <Check size={12} className="text-[var(--accent)]" aria-hidden="true" />
-                    ) : (
-                      <Icon size={13} aria-hidden="true" />
-                    )}
+                  <span
+                    aria-hidden="true"
+                    className={`h-5 w-5 shrink-0 inline-flex items-center justify-center border text-[11px] tabular-nums ${
+                      active
+                        ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
+                        : passed
+                          ? "border-[var(--accent)] bg-[var(--accent)] text-white"
+                          : "border-[var(--border)] text-[var(--text-tertiary)]"
+                    }`}
+                  >
+                    {passed && !active ? <Check size={11} strokeWidth={2.4} /> : item.stepNum}
                   </span>
-                  <span className="text-[11px] sm:text-xs whitespace-nowrap truncate max-w-full">
-                    <span className="hidden sm:inline">
-                      {item.stepNum}. {item.label}
-                    </span>
-                    <span className="sm:hidden">
-                      {item.stepNum}. {item.shortLabel}
-                    </span>
-                  </span>
+                  <span className="text-xs whitespace-nowrap truncate">{item.label}</span>
                 </button>
               );
             })}
+          </div>
+
+          {/* Mobile Compact Stepper with Progress Bar & Expandable Stage List */}
+          <div className="sm:hidden">
+            <div className="px-3 h-11 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="h-5 w-5 shrink-0 inline-flex items-center justify-center bg-[var(--text-primary)] text-[var(--bg-primary)] font-body text-[11px] font-medium tabular-nums">
+                  {currentStepMeta.stepNum}
+                </span>
+                <p className="font-body text-xs text-[var(--text-primary)] truncate">
+                  <span className="text-[var(--text-tertiary)] tabular-nums">
+                    Tahap {currentStepMeta.stepNum}/{BUILDER_STEPS.length}
+                  </span>
+                  {" · "}
+                  <span className="font-semibold">{currentStepMeta.label}</span>
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-expanded={mobileStepMenuOpen}
+                aria-controls="builder-mobile-step-list"
+                onClick={() => setMobileStepMenuOpen((open) => !open)}
+                className="min-h-[34px] px-2.5 inline-flex items-center gap-1 border border-[var(--border)] bg-[var(--bg-elevated)] font-body text-[11px] font-medium text-[var(--text-primary)] shrink-0"
+              >
+                <span>Daftar</span>
+                <ChevronDown
+                  size={13}
+                  aria-hidden="true"
+                  className={`transition-transform ${mobileStepMenuOpen ? "rotate-180" : ""}`}
+                />
+              </button>
+            </div>
+            <div className="h-0.5 w-full bg-[var(--border-subtle)]" aria-hidden="true">
+              <div
+                className="h-full bg-[var(--accent)] transition-all duration-200"
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
+
+            {mobileStepMenuOpen && (
+              <div
+                id="builder-mobile-step-list"
+                className="border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 grid grid-cols-2 gap-1.5"
+              >
+                {BUILDER_STEPS.map((item) => {
+                  const active = step === item.id;
+                  const passed = item.stepNum < stepIndex + 1;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-current={active ? "step" : undefined}
+                      onClick={() => goToStep(item.id)}
+                      className={`min-h-[40px] px-2.5 flex items-center gap-2 border text-left font-body text-xs transition-colors ${
+                        active
+                          ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
+                          : passed
+                            ? "border-[var(--accent)]/45 bg-[var(--bg-primary)] text-[var(--text-primary)]"
+                            : "border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-secondary)]"
+                      }`}
+                    >
+                      <span className="tabular-nums text-[11px] opacity-80">{item.stepNum}.</span>
+                      <span className="truncate">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </nav>
       </header>
@@ -512,14 +614,6 @@ export function InvitationBuilder({
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
               <div className="space-y-1.5 max-w-2xl">
-                <button
-                  type="button"
-                  onClick={() => goToStep("personalization")}
-                  className="inline-flex items-center gap-1.5 min-h-[36px] font-body text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                >
-                  <ArrowLeft size={13} aria-hidden="true" />
-                  Kembali ke Tampilan &amp; Musik
-                </button>
                 <h2 className="font-display text-2xl sm:text-3xl font-light text-[var(--text-primary)]">
                   Pilih Desain Undangan Anda
                 </h2>
@@ -697,7 +791,7 @@ export function InvitationBuilder({
           />
         )}
 
-        {/* STEP 3 — TAMPILAN & MUSIK */}
+        {/* STEP 4 — PERSONALISASI */}
         {step === "personalization" && (
           <BuilderPersonalizationStep
             invitationId={invitationId}
@@ -709,6 +803,7 @@ export function InvitationBuilder({
             photoBoothEntitled={photoBoothEntitled}
             onUpdateDocument={onUpdateDocument}
             onOpenTemplateGallery={() => goToStep("template")}
+            onNavigateInternal={onNavigateInternal}
           />
         )}
 
@@ -870,6 +965,14 @@ export function InvitationBuilder({
                         ? "/business/dashboard?tab=points"
                         : `/dashboard/billing?invitation=${invitationId}`
                     }
+                    onClick={(e) =>
+                      handleGuardedLinkClick(
+                        e,
+                        isResellerWorkspace
+                          ? "/business/dashboard?tab=points"
+                          : `/dashboard/billing?invitation=${invitationId}`
+                      )
+                    }
                     className="min-h-[40px] px-3.5 inline-flex items-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)]"
                   >
                     {isResellerWorkspace ? "Riwayat Poin Reseller" : "Status Paket & Masa Aktif"}
@@ -888,6 +991,9 @@ export function InvitationBuilder({
                 </p>
                 <Link
                   href={`/dashboard/${invitationId}/publish`}
+                  onClick={(e) =>
+                    handleGuardedLinkClick(e, `/dashboard/${invitationId}/publish`)
+                  }
                   className="btn-editorial-filled !w-auto !py-2.5 !px-5 min-h-[42px] inline-flex items-center gap-1.5"
                 >
                   {isResellerWorkspace
@@ -936,6 +1042,9 @@ export function InvitationBuilder({
                     {" · "}
                     <Link
                       href={`/dashboard/${invitationId}/publish`}
+                      onClick={(e) =>
+                        handleGuardedLinkClick(e, `/dashboard/${invitationId}/publish`)
+                      }
                       className="text-[var(--accent)] underline underline-offset-4 hover:opacity-80"
                     >
                       {isResellerWorkspace ? "Halaman Publikasi Reseller" : "Kelola Publikasi"}

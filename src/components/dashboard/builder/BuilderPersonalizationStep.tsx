@@ -69,6 +69,7 @@ interface BuilderPersonalizationStepProps {
     coalesceKey?: string
   ) => void;
   onOpenTemplateGallery?: () => void;
+  onNavigateInternal?: (href: string) => void;
 }
 
 function LayoutVariantPicker<T extends string>({
@@ -232,6 +233,7 @@ export function BuilderPersonalizationStep({
   photoBoothEntitled,
   onUpdateDocument,
   onOpenTemplateGallery,
+  onNavigateInternal,
 }: BuilderPersonalizationStepProps) {
   const activeTemplate = resolveTemplateDesignSystem(doc);
   const coupleSection = doc.sections.find((s) => s.type === "couple");
@@ -553,10 +555,10 @@ export function BuilderPersonalizationStep({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1.5 max-w-2xl">
           <h2 className="font-display text-2xl sm:text-3xl font-light text-[var(--text-primary)]">
-            Tampilan &amp; Musik
+            Personalisasi
           </h2>
           <p className="font-body text-sm text-[var(--text-secondary)]">
-            Ganti desain undangan, pilih musik latar, dan atur fitur tambahan sesuai kebutuhan acara Anda.
+            Atur musik latar, lirik tersinkron, mini game, hitung mundur, dan add-on untuk memperkaya pengalaman tamu.
           </p>
         </div>
         <p className="font-body text-xs text-[var(--text-tertiary)] shrink-0 tabular-nums">
@@ -590,10 +592,10 @@ export function BuilderPersonalizationStep({
             <button
               type="button"
               onClick={onOpenTemplateGallery}
-              className="min-h-[42px] px-4 inline-flex items-center justify-center gap-1.5 border border-[var(--text-primary)] bg-[var(--bg-primary)] font-body text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--text-primary)] hover:text-[var(--bg-primary)] transition-colors whitespace-nowrap"
+              className="min-h-[42px] px-4 inline-flex items-center justify-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)] transition-colors whitespace-nowrap"
             >
               <LayoutTemplate size={14} aria-hidden="true" />
-              Ganti Desain
+              Ganti Template
             </button>
           )}
         </div>
@@ -1156,6 +1158,15 @@ export function BuilderPersonalizationStep({
                       ? "/business/dashboard?tab=points"
                       : `/dashboard/billing?invitation=${encodeURIComponent(invitationId)}`
                   }
+                  onClick={(e) => {
+                    if (!onNavigateInternal) return;
+                    e.preventDefault();
+                    onNavigateInternal(
+                      isResellerWorkspace
+                        ? "/business/dashboard?tab=points"
+                        : `/dashboard/billing?invitation=${encodeURIComponent(invitationId)}`
+                    );
+                  }}
                   className="font-body text-xs font-medium text-[var(--accent)] underline underline-offset-4 hover:opacity-80 whitespace-nowrap shrink-0"
                 >
                   {isResellerWorkspace ? "Kelola Add-on Poin" : "Lihat Add-on"}

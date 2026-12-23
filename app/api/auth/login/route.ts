@@ -5,7 +5,10 @@ import { enforceRateLimit } from "@/src/server/rate-limit";
 import { isSameOriginRequest } from "@/src/server/origin";
 import { safeAuthNextPath } from "@/src/lib/safe-redirect";
 import { loginInputSchema, mapSupabaseAuthError } from "@/src/lib/validation/auth-inputs";
-import { ensurePersonalWorkspaceForUser } from "@/src/modules/invitations/supabase-repository";
+import {
+  ensurePersonalWorkspaceForUser,
+  listUserInvitations,
+} from "@/src/modules/invitations/supabase-repository";
 
 export const dynamic = "force-dynamic";
 
@@ -52,12 +55,25 @@ export async function POST(req: Request) {
   }
 
   // Ensure profile + workspace exist idempotently (recovers partial signups safely).
-  await ensurePersonalWorkspaceForUser({ user: data.user, supabase });
+  const wsRes = await ensurePersonalWorkspaceForUser({ user: data.user, supabase });
+  let redirectTo = safeAuthNextPath(parsed.data.nextPath, "/dashboard");
+  if (wsRes.ok && redirectTo === "/dashboard") {
+    const hasReseller = wsRes.data.some(
+      (w) => w.tenantType === "reseller" || w.tenantType === "whitelabel"
+    );
+    if (hasReseller) {
+      const invRes = await listUserInvitations(supabase);
+      const hasInvitations = invRes.ok && invRes.data.length > 0;
+      if (!hasInvitations) {
+        redirectTo = "/business/dashboard";
+      }
+    }
+  }
 
   return NextResponse.json(
     {
       ok: true,
-      redirectTo: safeAuthNextPath(parsed.data.nextPath, "/dashboard"),
+      redirectTo,
       user: {
         id: data.user.id,
         email: data.user.email ?? parsed.data.email,

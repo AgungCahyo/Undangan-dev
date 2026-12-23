@@ -9,6 +9,8 @@ interface PublicHeaderProps {
   active?: "home" | "templates" | "pricing" | "business";
 }
 
+type HeaderSessionState = "guest" | "personal" | "reseller" | "admin";
+
 const NAV_LINKS = [
   { href: "/templates", label: "Template", key: "templates" as const },
   { href: "/i/nadia-dimas", label: "Contoh", key: undefined },
@@ -18,10 +20,43 @@ const NAV_LINKS = [
 /**
  * Standalone public website navigation bar strictly separated from the
  * customer dashboard, platform administration, and guest invitation pages.
- * Follows a strict 3-zone desktop header with an accessible mobile menu drawer.
+ * Keeps public pages statically cacheable by resolving minimal session state
+ * client-side against GET /api/auth/session without blocking SSR.
  */
 export function PublicHeader({ active }: PublicHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [sessionState, setSessionState] = useState<HeaderSessionState>("guest");
+
+  useEffect(() => {
+    let mounted = true;
+    const controller = new AbortController();
+
+    void fetch("/api/auth/session", {
+      cache: "no-store",
+      signal: controller.signal,
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          data: {
+            authenticated?: boolean;
+            role?: "personal" | "reseller" | "admin";
+          } | null
+        ) => {
+          if (!mounted || !data?.authenticated || !data.role) return;
+          // Admin operational access stays intentionally isolated from customer header CTAs.
+          setSessionState(data.role);
+        }
+      )
+      .catch(() => {
+        // Keep neutral guest CTA if offline or aborted.
+      });
+
+    return () => {
+      mounted = false;
+      controller.abort();
+    };
+  }, []);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -31,6 +66,13 @@ export function PublicHeader({ active }: PublicHeaderProps) {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [menuOpen]);
+
+  const primaryCta =
+    sessionState === "personal"
+      ? { href: "/dashboard", label: "Dashboard" }
+      : sessionState === "reseller"
+        ? { href: "/business/dashboard", label: "Dashboard Reseller" }
+        : { href: "/login", label: "Masuk" };
 
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
@@ -64,10 +106,10 @@ export function PublicHeader({ active }: PublicHeaderProps) {
 
         <div className="flex items-center gap-2 shrink-0">
           <Link
-            href="/login"
+            href={primaryCta.href}
             className="hidden sm:inline-flex items-center justify-center btn-editorial-filled whitespace-nowrap shrink-0 !w-auto !py-2 !px-4 min-h-[40px]"
           >
-            Masuk
+            {primaryCta.label}
           </Link>
           <button
             type="button"
@@ -103,22 +145,34 @@ export function PublicHeader({ active }: PublicHeaderProps) {
               {link.label}
             </Link>
           ))}
-          <div className="pt-3 grid grid-cols-2 gap-2">
-            <Link
-              href="/login"
-              onClick={() => setMenuOpen(false)}
-              className="btn-editorial-sm min-h-[44px] justify-center"
-            >
-              Masuk
-            </Link>
-            <Link
-              href="/register"
-              onClick={() => setMenuOpen(false)}
-              className="btn-editorial-filled !w-auto !py-2.5 !px-3 min-h-[44px] flex items-center justify-center whitespace-nowrap"
-            >
-              Daftar Gratis
-            </Link>
-          </div>
+          {sessionState === "personal" || sessionState === "reseller" ? (
+            <div className="pt-3">
+              <Link
+                href={primaryCta.href}
+                onClick={() => setMenuOpen(false)}
+                className="btn-editorial-filled !w-full !py-2.5 !px-3 min-h-[44px] flex items-center justify-center whitespace-nowrap"
+              >
+                {primaryCta.label}
+              </Link>
+            </div>
+          ) : (
+            <div className="pt-3 grid grid-cols-2 gap-2">
+              <Link
+                href="/login"
+                onClick={() => setMenuOpen(false)}
+                className="btn-editorial-sm min-h-[44px] justify-center"
+              >
+                Masuk
+              </Link>
+              <Link
+                href="/register"
+                onClick={() => setMenuOpen(false)}
+                className="btn-editorial-filled !w-auto !py-2.5 !px-3 min-h-[44px] flex items-center justify-center whitespace-nowrap"
+              >
+                Daftar Gratis
+              </Link>
+            </div>
+          )}
         </nav>
       ) : null}
     </header>

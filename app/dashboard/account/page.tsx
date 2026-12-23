@@ -5,6 +5,7 @@ import { ensurePersonalWorkspaceForUser } from "@/src/modules/invitations/supaba
 import {
   getWorkspaceTenantType,
   pickPersonalWorkspace,
+  pickResellerWorkspace,
   summarizeWorkspaceContexts,
 } from "@/src/server/workspace-tenant";
 import { AccountSettingsClient } from "@/src/components/dashboard/AccountSettingsClient";
@@ -17,17 +18,26 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function DashboardAccountPage() {
+export default async function DashboardAccountPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ ctx?: string }>;
+}) {
+  const sp = await searchParams;
   const auth = await getAuthenticatedUser();
   if (!auth) {
     redirect(`/login?next=${encodeURIComponent("/dashboard/account")}`);
   }
 
   const wsRes = await ensurePersonalWorkspaceForUser(auth);
-  const activeWs = wsRes.ok ? pickPersonalWorkspace(wsRes.data) : undefined;
   const wsContexts = wsRes.ok
     ? summarizeWorkspaceContexts(wsRes.data)
     : { hasPersonal: false, hasReseller: false };
+  const activeWs = wsRes.ok
+    ? sp.ctx === "business" && wsContexts.hasReseller
+      ? pickResellerWorkspace(wsRes.data) ?? pickPersonalWorkspace(wsRes.data)
+      : pickPersonalWorkspace(wsRes.data)
+    : undefined;
 
   const { data: profile } = await auth.supabase
     .from("profiles")

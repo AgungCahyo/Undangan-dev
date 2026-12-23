@@ -14,6 +14,7 @@ import {
 } from "@/src/server/workspace-tenant";
 import { getMidtransPublicClientConfig } from "@/src/modules/billing/midtrans";
 import { getInvitationEntitlements } from "@/src/modules/billing/supabase-billing";
+import { getTemplateCatalogItem } from "@/src/modules/invitations/starter";
 
 export const dynamic = "force-dynamic";
 
@@ -25,9 +26,10 @@ export const metadata: Metadata = {
 export default async function BusinessDashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; template?: string }>;
 }) {
   const sp = await searchParams;
+  const matchedTemplate = sp.template ? getTemplateCatalogItem(sp.template) : null;
   const auth = await getAuthenticatedUser();
   if (!auth) {
     redirect("/login?next=%2Fbusiness%2Fdashboard");
@@ -81,7 +83,8 @@ export default async function BusinessDashboardPage({
       />
       <main>
         <BusinessDashboardClient
-          initialTab={sp.tab}
+          initialTab={sp.tab ?? (matchedTemplate ? "create" : undefined)}
+          initialTemplateKey={matchedTemplate?.key}
           initialWorkspace={{
             id: overviewRes.data.workspace.id,
             name: overviewRes.data.workspace.name,

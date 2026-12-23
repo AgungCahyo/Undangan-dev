@@ -11,6 +11,7 @@ import {
   Plus,
   RefreshCw,
   RotateCw,
+  Search,
   Send,
   ShieldAlert,
   Trash2,
@@ -60,6 +61,7 @@ interface SimpleResellerWorkspace {
 
 interface BusinessDashboardClientProps {
   initialTab?: string;
+  initialTemplateKey?: string;
   initialWorkspace: SimpleResellerWorkspace;
   initialInvitations: SimpleResellerInvitation[];
   initialEditLinks: InvitationEditLinkSummary[];
@@ -99,6 +101,7 @@ function formatShortDate(iso?: string | null): string | null {
 
 export function BusinessDashboardClient({
   initialTab,
+  initialTemplateKey,
   initialWorkspace,
   initialInvitations,
   initialEditLinks,
@@ -109,6 +112,8 @@ export function BusinessDashboardClient({
   const [tab, setTab] = useState<ResellerTab>(() => resolveInitialTab(initialTab));
   const [workspace, setWorkspace] = useState<SimpleResellerWorkspace>(initialWorkspace);
   const [invitations, setInvitations] = useState<SimpleResellerInvitation[]>(initialInvitations);
+  const [invSearch, setInvSearch] = useState("");
+  const [invFilter, setInvFilter] = useState<"all" | "active" | "draft" | "expired">("all");
   const [editLinks, setEditLinks] = useState<InvitationEditLinkSummary[]>(initialEditLinks);
   const [pointSnapshot, setPointSnapshot] = useState<ResellerPointSnapshot | null>(
     initialPointSnapshot
@@ -122,7 +127,11 @@ export function BusinessDashboardClient({
   const [brideName, setBrideName] = useState("");
   const [groomName, setGroomName] = useState("");
   const [weddingDate, setWeddingDate] = useState("");
-  const [starterKey, setStarterKey] = useState<string>(STARTER_TEMPLATE_OPTIONS[0]?.key ?? "botanical-sage");
+  const [starterKey, setStarterKey] = useState<string>(
+    initialTemplateKey && STARTER_TEMPLATE_OPTIONS.some((t) => t.key === initialTemplateKey)
+      ? initialTemplateKey
+      : (STARTER_TEMPLATE_OPTIONS[0]?.key ?? "botanical-sage")
+  );
   const [creating, setCreating] = useState(false);
 
   // Publish / reactivation modal target
@@ -455,6 +464,56 @@ export function BusinessDashboardClient({
       {/* 2. Undangan */}
       {tab === "invitations" && (
         <section className="space-y-6">
+          {invitations.length > 0 && (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div
+                className="flex flex-wrap items-center gap-1.5"
+                role="group"
+                aria-label="Filter status undangan reseller"
+              >
+                {(
+                  [
+                    ["all", "Semua"],
+                    ["active", "Aktif"],
+                    ["draft", "Draft"],
+                    ["expired", "Kedaluwarsa"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={invFilter === key}
+                    onClick={() => setInvFilter(key)}
+                    className={`px-3 py-1.5 min-h-[38px] font-body text-xs border transition-colors ${
+                      invFilter === key
+                        ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
+                        : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border)]"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {invitations.length > 1 && (
+                <div className="relative w-full sm:w-64">
+                  <Search
+                    size={14}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)]"
+                  />
+                  <input
+                    type="search"
+                    value={invSearch}
+                    onChange={(e) => setInvSearch(e.target.value)}
+                    placeholder="Cari nama klien atau slug..."
+                    aria-label="Cari undangan klien"
+                    className="input-box pl-9"
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
           {loading && invitations.length === 0 ? (
             <TableSkeleton rows={4} cols={4} />
           ) : invitations.length === 0 ? (
@@ -462,8 +521,47 @@ export function BusinessDashboardClient({
               eyebrow="Undangan"
               title="Belum ada undangan"
               description="Buat draft undangan pertama Anda secara gratis melalui menu Buat Undangan."
+              action={
+                <button
+                  type="button"
+                  onClick={() => setTab("create")}
+                  className="btn-editorial-filled !w-auto !py-2.5 !px-5 min-h-[42px]"
+                >
+                  Buat Undangan Pertama
+                </button>
+              }
             />
-          ) : (
+          ) : (() => {
+            const q = invSearch.trim().toLowerCase();
+            const visibleInvitations = invitations.filter((inv) => {
+              const isActive = inv.status === "published" && !inv.isExpired;
+              if (invFilter === "active" && !isActive) return false;
+              if (invFilter === "draft" && inv.status !== "draft") return false;
+              if (invFilter === "expired" && !inv.isExpired) return false;
+              if (!q) return true;
+              return inv.title.toLowerCase().includes(q) || inv.slug.toLowerCase().includes(q);
+            });
+            if (visibleInvitations.length === 0) {
+              return (
+                <EmptyState
+                  title="Tidak ada undangan yang cocok"
+                  description="Ubah filter status atau kata kunci pencarian untuk melihat undangan klien lainnya."
+                  action={
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setInvSearch("");
+                        setInvFilter("all");
+                      }}
+                      className="btn-editorial-sm"
+                    >
+                      Reset Filter
+                    </button>
+                  }
+                />
+              );
+            }
+            return (
             <div className="border border-[var(--border)] bg-[var(--bg-elevated)] overflow-x-auto">
               <table className="w-full text-left font-body text-sm">
                 <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
@@ -476,7 +574,7 @@ export function BusinessDashboardClient({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-subtle)]">
-                  {invitations.map((inv) => {
+                  {visibleInvitations.map((inv) => {
                     const expiresLabel = formatShortDate(inv.expiresAt);
                     const isActivePublished = inv.status === "published" && !inv.isExpired;
                     return (
@@ -627,7 +725,8 @@ export function BusinessDashboardClient({
                 </tbody>
               </table>
             </div>
-          )}
+            );
+          })()}
 
           {/* Active Edit Links list */}
           {editLinks.length > 0 && (
@@ -831,7 +930,7 @@ export function BusinessDashboardClient({
                       {selectedTpl.categoryLabel}
                     </p>
                     <Link
-                      href={`/templates/${selectedTpl.key}`}
+                      href={`/templates/${selectedTpl.key}?from=business`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 font-body text-xs text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)]"

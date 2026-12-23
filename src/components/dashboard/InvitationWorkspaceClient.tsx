@@ -44,7 +44,9 @@ import { InvitationContentEditors } from "./editor/InvitationContentEditors";
 import { SectionTabs } from "@/src/components/ui/SectionTabs";
 import { MusicStudioPanel } from "./editor/MusicStudioPanel";
 import { InvitationBuilder, type AutosaveState } from "./builder/InvitationBuilder";
-import { LoadingRows, WorkspacePageSkeleton } from "@/src/components/ui/primitives";
+import type { BuilderStepId } from "./builder/builder-helpers";
+import { flushSaveLoop } from "@/src/modules/editor/autosave-flush";
+import { LoadingRows, ModalDialog, WorkspacePageSkeleton } from "@/src/components/ui/primitives";
 import { useToast } from "@/src/components/ui/Toast";
 
 const DocumentRenderer = dynamic(
@@ -64,7 +66,28 @@ const MediaLibraryPanel = dynamic(
 interface InvitationWorkspaceClientProps {
   initialDetail: DashboardInvitationDetail;
   initialTab?: string;
+  initialStep?: string;
   tenantType?: "personal" | "reseller" | "whitelabel";
+}
+
+const VALID_BUILDER_STEPS: ReadonlySet<BuilderStepId> = new Set<BuilderStepId>([
+  "template",
+  "content",
+  "photos",
+  "personalization",
+  "preview",
+  "publish",
+]);
+
+function resolveInitialBuilderStep(
+  rawStep?: string,
+  rawTab?: string
+): BuilderStepId {
+  if (rawStep && VALID_BUILDER_STEPS.has(rawStep as BuilderStepId)) {
+    return rawStep as BuilderStepId;
+  }
+  if (rawTab === "publish") return "publish";
+  return "content";
 }
 
 const SECTION_LABELS: Record<string, string> = {
@@ -86,6 +109,7 @@ const SECTION_LABELS: Record<string, string> = {
 export function InvitationWorkspaceClient({
   initialDetail,
   initialTab,
+  initialStep,
   tenantType = "personal",
 }: InvitationWorkspaceClientProps) {
   const router = useRouter();
@@ -134,6 +158,9 @@ export function InvitationWorkspaceClient({
   const [showReadiness, setShowReadiness] = useState(initialTab === "publish");
   const [justPublished, setJustPublished] = useState(false);
   const [billingBlockedError, setBillingBlockedError] = useState<string | null>(null);
+  const [flushingNav, setFlushingNav] = useState(false);
+  const [pendingNavHref, setPendingNavHref] = useState<string | null>(null);
+  const [navFlushError, setNavFlushError] = useState<string | null>(null);
 
   const canEdit = detail.role === "owner" || detail.role === "editor";
   const { invitation } = detail;
@@ -169,15 +196,22 @@ export function InvitationWorkspaceClient({
   const dirtyVersionRef = useRef<number>(0);
   const savedVersionRef = useRef<number>(0);
   const inFlightSaveRef = useRef<boolean>(false);
+  const inFlightPromiseRef = useRef<Promise<boolean> | null>(null);
+  const flushingRef = useRef<boolean>(false);
   const pendingSaveAfterFlightRef = useRef<boolean>(false);
   const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const recoveryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingRecoveryDocRef = useRef<InvitationDocumentV1 | null>(null);
   const isConflictRef = useRef<boolean>(false);
+  const autosaveErrorRef = useRef<string | null>(null);
 
   useEffect(() => {
     isConflictRef.current = autosaveState === "conflict";
   }, [autosaveState]);
+
+  useEffect(() => {
+    autosaveErrorRef.current = autosaveError;
+  }, [autosaveError]);
 
   useEffect(() => {
     latestDocRef.current = draftDoc;
@@ -312,93 +346,164 @@ export function InvitationWorkspaceClient({
     }
   };
 
-  const runAutosave = async () => {
-    if (!canEdit) return;
+  const runAutosave = async (): Promise<boolean> => {
+    if (!canEdit) return true;
     if (inFlightSaveRef.current) {
       pendingSaveAfterFlightRef.current = true;
-      return;
+      return inFlightPromiseRef.current ?? false;
     }
 
     const versionToSave = dirtyVersionRef.current;
     const docSnapshot = latestDocRef.current;
     const validated = validateInvitationDocument(docSnapshot);
     if (!validated.ok) {
+      const msg = validated.errors[0] ?? "Data dokumen belum valid.";
       setAutosaveState("error");
-      setAutosaveError(validated.errors[0] ?? "Data dokumen belum valid.");
-      return;
+      setAutosaveError(msg);
+      autosaveErrorRef.current = msg;
+      return false;
     }
 
     inFlightSaveRef.current = true;
     pendingSaveAfterFlightRef.current = false;
     setAutosaveState("saving");
     setAutosaveError(null);
+    autosaveErrorRef.current = null;
 
+    const savePromise = (async (): Promise<boolean> => {
+      try {
+        const res = await fetch(`/api/dashboard/invitations/${invitation.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            document: validated.document,
+            expectedDraftRevisionId: draftRevisionRef.current ?? undefined,
+            kind: "autosave",
+          }),
+        });
+        const json = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          draftRevisionId?: string;
+          updatedAt?: string;
+          error?: string;
+        };
+
+        if (res.status === 409) {
+          const msg =
+            json.error || "Draft telah diubah di sesi lain. Muat ulang atau timpa untuk menyimpan.";
+          isConflictRef.current = true;
+          setAutosaveState("conflict");
+          setAutosaveError(msg);
+          autosaveErrorRef.current = msg;
+          return false;
+        }
+
+        if (!res.ok || !json.ok || !json.draftRevisionId) {
+          throw new Error(json.error || "Gagal menyimpan otomatis.");
+        }
+
+        draftRevisionRef.current = json.draftRevisionId;
+        savedVersionRef.current = Math.max(savedVersionRef.current, versionToSave);
+
+        setDetail((prev) => ({
+          ...prev,
+          invitation: {
+            ...prev.invitation,
+            title: validated.document.meta.title,
+            draftRevisionId: json.draftRevisionId!,
+            updatedAt: json.updatedAt ?? prev.invitation.updatedAt,
+            hasUnpublishedChanges:
+              prev.invitation.publishedRevisionId !== null &&
+              prev.invitation.publishedRevisionId !== json.draftRevisionId,
+          },
+          draftDocument: validated.document,
+        }));
+
+        // Only clear dirty state if no newer edit happened while request was in flight
+        if (versionToSave >= dirtyVersionRef.current) {
+          setDirty(false);
+          setAutosaveState("saved");
+          setAutosaveError(null);
+          autosaveErrorRef.current = null;
+          clearLocalRecovery();
+        } else {
+          setAutosaveState("pending");
+          pendingSaveAfterFlightRef.current = true;
+        }
+        return true;
+      } catch (err) {
+        const msg = getErrorMessage(err, "Gagal menyimpan otomatis.");
+        setAutosaveState("error");
+        setAutosaveError(msg);
+        autosaveErrorRef.current = msg;
+        return false;
+      } finally {
+        inFlightSaveRef.current = false;
+        inFlightPromiseRef.current = null;
+        if (pendingSaveAfterFlightRef.current) {
+          pendingSaveAfterFlightRef.current = false;
+          if (!flushingRef.current) {
+            scheduleAutosave(latestDocRef.current, 600);
+          }
+        }
+      }
+    })();
+
+    inFlightPromiseRef.current = savePromise;
+    return savePromise;
+  };
+
+  const flushAutosave = async (): Promise<boolean> => {
+    clearAutosaveTimer();
+    flushingRef.current = true;
     try {
-      const res = await fetch(`/api/dashboard/invitations/${invitation.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          document: validated.document,
-          expectedDraftRevisionId: draftRevisionRef.current ?? undefined,
-          kind: "autosave",
-        }),
+      return await flushSaveLoop({
+        canEdit,
+        isConflict: () => isConflictRef.current,
+        hasUnsavedVersion: () => dirtyVersionRef.current > savedVersionRef.current,
+        getInFlightPromise: () => inFlightPromiseRef.current,
+        runSaveNow: runAutosave,
       });
-      const json = (await res.json().catch(() => ({}))) as {
-        ok?: boolean;
-        draftRevisionId?: string;
-        updatedAt?: string;
-        error?: string;
-      };
-
-      if (res.status === 409) {
-        setAutosaveState("conflict");
-        setAutosaveError(
-          json.error || "Draft telah diubah di sesi lain. Muat ulang atau timpa untuk menyimpan."
-        );
-        return;
-      }
-
-      if (!res.ok || !json.ok || !json.draftRevisionId) {
-        throw new Error(json.error || "Gagal menyimpan otomatis.");
-      }
-
-      draftRevisionRef.current = json.draftRevisionId;
-      savedVersionRef.current = Math.max(savedVersionRef.current, versionToSave);
-
-      setDetail((prev) => ({
-        ...prev,
-        invitation: {
-          ...prev.invitation,
-          title: validated.document.meta.title,
-          draftRevisionId: json.draftRevisionId!,
-          updatedAt: json.updatedAt ?? prev.invitation.updatedAt,
-          hasUnpublishedChanges:
-            prev.invitation.publishedRevisionId !== null &&
-            prev.invitation.publishedRevisionId !== json.draftRevisionId,
-        },
-        draftDocument: validated.document,
-      }));
-
-      // Only clear dirty state if no newer edit happened while request was in flight
-      if (versionToSave >= dirtyVersionRef.current) {
-        setDirty(false);
-        setAutosaveState("saved");
-        setAutosaveError(null);
-        clearLocalRecovery();
-      } else {
-        setAutosaveState("pending");
-        pendingSaveAfterFlightRef.current = true;
-      }
-    } catch (err) {
-      setAutosaveState("error");
-      setAutosaveError(getErrorMessage(err, "Gagal menyimpan otomatis."));
     } finally {
-      inFlightSaveRef.current = false;
-      if (pendingSaveAfterFlightRef.current) {
-        pendingSaveAfterFlightRef.current = false;
-        scheduleAutosave(latestDocRef.current, 600);
-      }
+      flushingRef.current = false;
     }
+  };
+
+  const requestInternalNavigate = async (href: string) => {
+    if (flushingNav) return;
+    const needsFlush =
+      canEdit &&
+      (dirty ||
+        dirtyVersionRef.current > savedVersionRef.current ||
+        inFlightSaveRef.current ||
+        autosaveState === "pending" ||
+        autosaveState === "saving" ||
+        autosaveState === "error" ||
+        autosaveState === "conflict");
+
+    if (!needsFlush) {
+      stopAllActiveAudio({ resetTime: true });
+      router.push(href);
+      return;
+    }
+
+    setFlushingNav(true);
+    setNavFlushError(null);
+    const savedOk = await flushAutosave();
+    setFlushingNav(false);
+
+    if (savedOk) {
+      setPendingNavHref(null);
+      stopAllActiveAudio({ resetTime: true });
+      router.push(href);
+      return;
+    }
+
+    setPendingNavHref(href);
+    setNavFlushError(
+      autosaveErrorRef.current ||
+        "Perubahan terbaru belum berhasil disimpan ke server. Periksa koneksi Anda lalu coba lagi."
+    );
   };
 
   const scheduleAutosave = (docToSave: InvitationDocumentV1, delayMs = 2000) => {
@@ -757,6 +862,10 @@ export function InvitationWorkspaceClient({
               <div className="flex items-center gap-3 shrink-0">
                 <Link
                   href={`/dashboard/${invitation.id}/publish`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    void requestInternalNavigate(`/dashboard/${invitation.id}/publish`);
+                  }}
                   className="font-body text-xs text-[var(--accent)] underline underline-offset-4 whitespace-nowrap"
                 >
                   Halaman Publikasi
@@ -878,6 +987,10 @@ export function InvitationWorkspaceClient({
             <div className="flex items-center gap-4 min-w-0">
               <Link
                 href={dashboardHomeHref}
+                onClick={(e) => {
+                  e.preventDefault();
+                  void requestInternalNavigate(dashboardHomeHref);
+                }}
                 className="inline-flex items-center gap-1.5 font-body text-xs uppercase tracking-[0.14em] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
                 <ArrowLeft size={14} strokeWidth={1.6} />
@@ -1022,12 +1135,14 @@ export function InvitationWorkspaceClient({
           canUndo={canUndo(history)}
           canRedo={canRedo(history)}
           banners={workspaceBanners}
-          initialStep={initialTab === "publish" ? "publish" : "content"}
+          initialStep={resolveInitialBuilderStep(initialStep, initialTab)}
           onUndo={handleUndo}
           onRedo={handleRedo}
           onUpdateDocument={updateDraft}
           onPublish={() => handlePublish()}
           onOpenOperations={() => setViewMode("operations")}
+          onNavigateInternal={(href) => void requestInternalNavigate(href)}
+          flushingNav={flushingNav}
           onOpenMediaPicker={(currentUrl, onSelect) =>
             setPickerState({
               currentUrl,
@@ -1699,6 +1814,67 @@ export function InvitationWorkspaceClient({
           </div>
         </div>
       )}
+
+      <ModalDialog
+        open={pendingNavHref !== null}
+        title="Perubahan belum tersimpan"
+        description={
+          navFlushError ||
+          "Beberapa perubahan terbaru belum berhasil disimpan ke server. Pilih simpan ulang sebelum berpindah halaman agar data Anda tetap aman."
+        }
+        size="sm"
+        busy={flushingNav}
+        onClose={() => {
+          setPendingNavHref(null);
+          setNavFlushError(null);
+        }}
+        footer={
+          <>
+            <button
+              type="button"
+              disabled={flushingNav}
+              onClick={() => {
+                const target = pendingNavHref;
+                setPendingNavHref(null);
+                setNavFlushError(null);
+                if (target) {
+                  stopAllActiveAudio({ resetTime: true });
+                  router.push(target);
+                }
+              }}
+              className="px-3.5 py-2 font-body text-xs border border-[var(--status-error)]/50 text-[var(--status-error)] hover:bg-[var(--status-error-bg)] disabled:opacity-50 min-h-[40px] whitespace-nowrap"
+            >
+              Tinggalkan Tanpa Menyimpan
+            </button>
+            <button
+              type="button"
+              disabled={flushingNav}
+              onClick={() => {
+                setPendingNavHref(null);
+                setNavFlushError(null);
+              }}
+              className="px-3.5 py-2 font-body text-xs border border-[var(--border)] text-[var(--text-primary)] hover:border-[var(--text-primary)] disabled:opacity-50 min-h-[40px] whitespace-nowrap"
+            >
+              Tetap di Halaman
+            </button>
+            <button
+              type="button"
+              disabled={flushingNav}
+              onClick={() => {
+                if (pendingNavHref) void requestInternalNavigate(pendingNavHref);
+              }}
+              className="px-4 py-2 font-body text-xs font-medium bg-[var(--text-primary)] text-[var(--bg-primary)] hover:opacity-90 disabled:opacity-50 min-h-[40px] whitespace-nowrap"
+            >
+              {flushingNav ? "Menyimpan..." : "Coba Simpan Lagi"}
+            </button>
+          </>
+        }
+      >
+        <p className="font-body text-xs text-[var(--text-tertiary)] leading-relaxed">
+          Salinan pemulihan lokal tetap tersimpan di perangkat ini jika Anda memilih meninggalkan
+          halaman sekarang.
+        </p>
+      </ModalDialog>
     </div>
   );
 }

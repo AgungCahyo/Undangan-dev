@@ -12,6 +12,7 @@ interface TemplatePreviewClientProps {
   label: string;
   tagline: string;
   document: InvitationDocumentV1;
+  returnContext?: "public" | "dashboard" | "business";
 }
 
 export function TemplatePreviewClient({
@@ -19,9 +20,26 @@ export function TemplatePreviewClient({
   label,
   tagline,
   document,
+  returnContext = "public",
 }: TemplatePreviewClientProps) {
   const [viewport, setViewport] = useState<"desktop" | "tablet" | "mobile">("desktop");
   const designSystem = resolveTemplateDesignSystem(document);
+  const backHref =
+    returnContext === "dashboard"
+      ? "/dashboard?view=templates"
+      : returnContext === "business"
+        ? "/business/dashboard?tab=create"
+        : "/templates";
+  const backLabel =
+    returnContext === "dashboard"
+      ? "Kembali ke Dashboard"
+      : returnContext === "business"
+        ? "Kembali ke Reseller"
+        : "Semua Template";
+  const useTemplateHref =
+    returnContext === "business"
+      ? `/business/dashboard?tab=create&template=${encodeURIComponent(slug)}`
+      : `/dashboard?template=${encodeURIComponent(slug)}`;
 
   return (
     <div
@@ -32,12 +50,12 @@ export function TemplatePreviewClient({
         <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex flex-nowrap items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
             <Link
-              href="/templates"
+              href={backHref}
               className="btn-editorial-sm min-h-[36px] min-w-[36px] !px-2.5 sm:!px-3.5 shrink-0"
-              aria-label="Kembali ke semua template"
+              aria-label={backLabel}
             >
               <ArrowLeft size={14} aria-hidden="true" />
-              <span className="hidden sm:inline">Semua Template</span>
+              <span className="hidden sm:inline">{backLabel}</span>
             </Link>
             <div className="min-w-0">
               <p className="font-display text-base sm:text-xl leading-tight truncate text-[var(--text-primary)]">
@@ -84,7 +102,7 @@ export function TemplatePreviewClient({
             </div>
 
             <Link
-              href={`/dashboard?template=${encodeURIComponent(slug)}`}
+              href={useTemplateHref}
               className="btn-editorial-filled inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 !w-auto !py-2 !px-3 lg:!px-4 min-h-[38px] sm:min-h-[40px]"
             >
               <span className="lg:hidden">Pakai</span>

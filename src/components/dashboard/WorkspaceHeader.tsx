@@ -34,7 +34,7 @@ const RESELLER_LINKS: ReadonlyArray<{
 }> = [
   { key: "business", href: "/business/dashboard", label: "Kelola Klien" },
   { key: "billing", href: "/business/dashboard?tab=points", label: "Poin & Riwayat" },
-  { key: "account", href: "/dashboard/account", label: "Pengaturan Akun" },
+  { key: "account", href: "/dashboard/account?ctx=business", label: "Pengaturan Akun" },
 ];
 
 /**

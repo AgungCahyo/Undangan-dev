@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ from?: string }>;
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -21,12 +22,16 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-export default async function TemplatePreviewPage({ params }: PageProps) {
+export default async function TemplatePreviewPage({ params, searchParams }: PageProps) {
   const { slug } = await params;
+  const { from } = await searchParams;
   const item = getTemplateCatalogItem(slug);
   if (!item) {
     notFound();
   }
+
+  const returnContext =
+    from === "dashboard" ? "dashboard" : from === "business" ? "business" : "public";
 
   return (
     <TemplatePreviewClient
@@ -34,6 +39,7 @@ export default async function TemplatePreviewPage({ params }: PageProps) {
       label={item.label}
       tagline={item.tagline}
       document={item.document}
+      returnContext={returnContext}
     />
   );
 }

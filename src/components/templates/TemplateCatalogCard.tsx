@@ -35,6 +35,7 @@ interface TemplateCatalogCardProps {
   showPairOverlay?: boolean;
   showTierBadge?: boolean;
   tierHint?: string;
+  onPreview?: (item: PublicTemplateSummary) => void;
   actions: ReactNode;
 }
 
@@ -51,11 +52,46 @@ export const TemplateCatalogCard = memo(function TemplateCatalogCard({
   showPairOverlay = true,
   showTierBadge = true,
   tierHint,
+  onPreview,
   actions,
 }: TemplateCatalogCardProps) {
   const palette = themes[item.theme];
   const imgSrc = resolvePreviewImageUrl(item.previewImage, 640);
   const categoryLabel = TEMPLATE_CATEGORY_LABELS[item.category] ?? item.category;
+
+  const thumbnailContent = (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={imgSrc}
+        alt={`Pratinjau template ${item.label}`}
+        width={640}
+        height={480}
+        loading={priority ? "eager" : "lazy"}
+        fetchPriority={priority ? "high" : undefined}
+        decoding="async"
+        referrerPolicy="no-referrer"
+        className={`h-full w-full object-cover object-[50%_22%] ${
+          onPreview ? "transition-transform duration-300 group-hover:scale-[1.03]" : ""
+        }`}
+      />
+      {showPairOverlay ? (
+        <div
+          className="absolute inset-0 flex flex-col justify-end p-5 text-white pointer-events-none"
+          style={{
+            background: `linear-gradient(to top, ${palette.overlay}d9 0%, ${palette.overlay}40 45%, transparent 75%)`,
+          }}
+        >
+          <p className="font-display text-2xl italic leading-tight">{item.displayPair}</p>
+        </div>
+      ) : null}
+      {selected ? (
+        <span className="absolute top-3 right-3 bg-[var(--text-primary)] text-[var(--bg-primary)] px-2.5 py-1 font-body text-[11px] font-medium">
+          {selectedBadgeLabel}
+        </span>
+      ) : null}
+    </>
+  );
 
   return (
     <article
@@ -66,38 +102,24 @@ export const TemplateCatalogCard = memo(function TemplateCatalogCard({
       }`}
     >
       <div>
-        <div
-          className="relative aspect-[4/3] overflow-hidden border-b border-[var(--border-subtle)]"
-          style={{ backgroundColor: palette.bgSecondary }}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={imgSrc}
-            alt={`Pratinjau template ${item.label}`}
-            width={640}
-            height={480}
-            loading={priority ? "eager" : "lazy"}
-            fetchPriority={priority ? "high" : undefined}
-            decoding="async"
-            referrerPolicy="no-referrer"
-            className="h-full w-full object-cover object-[50%_22%]"
-          />
-          {showPairOverlay ? (
-            <div
-              className="absolute inset-0 flex flex-col justify-end p-5 text-white pointer-events-none"
-              style={{
-                background: `linear-gradient(to top, ${palette.overlay}d9 0%, ${palette.overlay}40 45%, transparent 75%)`,
-              }}
-            >
-              <p className="font-display text-2xl italic leading-tight">{item.displayPair}</p>
-            </div>
-          ) : null}
-          {selected ? (
-            <span className="absolute top-3 right-3 bg-[var(--text-primary)] text-[var(--bg-primary)] px-2.5 py-1 font-body text-[11px] font-medium">
-              {selectedBadgeLabel}
-            </span>
-          ) : null}
-        </div>
+        {onPreview ? (
+          <button
+            type="button"
+            onClick={() => onPreview(item)}
+            aria-label={`Lihat pratinjau template ${item.label}`}
+            className="group block w-full text-left relative aspect-[4/3] overflow-hidden border-b border-[var(--border-subtle)] cursor-pointer"
+            style={{ backgroundColor: palette.bgSecondary }}
+          >
+            {thumbnailContent}
+          </button>
+        ) : (
+          <div
+            className="relative aspect-[4/3] overflow-hidden border-b border-[var(--border-subtle)]"
+            style={{ backgroundColor: palette.bgSecondary }}
+          >
+            {thumbnailContent}
+          </div>
+        )}
 
         <div className="p-5 space-y-2">
           <div className="flex items-center justify-between gap-2 font-body text-xs text-[var(--text-tertiary)]">

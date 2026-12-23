@@ -122,8 +122,13 @@ export async function GET(req: Request) {
         const hasReseller = wsRes.data.some(
           (w) => w.tenantType === "reseller" || w.tenantType === "whitelabel"
         );
-        if (hasInvitations && (!rawNext || rawNext === "/onboarding")) {
-          destination = "/dashboard";
+        const onboardingTemplate = rawNext?.startsWith("/onboarding?")
+          ? new URL(rawNext, publicOrigin).searchParams.get("template")
+          : null;
+        if (hasInvitations && (!rawNext || rawNext === "/onboarding" || rawNext.startsWith("/onboarding?"))) {
+          destination = onboardingTemplate
+            ? `/dashboard?template=${encodeURIComponent(onboardingTemplate)}`
+            : "/dashboard";
         } else if (!rawNext && hasReseller) {
           destination = "/business/dashboard";
         } else if (!rawNext && !hasInvitations) {

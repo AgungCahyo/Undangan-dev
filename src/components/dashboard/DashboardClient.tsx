@@ -39,6 +39,7 @@ import { getErrorMessage } from "@/src/lib/errors";
 import { WorkspaceHeader } from "@/src/components/dashboard/WorkspaceHeader";
 import { SectionTabs } from "@/src/components/ui/SectionTabs";
 import { TemplateCatalogBrowser } from "@/src/components/templates/TemplateCatalogBrowser";
+import { TemplatePreviewModal } from "@/src/components/templates/TemplatePreviewModal";
 import type { PublicTemplateSummary } from "@/src/components/templates/TemplateCatalogCard";
 import {
   ConfirmDialog,
@@ -121,6 +122,7 @@ export function DashboardClient({
   const [weddingDate, setWeddingDate] = useState("2027-02-14");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [previewTemplate, setPreviewTemplate] = useState<PublicTemplateSummary | null>(null);
 
   const activeWorkspace = workspaces[0];
 
@@ -179,13 +181,14 @@ export function DashboardClient({
       const isSelected = showCreate && starterKey === item.key;
       return (
         <>
-          <Link
-            href={`/templates/${item.slug}`}
+          <button
+            type="button"
+            onClick={() => setPreviewTemplate(item)}
             className="inline-flex items-center gap-1.5 min-h-[40px] font-body text-xs text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)] whitespace-nowrap"
           >
             <Eye size={13} strokeWidth={1.7} aria-hidden="true" />
             Preview
-          </Link>
+          </button>
           <button
             type="button"
             onClick={() => handleSelectTemplate(item.key)}
@@ -482,12 +485,26 @@ export function DashboardClient({
                               </span>
                             ) : null}
                             <span aria-hidden="true">·</span>
-                            <Link
-                              href={`/templates/${selectedSlug}`}
-                              className="underline underline-offset-4 hover:text-[var(--text-primary)] whitespace-nowrap"
-                            >
-                              Lihat pratinjau penuh
-                            </Link>
+                            {selectedTemplate ? (
+                              <button
+                                type="button"
+                                onClick={() => setPreviewTemplate(selectedTemplate)}
+                                className="inline-flex items-center gap-1 underline underline-offset-4 hover:text-[var(--text-primary)] whitespace-nowrap"
+                              >
+                                Lihat pratinjau penuh
+                                <Eye size={11} aria-hidden="true" />
+                              </button>
+                            ) : (
+                              <Link
+                                href={`/templates/${selectedSlug}?from=dashboard`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 underline underline-offset-4 hover:text-[var(--text-primary)] whitespace-nowrap"
+                              >
+                                Lihat pratinjau penuh
+                                <ExternalLink size={11} aria-hidden="true" />
+                              </Link>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -610,6 +627,7 @@ export function DashboardClient({
                     items={templates}
                     selectedKey={showCreate ? starterKey : null}
                     showTierControls={false}
+                    onPreview={setPreviewTemplate}
                     renderActions={renderTemplateActions}
                   />
                 ) : (
@@ -1005,10 +1023,16 @@ export function DashboardClient({
                                       ) : null}
 
                                       <Link
-                                        href={`/dashboard/billing?invitation=${inv.id}`}
+                                        href={
+                                          tenantType !== "personal"
+                                            ? "/business/dashboard?tab=points"
+                                            : `/dashboard/billing?invitation=${inv.id}`
+                                        }
                                         className="px-3.5 py-2.5 inline-flex items-center gap-2 font-body text-xs text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
                                       >
-                                        Status Paket &amp; Pembayaran
+                                        {tenantType !== "personal"
+                                          ? "Poin & Riwayat Reseller"
+                                          : "Status Paket & Pembayaran"}
                                       </Link>
 
                                       {!inv.isLegacyRoot ? (
@@ -1080,6 +1104,15 @@ export function DashboardClient({
         onCancel={() => setArchiveTarget(null)}
         onConfirm={() => {
           if (archiveTarget) void handleArchive(archiveTarget);
+        }}
+      />
+
+      <TemplatePreviewModal
+        template={previewTemplate}
+        onClose={() => setPreviewTemplate(null)}
+        onUseTemplate={(tpl) => {
+          setPreviewTemplate(null);
+          handleSelectTemplate(tpl.key);
         }}
       />
     </div>

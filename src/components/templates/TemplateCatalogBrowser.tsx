@@ -34,6 +34,7 @@ interface TemplateCatalogBrowserProps {
   showTierControls?: boolean;
   renderActions: (item: PublicTemplateSummary) => ReactNode;
   getTierHint?: (item: PublicTemplateSummary) => string | undefined;
+  onPreview?: (item: PublicTemplateSummary) => void;
 }
 
 /**
@@ -47,6 +48,7 @@ export function TemplateCatalogBrowser({
   showTierControls = false,
   renderActions,
   getTierHint,
+  onPreview,
 }: TemplateCatalogBrowserProps) {
   const [category, setCategory] = useState<"all" | TemplateCategory>("all");
   const [tierFilter, setTierFilter] = useState<"all" | TemplateTier>("all");
@@ -200,6 +202,7 @@ export function TemplateCatalogBrowser({
               showPairOverlay={showPairOverlay}
               showTierBadge={showTierControls}
               tierHint={getTierHint?.(item)}
+              onPreview={onPreview}
               actions={renderActions(item)}
             />
           ))}

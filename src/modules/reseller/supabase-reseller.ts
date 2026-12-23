@@ -1109,10 +1109,19 @@ export async function applyUploadedMediaToDraftViaEditToken(
   }
 
   const now = new Date().toISOString();
-  await db
+  const { error: invUpdErr } = await db
     .from("invitations")
     .update({ draft_revision_id: savedRev.id, updated_at: now })
     .eq("id", resolved.data.invitationId);
+
+  if (invUpdErr) {
+    console.error("[reseller/applyUploadedMediaToDraftViaEditToken] Failed updating invitations:", {
+      invitationId: resolved.data.invitationId,
+      code: invUpdErr.code,
+      message: invUpdErr.message,
+    });
+    return { ok: false, status: 500, error: "Gagal menautkan foto ke draft undangan." };
+  }
 
   await db
     .from("invitation_edit_links")

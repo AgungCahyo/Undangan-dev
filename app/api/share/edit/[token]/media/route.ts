@@ -95,6 +95,11 @@ export async function POST(req: Request, { params }: RouteContext) {
     });
 
   if (uploadErr) {
+    console.error("[share/edit/media] Storage upload failed:", {
+      invitationId: resolved.data.invitationId,
+      storagePath,
+      message: uploadErr.message,
+    });
     return fail("Gagal mengunggah foto ke penyimpanan.", 500);
   }
 
@@ -103,18 +108,7 @@ export async function POST(req: Request, { params }: RouteContext) {
       ? String(form.get("altText")).replace(/\s+/g, " ").trim().slice(0, 120)
       : `Foto ${slot}`;
 
-  const applied = await applyUploadedMediaToDraftViaEditToken(token, {
-    slot,
-    publicUrl,
-    altText,
-  });
-
-  if (!applied.ok) {
-    await db.storage.from(BUCKET).remove([storagePath]).catch(() => undefined);
-    return fail(applied.error, applied.status);
-  }
-
-  const { error: assetErr } = await db
+  const { data: assetRow, error: assetErr } = await db
     .from("invitation_assets")
     .insert({
       workspace_id: resolved.data.workspaceId,
@@ -124,13 +118,47 @@ export async function POST(req: Request, { params }: RouteContext) {
       byte_size: bytes.byteLength,
       alt_text: altText,
       created_by: null,
-    });
-  if (assetErr) {
-    console.warn("[share/edit/media] Failed to record invitation_assets metadata:", {
+    })
+    .select("id")
+    .single();
+
+  if (assetErr || !assetRow) {
+    console.error("[share/edit/media] Failed to record invitation_assets metadata:", {
       invitationId: resolved.data.invitationId,
-      code: assetErr.code,
-      message: assetErr.message,
+      storagePath,
+      code: assetErr?.code,
+      message: assetErr?.message,
     });
+    const { error: cleanupErr } = await db.storage.from(BUCKET).remove([storagePath]);
+    if (cleanupErr) {
+      console.warn("[share/edit/media] Failed to remove orphaned storage file:", {
+        storagePath,
+        message: cleanupErr.message,
+      });
+    }
+    return fail("Gagal menyimpan metadata foto.", 500);
+  }
+
+  const applied = await applyUploadedMediaToDraftViaEditToken(token, {
+    slot,
+    publicUrl,
+    altText,
+  });
+
+  if (!applied.ok) {
+    await db
+      .from("invitation_assets")
+      .delete()
+      .eq("id", assetRow.id)
+      .then(undefined, () => undefined);
+    const { error: cleanupErr } = await db.storage.from(BUCKET).remove([storagePath]);
+    if (cleanupErr) {
+      console.warn("[share/edit/media] Failed to remove orphaned storage file:", {
+        storagePath,
+        message: cleanupErr.message,
+      });
+    }
+    return fail(applied.error, applied.status);
   }
 
   return NextResponse.json(

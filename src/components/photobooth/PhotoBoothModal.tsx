@@ -398,7 +398,7 @@ export function PhotoBoothModal({
       if (aliveRef.current) {
         setSendState("failed");
         const detail = getErrorMessage(err, "");
-        const isRls = /row-level security|rls/i.test(detail);
+        const isRls = /row-level security|rls|permission denied|42501/i.test(detail);
         setError(
           isRls
             ? "Foto belum terkirim. Pengiriman ke layar sedang disiapkan ulang — coba kirim lagi."

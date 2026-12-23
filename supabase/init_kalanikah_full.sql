@@ -1000,16 +1000,53 @@ as $$
   );
 $$;
 
+create or replace function public.is_invitation_published_for_public(p_invitation_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select case
+    when p_invitation_id is null then false
+    else exists (
+      select 1
+        from public.invitations i
+       where i.id = p_invitation_id
+         and i.status = 'published'
+    )
+  end;
+$$;
+
+create or replace function public.has_published_legacy_root_invitation()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+      from public.invitations i
+     where i.is_legacy_root = true
+       and i.status = 'published'
+  );
+$$;
+
 -- Restrict helper execution to authenticated/service roles (not anon where unnecessary)
 revoke execute on function public.is_platform_admin() from public, anon;
 revoke execute on function public.is_workspace_member(uuid) from public, anon;
 revoke execute on function public.has_workspace_role(uuid, text[]) from public, anon;
 revoke execute on function public.owns_invitation(uuid, text[]) from public, anon;
+revoke all on function public.is_invitation_published_for_public(uuid) from public;
+revoke all on function public.has_published_legacy_root_invitation() from public;
 
 grant execute on function public.is_platform_admin() to authenticated, service_role;
 grant execute on function public.is_workspace_member(uuid) to authenticated, service_role;
 grant execute on function public.has_workspace_role(uuid, text[]) to authenticated, service_role;
 grant execute on function public.owns_invitation(uuid, text[]) to authenticated, service_role;
+grant execute on function public.is_invitation_published_for_public(uuid) to anon, authenticated, service_role;
+grant execute on function public.has_published_legacy_root_invitation() to anon, authenticated, service_role;
 
 -- ── 9) Auth Signup Trigger & Protective Triggers ────────────────────────────
 
@@ -2543,10 +2580,7 @@ create policy "wishes_public_read_approved"
   on public.wishes for select to anon, authenticated
   using (
     status = 'approved'
-    and exists (
-      select 1 from public.invitations i
-      where i.id = wishes.invitation_id and i.status = 'published'
-    )
+    and public.is_invitation_published_for_public(invitation_id)
   );
 
 drop policy if exists "wishes_tenant_read" on public.wishes;
@@ -2571,10 +2605,7 @@ create policy "photobooth_public_read_approved"
   on public.photobooth_photos for select to anon, authenticated
   using (
     status = 'approved'
-    and exists (
-      select 1 from public.invitations i
-      where i.id = photobooth_photos.invitation_id and i.status = 'published'
-    )
+    and public.is_invitation_published_for_public(invitation_id)
   );
 
 drop policy if exists "photobooth_tenant_read" on public.photobooth_photos;
@@ -2905,18 +2936,10 @@ create policy "photobooth_guest_upload"
     bucket_id = 'photobooth'
     and (
       case
-        when name ~ '^invitations/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/photos/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.jpg$'
-          then exists (
-            select 1 from public.invitations i
-            where i.id = ((storage.foldername(name))[2])::uuid
-              and i.status = 'published'
-          )
-        when name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.jpg$'
-          then exists (
-            select 1 from public.invitations i
-            where i.is_legacy_root = true
-              and i.status = 'published'
-          )
+        when name ~* '^invitations/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/photos/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.jpg$'
+          then public.is_invitation_published_for_public(((storage.foldername(name))[2])::uuid)
+        when name ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.jpg$'
+          then public.has_published_legacy_root_invitation()
         else false
       end
     )
@@ -2930,7 +2953,7 @@ create policy "photobooth_tenant_delete_files"
     bucket_id = 'photobooth'
     and case
       when (storage.foldername(name))[1] = 'invitations'
-       and (storage.foldername(name))[2] ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+       and (storage.foldername(name))[2] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
         then public.owns_invitation(((storage.foldername(name))[2])::uuid, array['owner', 'editor', 'moderator'])
       else false
     end
@@ -2949,7 +2972,7 @@ create policy "invitation_media_tenant_upload"
     bucket_id = 'invitation-media'
     and case
       when (storage.foldername(name))[1] = 'invitations'
-       and (storage.foldername(name))[2] ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+       and (storage.foldername(name))[2] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
         then public.owns_invitation(((storage.foldername(name))[2])::uuid, array['owner', 'editor'])
       else false
     end
@@ -2962,7 +2985,7 @@ create policy "invitation_media_tenant_delete"
     bucket_id = 'invitation-media'
     and case
       when (storage.foldername(name))[1] = 'invitations'
-       and (storage.foldername(name))[2] ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+       and (storage.foldername(name))[2] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
         then public.owns_invitation(((storage.foldername(name))[2])::uuid, array['owner', 'editor'])
       else false
     end

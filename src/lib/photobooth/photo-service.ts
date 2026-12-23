@@ -54,7 +54,15 @@ export async function uploadPhoto(
   const up = await supabase.storage
     .from(PHOTO_BUCKET)
     .upload(storage_path, blob, { contentType: "image/jpeg", upsert: false });
-  if (up.error) throw new Error(up.error.message);
+  if (up.error) {
+    const rawMsg = up.error.message || "";
+    if (/permission denied|row-level security|42501|unauthorized/i.test(rawMsg)) {
+      throw new Error(
+        "Pengiriman foto ke penyimpanan ditolak sementara. Pastikan undangan sudah aktif lalu coba kirim ulang."
+      );
+    }
+    throw new Error(rawMsg || "Gagal mengunggah foto.");
+  }
 
   const guest_name = guestName.trim().slice(0, 60) || "Tamu";
 
@@ -73,7 +81,7 @@ export async function uploadPhoto(
   });
   const json = (await res.json().catch(() => ({}))) as { photo?: PhotoRecord; error?: string };
   if (!res.ok || !json.photo) {
-    await supabase.storage.from(PHOTO_BUCKET).remove([storage_path]).catch(() => {});
+    await supabase.storage.from(PHOTO_BUCKET).remove([storage_path]).catch(() => undefined);
     throw new Error(json.error ?? "Foto gagal dicatat. Silakan coba lagi.");
   }
 

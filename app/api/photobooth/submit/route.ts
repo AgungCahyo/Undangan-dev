@@ -33,6 +33,26 @@ const SUBMIT_RATE_RULE = {
   windowMs: 10 * 60 * 1000,
 };
 
+async function cleanupUploadedPhoto(
+  db: NonNullable<ReturnType<typeof serviceClient>>,
+  storagePath: string
+) {
+  try {
+    const { error } = await db.storage.from(BUCKET).remove([storagePath]);
+    if (error) {
+      console.warn("[photobooth/submit] Failed to clean up rejected storage object:", {
+        storagePath,
+        message: error.message,
+      });
+    }
+  } catch (err) {
+    console.warn("[photobooth/submit] Exception during rejected storage cleanup:", {
+      storagePath,
+      message: err instanceof Error ? err.message : String(err),
+    });
+  }
+}
+
 export async function POST(req: Request) {
   const limited = enforceRateLimit(req, SUBMIT_RATE_RULE);
   if (limited) return limited;
@@ -90,18 +110,31 @@ export async function POST(req: Request) {
       slug: rawSlug || undefined,
       requirePublished: Boolean(rawSlug),
     });
-    if (!scope.ok) return fail(scope.error, scope.status);
+    if (!scope.ok) {
+      await cleanupUploadedPhoto(db, pathCheck.storagePath);
+      return fail(scope.error, scope.status);
+    }
     if (scope.invitationId) insertRow.invitation_id = scope.invitationId;
   }
 
   const targetInvitationId = insertRow.invitation_id as string | undefined;
   if (targetInvitationId) {
-    const { data: invRow } = await db
+    const { data: invRow, error: invErr } = await db
       .from("invitations")
       .select("id, workspace_id, status, is_legacy_root, expires_at, grace_ends_at")
       .eq("id", targetInvitationId)
       .maybeSingle();
+    if (invErr) {
+      console.error("[photobooth/submit] Failed to query target invitation:", {
+        invitationId: targetInvitationId,
+        code: invErr.code,
+        message: invErr.message,
+      });
+      await cleanupUploadedPhoto(db, pathCheck.storagePath);
+      return fail("Gagal memverifikasi undangan tujuan.", 500);
+    }
     if (!invRow || (!invRow.is_legacy_root && invRow.status !== "published")) {
+      await cleanupUploadedPhoto(db, pathCheck.storagePath);
       return fail("Undangan belum aktif atau tidak ditemukan.", 404);
     }
 
@@ -116,6 +149,7 @@ export async function POST(req: Request) {
         expiresAt: invRow.expires_at ? String(invRow.expires_at) : null,
       });
       if (!life.isPubliclyAccessible) {
+        await cleanupUploadedPhoto(db, pathCheck.storagePath);
         return fail("Masa aktif undangan telah berakhir.", 403);
       }
     } else if (isPublicationExpiryEnforced()) {
@@ -126,6 +160,7 @@ export async function POST(req: Request) {
         graceEndsAt: invRow.grace_ends_at ? String(invRow.grace_ends_at) : null,
       });
       if (!life.isPubliclyAccessible) {
+        await cleanupUploadedPhoto(db, pathCheck.storagePath);
         return fail("Masa aktif undangan telah berakhir.", 403);
       }
     }
@@ -140,10 +175,7 @@ export async function POST(req: Request) {
       ? resolveResellerEffectiveEntitlements(entRes.effective)
       : entRes.effective;
     if (!effective.photoBooth) {
-      await db.storage
-        .from(BUCKET)
-        .remove([pathCheck.storagePath])
-        .catch(() => undefined);
+      await cleanupUploadedPhoto(db, pathCheck.storagePath);
       return fail("Add-on PhotoBooth belum aktif untuk undangan ini.", 403);
     }
 
@@ -159,10 +191,7 @@ export async function POST(req: Request) {
       .select("id", { count: "exact", head: true })
       .eq("invitation_id", targetInvitationId);
     if (typeof existingPhotoCount === "number" && existingPhotoCount >= maxPhotos) {
-      await db.storage
-        .from(BUCKET)
-        .remove([pathCheck.storagePath])
-        .catch(() => undefined);
+      await cleanupUploadedPhoto(db, pathCheck.storagePath);
       return fail(
         `Batas jumlah foto PhotoBooth untuk undangan ini (${maxPhotos} foto) telah tercapai.`,
         429
@@ -179,8 +208,17 @@ export async function POST(req: Request) {
     if (error.code === "23505") {
       return fail("Foto sudah terdaftar.", 409);
     }
+    console.error("[photobooth/submit] Failed to insert photobooth_photos row:", {
+      invitationId: targetInvitationId ?? null,
+      code: error.code,
+      message: error.message,
+    });
+    await cleanupUploadedPhoto(db, pathCheck.storagePath);
     return fail("Foto gagal dicatat. Silakan coba lagi.", 500);
   }
-  if (!data?.length) return fail("Foto gagal dicatat. Silakan coba lagi.", 500);
+  if (!data?.length) {
+    await cleanupUploadedPhoto(db, pathCheck.storagePath);
+    return fail("Foto gagal dicatat. Silakan coba lagi.", 500);
+  }
   return NextResponse.json({ photo: data[0] });
 }

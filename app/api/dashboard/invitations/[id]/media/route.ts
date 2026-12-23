@@ -106,7 +106,18 @@ export async function POST(req: Request, { params }: RouteContext) {
     .eq("id", id)
     .maybeSingle();
 
-  if (invErr || !invRow?.workspace_id) {
+  if (invErr) {
+    console.error("[dashboard/media POST invitations]", {
+      invitationId: id,
+      code: invErr.code,
+      message: invErr.message,
+    });
+    if (invErr.code === "42501" || /permission denied/i.test(invErr.message ?? "")) {
+      return fail("Anda tidak memiliki izin mengunggah media untuk undangan ini.", 403);
+    }
+    return fail("Gagal memverifikasi kepemilikan undangan.", 500);
+  }
+  if (!invRow?.workspace_id) {
     return fail("Undangan tidak ditemukan.", 404);
   }
 
@@ -185,6 +196,11 @@ export async function POST(req: Request, { params }: RouteContext) {
 
   if (uploadErr) {
     const msg = uploadErr.message?.toLowerCase() ?? "";
+    console.error("[dashboard/media POST storage.upload]", {
+      invitationId: id,
+      storagePath,
+      message: uploadErr.message,
+    });
     if (msg.includes("bucket") && msg.includes("not found")) {
       return fail(
         "Bucket storage 'invitation-media' belum aktif. Jalankan migrasi 021 & 024 terlebih dahulu.",
@@ -196,6 +212,9 @@ export async function POST(req: Request, { params }: RouteContext) {
         "Tipe berkas audio belum diizinkan pada storage. Jalankan migrasi 024 terlebih dahulu.",
         503
       );
+    }
+    if (msg.includes("permission denied") || msg.includes("row-level security")) {
+      return fail("Anda tidak memiliki izin mengunggah media ke undangan ini.", 403);
     }
     return fail(
       wantsAudio ? "Gagal mengunggah audio ke storage." : "Gagal mengunggah gambar ke storage.",
@@ -218,7 +237,22 @@ export async function POST(req: Request, { params }: RouteContext) {
     .single();
 
   if (assetErr || !assetRow) {
-    await auth.ctx.supabase.storage.from(BUCKET).remove([storagePath]).catch(() => undefined);
+    console.error("[dashboard/media POST invitation_assets]", {
+      invitationId: id,
+      storagePath,
+      code: assetErr?.code,
+      message: assetErr?.message,
+    });
+    const { error: cleanupErr } = await auth.ctx.supabase.storage
+      .from(BUCKET)
+      .remove([storagePath]);
+    if (cleanupErr) {
+      console.warn("[dashboard/media POST cleanup]", {
+        invitationId: id,
+        storagePath,
+        message: cleanupErr.message,
+      });
+    }
     return fail("Gagal mencatat metadata media.", 500);
   }
 
@@ -263,7 +297,16 @@ export async function DELETE(req: Request, { params }: RouteContext) {
 
   const storagePath = (data?.[0] as { storage_path?: string } | undefined)?.storage_path;
   if (storagePath && storagePath.startsWith(`invitations/${id}/`)) {
-    await auth.ctx.supabase.storage.from(BUCKET).remove([storagePath]).catch(() => undefined);
+    const { error: removeErr } = await auth.ctx.supabase.storage
+      .from(BUCKET)
+      .remove([storagePath]);
+    if (removeErr) {
+      console.warn("[dashboard/media DELETE storage.remove]", {
+        invitationId: id,
+        storagePath,
+        message: removeErr.message,
+      });
+    }
   }
 
   return NextResponse.json({ ok: true });

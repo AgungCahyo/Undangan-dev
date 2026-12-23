@@ -626,6 +626,24 @@ export function InvitationWorkspaceClient({
       return;
     }
 
+    const needsPublishCheckout =
+      (isResellerWorkspace &&
+        (invitation.status === "draft" || lifecycleStatus === "expired") &&
+        !invitation.isLegacyRoot) ||
+      (!isResellerWorkspace &&
+        invitation.status === "draft" &&
+        !detail.entitlements.canPublish &&
+        !invitation.isLegacyRoot);
+
+    if (needsPublishCheckout) {
+      if (dirty || autosaveState === "pending") {
+        const savedOk = await handleSaveDraft();
+        if (!savedOk) return;
+      }
+      router.push(`/dashboard/${invitation.id}/publish`);
+      return;
+    }
+
     if (!effectivePremiumAllowed) {
       setPremiumPublishConflicts(premiumEval.conflicts);
       setFeedback({
@@ -639,19 +657,6 @@ export function InvitationWorkspaceClient({
     if (dirty || autosaveState === "pending") {
       const savedOk = await handleSaveDraft();
       if (!savedOk) return;
-    }
-
-    if (
-      (isResellerWorkspace &&
-        (invitation.status === "draft" || lifecycleStatus === "expired") &&
-        !invitation.isLegacyRoot) ||
-      (!isResellerWorkspace &&
-        invitation.status === "draft" &&
-        !detail.entitlements.canPublish &&
-        !invitation.isLegacyRoot)
-    ) {
-      router.push(`/dashboard/${invitation.id}/publish`);
-      return;
     }
 
     setPublishing(true);
@@ -1098,9 +1103,6 @@ export function InvitationWorkspaceClient({
           miniGameEntitled={effectiveMiniGameEntitled}
           photoBoothEntitled={effectivePhotoBoothEntitled}
           readiness={readiness}
-          premiumAllowed={effectivePremiumAllowed}
-          premiumConflicts={premiumPublishConflicts ?? premiumEval.conflicts}
-          premiumMessage={premiumEval.message}
           autosaveState={autosaveState}
           autosaveError={autosaveError}
           dirty={dirty}
@@ -1112,17 +1114,6 @@ export function InvitationWorkspaceClient({
           onUndo={handleUndo}
           onRedo={handleRedo}
           onUpdateDocument={updateDraft}
-          onDisablePremiumNonDestructive={() => {
-            updateDraft(disablePremiumFeaturesNonDestructively);
-            setPremiumPublishConflicts(null);
-            const msg =
-              "Fitur Premium dinonaktifkan sementara (musik latar & seluruh pengaturan tetap tersimpan). Anda sekarang dapat menerbitkan undangan.";
-            setFeedback({
-              kind: "ok",
-              text: msg,
-            });
-            toast.success(msg);
-          }}
           onPublish={() => handlePublish()}
           onOpenOperations={() => setViewMode("operations")}
           onOpenMediaPicker={(currentUrl, onSelect) =>
@@ -1563,19 +1554,9 @@ export function InvitationWorkspaceClient({
                       <div>
                         <p className="font-body text-sm text-[var(--text-primary)]">
                           {SECTION_LABELS[section.type] ?? section.type}
-                          {section.type === "catch_the_love" && !isResellerWorkspace && (
-                            <span className="ml-2 font-body text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--status-warning)]">
-                              · Premium
-                            </span>
-                          )}
                         </p>
                         <p className="font-body text-xs text-[var(--text-tertiary)]">
                           ID: {section.id}
-                          {section.type === "catch_the_love" &&
-                          !isResellerWorkspace &&
-                          !detail.entitlements.miniGame
-                            ? " · Pratinjau gratis; publikasi memerlukan paket Premium"
-                            : ""}
                         </p>
                       </div>
                       <input

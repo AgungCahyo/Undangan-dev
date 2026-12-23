@@ -70,6 +70,9 @@ describe("Personal legacy business model & Studio removal regressions", () => {
     expect(builder).not.toContain("onOpenVisualStudio");
     expect(builder).not.toContain('? "Termasuk Reseller"');
     expect(builder).not.toContain("Tayangkan Tanpa Fitur Premium");
+    expect(builder).not.toContain("Menggunakan item paket Premium");
+    expect(builder).not.toContain("!premiumAllowed");
+    expect(builder).not.toContain("Paket ${packageTierLabel}");
 
     const workspace = readFileSync(
       "src/components/dashboard/InvitationWorkspaceClient.tsx",
@@ -81,6 +84,8 @@ describe("Personal legacy business model & Studio removal regressions", () => {
     expect(workspace).not.toContain("showReadiness && !premiumEval.allowed");
     expect(workspace).not.toContain("Draft menggunakan fitur Premium:");
     expect(workspace).not.toContain('"Draft Gratis"');
+    expect(workspace).not.toContain("Pratinjau gratis; publikasi memerlukan paket Premium");
+    expect(workspace).toContain("const needsPublishCheckout =");
     expect(workspace).toContain(
       "const effectivePhotoBoothEntitled = detail.entitlements.photoBooth;"
     );

@@ -37,7 +37,6 @@ import {
 import type { TemplateId } from "@/src/templates/types";
 import type { InvitationDocumentV1 } from "@/src/modules/invitations/schema";
 import type { PublicationReadinessResult } from "@/src/modules/invitations/readiness";
-import type { PremiumFeatureConflict } from "@/src/modules/billing/premium-features";
 import { formatIndonesianDate } from "@/src/modules/billing/customer-status";
 import { stopAllActiveAudio } from "@/src/lib/audio-coordinator";
 import { resolvePreviewImageUrl } from "@/src/lib/image-optimization";
@@ -85,9 +84,6 @@ interface InvitationBuilderProps {
   miniGameEntitled?: boolean;
   photoBoothEntitled?: boolean;
   readiness: PublicationReadinessResult;
-  premiumAllowed: boolean;
-  premiumConflicts: PremiumFeatureConflict[];
-  premiumMessage: string;
   autosaveState: AutosaveState;
   autosaveError?: string | null;
   dirty: boolean;
@@ -102,7 +98,6 @@ interface InvitationBuilderProps {
     updater: (prev: InvitationDocumentV1) => InvitationDocumentV1,
     coalesceKey?: string
   ) => void;
-  onDisablePremiumNonDestructive: () => void;
   onPublish: () => Promise<void> | void;
   onOpenOperations: () => void;
   onOpenMediaPicker: (currentUrl: string, onSelect: (url: string) => void) => void;
@@ -250,7 +245,7 @@ export function InvitationBuilder({
   isExpired = false,
   hasUnpublishedChanges,
   lifecycleLabel,
-  packageTierLabel = "Draft Gratis",
+  packageTierLabel = "Draft Undangan",
   publishedAt,
   expiresAt,
   justPublished = false,
@@ -259,9 +254,6 @@ export function InvitationBuilder({
   miniGameEntitled = false,
   photoBoothEntitled = false,
   readiness,
-  premiumAllowed,
-  premiumConflicts,
-  premiumMessage,
   autosaveState,
   autosaveError,
   dirty,
@@ -269,7 +261,6 @@ export function InvitationBuilder({
   banners,
   initialStep = "content",
   onUpdateDocument,
-  onDisablePremiumNonDestructive,
   onPublish,
   onOpenOperations,
   onOpenMediaPicker,
@@ -853,7 +844,7 @@ export function InvitationBuilder({
                     Publikasi Berhasil
                   </p>
                   <span className="font-body text-xs text-[var(--text-secondary)] tabular-nums">
-                    {isResellerWorkspace ? packageTierLabel : `Paket ${packageTierLabel}`}
+                    {packageTierLabel}
                     {expiresAt
                       ? ` · Aktif s.d. ${formatIndonesianDate(expiresAt)}`
                       : isResellerWorkspace
@@ -994,36 +985,6 @@ export function InvitationBuilder({
                   </li>
                 ))}
               </ul>
-
-              {!premiumAllowed && (
-                <div className="border border-[var(--status-warning)]/35 bg-[var(--status-warning-bg)] p-4 space-y-3 font-body text-xs text-[var(--status-warning)]">
-                  <p className="font-semibold inline-flex items-center gap-1.5">
-                    <Sparkles size={14} className="shrink-0" />
-                    Menggunakan item paket Premium:{" "}
-                    {premiumConflicts.map((c) => c.label).join(" · ")}
-                  </p>
-                  <p className="leading-relaxed opacity-90">{premiumMessage}</p>
-                  <div className="flex flex-wrap gap-2">
-                    <Link
-                      href={`/dashboard/${invitationId}/publish`}
-                      className="min-h-[40px] px-3.5 inline-flex items-center bg-[var(--status-warning)] text-white font-medium hover:opacity-90"
-                    >
-                      {isResellerWorkspace
-                        ? "Konfirmasi Poin & Terbitkan"
-                        : "Pilih Paket Publikasi"}
-                    </Link>
-                    {canEdit && (
-                      <button
-                        type="button"
-                        onClick={onDisablePremiumNonDestructive}
-                        className="min-h-[40px] px-3.5 inline-flex items-center border border-[var(--status-warning)]/40 bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium hover:border-[var(--text-primary)]"
-                      >
-                        Terbitkan Tanpa Fitur Tambahan
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )}
 
               {canEdit && (
                 <div className="pt-2 flex flex-col sm:flex-row gap-3">

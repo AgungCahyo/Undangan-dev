@@ -77,9 +77,6 @@ export function BuilderE2EHarness({
           miniGameEntitled
           photoBoothEntitled
           readiness={readiness}
-          premiumAllowed
-          premiumConflicts={[]}
-          premiumMessage=""
           autosaveState="saved"
           dirty={false}
           publishing={false}
@@ -88,7 +85,6 @@ export function BuilderE2EHarness({
           onUndo={() => setHistory((prev) => undoEditorHistory(prev))}
           onRedo={() => setHistory((prev) => redoEditorHistory(prev))}
           onUpdateDocument={update}
-          onDisablePremiumNonDestructive={() => {}}
           onPublish={async () => {
             if (readiness.ready) {
               setIsPublished(true);

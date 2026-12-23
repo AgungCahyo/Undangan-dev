@@ -201,8 +201,8 @@ describe("reseller point helpers", () => {
     expect(RESELLER_STANDARD_ENTITLEMENTS.backgroundMusic).toBe(true);
     expect(RESELLER_STANDARD_ENTITLEMENTS.syncedLyrics).toBe(true);
     expect(RESELLER_STANDARD_ENTITLEMENTS.miniGame).toBe(true);
-    expect(RESELLER_STANDARD_ENTITLEMENTS.photoBooth).toBe(true);
-    expect(RESELLER_STANDARD_ENTITLEMENTS.photoWall).toBe(true);
+    expect(RESELLER_STANDARD_ENTITLEMENTS.photoBooth).toBe(false);
+    expect(RESELLER_STANDARD_ENTITLEMENTS.photoWall).toBe(false);
     expect(RESELLER_STANDARD_ENTITLEMENTS.removeBranding).toBe(false);
     expect(RESELLER_STANDARD_ENTITLEMENTS.customDomain).toBe(false);
   });

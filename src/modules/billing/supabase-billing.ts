@@ -18,6 +18,8 @@ import {
 } from "./packages-catalog";
 import { canTransitionOrderStatus, mergeEntitlements } from "./entitlements";
 import { validateCustomerOrderEligibility } from "./customer-status";
+import { getWorkspaceTenantType } from "@/src/server/workspace-tenant";
+import { isApprovedResellerTenantType } from "@/src/server/reseller-auth";
 import {
   computeRenewalWindow,
   evaluatePublicationLifecycle,
@@ -425,12 +427,22 @@ export async function createWorkspaceOrder(
     return { ok: false, status: 403, error: "Anda tidak memiliki izin membuat pesanan di workspace ini." };
   }
 
+  const tenantType = await getWorkspaceTenantType(auth.supabase, input.workspaceId);
+  if (isApprovedResellerTenantType(tenantType)) {
+    return {
+      ok: false,
+      status: 403,
+      error:
+        "Akun reseller tidak menggunakan checkout Personal. Gunakan saldo poin reseller untuk publikasi dan add-on.",
+    };
+  }
+
   if (input.packageCode === "addon-photobooth-wall") {
     return {
       ok: false,
       status: 400,
       error:
-        "Add-on ini sudah tidak dijual terpisah karena PhotoBooth tersedia di paket Basic dan Live PhotoWall tersedia di paket Premium.",
+        "Add-on lama ini sudah diarsipkan. Gunakan add-on PhotoBooth, PhotoWall, atau Bundel terbaru.",
     };
   }
   if (input.packageCode === "standard") {
@@ -715,6 +727,16 @@ export async function createOrGetOrderSnapToken(
       ok: false,
       status: 403,
       error: "Anda tidak memiliki izin membayar pesanan di workspace ini.",
+    };
+  }
+
+  const tenantType = await getWorkspaceTenantType(auth.supabase, String(order.workspace_id));
+  if (isApprovedResellerTenantType(tenantType)) {
+    return {
+      ok: false,
+      status: 403,
+      error:
+        "Akun reseller tidak menggunakan checkout Midtrans Personal. Gunakan saldo poin reseller.",
     };
   }
 
@@ -1528,8 +1550,8 @@ export async function platformAdminManageInvitation(
         maxGuests: null,
         maxStorageMb: 1000,
         canPublish: true,
-        photoBooth: true,
-        photoWall: true,
+        photoBooth: false,
+        photoWall: false,
         whatsappBlast: false,
         removeBranding: true,
         premiumTemplates: true,

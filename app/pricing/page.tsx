@@ -85,7 +85,7 @@ function PlanCard({ pkg }: { pkg: PackageCatalogItem }) {
           {formatIdr(pkg.priceIdr)}
         </p>
         <p className="font-body text-xs text-[var(--text-tertiary)] mt-1">
-          {isFree ? "Tanpa biaya · bayar per undangan saat siap terbit" : getBillingCycleLabel(pkg.billingCycle, pkg.kind)}
+          {isFree ? "Tanpa biaya · bayar per undangan saat siap terbit" : getBillingCycleLabel(pkg.billingCycle, pkg.kind, pkg.code)}
         </p>
       </div>
 
@@ -169,7 +169,7 @@ function AddonRow({ pkg }: { pkg: PackageCatalogItem }) {
             {formatIdr(pkg.priceIdr)}
           </p>
           <p className="font-body text-xs text-[var(--text-tertiary)]">
-            {getBillingCycleLabel(pkg.billingCycle, pkg.kind)}
+            {getBillingCycleLabel(pkg.billingCycle, pkg.kind, pkg.code)}
           </p>
         </div>
         <Link

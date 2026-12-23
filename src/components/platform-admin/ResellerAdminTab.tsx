@@ -7,6 +7,7 @@ import {
   RESELLER_POINT_ENTRY_LABELS,
   formatPoints,
   isPointAdditionEntry,
+  type ResellerAddonConfigRow,
 } from "@/src/modules/reseller/point-helpers";
 import type {
   ResellerPointLedgerEntry,
@@ -100,9 +101,14 @@ export function ResellerAdminTab() {
   const [loading, setLoading] = useState(true);
   const [schemaReady, setSchemaReady] = useState(true);
   const [pointSchemaReady, setPointSchemaReady] = useState(true);
+  const [addonSchemaReady, setAddonSchemaReady] = useState(true);
   const [applications, setApplications] = useState<AdminApplicationRow[]>([]);
   const [resellers, setResellers] = useState<AdminResellerRow[]>([]);
   const [packages, setPackages] = useState<ResellerPointPackageRow[]>([]);
+  const [addonConfigs, setAddonConfigs] = useState<ResellerAddonConfigRow[]>([]);
+  const [addonDrafts, setAddonDrafts] = useState<
+    Record<string, { pointCost: string; isActive: boolean }>
+  >({});
   const [pointOrders, setPointOrders] = useState<ResellerPointOrderRow[]>([]);
   const [recentLedger, setRecentLedger] = useState<AdminRecentLedgerRow[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -158,7 +164,9 @@ export function ResellerAdminTab() {
 
       const jsonPoints = (await resPoints.json().catch(() => ({}))) as {
         schemaReady?: boolean;
+        addonSchemaReady?: boolean;
         packages?: ResellerPointPackageRow[];
+        addonConfigs?: ResellerAddonConfigRow[];
         orders?: ResellerPointOrderRow[];
         recentLedger?: AdminRecentLedgerRow[];
       };
@@ -168,7 +176,15 @@ export function ResellerAdminTab() {
       setResellers(jsonResellers.resellers ?? []);
       if (resPoints.ok) {
         setPointSchemaReady(Boolean(jsonPoints.schemaReady ?? true));
+        setAddonSchemaReady(Boolean(jsonPoints.addonSchemaReady ?? true));
         setPackages(jsonPoints.packages ?? []);
+        const cfgs = jsonPoints.addonConfigs ?? [];
+        setAddonConfigs(cfgs);
+        setAddonDrafts(
+          Object.fromEntries(
+            cfgs.map((c) => [c.code, { pointCost: String(c.pointCost), isActive: c.isActive }])
+          )
+        );
         setPointOrders(jsonPoints.orders ?? []);
         setRecentLedger(jsonPoints.recentLedger ?? []);
       }
@@ -195,7 +211,9 @@ export function ResellerAdminTab() {
         ok: res.ok,
         json: (await res.json().catch(() => ({}))) as {
           schemaReady?: boolean;
+          addonSchemaReady?: boolean;
           packages?: ResellerPointPackageRow[];
+          addonConfigs?: ResellerAddonConfigRow[];
           orders?: ResellerPointOrderRow[];
           recentLedger?: AdminRecentLedgerRow[];
         },
@@ -211,7 +229,15 @@ export function ResellerAdminTab() {
         setResellers(resResellers.json.resellers ?? []);
         if (resPoints.ok) {
           setPointSchemaReady(Boolean(resPoints.json.schemaReady ?? true));
+          setAddonSchemaReady(Boolean(resPoints.json.addonSchemaReady ?? true));
           setPackages(resPoints.json.packages ?? []);
+          const cfgs = resPoints.json.addonConfigs ?? [];
+          setAddonConfigs(cfgs);
+          setAddonDrafts(
+            Object.fromEntries(
+              cfgs.map((c) => [c.code, { pointCost: String(c.pointCost), isActive: c.isActive }])
+            )
+          );
           setPointOrders(resPoints.json.orders ?? []);
           setRecentLedger(resPoints.json.recentLedger ?? []);
         }
@@ -366,6 +392,42 @@ export function ResellerAdminTab() {
     }
   };
 
+  const handleSaveAddonConfig = async (cfg: ResellerAddonConfigRow) => {
+    const draft = addonDrafts[cfg.code] ?? {
+      pointCost: String(cfg.pointCost),
+      isActive: cfg.isActive,
+    };
+    const parsedCost = Math.trunc(Number(draft.pointCost));
+    if (!Number.isInteger(parsedCost) || parsedCost < 0 || parsedCost > 1000) {
+      setFeedback({ kind: "err", text: "Biaya poin add-on harus bilangan bulat 0–1000." });
+      return;
+    }
+    setBusyId(`addon:${cfg.code}`);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/platform-admin/points", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "upsert_addon_config",
+          code: cfg.code,
+          pointCost: parsedCost,
+          isActive: draft.isActive,
+        }),
+      });
+      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) throw new Error(json.error || "Gagal menyimpan konfigurasi add-on.");
+      await loadData();
+      const msg = `Konfigurasi add-on "${cfg.name}" berhasil disimpan.`;
+      setFeedback({ kind: "ok", text: msg });
+      toast.success(msg);
+    } catch (err) {
+      setFeedback({ kind: "err", text: getErrorMessage(err, "Gagal menyimpan konfigurasi add-on.") });
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const handleAdjustPointsSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!adjustTarget) return;
@@ -439,6 +501,13 @@ export function ResellerAdminTab() {
         <InlineFeedback
           kind="info"
           message="Skema sistem poin reseller (migrasi 035) belum dijalankan di database. Jalankan migrasi 035 pada Supabase SQL Editor."
+        />
+      )}
+
+      {!addonSchemaReady && (
+        <InlineFeedback
+          kind="info"
+          message="Konfigurasi add-on PhotoBooth & PhotoWall (migrasi 036) belum dijalankan di database. Jalankan migrasi 036 pada Supabase SQL Editor."
         />
       )}
 
@@ -825,6 +894,103 @@ export function ResellerAdminTab() {
                     </td>
                   </tr>
                 ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {/* Section 2B: Reseller PhotoBooth & PhotoWall Add-on Configuration */}
+      <section className="space-y-3">
+        <div className="space-y-1">
+          <h2 className="font-display text-xl text-[var(--text-primary)]">
+            Add-on PhotoBooth &amp; PhotoWall (Reseller)
+          </h2>
+          <p className="font-body text-xs text-[var(--text-tertiary)]">
+            Tetapkan biaya poin dan status aktif add-on reseller. Semua add-on menggunakan saldo
+            poin reseller yang sama dan default nonaktif hingga disetujui pemilik platform.
+          </p>
+        </div>
+
+        {addonConfigs.length === 0 ? (
+          <div className="border border-dashed border-[var(--border)] bg-[var(--bg-elevated)] p-5">
+            <p className="font-body text-sm text-[var(--text-secondary)]">
+              Belum ada baris konfigurasi add-on. Jalankan migrasi 036 untuk mengisi SKU awal
+              (nonaktif, 0 poin).
+            </p>
+          </div>
+        ) : (
+          <div className="border border-[var(--border)] bg-[var(--bg-elevated)] overflow-x-auto">
+            <table className="w-full text-left font-body text-sm">
+              <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
+                <tr>
+                  <th className="px-4 py-3 font-medium">Kode</th>
+                  <th className="px-4 py-3 font-medium">Add-on</th>
+                  <th className="px-4 py-3 font-medium text-right">Biaya Poin</th>
+                  <th className="px-4 py-3 font-medium">Aktif</th>
+                  <th className="px-4 py-3 font-medium text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border-subtle)]">
+                {addonConfigs.map((cfg) => {
+                  const draft = addonDrafts[cfg.code] ?? {
+                    pointCost: String(cfg.pointCost),
+                    isActive: cfg.isActive,
+                  };
+                  return (
+                    <tr key={cfg.code}>
+                      <td className="px-4 py-3 font-mono text-xs whitespace-nowrap">{cfg.code}</td>
+                      <td className="px-4 py-3">
+                        <p className="text-[var(--text-primary)]">{cfg.name}</p>
+                        {cfg.description && (
+                          <p className="text-xs text-[var(--text-tertiary)]">{cfg.description}</p>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-right whitespace-nowrap">
+                        <input
+                          type="number"
+                          min={0}
+                          max={1000}
+                          step={1}
+                          aria-label={`Biaya poin ${cfg.name}`}
+                          value={draft.pointCost}
+                          onChange={(e) =>
+                            setAddonDrafts((prev) => ({
+                              ...prev,
+                              [cfg.code]: { ...draft, pointCost: e.target.value },
+                            }))
+                          }
+                          className="input-box !w-24 text-right tabular-nums inline-block"
+                        />
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <label className="inline-flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={draft.isActive}
+                            onChange={(e) =>
+                              setAddonDrafts((prev) => ({
+                                ...prev,
+                                [cfg.code]: { ...draft, isActive: e.target.checked },
+                              }))
+                            }
+                          />
+                          {draft.isActive ? "Aktif" : "Nonaktif"}
+                        </label>
+                      </td>
+                      <td className="px-4 py-3 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          disabled={busyId === `addon:${cfg.code}` || !addonSchemaReady}
+                          onClick={() => void handleSaveAddonConfig(cfg)}
+                          className="btn-editorial-sm !min-h-[32px] !py-1 !px-3 disabled:opacity-50"
+                        >
+                          {busyId === `addon:${cfg.code}` ? "Menyimpan..." : "Simpan"}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

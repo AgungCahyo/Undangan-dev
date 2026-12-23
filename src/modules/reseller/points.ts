@@ -10,17 +10,22 @@ import {
 } from "@/src/server/reseller-auth";
 import { validateInvitationDocument } from "@/src/modules/invitations/schema";
 import {
+  RESELLER_PHOTO_ADDON_CODES,
   RESELLER_PUBLISH_POINT_COST,
   RESELLER_REACTIVATION_POINT_COST,
   RESELLER_STANDARD_ENTITLEMENTS,
   buildResellerPointIdempotencyKey,
   computeResellerPublicationWindow,
   deriveResellerInvitationLifecycle,
+  isResellerAddonCode,
   validatePointPackageInput,
   validateResellerPointCount,
+  type ResellerAddonCode,
+  type ResellerAddonConfigRow,
   type ResellerPointEntryType,
   type ResellerPointOrderStatus,
 } from "./point-helpers";
+import { getInvitationEntitlements } from "@/src/modules/billing/supabase-billing";
 
 export interface ResellerPointLedgerEntry {
   id: string;
@@ -218,13 +223,15 @@ async function grantResellerStandardEntitlementIdempotent(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const packageCode = "reseller-point";
 
-  // Deactivate stale reseller entitlements for the same invitation so the fresh 6-month grant is authoritative.
+  // Deactivate ONLY stale publication grants (`package_code = 'reseller-point'`)
+  // so per-invitation add-ons (`reseller-addon-*`) and legacy grants stay intact on reactivation.
   await db
     .from("entitlements")
     .update({ is_active: false })
     .eq("workspace_id", input.workspaceId)
     .eq("invitation_id", input.invitationId)
     .eq("source_type", "override")
+    .eq("package_code", packageCode)
     .eq("is_active", true)
     .neq("source_ref", input.sourceRef)
     .then(() => undefined, () => undefined);
@@ -1308,6 +1315,484 @@ export async function publishOrReactivateResellerInvitation(
       pointsConsumed: pointCost,
       balancePoints: consumed.balancePoints,
       availablePoints: consumed.availablePoints,
+      duplicate: consumed.duplicate,
+    },
+  };
+}
+
+const DEFAULT_INACTIVE_RESELLER_ADDONS: readonly ResellerAddonConfigRow[] = [
+  {
+    code: "photobooth",
+    name: "Add-on PhotoBooth",
+    description:
+      "Aktifkan fitur kamera PhotoBooth tamu untuk satu undangan klien. Tetap aktif saat undangan diaktifkan ulang.",
+    features: { photoBooth: true },
+    pointCost: 0,
+    isActive: false,
+    sortOrder: 10,
+    updatedAt: "",
+  },
+  {
+    code: "photowall",
+    name: "Add-on PhotoWall",
+    description:
+      "Aktifkan layar Live PhotoWall venue untuk satu undangan klien. Tetap aktif saat undangan diaktifkan ulang.",
+    features: { photoWall: true },
+    pointCost: 0,
+    isActive: false,
+    sortOrder: 20,
+    updatedAt: "",
+  },
+  {
+    code: "photobooth_bundle",
+    name: "Bundel PhotoBooth & PhotoWall",
+    description:
+      "Aktifkan PhotoBooth dan PhotoWall sekaligus untuk satu undangan klien. Tetap aktif saat undangan diaktifkan ulang.",
+    features: { photoBooth: true, photoWall: true },
+    pointCost: 0,
+    isActive: false,
+    sortOrder: 30,
+    updatedAt: "",
+  },
+];
+
+function mapResellerAddonConfigRow(row: Record<string, unknown>): ResellerAddonConfigRow {
+  const code = String(row.code ?? "photobooth");
+  const rawFeatures =
+    row.features && typeof row.features === "object"
+      ? (row.features as Record<string, unknown>)
+      : {};
+  return {
+    code: isResellerAddonCode(code) ? code : "photobooth",
+    name: String(row.name ?? ""),
+    description: String(row.description ?? ""),
+    features: {
+      ...(rawFeatures.photoBooth === true ? { photoBooth: true } : {}),
+      ...(rawFeatures.photoWall === true ? { photoWall: true } : {}),
+    },
+    pointCost: Number(row.point_cost ?? 0),
+    isActive: Boolean(row.is_active),
+    sortOrder: Number(row.sort_order ?? 10),
+    updatedAt: String(row.updated_at ?? ""),
+  };
+}
+
+export async function listResellerAddonConfigs(options?: {
+  includeInactive?: boolean;
+}): Promise<{ addons: ResellerAddonConfigRow[]; schemaReady: boolean }> {
+  const includeInactive = Boolean(options?.includeInactive);
+  const fallback = includeInactive
+    ? [...DEFAULT_INACTIVE_RESELLER_ADDONS]
+    : DEFAULT_INACTIVE_RESELLER_ADDONS.filter((a) => a.isActive);
+
+  const db = serviceClient();
+  if (!db) {
+    return { addons: fallback, schemaReady: false };
+  }
+
+  let query = db
+    .from("reseller_addon_configs")
+    .select("*")
+    .order("sort_order", { ascending: true });
+  if (!includeInactive) {
+    query = query.eq("is_active", true);
+  }
+
+  const { data, error } = await query;
+  if (error) {
+    return { addons: fallback, schemaReady: !isMissingRelationError(error) };
+  }
+  if (!data || data.length === 0) {
+    return { addons: fallback, schemaReady: true };
+  }
+
+  return {
+    addons: data.map((row) => mapResellerAddonConfigRow(row as Record<string, unknown>)),
+    schemaReady: true,
+  };
+}
+
+export async function adminUpsertResellerAddonConfig(
+  actorUserId: string,
+  input: {
+    code: ResellerAddonCode;
+    name?: string;
+    description?: string;
+    pointCost: number;
+    isActive: boolean;
+  }
+): Promise<PointResult<ResellerAddonConfigRow>> {
+  if (!(RESELLER_PHOTO_ADDON_CODES as readonly string[]).includes(input.code)) {
+    return { ok: false, status: 400, error: "Kode add-on reseller tidak valid." };
+  }
+  if (!Number.isInteger(input.pointCost) || input.pointCost < 0 || input.pointCost > 1000) {
+    return { ok: false, status: 400, error: "Biaya poin add-on harus bilangan bulat 0–1.000." };
+  }
+  if (input.isActive && input.pointCost <= 0) {
+    return {
+      ok: false,
+      status: 400,
+      error: "Tetapkan jumlah poin > 0 sebelum mengaktifkan add-on reseller.",
+    };
+  }
+
+  const db = serviceClient();
+  if (!db) {
+    return { ok: false, status: 503, error: "Konfigurasi database server belum tersedia." };
+  }
+
+  const defaultRow = DEFAULT_INACTIVE_RESELLER_ADDONS.find((a) => a.code === input.code)!;
+  const now = new Date().toISOString();
+  const payload = {
+    code: input.code,
+    name: input.name?.trim() || defaultRow.name,
+    description:
+      input.description !== undefined ? input.description.trim().slice(0, 300) : defaultRow.description,
+    features: defaultRow.features,
+    point_cost: input.pointCost,
+    is_active: input.isActive,
+    sort_order: defaultRow.sortOrder,
+    updated_by: actorUserId,
+    updated_at: now,
+  };
+
+  const { data, error } = await db
+    .from("reseller_addon_configs")
+    .upsert(payload, { onConflict: "code" })
+    .select("*")
+    .single();
+
+  if (error || !data) {
+    if (isMissingRelationError(error)) {
+      return {
+        ok: false,
+        status: 503,
+        error: "Skema add-on reseller belum tersedia. Jalankan migrasi 036 terlebih dahulu.",
+      };
+    }
+    return { ok: false, status: 500, error: "Gagal menyimpan konfigurasi add-on reseller." };
+  }
+
+  await db
+    .from("audit_logs")
+    .insert({
+      actor_user_id: actorUserId,
+      action: "reseller_addon.config_updated",
+      target_type: "reseller_addon_config",
+      target_id: input.code,
+      diff: { pointCost: input.pointCost, isActive: input.isActive },
+    })
+    .then(() => undefined, () => undefined);
+
+  return { ok: true, data: mapResellerAddonConfigRow(data as Record<string, unknown>) };
+}
+
+/**
+ * Purchases a PhotoBooth / PhotoWall / Bundle add-on for a SINGLE reseller invitation
+ * using the EXISTING `reseller_point_accounts` balance (no separate balance, no Midtrans).
+ *
+ * - Strictly idempotent per `clientRequestId`.
+ * - Atomic reserve -> grant non-expiring invitation-scoped entitlement -> consume (or release on failure).
+ * - Reactivating the invitation later preserves this entitlement without charging add-on points again.
+ */
+export async function purchaseResellerInvitationAddon(
+  auth: AuthContext,
+  input: {
+    workspaceId: string;
+    invitationId: string;
+    addonCode: ResellerAddonCode;
+    clientRequestId: string;
+  }
+): Promise<
+  PointResult<{
+    addonCode: ResellerAddonCode;
+    invitationId: string;
+    pointsConsumed: number;
+    balancePoints: number;
+    availablePoints: number;
+    features: { photoBooth?: boolean; photoWall?: boolean };
+    duplicate: boolean;
+  }>
+> {
+  const access = await requireApprovedResellerWorkspace(auth, input.workspaceId, {
+    allowedRoles: ["owner", "editor"],
+    requireActive: true,
+  });
+  if (!access.ok) return access;
+
+  if (!isResellerAddonCode(input.addonCode)) {
+    return { ok: false, status: 400, error: "Kode add-on reseller tidak valid." };
+  }
+
+  const db = serviceClient();
+  if (!db) {
+    return { ok: false, status: 503, error: "Konfigurasi database server belum tersedia." };
+  }
+
+  const { data: inv, error: invErr } = await db
+    .from("invitations")
+    .select("id, workspace_id, slug, status, is_legacy_root")
+    .eq("id", input.invitationId)
+    .eq("workspace_id", input.workspaceId)
+    .maybeSingle();
+
+  if (invErr || !inv) {
+    return { ok: false, status: 404, error: "Undangan tidak ditemukan di workspace Anda." };
+  }
+  if (inv.is_legacy_root) {
+    return { ok: false, status: 400, error: "Undangan utama produksi tidak menggunakan add-on poin reseller." };
+  }
+  if (inv.status === "archived" || inv.status === "suspended") {
+    return {
+      ok: false,
+      status: 409,
+      error: "Add-on tidak dapat dibeli untuk undangan yang diarsipkan atau ditangguhkan.",
+    };
+  }
+
+  const refId = `${input.invitationId}:${input.addonCode}`;
+  const reserveKey = buildResellerPointIdempotencyKey("reserve", refId, input.clientRequestId);
+  const consumeKey = buildResellerPointIdempotencyKey("consume", refId, input.clientRequestId);
+  const releaseKey = buildResellerPointIdempotencyKey("release", refId, input.clientRequestId);
+  const packageCode = `reseller-addon-${input.addonCode}`;
+
+  // 1) Fast-path idempotency check
+  const { data: existingConsume, error: ledErr } = await db
+    .from("reseller_point_ledger")
+    .select("id, points, metadata, balance_after_points, reserved_after_points")
+    .eq("idempotency_key", consumeKey)
+    .eq("workspace_id", input.workspaceId)
+    .maybeSingle();
+
+  if (ledErr && isMissingRelationError(ledErr)) {
+    return { ok: false, status: 503, error: "Skema poin reseller belum siap. Jalankan migrasi 035." };
+  }
+
+  if (existingConsume) {
+    const meta =
+      existingConsume.metadata && typeof existingConsume.metadata === "object"
+        ? (existingConsume.metadata as Record<string, unknown>)
+        : {};
+    const { data: accNow } = await db
+      .from("reseller_point_accounts")
+      .select("balance_points, reserved_points")
+      .eq("workspace_id", input.workspaceId)
+      .maybeSingle();
+    const bal = Number(accNow?.balance_points ?? existingConsume.balance_after_points ?? 0);
+    const resv = Number(accNow?.reserved_points ?? existingConsume.reserved_after_points ?? 0);
+    return {
+      ok: true,
+      data: {
+        addonCode: input.addonCode,
+        invitationId: input.invitationId,
+        pointsConsumed: Number(meta.pointCost ?? existingConsume.points ?? 0),
+        balancePoints: bal,
+        availablePoints: Math.max(0, bal - resv),
+        features: {
+          ...(input.addonCode !== "photowall" ? { photoBooth: true } : {}),
+          ...(input.addonCode !== "photobooth" ? { photoWall: true } : {}),
+        },
+        duplicate: true,
+      },
+    };
+  }
+
+  // 2) Load active admin-configured add-on price
+  const { data: addonCfg, error: cfgErr } = await db
+    .from("reseller_addon_configs")
+    .select("*")
+    .eq("code", input.addonCode)
+    .maybeSingle();
+
+  if (cfgErr) {
+    if (isMissingRelationError(cfgErr)) {
+      return {
+        ok: false,
+        status: 503,
+        error: "Skema add-on reseller belum siap. Jalankan migrasi 036 terlebih dahulu.",
+      };
+    }
+    return { ok: false, status: 500, error: "Gagal membaca konfigurasi add-on reseller." };
+  }
+
+  if (!addonCfg || !addonCfg.is_active || Number(addonCfg.point_cost ?? 0) <= 0) {
+    return {
+      ok: false,
+      status: 400,
+      error: "Add-on ini belum diaktifkan atau tarif poinnya belum ditetapkan admin.",
+    };
+  }
+
+  const pointCost = Number(addonCfg.point_cost);
+  const cfgMapped = mapResellerAddonConfigRow(addonCfg as Record<string, unknown>);
+
+  // 3) Guard against duplicate active add-on entitlement on the same invitation
+  const currentEnt = await getInvitationEntitlements(db, input.invitationId, input.workspaceId, {
+    isLegacyRoot: false,
+  });
+  if (input.addonCode === "photobooth" && currentEnt.effective.photoBooth) {
+    return { ok: false, status: 409, error: "Add-on PhotoBooth sudah aktif pada undangan ini." };
+  }
+  if (input.addonCode === "photowall" && currentEnt.effective.photoWall) {
+    return { ok: false, status: 409, error: "Add-on PhotoWall sudah aktif pada undangan ini." };
+  }
+  if (
+    input.addonCode === "photobooth_bundle" &&
+    currentEnt.effective.photoBooth &&
+    currentEnt.effective.photoWall
+  ) {
+    return {
+      ok: false,
+      status: 409,
+      error: "Add-on PhotoBooth dan PhotoWall sudah aktif pada undangan ini.",
+    };
+  }
+
+  // 4) Reserve points atomically
+  const { data: reserveRes, error: reserveErr } = await db.rpc("reseller_point_reserve", {
+    p_workspace_id: input.workspaceId,
+    p_points: pointCost,
+    p_reference_type: "invitation_addon",
+    p_reference_id: input.invitationId,
+    p_idempotency_key: reserveKey,
+    p_note: `Reservasi ${pointCost} poin untuk ${cfgMapped.name} (${String(inv.slug)})`,
+    p_actor_user_id: auth.user.id,
+    p_metadata: { slug: String(inv.slug), addonCode: input.addonCode, pointCost },
+  });
+
+  if (reserveErr) {
+    const mapped = mapPointRpcError(reserveErr, "Gagal mereservasi poin untuk add-on.");
+    return { ok: false, status: mapped.status, error: mapped.error };
+  }
+  if (!parsePointRpcRow(reserveRes)) {
+    return { ok: false, status: 500, error: "Respons reservasi poin add-on tidak valid." };
+  }
+
+  const releaseOnFailure = async (reason: string) => {
+    await db.rpc("reseller_point_release", {
+      p_workspace_id: input.workspaceId,
+      p_points: pointCost,
+      p_reference_type: "invitation_addon",
+      p_reference_id: input.invitationId,
+      p_idempotency_key: releaseKey,
+      p_note: `Pengembalian reservasi add-on karena gagal: ${reason.slice(0, 180)}`,
+      p_actor_user_id: auth.user.id,
+      p_metadata: { slug: String(inv.slug), addonCode: input.addonCode, pointCost },
+    });
+  };
+
+  // 5) Grant non-expiring invitation-scoped entitlement (`expires_at: null`, follows invitation lifecycle)
+  const entPayload = {
+    workspace_id: input.workspaceId,
+    invitation_id: input.invitationId,
+    source_type: "override" as const,
+    source_ref: consumeKey,
+    package_code: packageCode,
+    features: cfgMapped.features as unknown as Record<string, unknown>,
+    expires_at: null,
+    is_active: true,
+    granted_by: auth.user.id,
+  };
+
+  let entErr: { message?: string; code?: string } | null = null;
+  const upsertRes = await db.from("entitlements").upsert(entPayload, { onConflict: "source_ref" });
+  entErr = upsertRes.error;
+  if (entErr && isOnConflictTargetError(entErr) && !isMissingSourceRefColumn(entErr)) {
+    const { data: existingByRef } = await db
+      .from("entitlements")
+      .select("id")
+      .eq("source_ref", consumeKey)
+      .limit(1)
+      .maybeSingle();
+    if (existingByRef?.id) {
+      entErr = (await db.from("entitlements").update(entPayload).eq("id", existingByRef.id)).error;
+    } else {
+      entErr = (await db.from("entitlements").insert(entPayload)).error;
+    }
+  } else if (entErr && isMissingSourceRefColumn(entErr)) {
+    entErr = (
+      await db.from("entitlements").insert({
+        workspace_id: input.workspaceId,
+        invitation_id: input.invitationId,
+        source_type: "override",
+        package_code: packageCode,
+        features: cfgMapped.features as unknown as Record<string, unknown>,
+        expires_at: null,
+        is_active: true,
+        granted_by: auth.user.id,
+      })
+    ).error;
+  }
+
+  if (entErr) {
+    await releaseOnFailure(entErr.message || "Gagal mengaktifkan entitlement add-on");
+    return {
+      ok: false,
+      status: 500,
+      error: "Gagal mengaktifkan add-on pada undangan. Poin reservasi telah dikembalikan.",
+    };
+  }
+
+  // 6) Finalize point consumption
+  const { data: consumeRes, error: consumeErr } = await db.rpc("reseller_point_consume", {
+    p_workspace_id: input.workspaceId,
+    p_points: pointCost,
+    p_reference_type: "invitation_addon",
+    p_reference_id: input.invitationId,
+    p_idempotency_key: consumeKey,
+    p_note: `Pembelian ${cfgMapped.name} (${String(inv.slug)}, ${pointCost} poin)`,
+    p_actor_user_id: auth.user.id,
+    p_metadata: {
+      slug: String(inv.slug),
+      addonCode: input.addonCode,
+      pointCost,
+      features: cfgMapped.features,
+    },
+  });
+
+  if (consumeErr) {
+    // Deactivate granted entitlement and release reservation if final consumption fails
+    await db
+      .from("entitlements")
+      .update({ is_active: false })
+      .eq("source_ref", consumeKey)
+      .then(() => undefined, () => undefined);
+    await releaseOnFailure(consumeErr.message || "Gagal menyelesaikan pemotongan poin add-on");
+    return { ok: false, status: 500, error: "Gagal menyelesaikan pemotongan poin add-on." };
+  }
+
+  const consumed = parsePointRpcRow(consumeRes);
+  if (!consumed) {
+    return { ok: false, status: 500, error: "Respons konsumsi poin add-on tidak valid." };
+  }
+
+  await db
+    .from("audit_logs")
+    .insert({
+      actor_user_id: auth.user.id,
+      workspace_id: input.workspaceId,
+      invitation_id: input.invitationId,
+      action: "invitation.reseller_addon_purchased",
+      target_type: "invitation",
+      target_id: input.invitationId,
+      diff: {
+        slug: String(inv.slug),
+        addonCode: input.addonCode,
+        pointCost,
+        balanceAfter: consumed.balancePoints,
+      },
+    })
+    .then(() => undefined, () => undefined);
+
+  return {
+    ok: true,
+    data: {
+      addonCode: input.addonCode,
+      invitationId: input.invitationId,
+      pointsConsumed: pointCost,
+      balancePoints: consumed.balancePoints,
+      availablePoints: consumed.availablePoints,
+      features: cfgMapped.features,
       duplicate: consumed.duplicate,
     },
   };

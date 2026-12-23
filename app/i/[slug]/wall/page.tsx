@@ -12,7 +12,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const resolved = await resolvePublishedInvitationBySlug(slug);
-  if (!resolved) return { title: "Photo Wall Tidak Ditemukan" };
+  if (!resolved || !resolved.photoWallEntitled) return { title: "Photo Wall Tidak Ditemukan" };
   return {
     title: `Photo Wall — ${resolved.document.couple.displayPair}`,
     robots: { index: false, follow: false },
@@ -26,7 +26,7 @@ export default async function TenantPhotoWallPage({
 }) {
   const { slug } = await params;
   const resolved = await resolvePublishedInvitationBySlug(slug);
-  if (!resolved) {
+  if (!resolved || !resolved.photoWallEntitled) {
     notFound();
   }
 

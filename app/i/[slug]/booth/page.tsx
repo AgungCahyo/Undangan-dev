@@ -20,7 +20,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const resolved = await resolvePublishedInvitationBySlug(slug);
-  if (!resolved) return { title: "PhotoBooth Tidak Ditemukan" };
+  if (!resolved || !resolved.photoBoothEntitled) return { title: "PhotoBooth Tidak Ditemukan" };
   return {
     title: `PhotoBooth — ${resolved.document.couple.displayPair}`,
     robots: { index: false, follow: false },
@@ -37,7 +37,7 @@ export default async function TenantBoothPage({
   const { slug } = await params;
   const sp = await searchParams;
   const resolved = await resolvePublishedInvitationBySlug(slug);
-  if (!resolved) {
+  if (!resolved || !resolved.photoBoothEntitled) {
     notFound();
   }
 

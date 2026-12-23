@@ -78,6 +78,18 @@ export const HIDDEN_CUSTOMER_PACKAGE_CODES: ReadonlySet<string> = new Set([
   "addon-photobooth-wall",
 ]);
 
+export const PERSONAL_PHOTO_ADDON_CODES = [
+  "addon-photobooth",
+  "addon-photowall",
+  "addon-photobooth-bundle",
+] as const;
+
+export type PersonalPhotoAddonCode = (typeof PERSONAL_PHOTO_ADDON_CODES)[number];
+
+export function isPersonalPhotoAddonCode(code: string): code is PersonalPhotoAddonCode {
+  return (PERSONAL_PHOTO_ADDON_CODES as readonly string[]).includes(code);
+}
+
 export function isCustomerVisiblePackage(
   pkg: Pick<PackageCatalogItem, "code" | "isActive">
 ): boolean {
@@ -132,7 +144,7 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
     code: "basic",
     name: "Basic",
     tagline:
-      "Terbitkan undangan 12 bulan dengan tamu tak terbatas, musik latar, galeri, RSVP, PhotoBooth, dan bebas edit.",
+      "Terbitkan undangan 12 bulan dengan tamu tak terbatas, musik latar, galeri, RSVP, dan bebas edit. PhotoBooth & PhotoWall tersedia sebagai add-on.",
     kind: "plan",
     priceIdr: 49000,
     billingCycle: "annual",
@@ -141,7 +153,7 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
       maxGuests: null,
       maxStorageMb: 200,
       canPublish: true,
-      photoBooth: true,
+      photoBooth: false,
       photoWall: false,
       whatsappBlast: false,
       removeBranding: false,
@@ -154,14 +166,14 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
     isActive: true,
     isFeatured: false,
     sortOrder: 20,
-    priceVersion: 3,
+    priceVersion: 4,
   },
   {
     id: "seed-premium",
     code: "premium",
     name: "Premium",
     tagline:
-      "Semua fitur Basic plus template premium, lirik tersinkron, Mini Game, PhotoWall venue, tanpa label KalaNikah, dan ruang media 1.000 MB.",
+      "Semua fitur Basic plus template premium, lirik tersinkron, Mini Game, tanpa label KalaNikah, dan ruang media 1.000 MB. PhotoBooth & PhotoWall tersedia sebagai add-on.",
     kind: "plan",
     priceIdr: 89000,
     billingCycle: "annual",
@@ -170,8 +182,8 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
       maxGuests: null,
       maxStorageMb: 1000,
       canPublish: true,
-      photoBooth: true,
-      photoWall: true,
+      photoBooth: false,
+      photoWall: false,
       whatsappBlast: false,
       removeBranding: true,
       premiumTemplates: true,
@@ -183,7 +195,7 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
     isActive: true,
     isFeatured: true,
     sortOrder: 30,
-    priceVersion: 3,
+    priceVersion: 4,
   },
   {
     id: "seed-addon-photobooth-wall",
@@ -202,6 +214,58 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
     isFeatured: false,
     sortOrder: 40,
     priceVersion: 1,
+  },
+  {
+    id: "seed-addon-photobooth",
+    code: "addon-photobooth",
+    name: "Add-on PhotoBooth",
+    tagline:
+      "Aktifkan kamera PhotoBooth tamu untuk undangan ini. Mengikuti masa aktif publikasi undangan.",
+    kind: "addon",
+    priceIdr: 29000,
+    billingCycle: "one_time",
+    entitlements: {
+      photoBooth: true,
+    },
+    isActive: true,
+    isFeatured: false,
+    sortOrder: 42,
+    priceVersion: 2,
+  },
+  {
+    id: "seed-addon-photowall",
+    code: "addon-photowall",
+    name: "Add-on PhotoWall",
+    tagline:
+      "Aktifkan layar Live PhotoWall untuk venue acara. Mengikuti masa aktif publikasi undangan.",
+    kind: "addon",
+    priceIdr: 25000,
+    billingCycle: "one_time",
+    entitlements: {
+      photoWall: true,
+    },
+    isActive: true,
+    isFeatured: false,
+    sortOrder: 44,
+    priceVersion: 2,
+  },
+  {
+    id: "seed-addon-photobooth-bundle",
+    code: "addon-photobooth-bundle",
+    name: "Bundel PhotoBooth & PhotoWall",
+    tagline:
+      "Aktifkan PhotoBooth tamu dan Live PhotoWall sekaligus. Mengikuti masa aktif publikasi undangan.",
+    kind: "addon",
+    priceIdr: 45000,
+    billingCycle: "one_time",
+    entitlements: {
+      photoBooth: true,
+      photoWall: true,
+    },
+    isActive: true,
+    isFeatured: false,
+    sortOrder: 46,
+    priceVersion: 2,
   },
   {
     id: "seed-addon-custom-domain",
@@ -258,9 +322,16 @@ export function formatIdr(amount: number): string {
   }).format(amount);
 }
 
-export function getBillingCycleLabel(cycle: BillingCycle, kind?: PackageKind): string {
+export function getBillingCycleLabel(
+  cycle: BillingCycle,
+  kind?: PackageKind,
+  code?: string
+): string {
   if (kind === "plan" && cycle === "annual") {
     return "aktif 12 bulan sejak terbit";
+  }
+  if (code && isPersonalPhotoAddonCode(code)) {
+    return "mengikuti masa aktif undangan";
   }
   return cycle === "annual" ? "per tahun" : "sekali bayar";
 }

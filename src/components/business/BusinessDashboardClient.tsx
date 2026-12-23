@@ -853,7 +853,8 @@ export function BusinessDashboardClient({
               </p>
               <ul className="space-y-2 font-body text-sm text-[var(--text-secondary)]">
                 <li>Berlaku sama untuk publikasi pertama dan aktivasi ulang</li>
-                <li>Seluruh template dan fitur standar terbuka (musik, lirik, mini game, PhotoBooth)</li>
+                <li>Seluruh template dan fitur standar terbuka (musik, lirik, mini game)</li>
+                <li>PhotoBooth &amp; PhotoWall tersedia sebagai add-on opsional dengan saldo poin yang sama</li>
                 <li>Jumlah tamu tidak dibatasi</li>
                 <li>Tidak ada pemotongan poin otomatis saat masa aktif berakhir</li>
               </ul>

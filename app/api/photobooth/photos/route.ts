@@ -4,6 +4,16 @@ import { serviceClient } from "@/src/server/db";
 import { enforceRateLimit } from "@/src/server/rate-limit";
 import { readInvitationSlugParam, resolveInvitationScope } from "@/src/server/invitation-scope";
 import { PHOTO_COLUMNS } from "@/src/types/photo";
+import { getInvitationEntitlements } from "@/src/modules/billing/supabase-billing";
+import { getWorkspaceTenantType } from "@/src/server/workspace-tenant";
+import {
+  deriveResellerInvitationLifecycle,
+  resolveResellerEffectiveEntitlements,
+} from "@/src/modules/reseller/point-helpers";
+import {
+  evaluatePublicationLifecycle,
+  isPublicationExpiryEnforced,
+} from "@/src/modules/billing/publication-lifecycle";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +45,56 @@ export async function GET(req: Request) {
     requirePublished: Boolean(slug),
   });
   if (!scope.ok) return fail(scope.error, scope.status);
+
+  if (scope.invitationId) {
+    const { data: invRow } = await db
+      .from("invitations")
+      .select("id, workspace_id, status, is_legacy_root, expires_at, grace_ends_at")
+      .eq("id", scope.invitationId)
+      .maybeSingle();
+
+    if (!invRow || (!invRow.is_legacy_root && invRow.status !== "published")) {
+      return fail("Undangan tidak ditemukan.", 404);
+    }
+
+    const tenantType = await getWorkspaceTenantType(db, String(invRow.workspace_id));
+    const isResellerTenant =
+      (tenantType === "reseller" || tenantType === "whitelabel") && !invRow.is_legacy_root;
+
+    if (isResellerTenant) {
+      const life = deriveResellerInvitationLifecycle({
+        status: String(invRow.status),
+        isLegacyRoot: false,
+        expiresAt: invRow.expires_at ? String(invRow.expires_at) : null,
+      });
+      if (!life.isPubliclyAccessible) {
+        return fail("Masa aktif undangan telah berakhir.", 403);
+      }
+    } else if (isPublicationExpiryEnforced()) {
+      const life = evaluatePublicationLifecycle({
+        status: String(invRow.status),
+        isLegacyRoot: Boolean(invRow.is_legacy_root),
+        expiresAt: invRow.expires_at ? String(invRow.expires_at) : null,
+        graceEndsAt: invRow.grace_ends_at ? String(invRow.grace_ends_at) : null,
+      });
+      if (!life.isPubliclyAccessible) {
+        return fail("Masa aktif undangan telah berakhir.", 403);
+      }
+    }
+
+    const entRes = await getInvitationEntitlements(
+      db,
+      String(invRow.id),
+      String(invRow.workspace_id),
+      { isLegacyRoot: Boolean(invRow.is_legacy_root) }
+    );
+    const effective = isResellerTenant
+      ? resolveResellerEffectiveEntitlements(entRes.effective)
+      : entRes.effective;
+    if (!effective.photoWall) {
+      return fail("Add-on PhotoWall belum aktif untuk undangan ini.", 403);
+    }
+  }
 
   let query = db
     .from("photobooth_photos")

@@ -48,15 +48,16 @@ export interface ResellerInvitationLifecycle {
 /**
  * Full standard feature set granted to every published/reactivated reseller invitation
  * for 6 months under the Prepaid Points System (no Basic vs Premium split).
- * Infrastructure items (`removeBranding`, `customDomain`) remain intentionally separated.
+ * Paid add-ons (`photoBooth`, `photoWall`) and infrastructure items
+ * (`removeBranding`, `customDomain`) remain separated per invitation.
  */
 export const RESELLER_STANDARD_ENTITLEMENTS: EntitlementsMap = {
   maxInvitations: 999,
   maxGuests: null,
   maxStorageMb: 500,
   canPublish: true,
-  photoBooth: true,
-  photoWall: true,
+  photoBooth: false,
+  photoWall: false,
   whatsappBlast: false,
   removeBranding: false,
   premiumTemplates: true,
@@ -65,6 +66,46 @@ export const RESELLER_STANDARD_ENTITLEMENTS: EntitlementsMap = {
   syncedLyrics: true,
   miniGame: true,
 };
+
+export const RESELLER_PHOTO_ADDON_CODES = [
+  "photobooth",
+  "photowall",
+  "photobooth_bundle",
+] as const;
+
+export type ResellerAddonCode = (typeof RESELLER_PHOTO_ADDON_CODES)[number];
+
+export interface ResellerAddonConfigRow {
+  code: ResellerAddonCode;
+  name: string;
+  description: string;
+  features: { photoBooth?: boolean; photoWall?: boolean };
+  pointCost: number;
+  isActive: boolean;
+  sortOrder: number;
+  updatedAt: string;
+}
+
+export function isResellerAddonCode(code: string): code is ResellerAddonCode {
+  return (RESELLER_PHOTO_ADDON_CODES as readonly string[]).includes(code);
+}
+
+/**
+ * Merges standard reseller entitlements while preserving per-invitation
+ * DB-backed add-ons (`photoBooth`, `photoWall`, `removeBranding`, `customDomain`).
+ */
+export function resolveResellerEffectiveEntitlements(
+  dbEntitlements: EntitlementsMap
+): EntitlementsMap {
+  return {
+    ...dbEntitlements,
+    ...RESELLER_STANDARD_ENTITLEMENTS,
+    photoBooth: Boolean(dbEntitlements.photoBooth),
+    photoWall: Boolean(dbEntitlements.photoWall),
+    removeBranding: Boolean(dbEntitlements.removeBranding),
+    customDomain: Boolean(dbEntitlements.customDomain),
+  };
+}
 
 export const RESELLER_POINT_ENTRY_LABELS: Record<ResellerPointEntryType, string> = {
   purchase: "Pembelian Poin",

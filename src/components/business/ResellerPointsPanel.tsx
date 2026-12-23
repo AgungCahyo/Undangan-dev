@@ -16,6 +16,7 @@ import type {
 import { InlineFeedback, StatusText, TableSkeleton, type StatusTone } from "@/src/components/ui/primitives";
 import { useToast } from "@/src/components/ui/Toast";
 import { ResellerPublishDialog, type ResellerPublishTarget } from "./ResellerPublishDialog";
+import { ResellerPhotoAddonsPanel } from "./ResellerPhotoAddonsPanel";
 
 export interface SimpleResellerInvitation {
   id: string;
@@ -475,6 +476,17 @@ export function ResellerPointsPanel({
           </div>
         </div>
       </div>
+
+      <ResellerPhotoAddonsPanel
+        workspaceId={workspaceId}
+        accountStatus={isSuspended ? "suspended" : "active"}
+        invitations={invitations}
+        availablePoints={availablePoints}
+        onUpdated={async () => {
+          await loadSnapshot();
+          await onUpdated?.();
+        }}
+      />
 
       {/* Immutable Ledger History */}
       <div className="border border-[var(--border)] bg-[var(--bg-elevated)]">

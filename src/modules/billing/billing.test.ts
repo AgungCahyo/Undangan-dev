@@ -47,7 +47,8 @@ describe("commercial pricing v2 (OD-01..OD-07)", () => {
     expect(basic.entitlements.maxGuests).toBeNull();
     expect(basic.entitlements.canPublish).toBe(true);
     expect(basic.entitlements.backgroundMusic).toBe(true);
-    expect(basic.entitlements.photoBooth).toBe(true);
+    expect(basic.entitlements.photoBooth).toBe(false);
+    expect(basic.entitlements.photoWall).toBe(false);
     expect(basic.entitlements.premiumTemplates).toBe(false);
     expect(basic.entitlements.syncedLyrics).toBe(false);
     expect(basic.entitlements.miniGame).toBe(false);
@@ -59,7 +60,8 @@ describe("commercial pricing v2 (OD-01..OD-07)", () => {
     expect(premium.entitlements.premiumTemplates).toBe(true);
     expect(premium.entitlements.syncedLyrics).toBe(true);
     expect(premium.entitlements.miniGame).toBe(true);
-    expect(premium.entitlements.photoWall).toBe(true);
+    expect(premium.entitlements.photoBooth).toBe(false);
+    expect(premium.entitlements.photoWall).toBe(false);
     expect(premium.entitlements.whatsappBlast).toBe(false);
     expect(premium.entitlements.removeBranding).toBe(true);
     expect(premium.entitlements.customDomain).toBe(false);
@@ -114,6 +116,7 @@ describe("billing entitlements", () => {
     );
 
     expect(basic.entitlements.maxStorageMb).toBe(200);
+    expect(basic.entitlements.photoBooth).toBe(false);
     expect(merged.canPublish).toBe(true);
     expect(merged.photoBooth).toBe(true);
     expect(merged.photoWall).toBe(true);

@@ -30,7 +30,7 @@ import type {
 } from "@/src/lib/guest-management";
 import { getErrorMessage } from "@/src/lib/errors";
 import type { DashboardInvitationDetail } from "@/src/modules/invitations/supabase-repository";
-import { ConfirmDialog, LoadingRows } from "@/src/components/ui/primitives";
+import { ConfirmDialog, InlineFeedback, LoadingRows } from "@/src/components/ui/primitives";
 import { useToast } from "@/src/components/ui/Toast";
 import { InvitationRundownTab } from "./InvitationRundownTab";
 import { InvitationAnalyticsTab } from "./InvitationAnalyticsTab";
@@ -98,6 +98,9 @@ interface InvitationOperationsPanelProps {
   invitationId: string;
   invitationSlug: string;
   role: DashboardInvitationDetail["role"];
+  photoBoothEntitled?: boolean;
+  photoWallEntitled?: boolean;
+  isResellerWorkspace?: boolean;
 }
 
 function formatShortDate(iso: string | null): string {
@@ -115,6 +118,9 @@ export function InvitationOperationsPanel({
   invitationId,
   invitationSlug,
   role,
+  photoBoothEntitled = true,
+  photoWallEntitled = true,
+  isResellerWorkspace = false,
 }: InvitationOperationsPanelProps) {
   const toast = useToast();
   const canEdit = role === "owner" || role === "editor";
@@ -1348,28 +1354,55 @@ export function InvitationOperationsPanel({
               <p className="font-body text-xs text-[var(--text-secondary)] tabular-nums">
                 {photoCounts.total} foto · {photoCounts.approved} tampil · {photoCounts.hidden} tersembunyi
               </p>
+              <p className="font-body text-xs text-[var(--text-tertiary)]">
+                PhotoBooth: {photoBoothEntitled ? "Aktif" : "Add-on belum aktif"} · PhotoWall:{" "}
+                {photoWallEntitled ? "Aktif" : "Add-on belum aktif"}
+              </p>
             </div>
             <div className="flex flex-wrap items-center gap-2.5">
-              <Link
-                href={`/i/${invitationSlug}/booth`}
-                target="_blank"
-                className="btn-editorial inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 !w-auto !py-2 !px-3.5"
-              >
-                <Camera size={13} />
-                Buka PhotoBooth
-                <ExternalLink size={11} />
-              </Link>
-              <Link
-                href={`/i/${invitationSlug}/wall`}
-                target="_blank"
-                className="btn-editorial-filled inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 !w-auto !py-2 !px-4"
-              >
-                <MonitorPlay size={13} />
-                Buka Live PhotoWall
-                <ExternalLink size={11} />
-              </Link>
+              {photoBoothEntitled ? (
+                <Link
+                  href={`/i/${invitationSlug}/booth`}
+                  target="_blank"
+                  className="btn-editorial inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 !w-auto !py-2 !px-3.5"
+                >
+                  <Camera size={13} />
+                  Buka PhotoBooth
+                  <ExternalLink size={11} />
+                </Link>
+              ) : null}
+              {photoWallEntitled ? (
+                <Link
+                  href={`/i/${invitationSlug}/wall`}
+                  target="_blank"
+                  className="btn-editorial-filled inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 !w-auto !py-2 !px-4"
+                >
+                  <MonitorPlay size={13} />
+                  Buka Live PhotoWall
+                  <ExternalLink size={11} />
+                </Link>
+              ) : null}
+              {(!photoBoothEntitled || !photoWallEntitled) && (
+                <Link
+                  href={isResellerWorkspace ? "/business/dashboard?tab=points" : "/dashboard/billing"}
+                  className="btn-editorial-sm whitespace-nowrap shrink-0"
+                >
+                  {isResellerWorkspace ? "Kelola Add-on Poin" : "Lihat Add-on"}
+                </Link>
+              )}
             </div>
           </div>
+
+          {(!photoBoothEntitled || !photoWallEntitled) && (
+            <InlineFeedback
+              kind="info"
+              message={
+                isResellerWorkspace
+                  ? "PhotoBooth dan PhotoWall merupakan add-on terpisah yang dibeli menggunakan saldo poin reseller yang sama. Undangan lama yang sudah memiliki akses tetap aktif tanpa pengurangan poin."
+                  : "PhotoBooth dan PhotoWall tersedia sebagai add-on opsional yang mengikuti masa aktif undangan. Pelanggan lama yang sudah memiliki akses tetap dapat menggunakannya."
+              }
+            />
+          )}
 
           <div className="border border-[var(--border)] bg-[var(--bg-elevated)]">
             <div className="p-4 sm:p-5 border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">

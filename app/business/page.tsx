@@ -84,7 +84,8 @@ export default function BusinessLandingPage() {
                 {[
                   "1 poin = 1 kali publikasi atau 1 kali aktivasi ulang undangan",
                   `Masa aktif penuh ${RESELLER_POINT_POLICY.publicationMonths} bulan sejak aktivasi berhasil`,
-                  "Semua template dan fitur standar terbuka (musik, lirik, mini game, PhotoBooth & PhotoWall)",
+                  "Semua template dan fitur standar terbuka (musik, lirik, mini game)",
+                  "PhotoBooth & PhotoWall tersedia sebagai add-on opsional dari saldo poin yang sama",
                   "Tidak ada pemotongan poin otomatis saat masa aktif berakhir",
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2.5">

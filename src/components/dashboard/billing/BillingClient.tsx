@@ -445,6 +445,19 @@ export function BillingClient({
   const renewalPkg = packageByCode.get("renewal-12m") ?? null;
   const premiumPkg = packageByCode.get("premium") ?? null;
   const customDomainPkg = packageByCode.get("addon-custom-domain") ?? null;
+  const photoBoothPkg = (() => {
+    const p = packageByCode.get("addon-photobooth");
+    return p && p.isActive && p.priceIdr > 0 ? p : null;
+  })();
+  const photoWallPkg = (() => {
+    const p = packageByCode.get("addon-photowall");
+    return p && p.isActive && p.priceIdr > 0 ? p : null;
+  })();
+  const photoBundlePkg = (() => {
+    const p = packageByCode.get("addon-photobooth-bundle");
+    return p && p.isActive && p.priceIdr > 0 ? p : null;
+  })();
+  const hasAnyActivePhotoAddon = Boolean(photoBoothPkg || photoWallPkg || photoBundlePkg);
   const showEmptyBillingState = orders.length === 0 && summaryStats.activePaid === 0;
 
   return (
@@ -724,6 +737,8 @@ export function BillingClient({
                               Paket {summary.packageLabel}
                             </span>
                             {summary.hasCustomDomainAddon ? " · Domain Pribadi Aktif" : ""}
+                            {summary.hasPhotoBoothAddon ? " · PhotoBooth Aktif" : ""}
+                            {summary.hasPhotoWallAddon ? " · PhotoWall Aktif" : ""}
                             {" · "}
                             {summary.validitySummary}
                           </>
@@ -809,11 +824,82 @@ export function BillingClient({
                             Tambah Domain Pribadi ({formatIdr(customDomainPkg.priceIdr)})
                           </button>
                         )}
+
+                      {summary.hasPaidPlan &&
+                        !summary.hasPhotoBoothAddon &&
+                        !summary.hasPhotoWallAddon &&
+                        photoBundlePkg && (
+                          <button
+                            type="button"
+                            disabled={creatingActionKey !== null || !schemaReady}
+                            onClick={() =>
+                              setConfirmAction({
+                                invitation: inv,
+                                pkg: photoBundlePkg,
+                                label: "Tambah Bundel PhotoBooth & PhotoWall",
+                              })
+                            }
+                            className="btn-editorial-sm min-h-[42px] !px-4 whitespace-nowrap disabled:opacity-50"
+                          >
+                            Bundel Booth &amp; Wall ({formatIdr(photoBundlePkg.priceIdr)})
+                          </button>
+                        )}
+
+                      {summary.hasPaidPlan &&
+                        !summary.hasPhotoBoothAddon &&
+                        photoBoothPkg && (
+                          <button
+                            type="button"
+                            disabled={creatingActionKey !== null || !schemaReady}
+                            onClick={() =>
+                              setConfirmAction({
+                                invitation: inv,
+                                pkg: photoBoothPkg,
+                                label: "Tambah Add-on PhotoBooth",
+                              })
+                            }
+                            className="btn-editorial-sm min-h-[42px] !px-4 whitespace-nowrap disabled:opacity-50"
+                          >
+                            Tambah PhotoBooth ({formatIdr(photoBoothPkg.priceIdr)})
+                          </button>
+                        )}
+
+                      {summary.hasPaidPlan &&
+                        !summary.hasPhotoWallAddon &&
+                        photoWallPkg && (
+                          <button
+                            type="button"
+                            disabled={creatingActionKey !== null || !schemaReady}
+                            onClick={() =>
+                              setConfirmAction({
+                                invitation: inv,
+                                pkg: photoWallPkg,
+                                label: "Tambah Add-on PhotoWall",
+                              })
+                            }
+                            className="btn-editorial-sm min-h-[42px] !px-4 whitespace-nowrap disabled:opacity-50"
+                          >
+                            Tambah PhotoWall ({formatIdr(photoWallPkg.priceIdr)})
+                          </button>
+                        )}
                     </div>
                   </article>
                 );
               })}
             </div>
+
+            {!hasAnyActivePhotoAddon && (
+              <div className="border border-dashed border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-1">
+                <p className="font-body text-sm font-medium text-[var(--text-primary)]">
+                  Add-on PhotoBooth &amp; PhotoWall
+                </p>
+                <p className="font-body text-xs text-[var(--text-secondary)]">
+                  PhotoBooth dan PhotoWall untuk pembelian baru mengikuti masa aktif publikasi
+                  undangan dan akan tersedia setelah tarif resmi diaktifkan. Undangan lama yang
+                  sudah memiliki akses tetap dapat menggunakannya tanpa biaya tambahan.
+                </p>
+              </div>
+            )}
           </section>
         )}
 
@@ -1068,7 +1154,7 @@ export function BillingClient({
             <div className="py-2.5 flex justify-between gap-4">
               <dt className="text-[var(--text-tertiary)]">Layanan</dt>
               <dd className="text-[var(--text-primary)] text-right">
-                {confirmAction.pkg.name} ({getBillingCycleLabel(confirmAction.pkg.billingCycle, confirmAction.pkg.kind)})
+                {confirmAction.pkg.name} ({getBillingCycleLabel(confirmAction.pkg.billingCycle, confirmAction.pkg.kind, confirmAction.pkg.code)})
               </dd>
             </div>
             <div className="py-2.5 flex justify-between gap-4">

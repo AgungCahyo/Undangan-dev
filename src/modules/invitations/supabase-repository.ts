@@ -28,7 +28,7 @@ import {
 } from "@/src/modules/billing/publication-lifecycle";
 import {
   deriveResellerInvitationLifecycle,
-  RESELLER_STANDARD_ENTITLEMENTS,
+  resolveResellerEffectiveEntitlements,
 } from "@/src/modules/reseller/point-helpers";
 import {
   getWorkspaceTenantType,
@@ -95,6 +95,8 @@ export async function getPublishedInvitationDocumentFromDb(slug: string): Promis
   workspaceId: string;
   slug: string;
   document: InvitationDocumentV1;
+  photoBoothEntitled: boolean;
+  photoWallEntitled: boolean;
 } | null> {
   const normalized = slug.trim().toLowerCase();
   if (!INVITATION_SLUG_RE.test(normalized)) return null;
@@ -167,12 +169,7 @@ export async function getPublishedInvitationDocumentFromDb(slug: string): Promis
   });
 
   const effectiveEntitlements = isResellerTenant
-    ? {
-        ...entRes.effective,
-        ...RESELLER_STANDARD_ENTITLEMENTS,
-        removeBranding: entRes.effective.removeBranding,
-        customDomain: entRes.effective.customDomain,
-      }
+    ? resolveResellerEffectiveEntitlements(entRes.effective)
     : entRes.effective;
 
   return {
@@ -180,6 +177,8 @@ export async function getPublishedInvitationDocumentFromDb(slug: string): Promis
     workspaceId: String(inv.workspace_id),
     slug: inv.slug as string,
     document: applyEntitlementsForPublicRender(validated.document, effectiveEntitlements),
+    photoBoothEntitled: Boolean(effectiveEntitlements.photoBooth),
+    photoWallEntitled: Boolean(effectiveEntitlements.photoWall),
   };
 }
 
@@ -576,12 +575,7 @@ export async function getUserInvitationDetail(
   const isResellerTenant =
     (tenantType === "reseller" || tenantType === "whitelabel") && !summary.isLegacyRoot;
   const effectiveEntitlements = isResellerTenant
-    ? {
-        ...entRes.effective,
-        ...RESELLER_STANDARD_ENTITLEMENTS,
-        removeBranding: entRes.effective.removeBranding,
-        customDomain: entRes.effective.customDomain,
-      }
+    ? resolveResellerEffectiveEntitlements(entRes.effective)
     : entRes.effective;
 
   return {

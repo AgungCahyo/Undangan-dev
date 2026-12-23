@@ -162,7 +162,8 @@ export function InvitationWorkspaceClient({
   );
   const effectiveSyncedLyricsEntitled = isResellerWorkspace || detail.entitlements.syncedLyrics;
   const effectiveMiniGameEntitled = isResellerWorkspace || detail.entitlements.miniGame;
-  const effectivePhotoBoothEntitled = isResellerWorkspace || detail.entitlements.photoBooth;
+  const effectivePhotoBoothEntitled = detail.entitlements.photoBooth;
+  const effectivePhotoWallEntitled = detail.entitlements.photoWall;
   const effectivePremiumAllowed = isResellerWorkspace || premiumEval.allowed;
   const lifecycleStatus = derivePublicationLifecycleStatus({
     dbStatus: invitation.status,
@@ -1209,6 +1210,9 @@ export function InvitationWorkspaceClient({
             invitationId={invitation.id}
             invitationSlug={invitation.slug}
             role={detail.role}
+            photoBoothEntitled={effectivePhotoBoothEntitled}
+            photoWallEntitled={effectivePhotoWallEntitled}
+            isResellerWorkspace={isResellerWorkspace}
           />
         </main>
       ) : (

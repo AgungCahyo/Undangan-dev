@@ -3,10 +3,11 @@ import { filterCanvas, releaseGlBuffers, willUseGl } from "./filter-engine";
 import type { FrameInfo, FrameTheme, WeddingFrame } from "./frames";
 
 export const PHOTO_ASPECT = 3 / 4; // portrait, like a real photo strip
-// Output follows the source: never below 1440px wide (crisp frame typography),
-// never above 1800px (keeps filtering fast and memory safe on phones).
-export const MIN_OUTPUT_WIDTH = 1440;
-export const MAX_OUTPUT_WIDTH = 1800;
+// Output follows the source: never below 1080px wide (crisp frame typography),
+// never above 1280px (keeps filtering fast, storage lean, and egress predictable).
+export const MIN_OUTPUT_WIDTH = 1080;
+export const MAX_OUTPUT_WIDTH = 1280;
+export const DEFAULT_PHOTO_JPEG_QUALITY = 0.82;
 
 export type PhotoSource = HTMLVideoElement | HTMLImageElement;
 
@@ -72,7 +73,10 @@ export function composePhoto(opts: ComposeOptions): HTMLCanvasElement {
   return canvas;
 }
 
-export function canvasToBlob(canvas: HTMLCanvasElement, quality = 0.95): Promise<Blob> {
+export function canvasToBlob(
+  canvas: HTMLCanvasElement,
+  quality = DEFAULT_PHOTO_JPEG_QUALITY
+): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
       (b) => (b ? resolve(b) : reject(new Error("Gagal membuat gambar"))),

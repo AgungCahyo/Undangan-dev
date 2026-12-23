@@ -6,6 +6,16 @@ import { enforceRateLimit } from "@/src/server/rate-limit";
 import { readInvitationSlugParam, resolveInvitationScope } from "@/src/server/invitation-scope";
 import { validatePhotoSubmissionPath } from "@/src/lib/validation/public-inputs";
 import { PHOTO_COLUMNS } from "@/src/types/photo";
+import { getInvitationEntitlements } from "@/src/modules/billing/supabase-billing";
+import { getWorkspaceTenantType } from "@/src/server/workspace-tenant";
+import {
+  deriveResellerInvitationLifecycle,
+  resolveResellerEffectiveEntitlements,
+} from "@/src/modules/reseller/point-helpers";
+import {
+  evaluatePublicationLifecycle,
+  isPublicationExpiryEnforced,
+} from "@/src/modules/billing/publication-lifecycle";
 
 /**
  * Guest photo registration. Verifies the uploaded file actually exists in
@@ -82,6 +92,82 @@ export async function POST(req: Request) {
     });
     if (!scope.ok) return fail(scope.error, scope.status);
     if (scope.invitationId) insertRow.invitation_id = scope.invitationId;
+  }
+
+  const targetInvitationId = insertRow.invitation_id as string | undefined;
+  if (targetInvitationId) {
+    const { data: invRow } = await db
+      .from("invitations")
+      .select("id, workspace_id, status, is_legacy_root, expires_at, grace_ends_at")
+      .eq("id", targetInvitationId)
+      .maybeSingle();
+    if (!invRow || (!invRow.is_legacy_root && invRow.status !== "published")) {
+      return fail("Undangan belum aktif atau tidak ditemukan.", 404);
+    }
+
+    const tenantType = await getWorkspaceTenantType(db, String(invRow.workspace_id));
+    const isResellerTenant =
+      (tenantType === "reseller" || tenantType === "whitelabel") && !invRow.is_legacy_root;
+
+    if (isResellerTenant) {
+      const life = deriveResellerInvitationLifecycle({
+        status: String(invRow.status),
+        isLegacyRoot: false,
+        expiresAt: invRow.expires_at ? String(invRow.expires_at) : null,
+      });
+      if (!life.isPubliclyAccessible) {
+        return fail("Masa aktif undangan telah berakhir.", 403);
+      }
+    } else if (isPublicationExpiryEnforced()) {
+      const life = evaluatePublicationLifecycle({
+        status: String(invRow.status),
+        isLegacyRoot: Boolean(invRow.is_legacy_root),
+        expiresAt: invRow.expires_at ? String(invRow.expires_at) : null,
+        graceEndsAt: invRow.grace_ends_at ? String(invRow.grace_ends_at) : null,
+      });
+      if (!life.isPubliclyAccessible) {
+        return fail("Masa aktif undangan telah berakhir.", 403);
+      }
+    }
+
+    const entRes = await getInvitationEntitlements(
+      db,
+      String(invRow.id),
+      String(invRow.workspace_id),
+      { isLegacyRoot: Boolean(invRow.is_legacy_root) }
+    );
+    const effective = isResellerTenant
+      ? resolveResellerEffectiveEntitlements(entRes.effective)
+      : entRes.effective;
+    if (!effective.photoBooth) {
+      await db.storage
+        .from(BUCKET)
+        .remove([pathCheck.storagePath])
+        .catch(() => undefined);
+      return fail("Add-on PhotoBooth belum aktif untuk undangan ini.", 403);
+    }
+
+    const maxPhotos = invRow.is_legacy_root
+      ? 1000
+      : effective.maxStorageMb >= 1000
+        ? 500
+        : effective.maxStorageMb >= 500
+          ? 300
+          : 200;
+    const { count: existingPhotoCount } = await db
+      .from("photobooth_photos")
+      .select("id", { count: "exact", head: true })
+      .eq("invitation_id", targetInvitationId);
+    if (typeof existingPhotoCount === "number" && existingPhotoCount >= maxPhotos) {
+      await db.storage
+        .from(BUCKET)
+        .remove([pathCheck.storagePath])
+        .catch(() => undefined);
+      return fail(
+        `Batas jumlah foto PhotoBooth untuk undangan ini (${maxPhotos} foto) telah tercapai.`,
+        429
+      );
+    }
   }
 
   const { data, error } = await db

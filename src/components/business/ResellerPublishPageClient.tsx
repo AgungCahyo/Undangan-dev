@@ -293,8 +293,9 @@ export function ResellerPublishPageClient({
                     Kesiapan Konten Undangan
                   </h2>
                   <p className="font-body text-xs text-[var(--text-secondary)]">
-                    Semua template desain, musik latar, lirik tersinkron, mini game, dan PhotoBooth
-                    termasuk untuk akun reseller tanpa biaya tambahan.
+                    Semua template desain, musik latar, lirik tersinkron, dan mini game termasuk
+                    untuk akun reseller tanpa biaya tambahan. PhotoBooth &amp; PhotoWall tersedia
+                    sebagai add-on poin terpisah per undangan.
                   </p>
                 </div>
 

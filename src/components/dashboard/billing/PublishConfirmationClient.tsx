@@ -895,13 +895,13 @@ export function PublishConfirmationClient({
                           "Semua fitur paket Basic",
                           "Semua template desain Premium",
                           "Lirik musik tersinkron & Mini Game",
-                          "Live PhotoWall venue & 1.000 MB media",
+                          "Ruang foto & audio 1.000 MB",
                           "Tanpa label KalaNikah di kaki undangan",
                         ]
                       : [
                           "Aktif 12 bulan sejak undangan diterbitkan",
                           "Tamu & tautan tamu tidak dibatasi",
-                          "Musik latar, galeri, RSVP & PhotoBooth",
+                          "Musik latar, galeri & RSVP",
                           "Ruang foto & audio 200 MB",
                           "Bebas edit konten & foto selama masa aktif",
                         ];

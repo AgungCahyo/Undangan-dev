@@ -1136,13 +1136,7 @@ export function BuilderPersonalizationStep({
           icon={<Camera size={17} />}
           title="PhotoBooth Tamu"
           description="Sediakan bingkai foto digital agar tamu dapat berswafoto dan menyimpan kenangan di hari acara."
-          tierLabel={
-            isResellerWorkspace
-              ? "Termasuk di Akun Reseller"
-              : photoBoothEntitled
-                ? "Aktif di Paket Anda"
-                : "Tersedia di Paket Basic & Premium"
-          }
+          tierLabel={photoBoothEntitled ? "Add-on Aktif" : "Add-on Opsional"}
           enabled={isPhotoBoothEnabled}
           disabled={!canEdit}
           onToggle={(next) =>

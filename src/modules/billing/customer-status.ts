@@ -45,6 +45,8 @@ export interface CustomerInvitationSummary {
   packageLabel: string;
   hasPaidPlan: boolean;
   hasCustomDomainAddon: boolean;
+  hasPhotoBoothAddon: boolean;
+  hasPhotoWallAddon: boolean;
   expiresAt: string | null;
   daysUntilExpiry: number | null;
   validitySummary: string;
@@ -114,6 +116,8 @@ export function deriveCustomerInvitationStatus(input: {
     entitlements?.customDomain ||
       invOrders.some((o) => o.status === "paid" && o.packageCode === "addon-custom-domain")
   );
+  const hasPhotoBoothAddon = Boolean(entitlements?.photoBooth || invitation.isLegacyRoot);
+  const hasPhotoWallAddon = Boolean(entitlements?.photoWall || invitation.isLegacyRoot);
 
   const latestFailedOrExpiredOrder =
     !hasPaidPlan && !pendingPlanOrder
@@ -129,6 +133,8 @@ export function deriveCustomerInvitationStatus(input: {
       packageLabel,
       hasPaidPlan,
       hasCustomDomainAddon,
+      hasPhotoBoothAddon,
+      hasPhotoWallAddon,
       expiresAt: invitation.expiresAt ?? null,
       daysUntilExpiry: null,
       validitySummary: "Tersimpan aman di arsip",
@@ -149,6 +155,8 @@ export function deriveCustomerInvitationStatus(input: {
       packageLabel,
       hasPaidPlan,
       hasCustomDomainAddon,
+      hasPhotoBoothAddon,
+      hasPhotoWallAddon,
       expiresAt: invitation.expiresAt ?? null,
       daysUntilExpiry: null,
       validitySummary: "Publikasi ditangguhkan sementara",
@@ -183,6 +191,8 @@ export function deriveCustomerInvitationStatus(input: {
         packageLabel,
         hasPaidPlan,
         hasCustomDomainAddon,
+        hasPhotoBoothAddon,
+        hasPhotoWallAddon,
         expiresAt: invitation.expiresAt ?? null,
         daysUntilExpiry: 0,
         validitySummary: formattedExpiry
@@ -209,6 +219,8 @@ export function deriveCustomerInvitationStatus(input: {
         packageLabel,
         hasPaidPlan,
         hasCustomDomainAddon,
+        hasPhotoBoothAddon,
+        hasPhotoWallAddon,
         expiresAt: invitation.expiresAt ?? null,
         daysUntilExpiry: lifecycle.daysUntilExpiry,
         validitySummary: formattedExpiry
@@ -230,6 +242,8 @@ export function deriveCustomerInvitationStatus(input: {
       packageLabel,
       hasPaidPlan,
       hasCustomDomainAddon,
+      hasPhotoBoothAddon,
+      hasPhotoWallAddon,
       expiresAt: invitation.expiresAt ?? null,
       daysUntilExpiry: lifecycle.daysUntilExpiry,
       validitySummary: formattedExpiry
@@ -257,6 +271,8 @@ export function deriveCustomerInvitationStatus(input: {
       packageLabel,
       hasPaidPlan: true,
       hasCustomDomainAddon,
+      hasPhotoBoothAddon,
+      hasPhotoWallAddon,
       expiresAt: invitation.expiresAt ?? null,
       daysUntilExpiry: null,
       validitySummary: "12 bulan dimulai saat undangan diterbitkan",
@@ -277,6 +293,8 @@ export function deriveCustomerInvitationStatus(input: {
       packageLabel: "Draft Gratis",
       hasPaidPlan: false,
       hasCustomDomainAddon,
+      hasPhotoBoothAddon,
+      hasPhotoWallAddon,
       expiresAt: invitation.expiresAt ?? null,
       daysUntilExpiry: null,
       validitySummary: "Masa aktif berjalan setelah pembayaran lunas & diterbitkan",
@@ -296,6 +314,8 @@ export function deriveCustomerInvitationStatus(input: {
     packageLabel: "Draft Gratis",
     hasPaidPlan: false,
     hasCustomDomainAddon,
+    hasPhotoBoothAddon,
+    hasPhotoWallAddon,
     expiresAt: invitation.expiresAt ?? null,
     daysUntilExpiry: null,
     validitySummary: "Susun & edit draft gratis tanpa batas waktu",
@@ -451,6 +471,42 @@ export function validateCustomerOrderEligibility(input: {
         allowed: false,
         status: 409,
         error: "Add-on Custom Domain sudah aktif untuk undangan ini.",
+      };
+    }
+    return { allowed: true };
+  }
+
+  if (packageCode === "addon-photobooth") {
+    if (Boolean(entitlements?.photoBooth || isLegacyRoot)) {
+      return {
+        allowed: false,
+        status: 409,
+        error: "Fitur PhotoBooth sudah aktif untuk undangan ini.",
+      };
+    }
+    return { allowed: true };
+  }
+
+  if (packageCode === "addon-photowall") {
+    if (Boolean(entitlements?.photoWall || isLegacyRoot)) {
+      return {
+        allowed: false,
+        status: 409,
+        error: "Fitur PhotoWall sudah aktif untuk undangan ini.",
+      };
+    }
+    return { allowed: true };
+  }
+
+  if (packageCode === "addon-photobooth-bundle") {
+    const hasBoth = Boolean(
+      isLegacyRoot || (entitlements?.photoBooth && entitlements?.photoWall)
+    );
+    if (hasBoth) {
+      return {
+        allowed: false,
+        status: 409,
+        error: "Fitur PhotoBooth dan PhotoWall sudah aktif untuk undangan ini.",
       };
     }
     return { allowed: true };

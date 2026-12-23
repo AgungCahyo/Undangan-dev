@@ -126,6 +126,7 @@ export function applyEntitlementsForPublicRender(
 ): InvitationDocumentV1 {
   const needsLyricsStrip = !entitlements.syncedLyrics && doc.features.lyricsRail === true;
   const needsGameStrip = !entitlements.miniGame && isMiniGameActive(doc);
+  const needsPhotoBoothStrip = !entitlements.photoBooth && doc.features.photoBooth === true;
   const makerName = doc.maker?.name?.trim().toLowerCase() ?? "";
   const isDefaultKalaNikahMaker =
     !doc.maker || makerName === "" || makerName === "kalanikah" || makerName === "undanganku";
@@ -133,16 +134,23 @@ export function applyEntitlementsForPublicRender(
     entitlements.removeBranding === true && Boolean(doc.maker) && isDefaultKalaNikahMaker;
   const needsBrandingAdd = !entitlements.removeBranding && !doc.maker;
 
-  if (!needsLyricsStrip && !needsGameStrip && !needsBrandingStrip && !needsBrandingAdd) {
+  if (
+    !needsLyricsStrip &&
+    !needsGameStrip &&
+    !needsPhotoBoothStrip &&
+    !needsBrandingStrip &&
+    !needsBrandingAdd
+  ) {
     return doc;
   }
 
   const runtimeView = structuredClone(doc);
 
-  if (needsLyricsStrip) {
+  if (needsLyricsStrip || needsPhotoBoothStrip) {
     runtimeView.features = {
       ...runtimeView.features,
-      lyricsRail: false,
+      ...(needsLyricsStrip ? { lyricsRail: false } : {}),
+      ...(needsPhotoBoothStrip ? { photoBooth: false } : {}),
     };
   }
 

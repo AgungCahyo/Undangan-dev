@@ -305,7 +305,7 @@ function ResellerPublishDialogInner({
             <p className="leading-relaxed">
               {isReactivate
                 ? `Slug /i/${target.slug}, custom domain, tautan tamu, RSVP, ucapan, galeri, dan konten undangan tetap sama. Undangan akan aktif kembali selama ${RESELLER_PUBLICATION_MONTHS} bulan sejak hari ini.`
-                : `Semua template, musik latar, lirik tersinkron, mini game, dan PhotoBooth aktif otomatis selama ${RESELLER_PUBLICATION_MONTHS} bulan tanpa biaya tambahan.`}
+                : `Semua template, musik latar, lirik tersinkron, dan mini game aktif otomatis selama ${RESELLER_PUBLICATION_MONTHS} bulan tanpa biaya tambahan. PhotoBooth & PhotoWall tersedia sebagai add-on poin terpisah.`}
             </p>
           </div>
 

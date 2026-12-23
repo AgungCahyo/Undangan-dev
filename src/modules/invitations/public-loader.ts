@@ -12,6 +12,8 @@ export interface ResolvedPublishedInvitation {
   workspaceId: string | null;
   slug: string;
   document: InvitationDocumentV1;
+  photoBoothEntitled: boolean;
+  photoWallEntitled: boolean;
 }
 
 /**
@@ -29,11 +31,15 @@ export async function resolvePublishedInvitationBySlug(
   const seeded = invitationRepository.getPublishedDocument(slug);
   if (!seeded) return null;
 
+  const normalized = slug.trim().toLowerCase();
+  const isLegacyDemo = normalized === "agung-tika";
   return {
     id: null,
     workspaceId: null,
-    slug: slug.trim().toLowerCase(),
+    slug: normalized,
     document: seeded,
+    photoBoothEntitled: isLegacyDemo || Boolean(seeded.features?.photoBooth),
+    photoWallEntitled: isLegacyDemo,
   };
 }
 

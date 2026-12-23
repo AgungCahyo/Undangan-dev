@@ -293,7 +293,7 @@ export function PlatformAdminClient({
             }}
             items={[
               { key: "orders", label: "Pesanan", count: overview.orders.length },
-              { key: "resellers", label: "Reseller & Kredit" },
+              { key: "resellers", label: "Reseller & Poin" },
               { key: "packages", label: "Paket & Harga", count: overview.packages.length },
               { key: "invitations", label: "Undangan", count: overview.invitations.length },
               { key: "workspaces", label: "Workspace", count: overview.workspaces.length },

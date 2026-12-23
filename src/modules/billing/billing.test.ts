@@ -22,7 +22,7 @@ import {
   PUBLICATION_DURATION_MONTHS,
   PUBLICATION_GRACE_DAYS,
   RENEWAL_PRICE_IDR,
-  RESELLER_CREDIT_PRICING,
+  RESELLER_POINT_POLICY,
   formatIdr,
   getBillingCycleLabel,
   isCustomerVisiblePackage,
@@ -75,8 +75,10 @@ describe("commercial pricing v2 (OD-01..OD-07)", () => {
     expect(PUBLICATION_DURATION_MONTHS).toBe(12);
     expect(PUBLICATION_GRACE_DAYS).toBe(30);
     expect(RENEWAL_PRICE_IDR).toBe(29000);
-    expect(RESELLER_CREDIT_PRICING.basic.platformCostIdr).toBe(25000);
-    expect(RESELLER_CREDIT_PRICING.premium.platformCostIdr).toBe(45000);
+    expect(RESELLER_POINT_POLICY.pointsPerPublish).toBe(1);
+    expect(RESELLER_POINT_POLICY.pointsPerReactivation).toBe(1);
+    expect(RESELLER_POINT_POLICY.publicationMonths).toBe(6);
+    expect(RESELLER_POINT_POLICY.graceDays).toBe(0);
     expect(getBillingCycleLabel("annual", "plan")).toContain("12 bulan");
     expect(getBillingCycleLabel("annual", "addon")).toBe("per tahun");
   });

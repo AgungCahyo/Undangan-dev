@@ -60,6 +60,7 @@ interface BuilderPersonalizationStepProps {
   invitationId: string;
   doc: InvitationDocumentV1;
   canEdit: boolean;
+  isResellerWorkspace?: boolean;
   syncedLyricsEntitled: boolean;
   miniGameEntitled: boolean;
   photoBoothEntitled: boolean;
@@ -226,6 +227,7 @@ export function BuilderPersonalizationStep({
   invitationId,
   doc,
   canEdit,
+  isResellerWorkspace = false,
   syncedLyricsEntitled,
   miniGameEntitled,
   photoBoothEntitled,
@@ -982,8 +984,14 @@ export function BuilderPersonalizationStep({
           icon={<ScrollText size={17} />}
           title="Lirik Musik Tersinkron"
           description="Tampilkan lirik berjalan otomatis selaras dengan alunan musik latar pilihan Anda."
-          tierLabel={syncedLyricsEntitled ? "Premium · Aktif di Paket Anda" : "Premium"}
-          isPremiumTier
+          tierLabel={
+            isResellerWorkspace
+              ? "Termasuk di Akun Reseller"
+              : syncedLyricsEntitled
+                ? "Premium · Aktif di Paket Anda"
+                : "Premium"
+          }
+          isPremiumTier={!isResellerWorkspace}
           enabled={isLyricsEnabled}
           disabled={!canEdit}
           onToggle={handleToggleLyrics}
@@ -1020,7 +1028,7 @@ export function BuilderPersonalizationStep({
               </p>
             )}
 
-            {!syncedLyricsEntitled && (
+            {!syncedLyricsEntitled && !isResellerWorkspace && (
               <p className="font-body text-[11px] text-[var(--text-tertiary)]">
                 Lirik tersinkron bebas dicoba saat menyusun draft. Publikasi dengan lirik aktif
                 memerlukan paket Premium (musik latar tanpa lirik tetap gratis).
@@ -1029,14 +1037,20 @@ export function BuilderPersonalizationStep({
           </div>
         </FeatureCardShell>
 
-        {/* 3. MINI GAME CATCH THE LOVE (Premium) */}
+        {/* 3. MINI GAME CATCH THE LOVE (Premium / Termasuk Reseller) */}
         <FeatureCardShell
           testId="personalization-minigame"
           icon={<Gamepad2 size={17} />}
           title="Mini Game Catch the Love"
           description="Permainan interaktif singkat di dalam undangan agar tamu terhibur sambil mendoakan Anda."
-          tierLabel={miniGameEntitled ? "Premium · Aktif di Paket Anda" : "Premium"}
-          isPremiumTier
+          tierLabel={
+            isResellerWorkspace
+              ? "Termasuk di Akun Reseller"
+              : miniGameEntitled
+                ? "Premium · Aktif di Paket Anda"
+                : "Premium"
+          }
+          isPremiumTier={!isResellerWorkspace}
           enabled={isMiniGameEnabled}
           disabled={!canEdit}
           onToggle={(next) => handleToggleSectionFeature("catch_the_love", next)}
@@ -1046,7 +1060,7 @@ export function BuilderPersonalizationStep({
               Mini game akan muncul sebelum bagian penutup undangan. Tamu dapat mengumpulkan hati
               selama 25 detik langsung dari layar HP atau desktop.
             </p>
-            {!miniGameEntitled && (
+            {!miniGameEntitled && !isResellerWorkspace && (
               <p className="font-body text-[11px] text-[var(--text-tertiary)]">
                 Mini Game bebas dicoba di pratinjau dan memerlukan paket Premium saat undangan
                 diterbitkan.
@@ -1123,7 +1137,11 @@ export function BuilderPersonalizationStep({
           title="PhotoBooth Tamu"
           description="Sediakan bingkai foto digital agar tamu dapat berswafoto dan menyimpan kenangan di hari acara."
           tierLabel={
-            photoBoothEntitled ? "Aktif di Paket Anda" : "Tersedia di Paket Basic & Premium"
+            isResellerWorkspace
+              ? "Termasuk di Akun Reseller"
+              : photoBoothEntitled
+                ? "Aktif di Paket Anda"
+                : "Tersedia di Paket Basic & Premium"
           }
           enabled={isPhotoBoothEnabled}
           disabled={!canEdit}

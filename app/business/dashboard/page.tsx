@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getAuthenticatedUser } from "@/src/server/auth";
 import { ensurePersonalWorkspaceForUser } from "@/src/modules/invitations/supabase-repository";
 import { getResellerOverview } from "@/src/modules/reseller/supabase-reseller";
-import { getResellerCreditSnapshot } from "@/src/modules/reseller/credits";
+import { getResellerPointSnapshot } from "@/src/modules/reseller/points";
 import { WorkspaceHeader } from "@/src/components/dashboard/WorkspaceHeader";
 import { BusinessDashboardClient } from "@/src/components/business/BusinessDashboardClient";
 import { BRAND_META_SUFFIX } from "@/src/config/brand";
@@ -16,7 +16,12 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function BusinessDashboardPage() {
+export default async function BusinessDashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  const sp = await searchParams;
   const auth = await getAuthenticatedUser();
   if (!auth) {
     redirect("/login?next=%2Fbusiness%2Fdashboard");
@@ -27,10 +32,12 @@ export default async function BusinessDashboardPage() {
     redirect("/dashboard");
   }
 
-  const activeWs = wsRes.data[0]!;
-  const [overviewRes, creditRes] = await Promise.all([
+  const activeWs =
+    wsRes.data.find((w) => isApprovedResellerTenantType(w.tenantType ?? "personal")) ??
+    wsRes.data[0]!;
+  const [overviewRes, pointRes] = await Promise.all([
     getResellerOverview(auth, activeWs.id),
-    getResellerCreditSnapshot(auth, activeWs.id),
+    getResellerPointSnapshot(auth, activeWs.id),
   ]);
 
   if (!overviewRes.ok) {
@@ -52,6 +59,7 @@ export default async function BusinessDashboardPage() {
       />
       <main>
         <BusinessDashboardClient
+          initialTab={sp.tab}
           initialWorkspace={{
             id: overviewRes.data.workspace.id,
             name: overviewRes.data.workspace.name,
@@ -66,9 +74,13 @@ export default async function BusinessDashboardPage() {
             title: inv.title,
             status: inv.status,
             primaryEventDate: inv.primaryEventDate,
+            publishedAt: inv.publishedAt,
+            expiresAt: inv.expiresAt,
+            renewalCount: inv.renewalCount,
+            isExpired: inv.isExpired,
           }))}
           initialEditLinks={overviewRes.data.editLinks}
-          initialCreditSnapshot={creditRes.ok ? creditRes.data : null}
+          initialPointSnapshot={pointRes.ok ? pointRes.data : null}
         />
       </main>
     </div>

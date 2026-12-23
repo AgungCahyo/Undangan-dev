@@ -1,5 +1,3 @@
-import { RESELLER_CREDIT_PRICING } from "@/src/modules/billing/packages-catalog";
-
 export type ResellerPublishTier = "basic" | "premium";
 
 export type ResellerCreditEntryType =
@@ -18,24 +16,21 @@ export interface ResellerCreditTierInfo {
   indicativeGrossMarginIdr: number;
 }
 
+/** @deprecated Legacy IDR tier archive preserved only for read-only historical credit lookups. */
 export const RESELLER_CREDIT_TIERS: Record<ResellerPublishTier, ResellerCreditTierInfo> = {
   basic: {
     tier: "basic",
-    label: "Basic",
-    platformCostIdr: RESELLER_CREDIT_PRICING.basic.platformCostIdr,
-    recommendedSellPriceIdr: RESELLER_CREDIT_PRICING.basic.recommendedSellPriceIdr,
-    indicativeGrossMarginIdr:
-      RESELLER_CREDIT_PRICING.basic.recommendedSellPriceIdr -
-      RESELLER_CREDIT_PRICING.basic.platformCostIdr,
+    label: "Basic (Legacy)",
+    platformCostIdr: 25000,
+    recommendedSellPriceIdr: 49000,
+    indicativeGrossMarginIdr: 24000,
   },
   premium: {
     tier: "premium",
-    label: "Premium",
-    platformCostIdr: RESELLER_CREDIT_PRICING.premium.platformCostIdr,
-    recommendedSellPriceIdr: RESELLER_CREDIT_PRICING.premium.recommendedSellPriceIdr,
-    indicativeGrossMarginIdr:
-      RESELLER_CREDIT_PRICING.premium.recommendedSellPriceIdr -
-      RESELLER_CREDIT_PRICING.premium.platformCostIdr,
+    label: "Premium (Legacy)",
+    platformCostIdr: 45000,
+    recommendedSellPriceIdr: 89000,
+    indicativeGrossMarginIdr: 44000,
   },
 };
 

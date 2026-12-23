@@ -460,14 +460,14 @@ export function BillingClient({
         {/* Header */}
         <section className="space-y-1.5 border-b border-[var(--border-subtle)] pb-5 max-w-2xl">
           <p className="eyebrow text-[var(--accent)]">
-            {isReseller ? "Kredit & Riwayat Akun" : "Riwayat & Masa Aktif"}
+            {isReseller ? "Poin & Riwayat Akun" : "Riwayat & Masa Aktif"}
           </p>
           <h1 className="font-display text-3xl sm:text-4xl font-light text-[var(--text-primary)]">
-            {isReseller ? "Kredit & Riwayat Transaksi" : "Paket & Pembayaran"}
+            {isReseller ? "Poin & Riwayat Transaksi" : "Paket & Pembayaran"}
           </h1>
           <p className="font-body text-sm text-[var(--text-secondary)]">
             {isReseller
-              ? "Akun reseller menerbitkan undangan menggunakan saldo kredit prabayar. Pelanggan Anda membayar langsung kepada Anda."
+              ? "Akun reseller menerbitkan dan mengaktifkan ulang undangan menggunakan saldo poin prabayar. Pelanggan Anda membayar langsung kepada Anda."
               : "Kelola masa aktif, perpanjangan, add-on terpasang, dan seluruh riwayat transaksi per undangan Anda."}
           </p>
         </section>
@@ -477,22 +477,23 @@ export function BillingClient({
             <div className="space-y-2 max-w-xl">
               <p className="eyebrow text-[var(--accent)] inline-flex items-center gap-1.5">
                 <Wallet size={13} aria-hidden="true" />
-                Model Kredit Reseller Aktif
+                Sistem Poin Prabayar Reseller Aktif
               </p>
               <h2 className="font-display text-2xl sm:text-3xl font-light text-[var(--text-primary)]">
-                Kelola Saldo &amp; Publikasi Undangan Klien
+                Kelola Saldo Poin &amp; Publikasi Undangan Klien
               </h2>
               <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
-                Draft dan pengeditan selalu gratis. Saldo kredit hanya dipotong saat publikasi
-                berhasil (Basic Rp25.000 · Premium Rp45.000 per publikasi). Pembayaran pribadi
-                melalui Midtrans dinonaktifkan untuk akun reseller.
+                1 poin berlaku untuk 1 kali publikasi atau aktivasi ulang masa aktif 6 bulan dengan
+                seluruh template dan fitur standar terbuka. Pembuatan draft dan pengeditan selama
+                masa aktif gratis. Pembayaran pribadi melalui Midtrans dinonaktifkan untuk akun
+                reseller.
               </p>
             </div>
             <Link
-              href="/business/dashboard"
+              href="/business/dashboard?tab=points"
               className="btn-editorial-filled !w-auto !py-3 !px-6 min-h-[44px] inline-flex items-center gap-2 whitespace-nowrap shrink-0"
             >
-              <span>Buka Dashboard Reseller</span>
+              <span>Kelola Poin di Dashboard</span>
               <ArrowRight size={15} aria-hidden="true" />
             </Link>
           </section>

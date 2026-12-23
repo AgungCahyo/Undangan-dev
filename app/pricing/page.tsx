@@ -249,7 +249,8 @@ export default async function PricingPage() {
           <div className="border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-5 py-4 flex flex-wrap items-center justify-between gap-3 font-body text-xs text-[var(--text-secondary)]">
             <span>
               Untuk Wedding Organizer, freelancer, atau vendor yang menerbitkan banyak undangan klien
-              dengan tarif mitra reseller (Basic Rp25.000 · Premium Rp45.000).
+              dengan sistem poin prabayar reseller (1 poin per publikasi atau aktivasi ulang 6 bulan,
+              seluruh template &amp; fitur standar terbuka).
             </span>
             <Link
               href="/business"

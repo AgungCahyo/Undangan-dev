@@ -3,21 +3,21 @@
 import { useState } from "react";
 import Link from "next/link";
 import {
-  AlertTriangle,
   Check,
   CheckCircle2,
+  Coins,
   Copy,
   ExternalLink,
   MessageCircle,
+  RotateCw,
   Send,
-  Wallet,
 } from "lucide-react";
-import { formatIdr } from "@/src/modules/billing/packages-catalog";
-import type { PremiumFeatureConflict } from "@/src/modules/billing/premium-features";
+import { formatIndonesianDate } from "@/src/modules/billing/customer-status";
 import {
-  RESELLER_CREDIT_TIERS,
-  type ResellerPublishTier,
-} from "@/src/modules/reseller/credit-helpers";
+  RESELLER_PUBLICATION_MONTHS,
+  RESELLER_PUBLISH_POINT_COST,
+  formatPoints,
+} from "@/src/modules/reseller/point-helpers";
 import { InlineFeedback, ModalDialog } from "@/src/components/ui/primitives";
 import { useToast } from "@/src/components/ui/Toast";
 
@@ -25,25 +25,29 @@ export interface ResellerPublishTarget {
   id: string;
   title: string;
   slug: string;
+  mode: "publish" | "reactivate";
+  expiresAt?: string | null;
 }
 
 export interface ResellerPublishReceipt {
+  mode: "publish" | "reactivate";
+  invitationId: string;
   slug: string;
-  tier: ResellerPublishTier;
-  costIdr: number;
-  balanceIdr: number;
-  availableIdr: number;
   publishedAt: string;
+  expiresAt: string;
+  graceEndsAt: string;
+  pointsConsumed: number;
+  balancePoints: number;
+  availablePoints: number;
+  duplicate: boolean;
 }
 
 interface ResellerPublishDialogProps {
   open: boolean;
   workspaceId: string;
   target: ResellerPublishTarget | null;
-  availableCreditIdr: number;
+  availablePoints: number;
   accountStatus: "active" | "suspended";
-  defaultTier?: ResellerPublishTier;
-  premiumConflicts?: PremiumFeatureConflict[];
   onClose: () => void;
   onPublished?: (receipt: ResellerPublishReceipt) => Promise<void> | void;
 }
@@ -61,7 +65,7 @@ export function ResellerPublishDialog(props: ResellerPublishDialogProps) {
   }
   return (
     <ResellerPublishDialogInner
-      key={`${props.target.id}:${props.defaultTier ?? "basic"}`}
+      key={`${props.target.id}:${props.target.mode}`}
       {...props}
       target={props.target}
     />
@@ -72,26 +76,23 @@ function ResellerPublishDialogInner({
   open,
   workspaceId,
   target,
-  availableCreditIdr,
+  availablePoints,
   accountStatus,
-  defaultTier = "basic",
-  premiumConflicts = [],
   onClose,
   onPublished,
 }: Omit<ResellerPublishDialogProps, "target"> & { target: ResellerPublishTarget }) {
   const toast = useToast();
-  const [tier, setTier] = useState<ResellerPublishTier>(defaultTier);
   const [requestKey] = useState<string>(() => makeClientRequestId());
   const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<ResellerPublishReceipt | null>(null);
   const [copiedUrl, setCopiedUrl] = useState(false);
 
-  const costIdr = RESELLER_CREDIT_TIERS[tier].platformCostIdr;
-  const remainingCredit = availableCreditIdr - costIdr;
+  const isReactivate = target.mode === "reactivate";
+  const pointCost = RESELLER_PUBLISH_POINT_COST;
+  const remainingPoints = availablePoints - pointCost;
   const isSuspended = accountStatus === "suspended";
-  const insufficientCredit = availableCreditIdr < costIdr;
-  const blockedByPremiumConflict = tier === "basic" && premiumConflicts.length > 0;
+  const insufficientPoints = availablePoints < pointCost;
 
   const publicPath = receipt ? `/i/${receipt.slug}` : `/i/${target.slug}`;
   const fullPublicUrl =
@@ -101,53 +102,54 @@ function ResellerPublishDialogInner({
 
   const whatsappShareHref = receipt
     ? `https://wa.me/?text=${encodeURIComponent(
-        `Undangan digital telah terbit dan siap dibagikan:\n${fullPublicUrl}`
+        `Undangan digital telah aktif dan siap dibagikan:\n${fullPublicUrl}`
       )}`
     : "#";
 
   const handleConfirmPublish = async () => {
-    if (isSuspended || insufficientCredit || blockedByPremiumConflict || publishing) {
+    if (isSuspended || insufficientPoints || publishing) {
       return;
     }
     setPublishing(true);
     setError(null);
     try {
-      const res = await fetch("/api/business/credits/publish", {
+      const res = await fetch("/api/business/points/publish", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           workspaceId,
           invitationId: target.id,
-          tier,
           clientRequestId: requestKey,
         }),
       });
-      const json = (await res.json().catch(() => ({}))) as {
+      const json = (await res.json().catch(() => ({}))) as Partial<ResellerPublishReceipt> & {
         error?: string;
-        slug?: string;
-        tier?: ResellerPublishTier;
-        costIdr?: number;
-        balanceIdr?: number;
-        availableIdr?: number;
-        publishedAt?: string;
       };
       if (!res.ok) {
-        throw new Error(json.error ?? "Publikasi menggunakan kredit gagal.");
+        throw new Error(json.error ?? "Aktivasi undangan menggunakan poin gagal.");
       }
 
       const publishedReceipt: ResellerPublishReceipt = {
+        mode: json.mode === "reactivate" ? "reactivate" : target.mode,
+        invitationId: json.invitationId ?? target.id,
         slug: json.slug ?? target.slug,
-        tier: json.tier ?? tier,
-        costIdr: Number(json.costIdr ?? costIdr),
-        balanceIdr: Number(json.balanceIdr ?? Math.max(0, availableCreditIdr - costIdr)),
-        availableIdr: Number(json.availableIdr ?? Math.max(0, availableCreditIdr - costIdr)),
         publishedAt: json.publishedAt ?? new Date().toISOString(),
+        expiresAt: json.expiresAt ?? new Date().toISOString(),
+        graceEndsAt: json.graceEndsAt ?? json.expiresAt ?? new Date().toISOString(),
+        pointsConsumed: Number(json.pointsConsumed ?? pointCost),
+        balancePoints: Number(json.balancePoints ?? Math.max(0, availablePoints - pointCost)),
+        availablePoints: Number(json.availablePoints ?? Math.max(0, availablePoints - pointCost)),
+        duplicate: Boolean(json.duplicate),
       };
       setReceipt(publishedReceipt);
-      toast.success(`Undangan /i/${publishedReceipt.slug} berhasil diterbitkan.`);
+      toast.success(
+        publishedReceipt.mode === "reactivate"
+          ? `Undangan /i/${publishedReceipt.slug} berhasil diaktifkan ulang untuk 6 bulan.`
+          : `Undangan /i/${publishedReceipt.slug} berhasil diterbitkan.`
+      );
       await onPublished?.(publishedReceipt);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Koneksi gagal saat menerbitkan undangan.");
+      setError(err instanceof Error ? err.message : "Koneksi gagal saat mengaktifkan undangan.");
     } finally {
       setPublishing(false);
     }
@@ -161,25 +163,31 @@ function ResellerPublishDialogInner({
     setTimeout(() => setCopiedUrl(false), 2000);
   };
 
+  const modalTitle = receipt
+    ? receipt.mode === "reactivate"
+      ? "Undangan Berhasil Diaktifkan Ulang"
+      : "Undangan Berhasil Diterbitkan"
+    : isReactivate
+      ? "Konfirmasi Aktivasi Ulang (1 Poin)"
+      : "Konfirmasi Publikasi (1 Poin)";
+
   return (
     <ModalDialog
       open={open}
       size="md"
-      title={receipt ? "Undangan Berhasil Diterbitkan" : "Konfirmasi Publikasi dengan Kredit"}
+      title={modalTitle}
       description={
         receipt
-          ? `Tautan /i/${receipt.slug} kini aktif dan siap dibagikan ke pasangan maupun tamu.`
+          ? `Tautan /i/${receipt.slug} kini aktif hingga ${formatIndonesianDate(receipt.expiresAt)}.`
           : `${target.title} · /i/${target.slug}`
       }
       busy={publishing}
       onClose={onClose}
       footer={
         receipt ? (
-          <>
-            <button type="button" onClick={onClose} className="btn-editorial-filled !w-auto !px-6">
-              Selesai
-            </button>
-          </>
+          <button type="button" onClick={onClose} className="btn-editorial-filled !w-auto !px-6">
+            Selesai
+          </button>
         ) : (
           <>
             <button
@@ -193,17 +201,19 @@ function ResellerPublishDialogInner({
             <button
               type="button"
               onClick={() => void handleConfirmPublish()}
-              disabled={
-                publishing ||
-                isSuspended ||
-                insufficientCredit ||
-                blockedByPremiumConflict ||
-                !target
-              }
+              disabled={publishing || isSuspended || insufficientPoints || !target}
               className="btn-editorial-filled !w-auto !px-6 min-h-[40px] inline-flex items-center gap-2 disabled:opacity-50"
             >
-              <Send size={14} aria-hidden="true" />
-              {publishing ? "Mereservasi Kredit & Menerbitkan…" : "Terbitkan Sekarang"}
+              {isReactivate ? (
+                <RotateCw size={14} aria-hidden="true" />
+              ) : (
+                <Send size={14} aria-hidden="true" />
+              )}
+              {publishing
+                ? "Memproses 1 Poin…"
+                : isReactivate
+                  ? "Aktifkan Ulang Sekarang (1 Poin)"
+                  : "Terbitkan Sekarang (1 Poin)"}
             </button>
           </>
         )
@@ -219,14 +229,16 @@ function ResellerPublishDialogInner({
             />
             <div className="space-y-1 font-body text-sm text-[var(--text-primary)]">
               <p className="font-medium">
-                Publikasi paket {receipt.tier === "premium" ? "Premium" : "Basic"} berhasil dicatat.
+                {receipt.mode === "reactivate"
+                  ? "Aktivasi ulang berhasil untuk masa aktif 6 bulan baru."
+                  : "Publikasi berhasil untuk masa aktif 6 bulan."}
               </p>
               <p className="text-xs text-[var(--text-secondary)]">
-                Kredit terpakai {formatIdr(receipt.costIdr)} · Sisa saldo tersedia{" "}
+                Poin terpakai: {formatPoints(receipt.pointsConsumed)} · Sisa saldo poin:{" "}
                 <strong className="tabular-nums text-[var(--text-primary)]">
-                  {receipt.availableIdr > 0 ? formatIdr(receipt.availableIdr) : "Rp0"}
+                  {formatPoints(receipt.availablePoints)}
                 </strong>
-                . Perubahan konten draft selanjutnya tetap gratis.
+                . Seluruh perubahan isi dan desain selama masa aktif gratis.
               </p>
             </div>
           </div>
@@ -244,7 +256,11 @@ function ResellerPublishDialogInner({
                 onClick={() => void handleCopyUrl()}
                 className="btn-editorial-sm inline-flex items-center gap-1.5"
               >
-                {copiedUrl ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
+                {copiedUrl ? (
+                  <Check size={13} aria-hidden="true" />
+                ) : (
+                  <Copy size={13} aria-hidden="true" />
+                )}
                 {copiedUrl ? "Tersalin" : "Salin Tautan"}
               </button>
               <a
@@ -276,121 +292,67 @@ function ResellerPublishDialogInner({
           {isSuspended && (
             <InlineFeedback
               kind="error"
-              message="Akun reseller Anda sedang ditangguhkan oleh admin platform sehingga publikasi sementara dinonaktifkan."
+              message="Akun reseller Anda sedang ditangguhkan oleh admin platform sehingga aktivasi sementara dinonaktifkan."
             />
           )}
 
-          {/* Tier Selection */}
-          <fieldset className="space-y-2" disabled={publishing}>
-            <legend className="font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]">
-              Pilih Paket Kredit Publikasi
-            </legend>
-            <div className="grid sm:grid-cols-2 gap-3">
-              {(["basic", "premium"] as const).map((optKey) => {
-                const opt = RESELLER_CREDIT_TIERS[optKey];
-                const selected = tier === optKey;
-                return (
-                  <label
-                    key={optKey}
-                    className={`border p-4 cursor-pointer transition-colors block space-y-1 ${
-                      selected
-                        ? "border-[var(--text-primary)] bg-[var(--bg-primary)]"
-                        : "border-[var(--border)] bg-[var(--bg-elevated)] hover:border-[var(--text-secondary)]"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-display text-lg text-[var(--text-primary)]">
-                        {opt.label}
-                      </span>
-                      <input
-                        type="radio"
-                        name="reseller-publish-tier"
-                        value={optKey}
-                        checked={selected}
-                        onChange={() => setTier(optKey)}
-                        className="accent-[var(--text-primary)]"
-                      />
-                    </div>
-                    <p className="font-body text-sm font-medium tabular-nums text-[var(--text-primary)]">
-                      {formatIdr(opt.platformCostIdr)}{" "}
-                      <span className="font-normal text-xs text-[var(--text-tertiary)]">
-                        / publikasi
-                      </span>
-                    </p>
-                    <p className="font-body text-xs text-[var(--text-secondary)]">
-                      {optKey === "premium"
-                        ? "Mendukung template & fitur Premium (lirik, mini game)."
-                        : "Untuk template & fitur standar tanpa add-on berbayar."}
-                    </p>
-                  </label>
-                );
-              })}
-            </div>
-          </fieldset>
+          <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-4 space-y-2 font-body text-xs text-[var(--text-secondary)]">
+            <p className="font-medium text-sm text-[var(--text-primary)]">
+              {isReactivate
+                ? "Aktivasi ulang mempertahankan seluruh data lama"
+                : "Seluruh template & fitur standar terbuka penuh"}
+            </p>
+            <p className="leading-relaxed">
+              {isReactivate
+                ? `Slug /i/${target.slug}, custom domain, tautan tamu, RSVP, ucapan, galeri, dan konten undangan tetap sama. Undangan akan aktif kembali selama ${RESELLER_PUBLICATION_MONTHS} bulan sejak hari ini.`
+                : `Semua template, musik latar, lirik tersinkron, mini game, dan PhotoBooth aktif otomatis selama ${RESELLER_PUBLICATION_MONTHS} bulan tanpa biaya tambahan.`}
+            </p>
+          </div>
 
-          {blockedByPremiumConflict && (
-            <div className="border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-3.5 space-y-1.5 font-body text-xs">
-              <p className="font-medium text-[var(--status-warning)] flex items-center gap-1.5">
-                <AlertTriangle size={14} aria-hidden="true" />
-                Draft memakai template atau fitur Premium
-              </p>
-              <ul className="list-disc pl-4 text-[var(--text-secondary)] space-y-0.5">
-                {premiumConflicts.map((c) => (
-                  <li key={c.code}>{c.label}</li>
-                ))}
-              </ul>
-              <p className="text-[var(--text-secondary)]">
-                Pilih paket <strong>Premium ({formatIdr(RESELLER_CREDIT_TIERS.premium.platformCostIdr)})</strong>{" "}
-                atau nonaktifkan fitur Premium tersebut di editor terlebih dahulu.
-              </p>
-            </div>
-          )}
-
-          {/* Balance Breakdown */}
           <div className="border border-[var(--border)] bg-[var(--bg-primary)] p-4 space-y-2.5 font-body text-sm">
             <div className="flex items-center justify-between text-[var(--text-secondary)]">
               <span className="inline-flex items-center gap-1.5">
-                <Wallet size={14} aria-hidden="true" />
-                Saldo Kredit Tersedia
+                <Coins size={14} aria-hidden="true" />
+                Saldo Poin Tersedia
               </span>
               <span className="tabular-nums text-[var(--text-primary)]">
-                {availableCreditIdr > 0 ? formatIdr(availableCreditIdr) : "Rp0"}
+                {formatPoints(availablePoints)}
               </span>
             </div>
             <div className="flex items-center justify-between text-[var(--text-secondary)]">
-              <span>Biaya Publikasi ({RESELLER_CREDIT_TIERS[tier].label})</span>
+              <span>{isReactivate ? "Biaya Aktivasi Ulang (6 Bulan)" : "Biaya Publikasi (6 Bulan)"}</span>
               <span className="tabular-nums text-[var(--text-primary)]">
-                − {formatIdr(costIdr)}
+                − {formatPoints(pointCost)}
               </span>
             </div>
             <div className="pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between font-medium">
               <span className="text-[var(--text-primary)]">
-                {insufficientCredit ? "Kekurangan Saldo" : "Sisa Saldo Setelah Terbit"}
+                {insufficientPoints ? "Kekurangan Poin" : "Sisa Poin Setelah Aktif"}
               </span>
               <span
                 className={`tabular-nums ${
-                  insufficientCredit ? "text-[var(--status-error)]" : "text-[var(--status-success)]"
+                  insufficientPoints
+                    ? "text-[var(--status-error)]"
+                    : "text-[var(--status-success)]"
                 }`}
               >
-                {insufficientCredit
-                  ? formatIdr(costIdr - availableCreditIdr)
-                  : remainingCredit > 0
-                    ? formatIdr(remainingCredit)
-                    : "Rp0"}
+                {insufficientPoints
+                  ? formatPoints(pointCost - availablePoints)
+                  : formatPoints(remainingPoints)}
               </span>
             </div>
           </div>
 
-          {insufficientCredit && (
+          {insufficientPoints && (
             <InlineFeedback
               kind="warning"
-              message={`Saldo tersedia belum mencukupi untuk paket ${RESELLER_CREDIT_TIERS[tier].label} (${formatIdr(costIdr)}). Lakukan top-up transfer dan konfirmasi ke admin KalaNikah terlebih dahulu—draft Anda tetap aman tanpa potongan biaya.`}
+              message="Saldo poin Anda saat ini 0. Pesan paket poin melalui tab Poin di Dashboard Reseller dan konfirmasikan ke admin agar undangan dapat diterbitkan."
             />
           )}
 
           <p className="font-body text-[11px] text-[var(--text-tertiary)] leading-relaxed">
-            Kredit hanya dipotong apabila undangan berhasil diterbitkan. Jika terjadi gangguan,
-            reservasi kredit dikembalikan otomatis tanpa pemotongan ganda.
+            Poin hanya dipotong apabila proses publikasi atau aktivasi ulang berhasil. Jika terjadi
+            gangguan sistem, poin otomatis dikembalikan tanpa pemotongan ganda.
           </p>
         </div>
       )}

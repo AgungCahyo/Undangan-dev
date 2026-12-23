@@ -72,6 +72,7 @@ interface InvitationBuilderProps {
   document: InvitationDocumentV1;
   canEdit: boolean;
   isPublished: boolean;
+  isExpired?: boolean;
   hasUnpublishedChanges: boolean;
   lifecycleLabel: string;
   packageTierLabel?: string;
@@ -125,6 +126,7 @@ const BuilderTemplateCard = memo(function BuilderTemplateCard({
   tpl,
   isSelected,
   canEdit,
+  isResellerWorkspace,
   priority,
   onSelect,
   onPreview,
@@ -132,6 +134,7 @@ const BuilderTemplateCard = memo(function BuilderTemplateCard({
   tpl: (typeof TEMPLATE_DESIGN_SYSTEM_LIST)[number];
   isSelected: boolean;
   canEdit: boolean;
+  isResellerWorkspace: boolean;
   priority: boolean;
   onSelect: (id: TemplateId) => void;
   onPreview: (id: TemplateId) => void;
@@ -139,7 +142,11 @@ const BuilderTemplateCard = memo(function BuilderTemplateCard({
   const catalog = getTemplateCatalogItem(tpl.id);
   const palette = themes[tpl.appearance.defaultTheme];
   const categoryLabel = TEMPLATE_CATEGORY_LABELS[tpl.category];
-  const tierLabel = catalog?.tier === "premium" ? "Premium" : "Gratis";
+  const tierLabel = isResellerWorkspace
+    ? "Termasuk Reseller"
+    : catalog?.tier === "premium"
+      ? "Premium"
+      : "Gratis";
 
   return (
     <article
@@ -181,7 +188,7 @@ const BuilderTemplateCard = memo(function BuilderTemplateCard({
               <span aria-hidden="true"> · </span>
               <span
                 className={
-                  catalog?.tier === "premium"
+                  isResellerWorkspace || catalog?.tier === "premium"
                     ? "font-medium text-[var(--accent)]"
                     : "text-[var(--text-secondary)] font-medium"
                 }
@@ -259,6 +266,7 @@ export function InvitationBuilder({
   document: doc,
   canEdit,
   isPublished,
+  isExpired = false,
   hasUnpublishedChanges,
   lifecycleLabel,
   packageTierLabel = "Draft Gratis",
@@ -584,6 +592,7 @@ export function InvitationBuilder({
                   tpl={tpl}
                   isSelected={activeTemplate.id === tpl.id}
                   canEdit={canEdit}
+                  isResellerWorkspace={isResellerWorkspace}
                   priority={idx < 3}
                   onSelect={handleSelectTemplate}
                   onPreview={handleOpenTemplatePreview}
@@ -724,6 +733,7 @@ export function InvitationBuilder({
             invitationId={invitationId}
             doc={doc}
             canEdit={canEdit}
+            isResellerWorkspace={isResellerWorkspace}
             syncedLyricsEntitled={syncedLyricsEntitled}
             miniGameEntitled={miniGameEntitled}
             photoBoothEntitled={photoBoothEntitled}
@@ -868,8 +878,12 @@ export function InvitationBuilder({
                     Publikasi Berhasil
                   </p>
                   <span className="font-body text-xs text-[var(--text-secondary)] tabular-nums">
-                    Paket {packageTierLabel}
-                    {expiresAt ? ` · Aktif s.d. ${formatIndonesianDate(expiresAt)}` : " · Aktif 12 bulan"}
+                    {isResellerWorkspace ? packageTierLabel : `Paket ${packageTierLabel}`}
+                    {expiresAt
+                      ? ` · Aktif s.d. ${formatIndonesianDate(expiresAt)}`
+                      : isResellerWorkspace
+                        ? " · Aktif 6 bulan"
+                        : " · Aktif 12 bulan"}
                   </span>
                 </div>
                 <p className="font-body text-sm text-[var(--text-primary)]">
@@ -887,12 +901,12 @@ export function InvitationBuilder({
                   <Link
                     href={
                       isResellerWorkspace
-                        ? "/business/dashboard?tab=kredit"
+                        ? "/business/dashboard?tab=points"
                         : `/dashboard/billing?invitation=${invitationId}`
                     }
                     className="min-h-[40px] px-3.5 inline-flex items-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)]"
                   >
-                    {isResellerWorkspace ? "Riwayat Kredit Reseller" : "Status Paket & Masa Aktif"}
+                    {isResellerWorkspace ? "Riwayat Poin Reseller" : "Status Paket & Masa Aktif"}
                   </Link>
                 </div>
               </section>
@@ -903,7 +917,7 @@ export function InvitationBuilder({
                 <p className="font-semibold text-sm">{billingBlockedError}</p>
                 <p className="opacity-90 leading-relaxed">
                   {isResellerWorkspace
-                    ? "Seluruh data dan foto di draft undangan tersimpan aman. Konfirmasikan publikasi menggunakan saldo kredit reseller Anda agar undangan langsung tayang."
+                    ? "Seluruh data dan foto di draft undangan tersimpan aman. Konfirmasikan penggunaan 1 poin reseller Anda agar undangan langsung tayang selama 6 bulan."
                     : "Seluruh data dan foto di draft undanganmu tersimpan aman. Pilih paket Basic atau Premium khusus untuk undangan ini agar langsung dapat diterbitkan."}
                 </p>
                 <Link
@@ -911,7 +925,7 @@ export function InvitationBuilder({
                   className="btn-editorial-filled !w-auto !py-2.5 !px-5 min-h-[42px] inline-flex items-center gap-1.5"
                 >
                   {isResellerWorkspace
-                    ? "Konfirmasi Kredit & Terbitkan"
+                    ? "Konfirmasi Poin & Terbitkan"
                     : "Lanjut ke Pembayaran & Terbit"}
                 </Link>
               </section>
@@ -925,26 +939,38 @@ export function InvitationBuilder({
                     Status Undangan
                   </p>
                   <p className="font-display text-2xl text-[var(--text-primary)]">
-                    {isPublished
-                      ? hasUnpublishedChanges || dirty
-                        ? "Terbit · Ada Perubahan Baru"
-                        : "Aktif (Sudah Terbit)"
-                      : readiness.ready
-                        ? "Siap Diterbitkan"
-                        : `${readiness.missingCount} Hal Perlu Dilengkapi`}
+                    {isExpired
+                      ? "Kedaluwarsa · Perlu Aktivasi Ulang (1 Poin)"
+                      : isPublished
+                        ? hasUnpublishedChanges || dirty
+                          ? "Terbit · Ada Perubahan Baru"
+                          : "Aktif (Sudah Terbit)"
+                        : readiness.ready
+                          ? "Siap Diterbitkan"
+                          : `${readiness.missingCount} Hal Perlu Dilengkapi`}
                   </p>
                 </div>
                 <div className="text-left sm:text-right space-y-1">
                   <p className="font-body text-xs text-[var(--text-secondary)]">
-                    Paket <strong className="text-[var(--text-primary)]">{packageTierLabel}</strong> ·{" "}
-                    {lifecycleLabel} · {activeTemplate.displayName}
+                    {isResellerWorkspace ? (
+                      <strong className="text-[var(--text-primary)]">{packageTierLabel}</strong>
+                    ) : (
+                      <>
+                        Paket <strong className="text-[var(--text-primary)]">{packageTierLabel}</strong>
+                      </>
+                    )}{" "}
+                    · {lifecycleLabel} · {activeTemplate.displayName}
                   </p>
                   <p className="font-body text-[11px] text-[var(--text-tertiary)] tabular-nums">
                     {expiresAt
-                      ? `Aktif s.d. ${formatIndonesianDate(expiresAt)}`
+                      ? isExpired
+                        ? `Berakhir ${formatIndonesianDate(expiresAt)}`
+                        : `Aktif s.d. ${formatIndonesianDate(expiresAt)}`
                       : isPublished && publishedAt
                         ? `Terbit ${formatIndonesianDate(publishedAt)}`
-                        : "Masa aktif 12 bulan dimulai saat undangan diterbitkan"}
+                        : isResellerWorkspace
+                          ? "Masa aktif 6 bulan dimulai saat undangan diterbitkan"
+                          : "Masa aktif 12 bulan dimulai saat undangan diterbitkan"}
                     {" · "}
                     <Link
                       href={`/dashboard/${invitationId}/publish`}
@@ -1011,7 +1037,7 @@ export function InvitationBuilder({
                       className="min-h-[40px] px-3.5 inline-flex items-center bg-[var(--status-warning)] text-white font-medium hover:opacity-90"
                     >
                       {isResellerWorkspace
-                        ? "Konfirmasi Tier & Kredit"
+                        ? "Konfirmasi Poin & Terbitkan"
                         : "Lanjut ke Pembayaran"}
                     </Link>
                     {canEdit && (
@@ -1046,7 +1072,9 @@ export function InvitationBuilder({
                       : isPublished
                         ? "Perbarui Undangan Online"
                         : isResellerWorkspace
-                          ? "Konfirmasi Kredit & Tayangkan"
+                          ? isExpired
+                            ? "Aktifkan Ulang (1 Poin)"
+                            : "Konfirmasi 1 Poin & Tayangkan"
                           : "Tayangkan Undangan Sekarang"}
                   </button>
                   <button
@@ -1190,8 +1218,12 @@ export function InvitationBuilder({
                 </p>
                 <p className="font-body text-xs text-[var(--text-tertiary)] truncate">
                   {TEMPLATE_CATEGORY_LABELS[templatePreviewMeta.sys.category]} ·{" "}
-                  {templatePreviewMeta.cat?.tier === "premium" ? "Premium" : "Gratis"} · Dengan isi
-                  undangan Anda
+                  {isResellerWorkspace
+                    ? "Termasuk Reseller"
+                    : templatePreviewMeta.cat?.tier === "premium"
+                      ? "Premium"
+                      : "Gratis"}{" "}
+                  · Dengan isi undangan Anda
                 </p>
               </div>
 

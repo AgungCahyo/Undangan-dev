@@ -26,12 +26,22 @@ import {
   evaluatePublicationLifecycle,
   isPublicationExpiryEnforced,
 } from "@/src/modules/billing/publication-lifecycle";
+import {
+  deriveResellerInvitationLifecycle,
+  RESELLER_STANDARD_ENTITLEMENTS,
+} from "@/src/modules/reseller/point-helpers";
+import {
+  getWorkspaceTenantType,
+  type WorkspaceTenantType,
+} from "@/src/server/workspace-tenant";
 
 export interface WorkspaceSummary {
   id: string;
   name: string;
   slug: string;
   role: string;
+  tenantType?: WorkspaceTenantType;
+  status?: "active" | "suspended";
 }
 
 export interface DashboardInvitationSummary {
@@ -119,7 +129,18 @@ export async function getPublishedInvitationDocumentFromDb(slug: string): Promis
 
   if (!inv?.published_revision_id) return null;
 
-  if (isPublicationExpiryEnforced()) {
+  const tenantType = await getWorkspaceTenantType(db, String(inv.workspace_id));
+  const isResellerTenant =
+    (tenantType === "reseller" || tenantType === "whitelabel") && !inv.is_legacy_root;
+
+  if (isResellerTenant) {
+    const resellerLifecycle = deriveResellerInvitationLifecycle({
+      status: String(inv.status),
+      isLegacyRoot: false,
+      expiresAt: inv.expires_at ? String(inv.expires_at) : null,
+    });
+    if (!resellerLifecycle.isPubliclyAccessible) return null;
+  } else if (isPublicationExpiryEnforced()) {
     const lifecycle = evaluatePublicationLifecycle({
       status: String(inv.status),
       isLegacyRoot: Boolean(inv.is_legacy_root),
@@ -145,11 +166,20 @@ export async function getPublishedInvitationDocumentFromDb(slug: string): Promis
     isLegacyRoot: Boolean(inv.is_legacy_root),
   });
 
+  const effectiveEntitlements = isResellerTenant
+    ? {
+        ...entRes.effective,
+        ...RESELLER_STANDARD_ENTITLEMENTS,
+        removeBranding: entRes.effective.removeBranding,
+        customDomain: entRes.effective.customDomain,
+      }
+    : entRes.effective;
+
   return {
     id: inv.id as string,
     workspaceId: String(inv.workspace_id),
     slug: inv.slug as string,
-    document: applyEntitlementsForPublicRender(validated.document, entRes.effective),
+    document: applyEntitlementsForPublicRender(validated.document, effectiveEntitlements),
   };
 }
 
@@ -183,12 +213,24 @@ export async function getSlugRedirectTargetFromDb(slug: string): Promise<string 
 
   const { data: inv, error: invErr } = await db
     .from("invitations")
-    .select("slug, status")
+    .select("slug, status, workspace_id, is_legacy_root, expires_at")
     .eq("id", redir.invitation_id)
     .eq("status", "published")
     .maybeSingle();
 
   if (invErr || !inv?.slug) return null;
+
+  if (inv.workspace_id && !inv.is_legacy_root) {
+    const tenantType = await getWorkspaceTenantType(db, String(inv.workspace_id));
+    if (tenantType === "reseller" || tenantType === "whitelabel") {
+      const lifecycle = deriveResellerInvitationLifecycle({
+        status: String(inv.status),
+        isLegacyRoot: false,
+        expiresAt: inv.expires_at ? String(inv.expires_at) : null,
+      });
+      if (!lifecycle.isPubliclyAccessible) return null;
+    }
+  }
 
   const targetSlug = String(inv.slug).trim().toLowerCase();
   if (!targetSlug || targetSlug === normalized || !INVITATION_SLUG_RE.test(targetSlug)) {
@@ -226,7 +268,7 @@ export async function ensurePersonalWorkspaceForUser(
     const wsIds = existingMembers.map((m) => m.workspace_id as string);
     const { data: workspaces, error: wsErr } = await auth.supabase
       .from("workspaces")
-      .select("id, name, slug")
+      .select("id, name, slug, tenant_type, status")
       .in("id", wsIds);
 
     if (wsErr) {
@@ -236,12 +278,19 @@ export async function ensurePersonalWorkspaceForUser(
     const roleById = new Map(existingMembers.map((m) => [m.workspace_id as string, m.role as string]));
     return {
       ok: true,
-      data: (workspaces ?? []).map((ws) => ({
-        id: ws.id as string,
-        name: ws.name as string,
-        slug: ws.slug as string,
-        role: roleById.get(ws.id as string) ?? "viewer",
-      })),
+      data: (workspaces ?? []).map((ws) => {
+        const rawType = String(ws.tenant_type ?? "personal");
+        const tenantType: WorkspaceTenantType =
+          rawType === "reseller" || rawType === "whitelabel" ? rawType : "personal";
+        return {
+          id: ws.id as string,
+          name: ws.name as string,
+          slug: ws.slug as string,
+          role: roleById.get(ws.id as string) ?? "viewer",
+          tenantType,
+          status: ws.status === "suspended" ? "suspended" : "active",
+        };
+      }),
     };
   }
 
@@ -507,12 +556,13 @@ export async function getUserInvitationDetail(
   }
 
   const draftRevId = summary.draftRevisionId ?? (revs?.[0]?.id as string | undefined) ?? null;
-  const [draftDoc, publishedDoc, entRes] = await Promise.all([
+  const [draftDoc, publishedDoc, entRes, tenantType] = await Promise.all([
     fetchRevisionDocument(auth.supabase, invitationId, draftRevId),
     fetchRevisionDocument(auth.supabase, invitationId, summary.publishedRevisionId),
     getInvitationEntitlements(auth.supabase, summary.id, summary.workspaceId, {
       isLegacyRoot: summary.isLegacyRoot,
     }),
+    getWorkspaceTenantType(auth.supabase, summary.workspaceId),
   ]);
 
   if (!draftDoc) {
@@ -522,6 +572,17 @@ export async function getUserInvitationDetail(
       error: "Dokumen draft undangan tidak tersedia atau tidak valid.",
     };
   }
+
+  const isResellerTenant =
+    (tenantType === "reseller" || tenantType === "whitelabel") && !summary.isLegacyRoot;
+  const effectiveEntitlements = isResellerTenant
+    ? {
+        ...entRes.effective,
+        ...RESELLER_STANDARD_ENTITLEMENTS,
+        removeBranding: entRes.effective.removeBranding,
+        customDomain: entRes.effective.customDomain,
+      }
+    : entRes.effective;
 
   return {
     ok: true,
@@ -536,7 +597,7 @@ export async function getUserInvitationDetail(
         createdAt: r.created_at as string,
       })),
       role,
-      entitlements: entRes.effective,
+      entitlements: effectiveEntitlements,
     },
   };
 }

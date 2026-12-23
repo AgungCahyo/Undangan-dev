@@ -1,8 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { Plus, RefreshCw } from "lucide-react";
 import { formatIdr } from "@/src/modules/billing/packages-catalog";
+import {
+  RESELLER_POINT_ENTRY_LABELS,
+  formatPoints,
+  isPointAdditionEntry,
+} from "@/src/modules/reseller/point-helpers";
+import type {
+  ResellerPointLedgerEntry,
+  ResellerPointOrderRow,
+  ResellerPointPackageRow,
+} from "@/src/modules/reseller/points";
 import { getErrorMessage } from "@/src/lib/errors";
 import {
   ConfirmDialog,
@@ -40,6 +50,9 @@ interface AdminResellerRow {
   city: string;
   whatsapp: string;
   email: string;
+  balancePoints: number;
+  reservedPoints: number;
+  availablePoints: number;
   balanceIdr: number;
   reservedIdr: number;
   availableIdr: number;
@@ -48,6 +61,11 @@ interface AdminResellerRow {
   draftCount: number;
   createdAt: string;
 }
+
+type AdminRecentLedgerRow = ResellerPointLedgerEntry & {
+  workspaceId: string;
+  workspaceName?: string;
+};
 
 const APP_STATUS_META: Record<
   AdminApplicationRow["status"],
@@ -66,24 +84,51 @@ const ACCOUNT_STATUS_META: Record<
   suspended: { label: "Ditangguhkan", tone: "error" },
 };
 
+const ORDER_STATUS_META: Record<
+  ResellerPointOrderRow["status"],
+  { label: string; tone: StatusTone }
+> = {
+  pending: { label: "Menunggu Verifikasi", tone: "warning" },
+  paid: { label: "Lunas (Poin Masuk)", tone: "success" },
+  cancelled: { label: "Dibatalkan", tone: "neutral" },
+  expired: { label: "Kedaluwarsa", tone: "neutral" },
+  refunded: { label: "Dikembalikan", tone: "info" },
+};
+
 export function ResellerAdminTab() {
   const toast = useToast();
   const [loading, setLoading] = useState(true);
   const [schemaReady, setSchemaReady] = useState(true);
+  const [pointSchemaReady, setPointSchemaReady] = useState(true);
   const [applications, setApplications] = useState<AdminApplicationRow[]>([]);
   const [resellers, setResellers] = useState<AdminResellerRow[]>([]);
+  const [packages, setPackages] = useState<ResellerPointPackageRow[]>([]);
+  const [pointOrders, setPointOrders] = useState<ResellerPointOrderRow[]>([]);
+  const [recentLedger, setRecentLedger] = useState<AdminRecentLedgerRow[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
-  // Reject form state (avoids browser prompt/alert)
+  // Reject form state
   const [rejectTarget, setRejectTarget] = useState<AdminApplicationRow | null>(null);
   const [rejectReason, setRejectReason] = useState("");
 
-  // Manual credit top-up form state
-  const [topupTarget, setTopupTarget] = useState<AdminResellerRow | null>(null);
-  const [topupAmount, setTopupAmount] = useState("100000");
-  const [topupRef, setTopupRef] = useState("");
-  const [topupNote, setTopupNote] = useState("");
+  // Point package create/edit form state
+  const [showPkgForm, setShowPkgForm] = useState(false);
+  const [editingPkgId, setEditingPkgId] = useState<string | undefined>(undefined);
+  const [pkgCode, setPkgCode] = useState("");
+  const [pkgName, setPkgName] = useState("");
+  const [pkgDescription, setPkgDescription] = useState("");
+  const [pkgPoints, setPkgPoints] = useState("1");
+  const [pkgPriceIdr, setPkgPriceIdr] = useState("0");
+  const [pkgSortOrder, setPkgSortOrder] = useState("10");
+  const [pkgIsActive, setPkgIsActive] = useState(true);
+
+  // Point adjustment / grant form state
+  const [adjustTarget, setAdjustTarget] = useState<AdminResellerRow | null>(null);
+  const [adjustMode, setAdjustMode] = useState<"grant" | "deduct" | "legacy_migration">("grant");
+  const [adjustPoints, setAdjustPoints] = useState("1");
+  const [adjustRef, setAdjustRef] = useState("");
+  const [adjustNote, setAdjustNote] = useState("");
 
   // Confirm dialog state
   const [confirmState, setConfirmState] = useState<{
@@ -97,17 +142,36 @@ export function ResellerAdminTab() {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/platform-admin/resellers", { cache: "no-store" });
-      const json = (await res.json()) as {
+      const [resResellers, resPoints] = await Promise.all([
+        fetch("/api/platform-admin/resellers", { cache: "no-store" }),
+        fetch("/api/platform-admin/points", { cache: "no-store" }),
+      ]);
+      const jsonResellers = (await resResellers.json()) as {
         schemaReady?: boolean;
         applications?: AdminApplicationRow[];
         resellers?: AdminResellerRow[];
         error?: string;
       };
-      if (!res.ok) throw new Error(json.error || "Gagal memuat data reseller.");
-      setSchemaReady(Boolean(json.schemaReady ?? true));
-      setApplications(json.applications ?? []);
-      setResellers(json.resellers ?? []);
+      if (!resResellers.ok) {
+        throw new Error(jsonResellers.error || "Gagal memuat data reseller.");
+      }
+
+      const jsonPoints = (await resPoints.json().catch(() => ({}))) as {
+        schemaReady?: boolean;
+        packages?: ResellerPointPackageRow[];
+        orders?: ResellerPointOrderRow[];
+        recentLedger?: AdminRecentLedgerRow[];
+      };
+
+      setSchemaReady(Boolean(jsonResellers.schemaReady ?? true));
+      setApplications(jsonResellers.applications ?? []);
+      setResellers(jsonResellers.resellers ?? []);
+      if (resPoints.ok) {
+        setPointSchemaReady(Boolean(jsonPoints.schemaReady ?? true));
+        setPackages(jsonPoints.packages ?? []);
+        setPointOrders(jsonPoints.orders ?? []);
+        setRecentLedger(jsonPoints.recentLedger ?? []);
+      }
     } catch (err) {
       setFeedback({ kind: "err", text: getErrorMessage(err, "Gagal memuat data reseller.") });
     } finally {
@@ -117,24 +181,44 @@ export function ResellerAdminTab() {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/platform-admin/resellers", { cache: "no-store" })
-      .then(async (res) => {
-        const json = (await res.json()) as {
+    Promise.all([
+      fetch("/api/platform-admin/resellers", { cache: "no-store" }).then(async (res) => ({
+        ok: res.ok,
+        json: (await res.json()) as {
           schemaReady?: boolean;
           applications?: AdminApplicationRow[];
           resellers?: AdminResellerRow[];
           error?: string;
-        };
+        },
+      })),
+      fetch("/api/platform-admin/points", { cache: "no-store" }).then(async (res) => ({
+        ok: res.ok,
+        json: (await res.json().catch(() => ({}))) as {
+          schemaReady?: boolean;
+          packages?: ResellerPointPackageRow[];
+          orders?: ResellerPointOrderRow[];
+          recentLedger?: AdminRecentLedgerRow[];
+        },
+      })),
+    ])
+      .then(([resResellers, resPoints]) => {
         if (!active) return;
-        if (!res.ok) throw new Error(json.error || "Gagal memuat data reseller.");
-        setSchemaReady(Boolean(json.schemaReady ?? true));
-        setApplications(json.applications ?? []);
-        setResellers(json.resellers ?? []);
+        if (!resResellers.ok) {
+          throw new Error(resResellers.json.error || "Gagal memuat data reseller.");
+        }
+        setSchemaReady(Boolean(resResellers.json.schemaReady ?? true));
+        setApplications(resResellers.json.applications ?? []);
+        setResellers(resResellers.json.resellers ?? []);
+        if (resPoints.ok) {
+          setPointSchemaReady(Boolean(resPoints.json.schemaReady ?? true));
+          setPackages(resPoints.json.packages ?? []);
+          setPointOrders(resPoints.json.orders ?? []);
+          setRecentLedger(resPoints.json.recentLedger ?? []);
+        }
       })
       .catch((err) => {
-        if (active) {
-          setFeedback({ kind: "err", text: getErrorMessage(err, "Gagal memuat data reseller.") });
-        }
+        if (!active) return;
+        setFeedback({ kind: "err", text: getErrorMessage(err, "Gagal memuat data reseller.") });
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -169,6 +253,44 @@ export function ResellerAdminTab() {
     }
   };
 
+  const callPointOrderDecision = async (
+    order: ResellerPointOrderRow,
+    decision: "approve_paid" | "cancel"
+  ) => {
+    setBusyId(`order:${order.id}`);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/platform-admin/points", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "process_order",
+          orderId: order.id,
+          decision,
+        }),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        duplicate?: boolean;
+        availablePoints?: number;
+      };
+      if (!res.ok) throw new Error(json.error || "Gagal memproses pesanan poin.");
+      await loadData();
+      const msg =
+        decision === "approve_paid"
+          ? json.duplicate
+            ? `Pesanan ${order.orderCode} sudah pernah diverifikasi sebelumnya.`
+            : `Pesanan ${order.orderCode} lunas. ${formatPoints(order.pointsAmount)} ditambahkan (saldo tersedia: ${formatPoints(json.availablePoints ?? 0)}).`
+          : `Pesanan ${order.orderCode} dibatalkan.`;
+      setFeedback({ kind: "ok", text: msg });
+      toast.success(msg);
+    } catch (err) {
+      setFeedback({ kind: "err", text: getErrorMessage(err, "Gagal memproses pesanan poin.") });
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const handleRejectSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!rejectTarget) return;
@@ -182,60 +304,127 @@ export function ResellerAdminTab() {
     setRejectReason("");
   };
 
-  const handleTopupSubmit = async (e: React.FormEvent) => {
+  const openNewPackageForm = () => {
+    setEditingPkgId(undefined);
+    setPkgCode("");
+    setPkgName("");
+    setPkgDescription("");
+    setPkgPoints("1");
+    setPkgPriceIdr("0");
+    setPkgSortOrder(String((packages.length + 1) * 10));
+    setPkgIsActive(true);
+    setShowPkgForm(true);
+  };
+
+  const openEditPackageForm = (pkg: ResellerPointPackageRow) => {
+    setEditingPkgId(pkg.id);
+    setPkgCode(pkg.code);
+    setPkgName(pkg.name);
+    setPkgDescription(pkg.description);
+    setPkgPoints(String(pkg.points));
+    setPkgPriceIdr(String(pkg.priceIdr));
+    setPkgSortOrder(String(pkg.sortOrder));
+    setPkgIsActive(pkg.isActive);
+    setShowPkgForm(true);
+  };
+
+  const handleSavePackage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!topupTarget) return;
-    const amountIdr = Math.round(Number(topupAmount));
-    if (!Number.isFinite(amountIdr) || amountIdr < 25000) {
-      setFeedback({ kind: "err", text: "Nominal top-up minimal Rp25.000." });
-      return;
-    }
-    if (topupRef.trim().length < 4) {
-      setFeedback({ kind: "err", text: "Nomor referensi transfer minimal 4 karakter." });
-      return;
-    }
-    if (topupNote.trim().length < 3) {
-      setFeedback({ kind: "err", text: "Catatan verifikasi wajib diisi." });
-      return;
-    }
-    setBusyId(`topup:${topupTarget.workspaceId}`);
+    const parsedPoints = Math.trunc(Number(pkgPoints));
+    const parsedPrice = Math.trunc(Number(pkgPriceIdr));
+    const parsedSort = Math.trunc(Number(pkgSortOrder) || 10);
+
+    setBusyId("save-package");
     setFeedback(null);
     try {
-      const res = await fetch("/api/platform-admin/credits", {
+      const res = await fetch("/api/platform-admin/points", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          workspaceId: topupTarget.workspaceId,
-          amountIdr,
-          referenceId: topupRef.trim(),
-          note: topupNote.trim(),
+          action: "upsert_package",
+          ...(editingPkgId ? { id: editingPkgId } : {}),
+          code: pkgCode.trim().toLowerCase(),
+          name: pkgName.trim(),
+          description: pkgDescription.trim() || undefined,
+          points: parsedPoints,
+          priceIdr: parsedPrice,
+          isActive: pkgIsActive,
+          sortOrder: parsedSort,
         }),
       });
-      const json = (await res.json().catch(() => ({}))) as {
-        error?: string;
-        duplicate?: boolean;
-        availableIdr?: number;
-      };
-      if (!res.ok) throw new Error(json.error || "Gagal menambahkan kredit reseller.");
-      setTopupTarget(null);
-      setTopupRef("");
-      setTopupNote("");
+      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) throw new Error(json.error || "Gagal menyimpan paket poin.");
+      setShowPkgForm(false);
       await loadData();
-      const topupMsg = json.duplicate
-        ? "Referensi ini sudah pernah diproses sebelumnya (tidak ada saldo ganda)."
-        : `Top-up ${formatIdr(amountIdr)} berhasil ditambahkan. Saldo tersedia: ${formatIdr(json.availableIdr ?? 0)}.`;
-      setFeedback({ kind: "ok", text: topupMsg });
-      toast.success(topupMsg);
+      const msg = `Paket poin "${pkgName.trim()}" berhasil disimpan.`;
+      setFeedback({ kind: "ok", text: msg });
+      toast.success(msg);
     } catch (err) {
-      setFeedback({ kind: "err", text: getErrorMessage(err, "Gagal menambahkan kredit reseller.") });
+      setFeedback({ kind: "err", text: getErrorMessage(err, "Gagal menyimpan paket poin.") });
     } finally {
       setBusyId(null);
     }
   };
 
-  const pendingCount = applications.filter((a) => a.status === "pending").length;
-  const activeCount = resellers.filter((r) => r.status === "active").length;
-  const suspendedCount = resellers.filter((r) => r.status === "suspended").length;
+  const handleAdjustPointsSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!adjustTarget) return;
+    const pts = Math.trunc(Number(adjustPoints));
+    if (!Number.isInteger(pts) || pts < 1) {
+      setFeedback({ kind: "err", text: "Jumlah poin minimal 1 poin (bilangan bulat)." });
+      return;
+    }
+    if (adjustRef.trim().length < 4) {
+      setFeedback({ kind: "err", text: "Kode referensi unik minimal 4 karakter." });
+      return;
+    }
+    if (adjustNote.trim().length < 3) {
+      setFeedback({ kind: "err", text: "Catatan mutasi poin wajib diisi." });
+      return;
+    }
+
+    setBusyId(`adjust:${adjustTarget.workspaceId}`);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/platform-admin/points", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "adjust_points",
+          workspaceId: adjustTarget.workspaceId,
+          mode: adjustMode,
+          points: pts,
+          referenceId: adjustRef.trim(),
+          note: adjustNote.trim(),
+        }),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        duplicate?: boolean;
+        availablePoints?: number;
+      };
+      if (!res.ok) throw new Error(json.error || "Gagal memperbarui saldo poin.");
+      const targetName = adjustTarget.name;
+      setAdjustTarget(null);
+      setAdjustRef("");
+      setAdjustNote("");
+      await loadData();
+      const msg = json.duplicate
+        ? "Referensi ini sudah pernah diproses sebelumnya (tidak ada mutasi ganda)."
+        : `Mutasi ${formatPoints(pts)} (${adjustMode}) untuk ${targetName} berhasil. Saldo tersedia: ${formatPoints(json.availablePoints ?? 0)}.`;
+      setFeedback({ kind: "ok", text: msg });
+      toast.success(msg);
+    } catch (err) {
+      setFeedback({ kind: "err", text: getErrorMessage(err, "Gagal memperbarui saldo poin.") });
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const pendingAppCount = applications.filter((a) => a.status === "pending").length;
+  const activeResellerCount = resellers.filter((r) => r.status === "active").length;
+  const pendingOrderCount = pointOrders.filter((o) => o.status === "pending").length;
+  const activePackageCount = packages.filter((p) => p.isActive).length;
 
   return (
     <div className="space-y-8">
@@ -243,6 +432,13 @@ export function ResellerAdminTab() {
         <InlineFeedback
           kind="info"
           message="Tabel pengajuan reseller (migrasi 033) belum dijalankan pada database. Jalankan migrasi 033 di Supabase SQL Editor."
+        />
+      )}
+
+      {!pointSchemaReady && (
+        <InlineFeedback
+          kind="info"
+          message="Skema sistem poin reseller (migrasi 035) belum dijalankan di database. Jalankan migrasi 035 pada Supabase SQL Editor."
         />
       )}
 
@@ -255,18 +451,22 @@ export function ResellerAdminTab() {
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-4 border border-[var(--border)] bg-[var(--bg-elevated)] p-5">
-        <div className="grid grid-cols-3 gap-6 sm:gap-10">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-10">
           <div>
             <p className="font-body text-xs text-[var(--text-tertiary)]">Pengajuan Menunggu</p>
-            <p className="font-display text-2xl tabular-nums">{pendingCount}</p>
+            <p className="font-display text-2xl tabular-nums">{pendingAppCount}</p>
           </div>
           <div>
             <p className="font-body text-xs text-[var(--text-tertiary)]">Reseller Aktif</p>
-            <p className="font-display text-2xl tabular-nums">{activeCount}</p>
+            <p className="font-display text-2xl tabular-nums">{activeResellerCount}</p>
           </div>
           <div>
-            <p className="font-body text-xs text-[var(--text-tertiary)]">Ditangguhkan</p>
-            <p className="font-display text-2xl tabular-nums">{suspendedCount}</p>
+            <p className="font-body text-xs text-[var(--text-tertiary)]">Pesanan Poin Pending</p>
+            <p className="font-display text-2xl tabular-nums">{pendingOrderCount}</p>
+          </div>
+          <div>
+            <p className="font-body text-xs text-[var(--text-tertiary)]">Paket Poin Aktif</p>
+            <p className="font-display text-2xl tabular-nums">{activePackageCount}</p>
           </div>
         </div>
         <button
@@ -276,16 +476,17 @@ export function ResellerAdminTab() {
           className="btn-editorial-sm inline-flex items-center gap-1.5"
         >
           <RefreshCw size={13} className={loading ? "animate-spin" : ""} aria-hidden="true" />
-          Muat Ulang Reseller
+          Muat Ulang Data
         </button>
       </div>
 
-      {/* Section 1: Reseller Applications (Application Status: pending / approved / rejected) */}
+      {/* Section 1: Reseller Applications */}
       <section className="space-y-3">
         <div className="space-y-1">
           <h2 className="font-display text-xl text-[var(--text-primary)]">Pengajuan Reseller</h2>
           <p className="font-body text-xs text-[var(--text-tertiary)]">
-            Status pengajuan (Menunggu, Disetujui, Ditolak) terpisah dari status akun reseller (Aktif, Ditangguhkan).
+            Status pengajuan (Menunggu, Disetujui, Ditolak) terpisah dari status akun operasional
+            (Aktif, Ditangguhkan).
           </p>
         </div>
 
@@ -303,7 +504,7 @@ export function ResellerAdminTab() {
               <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
                 <tr>
                   <th className="px-4 py-3 font-medium">Nama Usaha</th>
-                  <th className="px-4 py-3 font-medium">Kontak & Kota</th>
+                  <th className="px-4 py-3 font-medium">Kontak &amp; Kota</th>
                   <th className="px-4 py-3 font-medium">Status Pengajuan</th>
                   <th className="px-4 py-3 font-medium">Diajukan</th>
                   <th className="px-4 py-3 font-medium text-right">Aksi</th>
@@ -347,7 +548,7 @@ export function ResellerAdminTab() {
                                 setConfirmState({
                                   title: `Setujui "${app.businessName}" sebagai reseller?`,
                                   description:
-                                    "Workspace pemohon akan diaktifkan sebagai akun reseller dengan saldo awal Rp0.",
+                                    "Workspace pemohon akan diaktifkan sebagai akun reseller dengan saldo awal 0 poin.",
                                   confirmLabel: "Setujui Reseller",
                                   run: () =>
                                     callResellerAction(
@@ -391,7 +592,6 @@ export function ResellerAdminTab() {
         )}
       </section>
 
-      {/* Reject Reason Modal Panel */}
       {rejectTarget && (
         <form
           onSubmit={handleRejectSubmit}
@@ -433,14 +633,319 @@ export function ResellerAdminTab() {
         </form>
       )}
 
-      {/* Section 2: Approved Reseller Accounts & Credit Management (Account Status: active / suspended) */}
+      {/* Section 2: Configurable Reseller Point Packages */}
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="space-y-1">
+            <h2 className="font-display text-xl text-[var(--text-primary)]">
+              Paket Poin Prabayar
+            </h2>
+            <p className="font-body text-xs text-[var(--text-tertiary)]">
+              Atur daftar paket poin yang tampil pada dashboard reseller. Harga dapat ditetapkan
+              sesuai keputusan komersial (0 = Hubungi Admin).
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={!pointSchemaReady}
+            onClick={openNewPackageForm}
+            className="btn-editorial-sm inline-flex items-center gap-1.5 disabled:opacity-45"
+          >
+            <Plus size={13} aria-hidden="true" />
+            Tambah Paket Poin
+          </button>
+        </div>
+
+        {showPkgForm && (
+          <form
+            onSubmit={handleSavePackage}
+            className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-4"
+          >
+            <h3 className="font-display text-lg text-[var(--text-primary)]">
+              {editingPkgId ? `Edit Paket Poin (${pkgCode})` : "Tambah Paket Poin Baru"}
+            </h3>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <label className="block space-y-1">
+                <span className="font-body text-xs text-[var(--text-secondary)]">Kode Paket *</span>
+                <input
+                  type="text"
+                  required
+                  minLength={2}
+                  maxLength={49}
+                  value={pkgCode}
+                  onChange={(e) =>
+                    setPkgCode(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ""))
+                  }
+                  placeholder="paket-poin-a"
+                  className="input-box font-mono text-xs"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="font-body text-xs text-[var(--text-secondary)]">Nama Paket *</span>
+                <input
+                  type="text"
+                  required
+                  minLength={2}
+                  maxLength={80}
+                  value={pkgName}
+                  onChange={(e) => setPkgName(e.target.value)}
+                  placeholder="Nama paket"
+                  className="input-box"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="font-body text-xs text-[var(--text-secondary)]">Jumlah Poin *</span>
+                <input
+                  type="number"
+                  required
+                  min={1}
+                  max={10000}
+                  value={pkgPoints}
+                  onChange={(e) => setPkgPoints(e.target.value)}
+                  className="input-box tabular-nums"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="font-body text-xs text-[var(--text-secondary)]">Nominal (IDR)</span>
+                <input
+                  type="number"
+                  required
+                  min={0}
+                  step={1000}
+                  value={pkgPriceIdr}
+                  onChange={(e) => setPkgPriceIdr(e.target.value)}
+                  className="input-box tabular-nums"
+                />
+              </label>
+            </div>
+            <div className="grid sm:grid-cols-3 gap-4 items-end">
+              <label className="block space-y-1 sm:col-span-2">
+                <span className="font-body text-xs text-[var(--text-secondary)]">
+                  Keterangan (Opsional)
+                </span>
+                <input
+                  type="text"
+                  maxLength={300}
+                  value={pkgDescription}
+                  onChange={(e) => setPkgDescription(e.target.value)}
+                  placeholder="Keterangan singkat paket poin"
+                  className="input-box"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="font-body text-xs text-[var(--text-secondary)]">Urutan</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={9999}
+                  value={pkgSortOrder}
+                  onChange={(e) => setPkgSortOrder(e.target.value)}
+                  className="input-box tabular-nums"
+                />
+              </label>
+            </div>
+            <label className="inline-flex items-center gap-2 font-body text-xs text-[var(--text-secondary)]">
+              <input
+                type="checkbox"
+                checked={pkgIsActive}
+                onChange={(e) => setPkgIsActive(e.target.checked)}
+              />
+              Tampilkan paket ini kepada reseller (Aktif)
+            </label>
+            <div className="flex items-center gap-3">
+              <button
+                type="submit"
+                disabled={busyId === "save-package"}
+                className="btn-editorial-filled !w-auto !px-6"
+              >
+                {busyId === "save-package" ? "Menyimpan..." : "Simpan Paket Poin"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowPkgForm(false)}
+                className="btn-editorial-sm"
+              >
+                Batal
+              </button>
+            </div>
+          </form>
+        )}
+
+        {packages.length === 0 ? (
+          <div className="border border-dashed border-[var(--border)] bg-[var(--bg-elevated)] p-5">
+            <p className="font-body text-sm text-[var(--text-secondary)]">
+              Belum ada paket poin dikonfigurasi. Klik <strong>Tambah Paket Poin</strong> saat daftar
+              harga resmi sudah ditetapkan, atau gunakan pemberian poin manual pada tabel akun di
+              bawah.
+            </p>
+          </div>
+        ) : (
+          <div className="border border-[var(--border)] bg-[var(--bg-elevated)] overflow-x-auto">
+            <table className="w-full text-left font-body text-sm">
+              <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
+                <tr>
+                  <th className="px-4 py-3 font-medium">Kode</th>
+                  <th className="px-4 py-3 font-medium">Paket</th>
+                  <th className="px-4 py-3 font-medium text-right">Poin</th>
+                  <th className="px-4 py-3 font-medium text-right">Harga</th>
+                  <th className="px-4 py-3 font-medium">Status</th>
+                  <th className="px-4 py-3 font-medium text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border-subtle)]">
+                {packages.map((pkg) => (
+                  <tr key={pkg.id}>
+                    <td className="px-4 py-3 font-mono text-xs">{pkg.code}</td>
+                    <td className="px-4 py-3">
+                      <p className="text-[var(--text-primary)]">{pkg.name}</p>
+                      {pkg.description && (
+                        <p className="text-xs text-[var(--text-tertiary)]">{pkg.description}</p>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">
+                      {formatPoints(pkg.points)}
+                    </td>
+                    <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">
+                      {pkg.priceIdr > 0 ? formatIdr(pkg.priceIdr) : "Hubungi Admin"}
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      <StatusText
+                        tone={pkg.isActive ? "success" : "neutral"}
+                        label={pkg.isActive ? "Aktif" : "Nonaktif"}
+                      />
+                    </td>
+                    <td className="px-4 py-3 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => openEditPackageForm(pkg)}
+                        className="btn-editorial-sm !min-h-[32px] !py-1 !px-2.5"
+                      >
+                        Edit
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {/* Section 3: Pending & Recent Point Orders */}
       <section className="space-y-3">
         <div className="space-y-1">
           <h2 className="font-display text-xl text-[var(--text-primary)]">
-            Akun Reseller & Kredit
+            Pesanan Pembelian Poin
           </h2>
           <p className="font-body text-xs text-[var(--text-tertiary)]">
-            Kelola status operasional akun reseller (Aktif / Ditangguhkan) dan tambahkan kredit manual setelah transfer terverifikasi.
+            Verifikasi pembayaran paket poin reseller agar saldo poin otomatis ditambahkan secara
+            idempoten.
+          </p>
+        </div>
+
+        {pointOrders.length === 0 ? (
+          <EmptyState
+            eyebrow="Pesanan Poin"
+            title="Belum ada pesanan paket poin"
+            description="Pesanan poin yang dibuat reseller akan tampil di sini untuk verifikasi pembayaran."
+          />
+        ) : (
+          <div className="border border-[var(--border)] bg-[var(--bg-elevated)] overflow-x-auto">
+            <table className="w-full text-left font-body text-sm">
+              <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
+                <tr>
+                  <th className="px-4 py-3 font-medium">Kode</th>
+                  <th className="px-4 py-3 font-medium">Reseller &amp; Paket</th>
+                  <th className="px-4 py-3 font-medium text-right">Poin</th>
+                  <th className="px-4 py-3 font-medium text-right">Nominal</th>
+                  <th className="px-4 py-3 font-medium">Status</th>
+                  <th className="px-4 py-3 font-medium text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border-subtle)]">
+                {pointOrders.map((ord) => {
+                  const meta = ORDER_STATUS_META[ord.status] ?? {
+                    label: ord.status,
+                    tone: "neutral" as const,
+                  };
+                  return (
+                    <tr key={ord.id}>
+                      <td className="px-4 py-3 font-mono text-xs whitespace-nowrap">
+                        {ord.orderCode}
+                      </td>
+                      <td className="px-4 py-3">
+                        <p className="font-medium text-[var(--text-primary)]">
+                          {ord.workspaceName || ord.workspaceId.slice(0, 8)}
+                        </p>
+                        <p className="text-xs text-[var(--text-tertiary)]">
+                          {ord.packageName}
+                          {ord.paymentNote ? ` · ${ord.paymentNote}` : ""}
+                        </p>
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">
+                        {formatPoints(ord.pointsAmount)}
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">
+                        {ord.priceIdr > 0 ? formatIdr(ord.priceIdr) : "—"}
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <StatusText tone={meta.tone} label={meta.label} />
+                      </td>
+                      <td className="px-4 py-3 text-right whitespace-nowrap space-x-2">
+                        {ord.status === "pending" && (
+                          <>
+                            <button
+                              type="button"
+                              disabled={busyId === `order:${ord.id}`}
+                              onClick={() =>
+                                setConfirmState({
+                                  title: `Verifikasi lunas ${ord.orderCode}?`,
+                                  description: `Menambahkan ${formatPoints(ord.pointsAmount)} ke saldo reseller "${ord.workspaceName || ord.workspaceId}". Proses bersifat idempoten.`,
+                                  confirmLabel: "Verifikasi & Tambah Poin",
+                                  run: () => callPointOrderDecision(ord, "approve_paid"),
+                                })
+                              }
+                              className="btn-editorial-sm !min-h-[32px] !py-1 !px-2.5 text-[var(--status-success)] border-[var(--status-success-border)]"
+                            >
+                              Verifikasi Lunas
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busyId === `order:${ord.id}`}
+                              onClick={() =>
+                                setConfirmState({
+                                  title: `Batalkan pesanan ${ord.orderCode}?`,
+                                  description: "Pesanan akan dibatalkan tanpa menambah poin.",
+                                  confirmLabel: "Batalkan Pesanan",
+                                  destructive: true,
+                                  run: () => callPointOrderDecision(ord, "cancel"),
+                                })
+                              }
+                              className="btn-editorial-danger !min-h-[32px] !py-1 !px-2.5"
+                            >
+                              Batalkan
+                            </button>
+                          </>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {/* Section 4: Approved Reseller Accounts & Point Balances */}
+      <section className="space-y-3">
+        <div className="space-y-1">
+          <h2 className="font-display text-xl text-[var(--text-primary)]">
+            Akun Reseller &amp; Saldo Poin
+          </h2>
+          <p className="font-body text-xs text-[var(--text-tertiary)]">
+            Kelola status operasional akun reseller serta pemberian, penyesuaian, atau konversi
+            saldo poin secara idempoten.
           </p>
         </div>
 
@@ -448,7 +953,7 @@ export function ResellerAdminTab() {
           <EmptyState
             eyebrow="Akun Reseller"
             title="Belum ada akun reseller yang disetujui"
-            description="Setujui pengajuan reseller di atas untuk mulai mengelola akun dan saldo kredit."
+            description="Setujui pengajuan reseller di atas untuk mulai mengelola akun dan saldo poin."
           />
         ) : (
           <div className="border border-[var(--border)] bg-[var(--bg-elevated)] overflow-x-auto">
@@ -457,8 +962,9 @@ export function ResellerAdminTab() {
                 <tr>
                   <th className="px-4 py-3 font-medium">Usaha</th>
                   <th className="px-4 py-3 font-medium">Status Akun</th>
-                  <th className="px-4 py-3 font-medium text-right">Saldo Tersedia</th>
+                  <th className="px-4 py-3 font-medium text-right">Poin Tersedia</th>
                   <th className="px-4 py-3 font-medium text-right">Tertahan</th>
+                  <th className="px-4 py-3 font-medium text-right">Kredit Lama</th>
                   <th className="px-4 py-3 font-medium text-right">Undangan</th>
                   <th className="px-4 py-3 font-medium text-right">Aksi</th>
                 </tr>
@@ -478,29 +984,34 @@ export function ResellerAdminTab() {
                         <StatusText tone={statusMeta.tone} label={statusMeta.label} />
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap font-medium">
-                        {formatIdr(r.availableIdr)}
+                        {formatPoints(r.availablePoints)}
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap text-xs text-[var(--text-tertiary)]">
-                        {formatIdr(r.reservedIdr)}
+                        {formatPoints(r.reservedPoints)}
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap text-xs text-[var(--text-tertiary)]">
+                        {r.availableIdr > 0 ? formatIdr(r.availableIdr) : "—"}
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap text-xs text-[var(--text-secondary)]">
-                        {r.publishedCount} terbit / {r.draftCount} draft
+                        {r.publishedCount} aktif / {r.draftCount} draft
                       </td>
                       <td className="px-4 py-3 text-right whitespace-nowrap space-x-2">
-                        {r.status === "active" && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setTopupTarget(r);
-                              setTopupAmount("100000");
-                              setTopupRef(`TRF-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-`);
-                              setTopupNote("");
-                            }}
-                            className="btn-editorial-sm !min-h-[32px] !py-1 !px-2.5"
-                          >
-                            Tambah Kredit
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          disabled={!pointSchemaReady}
+                          onClick={() => {
+                            setAdjustTarget(r);
+                            setAdjustMode("grant");
+                            setAdjustPoints("1");
+                            setAdjustRef(
+                              `PTS-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-`
+                            );
+                            setAdjustNote("");
+                          }}
+                          className="btn-editorial-sm !min-h-[32px] !py-1 !px-2.5 disabled:opacity-45"
+                        >
+                          Kelola Poin
+                        </button>
                         {r.status === "active" ? (
                           <button
                             type="button"
@@ -509,7 +1020,7 @@ export function ResellerAdminTab() {
                               setConfirmState({
                                 title: `Tangguhkan akun reseller "${r.name}"?`,
                                 description:
-                                  "Reseller tidak akan dapat menerbitkan undangan baru maupun menerima top-up kredit hingga akun diaktifkan kembali.",
+                                  "Reseller tidak akan dapat menerbitkan atau mengaktifkan ulang undangan menggunakan poin hingga akun diaktifkan kembali.",
                                 confirmLabel: "Tangguhkan Akun",
                                 destructive: true,
                                 run: () =>
@@ -532,7 +1043,7 @@ export function ResellerAdminTab() {
                               setConfirmState({
                                 title: `Aktifkan kembali "${r.name}"?`,
                                 description:
-                                  "Reseller dapat kembali mengakses fitur publikasi menggunakan saldo kredit yang tersedia.",
+                                  "Reseller dapat kembali menerbitkan dan mengaktifkan ulang undangan menggunakan poin yang tersedia.",
                                 confirmLabel: "Aktifkan Kembali",
                                 run: () =>
                                   callResellerAction(
@@ -557,31 +1068,50 @@ export function ResellerAdminTab() {
         )}
       </section>
 
-      {/* Manual Credit Top-Up Form */}
-      {topupTarget && (
+      {/* Manual Point Grant / Adjust / Legacy Conversion Form */}
+      {adjustTarget && (
         <form
-          onSubmit={handleTopupSubmit}
+          onSubmit={handleAdjustPointsSubmit}
           className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4"
         >
           <div className="space-y-1">
             <h3 className="font-display text-lg text-[var(--text-primary)]">
-              Tambah Kredit Manual — {topupTarget.name}
+              Kelola Poin Manual — {adjustTarget.name}
             </h3>
             <p className="font-body text-xs text-[var(--text-tertiary)]">
-              Saldo saat ini: {formatIdr(topupTarget.availableIdr)}. Pastikan transfer reseller sudah diverifikasi sebelum menambahkan kredit.
+              Saldo poin tersedia: {formatPoints(adjustTarget.availablePoints)}
+              {adjustTarget.availableIdr > 0
+                ? ` · Sisa kredit lama: ${formatIdr(adjustTarget.availableIdr)}`
+                : ""}
             </p>
           </div>
-          <div className="grid sm:grid-cols-3 gap-4">
+          <div className="grid sm:grid-cols-4 gap-4">
             <label className="block space-y-1">
-              <span className="font-body text-xs text-[var(--text-secondary)]">Nominal (IDR)</span>
+              <span className="font-body text-xs text-[var(--text-secondary)]">Jenis Mutasi</span>
+              <select
+                value={adjustMode}
+                onChange={(e) =>
+                  setAdjustMode(e.target.value as "grant" | "deduct" | "legacy_migration")
+                }
+                className="input-box"
+              >
+                <option value="grant">Tambah Poin (Admin Grant)</option>
+                <option value="legacy_migration">Konversi Kredit Lama</option>
+                <option value="deduct">Kurangi Poin (Koreksi)</option>
+              </select>
+            </label>
+            <label className="block space-y-1">
+              <span className="font-body text-xs text-[var(--text-secondary)]">
+                Jumlah Poin (Bulat)
+              </span>
               <input
                 type="number"
-                min={25000}
-                max={50000000}
-                step={1000}
+                min={1}
+                max={10000}
+                step={1}
                 required
-                value={topupAmount}
-                onChange={(e) => setTopupAmount(e.target.value)}
+                value={adjustPoints}
+                onChange={(e) => setAdjustPoints(e.target.value)}
                 className="input-box tabular-nums"
               />
             </label>
@@ -594,9 +1124,9 @@ export function ResellerAdminTab() {
                 required
                 minLength={4}
                 maxLength={100}
-                value={topupRef}
-                onChange={(e) => setTopupRef(e.target.value)}
-                placeholder="Mis. TRF-20261222-001"
+                value={adjustRef}
+                onChange={(e) => setAdjustRef(e.target.value)}
+                placeholder="Mis. PTS-20261222-001"
                 className="input-box font-mono text-xs"
               />
             </label>
@@ -609,9 +1139,9 @@ export function ResellerAdminTab() {
                 required
                 minLength={3}
                 maxLength={400}
-                value={topupNote}
-                onChange={(e) => setTopupNote(e.target.value)}
-                placeholder="Transfer BCA terverifikasi"
+                value={adjustNote}
+                onChange={(e) => setAdjustNote(e.target.value)}
+                placeholder="Verifikasi transfer / konversi"
                 className="input-box"
               />
             </label>
@@ -619,20 +1149,77 @@ export function ResellerAdminTab() {
           <div className="flex items-center gap-3">
             <button
               type="submit"
-              disabled={busyId === `topup:${topupTarget.workspaceId}`}
+              disabled={busyId === `adjust:${adjustTarget.workspaceId}`}
               className="btn-editorial-filled !w-auto !px-6"
             >
-              {busyId === `topup:${topupTarget.workspaceId}` ? "Memproses..." : "Simpan Top-Up"}
+              {busyId === `adjust:${adjustTarget.workspaceId}`
+                ? "Memproses..."
+                : "Simpan Mutasi Poin"}
             </button>
             <button
               type="button"
-              onClick={() => setTopupTarget(null)}
+              onClick={() => setAdjustTarget(null)}
               className="btn-editorial-sm"
             >
               Batal
             </button>
           </div>
         </form>
+      )}
+
+      {/* Section 5: Recent Point Ledger */}
+      {recentLedger.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="font-display text-xl text-[var(--text-primary)]">
+            Log Mutasi Poin Terbaru
+          </h2>
+          <div className="border border-[var(--border)] bg-[var(--bg-elevated)] overflow-x-auto">
+            <table className="w-full text-left font-body text-xs">
+              <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-[var(--text-tertiary)]">
+                <tr>
+                  <th className="px-4 py-2.5 font-medium">Waktu</th>
+                  <th className="px-4 py-2.5 font-medium">Reseller</th>
+                  <th className="px-4 py-2.5 font-medium">Jenis</th>
+                  <th className="px-4 py-2.5 font-medium">Catatan</th>
+                  <th className="px-4 py-2.5 font-medium text-right">Poin</th>
+                  <th className="px-4 py-2.5 font-medium text-right">Saldo Akhir</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border-subtle)]">
+                {recentLedger.map((row) => {
+                  const isAdd = isPointAdditionEntry(row.entryType) || row.entryType === "release";
+                  return (
+                    <tr key={row.id}>
+                      <td className="px-4 py-2.5 tabular-nums text-[var(--text-tertiary)] whitespace-nowrap">
+                        {new Date(row.createdAt).toLocaleString("id-ID")}
+                      </td>
+                      <td className="px-4 py-2.5 text-[var(--text-primary)] whitespace-nowrap">
+                        {row.workspaceName || row.workspaceId.slice(0, 8)}
+                      </td>
+                      <td className="px-4 py-2.5 whitespace-nowrap">
+                        {RESELLER_POINT_ENTRY_LABELS[row.entryType] ?? row.entryType}
+                      </td>
+                      <td className="px-4 py-2.5 text-[var(--text-secondary)]">
+                        {row.note || row.referenceType}
+                      </td>
+                      <td
+                        className={`px-4 py-2.5 text-right tabular-nums whitespace-nowrap ${
+                          isAdd ? "text-[var(--status-success)]" : "text-[var(--text-primary)]"
+                        }`}
+                      >
+                        {isAdd ? "+" : "−"}
+                        {row.points}
+                      </td>
+                      <td className="px-4 py-2.5 text-right tabular-nums whitespace-nowrap">
+                        {formatPoints(row.balanceAfterPoints)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
       )}
 
       <ConfirmDialog

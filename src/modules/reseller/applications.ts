@@ -45,6 +45,9 @@ export interface AdminResellerAccountRow {
   whatsapp: string;
   email: string;
   description: string;
+  balancePoints: number;
+  reservedPoints: number;
+  availablePoints: number;
   balanceIdr: number;
   reservedIdr: number;
   availableIdr: number;
@@ -357,7 +360,7 @@ export async function listResellersAndApplicationsForAdmin(): Promise<{
     return { schemaReady: false, applications: [], resellers: [] };
   }
 
-  const [appRes, wsRes, accRes, invRes] = await Promise.all([
+  const [appRes, wsRes, ptRes, accRes, invRes] = await Promise.all([
     db
       .from("reseller_applications")
       .select("*")
@@ -368,6 +371,9 @@ export async function listResellersAndApplicationsForAdmin(): Promise<{
       .select("id, name, slug, tenant_type, status, business_profile, created_at")
       .order("created_at", { ascending: false })
       .limit(500),
+    db
+      .from("reseller_point_accounts")
+      .select("workspace_id, balance_points, reserved_points"),
     db
       .from("reseller_credit_accounts")
       .select("workspace_id, balance_idr, reserved_idr"),
@@ -382,6 +388,16 @@ export async function listResellersAndApplicationsForAdmin(): Promise<{
   const wsMap = new Map<string, Record<string, unknown>>();
   for (const row of wsRes.data ?? []) {
     wsMap.set(String(row.id), row as Record<string, unknown>);
+  }
+
+  const pointMap = new Map<string, { balancePoints: number; reservedPoints: number }>();
+  if (!ptRes.error) {
+    for (const row of ptRes.data ?? []) {
+      pointMap.set(String(row.workspace_id), {
+        balancePoints: Number(row.balance_points ?? 0),
+        reservedPoints: Number(row.reserved_points ?? 0),
+      });
+    }
   }
 
   const creditMap = new Map<string, { balanceIdr: number; reservedIdr: number }>();
@@ -431,6 +447,7 @@ export async function listResellersAndApplicationsForAdmin(): Promise<{
         w.business_profile && typeof w.business_profile === "object"
           ? (w.business_profile as Record<string, unknown>)
           : {};
+      const pt = pointMap.get(wsId) ?? { balancePoints: 0, reservedPoints: 0 };
       const credit = creditMap.get(wsId) ?? { balanceIdr: 0, reservedIdr: 0 };
       const invStat = invStatsMap.get(wsId) ?? { total: 0, published: 0, draft: 0 };
       return {
@@ -443,6 +460,9 @@ export async function listResellersAndApplicationsForAdmin(): Promise<{
         whatsapp: String(profile.whatsapp ?? ""),
         email: String(profile.email ?? ""),
         description: String(profile.description ?? ""),
+        balancePoints: pt.balancePoints,
+        reservedPoints: pt.reservedPoints,
+        availablePoints: Math.max(0, pt.balancePoints - pt.reservedPoints),
         balanceIdr: credit.balanceIdr,
         reservedIdr: credit.reservedIdr,
         availableIdr: Math.max(0, credit.balanceIdr - credit.reservedIdr),
@@ -556,11 +576,12 @@ export async function adminReviewResellerApplication(
   }
 
   await db
-    .from("reseller_credit_accounts")
+    .from("reseller_point_accounts")
     .upsert(
-      { workspace_id: app.workspace_id, balance_idr: 0, reserved_idr: 0 },
+      { workspace_id: app.workspace_id, balance_points: 0, reserved_points: 0 },
       { onConflict: "workspace_id", ignoreDuplicates: true }
-    );
+    )
+    .then(() => undefined, () => undefined);
 
   const { data: updated, error: appUpdErr } = await db
     .from("reseller_applications")

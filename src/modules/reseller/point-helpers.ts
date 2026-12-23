@@ -1,0 +1,273 @@
+import type { EntitlementsMap } from "@/src/modules/billing/packages-catalog";
+import { addUtcMonths } from "@/src/modules/billing/publication-lifecycle";
+
+export const RESELLER_PUBLISH_POINT_COST = 1;
+export const RESELLER_REACTIVATION_POINT_COST = 1;
+export const RESELLER_PUBLICATION_MONTHS = 6;
+export const RESELLER_EXPIRING_SOON_DAYS = 14;
+
+export type ResellerPointEntryType =
+  | "purchase"
+  | "admin_grant"
+  | "reserve"
+  | "consume"
+  | "release"
+  | "refund"
+  | "adjustment_credit"
+  | "adjustment_debit"
+  | "legacy_migration";
+
+export type ResellerPointOrderStatus =
+  | "pending"
+  | "paid"
+  | "cancelled"
+  | "expired"
+  | "refunded";
+
+export type ResellerInvitationLifecycleState =
+  | "draft"
+  | "active"
+  | "expiring_soon"
+  | "expired"
+  | "archived"
+  | "suspended";
+
+export type ResellerActivationMode = "publish" | "reactivate" | "edit_free" | "blocked";
+
+export interface ResellerInvitationLifecycle {
+  state: ResellerInvitationLifecycleState;
+  isPubliclyAccessible: boolean;
+  canEditFree: boolean;
+  requiresPointToActivate: boolean;
+  isExpired: boolean;
+  activationMode: ResellerActivationMode;
+  daysUntilExpiry: number | null;
+  expiresAtIso: string | null;
+}
+
+/**
+ * Full standard feature set granted to every published/reactivated reseller invitation
+ * for 6 months under the Prepaid Points System (no Basic vs Premium split).
+ * Infrastructure items (`removeBranding`, `customDomain`) remain intentionally separated.
+ */
+export const RESELLER_STANDARD_ENTITLEMENTS: EntitlementsMap = {
+  maxInvitations: 999,
+  maxGuests: null,
+  maxStorageMb: 500,
+  canPublish: true,
+  photoBooth: true,
+  photoWall: true,
+  whatsappBlast: false,
+  removeBranding: false,
+  premiumTemplates: true,
+  customDomain: false,
+  backgroundMusic: true,
+  syncedLyrics: true,
+  miniGame: true,
+};
+
+export const RESELLER_POINT_ENTRY_LABELS: Record<ResellerPointEntryType, string> = {
+  purchase: "Pembelian Poin",
+  admin_grant: "Pemberian Poin Admin",
+  reserve: "Reservasi Poin",
+  consume: "Penggunaan Poin",
+  release: "Pengembalian Reservasi",
+  refund: "Pengembalian Poin",
+  adjustment_credit: "Penyesuaian (+)",
+  adjustment_debit: "Penyesuaian (-)",
+  legacy_migration: "Konversi Kredit Lama",
+};
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export function buildResellerPointIdempotencyKey(
+  action:
+    | "purchase"
+    | "admin_grant"
+    | "adjustment_credit"
+    | "adjustment_debit"
+    | "reserve"
+    | "consume"
+    | "release"
+    | "order"
+    | "legacy_migration",
+  referenceId: string,
+  requestId?: string
+): string {
+  const cleanRef = referenceId.trim().replace(/[^a-zA-Z0-9:_-]/g, "_").slice(0, 96);
+  const cleanReq = (requestId ?? "").trim().replace(/[^a-zA-Z0-9:_-]/g, "_").slice(0, 64);
+  return cleanReq ? `rp:${action}:${cleanRef}:${cleanReq}` : `rp:${action}:${cleanRef}`;
+}
+
+/**
+ * Computes the exact 6-month active publication window for a reseller
+ * first publish or reactivation (`graceEndsAt === endsAt`, zero post-expiry grace).
+ */
+export function computeResellerPublicationWindow(
+  nowDate: Date = new Date()
+): { startsAt: string; endsAt: string; graceEndsAt: string } {
+  const start = new Date(nowDate.getTime());
+  const end = addUtcMonths(start, RESELLER_PUBLICATION_MONTHS);
+  const endsAtIso = end.toISOString();
+  return {
+    startsAt: start.toISOString(),
+    endsAt: endsAtIso,
+    graceEndsAt: endsAtIso,
+  };
+}
+
+/**
+ * Evaluates a reseller invitation's lifecycle without mutating state.
+ * Reseller invitations expire cleanly at `expiresAt` with ZERO post-expiry grace access,
+ * while preserving full dashboard visibility & editing for reactivation with 1 point.
+ */
+export function deriveResellerInvitationLifecycle(input: {
+  status: string;
+  isLegacyRoot?: boolean;
+  expiresAt?: string | null;
+  nowMs?: number;
+}): ResellerInvitationLifecycle {
+  const nowMs = input.nowMs ?? Date.now();
+  const status = input.status.trim().toLowerCase();
+
+  if (status === "suspended") {
+    return {
+      state: "suspended",
+      isPubliclyAccessible: false,
+      canEditFree: false,
+      requiresPointToActivate: false,
+      isExpired: false,
+      activationMode: "blocked",
+      daysUntilExpiry: null,
+      expiresAtIso: input.expiresAt ?? null,
+    };
+  }
+
+  if (status === "archived") {
+    return {
+      state: "archived",
+      isPubliclyAccessible: false,
+      canEditFree: false,
+      requiresPointToActivate: false,
+      isExpired: false,
+      activationMode: "blocked",
+      daysUntilExpiry: null,
+      expiresAtIso: input.expiresAt ?? null,
+    };
+  }
+
+  if (status !== "published") {
+    return {
+      state: "draft",
+      isPubliclyAccessible: false,
+      canEditFree: true,
+      requiresPointToActivate: true,
+      isExpired: false,
+      activationMode: "publish",
+      daysUntilExpiry: null,
+      expiresAtIso: null,
+    };
+  }
+
+  if (input.isLegacyRoot || !input.expiresAt) {
+    return {
+      state: "active",
+      isPubliclyAccessible: true,
+      canEditFree: true,
+      requiresPointToActivate: false,
+      isExpired: false,
+      activationMode: "edit_free",
+      daysUntilExpiry: null,
+      expiresAtIso: null,
+    };
+  }
+
+  const expiresMs = Date.parse(input.expiresAt);
+  if (Number.isNaN(expiresMs)) {
+    return {
+      state: "active",
+      isPubliclyAccessible: true,
+      canEditFree: true,
+      requiresPointToActivate: false,
+      isExpired: false,
+      activationMode: "edit_free",
+      daysUntilExpiry: null,
+      expiresAtIso: null,
+    };
+  }
+
+  const expiresAtIso = new Date(expiresMs).toISOString();
+  if (nowMs >= expiresMs) {
+    return {
+      state: "expired",
+      isPubliclyAccessible: false,
+      canEditFree: true,
+      requiresPointToActivate: true,
+      isExpired: true,
+      activationMode: "reactivate",
+      daysUntilExpiry: 0,
+      expiresAtIso,
+    };
+  }
+
+  const daysUntilExpiry = Math.max(1, Math.ceil((expiresMs - nowMs) / DAY_MS));
+  return {
+    state: daysUntilExpiry <= RESELLER_EXPIRING_SOON_DAYS ? "expiring_soon" : "active",
+    isPubliclyAccessible: true,
+    canEditFree: true,
+    requiresPointToActivate: false,
+    isExpired: false,
+    activationMode: "edit_free",
+    daysUntilExpiry,
+    expiresAtIso,
+  };
+}
+
+export function validateResellerPointCount(points: number): string | null {
+  if (!Number.isInteger(points) || points <= 0) {
+    return "Jumlah poin harus bilangan bulat lebih dari 0.";
+  }
+  if (points > 10_000) {
+    return "Maksimal jumlah poin per transaksi adalah 10.000 poin.";
+  }
+  return null;
+}
+
+export function validatePointPackageInput(input: {
+  code: string;
+  name: string;
+  points: number;
+  priceIdr: number;
+}): string | null {
+  if (!/^[a-z0-9][a-z0-9_-]{1,48}$/.test(input.code.trim())) {
+    return "Kode paket harus huruf kecil/angka/tanda hubung (2–49 karakter).";
+  }
+  if (input.name.trim().length < 2 || input.name.trim().length > 80) {
+    return "Nama paket poin wajib 2–80 karakter.";
+  }
+  const ptErr = validateResellerPointCount(input.points);
+  if (ptErr) return ptErr;
+  if (!Number.isFinite(input.priceIdr) || !Number.isInteger(input.priceIdr) || input.priceIdr < 0) {
+    return "Harga paket poin harus bilangan bulat >= 0.";
+  }
+  return null;
+}
+
+export function formatPoints(points: number): string {
+  const safe = Number.isFinite(points) ? Math.trunc(points) : 0;
+  return `${safe.toLocaleString("id-ID")} Poin`;
+}
+
+export function isPointDeductionEntry(entryType: ResellerPointEntryType): boolean {
+  return entryType === "consume" || entryType === "adjustment_debit";
+}
+
+export function isPointAdditionEntry(entryType: ResellerPointEntryType): boolean {
+  return (
+    entryType === "purchase" ||
+    entryType === "admin_grant" ||
+    entryType === "refund" ||
+    entryType === "adjustment_credit" ||
+    entryType === "legacy_migration"
+  );
+}

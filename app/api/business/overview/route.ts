@@ -3,7 +3,10 @@ import { fail } from "@/src/server/http";
 import { requireUser } from "@/src/server/auth";
 import { UUID_RE } from "@/src/lib/validation/public-inputs";
 import { ensurePersonalWorkspaceForUser } from "@/src/modules/invitations/supabase-repository";
-import { requireApprovedResellerWorkspace } from "@/src/server/reseller-auth";
+import {
+  isApprovedResellerTenantType,
+  requireApprovedResellerWorkspace,
+} from "@/src/server/reseller-auth";
 import { getResellerOverview } from "@/src/modules/reseller/supabase-reseller";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +22,10 @@ export async function GET(req: Request) {
   const targetWsId =
     requested && UUID_RE.test(requested)
       ? wsRes.data.find((w) => w.id === requested)?.id
-      : wsRes.data[0]?.id;
+      : (
+          wsRes.data.find((w) => isApprovedResellerTenantType(w.tenantType ?? "personal")) ??
+          wsRes.data[0]
+        )?.id;
 
   if (!targetWsId) return fail("Workspace aktif tidak ditemukan.", 404);
 
@@ -45,6 +51,7 @@ export async function GET(req: Request) {
       },
       stats: {
         activeInvitations: overview.data.stats.activeInvitations,
+        expiredInvitations: overview.data.stats.expiredInvitations,
         draftInvitations: overview.data.stats.draftInvitations,
         totalInvitations: overview.data.invitations.length,
       },
@@ -54,6 +61,10 @@ export async function GET(req: Request) {
         title: inv.title,
         status: inv.status,
         primaryEventDate: inv.primaryEventDate,
+        publishedAt: inv.publishedAt,
+        expiresAt: inv.expiresAt,
+        renewalCount: inv.renewalCount,
+        isExpired: inv.isExpired,
       })),
       editLinks: overview.data.editLinks,
     },

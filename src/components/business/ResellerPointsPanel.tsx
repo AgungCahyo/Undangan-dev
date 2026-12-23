@@ -1,0 +1,560 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { Coins, RefreshCw, RotateCw, Send, ShieldAlert, ShoppingBag } from "lucide-react";
+import { formatIdr } from "@/src/modules/billing/packages-catalog";
+import {
+  RESELLER_POINT_ENTRY_LABELS,
+  RESELLER_PUBLICATION_MONTHS,
+  formatPoints,
+  isPointAdditionEntry,
+} from "@/src/modules/reseller/point-helpers";
+import type {
+  ResellerPointPackageRow,
+  ResellerPointSnapshot,
+} from "@/src/modules/reseller/points";
+import { InlineFeedback, StatusText, TableSkeleton, type StatusTone } from "@/src/components/ui/primitives";
+import { useToast } from "@/src/components/ui/Toast";
+import { ResellerPublishDialog, type ResellerPublishTarget } from "./ResellerPublishDialog";
+
+export interface SimpleResellerInvitation {
+  id: string;
+  slug: string;
+  title: string;
+  status: string;
+  primaryEventDate: string | null;
+  publishedAt?: string | null;
+  expiresAt?: string | null;
+  renewalCount?: number;
+  isExpired?: boolean;
+}
+
+interface ResellerPointsPanelProps {
+  workspaceId: string;
+  accountStatus: "active" | "suspended";
+  invitations: SimpleResellerInvitation[];
+  initialSnapshot?: ResellerPointSnapshot | null;
+  onUpdated?: () => Promise<void> | void;
+}
+
+const ORDER_STATUS_META: Record<
+  "pending" | "paid" | "cancelled" | "expired" | "refunded",
+  { label: string; tone: StatusTone }
+> = {
+  pending: { label: "Menunggu Verifikasi", tone: "warning" },
+  paid: { label: "Poin Ditambahkan", tone: "success" },
+  cancelled: { label: "Dibatalkan", tone: "neutral" },
+  expired: { label: "Kedaluwarsa", tone: "neutral" },
+  refunded: { label: "Dikembalikan", tone: "info" },
+};
+
+function formatDateTime(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function makeOrderClientRequestId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID().replace(/-/g, "").slice(0, 24);
+  }
+  return `ord_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
+export function ResellerPointsPanel({
+  workspaceId,
+  accountStatus,
+  invitations,
+  initialSnapshot = null,
+  onUpdated,
+}: ResellerPointsPanelProps) {
+  const toast = useToast();
+  const activatableInvitations = invitations.filter(
+    (inv) => inv.status === "draft" || Boolean(inv.isExpired)
+  );
+
+  const [fetchedSnapshot, setFetchedSnapshot] = useState<ResellerPointSnapshot | null>(null);
+  const [loadingState, setLoadingState] = useState(initialSnapshot === null);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedInvId, setSelectedInvId] = useState(activatableInvitations[0]?.id ?? "");
+  const [publishDialogTarget, setPublishDialogTarget] = useState<ResellerPublishTarget | null>(null);
+  const [orderingPackageId, setOrderingPackageId] = useState<string | null>(null);
+  const [orderNote, setOrderNote] = useState("");
+
+  const snapshot = fetchedSnapshot ?? initialSnapshot;
+  const loading = loadingState && snapshot === null;
+
+  const loadSnapshot = useCallback(async () => {
+    setLoadingState(true);
+    setError(null);
+    try {
+      const res = await fetch(
+        `/api/business/points?workspaceId=${encodeURIComponent(workspaceId)}`,
+        { cache: "no-store" }
+      );
+      const body = (await res.json()) as ResellerPointSnapshot & { error?: string };
+      if (!res.ok) {
+        setError(body.error ?? "Gagal memuat saldo poin reseller.");
+      } else {
+        setFetchedSnapshot(body);
+      }
+    } catch {
+      setError("Koneksi gagal saat memuat saldo poin.");
+    } finally {
+      setLoadingState(false);
+    }
+  }, [workspaceId]);
+
+  useEffect(() => {
+    if (initialSnapshot !== null) return;
+    let active = true;
+    fetch(`/api/business/points?workspaceId=${encodeURIComponent(workspaceId)}`, {
+      cache: "no-store",
+    })
+      .then(async (res) => {
+        const body = (await res.json()) as ResellerPointSnapshot & { error?: string };
+        if (!active) return;
+        if (!res.ok) {
+          setError(body.error ?? "Gagal memuat saldo poin reseller.");
+        } else {
+          setFetchedSnapshot(body);
+        }
+      })
+      .catch(() => {
+        if (active) setError("Koneksi gagal saat memuat saldo poin.");
+      })
+      .finally(() => {
+        if (active) setLoadingState(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [workspaceId, initialSnapshot]);
+
+  const effectiveSelectedInvId =
+    selectedInvId && activatableInvitations.some((inv) => inv.id === selectedInvId)
+      ? selectedInvId
+      : (activatableInvitations[0]?.id ?? "");
+
+  const selectedInvitation =
+    activatableInvitations.find((inv) => inv.id === effectiveSelectedInvId) ?? null;
+
+  const availablePoints = snapshot?.availablePoints ?? 0;
+  const reservedPoints = snapshot?.reservedPoints ?? 0;
+  const isSuspended = accountStatus === "suspended" || snapshot?.workspaceStatus === "suspended";
+
+  const handleOrderPackage = async (pkg: ResellerPointPackageRow) => {
+    if (isSuspended || orderingPackageId) return;
+    setOrderingPackageId(pkg.id);
+    setError(null);
+    try {
+      const res = await fetch("/api/business/points", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          workspaceId,
+          packageId: pkg.id,
+          clientRequestId: makeOrderClientRequestId(),
+          paymentNote: orderNote.trim() || undefined,
+        }),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        order?: { orderCode: string };
+      };
+      if (!res.ok) {
+        throw new Error(json.error || "Gagal membuat pesanan poin.");
+      }
+      setOrderNote("");
+      await loadSnapshot();
+      toast.success(
+        `Pesanan ${json.order?.orderCode ?? ""} (${formatPoints(pkg.points)}) dibuat. Silakan konfirmasi pembayaran ke admin.`
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal membuat pesanan paket poin.");
+    } finally {
+      setOrderingPackageId(null);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {isSuspended && (
+        <div className="border border-[var(--status-error-border)] bg-[var(--bg-elevated)] px-4 py-3 flex items-start gap-2.5 font-body text-sm text-[var(--status-error)]">
+          <ShieldAlert size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
+          <span>
+            Akun reseller Anda sedang ditangguhkan. Pembelian poin serta aktivasi undangan
+            sementara dinonaktifkan.
+          </span>
+        </div>
+      )}
+
+      {snapshot && !snapshot.schemaReady && (
+        <InlineFeedback
+          kind="info"
+          message="Skema sistem poin reseller (migrasi 035) belum dijalankan di database. Jalankan migrasi 035 pada Supabase SQL Editor."
+        />
+      )}
+
+      {/* Balance summary */}
+      <div className="grid sm:grid-cols-3 border border-[var(--border)] bg-[var(--bg-elevated)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)]">
+        <div className="p-6 space-y-1">
+          <p className="font-body text-[11px] uppercase tracking-[0.14em] text-[var(--text-tertiary)] flex items-center gap-1.5">
+            <Coins size={13} aria-hidden="true" />
+            Poin Tersedia
+          </p>
+          <p className="font-display text-3xl font-light text-[var(--text-primary)] tabular-nums">
+            {loading && !snapshot ? (
+              <span className="inline-block h-8 w-24 bg-[var(--bg-secondary)] animate-pulse align-middle" />
+            ) : (
+              formatPoints(availablePoints)
+            )}
+          </p>
+          <p className="font-body text-xs text-[var(--text-secondary)]">
+            Siap digunakan untuk publikasi maupun aktivasi ulang.
+          </p>
+        </div>
+
+        <div className="p-6 space-y-1">
+          <p className="font-body text-[11px] uppercase tracking-[0.14em] text-[var(--text-tertiary)]">
+            Poin Tertahan
+          </p>
+          <p className="font-display text-3xl font-light text-[var(--text-primary)] tabular-nums">
+            {loading && !snapshot ? (
+              <span className="inline-block h-8 w-20 bg-[var(--bg-secondary)] animate-pulse align-middle" />
+            ) : (
+              formatPoints(reservedPoints)
+            )}
+          </p>
+          <p className="font-body text-xs text-[var(--text-secondary)]">
+            Otomatis kembali jika aktivasi gagal.
+          </p>
+        </div>
+
+        <div className="p-6 space-y-1.5">
+          <p className="font-body text-[11px] uppercase tracking-[0.14em] text-[var(--text-tertiary)]">
+            Aturan Pemakaian Poin
+          </p>
+          <p className="font-display text-2xl font-light tabular-nums text-[var(--text-primary)]">
+            1 Poin = {RESELLER_PUBLICATION_MONTHS} Bulan
+          </p>
+          <p className="font-body text-xs text-[var(--text-secondary)]">
+            Berlaku rata untuk semua template &amp; fitur standar. Draft dan edit selama aktif gratis.
+          </p>
+        </div>
+      </div>
+
+      {snapshot && snapshot.legacyCreditBalanceIdr > 0 && (
+        <div className="border border-[var(--border)] bg-[var(--bg-secondary)]/50 px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <p className="font-body text-xs uppercase tracking-[0.12em] text-[var(--text-tertiary)]">
+              Saldo Kredit Lama Tercatat
+            </p>
+            <p className="font-body text-sm text-[var(--text-primary)]">
+              Tercatat sisa kredit prabayar lama sebesar{" "}
+              <strong className="tabular-nums">{formatIdr(snapshot.legacyCreditBalanceIdr)}</strong>.
+              Hubungi admin platform untuk penyesuaian atau konversi ke saldo poin.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {error && (
+        <InlineFeedback kind="error" message={error} onDismiss={() => setError(null)} />
+      )}
+
+      {/* Point packages & orders */}
+      <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
+          <div>
+            <h2 className="font-display text-2xl font-light text-[var(--text-primary)]">
+              Beli Paket Poin Prabayar
+            </h2>
+            <p className="font-body text-xs text-[var(--text-secondary)]">
+              Pilih paket poin yang tersedia, lalu konfirmasikan pembayaran kepada admin platform
+              agar poin masuk ke saldo Anda.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              void loadSnapshot().then(() => toast.info("Data saldo & paket poin diperbarui."));
+            }}
+            className="btn-editorial-sm inline-flex items-center gap-1.5"
+            disabled={loading}
+          >
+            <RefreshCw size={13} className={loading ? "animate-spin" : ""} aria-hidden="true" />
+            Muat Ulang
+          </button>
+        </div>
+
+        {!snapshot || snapshot.packages.length === 0 ? (
+          <div className="border border-dashed border-[var(--border)] bg-[var(--bg-primary)] p-5 space-y-1.5">
+            <p className="font-body text-sm font-medium text-[var(--text-primary)]">
+              Belum ada paket poin yang dipublikasikan oleh admin.
+            </p>
+            <p className="font-body text-xs text-[var(--text-secondary)]">
+              Silakan hubungi admin KalaNikah untuk pembelian poin atau tunggu paket poin resmi
+              diaktifkan melalui konsol admin.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <label className="block max-w-md space-y-1">
+              <span className="font-body text-xs text-[var(--text-secondary)]">
+                Catatan Pembayaran / Referensi (Opsional)
+              </span>
+              <input
+                type="text"
+                maxLength={200}
+                value={orderNote}
+                onChange={(e) => setOrderNote(e.target.value)}
+                placeholder="Mis. Nama pengirim / bank transfer"
+                className="input-box"
+                disabled={isSuspended}
+              />
+            </label>
+
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {snapshot.packages.map((pkg) => (
+                <article
+                  key={pkg.id}
+                  className="border border-[var(--border)] bg-[var(--bg-primary)] p-5 flex flex-col justify-between gap-4"
+                >
+                  <div className="space-y-1.5">
+                    <p className="font-body text-[11px] uppercase tracking-[0.14em] text-[var(--accent)]">
+                      {formatPoints(pkg.points)}
+                    </p>
+                    <h3 className="font-display text-2xl font-light text-[var(--text-primary)]">
+                      {pkg.name}
+                    </h3>
+                    <p className="font-display text-2xl tabular-nums text-[var(--text-primary)]">
+                      {pkg.priceIdr > 0 ? formatIdr(pkg.priceIdr) : "Hubungi Admin"}
+                    </p>
+                    {pkg.description && (
+                      <p className="font-body text-xs text-[var(--text-secondary)] leading-relaxed">
+                        {pkg.description}
+                      </p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    disabled={isSuspended || orderingPackageId !== null || !snapshot.schemaReady}
+                    onClick={() => void handleOrderPackage(pkg)}
+                    className="btn-editorial-filled w-full inline-flex items-center justify-center gap-1.5 min-h-[40px] disabled:opacity-50"
+                  >
+                    <ShoppingBag size={14} aria-hidden="true" />
+                    {orderingPackageId === pkg.id ? "Membuat Pesanan…" : "Pesan Paket Poin"}
+                  </button>
+                </article>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {snapshot && snapshot.orders.length > 0 && (
+          <div className="pt-2 space-y-2">
+            <h3 className="font-body text-xs uppercase tracking-[0.14em] text-[var(--text-tertiary)]">
+              Pesanan Poin Terbaru
+            </h3>
+            <div className="border border-[var(--border)] overflow-x-auto">
+              <table className="w-full min-w-[600px] text-left font-body text-xs">
+                <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-[var(--text-tertiary)]">
+                  <tr>
+                    <th className="px-4 py-2.5 font-medium">Kode</th>
+                    <th className="px-4 py-2.5 font-medium">Paket</th>
+                    <th className="px-4 py-2.5 font-medium text-right">Poin</th>
+                    <th className="px-4 py-2.5 font-medium text-right">Nominal</th>
+                    <th className="px-4 py-2.5 font-medium">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-subtle)] bg-[var(--bg-elevated)]">
+                  {snapshot.orders.map((ord) => {
+                    const meta = ORDER_STATUS_META[ord.status] ?? {
+                      label: ord.status,
+                      tone: "neutral" as const,
+                    };
+                    return (
+                      <tr key={ord.id}>
+                        <td className="px-4 py-2.5 font-mono text-[var(--text-primary)] whitespace-nowrap">
+                          {ord.orderCode}
+                        </td>
+                        <td className="px-4 py-2.5 text-[var(--text-primary)]">{ord.packageName}</td>
+                        <td className="px-4 py-2.5 text-right tabular-nums whitespace-nowrap">
+                          {formatPoints(ord.pointsAmount)}
+                        </td>
+                        <td className="px-4 py-2.5 text-right tabular-nums whitespace-nowrap">
+                          {ord.priceIdr > 0 ? formatIdr(ord.priceIdr) : "—"}
+                        </td>
+                        <td className="px-4 py-2.5 whitespace-nowrap">
+                          <StatusText tone={meta.tone} label={meta.label} />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Quick publish or reactivate with 1 point */}
+      <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4">
+        <div className="border-b border-[var(--border-subtle)] pb-3">
+          <h2 className="font-display text-2xl font-light text-[var(--text-primary)]">
+            Terbitkan Draft atau Aktifkan Ulang (1 Poin)
+          </h2>
+          <p className="font-body text-xs text-[var(--text-secondary)]">
+            Setiap aktivasi berlaku selama {RESELLER_PUBLICATION_MONTHS} bulan dengan seluruh data
+            undangan tetap tersimpan aman.
+          </p>
+        </div>
+
+        <div className="grid md:grid-cols-12 gap-4 items-end">
+          <div className="md:col-span-8 space-y-1.5">
+            <label
+              htmlFor="rp-invitation"
+              className="block font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]"
+            >
+              Pilih Undangan (Draft atau Kedaluwarsa)
+            </label>
+            <select
+              id="rp-invitation"
+              value={effectiveSelectedInvId}
+              onChange={(e) => setSelectedInvId(e.target.value)}
+              disabled={isSuspended || activatableInvitations.length === 0}
+              className="w-full min-h-[42px] border border-[var(--border)] bg-[var(--bg-primary)] px-3 py-2 font-body text-sm text-[var(--text-primary)] disabled:opacity-50"
+            >
+              {activatableInvitations.length === 0 ? (
+                <option value="">Semua undangan saat ini sudah aktif atau belum ada draft</option>
+              ) : (
+                activatableInvitations.map((inv) => (
+                  <option key={inv.id} value={inv.id}>
+                    {inv.isExpired ? "[Kedaluwarsa] " : "[Draft] "}
+                    {inv.title} (/i/{inv.slug})
+                  </option>
+                ))
+              )}
+            </select>
+          </div>
+          <div className="md:col-span-4">
+            <button
+              type="button"
+              disabled={isSuspended || !selectedInvitation}
+              onClick={() => {
+                if (!selectedInvitation) return;
+                setPublishDialogTarget({
+                  id: selectedInvitation.id,
+                  title: selectedInvitation.title,
+                  slug: selectedInvitation.slug,
+                  mode: selectedInvitation.isExpired ? "reactivate" : "publish",
+                  expiresAt: selectedInvitation.expiresAt ?? null,
+                });
+              }}
+              className="btn-editorial-filled w-full inline-flex items-center justify-center gap-2 min-h-[42px] disabled:opacity-50"
+            >
+              {selectedInvitation?.isExpired ? (
+                <>
+                  <RotateCw size={14} aria-hidden="true" />
+                  Aktifkan Ulang (1 Poin)
+                </>
+              ) : (
+                <>
+                  <Send size={14} aria-hidden="true" />
+                  Terbitkan (1 Poin)
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Immutable Ledger History */}
+      <div className="border border-[var(--border)] bg-[var(--bg-elevated)]">
+        <div className="border-b border-[var(--border-subtle)] px-6 py-4">
+          <h3 className="font-display text-xl font-light text-[var(--text-primary)]">
+            Riwayat Mutasi Poin
+          </h3>
+        </div>
+        {loading && !snapshot ? (
+          <TableSkeleton rows={4} cols={5} />
+        ) : !snapshot || snapshot.ledger.length === 0 ? (
+          <p className="p-6 font-body text-sm text-[var(--text-secondary)]">
+            Belum ada riwayat transaksi poin pada akun ini.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] border-collapse font-body text-sm">
+              <thead>
+                <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)]">
+                  <th className="px-4 py-2.5 text-left font-medium text-[var(--text-primary)]">Waktu</th>
+                  <th className="px-4 py-2.5 text-left font-medium text-[var(--text-primary)]">Jenis</th>
+                  <th className="px-4 py-2.5 text-left font-medium text-[var(--text-primary)]">Catatan</th>
+                  <th className="px-4 py-2.5 text-right font-medium text-[var(--text-primary)]">Poin</th>
+                  <th className="px-4 py-2.5 text-right font-medium text-[var(--text-primary)]">Saldo Akhir</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border-subtle)]">
+                {snapshot.ledger.map((row) => {
+                  const isAddition =
+                    isPointAdditionEntry(row.entryType) || row.entryType === "release";
+                  const isNeutralReserve =
+                    row.entryType === "reserve" || row.entryType === "release";
+                  return (
+                    <tr key={row.id}>
+                      <td className="px-4 py-2.5 text-[var(--text-secondary)] whitespace-nowrap">
+                        {formatDateTime(row.createdAt)}
+                      </td>
+                      <td className="px-4 py-2.5 text-[var(--text-primary)] whitespace-nowrap">
+                        {RESELLER_POINT_ENTRY_LABELS[row.entryType] ?? row.entryType}
+                      </td>
+                      <td className="px-4 py-2.5 text-[var(--text-secondary)]">
+                        {row.note || row.referenceType}
+                      </td>
+                      <td
+                        className={`px-4 py-2.5 text-right tabular-nums whitespace-nowrap ${
+                          isNeutralReserve
+                            ? "text-[var(--text-tertiary)]"
+                            : isAddition
+                              ? "text-[var(--status-success)]"
+                              : "text-[var(--text-primary)]"
+                        }`}
+                      >
+                        {isAddition ? "+" : "−"}
+                        {row.points}
+                      </td>
+                      <td className="px-4 py-2.5 text-right tabular-nums whitespace-nowrap text-[var(--text-primary)]">
+                        {formatPoints(row.balanceAfterPoints)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      <ResellerPublishDialog
+        open={publishDialogTarget !== null}
+        workspaceId={workspaceId}
+        target={publishDialogTarget}
+        availablePoints={availablePoints}
+        accountStatus={isSuspended ? "suspended" : "active"}
+        onClose={() => setPublishDialogTarget(null)}
+        onPublished={async () => {
+          setSelectedInvId("");
+          await loadSnapshot();
+          await onUpdated?.();
+        }}
+      />
+    </div>
+  );
+}

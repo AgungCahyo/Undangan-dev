@@ -18,7 +18,7 @@ import { getMidtransPublicClientConfig } from "@/src/modules/billing/midtrans";
 import { getTemplateCatalogItem } from "@/src/modules/invitations/templates-catalog";
 import { resolvePreviewImageUrl } from "@/src/lib/image-optimization";
 import { isApprovedResellerTenantType } from "@/src/server/reseller-auth";
-import { getResellerCreditSnapshot } from "@/src/modules/reseller/credits";
+import { getResellerPointSnapshot } from "@/src/modules/reseller/points";
 import { PublishConfirmationClient } from "@/src/components/dashboard/billing/PublishConfirmationClient";
 import { ResellerPublishPageClient } from "@/src/components/business/ResellerPublishPageClient";
 import { BRAND_META_SUFFIX } from "@/src/config/brand";
@@ -78,7 +78,7 @@ export default async function DashboardInvitationPublishPage({
   };
 
   if (isApprovedResellerTenantType(tenantType)) {
-    const creditRes = await getResellerCreditSnapshot(access.ctx, access.workspaceId, 10);
+    const pointRes = await getResellerPointSnapshot(access.ctx, access.workspaceId, 10);
     return (
       <ResellerPublishPageClient
         workspaceId={access.workspaceId}
@@ -91,12 +91,12 @@ export default async function DashboardInvitationPublishPage({
           slug: invitation.slug,
           status: invitation.status,
           publishedAt: invitation.publishedAt,
+          expiresAt: invitation.expiresAt ?? null,
           hasUnpublishedChanges: invitation.hasUnpublishedChanges,
         }}
         preview={preview}
         readiness={readiness}
-        premiumConflicts={premiumEval.conflicts}
-        creditSnapshot={creditRes.ok ? creditRes.data : null}
+        pointSnapshot={pointRes.ok ? pointRes.data : null}
       />
     );
   }

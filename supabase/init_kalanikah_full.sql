@@ -509,21 +509,28 @@ create index if not exists entitlements_workspace_active_idx
   on public.entitlements (workspace_id, is_active);
 
 create table if not exists public.invitation_publication_periods (
-  id              uuid primary key default gen_random_uuid(),
-  invitation_id   uuid not null references public.invitations (id) on delete cascade,
-  workspace_id    uuid not null references public.workspaces (id) on delete cascade,
-  period_type     text not null check (period_type in ('initial', 'renewal', 'admin_extension')),
-  source_order_id uuid references public.orders (id) on delete set null,
-  starts_at       timestamptz not null,
-  ends_at         timestamptz not null check (ends_at > starts_at),
-  grace_ends_at   timestamptz not null check (grace_ends_at >= ends_at),
-  created_by      uuid references public.profiles (id) on delete set null,
-  created_at      timestamptz not null default now()
+  id                     uuid primary key default gen_random_uuid(),
+  invitation_id          uuid not null references public.invitations (id) on delete cascade,
+  workspace_id           uuid not null references public.workspaces (id) on delete cascade,
+  period_type            text not null check (
+    period_type in ('initial', 'renewal', 'admin_extension', 'reseller_publish', 'reseller_reactivation')
+  ),
+  source_order_id        uuid references public.orders (id) on delete set null,
+  source_point_ledger_id uuid,
+  starts_at              timestamptz not null,
+  ends_at                timestamptz not null check (ends_at > starts_at),
+  grace_ends_at          timestamptz not null check (grace_ends_at >= ends_at),
+  created_by             uuid references public.profiles (id) on delete set null,
+  created_at             timestamptz not null default now()
 );
 
 create unique index if not exists inv_pub_periods_source_order_uniq
   on public.invitation_publication_periods (source_order_id)
   where source_order_id is not null;
+
+create unique index if not exists inv_pub_periods_source_point_ledger_uniq
+  on public.invitation_publication_periods (source_point_ledger_id)
+  where source_point_ledger_id is not null;
 
 create index if not exists inv_pub_periods_invitation_idx
   on public.invitation_publication_periods (invitation_id, created_at desc);
@@ -731,6 +738,100 @@ create table if not exists public.reseller_applications (
 
 create index if not exists reseller_applications_status_idx
   on public.reseller_applications (status, submitted_at desc);
+
+create table if not exists public.reseller_point_accounts (
+  workspace_id    uuid primary key references public.workspaces (id) on delete cascade,
+  balance_points  integer not null default 0 check (balance_points >= 0),
+  reserved_points integer not null default 0 check (reserved_points >= 0),
+  updated_at      timestamptz not null default now(),
+  constraint reseller_point_reserved_lte_balance check (reserved_points <= balance_points)
+);
+
+create table if not exists public.reseller_point_ledger (
+  id                    uuid primary key default gen_random_uuid(),
+  workspace_id          uuid not null references public.workspaces (id) on delete cascade,
+  entry_type            text not null check (
+    entry_type in (
+      'purchase',
+      'admin_grant',
+      'reserve',
+      'consume',
+      'release',
+      'refund',
+      'adjustment_credit',
+      'adjustment_debit',
+      'legacy_migration'
+    )
+  ),
+  points                integer not null check (points > 0),
+  balance_after_points  integer not null check (balance_after_points >= 0),
+  reserved_after_points integer not null check (reserved_after_points >= 0),
+  reference_type        text not null check (char_length(btrim(reference_type)) between 1 and 60),
+  reference_id          text not null check (char_length(btrim(reference_id)) between 1 and 120),
+  idempotency_key       text not null unique check (char_length(btrim(idempotency_key)) between 4 and 180),
+  note                  text not null default '' check (char_length(note) <= 500),
+  actor_user_id         uuid references public.profiles (id) on delete set null,
+  metadata              jsonb not null default '{}'::jsonb,
+  created_at            timestamptz not null default now()
+);
+
+create index if not exists reseller_point_ledger_ws_idx
+  on public.reseller_point_ledger (workspace_id, created_at desc);
+
+create index if not exists reseller_point_ledger_ref_idx
+  on public.reseller_point_ledger (reference_type, reference_id);
+
+create table if not exists public.reseller_point_packages (
+  id          uuid primary key default gen_random_uuid(),
+  code        text not null unique check (code ~ '^[a-z0-9][a-z0-9_-]{1,48}$'),
+  name        text not null check (char_length(btrim(name)) between 2 and 80),
+  description text not null default '' check (char_length(description) <= 300),
+  points      integer not null check (points > 0 and points <= 10000),
+  price_idr   bigint not null check (price_idr >= 0),
+  is_active   boolean not null default false,
+  sort_order  integer not null default 10,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+
+create index if not exists reseller_point_packages_active_idx
+  on public.reseller_point_packages (is_active, sort_order asc, points asc);
+
+create table if not exists public.reseller_point_orders (
+  id                uuid primary key default gen_random_uuid(),
+  order_code        text not null unique check (char_length(btrim(order_code)) between 6 and 64),
+  workspace_id      uuid not null references public.workspaces (id) on delete cascade,
+  package_id        uuid references public.reseller_point_packages (id) on delete set null,
+  package_code      text not null check (char_length(btrim(package_code)) between 1 and 64),
+  package_name      text not null check (char_length(btrim(package_name)) between 1 and 120),
+  points_amount     integer not null check (points_amount > 0),
+  price_idr         bigint not null check (price_idr >= 0),
+  status            text not null default 'pending'
+    check (status in ('pending', 'paid', 'cancelled', 'expired', 'refunded')),
+  payment_method    text not null default 'manual_transfer' check (char_length(payment_method) <= 40),
+  payment_note      text not null default '' check (char_length(payment_note) <= 500),
+  idempotency_key   text not null unique check (char_length(btrim(idempotency_key)) between 4 and 180),
+  points_granted_at timestamptz,
+  verified_by       uuid references public.profiles (id) on delete set null,
+  created_by        uuid references public.profiles (id) on delete set null,
+  created_at        timestamptz not null default now(),
+  updated_at        timestamptz not null default now()
+);
+
+create index if not exists reseller_point_orders_ws_idx
+  on public.reseller_point_orders (workspace_id, created_at desc);
+
+create index if not exists reseller_point_orders_status_idx
+  on public.reseller_point_orders (status, created_at desc);
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'inv_pub_periods_source_point_ledger_fk') then
+    alter table public.invitation_publication_periods
+      add constraint inv_pub_periods_source_point_ledger_fk
+      foreign key (source_point_ledger_id) references public.reseller_point_ledger (id) on delete set null;
+  end if;
+end $$;
 
 do $$
 begin
@@ -1631,6 +1732,298 @@ grant execute on function public.reseller_credit_reserve(uuid, bigint, text, tex
 grant execute on function public.reseller_credit_consume(uuid, bigint, text, text, text, text, uuid, jsonb) to service_role;
 grant execute on function public.reseller_credit_release(uuid, bigint, text, text, text, text, uuid, jsonb) to service_role;
 
+create or replace function public.reseller_point_ledger_immutable()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  raise exception 'reseller_point_ledger is append-only; % is not permitted', tg_op;
+end;
+$$;
+
+drop trigger if exists reseller_point_ledger_no_update on public.reseller_point_ledger;
+create trigger reseller_point_ledger_no_update
+  before update or delete on public.reseller_point_ledger
+  for each row execute function public.reseller_point_ledger_immutable();
+
+create or replace function public.reseller_point_grant(
+  p_workspace_id    uuid,
+  p_points          integer,
+  p_entry_type      text,
+  p_reference_type  text,
+  p_reference_id    text,
+  p_idempotency_key text,
+  p_note            text default '',
+  p_actor_user_id   uuid default null,
+  p_metadata        jsonb default '{}'::jsonb
+)
+returns table (
+  ledger_id        uuid,
+  balance_points   integer,
+  reserved_points  integer,
+  available_points integer,
+  duplicate        boolean
+)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_existing  public.reseller_point_ledger%rowtype;
+  v_acc       public.reseller_point_accounts%rowtype;
+  v_ws        public.workspaces%rowtype;
+  v_ledger_id uuid;
+begin
+  if p_points is null or p_points <= 0 then
+    raise exception 'points must be positive';
+  end if;
+  if p_entry_type not in ('purchase', 'admin_grant', 'refund', 'adjustment_credit', 'legacy_migration') then
+    raise exception 'INVALID_GRANT_ENTRY_TYPE';
+  end if;
+
+  select * into v_ws from public.workspaces where id = p_workspace_id;
+  if not found then raise exception 'WORKSPACE_NOT_FOUND'; end if;
+  if v_ws.tenant_type not in ('reseller', 'whitelabel') then raise exception 'RESELLER_NOT_APPROVED'; end if;
+  if v_ws.status <> 'active' then raise exception 'WORKSPACE_SUSPENDED'; end if;
+
+  select * into v_existing from public.reseller_point_ledger where idempotency_key = p_idempotency_key;
+  if found then
+    if v_existing.workspace_id <> p_workspace_id then raise exception 'IDEMPOTENCY_KEY_CONFLICT'; end if;
+    select * into v_acc from public.reseller_point_accounts where workspace_id = p_workspace_id;
+    return query select v_existing.id, coalesce(v_acc.balance_points, v_existing.balance_after_points), coalesce(v_acc.reserved_points, v_existing.reserved_after_points), coalesce(v_acc.balance_points - v_acc.reserved_points, 0), true;
+    return;
+  end if;
+
+  insert into public.reseller_point_accounts (workspace_id, balance_points, reserved_points) values (p_workspace_id, 0, 0) on conflict (workspace_id) do nothing;
+  select * into v_acc from public.reseller_point_accounts where workspace_id = p_workspace_id for update;
+  update public.reseller_point_accounts set balance_points = balance_points + p_points, updated_at = now() where workspace_id = p_workspace_id returning * into v_acc;
+
+  insert into public.reseller_point_ledger (workspace_id, entry_type, points, balance_after_points, reserved_after_points, reference_type, reference_id, idempotency_key, note, actor_user_id, metadata)
+  values (p_workspace_id, p_entry_type, p_points, v_acc.balance_points, v_acc.reserved_points, p_reference_type, p_reference_id, p_idempotency_key, coalesce(p_note, ''), p_actor_user_id, coalesce(p_metadata, '{}'::jsonb))
+  returning id into v_ledger_id;
+
+  return query select v_ledger_id, v_acc.balance_points, v_acc.reserved_points, (v_acc.balance_points - v_acc.reserved_points), false;
+end;
+$$;
+
+create or replace function public.reseller_point_deduct_adjustment(
+  p_workspace_id    uuid,
+  p_points          integer,
+  p_reference_type  text,
+  p_reference_id    text,
+  p_idempotency_key text,
+  p_note            text default '',
+  p_actor_user_id   uuid default null,
+  p_metadata        jsonb default '{}'::jsonb
+)
+returns table (
+  ledger_id        uuid,
+  balance_points   integer,
+  reserved_points  integer,
+  available_points integer,
+  duplicate        boolean
+)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_existing  public.reseller_point_ledger%rowtype;
+  v_acc       public.reseller_point_accounts%rowtype;
+  v_ws        public.workspaces%rowtype;
+  v_ledger_id uuid;
+begin
+  if p_points is null or p_points <= 0 then raise exception 'points must be positive'; end if;
+  select * into v_ws from public.workspaces where id = p_workspace_id;
+  if not found then raise exception 'WORKSPACE_NOT_FOUND'; end if;
+  if v_ws.tenant_type not in ('reseller', 'whitelabel') then raise exception 'RESELLER_NOT_APPROVED'; end if;
+
+  select * into v_existing from public.reseller_point_ledger where idempotency_key = p_idempotency_key;
+  if found then
+    if v_existing.workspace_id <> p_workspace_id then raise exception 'IDEMPOTENCY_KEY_CONFLICT'; end if;
+    select * into v_acc from public.reseller_point_accounts where workspace_id = p_workspace_id;
+    return query select v_existing.id, coalesce(v_acc.balance_points, v_existing.balance_after_points), coalesce(v_acc.reserved_points, v_existing.reserved_after_points), coalesce(v_acc.balance_points - v_acc.reserved_points, 0), true;
+    return;
+  end if;
+
+  select * into v_acc from public.reseller_point_accounts where workspace_id = p_workspace_id for update;
+  if not found or (v_acc.balance_points - v_acc.reserved_points) < p_points then raise exception 'INSUFFICIENT_RESELLER_POINTS'; end if;
+  update public.reseller_point_accounts set balance_points = balance_points - p_points, updated_at = now() where workspace_id = p_workspace_id returning * into v_acc;
+
+  insert into public.reseller_point_ledger (workspace_id, entry_type, points, balance_after_points, reserved_after_points, reference_type, reference_id, idempotency_key, note, actor_user_id, metadata)
+  values (p_workspace_id, 'adjustment_debit', p_points, v_acc.balance_points, v_acc.reserved_points, p_reference_type, p_reference_id, p_idempotency_key, coalesce(p_note, ''), p_actor_user_id, coalesce(p_metadata, '{}'::jsonb))
+  returning id into v_ledger_id;
+
+  return query select v_ledger_id, v_acc.balance_points, v_acc.reserved_points, (v_acc.balance_points - v_acc.reserved_points), false;
+end;
+$$;
+
+create or replace function public.reseller_point_reserve(
+  p_workspace_id    uuid,
+  p_points          integer,
+  p_reference_type  text,
+  p_reference_id    text,
+  p_idempotency_key text,
+  p_note            text default '',
+  p_actor_user_id   uuid default null,
+  p_metadata        jsonb default '{}'::jsonb
+)
+returns table (
+  ledger_id        uuid,
+  balance_points   integer,
+  reserved_points  integer,
+  available_points integer,
+  duplicate        boolean
+)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_existing  public.reseller_point_ledger%rowtype;
+  v_acc       public.reseller_point_accounts%rowtype;
+  v_ws        public.workspaces%rowtype;
+  v_ledger_id uuid;
+begin
+  if p_points is null or p_points <= 0 then raise exception 'points must be positive'; end if;
+  select * into v_ws from public.workspaces where id = p_workspace_id;
+  if not found then raise exception 'WORKSPACE_NOT_FOUND'; end if;
+  if v_ws.tenant_type not in ('reseller', 'whitelabel') then raise exception 'RESELLER_NOT_APPROVED'; end if;
+  if v_ws.status <> 'active' then raise exception 'WORKSPACE_SUSPENDED'; end if;
+
+  select * into v_existing from public.reseller_point_ledger where idempotency_key = p_idempotency_key;
+  if found then
+    if v_existing.workspace_id <> p_workspace_id then raise exception 'IDEMPOTENCY_KEY_CONFLICT'; end if;
+    select * into v_acc from public.reseller_point_accounts where workspace_id = p_workspace_id;
+    return query select v_existing.id, coalesce(v_acc.balance_points, v_existing.balance_after_points), coalesce(v_acc.reserved_points, v_existing.reserved_after_points), coalesce(v_acc.balance_points - v_acc.reserved_points, 0), true;
+    return;
+  end if;
+
+  select * into v_acc from public.reseller_point_accounts where workspace_id = p_workspace_id for update;
+  if not found or (v_acc.balance_points - v_acc.reserved_points) < p_points then raise exception 'INSUFFICIENT_RESELLER_POINTS'; end if;
+  update public.reseller_point_accounts set reserved_points = reserved_points + p_points, updated_at = now() where workspace_id = p_workspace_id returning * into v_acc;
+
+  insert into public.reseller_point_ledger (workspace_id, entry_type, points, balance_after_points, reserved_after_points, reference_type, reference_id, idempotency_key, note, actor_user_id, metadata)
+  values (p_workspace_id, 'reserve', p_points, v_acc.balance_points, v_acc.reserved_points, p_reference_type, p_reference_id, p_idempotency_key, coalesce(p_note, ''), p_actor_user_id, coalesce(p_metadata, '{}'::jsonb))
+  returning id into v_ledger_id;
+
+  return query select v_ledger_id, v_acc.balance_points, v_acc.reserved_points, (v_acc.balance_points - v_acc.reserved_points), false;
+end;
+$$;
+
+create or replace function public.reseller_point_consume(
+  p_workspace_id    uuid,
+  p_points          integer,
+  p_reference_type  text,
+  p_reference_id    text,
+  p_idempotency_key text,
+  p_note            text default '',
+  p_actor_user_id   uuid default null,
+  p_metadata        jsonb default '{}'::jsonb
+)
+returns table (
+  ledger_id        uuid,
+  balance_points   integer,
+  reserved_points  integer,
+  available_points integer,
+  duplicate        boolean
+)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_existing  public.reseller_point_ledger%rowtype;
+  v_acc       public.reseller_point_accounts%rowtype;
+  v_ws        public.workspaces%rowtype;
+  v_ledger_id uuid;
+begin
+  if p_points is null or p_points <= 0 then raise exception 'points must be positive'; end if;
+  select * into v_ws from public.workspaces where id = p_workspace_id;
+  if not found then raise exception 'WORKSPACE_NOT_FOUND'; end if;
+  if v_ws.tenant_type not in ('reseller', 'whitelabel') then raise exception 'RESELLER_NOT_APPROVED'; end if;
+  if v_ws.status <> 'active' then raise exception 'WORKSPACE_SUSPENDED'; end if;
+
+  select * into v_existing from public.reseller_point_ledger where idempotency_key = p_idempotency_key;
+  if found then
+    if v_existing.workspace_id <> p_workspace_id then raise exception 'IDEMPOTENCY_KEY_CONFLICT'; end if;
+    select * into v_acc from public.reseller_point_accounts where workspace_id = p_workspace_id;
+    return query select v_existing.id, coalesce(v_acc.balance_points, v_existing.balance_after_points), coalesce(v_acc.reserved_points, v_existing.reserved_after_points), coalesce(v_acc.balance_points - v_acc.reserved_points, 0), true;
+    return;
+  end if;
+
+  select * into v_acc from public.reseller_point_accounts where workspace_id = p_workspace_id for update;
+  if not found or v_acc.reserved_points < p_points or v_acc.balance_points < p_points then raise exception 'INVALID_POINT_RESERVATION_STATE'; end if;
+  update public.reseller_point_accounts set balance_points = balance_points - p_points, reserved_points = reserved_points - p_points, updated_at = now() where workspace_id = p_workspace_id returning * into v_acc;
+
+  insert into public.reseller_point_ledger (workspace_id, entry_type, points, balance_after_points, reserved_after_points, reference_type, reference_id, idempotency_key, note, actor_user_id, metadata)
+  values (p_workspace_id, 'consume', p_points, v_acc.balance_points, v_acc.reserved_points, p_reference_type, p_reference_id, p_idempotency_key, coalesce(p_note, ''), p_actor_user_id, coalesce(p_metadata, '{}'::jsonb))
+  returning id into v_ledger_id;
+
+  return query select v_ledger_id, v_acc.balance_points, v_acc.reserved_points, (v_acc.balance_points - v_acc.reserved_points), false;
+end;
+$$;
+
+create or replace function public.reseller_point_release(
+  p_workspace_id    uuid,
+  p_points          integer,
+  p_reference_type  text,
+  p_reference_id    text,
+  p_idempotency_key text,
+  p_note            text default '',
+  p_actor_user_id   uuid default null,
+  p_metadata        jsonb default '{}'::jsonb
+)
+returns table (
+  ledger_id        uuid,
+  balance_points   integer,
+  reserved_points  integer,
+  available_points integer,
+  duplicate        boolean
+)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_existing  public.reseller_point_ledger%rowtype;
+  v_acc       public.reseller_point_accounts%rowtype;
+  v_ledger_id uuid;
+begin
+  if p_points is null or p_points <= 0 then raise exception 'points must be positive'; end if;
+  select * into v_existing from public.reseller_point_ledger where idempotency_key = p_idempotency_key;
+  if found then
+    if v_existing.workspace_id <> p_workspace_id then raise exception 'IDEMPOTENCY_KEY_CONFLICT'; end if;
+    select * into v_acc from public.reseller_point_accounts where workspace_id = p_workspace_id;
+    return query select v_existing.id, coalesce(v_acc.balance_points, v_existing.balance_after_points), coalesce(v_acc.reserved_points, v_existing.reserved_after_points), coalesce(v_acc.balance_points - v_acc.reserved_points, 0), true;
+    return;
+  end if;
+
+  select * into v_acc from public.reseller_point_accounts where workspace_id = p_workspace_id for update;
+  if not found or v_acc.reserved_points < p_points then raise exception 'INVALID_POINT_RESERVATION_STATE'; end if;
+  update public.reseller_point_accounts set reserved_points = reserved_points - p_points, updated_at = now() where workspace_id = p_workspace_id returning * into v_acc;
+
+  insert into public.reseller_point_ledger (workspace_id, entry_type, points, balance_after_points, reserved_after_points, reference_type, reference_id, idempotency_key, note, actor_user_id, metadata)
+  values (p_workspace_id, 'release', p_points, v_acc.balance_points, v_acc.reserved_points, p_reference_type, p_reference_id, p_idempotency_key, coalesce(p_note, ''), p_actor_user_id, coalesce(p_metadata, '{}'::jsonb))
+  returning id into v_ledger_id;
+
+  return query select v_ledger_id, v_acc.balance_points, v_acc.reserved_points, (v_acc.balance_points - v_acc.reserved_points), false;
+end;
+$$;
+
+revoke all on function public.reseller_point_grant(uuid, integer, text, text, text, text, text, uuid, jsonb) from public, anon, authenticated;
+revoke all on function public.reseller_point_deduct_adjustment(uuid, integer, text, text, text, text, uuid, jsonb) from public, anon, authenticated;
+revoke all on function public.reseller_point_reserve(uuid, integer, text, text, text, text, uuid, jsonb) from public, anon, authenticated;
+revoke all on function public.reseller_point_consume(uuid, integer, text, text, text, text, uuid, jsonb) from public, anon, authenticated;
+revoke all on function public.reseller_point_release(uuid, integer, text, text, text, text, uuid, jsonb) from public, anon, authenticated;
+
+grant execute on function public.reseller_point_grant(uuid, integer, text, text, text, text, text, uuid, jsonb) to service_role;
+grant execute on function public.reseller_point_deduct_adjustment(uuid, integer, text, text, text, text, uuid, jsonb) to service_role;
+grant execute on function public.reseller_point_reserve(uuid, integer, text, text, text, text, uuid, jsonb) to service_role;
+grant execute on function public.reseller_point_consume(uuid, integer, text, text, text, text, uuid, jsonb) to service_role;
+grant execute on function public.reseller_point_release(uuid, integer, text, text, text, text, uuid, jsonb) to service_role;
+
 -- ── 11) Enable Row Level Security (RLS) on Every Public Table ───────────────
 alter table public.profiles enable row level security;
 alter table public.workspaces enable row level security;
@@ -1664,6 +2057,10 @@ alter table public.tenant_template_settings enable row level security;
 alter table public.reseller_credit_accounts enable row level security;
 alter table public.reseller_credit_ledger enable row level security;
 alter table public.reseller_applications enable row level security;
+alter table public.reseller_point_accounts enable row level security;
+alter table public.reseller_point_ledger enable row level security;
+alter table public.reseller_point_packages enable row level security;
+alter table public.reseller_point_orders enable row level security;
 
 -- ── 11.1) Explicit Schema, Table & Sequence Privileges ─────────────────────
 grant usage on schema public to anon, authenticated, service_role;
@@ -1700,7 +2097,11 @@ revoke all on
   public.tenant_template_settings,
   public.reseller_credit_accounts,
   public.reseller_credit_ledger,
-  public.reseller_applications
+  public.reseller_applications,
+  public.reseller_point_accounts,
+  public.reseller_point_ledger,
+  public.reseller_point_packages,
+  public.reseller_point_orders
 from anon, authenticated;
 
 grant select, insert, update, delete on
@@ -1735,7 +2136,11 @@ grant select, insert, update, delete on
   public.tenant_template_settings,
   public.reseller_credit_accounts,
   public.reseller_credit_ledger,
-  public.reseller_applications
+  public.reseller_applications,
+  public.reseller_point_accounts,
+  public.reseller_point_ledger,
+  public.reseller_point_packages,
+  public.reseller_point_orders
 to service_role;
 
 grant usage, select on all sequences in schema public to service_role;
@@ -1782,6 +2187,10 @@ grant select, insert, update, delete on public.tenant_template_settings to authe
 grant select on public.reseller_credit_accounts to authenticated;
 grant select on public.reseller_credit_ledger to authenticated;
 grant select on public.reseller_applications to authenticated;
+grant select on public.reseller_point_accounts to authenticated;
+grant select on public.reseller_point_ledger to authenticated;
+grant select on public.reseller_point_packages to authenticated;
+grant select on public.reseller_point_orders to authenticated;
 
 grant usage, select on all sequences in schema public to authenticated;
 
@@ -2198,6 +2607,53 @@ create policy reseller_applications_select_owner_or_admin
   on public.reseller_applications for select to authenticated
   using (
     public.has_workspace_role(workspace_id, array['owner', 'editor'])
+    or public.is_platform_admin()
+  );
+
+drop policy if exists reseller_point_accounts_select_member on public.reseller_point_accounts;
+create policy reseller_point_accounts_select_member
+  on public.reseller_point_accounts for select to authenticated
+  using (
+    (
+      public.is_workspace_member(workspace_id)
+      and exists (
+        select 1 from public.workspaces w
+        where w.id = workspace_id and w.tenant_type in ('reseller', 'whitelabel')
+      )
+    )
+    or public.is_platform_admin()
+  );
+
+drop policy if exists reseller_point_ledger_select_member on public.reseller_point_ledger;
+create policy reseller_point_ledger_select_member
+  on public.reseller_point_ledger for select to authenticated
+  using (
+    (
+      public.is_workspace_member(workspace_id)
+      and exists (
+        select 1 from public.workspaces w
+        where w.id = workspace_id and w.tenant_type in ('reseller', 'whitelabel')
+      )
+    )
+    or public.is_platform_admin()
+  );
+
+drop policy if exists reseller_point_packages_select_active_or_admin on public.reseller_point_packages;
+create policy reseller_point_packages_select_active_or_admin
+  on public.reseller_point_packages for select to authenticated
+  using (is_active = true or public.is_platform_admin());
+
+drop policy if exists reseller_point_orders_select_member on public.reseller_point_orders;
+create policy reseller_point_orders_select_member
+  on public.reseller_point_orders for select to authenticated
+  using (
+    (
+      public.is_workspace_member(workspace_id)
+      and exists (
+        select 1 from public.workspaces w
+        where w.id = workspace_id and w.tenant_type in ('reseller', 'whitelabel')
+      )
+    )
     or public.is_platform_admin()
   );
 

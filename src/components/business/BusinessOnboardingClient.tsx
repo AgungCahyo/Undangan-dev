@@ -6,7 +6,7 @@ import { ArrowLeft, ArrowRight, CheckCircle2, Clock, ShieldAlert } from "lucide-
 import { getErrorMessage } from "@/src/lib/errors";
 import type { ResellerApplicationRecord } from "@/src/modules/reseller/applications";
 import type { ResellerWorkspaceStatus, WorkspaceTenantType } from "@/src/server/reseller-auth";
-import { formatIdr, RESELLER_CREDIT_PRICING } from "@/src/modules/billing/packages-catalog";
+import { RESELLER_POINT_POLICY } from "@/src/modules/billing/packages-catalog";
 
 interface BusinessOnboardingClientProps {
   workspaceId: string;
@@ -107,9 +107,10 @@ export function BusinessOnboardingClient({
           Pengajuan Akun Reseller
         </h1>
         <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
-          Biaya platform: Basic {formatIdr(RESELLER_CREDIT_PRICING.basic.platformCostIdr)} dan
-          Premium {formatIdr(RESELLER_CREDIT_PRICING.premium.platformCostIdr)} per publikasi
-          berhasil. Pembuatan draft gratis. Setiap pengajuan wajib disetujui admin.
+          Sistem poin prabayar reseller: {RESELLER_POINT_POLICY.pointsPerPublish} poin per publikasi
+          atau aktivasi ulang undangan untuk masa aktif {RESELLER_POINT_POLICY.publicationMonths}{" "}
+          bulan dengan seluruh template dan fitur standar terbuka. Pembuatan draft serta edit selama
+          masa aktif gratis. Setiap pengajuan wajib disetujui admin.
         </p>
       </header>
 
@@ -147,7 +148,7 @@ export function BusinessOnboardingClient({
               <p className="font-body text-sm text-[var(--text-secondary)]">
                 {accountStatus === "suspended"
                   ? "Publikasi baru sementara dinonaktifkan. Hubungi admin KalaNikah untuk informasi lebih lanjut."
-                  : "Silakan kelola undangan, kredit prabayar, dan profil usaha Anda melalui Dashboard Reseller."}
+                  : "Silakan kelola undangan, saldo poin prabayar, dan profil usaha Anda melalui Dashboard Reseller."}
               </p>
             </div>
           </div>

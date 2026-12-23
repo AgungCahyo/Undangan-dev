@@ -70,6 +70,10 @@ export interface ResellerInvitationRow {
   status: string;
   customerId: string | null;
   primaryEventDate: string | null;
+  publishedAt: string | null;
+  expiresAt: string | null;
+  renewalCount: number;
+  isExpired: boolean;
 }
 
 export interface ResellerOverviewData {
@@ -88,6 +92,7 @@ export interface ResellerOverviewData {
     totalOrders: number;
     pendingPaymentOrders: number;
     activeInvitations: number;
+    expiredInvitations: number;
     draftInvitations: number;
     totalRevenueIdr: number;
     totalEstimatedMarginIdr: number;
@@ -206,7 +211,7 @@ export async function getResellerOverview(
       .limit(100),
     auth.supabase
       .from("invitations")
-      .select("id, slug, title, status, customer_id, primary_event_date")
+      .select("id, slug, title, status, customer_id, primary_event_date, published_at, expires_at, renewal_count")
       .eq("workspace_id", workspaceId)
       .neq("status", "archived")
       .order("updated_at", { ascending: false })
@@ -230,14 +235,25 @@ export async function getResellerOverview(
   const orders = missingSchema
     ? []
     : (ordRes.data ?? []).map((r) => mapOrder(r as Record<string, unknown>));
-  const invitations: ResellerInvitationRow[] = (invRes.data ?? []).map((r) => ({
-    id: String(r.id),
-    slug: String(r.slug),
-    title: String(r.title),
-    status: String(r.status),
-    customerId: r.customer_id ? String(r.customer_id) : null,
-    primaryEventDate: r.primary_event_date ? String(r.primary_event_date) : null,
-  }));
+  const nowMs = Date.now();
+  const invitations: ResellerInvitationRow[] = (invRes.data ?? []).map((r) => {
+    const expiresAt = r.expires_at ? String(r.expires_at) : null;
+    const expiresMs = expiresAt ? Date.parse(expiresAt) : NaN;
+    const isExpired =
+      String(r.status) === "published" && !Number.isNaN(expiresMs) && nowMs >= expiresMs;
+    return {
+      id: String(r.id),
+      slug: String(r.slug),
+      title: String(r.title),
+      status: String(r.status),
+      customerId: r.customer_id ? String(r.customer_id) : null,
+      primaryEventDate: r.primary_event_date ? String(r.primary_event_date) : null,
+      publishedAt: r.published_at ? String(r.published_at) : null,
+      expiresAt,
+      renewalCount: Number(r.renewal_count ?? 0),
+      isExpired,
+    };
+  });
   const editLinks = missingSchema
     ? []
     : (linkRes.data ?? []).map((r) => mapEditLink(r as Record<string, unknown>));
@@ -274,7 +290,8 @@ export async function getResellerOverview(
         pendingPaymentOrders: orders.filter(
           (o) => o.customerPaymentStatus === "unpaid" && o.orderStatus !== "cancelled"
         ).length,
-        activeInvitations: invitations.filter((i) => i.status === "published").length,
+        activeInvitations: invitations.filter((i) => i.status === "published" && !i.isExpired).length,
+        expiredInvitations: invitations.filter((i) => i.isExpired).length,
         draftInvitations: invitations.filter((i) => i.status === "draft").length,
         totalRevenueIdr,
         totalEstimatedMarginIdr,

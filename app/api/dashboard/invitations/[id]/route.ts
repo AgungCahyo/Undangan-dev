@@ -21,6 +21,9 @@ import {
 } from "@/src/modules/billing/entitlements";
 import { evaluatePremiumPublishConflicts } from "@/src/modules/billing/premium-features";
 import { validateInvitationDocument } from "@/src/modules/invitations/schema";
+import { getWorkspaceTenantType } from "@/src/server/workspace-tenant";
+import { isApprovedResellerTenantType } from "@/src/server/reseller-auth";
+import { deriveResellerInvitationLifecycle } from "@/src/modules/reseller/point-helpers";
 
 export const dynamic = "force-dynamic";
 
@@ -140,11 +143,47 @@ export async function POST(req: Request, { params }: RouteContext) {
     return NextResponse.json({ ok: true, invitation: dup.data }, { status: 201 });
   }
 
-  const { data: invMeta } = await auth.ctx.supabase
-    .from("invitations")
-    .select("is_legacy_root, draft_revision_id")
-    .eq("id", id)
-    .maybeSingle();
+  const [{ data: invMeta }, tenantType] = await Promise.all([
+    auth.ctx.supabase
+      .from("invitations")
+      .select("is_legacy_root, draft_revision_id, status, expires_at")
+      .eq("id", id)
+      .maybeSingle(),
+    getWorkspaceTenantType(auth.ctx.supabase, auth.workspaceId),
+  ]);
+
+  const isApprovedReseller = isApprovedResellerTenantType(tenantType);
+  if (isApprovedReseller && !invMeta?.is_legacy_root) {
+    const lifecycle = deriveResellerInvitationLifecycle({
+      status: invMeta?.status ?? "draft",
+      isLegacyRoot: Boolean(invMeta?.is_legacy_root),
+      expiresAt: invMeta?.expires_at ?? null,
+    });
+
+    if (lifecycle.state === "draft" || lifecycle.state === "expired") {
+      return NextResponse.json(
+        {
+          error:
+            "Gunakan 1 poin reseller untuk menerbitkan atau mengaktifkan ulang undangan selama 6 bulan.",
+          code: "RESELLER_POINT_REQUIRED",
+        },
+        { status: 402 }
+      );
+    }
+
+    if (lifecycle.state === "suspended" || lifecycle.state === "archived") {
+      return fail(
+        "Undangan sedang ditangguhkan atau diarsipkan sehingga tidak dapat diterbitkan.",
+        409
+      );
+    }
+
+    const res = await publishInvitationDraft(auth.ctx, id);
+    if (!res.ok) return fail(res.error, res.status);
+
+    revalidatePath(`/i/${res.data.slug}`);
+    return NextResponse.json({ ok: true, ...res.data });
+  }
 
   const entRes = await getInvitationEntitlements(auth.ctx.supabase, id, auth.workspaceId, {
     isLegacyRoot: Boolean(invMeta?.is_legacy_root),

@@ -27,6 +27,33 @@ export function isMissingRelationError(err: { code?: string; message?: string } 
  * - Returns `invitationId: null` gracefully if migrations 016–018 have not been applied yet,
  *   preserving 100% backward compatibility while enabling safe `NOT NULL` enforcement in 019+.
  */
+import { deriveResellerInvitationLifecycle } from "@/src/modules/reseller/point-helpers";
+import { getWorkspaceTenantType } from "@/src/server/workspace-tenant";
+
+async function checkPublicInvitationAccessible(
+  db: SupabaseClient,
+  row: {
+    id: string;
+    status: string;
+    workspace_id?: string | null;
+    is_legacy_root?: boolean | null;
+    expires_at?: string | null;
+  }
+): Promise<boolean> {
+  if (row.status !== "published") return false;
+  if (!row.workspace_id || row.is_legacy_root) return true;
+  const tenantType = await getWorkspaceTenantType(db, String(row.workspace_id));
+  if (tenantType !== "reseller" && tenantType !== "whitelabel") {
+    return true;
+  }
+  const lifecycle = deriveResellerInvitationLifecycle({
+    status: String(row.status),
+    isLegacyRoot: false,
+    expiresAt: row.expires_at ? String(row.expires_at) : null,
+  });
+  return lifecycle.isPubliclyAccessible;
+}
+
 export async function resolveInvitationScope(
   db: SupabaseClient,
   options?: {
@@ -43,7 +70,10 @@ export async function resolveInvitationScope(
     if (!UUID_RE.test(rawId)) {
       return { ok: false, status: 400, error: "ID undangan tidak valid." };
     }
-    let query = db.from("invitations").select("id, status").eq("id", rawId);
+    let query = db
+      .from("invitations")
+      .select("id, status, workspace_id, is_legacy_root, expires_at")
+      .eq("id", rawId);
     if (requirePublished) query = query.eq("status", "published");
     const { data, error } = await query.maybeSingle();
     if (error) {
@@ -52,12 +82,21 @@ export async function resolveInvitationScope(
     }
     if (!data) {
       return { ok: false, status: 404, error: "Undangan tidak ditemukan." };
+    }
+    if (requirePublished) {
+      const accessible = await checkPublicInvitationAccessible(db, data);
+      if (!accessible) {
+        return { ok: false, status: 404, error: "Masa aktif undangan sudah berakhir." };
+      }
     }
     return { ok: true, invitationId: data.id as string };
   }
 
   if (rawSlug) {
-    let query = db.from("invitations").select("id, status").eq("slug", rawSlug);
+    let query = db
+      .from("invitations")
+      .select("id, status, workspace_id, is_legacy_root, expires_at")
+      .eq("slug", rawSlug);
     if (requirePublished) query = query.eq("status", "published");
     const { data, error } = await query.maybeSingle();
     if (error) {
@@ -66,6 +105,12 @@ export async function resolveInvitationScope(
     }
     if (!data) {
       return { ok: false, status: 404, error: "Undangan tidak ditemukan." };
+    }
+    if (requirePublished) {
+      const accessible = await checkPublicInvitationAccessible(db, data);
+      if (!accessible) {
+        return { ok: false, status: 404, error: "Masa aktif undangan sudah berakhir." };
+      }
     }
     return { ok: true, invitationId: data.id as string };
   }

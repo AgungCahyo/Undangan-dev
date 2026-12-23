@@ -10,16 +10,18 @@ import {
   Link2,
   Plus,
   RefreshCw,
+  RotateCw,
   Send,
   ShieldAlert,
   Trash2,
 } from "lucide-react";
 import { getErrorMessage } from "@/src/lib/errors";
 import { resolvePreviewImageUrl } from "@/src/lib/image-optimization";
-import { formatIdr, RESELLER_CREDIT_PRICING } from "@/src/modules/billing/packages-catalog";
+import { RESELLER_POINT_POLICY } from "@/src/modules/billing/packages-catalog";
+import { formatPoints } from "@/src/modules/reseller/point-helpers";
+import type { ResellerPointSnapshot } from "@/src/modules/reseller/points";
 import { STARTER_TEMPLATE_OPTIONS } from "@/src/modules/invitations/template-options";
 import type { InvitationEditLinkSummary } from "@/src/modules/reseller/supabase-reseller";
-import type { ResellerCreditSnapshot } from "@/src/modules/reseller/credits";
 import type { ResellerWorkspaceStatus, WorkspaceTenantType } from "@/src/server/reseller-auth";
 import {
   ConfirmDialog,
@@ -31,11 +33,11 @@ import {
 } from "@/src/components/ui/primitives";
 import { SectionTabs } from "@/src/components/ui/SectionTabs";
 import { useToast } from "@/src/components/ui/Toast";
-import type { SimpleResellerInvitation } from "./ResellerCreditsPanel";
-import { ResellerPublishDialog } from "./ResellerPublishDialog";
+import type { SimpleResellerInvitation } from "./ResellerPointsPanel";
+import { ResellerPublishDialog, type ResellerPublishTarget } from "./ResellerPublishDialog";
 
-const LazyResellerCreditsPanel = dynamic(
-  () => import("./ResellerCreditsPanel").then((m) => m.ResellerCreditsPanel),
+const LazyResellerPointsPanel = dynamic(
+  () => import("./ResellerPointsPanel").then((m) => m.ResellerPointsPanel),
   { loading: () => <TableSkeleton rows={4} cols={5} /> }
 );
 
@@ -43,8 +45,8 @@ type ResellerTab =
   | "summary"
   | "invitations"
   | "create"
-  | "credits"
-  | "pricing"
+  | "points"
+  | "policy"
   | "profile";
 
 interface SimpleResellerWorkspace {
@@ -57,34 +59,53 @@ interface SimpleResellerWorkspace {
 }
 
 interface BusinessDashboardClientProps {
+  initialTab?: string;
   initialWorkspace: SimpleResellerWorkspace;
   initialInvitations: SimpleResellerInvitation[];
   initialEditLinks: InvitationEditLinkSummary[];
-  initialCreditSnapshot?: ResellerCreditSnapshot | null;
+  initialPointSnapshot?: ResellerPointSnapshot | null;
 }
 
 const RESELLER_NAV: ReadonlyArray<{ key: ResellerTab; label: string }> = [
   { key: "summary", label: "Ringkasan" },
   { key: "invitations", label: "Undangan" },
   { key: "create", label: "Buat Undangan" },
-  { key: "credits", label: "Kredit" },
-  { key: "pricing", label: "Harga Layanan" },
+  { key: "points", label: "Poin" },
+  { key: "policy", label: "Sistem Poin" },
   { key: "profile", label: "Profil Reseller" },
 ];
 
+function resolveInitialTab(rawTab?: string): ResellerTab {
+  if (!rawTab) return "summary";
+  const matched = RESELLER_NAV.find((item) => item.key === rawTab);
+  return matched ? matched.key : "summary";
+}
+
+function formatShortDate(iso?: string | null): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
 export function BusinessDashboardClient({
+  initialTab,
   initialWorkspace,
   initialInvitations,
   initialEditLinks,
-  initialCreditSnapshot = null,
+  initialPointSnapshot = null,
 }: BusinessDashboardClientProps) {
   const toast = useToast();
-  const [tab, setTab] = useState<ResellerTab>("summary");
+  const [tab, setTab] = useState<ResellerTab>(() => resolveInitialTab(initialTab));
   const [workspace, setWorkspace] = useState<SimpleResellerWorkspace>(initialWorkspace);
   const [invitations, setInvitations] = useState<SimpleResellerInvitation[]>(initialInvitations);
   const [editLinks, setEditLinks] = useState<InvitationEditLinkSummary[]>(initialEditLinks);
-  const [creditSnapshot, setCreditSnapshot] = useState<ResellerCreditSnapshot | null>(
-    initialCreditSnapshot
+  const [pointSnapshot, setPointSnapshot] = useState<ResellerPointSnapshot | null>(
+    initialPointSnapshot
   );
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
@@ -98,8 +119,8 @@ export function BusinessDashboardClient({
   const [starterKey, setStarterKey] = useState<string>(STARTER_TEMPLATE_OPTIONS[0]?.key ?? "botanical-sage");
   const [creating, setCreating] = useState(false);
 
-  // Publish modal target
-  const [publishTarget, setPublishTarget] = useState<SimpleResellerInvitation | null>(null);
+  // Publish / reactivation modal target
+  const [publishTarget, setPublishTarget] = useState<ResellerPublishTarget | null>(null);
 
   // Free customer-assisted edit link modal state
   const [linkTargetInv, setLinkTargetInv] = useState<SimpleResellerInvitation | null>(null);
@@ -124,16 +145,16 @@ export function BusinessDashboardClient({
   const [savingProfile, setSavingProfile] = useState(false);
 
   const isSuspended = workspace.status === "suspended";
-  const creditBalance = creditSnapshot?.availableIdr ?? null;
+  const availablePoints = pointSnapshot?.availablePoints ?? 0;
 
   const refreshOverview = useCallback(async () => {
     setLoading(true);
     try {
-      const [ovRes, crRes] = await Promise.all([
+      const [ovRes, ptRes] = await Promise.all([
         fetch(`/api/business/overview?workspaceId=${encodeURIComponent(workspace.id)}`, {
           cache: "no-store",
         }),
-        fetch(`/api/business/credits?workspaceId=${encodeURIComponent(workspace.id)}`, {
+        fetch(`/api/business/points?workspaceId=${encodeURIComponent(workspace.id)}`, {
           cache: "no-store",
         }),
       ]);
@@ -147,9 +168,9 @@ export function BusinessDashboardClient({
         setInvitations(ov.invitations);
         setEditLinks(ov.editLinks);
       }
-      if (crRes.ok) {
-        const cr = (await crRes.json()) as ResellerCreditSnapshot;
-        setCreditSnapshot(cr);
+      if (ptRes.ok) {
+        const pt = (await ptRes.json()) as ResellerPointSnapshot;
+        setPointSnapshot(pt);
       }
     } catch {
       toast.error("Gagal menyegarkan data reseller.");
@@ -199,7 +220,7 @@ export function BusinessDashboardClient({
       await refreshOverview();
       setTab("invitations");
       toast.success(
-        `Draft undangan /i/${json.invitation?.slug ?? ""} berhasil dibuat tanpa memotong kredit.`
+        `Draft undangan /i/${json.invitation?.slug ?? ""} berhasil dibuat tanpa memotong poin.`
       );
     } catch (err) {
       setFeedback({ kind: "err", text: getErrorMessage(err, "Gagal membuat draft undangan.") });
@@ -295,7 +316,8 @@ export function BusinessDashboardClient({
     setTimeout(() => setCopiedPath(false), 2000);
   };
 
-  const publishedCount = invitations.filter((i) => i.status === "published").length;
+  const activeCount = invitations.filter((i) => i.status === "published" && !i.isExpired).length;
+  const expiredCount = invitations.filter((i) => Boolean(i.isExpired)).length;
   const draftCount = invitations.filter((i) => i.status === "draft").length;
 
   return (
@@ -332,7 +354,7 @@ export function BusinessDashboardClient({
           <ShieldAlert size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
           <span>
             Akun reseller Anda sedang ditangguhkan oleh admin platform. Pembuatan undangan baru dan
-            publikasi sementara dinonaktifkan.
+            aktivasi poin sementara dinonaktifkan.
           </span>
         </div>
       )}
@@ -356,21 +378,23 @@ export function BusinessDashboardClient({
       {/* 1. Ringkasan */}
       {tab === "summary" && (
         <section className="space-y-6">
-          <div className="grid sm:grid-cols-3 border border-[var(--border)] bg-[var(--bg-elevated)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)]">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 border border-[var(--border)] bg-[var(--bg-elevated)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)]">
             <div className="p-6 space-y-1">
-              <p className="font-body text-xs text-[var(--text-tertiary)]">Saldo Kredit Tersedia</p>
+              <p className="font-body text-xs text-[var(--text-tertiary)]">Poin Tersedia</p>
               <p className="font-display text-3xl tabular-nums text-[var(--text-primary)]">
-                {creditBalance === null
-                  ? "Rp0"
-                  : creditBalance > 0
-                    ? formatIdr(creditBalance)
-                    : "Rp0"}
+                {formatPoints(availablePoints)}
               </p>
             </div>
             <div className="p-6 space-y-1">
-              <p className="font-body text-xs text-[var(--text-tertiary)]">Undangan Terbit</p>
+              <p className="font-body text-xs text-[var(--text-tertiary)]">Undangan Aktif</p>
               <p className="font-display text-3xl tabular-nums text-[var(--text-primary)]">
-                {publishedCount}
+                {activeCount}
+              </p>
+            </div>
+            <div className="p-6 space-y-1">
+              <p className="font-body text-xs text-[var(--text-tertiary)]">Kedaluwarsa</p>
+              <p className="font-display text-3xl tabular-nums text-[var(--text-primary)]">
+                {expiredCount}
               </p>
             </div>
             <div className="p-6 space-y-1">
@@ -387,7 +411,9 @@ export function BusinessDashboardClient({
                 Langkah Cepat
               </h2>
               <p className="font-body text-xs text-[var(--text-secondary)]">
-                Membuat dan mengedit draft gratis. Kredit hanya dipotong saat publikasi berhasil.
+                Membuat draft, mengganti template, dan mengedit konten gratis. 1 poin hanya digunakan
+                saat publikasi atau aktivasi ulang selama {RESELLER_POINT_POLICY.publicationMonths}{" "}
+                bulan.
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -401,10 +427,10 @@ export function BusinessDashboardClient({
               </button>
               <button
                 type="button"
-                onClick={() => setTab("credits")}
+                onClick={() => setTab("points")}
                 className="btn-editorial-sm"
               >
-                Kelola Kredit
+                Kelola &amp; Beli Poin
               </button>
             </div>
           </div>
@@ -429,87 +455,135 @@ export function BusinessDashboardClient({
                   <tr>
                     <th className="px-4 py-3 font-medium">Undangan</th>
                     <th className="px-4 py-3 font-medium">Slug</th>
-                    <th className="px-4 py-3 font-medium">Status</th>
+                    <th className="px-4 py-3 font-medium">Status &amp; Masa Aktif</th>
                     <th className="px-4 py-3 font-medium text-right">Tindakan</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-subtle)]">
-                  {invitations.map((inv) => (
-                    <tr key={inv.id} className="hover:bg-[var(--bg-secondary)]/40">
-                      <td className="px-4 py-3">
-                        <p className="text-[var(--text-primary)]">{inv.title}</p>
-                        {inv.primaryEventDate && (
-                          <p className="text-xs text-[var(--text-tertiary)] tabular-nums">
-                            {inv.primaryEventDate}
-                          </p>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 font-mono text-xs text-[var(--text-secondary)] whitespace-nowrap">
-                        /i/{inv.slug}
-                      </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        <StatusText
-                          tone={
-                            inv.status === "published"
-                              ? "success"
-                              : inv.status === "suspended"
-                                ? "error"
-                                : "neutral"
-                          }
-                          label={
-                            inv.status === "published"
-                              ? "Terbit"
-                              : inv.status === "suspended"
-                                ? "Ditangguhkan"
-                                : "Draft"
-                          }
-                        />
-                      </td>
-                      <td className="px-4 py-3 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center justify-end gap-2">
-                          <Link
-                            href={`/dashboard/${inv.id}`}
-                            className="btn-editorial-sm !min-h-[32px] !py-1 !px-2.5 inline-flex items-center"
-                          >
-                            Edit
-                          </Link>
-                          {inv.status === "draft" && !isSuspended && (
-                            <>
+                  {invitations.map((inv) => {
+                    const expiresLabel = formatShortDate(inv.expiresAt);
+                    const isActivePublished = inv.status === "published" && !inv.isExpired;
+                    return (
+                      <tr key={inv.id} className="hover:bg-[var(--bg-secondary)]/40">
+                        <td className="px-4 py-3">
+                          <p className="text-[var(--text-primary)]">{inv.title}</p>
+                          {inv.primaryEventDate && (
+                            <p className="text-xs text-[var(--text-tertiary)] tabular-nums">
+                              {inv.primaryEventDate}
+                            </p>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 font-mono text-xs text-[var(--text-secondary)] whitespace-nowrap">
+                          /i/{inv.slug}
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          <div className="space-y-0.5">
+                            <StatusText
+                              tone={
+                                inv.status === "suspended"
+                                  ? "error"
+                                  : inv.isExpired
+                                    ? "warning"
+                                    : isActivePublished
+                                      ? "success"
+                                      : "neutral"
+                              }
+                              label={
+                                inv.status === "suspended"
+                                  ? "Ditangguhkan"
+                                  : inv.isExpired
+                                    ? "Kedaluwarsa"
+                                    : isActivePublished
+                                      ? "Aktif"
+                                      : "Draft"
+                              }
+                            />
+                            {isActivePublished && expiresLabel && (
+                              <p className="text-[11px] text-[var(--text-tertiary)] tabular-nums">
+                                Aktif s.d. {expiresLabel}
+                              </p>
+                            )}
+                            {inv.isExpired && (
+                              <p className="text-[11px] text-[var(--text-tertiary)]">
+                                {expiresLabel ? `Berakhir ${expiresLabel} · ` : ""}
+                                Data tersimpan
+                              </p>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center justify-end gap-2">
+                            <Link
+                              href={`/dashboard/${inv.id}`}
+                              className="btn-editorial-sm !min-h-[32px] !py-1 !px-2.5 inline-flex items-center"
+                            >
+                              Edit
+                            </Link>
+                            {(inv.status === "draft" || isActivePublished || inv.isExpired) &&
+                              !isSuspended && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setLinkTargetInv(inv);
+                                    setGeneratedSharePath(null);
+                                  }}
+                                  className="btn-editorial-sm !min-h-[32px] !py-1 !px-2.5 inline-flex items-center gap-1"
+                                >
+                                  <Link2 size={12} aria-hidden="true" />
+                                  Tautan Isi Data
+                                </button>
+                              )}
+                            {inv.status === "draft" && !isSuspended && (
                               <button
                                 type="button"
-                                onClick={() => {
-                                  setLinkTargetInv(inv);
-                                  setGeneratedSharePath(null);
-                                }}
-                                className="btn-editorial-sm !min-h-[32px] !py-1 !px-2.5 inline-flex items-center gap-1"
-                              >
-                                <Link2 size={12} aria-hidden="true" />
-                                Tautan Isi Data
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setPublishTarget(inv)}
+                                onClick={() =>
+                                  setPublishTarget({
+                                    id: inv.id,
+                                    title: inv.title,
+                                    slug: inv.slug,
+                                    mode: "publish",
+                                    expiresAt: null,
+                                  })
+                                }
                                 className="btn-editorial-filled !w-auto !min-h-[32px] !py-1 !px-3 inline-flex items-center gap-1 text-xs"
                               >
                                 <Send size={12} aria-hidden="true" />
-                                Terbitkan
+                                Terbitkan (1 Poin)
                               </button>
-                            </>
-                          )}
-                          {inv.status === "published" && (
-                            <Link
-                              href={`/i/${inv.slug}`}
-                              target="_blank"
-                              className="btn-editorial-sm !min-h-[32px] !py-1 !px-2.5 inline-flex items-center gap-1"
-                            >
-                              <ExternalLink size={12} aria-hidden="true" />
-                              Lihat
-                            </Link>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                            )}
+                            {inv.isExpired && !isSuspended && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setPublishTarget({
+                                    id: inv.id,
+                                    title: inv.title,
+                                    slug: inv.slug,
+                                    mode: "reactivate",
+                                    expiresAt: inv.expiresAt ?? null,
+                                  })
+                                }
+                                className="btn-editorial-filled !w-auto !min-h-[32px] !py-1 !px-3 inline-flex items-center gap-1 text-xs"
+                              >
+                                <RotateCw size={12} aria-hidden="true" />
+                                Aktifkan Ulang (1 Poin)
+                              </button>
+                            )}
+                            {isActivePublished && (
+                              <Link
+                                href={`/i/${inv.slug}`}
+                                target="_blank"
+                                className="btn-editorial-sm !min-h-[32px] !py-1 !px-2.5 inline-flex items-center gap-1"
+                              >
+                                <ExternalLink size={12} aria-hidden="true" />
+                                Lihat
+                              </Link>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -584,8 +658,8 @@ export function BusinessDashboardClient({
                 Buat Draft Undangan Baru
               </h2>
               <p className="font-body text-xs text-[var(--text-secondary)]">
-                Pembuatan draft tidak memotong kredit. Anda dapat mengedit seluruh isi sebelum
-                menerbitkan melalui menu Undangan atau Kredit.
+                Pembuatan draft tidak memotong poin. Seluruh template dan fitur standar terbuka
+                penuh; 1 poin hanya digunakan saat publikasi.
               </p>
             </div>
 
@@ -672,7 +746,7 @@ export function BusinessDashboardClient({
               </label>
               <label className="block space-y-1.5">
                 <span className="font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]">
-                  Template Awal
+                  Template Awal (Semua Tersedia)
                 </span>
                 <select
                   value={starterKey}
@@ -682,7 +756,7 @@ export function BusinessDashboardClient({
                 >
                   {STARTER_TEMPLATE_OPTIONS.map((tpl) => (
                     <option key={tpl.key} value={tpl.key}>
-                      {tpl.label} ({tpl.tier === "premium" ? "Premium" : "Gratis"})
+                      {tpl.label} — {tpl.categoryLabel}
                     </option>
                   ))}
                 </select>
@@ -712,15 +786,7 @@ export function BusinessDashboardClient({
                       {selectedTpl.label}
                     </p>
                     <p className="font-body text-xs text-[var(--text-secondary)]">
-                      <span
-                        className={
-                          selectedTpl.tier === "premium"
-                            ? "text-[var(--accent)] font-medium"
-                            : "font-medium"
-                        }
-                      >
-                        {selectedTpl.tier === "premium" ? "Premium" : "Gratis"}
-                      </span>
+                      <span className="text-[var(--accent)] font-medium">Termasuk Reseller</span>
                       {" · "}
                       {selectedTpl.categoryLabel}
                     </p>
@@ -749,23 +815,23 @@ export function BusinessDashboardClient({
         </section>
       )}
 
-      {/* 4. Kredit */}
-      {tab === "credits" && (
-        <LazyResellerCreditsPanel
+      {/* 4. Poin */}
+      {tab === "points" && (
+        <LazyResellerPointsPanel
           workspaceId={workspace.id}
           accountStatus={workspace.status}
           invitations={invitations}
-          initialSnapshot={creditSnapshot}
-          onPublished={refreshOverview}
+          initialSnapshot={pointSnapshot}
+          onUpdated={refreshOverview}
         />
       )}
 
-      {/* 5. Harga Layanan */}
-      {tab === "pricing" && (
+      {/* 5. Sistem Poin */}
+      {tab === "policy" && (
         <section className="space-y-6">
           <div className="space-y-1">
             <h2 className="font-display text-2xl font-light text-[var(--text-primary)]">
-              Biaya Platform Reseller
+              Sistem Poin Prabayar Reseller
             </h2>
             <p className="font-body text-sm text-[var(--text-secondary)] max-w-[65ch]">
               Anda bebas menentukan harga jual kepada pelanggan Anda sendiri. Pelanggan membayar
@@ -775,34 +841,40 @@ export function BusinessDashboardClient({
 
           <div className="grid md:grid-cols-2 border border-[var(--border)] bg-[var(--bg-elevated)] divide-y md:divide-y-0 md:divide-x divide-[var(--border-subtle)]">
             <article className="p-8 space-y-4">
-              <p className="font-body text-xs uppercase tracking-[0.16em] text-[var(--text-tertiary)]">
-                Basic
+              <p className="font-body text-xs uppercase tracking-[0.16em] text-[var(--accent)]">
+                Publikasi &amp; Aktivasi Ulang
               </p>
               <p className="font-display text-4xl font-light tabular-nums text-[var(--text-primary)]">
-                {formatIdr(RESELLER_CREDIT_PRICING.basic.platformCostIdr)}
-                <span className="font-body text-sm text-[var(--text-tertiary)]"> / publikasi</span>
+                {RESELLER_POINT_POLICY.pointsPerPublish} Poin
+                <span className="font-body text-sm text-[var(--text-tertiary)]">
+                  {" "}
+                  / {RESELLER_POINT_POLICY.publicationMonths} bulan aktif
+                </span>
               </p>
               <ul className="space-y-2 font-body text-sm text-[var(--text-secondary)]">
-                <li>Pembuatan &amp; pengeditan draft gratis</li>
-                <li>Kredit dipotong hanya saat publikasi berhasil</li>
+                <li>Berlaku sama untuk publikasi pertama dan aktivasi ulang</li>
+                <li>Seluruh template dan fitur standar terbuka (musik, lirik, mini game, PhotoBooth)</li>
                 <li>Jumlah tamu tidak dibatasi</li>
-                <li>Tautan isi data sementara untuk klien (gratis)</li>
+                <li>Tidak ada pemotongan poin otomatis saat masa aktif berakhir</li>
               </ul>
             </article>
 
             <article className="p-8 space-y-4">
-              <p className="font-body text-xs uppercase tracking-[0.16em] text-[var(--accent)]">
-                Premium
+              <p className="font-body text-xs uppercase tracking-[0.16em] text-[var(--text-tertiary)]">
+                Gratis Tanpa Potongan Poin
               </p>
-              <p className="font-display text-4xl font-light tabular-nums text-[var(--text-primary)]">
-                {formatIdr(RESELLER_CREDIT_PRICING.premium.platformCostIdr)}
-                <span className="font-body text-sm text-[var(--text-tertiary)]"> / publikasi</span>
+              <p className="font-display text-4xl font-light text-[var(--text-primary)]">
+                0 Poin
+                <span className="font-body text-sm text-[var(--text-tertiary)]">
+                  {" "}
+                  / draft &amp; edit aktif
+                </span>
               </p>
               <ul className="space-y-2 font-body text-sm text-[var(--text-secondary)]">
-                <li>Semua cakupan paket Basic</li>
-                <li>Akses template dan fitur Premium</li>
-                <li>Kredit dipotong hanya saat publikasi berhasil</li>
-                <li>Jumlah tamu tidak dibatasi</li>
+                <li>Pembuatan draft, ganti template, dan pratinjau undangan gratis</li>
+                <li>Edit seluruh konten undangan selama masa aktif 6 bulan gratis</li>
+                <li>Tautan isi data sementara untuk klien (/share/edit) gratis</li>
+                <li>Jika kedaluwarsa, data tetap tersimpan aman untuk diaktifkan ulang kapan saja</li>
               </ul>
             </article>
           </div>
@@ -916,7 +988,7 @@ export function BusinessDashboardClient({
         title="Buat Tautan Isi Data Klien (Gratis)"
         description={
           linkTargetInv
-            ? `${linkTargetInv.title} (/i/${linkTargetInv.slug}) — Pasangan hanya dapat mengisi data teks/foto tanpa melihat informasi biaya platform.`
+            ? `${linkTargetInv.title} (/i/${linkTargetInv.slug}) — Pasangan hanya dapat mengisi data teks/foto tanpa melihat informasi poin maupun akun reseller.`
             : undefined
         }
         busy={creatingLink}
@@ -999,20 +1071,12 @@ export function BusinessDashboardClient({
         </form>
       </ModalDialog>
 
-      {/* Modal: Publish draft with reseller credit */}
+      {/* Modal: Publish or Reactivate with 1 reseller point */}
       <ResellerPublishDialog
         open={publishTarget !== null}
         workspaceId={workspace.id}
-        target={
-          publishTarget
-            ? {
-                id: publishTarget.id,
-                title: publishTarget.title,
-                slug: publishTarget.slug,
-              }
-            : null
-        }
-        availableCreditIdr={creditBalance ?? 0}
+        target={publishTarget}
+        availablePoints={availablePoints}
         accountStatus={workspace.status}
         onClose={() => setPublishTarget(null)}
         onPublished={refreshOverview}

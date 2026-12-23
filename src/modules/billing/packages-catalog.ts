@@ -242,15 +242,11 @@ export const PUBLICATION_DURATION_MONTHS = 12;
 export const PUBLICATION_GRACE_DAYS = 30;
 export const RENEWAL_PRICE_IDR = 29000;
 
-export const RESELLER_CREDIT_PRICING = {
-  basic: {
-    platformCostIdr: 25000,
-    recommendedSellPriceIdr: 49000,
-  },
-  premium: {
-    platformCostIdr: 45000,
-    recommendedSellPriceIdr: 89000,
-  },
+export const RESELLER_POINT_POLICY = {
+  pointsPerPublish: 1,
+  pointsPerReactivation: 1,
+  publicationMonths: 6,
+  graceDays: 0,
 } as const;
 
 export function formatIdr(amount: number): string {

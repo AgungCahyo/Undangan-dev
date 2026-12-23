@@ -152,11 +152,6 @@ export function InvitationWorkspaceClient({
 
   const canEdit = detail.role === "owner" || detail.role === "editor";
   const { invitation } = detail;
-  const packageTierLabel = detail.entitlements.premiumTemplates
-    ? "Premium"
-    : detail.entitlements.canPublish || invitation.isLegacyRoot
-      ? "Basic"
-      : "Draft Gratis";
   const readiness = useMemo(
     () => evaluatePublicationReadiness(draftDoc, invitation.slug),
     [draftDoc, invitation.slug]
@@ -165,11 +160,26 @@ export function InvitationWorkspaceClient({
     () => evaluatePremiumPublishConflicts(draftDoc, detail.entitlements),
     [draftDoc, detail.entitlements]
   );
+  const effectiveSyncedLyricsEntitled = isResellerWorkspace || detail.entitlements.syncedLyrics;
+  const effectiveMiniGameEntitled = isResellerWorkspace || detail.entitlements.miniGame;
+  const effectivePhotoBoothEntitled = isResellerWorkspace || detail.entitlements.photoBooth;
+  const effectivePremiumAllowed = isResellerWorkspace || premiumEval.allowed;
   const lifecycleStatus = derivePublicationLifecycleStatus({
     dbStatus: invitation.status,
     expiresAt: invitation.expiresAt,
     ready: readiness.ready,
   });
+  const packageTierLabel = isResellerWorkspace
+    ? lifecycleStatus === "expired"
+      ? "Kedaluwarsa (Aktivasi 1 Poin)"
+      : lifecycleStatus === "published"
+        ? "Reseller Poin (6 Bulan)"
+        : "Draft Gratis (1 Poin saat terbit)"
+    : detail.entitlements.premiumTemplates
+      ? "Premium"
+      : detail.entitlements.canPublish || invitation.isLegacyRoot
+        ? "Basic"
+        : "Draft Gratis";
   const lifecycleLabel = getPublicationStatusLabel(lifecycleStatus);
 
   const recoveryStorageKey = `kalanikah:draft-recovery:${invitation.id}`;
@@ -622,7 +632,7 @@ export function InvitationWorkspaceClient({
       return;
     }
 
-    if (!premiumEval.allowed) {
+    if (!effectivePremiumAllowed) {
       setPremiumPublishConflicts(premiumEval.conflicts);
       setFeedback({
         kind: "err",
@@ -638,9 +648,13 @@ export function InvitationWorkspaceClient({
     }
 
     if (
-      invitation.status === "draft" &&
-      !detail.entitlements.canPublish &&
-      !invitation.isLegacyRoot
+      (isResellerWorkspace &&
+        (invitation.status === "draft" || lifecycleStatus === "expired") &&
+        !invitation.isLegacyRoot) ||
+      (!isResellerWorkspace &&
+        invitation.status === "draft" &&
+        !detail.entitlements.canPublish &&
+        !invitation.isLegacyRoot)
     ) {
       router.push(`/dashboard/${invitation.id}/publish`);
       return;
@@ -871,8 +885,9 @@ export function InvitationWorkspaceClient({
         </div>
       )}
 
-      {((premiumPublishConflicts && premiumPublishConflicts.length > 0 && !premiumEval.allowed) ||
-        (showReadiness && !premiumEval.allowed)) && (() => {
+      {!isResellerWorkspace &&
+        ((premiumPublishConflicts && premiumPublishConflicts.length > 0 && !premiumEval.allowed) ||
+          (showReadiness && !premiumEval.allowed)) && (() => {
         const activeConflicts = premiumPublishConflicts ?? premiumEval.conflicts;
         const hasTemplateConflict = activeConflicts.some((c) => c.featureKey === "premiumTemplate");
         const hasToggleableFeatureConflict = activeConflicts.some(
@@ -1081,6 +1096,7 @@ export function InvitationWorkspaceClient({
           document={draftDoc}
           canEdit={canEdit}
           isPublished={lifecycleStatus === "published"}
+          isExpired={lifecycleStatus === "expired"}
           hasUnpublishedChanges={dirty || invitation.hasUnpublishedChanges}
           lifecycleLabel={lifecycleLabel}
           packageTierLabel={packageTierLabel}
@@ -1088,11 +1104,11 @@ export function InvitationWorkspaceClient({
           expiresAt={invitation.expiresAt}
           justPublished={justPublished}
           billingBlockedError={billingBlockedError}
-          syncedLyricsEntitled={detail.entitlements.syncedLyrics}
-          miniGameEntitled={detail.entitlements.miniGame}
-          photoBoothEntitled={detail.entitlements.photoBooth}
+          syncedLyricsEntitled={effectiveSyncedLyricsEntitled}
+          miniGameEntitled={effectiveMiniGameEntitled}
+          photoBoothEntitled={effectivePhotoBoothEntitled}
           readiness={readiness}
-          premiumAllowed={premiumEval.allowed}
+          premiumAllowed={effectivePremiumAllowed}
           premiumConflicts={premiumPublishConflicts ?? premiumEval.conflicts}
           premiumMessage={premiumEval.message}
           autosaveState={autosaveState}
@@ -1414,7 +1430,7 @@ export function InvitationWorkspaceClient({
                 invitationId={invitation.id}
                 document={draftDoc}
                 canEdit={canEdit}
-                syncedLyricsEntitled={detail.entitlements.syncedLyrics}
+                syncedLyricsEntitled={effectiveSyncedLyricsEntitled}
                 onUpdateDocument={updateDraft}
               />
             </section>
@@ -1599,7 +1615,7 @@ export function InvitationWorkspaceClient({
                       <div>
                         <p className="font-body text-sm text-[var(--text-primary)]">
                           {SECTION_LABELS[section.type] ?? section.type}
-                          {section.type === "catch_the_love" && (
+                          {section.type === "catch_the_love" && !isResellerWorkspace && (
                             <span className="ml-2 font-body text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--status-warning)]">
                               · Premium
                             </span>
@@ -1607,7 +1623,9 @@ export function InvitationWorkspaceClient({
                         </p>
                         <p className="font-body text-xs text-[var(--text-tertiary)]">
                           ID: {section.id}
-                          {section.type === "catch_the_love" && !detail.entitlements.miniGame
+                          {section.type === "catch_the_love" &&
+                          !isResellerWorkspace &&
+                          !detail.entitlements.miniGame
                             ? " · Pratinjau gratis; publikasi memerlukan paket Premium"
                             : ""}
                         </p>

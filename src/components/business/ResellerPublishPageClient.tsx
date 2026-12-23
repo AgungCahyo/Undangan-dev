@@ -7,21 +7,23 @@ import {
   ArrowLeft,
   Check,
   CheckCircle2,
+  Coins,
   Copy,
   ExternalLink,
   MessageCircle,
+  RotateCw,
   Send,
   ShieldAlert,
-  Wallet,
 } from "lucide-react";
-import { formatIdr } from "@/src/modules/billing/packages-catalog";
-import type { PremiumFeatureConflict } from "@/src/modules/billing/premium-features";
+import { formatIndonesianDate } from "@/src/modules/billing/customer-status";
 import type { PublicationReadinessResult } from "@/src/modules/invitations/readiness";
 import {
-  RESELLER_CREDIT_TIERS,
-  type ResellerPublishTier,
-} from "@/src/modules/reseller/credit-helpers";
-import type { ResellerCreditSnapshot } from "@/src/modules/reseller/credits";
+  RESELLER_PUBLICATION_MONTHS,
+  RESELLER_PUBLISH_POINT_COST,
+  deriveResellerInvitationLifecycle,
+  formatPoints,
+} from "@/src/modules/reseller/point-helpers";
+import type { ResellerPointSnapshot } from "@/src/modules/reseller/points";
 import { WorkspaceHeader } from "@/src/components/dashboard/WorkspaceHeader";
 import {
   FlowProgressStepper,
@@ -45,6 +47,7 @@ interface ResellerPublishPageClientProps {
     slug: string;
     status: "draft" | "published" | "archived" | "suspended";
     publishedAt: string | null;
+    expiresAt: string | null;
     hasUnpublishedChanges: boolean;
   };
   preview: {
@@ -53,8 +56,7 @@ interface ResellerPublishPageClientProps {
     templateLabel: string;
   };
   readiness: PublicationReadinessResult;
-  premiumConflicts: PremiumFeatureConflict[];
-  creditSnapshot: ResellerCreditSnapshot | null;
+  pointSnapshot: ResellerPointSnapshot | null;
 }
 
 export function ResellerPublishPageClient({
@@ -65,46 +67,49 @@ export function ResellerPublishPageClient({
   invitation,
   preview,
   readiness,
-  premiumConflicts,
-  creditSnapshot,
+  pointSnapshot,
 }: ResellerPublishPageClientProps) {
   const router = useRouter();
   const toast = useToast();
 
-  const defaultTier: ResellerPublishTier = premiumConflicts.length > 0 ? "premium" : "basic";
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [availableIdr, setAvailableIdr] = useState(creditSnapshot?.availableIdr ?? 0);
-  const [reservedIdr, setReservedIdr] = useState(creditSnapshot?.reservedIdr ?? 0);
+  const [availablePoints, setAvailablePoints] = useState(pointSnapshot?.availablePoints ?? 0);
+  const [reservedPoints, setReservedPoints] = useState(pointSnapshot?.reservedPoints ?? 0);
   const [receipt, setReceipt] = useState<ResellerPublishReceipt | null>(null);
   const [copiedUrl, setCopiedUrl] = useState(false);
 
-  const isPublished = invitation.status === "published" || receipt !== null;
-  const isSuspendedWorkspace = creditSnapshot?.workspaceStatus === "suspended";
+  const lifecycle = deriveResellerInvitationLifecycle({
+    status: receipt ? "published" : invitation.status,
+    expiresAt: receipt ? receipt.expiresAt : invitation.expiresAt,
+  });
+
+  const isActivePublished = lifecycle.isPubliclyAccessible;
+  const isExpired = lifecycle.isExpired && !receipt;
+  const isSuspendedWorkspace = pointSnapshot?.workspaceStatus === "suspended";
   const effectiveSlug = receipt?.slug ?? invitation.slug;
+  const effectiveExpiresAt = receipt?.expiresAt ?? invitation.expiresAt;
   const publicPath = `/i/${effectiveSlug}`;
   const fullPublicUrl =
     typeof window !== "undefined" ? `${window.location.origin}${publicPath}` : publicPath;
 
-  const steps = isPublished
+  const steps = isActivePublished
     ? [
-        { key: "draft", label: "Ringkasan Draft", status: "done" as const },
-        { key: "tier", label: "Paket Kredit", status: "done" as const },
-        { key: "confirm", label: "Konfirmasi Saldo", status: "done" as const },
-        { key: "live", label: "Terbit", status: "done" as const },
+        { key: "draft", label: "Kesiapan Konten", status: "done" as const },
+        { key: "confirm", label: "Konfirmasi 1 Poin", status: "done" as const },
+        { key: "live", label: "Aktif 6 Bulan", status: "done" as const },
       ]
     : [
         {
           key: "draft",
-          label: "Ringkasan Draft",
+          label: "Kesiapan Konten",
           status: readiness.ready ? ("done" as const) : ("current" as const),
         },
         {
-          key: "tier",
-          label: "Paket Kredit",
+          key: "confirm",
+          label: isExpired ? "Aktivasi Ulang (1 Poin)" : "Konfirmasi 1 Poin",
           status: readiness.ready ? ("current" as const) : ("upcoming" as const),
         },
-        { key: "confirm", label: "Konfirmasi Saldo", status: "upcoming" as const },
-        { key: "live", label: "Terbit", status: "upcoming" as const },
+        { key: "live", label: "Aktif 6 Bulan", status: "upcoming" as const },
       ];
 
   const handleCopyPublicUrl = async () => {
@@ -133,44 +138,57 @@ export function ResellerPublishPageClient({
             Kembali ke Editor Undangan
           </Link>
           <Link
-            href="/business/dashboard"
+            href="/business/dashboard?tab=points"
             className="font-body text-xs text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)]"
           >
-            Buka Dashboard Reseller
+            Kelola Poin Reseller
           </Link>
         </div>
 
         <header className="space-y-2 border-b border-[var(--border-subtle)] pb-5">
-          <p className="eyebrow text-[var(--accent)]">Publikasi Undangan Reseller</p>
+          <p className="eyebrow text-[var(--accent)]">
+            {isExpired ? "Aktivasi Ulang Undangan Reseller" : "Publikasi Undangan Reseller"}
+          </p>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="font-display text-3xl sm:text-4xl font-light text-[var(--text-primary)]">
               {invitation.title}
             </h1>
             <StatusText
-              tone={isPublished ? "success" : readiness.ready ? "info" : "neutral"}
+              tone={
+                isActivePublished
+                  ? "success"
+                  : isExpired
+                    ? "warning"
+                    : readiness.ready
+                      ? "info"
+                      : "neutral"
+              }
               label={
-                isPublished
-                  ? "Sudah Terbit"
-                  : readiness.ready
-                    ? "Siap Diterbitkan"
-                    : "Perlu Dilengkapi"
+                isActivePublished
+                  ? "Aktif"
+                  : isExpired
+                    ? "Kedaluwarsa"
+                    : readiness.ready
+                      ? "Siap Diterbitkan"
+                      : "Perlu Dilengkapi"
               }
             />
           </div>
           <p className="font-body text-sm text-[var(--text-secondary)] max-w-[65ch]">
-            Undangan reseller diterbitkan menggunakan saldo kredit platform (Basic Rp25.000 atau
-            Premium Rp45.000). Pelanggan Anda membayar langsung kepada Anda, tanpa checkout terpisah
-            di halaman tamu.
+            Undangan reseller diterbitkan atau diaktifkan ulang menggunakan{" "}
+            <strong>1 poin prabayar</strong> untuk masa aktif penuh{" "}
+            <strong>{RESELLER_PUBLICATION_MONTHS} bulan</strong> dengan semua template dan fitur
+            standar terbuka.
           </p>
         </header>
 
-        <FlowProgressStepper steps={steps} ariaLabel="Tahap publikasi reseller" />
+        <FlowProgressStepper steps={steps} ariaLabel="Tahap aktivasi reseller" />
 
         {isSuspendedWorkspace && (
           <div className="border border-[var(--status-error-border)] bg-[var(--bg-elevated)] px-4 py-3 flex items-start gap-2.5 font-body text-sm text-[var(--status-error)]">
             <ShieldAlert size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
             <span>
-              Akun reseller sedang ditangguhkan oleh admin platform. Publikasi kredit sementara
+              Akun reseller sedang ditangguhkan oleh admin platform. Publikasi poin sementara
               dinonaktifkan.
             </span>
           </div>
@@ -179,7 +197,6 @@ export function ResellerPublishPageClient({
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
           {/* Main Column */}
           <div className="space-y-6">
-            {/* Invitation Card Summary */}
             <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 flex flex-col sm:flex-row gap-4">
               {preview.coverImage ? (
                 <div className="w-full sm:w-32 aspect-[4/3] shrink-0 overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-secondary)]">
@@ -198,14 +215,11 @@ export function ResellerPublishPageClient({
                 <h2 className="font-display text-2xl font-light text-[var(--text-primary)] truncate">
                   {preview.coupleLabel}
                 </h2>
-                <p className="font-mono text-xs text-[var(--text-secondary)]">
-                  {publicPath}
-                </p>
+                <p className="font-mono text-xs text-[var(--text-secondary)]">{publicPath}</p>
               </div>
             </section>
 
-            {/* Published Receipt OR Readiness + Publish Action */}
-            {isPublished ? (
+            {isActivePublished ? (
               <section className="border border-[var(--status-success-border)] bg-[var(--bg-elevated)] p-6 space-y-4">
                 <div className="flex items-start gap-3">
                   <CheckCircle2
@@ -218,11 +232,12 @@ export function ResellerPublishPageClient({
                       Undangan Aktif di {publicPath}
                     </h2>
                     <p className="font-body text-sm text-[var(--text-secondary)]">
+                      {effectiveExpiresAt
+                        ? `Masa aktif berlaku hingga ${formatIndonesianDate(effectiveExpiresAt)}. `
+                        : ""}
                       {receipt
-                        ? `Kredit terpakai ${formatIdr(receipt.costIdr)} · Sisa saldo ${
-                            receipt.availableIdr > 0 ? formatIdr(receipt.availableIdr) : "Rp0"
-                          }.`
-                        : "Anda tetap dapat memperbarui teks, jadwal, maupun foto dari editor tanpa pemotongan kredit lagi."}
+                        ? `Poin terpakai ${formatPoints(receipt.pointsConsumed)} · Sisa saldo ${formatPoints(receipt.availablePoints)}.`
+                        : "Anda dapat terus memperbarui teks, foto, musik, dan template di editor secara gratis selama masa aktif berjalan."}
                     </p>
                   </div>
                 </div>
@@ -232,7 +247,11 @@ export function ResellerPublishPageClient({
                     onClick={() => void handleCopyPublicUrl()}
                     className="btn-editorial-sm inline-flex items-center gap-1.5"
                   >
-                    {copiedUrl ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
+                    {copiedUrl ? (
+                      <Check size={13} aria-hidden="true" />
+                    ) : (
+                      <Copy size={13} aria-hidden="true" />
+                    )}
                     {copiedUrl ? "Tersalin" : "Salin Tautan"}
                   </button>
                   <a
@@ -258,13 +277,24 @@ export function ResellerPublishPageClient({
               </section>
             ) : (
               <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-5">
+                {isExpired && (
+                  <InlineFeedback
+                    kind="warning"
+                    message={`Masa aktif 6 bulan undangan ini telah berakhir${
+                      invitation.expiresAt
+                        ? ` pada ${formatIndonesianDate(invitation.expiresAt)}`
+                        : ""
+                    }. Tautan publik saat ini tertutup, namun seluruh data tamu, RSVP, ucapan, dan konten tetap tersimpan. Gunakan 1 poin untuk mengaktifkan ulang selama 6 bulan baru.`}
+                  />
+                )}
+
                 <div className="space-y-1 border-b border-[var(--border-subtle)] pb-3">
                   <h2 className="font-display text-2xl font-light text-[var(--text-primary)]">
-                    Kesiapan Draft Sebelum Terbit
+                    Kesiapan Konten Undangan
                   </h2>
                   <p className="font-body text-xs text-[var(--text-secondary)]">
-                    Pastikan seluruh data utama mempelai dan acara sudah lengkap agar tamu menerima
-                    undangan tanpa informasi kosong.
+                    Semua template desain, musik latar, lirik tersinkron, mini game, dan PhotoBooth
+                    termasuk untuk akun reseller tanpa biaya tambahan.
                   </p>
                 </div>
 
@@ -294,17 +324,6 @@ export function ResellerPublishPageClient({
                   />
                 )}
 
-                {premiumConflicts.length > 0 && (
-                  <InlineFeedback
-                    kind="info"
-                    message={`Draft menggunakan ${premiumConflicts
-                      .map((c) => c.label)
-                      .join(" & ")}. Saat konfirmasi, pilih paket kredit Premium (${formatIdr(
-                      RESELLER_CREDIT_TIERS.premium.platformCostIdr
-                    )}) atau sesuaikan fitur di editor.`}
-                  />
-                )}
-
                 <div className="flex flex-wrap items-center gap-3 pt-1">
                   <button
                     type="button"
@@ -312,8 +331,17 @@ export function ResellerPublishPageClient({
                     onClick={() => setDialogOpen(true)}
                     className="btn-editorial-filled !w-auto !px-7 min-h-[44px] inline-flex items-center gap-2 disabled:opacity-50"
                   >
-                    <Send size={14} aria-hidden="true" />
-                    Konfirmasi &amp; Terbitkan dengan Kredit
+                    {isExpired ? (
+                      <>
+                        <RotateCw size={14} aria-hidden="true" />
+                        Aktifkan Ulang (1 Poin)
+                      </>
+                    ) : (
+                      <>
+                        <Send size={14} aria-hidden="true" />
+                        Terbitkan Undangan (1 Poin)
+                      </>
+                    )}
                   </button>
                   <Link
                     href={`/dashboard/${invitation.id}`}
@@ -326,48 +354,55 @@ export function ResellerPublishPageClient({
             )}
           </div>
 
-          {/* Right Credit Summary Card */}
+          {/* Right Points Summary Card */}
           <aside className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4">
             <div className="space-y-1 border-b border-[var(--border-subtle)] pb-3">
               <p className="font-body text-[11px] uppercase tracking-[0.14em] text-[var(--text-tertiary)] flex items-center gap-1.5">
-                <Wallet size={13} aria-hidden="true" />
-                Saldo Kredit Reseller
+                <Coins size={13} aria-hidden="true" />
+                Saldo Poin Reseller
               </p>
               <p className="font-display text-3xl font-light tabular-nums text-[var(--text-primary)]">
-                {availableIdr > 0 ? formatIdr(availableIdr) : "Rp0"}
+                {formatPoints(availablePoints)}
               </p>
-              {reservedIdr > 0 && (
+              {reservedPoints > 0 && (
                 <p className="font-body text-xs text-[var(--text-tertiary)] tabular-nums">
-                  Saldo tertahan: {formatIdr(reservedIdr)}
+                  Poin tertahan: {formatPoints(reservedPoints)}
                 </p>
               )}
             </div>
 
             <div className="space-y-2 font-body text-xs">
               <p className="uppercase tracking-[0.12em] text-[var(--text-tertiary)]">
-                Tarif Publikasi Platform
+                Rincian Biaya Poin
               </p>
               <div className="flex items-center justify-between text-[var(--text-secondary)]">
-                <span>Paket Basic</span>
+                <span>{isExpired ? "Aktivasi Ulang" : "Publikasi Pertama"}</span>
                 <span className="tabular-nums font-medium text-[var(--text-primary)]">
-                  {formatIdr(RESELLER_CREDIT_TIERS.basic.platformCostIdr)}
+                  {formatPoints(RESELLER_PUBLISH_POINT_COST)}
                 </span>
               </div>
               <div className="flex items-center justify-between text-[var(--text-secondary)]">
-                <span>Paket Premium</span>
+                <span>Masa Aktif</span>
                 <span className="tabular-nums font-medium text-[var(--text-primary)]">
-                  {formatIdr(RESELLER_CREDIT_TIERS.premium.platformCostIdr)}
+                  {RESELLER_PUBLICATION_MONTHS} Bulan
                 </span>
+              </div>
+              <div className="flex items-center justify-between text-[var(--text-secondary)]">
+                <span>Edit &amp; Ganti Desain</span>
+                <span className="font-medium text-[var(--status-success)]">Gratis</span>
               </div>
             </div>
 
             <p className="font-body text-xs text-[var(--text-secondary)] leading-relaxed pt-2 border-t border-[var(--border-subtle)]">
-              Draft dan revisi gratis. Untuk menambah saldo kredit, transfer dan konfirmasikan ke
-              admin KalaNikah.
+              Draft dan revisi gratis. Pembelian paket poin tambahan dilakukan melalui Dashboard
+              Reseller.
             </p>
 
-            <Link href="/business/dashboard" className="btn-editorial-sm w-full justify-center">
-              Lihat Riwayat Kredit Reseller
+            <Link
+              href="/business/dashboard?tab=points"
+              className="btn-editorial-sm w-full justify-center"
+            >
+              Kelola &amp; Beli Poin
             </Link>
           </aside>
         </div>
@@ -376,16 +411,20 @@ export function ResellerPublishPageClient({
       <ResellerPublishDialog
         open={dialogOpen}
         workspaceId={workspaceId}
-        target={{ id: invitation.id, title: invitation.title, slug: invitation.slug }}
-        availableCreditIdr={availableIdr}
+        target={{
+          id: invitation.id,
+          title: invitation.title,
+          slug: invitation.slug,
+          mode: isExpired ? "reactivate" : "publish",
+          expiresAt: invitation.expiresAt,
+        }}
+        availablePoints={availablePoints}
         accountStatus={isSuspendedWorkspace ? "suspended" : "active"}
-        defaultTier={defaultTier}
-        premiumConflicts={premiumConflicts}
         onClose={() => setDialogOpen(false)}
         onPublished={(res) => {
           setReceipt(res);
-          setAvailableIdr(res.availableIdr);
-          setReservedIdr(0);
+          setAvailablePoints(res.availablePoints);
+          setReservedPoints(0);
           router.refresh();
         }}
       />

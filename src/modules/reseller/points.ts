@@ -1,0 +1,1314 @@
+import "server-only";
+
+import { randomBytes } from "node:crypto";
+import type { AuthContext } from "@/src/server/auth";
+import { serviceClient } from "@/src/server/db";
+import { isMissingRelationError } from "@/src/server/invitation-scope";
+import {
+  isApprovedResellerTenantType,
+  requireApprovedResellerWorkspace,
+} from "@/src/server/reseller-auth";
+import { validateInvitationDocument } from "@/src/modules/invitations/schema";
+import {
+  RESELLER_PUBLISH_POINT_COST,
+  RESELLER_REACTIVATION_POINT_COST,
+  RESELLER_STANDARD_ENTITLEMENTS,
+  buildResellerPointIdempotencyKey,
+  computeResellerPublicationWindow,
+  deriveResellerInvitationLifecycle,
+  validatePointPackageInput,
+  validateResellerPointCount,
+  type ResellerPointEntryType,
+  type ResellerPointOrderStatus,
+} from "./point-helpers";
+
+export interface ResellerPointLedgerEntry {
+  id: string;
+  entryType: ResellerPointEntryType;
+  points: number;
+  balanceAfterPoints: number;
+  reservedAfterPoints: number;
+  referenceType: string;
+  referenceId: string;
+  idempotencyKey: string;
+  note: string;
+  createdAt: string;
+}
+
+export interface ResellerPointPackageRow {
+  id: string;
+  code: string;
+  name: string;
+  description: string;
+  points: number;
+  priceIdr: number;
+  isActive: boolean;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ResellerPointOrderRow {
+  id: string;
+  orderCode: string;
+  workspaceId: string;
+  workspaceName?: string;
+  packageId: string | null;
+  packageCode: string;
+  packageName: string;
+  pointsAmount: number;
+  priceIdr: number;
+  status: ResellerPointOrderStatus;
+  paymentMethod: string;
+  paymentNote: string;
+  pointsGrantedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ResellerPointSnapshot {
+  schemaReady: boolean;
+  workspaceId: string;
+  workspaceStatus: "active" | "suspended";
+  balancePoints: number;
+  reservedPoints: number;
+  availablePoints: number;
+  legacyCreditBalanceIdr: number;
+  packages: ResellerPointPackageRow[];
+  orders: ResellerPointOrderRow[];
+  ledger: ResellerPointLedgerEntry[];
+}
+
+export type PointResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; status: number; error: string };
+
+function mapPointLedgerRow(row: Record<string, unknown>): ResellerPointLedgerEntry {
+  return {
+    id: String(row.id),
+    entryType: String(row.entry_type) as ResellerPointEntryType,
+    points: Number(row.points ?? 0),
+    balanceAfterPoints: Number(row.balance_after_points ?? 0),
+    reservedAfterPoints: Number(row.reserved_after_points ?? 0),
+    referenceType: String(row.reference_type ?? ""),
+    referenceId: String(row.reference_id ?? ""),
+    idempotencyKey: String(row.idempotency_key ?? ""),
+    note: String(row.note ?? ""),
+    createdAt: String(row.created_at ?? ""),
+  };
+}
+
+function mapPointPackageRow(row: Record<string, unknown>): ResellerPointPackageRow {
+  return {
+    id: String(row.id),
+    code: String(row.code),
+    name: String(row.name),
+    description: String(row.description ?? ""),
+    points: Number(row.points ?? 0),
+    priceIdr: Number(row.price_idr ?? 0),
+    isActive: Boolean(row.is_active),
+    sortOrder: Number(row.sort_order ?? 10),
+    createdAt: String(row.created_at ?? ""),
+    updatedAt: String(row.updated_at ?? ""),
+  };
+}
+
+function mapPointOrderRow(
+  row: Record<string, unknown>,
+  workspaceName?: string
+): ResellerPointOrderRow {
+  return {
+    id: String(row.id),
+    orderCode: String(row.order_code),
+    workspaceId: String(row.workspace_id),
+    ...(workspaceName ? { workspaceName } : {}),
+    packageId: row.package_id ? String(row.package_id) : null,
+    packageCode: String(row.package_code),
+    packageName: String(row.package_name),
+    pointsAmount: Number(row.points_amount ?? 0),
+    priceIdr: Number(row.price_idr ?? 0),
+    status: String(row.status) as ResellerPointOrderStatus,
+    paymentMethod: String(row.payment_method ?? "manual_transfer"),
+    paymentNote: String(row.payment_note ?? ""),
+    pointsGrantedAt: row.points_granted_at ? String(row.points_granted_at) : null,
+    createdAt: String(row.created_at ?? ""),
+    updatedAt: String(row.updated_at ?? ""),
+  };
+}
+
+function parsePointRpcRow(data: unknown): {
+  ledgerId: string;
+  balancePoints: number;
+  reservedPoints: number;
+  availablePoints: number;
+  duplicate: boolean;
+} | null {
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row || typeof row !== "object") return null;
+  const r = row as Record<string, unknown>;
+  return {
+    ledgerId: String(r.ledger_id ?? ""),
+    balancePoints: Number(r.balance_points ?? 0),
+    reservedPoints: Number(r.reserved_points ?? 0),
+    availablePoints: Number(r.available_points ?? 0),
+    duplicate: Boolean(r.duplicate),
+  };
+}
+
+function mapPointRpcError(
+  err: { message?: string; code?: string } | null | undefined,
+  fallback: string
+): { status: number; error: string } {
+  const msg = err?.message ?? "";
+  if (msg.includes("INSUFFICIENT_RESELLER_POINTS")) {
+    return {
+      status: 402,
+      error: "Saldo poin tidak mencukupi. Dibutuhkan 1 poin untuk menerbitkan atau mengaktifkan ulang undangan.",
+    };
+  }
+  if (msg.includes("INVALID_POINT_RESERVATION_STATE")) {
+    return { status: 409, error: "Status reservasi poin tidak valid." };
+  }
+  if (msg.includes("RESELLER_NOT_APPROVED")) {
+    return {
+      status: 403,
+      error: "Fitur poin reseller hanya tersedia untuk akun yang telah disetujui admin.",
+    };
+  }
+  if (msg.includes("WORKSPACE_SUSPENDED")) {
+    return {
+      status: 403,
+      error: "Akun reseller sedang ditangguhkan oleh admin.",
+    };
+  }
+  if (msg.includes("IDEMPOTENCY_KEY_CONFLICT")) {
+    return {
+      status: 409,
+      error: "Kunci permintaan sudah digunakan untuk akun lain.",
+    };
+  }
+  if (msg.includes("WORKSPACE_NOT_FOUND")) {
+    return { status: 404, error: "Workspace reseller tidak ditemukan." };
+  }
+  if (isMissingRelationError(err)) {
+    return { status: 503, error: "Skema poin reseller belum siap. Jalankan migrasi 035 terlebih dahulu." };
+  }
+  return { status: 500, error: fallback };
+}
+
+function isMissingSourceRefColumn(err: { code?: string; message?: string } | null | undefined): boolean {
+  if (!err) return false;
+  return err.code === "42703" || /source_ref/i.test(err.message ?? "");
+}
+
+function isOnConflictTargetError(err: { code?: string; message?: string } | null | undefined): boolean {
+  if (!err) return false;
+  return err.code === "42P10" || /no unique or exclusion constraint/i.test(err.message ?? "");
+}
+
+async function grantResellerStandardEntitlementIdempotent(
+  db: NonNullable<ReturnType<typeof serviceClient>>,
+  input: {
+    workspaceId: string;
+    invitationId: string;
+    expiresAtIso: string;
+    grantedBy: string;
+    sourceRef: string;
+  }
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const packageCode = "reseller-point";
+
+  // Deactivate stale reseller entitlements for the same invitation so the fresh 6-month grant is authoritative.
+  await db
+    .from("entitlements")
+    .update({ is_active: false })
+    .eq("workspace_id", input.workspaceId)
+    .eq("invitation_id", input.invitationId)
+    .eq("source_type", "override")
+    .eq("is_active", true)
+    .neq("source_ref", input.sourceRef)
+    .then(() => undefined, () => undefined);
+
+  const payload = {
+    workspace_id: input.workspaceId,
+    invitation_id: input.invitationId,
+    source_type: "override" as const,
+    source_ref: input.sourceRef,
+    package_code: packageCode,
+    features: RESELLER_STANDARD_ENTITLEMENTS as unknown as Record<string, unknown>,
+    expires_at: input.expiresAtIso,
+    is_active: true,
+    granted_by: input.grantedBy,
+  };
+
+  const upsertRes = await db
+    .from("entitlements")
+    .upsert(payload, { onConflict: "source_ref" });
+
+  if (!upsertRes.error) {
+    return { ok: true };
+  }
+
+  if (isOnConflictTargetError(upsertRes.error) && !isMissingSourceRefColumn(upsertRes.error)) {
+    const { data: existingByRef, error: refSelErr } = await db
+      .from("entitlements")
+      .select("id")
+      .eq("source_ref", input.sourceRef)
+      .limit(1)
+      .maybeSingle();
+
+    if (refSelErr) {
+      return { ok: false, error: refSelErr.message || "Gagal memeriksa entitlement reseller." };
+    }
+    if (existingByRef?.id) {
+      const { error: refUpdErr } = await db
+        .from("entitlements")
+        .update(payload)
+        .eq("id", existingByRef.id);
+      if (refUpdErr) {
+        return { ok: false, error: refUpdErr.message || "Gagal memperbarui entitlement reseller." };
+      }
+      return { ok: true };
+    }
+    const { error: refInsErr } = await db.from("entitlements").insert(payload);
+    if (refInsErr) {
+      return { ok: false, error: refInsErr.message || "Gagal membuat entitlement reseller." };
+    }
+    return { ok: true };
+  }
+
+  if (!isMissingSourceRefColumn(upsertRes.error)) {
+    return { ok: false, error: upsertRes.error.message || "Gagal menyimpan entitlement." };
+  }
+
+  const fallbackInsert = await db.from("entitlements").insert({
+    workspace_id: input.workspaceId,
+    invitation_id: input.invitationId,
+    source_type: "override",
+    package_code: packageCode,
+    features: RESELLER_STANDARD_ENTITLEMENTS as unknown as Record<string, unknown>,
+    expires_at: input.expiresAtIso,
+    is_active: true,
+    granted_by: input.grantedBy,
+  });
+
+  if (fallbackInsert.error) {
+    return { ok: false, error: fallbackInsert.error.message || "Gagal membuat entitlement." };
+  }
+  return { ok: true };
+}
+
+export async function getResellerPointSnapshot(
+  auth: AuthContext,
+  workspaceId: string,
+  limit = 40
+): Promise<PointResult<ResellerPointSnapshot>> {
+  const access = await requireApprovedResellerWorkspace(auth, workspaceId, {
+    allowedRoles: ["owner", "editor", "viewer"],
+    requireActive: false,
+  });
+  if (!access.ok) return access;
+
+  const [accRes, ledRes, pkgRes, ordRes, legacyAccRes] = await Promise.all([
+    auth.supabase
+      .from("reseller_point_accounts")
+      .select("balance_points, reserved_points")
+      .eq("workspace_id", workspaceId)
+      .maybeSingle(),
+    auth.supabase
+      .from("reseller_point_ledger")
+      .select(
+        "id, entry_type, points, balance_after_points, reserved_after_points, reference_type, reference_id, idempotency_key, note, created_at"
+      )
+      .eq("workspace_id", workspaceId)
+      .order("created_at", { ascending: false })
+      .limit(limit),
+    auth.supabase
+      .from("reseller_point_packages")
+      .select("id, code, name, description, points, price_idr, is_active, sort_order, created_at, updated_at")
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true })
+      .order("points", { ascending: true }),
+    auth.supabase
+      .from("reseller_point_orders")
+      .select("*")
+      .eq("workspace_id", workspaceId)
+      .order("created_at", { ascending: false })
+      .limit(30),
+    auth.supabase
+      .from("reseller_credit_accounts")
+      .select("balance_idr, reserved_idr")
+      .eq("workspace_id", workspaceId)
+      .maybeSingle(),
+  ]);
+
+  if (
+    isMissingRelationError(accRes.error) ||
+    isMissingRelationError(ledRes.error) ||
+    isMissingRelationError(pkgRes.error) ||
+    isMissingRelationError(ordRes.error)
+  ) {
+    return {
+      ok: true,
+      data: {
+        schemaReady: false,
+        workspaceId,
+        workspaceStatus: access.data.status,
+        balancePoints: 0,
+        reservedPoints: 0,
+        availablePoints: 0,
+        legacyCreditBalanceIdr: Number(legacyAccRes.data?.balance_idr ?? 0),
+        packages: [],
+        orders: [],
+        ledger: [],
+      },
+    };
+  }
+
+  const balancePoints = Number(accRes.data?.balance_points ?? 0);
+  const reservedPoints = Number(accRes.data?.reserved_points ?? 0);
+
+  return {
+    ok: true,
+    data: {
+      schemaReady: true,
+      workspaceId,
+      workspaceStatus: access.data.status,
+      balancePoints,
+      reservedPoints,
+      availablePoints: Math.max(0, balancePoints - reservedPoints),
+      legacyCreditBalanceIdr: Number(legacyAccRes.data?.balance_idr ?? 0),
+      packages: (pkgRes.data ?? []).map((r) => mapPointPackageRow(r as Record<string, unknown>)),
+      orders: (ordRes.data ?? []).map((r) => mapPointOrderRow(r as Record<string, unknown>)),
+      ledger: (ledRes.data ?? []).map((r) => mapPointLedgerRow(r as Record<string, unknown>)),
+    },
+  };
+}
+
+export async function createResellerPointOrder(
+  auth: AuthContext,
+  input: {
+    workspaceId: string;
+    packageId: string;
+    clientRequestId: string;
+    paymentNote?: string;
+  }
+): Promise<PointResult<{ order: ResellerPointOrderRow; duplicate: boolean }>> {
+  const access = await requireApprovedResellerWorkspace(auth, input.workspaceId, {
+    allowedRoles: ["owner", "editor"],
+    requireActive: true,
+  });
+  if (!access.ok) return access;
+
+  const db = serviceClient();
+  if (!db) {
+    return { ok: false, status: 503, error: "Konfigurasi database server belum tersedia." };
+  }
+
+  const idempotencyKey = buildResellerPointIdempotencyKey(
+    "order",
+    input.workspaceId,
+    input.clientRequestId
+  );
+
+  const { data: existingOrder, error: exErr } = await db
+    .from("reseller_point_orders")
+    .select("*")
+    .eq("idempotency_key", idempotencyKey)
+    .maybeSingle();
+
+  if (exErr && isMissingRelationError(exErr)) {
+    return { ok: false, status: 503, error: "Skema poin reseller belum siap. Jalankan migrasi 035." };
+  }
+  if (existingOrder) {
+    if (String(existingOrder.workspace_id) !== input.workspaceId) {
+      return { ok: false, status: 409, error: "Kunci permintaan sudah digunakan untuk akun lain." };
+    }
+    return {
+      ok: true,
+      data: {
+        order: mapPointOrderRow(existingOrder as Record<string, unknown>),
+        duplicate: true,
+      },
+    };
+  }
+
+  const { data: pkg, error: pkgErr } = await db
+    .from("reseller_point_packages")
+    .select("*")
+    .eq("id", input.packageId)
+    .eq("is_active", true)
+    .maybeSingle();
+
+  if (pkgErr || !pkg) {
+    return {
+      ok: false,
+      status: 404,
+      error: "Paket poin tidak ditemukan atau belum diaktifkan oleh admin.",
+    };
+  }
+
+  const now = new Date();
+  const datePart = now.toISOString().slice(2, 10).replace(/-/g, "");
+  const randPart = randomBytes(3).toString("hex").toUpperCase();
+  const orderCode = `PTS-${datePart}-${randPart}`;
+
+  const { data: created, error: insErr } = await db
+    .from("reseller_point_orders")
+    .insert({
+      order_code: orderCode,
+      workspace_id: input.workspaceId,
+      package_id: String(pkg.id),
+      package_code: String(pkg.code),
+      package_name: String(pkg.name),
+      points_amount: Number(pkg.points),
+      price_idr: Number(pkg.price_idr),
+      status: "pending",
+      payment_method: "manual_transfer",
+      payment_note: (input.paymentNote ?? "").trim().slice(0, 500),
+      idempotency_key: idempotencyKey,
+      created_by: auth.user.id,
+    })
+    .select("*")
+    .single();
+
+  if (insErr || !created) {
+    if (insErr?.code === "23505") {
+      const { data: retry } = await db
+        .from("reseller_point_orders")
+        .select("*")
+        .eq("idempotency_key", idempotencyKey)
+        .maybeSingle();
+      if (retry) {
+        return {
+          ok: true,
+          data: {
+            order: mapPointOrderRow(retry as Record<string, unknown>),
+            duplicate: true,
+          },
+        };
+      }
+    }
+    return { ok: false, status: 500, error: "Gagal membuat pesanan pembelian poin." };
+  }
+
+  await db
+    .from("audit_logs")
+    .insert({
+      actor_user_id: auth.user.id,
+      workspace_id: input.workspaceId,
+      action: "reseller_point_order.created",
+      target_type: "reseller_point_order",
+      target_id: String(created.id),
+      diff: {
+        orderCode,
+        packageCode: String(pkg.code),
+        pointsAmount: Number(pkg.points),
+        priceIdr: Number(pkg.price_idr),
+      },
+    })
+    .then(() => undefined, () => undefined);
+
+  return {
+    ok: true,
+    data: {
+      order: mapPointOrderRow(created as Record<string, unknown>),
+      duplicate: false,
+    },
+  };
+}
+
+export async function listResellerPointAdminData(): Promise<{
+  schemaReady: boolean;
+  packages: ResellerPointPackageRow[];
+  orders: ResellerPointOrderRow[];
+  recentLedger: Array<ResellerPointLedgerEntry & { workspaceId: string; workspaceName?: string }>;
+}> {
+  const db = serviceClient();
+  if (!db) {
+    return { schemaReady: false, packages: [], orders: [], recentLedger: [] };
+  }
+
+  const [pkgRes, ordRes, ledRes, wsRes] = await Promise.all([
+    db
+      .from("reseller_point_packages")
+      .select("*")
+      .order("sort_order", { ascending: true })
+      .order("points", { ascending: true }),
+    db
+      .from("reseller_point_orders")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(100),
+    db
+      .from("reseller_point_ledger")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(80),
+    db.from("workspaces").select("id, name"),
+  ]);
+
+  if (
+    isMissingRelationError(pkgRes.error) ||
+    isMissingRelationError(ordRes.error) ||
+    isMissingRelationError(ledRes.error)
+  ) {
+    return { schemaReady: false, packages: [], orders: [], recentLedger: [] };
+  }
+
+  const wsNames = new Map<string, string>();
+  for (const row of wsRes.data ?? []) {
+    wsNames.set(String(row.id), String(row.name ?? ""));
+  }
+
+  return {
+    schemaReady: true,
+    packages: (pkgRes.data ?? []).map((r) => mapPointPackageRow(r as Record<string, unknown>)),
+    orders: (ordRes.data ?? []).map((r) =>
+      mapPointOrderRow(r as Record<string, unknown>, wsNames.get(String(r.workspace_id)))
+    ),
+    recentLedger: (ledRes.data ?? []).map((r) => ({
+      ...mapPointLedgerRow(r as Record<string, unknown>),
+      workspaceId: String(r.workspace_id),
+      workspaceName: wsNames.get(String(r.workspace_id)),
+    })),
+  };
+}
+
+export async function adminUpsertResellerPointPackage(
+  actorUserId: string,
+  input: {
+    id?: string;
+    code: string;
+    name: string;
+    description?: string;
+    points: number;
+    priceIdr: number;
+    isActive: boolean;
+    sortOrder?: number;
+  }
+): Promise<PointResult<ResellerPointPackageRow>> {
+  const errMsg = validatePointPackageInput(input);
+  if (errMsg) return { ok: false, status: 400, error: errMsg };
+
+  const db = serviceClient();
+  if (!db) {
+    return { ok: false, status: 503, error: "Konfigurasi database server belum tersedia." };
+  }
+
+  const now = new Date().toISOString();
+  const payload = {
+    code: input.code.trim().toLowerCase(),
+    name: input.name.trim(),
+    description: (input.description ?? "").trim().slice(0, 300),
+    points: input.points,
+    price_idr: input.priceIdr,
+    is_active: input.isActive,
+    sort_order: Math.max(0, Math.min(9999, Math.round(input.sortOrder ?? 10))),
+    updated_at: now,
+  };
+
+  const { data, error } = input.id
+    ? await db
+        .from("reseller_point_packages")
+        .update(payload)
+        .eq("id", input.id)
+        .select("*")
+        .single()
+    : await db
+        .from("reseller_point_packages")
+        .upsert(payload, { onConflict: "code" })
+        .select("*")
+        .single();
+
+  if (error || !data) {
+    if (isMissingRelationError(error)) {
+      return { ok: false, status: 503, error: "Skema poin reseller belum siap. Jalankan migrasi 035." };
+    }
+    if (error?.code === "23505") {
+      return { ok: false, status: 409, error: "Kode paket poin sudah digunakan." };
+    }
+    return { ok: false, status: 500, error: "Gagal menyimpan paket poin." };
+  }
+
+  await db
+    .from("audit_logs")
+    .insert({
+      actor_user_id: actorUserId,
+      action: input.id ? "reseller_point_package.updated" : "reseller_point_package.upserted",
+      target_type: "reseller_point_package",
+      target_id: String(data.id),
+      diff: payload,
+    })
+    .then(() => undefined, () => undefined);
+
+  return { ok: true, data: mapPointPackageRow(data as Record<string, unknown>) };
+}
+
+export async function adminProcessResellerPointOrder(
+  actorUserId: string,
+  input: {
+    orderId: string;
+    action: "approve_paid" | "cancel";
+    note?: string;
+  }
+): Promise<
+  PointResult<{
+    order: ResellerPointOrderRow;
+    duplicate: boolean;
+    balancePoints?: number;
+    availablePoints?: number;
+  }>
+> {
+  const db = serviceClient();
+  if (!db) {
+    return { ok: false, status: 503, error: "Konfigurasi database server belum tersedia." };
+  }
+
+  const { data: order, error: ordErr } = await db
+    .from("reseller_point_orders")
+    .select("*")
+    .eq("id", input.orderId)
+    .maybeSingle();
+
+  if (ordErr && isMissingRelationError(ordErr)) {
+    return { ok: false, status: 503, error: "Skema poin reseller belum siap. Jalankan migrasi 035." };
+  }
+  if (ordErr || !order) {
+    return { ok: false, status: 404, error: "Pesanan pembelian poin tidak ditemukan." };
+  }
+
+  const now = new Date().toISOString();
+
+  if (input.action === "cancel") {
+    if (order.status === "paid" || order.points_granted_at) {
+      return {
+        ok: false,
+        status: 409,
+        error: "Pesanan yang sudah dibayar dan poinnya ditambahkan tidak dapat dibatalkan.",
+      };
+    }
+    if (order.status === "cancelled") {
+      return {
+        ok: true,
+        data: {
+          order: mapPointOrderRow(order as Record<string, unknown>),
+          duplicate: true,
+        },
+      };
+    }
+
+    const { data: cancelled, error: cancelErr } = await db
+      .from("reseller_point_orders")
+      .update({
+        status: "cancelled",
+        payment_note: input.note?.trim() ? input.note.trim().slice(0, 500) : order.payment_note,
+        verified_by: actorUserId,
+        updated_at: now,
+      })
+      .eq("id", order.id)
+      .select("*")
+      .single();
+
+    if (cancelErr || !cancelled) {
+      return { ok: false, status: 500, error: "Gagal membatalkan pesanan poin." };
+    }
+    return {
+      ok: true,
+      data: {
+        order: mapPointOrderRow(cancelled as Record<string, unknown>),
+        duplicate: false,
+      },
+    };
+  }
+
+  if (order.status === "cancelled" || order.status === "expired" || order.status === "refunded") {
+    return {
+      ok: false,
+      status: 409,
+      error: `Pesanan berstatus ${String(order.status)} tidak dapat diverifikasi lunas.`,
+    };
+  }
+
+  const workspaceId = String(order.workspace_id);
+  const pointsAmount = Number(order.points_amount);
+  const grantIdemKey = buildResellerPointIdempotencyKey("purchase", String(order.id));
+
+  // Idempotently grant points FIRST via atomic `reseller_point_grant` RPC
+  const { data: rpcData, error: rpcErr } = await db.rpc("reseller_point_grant", {
+    p_workspace_id: workspaceId,
+    p_points: pointsAmount,
+    p_entry_type: "purchase",
+    p_reference_type: "reseller_point_order",
+    p_reference_id: String(order.id),
+    p_idempotency_key: grantIdemKey,
+    p_note:
+      input.note?.trim() ||
+      `Pembelian paket ${String(order.package_name)} (${String(order.order_code)})`,
+    p_actor_user_id: actorUserId,
+    p_metadata: {
+      orderCode: String(order.order_code),
+      packageCode: String(order.package_code),
+      priceIdr: Number(order.price_idr),
+    },
+  });
+
+  if (rpcErr) {
+    const mapped = mapPointRpcError(rpcErr, "Gagal menambahkan poin dari pesanan.");
+    return { ok: false, status: mapped.status, error: mapped.error };
+  }
+
+  const parsed = parsePointRpcRow(rpcData);
+  if (!parsed) {
+    return { ok: false, status: 500, error: "Respons pemberian poin tidak valid." };
+  }
+
+  const wasAlreadyPaid = order.status === "paid" && Boolean(order.points_granted_at);
+  const { data: updatedOrder, error: updErr } = await db
+    .from("reseller_point_orders")
+    .update({
+      status: "paid",
+      points_granted_at: order.points_granted_at ?? now,
+      verified_by: order.verified_by ?? actorUserId,
+      payment_note: input.note?.trim()
+        ? input.note.trim().slice(0, 500)
+        : order.payment_note,
+      updated_at: now,
+    })
+    .eq("id", order.id)
+    .select("*")
+    .single();
+
+  if (updErr || !updatedOrder) {
+    return {
+      ok: false,
+      status: 500,
+      error: "Poin berhasil ditambahkan, namun status pesanan gagal diperbarui.",
+    };
+  }
+
+  if (!parsed.duplicate && !wasAlreadyPaid) {
+    await db
+      .from("audit_logs")
+      .insert({
+        actor_user_id: actorUserId,
+        workspace_id: workspaceId,
+        action: "reseller_point_order.paid_verified",
+        target_type: "reseller_point_order",
+        target_id: String(order.id),
+        diff: {
+          orderCode: String(order.order_code),
+          pointsAmount,
+          balancePoints: parsed.balancePoints,
+        },
+      })
+      .then(() => undefined, () => undefined);
+  }
+
+  return {
+    ok: true,
+    data: {
+      order: mapPointOrderRow(updatedOrder as Record<string, unknown>),
+      duplicate: parsed.duplicate || wasAlreadyPaid,
+      balancePoints: parsed.balancePoints,
+      availablePoints: parsed.availablePoints,
+    },
+  };
+}
+
+export async function adminAdjustOrGrantResellerPoints(input: {
+  workspaceId: string;
+  action: "grant" | "deduct" | "legacy_migration";
+  points: number;
+  referenceId: string;
+  note: string;
+  actorUserId: string;
+}): Promise<
+  PointResult<{
+    ledgerId: string;
+    balancePoints: number;
+    reservedPoints: number;
+    availablePoints: number;
+    duplicate: boolean;
+  }>
+> {
+  const ptErr = validateResellerPointCount(input.points);
+  if (ptErr) return { ok: false, status: 400, error: ptErr };
+
+  const db = serviceClient();
+  if (!db) {
+    return { ok: false, status: 503, error: "Konfigurasi database server belum tersedia." };
+  }
+
+  const { data: ws } = await db
+    .from("workspaces")
+    .select("id, tenant_type, status")
+    .eq("id", input.workspaceId)
+    .maybeSingle();
+
+  if (!ws || !isApprovedResellerTenantType(String(ws.tenant_type ?? "personal"))) {
+    return { ok: false, status: 404, error: "Akun reseller yang disetujui tidak ditemukan." };
+  }
+  if (input.action !== "deduct" && ws.status !== "active") {
+    return { ok: false, status: 403, error: "Akun reseller sedang ditangguhkan." };
+  }
+
+  if (input.action === "deduct") {
+    const idempotencyKey = buildResellerPointIdempotencyKey("adjustment_debit", input.referenceId);
+    const { data, error } = await db.rpc("reseller_point_deduct_adjustment", {
+      p_workspace_id: input.workspaceId,
+      p_points: input.points,
+      p_reference_type: "admin_point_adjustment",
+      p_reference_id: input.referenceId.trim(),
+      p_idempotency_key: idempotencyKey,
+      p_note: input.note.trim(),
+      p_actor_user_id: input.actorUserId,
+      p_metadata: { action: "deduct" },
+    });
+    if (error) {
+      const mapped = mapPointRpcError(error, "Gagal mengurangi poin reseller.");
+      return { ok: false, status: mapped.status, error: mapped.error };
+    }
+    const parsed = parsePointRpcRow(data);
+    if (!parsed) return { ok: false, status: 500, error: "Respons penyesuaian poin tidak valid." };
+    return { ok: true, data: parsed };
+  }
+
+  const entryType =
+    input.action === "legacy_migration" ? "legacy_migration" : "admin_grant";
+  const idempotencyKey = buildResellerPointIdempotencyKey(
+    input.action === "legacy_migration" ? "legacy_migration" : "admin_grant",
+    input.referenceId
+  );
+
+  const { data, error } = await db.rpc("reseller_point_grant", {
+    p_workspace_id: input.workspaceId,
+    p_points: input.points,
+    p_entry_type: entryType,
+    p_reference_type:
+      input.action === "legacy_migration" ? "legacy_credit_migration" : "admin_point_grant",
+    p_reference_id: input.referenceId.trim(),
+    p_idempotency_key: idempotencyKey,
+    p_note: input.note.trim(),
+    p_actor_user_id: input.actorUserId,
+    p_metadata: { action: input.action },
+  });
+
+  if (error) {
+    const mapped = mapPointRpcError(error, "Gagal menambahkan poin reseller.");
+    return { ok: false, status: mapped.status, error: mapped.error };
+  }
+  const parsed = parsePointRpcRow(data);
+  if (!parsed) return { ok: false, status: 500, error: "Respons penambahan poin tidak valid." };
+
+  if (!parsed.duplicate) {
+    await db
+      .from("audit_logs")
+      .insert({
+        actor_user_id: input.actorUserId,
+        workspace_id: input.workspaceId,
+        action:
+          input.action === "legacy_migration"
+            ? "reseller_point.legacy_migrated"
+            : "reseller_point.admin_granted",
+        target_type: "reseller_point_account",
+        target_id: input.workspaceId,
+        diff: { points: input.points, referenceId: input.referenceId, balancePoints: parsed.balancePoints },
+      })
+      .then(() => undefined, () => undefined);
+  }
+
+  return { ok: true, data: parsed };
+}
+
+/**
+ * Publishes a reseller draft OR reactivates an expired published reseller invitation
+ * using exactly 1 prepaid point and grants a 6-month active publication window.
+ *
+ * - Strictly preserves the SAME invitation row (`id`, `slug`, domains, guest_links,
+ *   rsvp_guests, wishes, photobooth_photos, rundown_items). NEVER creates a new invitation.
+ * - Rejects edits/re-publishes on an already-active (non-expired) published invitation
+ *   so active invitations cannot accidentally double-spend points.
+ * - Atomically reserves 1 point via `FOR UPDATE`, publishes/updates snapshot,
+ *   consumes 1 point, records `invitation_publication_periods` & `entitlements`,
+ *   and releases reservation automatically if any step fails.
+ */
+export async function publishOrReactivateResellerInvitation(
+  auth: AuthContext,
+  input: {
+    workspaceId: string;
+    invitationId: string;
+    clientRequestId: string;
+  }
+): Promise<
+  PointResult<{
+    mode: "publish" | "reactivate";
+    invitationId: string;
+    slug: string;
+    publishedRevisionId: string;
+    publishedAt: string;
+    expiresAt: string;
+    graceEndsAt: string;
+    pointsConsumed: number;
+    balancePoints: number;
+    availablePoints: number;
+    duplicate: boolean;
+  }>
+> {
+  const access = await requireApprovedResellerWorkspace(auth, input.workspaceId, {
+    allowedRoles: ["owner", "editor"],
+    requireActive: true,
+  });
+  if (!access.ok) return access;
+
+  const db = serviceClient();
+  if (!db) {
+    return { ok: false, status: 503, error: "Konfigurasi database server belum tersedia." };
+  }
+
+  const { data: inv, error: invErr } = await db
+    .from("invitations")
+    .select(
+      "id, workspace_id, slug, status, is_legacy_root, draft_revision_id, published_revision_id, published_at, first_published_at, expires_at, grace_ends_at, renewal_count"
+    )
+    .eq("id", input.invitationId)
+    .eq("workspace_id", input.workspaceId)
+    .maybeSingle();
+
+  if (invErr || !inv) {
+    return { ok: false, status: 404, error: "Undangan tidak ditemukan di workspace Anda." };
+  }
+  if (inv.is_legacy_root) {
+    return { ok: false, status: 400, error: "Undangan utama produksi tidak menggunakan poin reseller." };
+  }
+  if (inv.status === "archived" || inv.status === "suspended") {
+    return {
+      ok: false,
+      status: 409,
+      error: "Undangan yang diarsipkan atau ditangguhkan tidak dapat diterbitkan.",
+    };
+  }
+  if (!inv.draft_revision_id) {
+    return { ok: false, status: 400, error: "Draft undangan belum tersedia untuk diterbitkan." };
+  }
+
+  const reserveKey = buildResellerPointIdempotencyKey(
+    "reserve",
+    input.invitationId,
+    input.clientRequestId
+  );
+  const consumeKey = buildResellerPointIdempotencyKey(
+    "consume",
+    input.invitationId,
+    input.clientRequestId
+  );
+  const releaseKey = buildResellerPointIdempotencyKey(
+    "release",
+    input.invitationId,
+    input.clientRequestId
+  );
+
+  // 1) Fast-path idempotency check: if `consume` already succeeded for this clientRequestId,
+  //    return the already-published/reactivated receipt without charging again.
+  const { data: existingConsume, error: ledCheckErr } = await db
+    .from("reseller_point_ledger")
+    .select("id, metadata, balance_after_points, reserved_after_points")
+    .eq("idempotency_key", consumeKey)
+    .eq("workspace_id", input.workspaceId)
+    .maybeSingle();
+
+  if (ledCheckErr && isMissingRelationError(ledCheckErr)) {
+    return { ok: false, status: 503, error: "Skema poin reseller belum siap. Jalankan migrasi 035." };
+  }
+
+  if (existingConsume) {
+    const meta =
+      existingConsume.metadata && typeof existingConsume.metadata === "object"
+        ? (existingConsume.metadata as Record<string, unknown>)
+        : {};
+    const savedExpires =
+      typeof meta.expiresAt === "string"
+        ? meta.expiresAt
+        : inv.expires_at
+          ? String(inv.expires_at)
+          : new Date().toISOString();
+    await grantResellerStandardEntitlementIdempotent(db, {
+      workspaceId: input.workspaceId,
+      invitationId: input.invitationId,
+      expiresAtIso: savedExpires,
+      grantedBy: auth.user.id,
+      sourceRef: consumeKey,
+    });
+
+    const { data: accNow } = await db
+      .from("reseller_point_accounts")
+      .select("balance_points, reserved_points")
+      .eq("workspace_id", input.workspaceId)
+      .maybeSingle();
+    const bal = Number(accNow?.balance_points ?? existingConsume.balance_after_points ?? 0);
+    const resv = Number(accNow?.reserved_points ?? existingConsume.reserved_after_points ?? 0);
+    const savedMode = meta.mode === "reactivate" ? "reactivate" : "publish";
+
+    return {
+      ok: true,
+      data: {
+        mode: savedMode,
+        invitationId: String(inv.id),
+        slug: String(inv.slug),
+        publishedRevisionId: String(inv.published_revision_id ?? inv.draft_revision_id),
+        publishedAt: String(inv.published_at ?? new Date().toISOString()),
+        expiresAt: savedExpires,
+        graceEndsAt: savedExpires,
+        pointsConsumed: RESELLER_PUBLISH_POINT_COST,
+        balancePoints: bal,
+        availablePoints: Math.max(0, bal - resv),
+        duplicate: true,
+      },
+    };
+  }
+
+  // 2) Determine mode from lifecycle (only `draft` -> publish OR `expired` -> reactivate)
+  const lifecycle = deriveResellerInvitationLifecycle({
+    status: String(inv.status),
+    isLegacyRoot: Boolean(inv.is_legacy_root),
+    expiresAt: inv.expires_at ? String(inv.expires_at) : null,
+  });
+
+  if (lifecycle.activationMode === "edit_free") {
+    return {
+      ok: false,
+      status: 409,
+      error: lifecycle.expiresAtIso
+        ? `Undangan ini masih aktif hingga ${new Date(lifecycle.expiresAtIso).toLocaleDateString("id-ID")}. Perubahan konten & template gratis tanpa memotong poin.`
+        : "Undangan ini sudah aktif. Perubahan konten & template gratis tanpa memotong poin.",
+    };
+  }
+
+  if (lifecycle.activationMode !== "publish" && lifecycle.activationMode !== "reactivate") {
+    return { ok: false, status: 409, error: "Undangan tidak dalam status yang dapat diaktifkan." };
+  }
+
+  const mode: "publish" | "reactivate" = lifecycle.activationMode;
+  const pointCost =
+    mode === "reactivate" ? RESELLER_REACTIVATION_POINT_COST : RESELLER_PUBLISH_POINT_COST;
+
+  // 3) Validate draft document BEFORE reserving points
+  const { data: draftRev, error: revErr } = await db
+    .from("invitation_revisions")
+    .select("document")
+    .eq("id", inv.draft_revision_id)
+    .eq("invitation_id", input.invitationId)
+    .maybeSingle();
+
+  if (revErr || !draftRev?.document) {
+    return { ok: false, status: 400, error: "Dokumen draft undangan tidak ditemukan." };
+  }
+
+  const validated = validateInvitationDocument(draftRev.document);
+  if (!validated.ok) {
+    return {
+      ok: false,
+      status: 400,
+      error: validated.errors[0] ?? "Dokumen draft tidak valid untuk diterbitkan.",
+    };
+  }
+
+  // 4) Reserve 1 point atomically with row lock (`SELECT ... FOR UPDATE`)
+  const { data: reserveRes, error: reserveErr } = await db.rpc("reseller_point_reserve", {
+    p_workspace_id: input.workspaceId,
+    p_points: pointCost,
+    p_reference_type: mode === "reactivate" ? "invitation_reactivation" : "invitation_publish",
+    p_reference_id: input.invitationId,
+    p_idempotency_key: reserveKey,
+    p_note:
+      mode === "reactivate"
+        ? `Reservasi 1 poin aktivasi ulang 6 bulan (${String(inv.slug)})`
+        : `Reservasi 1 poin publikasi 6 bulan (${String(inv.slug)})`,
+    p_actor_user_id: auth.user.id,
+    p_metadata: { slug: String(inv.slug), mode },
+  });
+
+  if (reserveErr) {
+    const mapped = mapPointRpcError(reserveErr, "Gagal mereservasi poin reseller.");
+    return { ok: false, status: mapped.status, error: mapped.error };
+  }
+  if (!parsePointRpcRow(reserveRes)) {
+    return { ok: false, status: 500, error: "Respons reservasi poin tidak valid." };
+  }
+
+  const releaseOnFailure = async (reason: string) => {
+    await db.rpc("reseller_point_release", {
+      p_workspace_id: input.workspaceId,
+      p_points: pointCost,
+      p_reference_type: mode === "reactivate" ? "invitation_reactivation" : "invitation_publish",
+      p_reference_id: input.invitationId,
+      p_idempotency_key: releaseKey,
+      p_note: `Pengembalian reservasi karena gagal: ${reason.slice(0, 200)}`,
+      p_actor_user_id: auth.user.id,
+      p_metadata: { slug: String(inv.slug), mode },
+    });
+  };
+
+  // 5) Snapshot draft into a published revision and update the SAME invitation row (+6 months)
+  let pubRevId: string | null = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { data: latestRev } = await db
+      .from("invitation_revisions")
+      .select("revision_number")
+      .eq("invitation_id", input.invitationId)
+      .order("revision_number", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    const nextNumber = ((latestRev?.revision_number as number | undefined) ?? 0) + 1;
+    const { data: insertedRev, error: pubRevErr } = await db
+      .from("invitation_revisions")
+      .insert({
+        invitation_id: input.invitationId,
+        revision_number: nextNumber,
+        schema_version: validated.document.schemaVersion,
+        document: validated.document,
+        kind: "published",
+        created_by: auth.user.id,
+      })
+      .select("id")
+      .single();
+
+    if (!pubRevErr && insertedRev?.id) {
+      pubRevId = String(insertedRev.id);
+      break;
+    }
+    if (pubRevErr?.code !== "23505") break;
+  }
+
+  if (!pubRevId) {
+    await releaseOnFailure("Gagal membuat snapshot revisi terbit");
+    return { ok: false, status: 500, error: "Gagal menerbitkan snapshot undangan. Poin dikembalikan." };
+  }
+
+  const nowDate = new Date();
+  const window = computeResellerPublicationWindow(nowDate);
+  const currentRenewalCount = Number(inv.renewal_count ?? 0);
+
+  const { error: updInvErr } = await db
+    .from("invitations")
+    .update({
+      status: "published",
+      draft_revision_id: pubRevId,
+      published_revision_id: pubRevId,
+      published_at: window.startsAt,
+      first_published_at: inv.first_published_at ?? window.startsAt,
+      expires_at: window.endsAt,
+      grace_ends_at: window.graceEndsAt,
+      renewal_count: mode === "reactivate" ? currentRenewalCount + 1 : currentRenewalCount,
+      updated_at: window.startsAt,
+    })
+    .eq("id", input.invitationId)
+    .eq("workspace_id", input.workspaceId);
+
+  if (updInvErr) {
+    await releaseOnFailure("Gagal memperbarui masa aktif undangan");
+    return {
+      ok: false,
+      status: 500,
+      error: "Gagal memperbarui status publikasi undangan. Poin dikembalikan.",
+    };
+  }
+
+  // 6) Finalize point consumption (`consume`)
+  const { data: consumeRes, error: consumeErr } = await db.rpc("reseller_point_consume", {
+    p_workspace_id: input.workspaceId,
+    p_points: pointCost,
+    p_reference_type: mode === "reactivate" ? "invitation_reactivation" : "invitation_publish",
+    p_reference_id: input.invitationId,
+    p_idempotency_key: consumeKey,
+    p_note:
+      mode === "reactivate"
+        ? `Aktivasi ulang undangan ${String(inv.slug)} (+6 bulan, 1 poin)`
+        : `Publikasi undangan ${String(inv.slug)} (6 bulan, 1 poin)`,
+    p_actor_user_id: auth.user.id,
+    p_metadata: {
+      slug: String(inv.slug),
+      mode,
+      startsAt: window.startsAt,
+      expiresAt: window.endsAt,
+      publishedRevisionId: pubRevId,
+    },
+  });
+
+  if (consumeErr) {
+    await releaseOnFailure(consumeErr.message || "Gagal menyelesaikan pemotongan poin");
+    return { ok: false, status: 500, error: "Gagal menyelesaikan pemotongan poin." };
+  }
+
+  const consumed = parsePointRpcRow(consumeRes);
+  if (!consumed) {
+    return { ok: false, status: 500, error: "Respons konsumsi poin tidak valid." };
+  }
+
+  // 7) Record publication period & idempotent full-standard entitlement (6 months)
+  await db
+    .from("invitation_publication_periods")
+    .insert({
+      invitation_id: input.invitationId,
+      workspace_id: input.workspaceId,
+      period_type: mode === "reactivate" ? "reseller_reactivation" : "reseller_publish",
+      source_point_ledger_id: consumed.ledgerId,
+      starts_at: window.startsAt,
+      ends_at: window.endsAt,
+      grace_ends_at: window.graceEndsAt,
+      created_by: auth.user.id,
+    })
+    .then(() => undefined, () => undefined);
+
+  const entRes = await grantResellerStandardEntitlementIdempotent(db, {
+    workspaceId: input.workspaceId,
+    invitationId: input.invitationId,
+    expiresAtIso: window.endsAt,
+    grantedBy: auth.user.id,
+    sourceRef: consumeKey,
+  });
+  if (!entRes.ok) {
+    console.warn("Reseller entitlement upsert warning:", entRes.error);
+  }
+
+  await db
+    .from("audit_logs")
+    .insert({
+      actor_user_id: auth.user.id,
+      workspace_id: input.workspaceId,
+      invitation_id: input.invitationId,
+      action:
+        mode === "reactivate"
+          ? "invitation.reseller_point_reactivated"
+          : "invitation.reseller_point_published",
+      target_type: "invitation",
+      target_id: input.invitationId,
+      diff: {
+        slug: String(inv.slug),
+        mode,
+        pointsConsumed: pointCost,
+        startsAt: window.startsAt,
+        expiresAt: window.endsAt,
+        balanceAfter: consumed.balancePoints,
+      },
+    })
+    .then(() => undefined, () => undefined);
+
+  return {
+    ok: true,
+    data: {
+      mode,
+      invitationId: String(inv.id),
+      slug: String(inv.slug),
+      publishedRevisionId: pubRevId,
+      publishedAt: window.startsAt,
+      expiresAt: window.endsAt,
+      graceEndsAt: window.graceEndsAt,
+      pointsConsumed: pointCost,
+      balancePoints: consumed.balancePoints,
+      availablePoints: consumed.availablePoints,
+      duplicate: consumed.duplicate,
+    },
+  };
+}

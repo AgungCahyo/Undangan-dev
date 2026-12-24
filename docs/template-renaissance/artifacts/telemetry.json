@@ -1,0 +1,2823 @@
+{
+  "botanical-sage": {
+    "desktopCover": {
+      "overflowX": 0,
+      "scrollHeight": 900,
+      "bgColor": "rgb(248, 249, 246)",
+      "bgLuminance": 248.57,
+      "imgCount": 1,
+      "brokenImgCount": 0,
+      "brokenImgs": [],
+      "loadedFonts": [
+        "Cormorant Garamond",
+        "Lora"
+      ],
+      "h1Text": "Nadia Larasati&Dimas Pratama",
+      "h1Font": "Cormorant Garamond",
+      "h1Size": "67.2px",
+      "h1Weight": "500",
+      "h1Align": "left",
+      "sectionCount": 0,
+      "sections": [],
+      "sampleRadii": [],
+      "fixedFloating": 1,
+      "zeroOpacitySections": 0,
+      "domSvgCount": 3,
+      "hasCustomTemplateAssets": false,
+      "errors": []
+    },
+    "desktopBody": {
+      "overflowX": 0,
+      "scrollHeight": 8020,
+      "bgColor": "rgb(248, 249, 246)",
+      "bgLuminance": 248.57,
+      "imgCount": 10,
+      "brokenImgCount": 0,
+      "brokenImgs": [],
+      "loadedFonts": [
+        "Cormorant Garamond",
+        "Lora"
+      ],
+      "h1Text": null,
+      "h1Font": null,
+      "h1Size": null,
+      "h1Weight": null,
+      "h1Align": null,
+      "sectionCount": 11,
+      "sections": [
+        {
+          "type": "quote",
+          "height": 563,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "couple",
+          "height": 922,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Cormorant Garamond",
+          "headingSize": "36px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "countdown",
+          "height": 427,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "events",
+          "height": 831,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "story",
+          "height": 758,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Cormorant Garamond",
+          "headingSize": "24px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "gallery",
+          "height": 1155,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "rsvp",
+          "height": 785,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "image_break",
+          "height": 820,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "digital_gift",
+          "height": 335,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "wishes",
+          "height": 657,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "closing",
+          "height": 543,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "sampleRadii": [
+        "0px",
+        "18px",
+        "999px 999px 16px 16px",
+        "16px",
+        "3.35544e+07px",
+        "999px"
+      ],
+      "fixedFloating": 1,
+      "zeroOpacitySections": 0,
+      "domSvgCount": 18,
+      "hasCustomTemplateAssets": false,
+      "errors": [],
+      "bandPositions": {
+        "couple": 563,
+        "events": 1912,
+        "gallery": 3502,
+        "rsvp": 4657,
+        "closing": 7254
+      }
+    },
+    "mobileCover": {
+      "overflowX": 0,
+      "scrollHeight": 844,
+      "h1Size": "32px",
+      "h1Font": "Cormorant Garamond",
+      "brokenImgCount": 0
+    },
+    "mobileBody": {
+      "overflowX": 0,
+      "scrollHeight": 7405,
+      "zeroOpacitySections": 0,
+      "brokenImgCount": 0
+    },
+    "widthSweepOverflow": {
+      "320": 0,
+      "375": 0,
+      "430": 0,
+      "768": 0,
+      "1024": 0
+    },
+    "parity_editor": {
+      "h": 8327,
+      "sec": 11,
+      "ovf": 0
+    },
+    "parity_published": {
+      "h": 8020,
+      "sec": 11,
+      "ovf": 0
+    }
+  },
+  "editorial-gold": {
+    "desktopCover": {
+      "overflowX": 0,
+      "scrollHeight": 900,
+      "bgColor": "rgb(250, 248, 243)",
+      "bgLuminance": 248.06,
+      "imgCount": 1,
+      "brokenImgCount": 0,
+      "brokenImgs": [],
+      "loadedFonts": [
+        "DM Sans",
+        "Bodoni Moda"
+      ],
+      "h1Text": "Nadia Larasati&Dimas Pratama",
+      "h1Font": "Bodoni Moda",
+      "h1Size": "92px",
+      "h1Weight": "400",
+      "h1Align": "left",
+      "sectionCount": 0,
+      "sections": [],
+      "sampleRadii": [],
+      "fixedFloating": 1,
+      "zeroOpacitySections": 0,
+      "domSvgCount": 0,
+      "hasCustomTemplateAssets": false,
+      "errors": []
+    },
+    "desktopBody": {
+      "overflowX": 0,
+      "scrollHeight": 9486,
+      "bgColor": "rgb(250, 248, 243)",
+      "bgLuminance": 248.06,
+      "imgCount": 10,
+      "brokenImgCount": 0,
+      "brokenImgs": [],
+      "loadedFonts": [
+        "DM Sans",
+        "Bodoni Moda"
+      ],
+      "h1Text": null,
+      "h1Font": null,
+      "h1Size": null,
+      "h1Weight": null,
+      "h1Align": null,
+      "sectionCount": 11,
+      "sections": [
+        {
+          "type": "quote",
+          "height": 611,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "couple",
+          "height": 1248,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Bodoni Moda",
+          "headingSize": "30px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "countdown",
+          "height": 482,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "events",
+          "height": 939,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "story",
+          "height": 918,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Bodoni Moda",
+          "headingSize": "28px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "gallery",
+          "height": 1848,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "rsvp",
+          "height": 865,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "image_break",
+          "height": 623,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "digital_gift",
+          "height": 453,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "wishes",
+          "height": 741,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "closing",
+          "height": 570,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Bodoni Moda",
+          "headingSize": "56px",
+          "bg": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "sampleRadii": [
+        "0px"
+      ],
+      "fixedFloating": 1,
+      "zeroOpacitySections": 0,
+      "domSvgCount": 5,
+      "hasCustomTemplateAssets": false,
+      "errors": [],
+      "bandPositions": {
+        "couple": 611,
+        "events": 2342,
+        "gallery": 4198,
+        "rsvp": 6046,
+        "closing": 8728
+      }
+    },
+    "mobileCover": {
+      "overflowX": 0,
+      "scrollHeight": 844,
+      "h1Size": "35.2px",
+      "h1Font": "Bodoni Moda",
+      "brokenImgCount": 0
+    },
+    "mobileBody": {
+      "overflowX": 0,
+      "scrollHeight": 8120,
+      "zeroOpacitySections": 0,
+      "brokenImgCount": 0
+    },
+    "widthSweepOverflow": {
+      "320": 0,
+      "375": 0,
+      "430": 0,
+      "768": 0,
+      "1024": 0
+    }
+  },
+  "minimal-ivory": {
+    "desktopCover": {
+      "overflowX": 0,
+      "scrollHeight": 900,
+      "bgColor": "rgb(253, 251, 246)",
+      "bgLuminance": 251.06,
+      "imgCount": 1,
+      "brokenImgCount": 0,
+      "brokenImgs": [],
+      "loadedFonts": [
+        "Plus Jakarta Sans"
+      ],
+      "h1Text": "Nadia Larasati&Dimas Pratama",
+      "h1Font": "Plus Jakarta Sans",
+      "h1Size": "69.6px",
+      "h1Weight": "500",
+      "h1Align": "left",
+      "sectionCount": 0,
+      "sections": [],
+      "sampleRadii": [],
+      "fixedFloating": 1,
+      "zeroOpacitySections": 0,
+      "domSvgCount": 1,
+      "hasCustomTemplateAssets": false,
+      "errors": []
+    },
+    "desktopBody": {
+      "overflowX": 0,
+      "scrollHeight": 7935,
+      "bgColor": "rgb(253, 251, 246)",
+      "bgLuminance": 251.06,
+      "imgCount": 10,
+      "brokenImgCount": 0,
+      "brokenImgs": [],
+      "loadedFonts": [
+        "DM Sans",
+        "Plus Jakarta Sans"
+      ],
+      "h1Text": null,
+      "h1Font": null,
+      "h1Size": null,
+      "h1Weight": null,
+      "h1Align": null,
+      "sectionCount": 11,
+      "sections": [
+        {
+          "type": "quote",
+          "height": 470,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "couple",
+          "height": 1163,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Plus Jakarta Sans",
+          "headingSize": "11px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "countdown",
+          "height": 405,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "events",
+          "height": 778,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Plus Jakarta Sans",
+          "headingSize": "11px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "story",
+          "height": 502,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Plus Jakarta Sans",
+          "headingSize": "11px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "gallery",
+          "height": 1310,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Plus Jakarta Sans",
+          "headingSize": "11px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "rsvp",
+          "height": 780,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Plus Jakarta Sans",
+          "headingSize": "11px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "image_break",
+          "height": 879,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "digital_gift",
+          "height": 430,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Plus Jakarta Sans",
+          "headingSize": "11px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "wishes",
+          "height": 663,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Plus Jakarta Sans",
+          "headingSize": "11px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "closing",
+          "height": 392,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Plus Jakarta Sans",
+          "headingSize": "36px",
+          "bg": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "sampleRadii": [
+        "0px",
+        "4px"
+      ],
+      "fixedFloating": 1,
+      "zeroOpacitySections": 0,
+      "domSvgCount": 5,
+      "hasCustomTemplateAssets": false,
+      "errors": [],
+      "bandPositions": {
+        "couple": 470,
+        "events": 2037,
+        "gallery": 3317,
+        "rsvp": 4627,
+        "closing": 7379
+      }
+    },
+    "mobileCover": {
+      "overflowX": 0,
+      "scrollHeight": 844,
+      "h1Size": "32px",
+      "h1Font": "Plus Jakarta Sans",
+      "brokenImgCount": 0
+    },
+    "mobileBody": {
+      "overflowX": 0,
+      "scrollHeight": 7090,
+      "zeroOpacitySections": 0,
+      "brokenImgCount": 0
+    },
+    "widthSweepOverflow": {
+      "320": 0,
+      "375": 0,
+      "430": 0,
+      "768": 0,
+      "1024": 0
+    }
+  },
+  "rose-terracotta": {
+    "desktopCover": {
+      "overflowX": 0,
+      "scrollHeight": 900,
+      "bgColor": "rgb(251, 246, 244)",
+      "bgLuminance": 246.92,
+      "imgCount": 2,
+      "brokenImgCount": 0,
+      "brokenImgs": [],
+      "loadedFonts": [
+        "Lora",
+        "Marcellus"
+      ],
+      "h1Text": "Nadia Larasati&Dimas Pratama",
+      "h1Font": "Marcellus",
+      "h1Size": "68px",
+      "h1Weight": "400",
+      "h1Align": "center",
+      "sectionCount": 0,
+      "sections": [],
+      "sampleRadii": [],
+      "fixedFloating": 1,
+      "zeroOpacitySections": 0,
+      "domSvgCount": 1,
+      "hasCustomTemplateAssets": false,
+      "errors": []
+    },
+    "desktopBody": {
+      "overflowX": 0,
+      "scrollHeight": 10032,
+      "bgColor": "rgb(251, 246, 244)",
+      "bgLuminance": 246.92,
+      "imgCount": 10,
+      "brokenImgCount": 0,
+      "brokenImgs": [],
+      "loadedFonts": [
+        "Lora",
+        "Marcellus"
+      ],
+      "h1Text": null,
+      "h1Font": null,
+      "h1Size": null,
+      "h1Weight": null,
+      "h1Align": null,
+      "sectionCount": 11,
+      "sections": [
+        {
+          "type": "quote",
+          "height": 622,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "couple",
+          "height": 917,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Marcellus",
+          "headingSize": "24px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "countdown",
+          "height": 470,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "events",
+          "height": 783,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "story",
+          "height": 994,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Marcellus",
+          "headingSize": "24px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "gallery",
+          "height": 2462,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "rsvp",
+          "height": 836,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "image_break",
+          "height": 853,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "digital_gift",
+          "height": 501,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "wishes",
+          "height": 730,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "closing",
+          "height": 646,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Marcellus",
+          "headingSize": "36px",
+          "bg": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "sampleRadii": [
+        "0px",
+        "12px",
+        "10px",
+        "6px"
+      ],
+      "fixedFloating": 1,
+      "zeroOpacitySections": 0,
+      "domSvgCount": 15,
+      "hasCustomTemplateAssets": false,
+      "errors": [],
+      "bandPositions": {
+        "couple": 622,
+        "events": 2009,
+        "gallery": 3786,
+        "rsvp": 6248,
+        "closing": 9168
+      }
+    },
+    "mobileCover": {
+      "overflowX": 0,
+      "scrollHeight": 844,
+      "h1Size": "31.2px",
+      "h1Font": "Marcellus",
+      "brokenImgCount": 0
+    },
+    "mobileBody": {
+      "overflowX": 0,
+      "scrollHeight": 8955,
+      "zeroOpacitySections": 0,
+      "brokenImgCount": 0
+    },
+    "widthSweepOverflow": {
+      "320": 0,
+      "375": 0,
+      "430": 0,
+      "768": 0,
+      "1024": 0
+    }
+  },
+  "coastal-navy": {
+    "desktopCover": {
+      "overflowX": 0,
+      "scrollHeight": 900,
+      "bgColor": "rgb(247, 248, 250)",
+      "bgLuminance": 247.93,
+      "imgCount": 2,
+      "brokenImgCount": 0,
+      "brokenImgs": [],
+      "loadedFonts": [
+        "DM Sans",
+        "Libre Baskerville"
+      ],
+      "h1Text": "Nadia Larasati&Dimas Pratama",
+      "h1Font": "Libre Baskerville",
+      "h1Size": "62.4px",
+      "h1Weight": "400",
+      "h1Align": "center",
+      "sectionCount": 0,
+      "sections": [],
+      "sampleRadii": [],
+      "fixedFloating": 1,
+      "zeroOpacitySections": 0,
+      "domSvgCount": 1,
+      "hasCustomTemplateAssets": false,
+      "errors": []
+    },
+    "desktopBody": {
+      "overflowX": 0,
+      "scrollHeight": 8702,
+      "bgColor": "rgb(247, 248, 250)",
+      "bgLuminance": 247.93,
+      "imgCount": 10,
+      "brokenImgCount": 0,
+      "brokenImgs": [],
+      "loadedFonts": [
+        "DM Sans",
+        "Cinzel",
+        "Libre Baskerville"
+      ],
+      "h1Text": null,
+      "h1Font": null,
+      "h1Size": null,
+      "h1Weight": null,
+      "h1Align": null,
+      "sectionCount": 11,
+      "sections": [
+        {
+          "type": "quote",
+          "height": 593,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "couple",
+          "height": 915,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Cinzel",
+          "headingSize": "10.24px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "countdown",
+          "height": 411,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "events",
+          "height": 1028,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Cinzel",
+          "headingSize": "10.24px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "story",
+          "height": 750,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Cinzel",
+          "headingSize": "10.24px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "gallery",
+          "height": 1284,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Cinzel",
+          "headingSize": "10.24px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "rsvp",
+          "height": 921,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Cinzel",
+          "headingSize": "10.24px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "image_break",
+          "height": 849,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "digital_gift",
+          "height": 496,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Cinzel",
+          "headingSize": "10.24px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "wishes",
+          "height": 745,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Cinzel",
+          "headingSize": "10.24px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "closing",
+          "height": 524,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Libre Baskerville",
+          "headingSize": "36px",
+          "bg": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "sampleRadii": [
+        "0px"
+      ],
+      "fixedFloating": 1,
+      "zeroOpacitySections": 0,
+      "domSvgCount": 14,
+      "hasCustomTemplateAssets": false,
+      "errors": [],
+      "bandPositions": {
+        "couple": 593,
+        "events": 1918,
+        "gallery": 3696,
+        "rsvp": 4980,
+        "closing": 7991
+      }
+    },
+    "mobileCover": {
+      "overflowX": 0,
+      "scrollHeight": 844,
+      "h1Size": "26.4px",
+      "h1Font": "Libre Baskerville",
+      "brokenImgCount": 0
+    },
+    "mobileBody": {
+      "overflowX": 0,
+      "scrollHeight": 9178,
+      "zeroOpacitySections": 0,
+      "brokenImgCount": 0
+    },
+    "widthSweepOverflow": {
+      "320": 0,
+      "375": 0,
+      "430": 0,
+      "768": 0,
+      "1024": 0
+    }
+  },
+  "classic-burgundy": {
+    "desktopCover": {
+      "overflowX": 0,
+      "scrollHeight": 900,
+      "bgColor": "rgb(250, 246, 246)",
+      "bgLuminance": 246.85,
+      "imgCount": 2,
+      "brokenImgCount": 0,
+      "brokenImgs": [],
+      "loadedFonts": [
+        "Cormorant Garamond",
+        "Playfair Display",
+        "Cinzel",
+        "Pinyon Script"
+      ],
+      "h1Text": "Nadia Larasati&Dimas Pratama",
+      "h1Font": "Playfair Display",
+      "h1Size": "69.6px",
+      "h1Weight": "500",
+      "h1Align": "center",
+      "sectionCount": 0,
+      "sections": [],
+      "sampleRadii": [],
+      "fixedFloating": 1,
+      "zeroOpacitySections": 0,
+      "domSvgCount": 1,
+      "hasCustomTemplateAssets": false,
+      "errors": []
+    },
+    "desktopBody": {
+      "overflowX": 0,
+      "scrollHeight": 9289,
+      "bgColor": "rgb(250, 246, 246)",
+      "bgLuminance": 246.85,
+      "imgCount": 10,
+      "brokenImgCount": 0,
+      "brokenImgs": [],
+      "loadedFonts": [
+        "Cormorant Garamond",
+        "Playfair Display",
+        "Cinzel"
+      ],
+      "h1Text": null,
+      "h1Font": null,
+      "h1Size": null,
+      "h1Weight": null,
+      "h1Align": null,
+      "sectionCount": 11,
+      "sections": [
+        {
+          "type": "quote",
+          "height": 634,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "couple",
+          "height": 878,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Cinzel",
+          "headingSize": "10.4px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "countdown",
+          "height": 472,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "events",
+          "height": 861,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Cinzel",
+          "headingSize": "10.4px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "story",
+          "height": 1185,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Cinzel",
+          "headingSize": "10.4px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "gallery",
+          "height": 1209,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Cinzel",
+          "headingSize": "10.4px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "rsvp",
+          "height": 938,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Cinzel",
+          "headingSize": "10.4px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "image_break",
+          "height": 873,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "digital_gift",
+          "height": 548,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Cinzel",
+          "headingSize": "10.4px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "wishes",
+          "height": 807,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Cinzel",
+          "headingSize": "10.4px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "closing",
+          "height": 660,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Playfair Display",
+          "headingSize": "36px",
+          "bg": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "sampleRadii": [
+        "0px",
+        "2px"
+      ],
+      "fixedFloating": 1,
+      "zeroOpacitySections": 0,
+      "domSvgCount": 19,
+      "hasCustomTemplateAssets": false,
+      "errors": [],
+      "bandPositions": {
+        "couple": 634,
+        "events": 1984,
+        "gallery": 4030,
+        "rsvp": 5239,
+        "closing": 8405
+      }
+    },
+    "mobileCover": {
+      "overflowX": 0,
+      "scrollHeight": 844,
+      "h1Size": "29.6px",
+      "h1Font": "Playfair Display",
+      "brokenImgCount": 0
+    },
+    "mobileBody": {
+      "overflowX": 0,
+      "scrollHeight": 9557,
+      "zeroOpacitySections": 0,
+      "brokenImgCount": 0
+    },
+    "widthSweepOverflow": {
+      "320": 0,
+      "375": 0,
+      "430": 0,
+      "768": 0,
+      "1024": 0
+    }
+  },
+  "classic-signature": {
+    "desktopCover": {
+      "overflowX": 0,
+      "scrollHeight": 900,
+      "bgColor": "rgb(250, 248, 243)",
+      "bgLuminance": 248.06,
+      "imgCount": 1,
+      "brokenImgCount": 0,
+      "brokenImgs": [],
+      "loadedFonts": [
+        "Cormorant Garamond",
+        "DM Sans",
+        "Pinyon Script",
+        "Maellen"
+      ],
+      "h1Text": "Nadia Larasati",
+      "h1Font": "Pinyon Script",
+      "h1Size": "85.6px",
+      "h1Weight": "400",
+      "h1Align": "left",
+      "sectionCount": 0,
+      "sections": [],
+      "sampleRadii": [],
+      "fixedFloating": 1,
+      "zeroOpacitySections": 0,
+      "domSvgCount": 6,
+      "hasCustomTemplateAssets": false,
+      "errors": []
+    },
+    "desktopBody": {
+      "overflowX": 0,
+      "scrollHeight": 9653,
+      "bgColor": "rgb(250, 248, 243)",
+      "bgLuminance": 248.06,
+      "imgCount": 10,
+      "brokenImgCount": 0,
+      "brokenImgs": [],
+      "loadedFonts": [
+        "Cormorant Garamond",
+        "DM Sans",
+        "Pinyon Script"
+      ],
+      "h1Text": null,
+      "h1Font": null,
+      "h1Size": null,
+      "h1Weight": null,
+      "h1Align": null,
+      "sectionCount": 11,
+      "sections": [
+        {
+          "type": "quote",
+          "height": 651,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "couple",
+          "height": 1234,
+          "textAlign": "start",
+          "headingAlign": "right",
+          "headingFont": "Pinyon Script",
+          "headingSize": "69.6px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "countdown",
+          "height": 414,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "events",
+          "height": 1533,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "story",
+          "height": 1161,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Cormorant Garamond",
+          "headingSize": "28px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "gallery",
+          "height": 1026,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "rsvp",
+          "height": 897,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "image_break",
+          "height": 649,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "digital_gift",
+          "height": 500,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "wishes",
+          "height": 751,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "closing",
+          "height": 599,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Pinyon Script",
+          "headingSize": "72px",
+          "bg": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "sampleRadii": [
+        "0px"
+      ],
+      "fixedFloating": 1,
+      "zeroOpacitySections": 0,
+      "domSvgCount": 24,
+      "hasCustomTemplateAssets": false,
+      "errors": [],
+      "bandPositions": {
+        "couple": 651,
+        "events": 2300,
+        "gallery": 4994,
+        "rsvp": 6020,
+        "closing": 8816
+      }
+    },
+    "mobileCover": {
+      "overflowX": 0,
+      "scrollHeight": 844,
+      "h1Size": "40.95px",
+      "h1Font": "Pinyon Script",
+      "brokenImgCount": 0
+    },
+    "mobileBody": {
+      "overflowX": 0,
+      "scrollHeight": 8506,
+      "zeroOpacitySections": 0,
+      "brokenImgCount": 0
+    },
+    "widthSweepOverflow": {
+      "320": 0,
+      "375": 0,
+      "430": 0,
+      "768": 0,
+      "1024": 0
+    },
+    "parity_editor": {
+      "h": 10170,
+      "sec": 11,
+      "ovf": 0
+    },
+    "parity_published": {
+      "h": 9653,
+      "sec": 11,
+      "ovf": 0
+    }
+  },
+  "the-heritage": {
+    "desktopCover": {
+      "overflowX": 0,
+      "scrollHeight": 900,
+      "bgColor": "rgb(253, 251, 246)",
+      "bgLuminance": 251.06,
+      "imgCount": 7,
+      "brokenImgCount": 0,
+      "brokenImgs": [],
+      "loadedFonts": [
+        "Cormorant Garamond",
+        "Cinzel",
+        "Pinyon Script"
+      ],
+      "h1Text": "Nadia Larasati&Dimas Pratama",
+      "h1Font": "Pinyon Script",
+      "h1Size": "73.6px",
+      "h1Weight": "400",
+      "h1Align": "center",
+      "sectionCount": 0,
+      "sections": [],
+      "sampleRadii": [],
+      "fixedFloating": 1,
+      "zeroOpacitySections": 0,
+      "domSvgCount": 0,
+      "hasCustomTemplateAssets": true,
+      "errors": []
+    },
+    "desktopBody": {
+      "overflowX": 0,
+      "scrollHeight": 9020,
+      "bgColor": "rgb(253, 251, 246)",
+      "bgLuminance": 251.06,
+      "imgCount": 18,
+      "brokenImgCount": 0,
+      "brokenImgs": [],
+      "loadedFonts": [
+        "Cormorant Garamond",
+        "Cinzel",
+        "Pinyon Script",
+        "Libre Baskerville"
+      ],
+      "h1Text": null,
+      "h1Font": null,
+      "h1Size": null,
+      "h1Weight": null,
+      "h1Align": null,
+      "sectionCount": 11,
+      "sections": [
+        {
+          "type": "quote",
+          "height": 628,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "couple",
+          "height": 839,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Cinzel",
+          "headingSize": "34.4px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "countdown",
+          "height": 321,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "events",
+          "height": 844,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Cinzel",
+          "headingSize": "34.4px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "story",
+          "height": 1106,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Cinzel",
+          "headingSize": "34.4px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "gallery",
+          "height": 1237,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Cinzel",
+          "headingSize": "34.4px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "rsvp",
+          "height": 835,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Cinzel",
+          "headingSize": "30px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "image_break",
+          "height": 812,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "digital_gift",
+          "height": 619,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Cinzel",
+          "headingSize": "34.4px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "wishes",
+          "height": 739,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Cinzel",
+          "headingSize": "34.4px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "closing",
+          "height": 818,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Pinyon Script",
+          "headingSize": "60px",
+          "bg": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "sampleRadii": [
+        "0px"
+      ],
+      "fixedFloating": 1,
+      "zeroOpacitySections": 0,
+      "domSvgCount": 17,
+      "hasCustomTemplateAssets": true,
+      "errors": [],
+      "bandPositions": {
+        "couple": 628,
+        "events": 1788,
+        "gallery": 3739,
+        "rsvp": 4975,
+        "closing": 7979
+      }
+    },
+    "mobileCover": {
+      "overflowX": 0,
+      "scrollHeight": 844,
+      "h1Size": "40.8px",
+      "h1Font": "Pinyon Script",
+      "brokenImgCount": 0
+    },
+    "mobileBody": {
+      "overflowX": 0,
+      "scrollHeight": 7997,
+      "zeroOpacitySections": 0,
+      "brokenImgCount": 0
+    },
+    "widthSweepOverflow": {
+      "320": 0,
+      "375": 0,
+      "430": 0,
+      "768": 0,
+      "1024": 0
+    }
+  },
+  "the-magazine": {
+    "desktopCover": {
+      "overflowX": 0,
+      "scrollHeight": 900,
+      "bgColor": "rgb(253, 251, 246)",
+      "bgLuminance": 251.06,
+      "imgCount": 1,
+      "brokenImgCount": 0,
+      "brokenImgs": [],
+      "loadedFonts": [
+        "Plus Jakarta Sans",
+        "Bodoni Moda"
+      ],
+      "h1Text": "Nadia Larasati&Dimas Pratama",
+      "h1Font": "Bodoni Moda",
+      "h1Size": "102.4px",
+      "h1Weight": "500",
+      "h1Align": "start",
+      "sectionCount": 0,
+      "sections": [],
+      "sampleRadii": [],
+      "fixedFloating": 1,
+      "zeroOpacitySections": 0,
+      "domSvgCount": 1,
+      "hasCustomTemplateAssets": false,
+      "errors": []
+    },
+    "desktopBody": {
+      "overflowX": 0,
+      "scrollHeight": 8599,
+      "bgColor": "rgb(253, 251, 246)",
+      "bgLuminance": 251.06,
+      "imgCount": 10,
+      "brokenImgCount": 0,
+      "brokenImgs": [],
+      "loadedFonts": [
+        "Cormorant Garamond",
+        "Plus Jakarta Sans",
+        "Bodoni Moda"
+      ],
+      "h1Text": null,
+      "h1Font": null,
+      "h1Size": null,
+      "h1Weight": null,
+      "h1Align": null,
+      "sectionCount": 11,
+      "sections": [
+        {
+          "type": "quote",
+          "height": 522,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "couple",
+          "height": 1348,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Bodoni Moda",
+          "headingSize": "72px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "countdown",
+          "height": 139,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "events",
+          "height": 825,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Bodoni Moda",
+          "headingSize": "72px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "story",
+          "height": 996,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Bodoni Moda",
+          "headingSize": "72px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "gallery",
+          "height": 1525,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Bodoni Moda",
+          "headingSize": "72px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "rsvp",
+          "height": 629,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Bodoni Moda",
+          "headingSize": "80px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "image_break",
+          "height": 619,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "digital_gift",
+          "height": 503,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Bodoni Moda",
+          "headingSize": "72px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "wishes",
+          "height": 732,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Bodoni Moda",
+          "headingSize": "72px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "closing",
+          "height": 618,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Bodoni Moda",
+          "headingSize": "115.2px",
+          "bg": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "sampleRadii": [
+        "0px"
+      ],
+      "fixedFloating": 1,
+      "zeroOpacitySections": 0,
+      "domSvgCount": 6,
+      "hasCustomTemplateAssets": false,
+      "errors": [],
+      "bandPositions": {
+        "couple": 522,
+        "events": 2010,
+        "gallery": 3830,
+        "rsvp": 5355,
+        "closing": 7837
+      }
+    },
+    "mobileCover": {
+      "overflowX": 0,
+      "scrollHeight": 844,
+      "h1Size": "48px",
+      "h1Font": "Bodoni Moda",
+      "brokenImgCount": 0
+    },
+    "mobileBody": {
+      "overflowX": 0,
+      "scrollHeight": 8629,
+      "zeroOpacitySections": 0,
+      "brokenImgCount": 0
+    },
+    "widthSweepOverflow": {
+      "320": 0,
+      "375": 0,
+      "430": 0,
+      "768": 0,
+      "1024": 0
+    }
+  },
+  "the-garden": {
+    "desktopCover": {
+      "overflowX": 0,
+      "scrollHeight": 900,
+      "bgColor": "color(srgb 0.958274 0.958588 0.936784)",
+      "bgLuminance": 685357.56,
+      "imgCount": 3,
+      "brokenImgCount": 0,
+      "brokenImgs": [],
+      "loadedFonts": [
+        "Fraunces",
+        "Source Serif 4",
+        "IBM Plex Mono"
+      ],
+      "h1Text": "Nadia Larasati&Dimas Pratama",
+      "h1Font": "Fraunces",
+      "h1Size": "77.6px",
+      "h1Weight": "500",
+      "h1Align": "start",
+      "sectionCount": 0,
+      "sections": [],
+      "sampleRadii": [],
+      "fixedFloating": 1,
+      "zeroOpacitySections": 0,
+      "domSvgCount": 1,
+      "hasCustomTemplateAssets": true,
+      "errors": []
+    },
+    "desktopBody": {
+      "overflowX": 0,
+      "scrollHeight": 8759,
+      "bgColor": "color(srgb 0.958274 0.958588 0.936784)",
+      "bgLuminance": 685357.56,
+      "imgCount": 17,
+      "brokenImgCount": 0,
+      "brokenImgs": [],
+      "loadedFonts": [
+        "Fraunces",
+        "Source Serif 4",
+        "IBM Plex Mono"
+      ],
+      "h1Text": null,
+      "h1Font": null,
+      "h1Size": null,
+      "h1Weight": null,
+      "h1Align": null,
+      "sectionCount": 11,
+      "sections": [
+        {
+          "type": "quote",
+          "height": 493,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "couple",
+          "height": 1106,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Fraunces",
+          "headingSize": "50.4px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "countdown",
+          "height": 149,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "events",
+          "height": 823,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Fraunces",
+          "headingSize": "50.4px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "story",
+          "height": 1099,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Fraunces",
+          "headingSize": "50.4px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "gallery",
+          "height": 1420,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Fraunces",
+          "headingSize": "50.4px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "rsvp",
+          "height": 809,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Fraunces",
+          "headingSize": "41.6px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "image_break",
+          "height": 586,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "digital_gift",
+          "height": 634,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Fraunces",
+          "headingSize": "50.4px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "wishes",
+          "height": 753,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Fraunces",
+          "headingSize": "50.4px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "closing",
+          "height": 743,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Fraunces",
+          "headingSize": "56px",
+          "bg": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "sampleRadii": [
+        "0px",
+        "2px"
+      ],
+      "fixedFloating": 1,
+      "zeroOpacitySections": 0,
+      "domSvgCount": 9,
+      "hasCustomTemplateAssets": true,
+      "errors": [],
+      "bandPositions": {
+        "couple": 493,
+        "events": 1748,
+        "gallery": 3670,
+        "rsvp": 5090,
+        "closing": 7873
+      }
+    },
+    "mobileCover": {
+      "overflowX": 0,
+      "scrollHeight": 844,
+      "h1Size": "39.2px",
+      "h1Font": "Fraunces",
+      "brokenImgCount": 1
+    },
+    "mobileBody": {
+      "overflowX": 0,
+      "scrollHeight": 8408,
+      "zeroOpacitySections": 0,
+      "brokenImgCount": 1
+    },
+    "widthSweepOverflow": {
+      "320": 0,
+      "375": 0,
+      "430": 0,
+      "768": 0,
+      "1024": 0
+    }
+  },
+  "the-riviera": {
+    "desktopCover": {
+      "overflowX": 0,
+      "scrollHeight": 900,
+      "bgColor": "color(srgb 0.979137 0.968627 0.944549)",
+      "bgLuminance": 700278.78,
+      "imgCount": 2,
+      "brokenImgCount": 0,
+      "brokenImgs": [],
+      "loadedFonts": [
+        "IBM Plex Mono",
+        "Italiana",
+        "Outfit"
+      ],
+      "h1Text": "Nadia Larasati&Dimas Pratama",
+      "h1Font": "Italiana",
+      "h1Size": "79.2px",
+      "h1Weight": "400",
+      "h1Align": "start",
+      "sectionCount": 0,
+      "sections": [],
+      "sampleRadii": [],
+      "fixedFloating": 1,
+      "zeroOpacitySections": 0,
+      "domSvgCount": 2,
+      "hasCustomTemplateAssets": false,
+      "errors": []
+    },
+    "desktopBody": {
+      "overflowX": 0,
+      "scrollHeight": 8541,
+      "bgColor": "color(srgb 0.979137 0.968627 0.944549)",
+      "bgLuminance": 700278.78,
+      "imgCount": 15,
+      "brokenImgCount": 0,
+      "brokenImgs": [],
+      "loadedFonts": [
+        "IBM Plex Mono",
+        "Italiana",
+        "Outfit"
+      ],
+      "h1Text": null,
+      "h1Font": null,
+      "h1Size": null,
+      "h1Weight": null,
+      "h1Align": null,
+      "sectionCount": 11,
+      "sections": [
+        {
+          "type": "quote",
+          "height": 399,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "couple",
+          "height": 1171,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Italiana",
+          "headingSize": "49.6px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "countdown",
+          "height": 343,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "events",
+          "height": 691,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Italiana",
+          "headingSize": "49.6px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "story",
+          "height": 927,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Italiana",
+          "headingSize": "49.6px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "gallery",
+          "height": 1357,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Italiana",
+          "headingSize": "49.6px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "rsvp",
+          "height": 673,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Italiana",
+          "headingSize": "49.6px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "image_break",
+          "height": 635,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "digital_gift",
+          "height": 605,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Italiana",
+          "headingSize": "49.6px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "wishes",
+          "height": 670,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Italiana",
+          "headingSize": "49.6px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "closing",
+          "height": 929,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Italiana",
+          "headingSize": "60.8px",
+          "bg": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "sampleRadii": [
+        "0px",
+        "20px 20px 3.2px 3.2px"
+      ],
+      "fixedFloating": 1,
+      "zeroOpacitySections": 0,
+      "domSvgCount": 14,
+      "hasCustomTemplateAssets": false,
+      "errors": [],
+      "bandPositions": {
+        "couple": 399,
+        "events": 1912,
+        "gallery": 3531,
+        "rsvp": 4887,
+        "closing": 7471
+      }
+    },
+    "mobileCover": {
+      "overflowX": 0,
+      "scrollHeight": 844,
+      "h1Size": "40.8px",
+      "h1Font": "Italiana",
+      "brokenImgCount": 0
+    },
+    "mobileBody": {
+      "overflowX": 0,
+      "scrollHeight": 9133,
+      "zeroOpacitySections": 0,
+      "brokenImgCount": 1
+    },
+    "widthSweepOverflow": {
+      "320": 0,
+      "375": 0,
+      "430": 0,
+      "768": 0,
+      "1024": 0
+    }
+  },
+  "the-letter": {
+    "desktopCover": {
+      "overflowX": 0,
+      "scrollHeight": 900,
+      "bgColor": "color(srgb 0.981098 0.96149 0.944)",
+      "bgLuminance": 701681.29,
+      "imgCount": 5,
+      "brokenImgCount": 0,
+      "brokenImgs": [],
+      "loadedFonts": [
+        "IBM Plex Mono",
+        "Gilda Display",
+        "La Belle Aurore",
+        "EB Garamond"
+      ],
+      "h1Text": "Nadia Larasati&Dimas Pratama",
+      "h1Font": "Gilda Display",
+      "h1Size": "62.4px",
+      "h1Weight": "400",
+      "h1Align": "start",
+      "sectionCount": 0,
+      "sections": [],
+      "sampleRadii": [],
+      "fixedFloating": 1,
+      "zeroOpacitySections": 0,
+      "domSvgCount": 1,
+      "hasCustomTemplateAssets": true,
+      "errors": []
+    },
+    "desktopBody": {
+      "overflowX": 0,
+      "scrollHeight": 8865,
+      "bgColor": "color(srgb 0.981098 0.96149 0.944)",
+      "bgLuminance": 701681.29,
+      "imgCount": 15,
+      "brokenImgCount": 0,
+      "brokenImgs": [],
+      "loadedFonts": [
+        "IBM Plex Mono",
+        "Gilda Display",
+        "La Belle Aurore",
+        "EB Garamond"
+      ],
+      "h1Text": null,
+      "h1Font": null,
+      "h1Size": null,
+      "h1Weight": null,
+      "h1Align": null,
+      "sectionCount": 11,
+      "sections": [
+        {
+          "type": "quote",
+          "height": 486,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "couple",
+          "height": 1142,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Gilda Display",
+          "headingSize": "48px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "countdown",
+          "height": 295,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "events",
+          "height": 749,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Gilda Display",
+          "headingSize": "48px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "story",
+          "height": 1310,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Gilda Display",
+          "headingSize": "48px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "gallery",
+          "height": 1314,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Gilda Display",
+          "headingSize": "48px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "rsvp",
+          "height": 708,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Gilda Display",
+          "headingSize": "48px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "image_break",
+          "height": 643,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "digital_gift",
+          "height": 658,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Gilda Display",
+          "headingSize": "48px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "wishes",
+          "height": 741,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Gilda Display",
+          "headingSize": "48px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "closing",
+          "height": 676,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "La Belle Aurore",
+          "headingSize": "65.6px",
+          "bg": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "sampleRadii": [
+        "0px"
+      ],
+      "fixedFloating": 1,
+      "zeroOpacitySections": 0,
+      "domSvgCount": 13,
+      "hasCustomTemplateAssets": true,
+      "errors": [],
+      "bandPositions": {
+        "couple": 486,
+        "events": 1923,
+        "gallery": 3982,
+        "rsvp": 5296,
+        "closing": 8047
+      }
+    },
+    "mobileCover": {
+      "overflowX": 0,
+      "scrollHeight": 844,
+      "h1Size": "32px",
+      "h1Font": "Gilda Display",
+      "brokenImgCount": 0
+    },
+    "mobileBody": {
+      "overflowX": 0,
+      "scrollHeight": 10545,
+      "zeroOpacitySections": 0,
+      "brokenImgCount": 1
+    },
+    "widthSweepOverflow": {
+      "320": 0,
+      "375": 0,
+      "430": 0,
+      "768": 0,
+      "1024": 0
+    }
+  },
+  "the-atelier": {
+    "desktopCover": {
+      "overflowX": 0,
+      "scrollHeight": 900,
+      "bgColor": "color(srgb 0.964549 0.956706 0.937098)",
+      "bgLuminance": 689845.44,
+      "imgCount": 2,
+      "brokenImgCount": 0,
+      "brokenImgs": [],
+      "loadedFonts": [
+        "IBM Plex Mono",
+        "Syne",
+        "Bricolage Grotesque",
+        "Antonio"
+      ],
+      "h1Text": "Nadia Larasati&Dimas Pratama",
+      "h1Font": "Syne",
+      "h1Size": "77.6px",
+      "h1Weight": "700",
+      "h1Align": "start",
+      "sectionCount": 0,
+      "sections": [],
+      "sampleRadii": [],
+      "fixedFloating": 1,
+      "zeroOpacitySections": 0,
+      "domSvgCount": 1,
+      "hasCustomTemplateAssets": false,
+      "errors": []
+    },
+    "desktopBody": {
+      "overflowX": 0,
+      "scrollHeight": 9345,
+      "bgColor": "color(srgb 0.964549 0.956706 0.937098)",
+      "bgLuminance": 689845.44,
+      "imgCount": 14,
+      "brokenImgCount": 0,
+      "brokenImgs": [],
+      "loadedFonts": [
+        "IBM Plex Mono",
+        "Syne",
+        "Bricolage Grotesque",
+        "Antonio"
+      ],
+      "h1Text": null,
+      "h1Font": null,
+      "h1Size": null,
+      "h1Weight": null,
+      "h1Align": null,
+      "sectionCount": 11,
+      "sections": [
+        {
+          "type": "quote",
+          "height": 475,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "couple",
+          "height": 1822,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Syne",
+          "headingSize": "61.6px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "countdown",
+          "height": 366,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "events",
+          "height": 768,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Syne",
+          "headingSize": "61.6px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "story",
+          "height": 1005,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Syne",
+          "headingSize": "58.4px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "gallery",
+          "height": 1365,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Syne",
+          "headingSize": "58.4px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "rsvp",
+          "height": 665,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Syne",
+          "headingSize": "58.4px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "image_break",
+          "height": 801,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "digital_gift",
+          "height": 640,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Syne",
+          "headingSize": "58.4px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "wishes",
+          "height": 743,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Syne",
+          "headingSize": "58.4px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "closing",
+          "height": 549,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Syne",
+          "headingSize": "66.4px",
+          "bg": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "sampleRadii": [
+        "0px",
+        "999px 999px 0px 0px"
+      ],
+      "fixedFloating": 1,
+      "zeroOpacitySections": 0,
+      "domSvgCount": 7,
+      "hasCustomTemplateAssets": false,
+      "errors": [],
+      "bandPositions": {
+        "couple": 475,
+        "events": 2663,
+        "gallery": 4436,
+        "rsvp": 5802,
+        "closing": 8651
+      }
+    },
+    "mobileCover": {
+      "overflowX": 0,
+      "scrollHeight": 844,
+      "h1Size": "36px",
+      "h1Font": "Syne",
+      "brokenImgCount": 0
+    },
+    "mobileBody": {
+      "overflowX": 0,
+      "scrollHeight": 11248,
+      "zeroOpacitySections": 0,
+      "brokenImgCount": 1
+    },
+    "widthSweepOverflow": {
+      "320": 0,
+      "375": 0,
+      "430": 0,
+      "768": 0,
+      "1024": 0
+    }
+  },
+  "the-noir": {
+    "desktopCover": {
+      "overflowX": 0,
+      "scrollHeight": 900,
+      "bgColor": "rgb(13, 11, 14)",
+      "bgLuminance": 11.64,
+      "imgCount": 3,
+      "brokenImgCount": 0,
+      "brokenImgs": [],
+      "loadedFonts": [
+        "IBM Plex Mono",
+        "Instrument Serif",
+        "Oswald",
+        "Manrope"
+      ],
+      "h1Text": "Nadia Larasati&Dimas Pratama",
+      "h1Font": "Instrument Serif",
+      "h1Size": "94.4px",
+      "h1Weight": "400",
+      "h1Align": "start",
+      "sectionCount": 0,
+      "sections": [],
+      "sampleRadii": [],
+      "fixedFloating": 1,
+      "zeroOpacitySections": 0,
+      "domSvgCount": 1,
+      "hasCustomTemplateAssets": true,
+      "errors": []
+    },
+    "desktopBody": {
+      "overflowX": 0,
+      "scrollHeight": 9037,
+      "bgColor": "rgb(13, 11, 14)",
+      "bgLuminance": 11.64,
+      "imgCount": 14,
+      "brokenImgCount": 0,
+      "brokenImgs": [],
+      "loadedFonts": [
+        "IBM Plex Mono",
+        "Instrument Serif",
+        "Oswald",
+        "Manrope"
+      ],
+      "h1Text": null,
+      "h1Font": null,
+      "h1Size": null,
+      "h1Weight": null,
+      "h1Align": null,
+      "sectionCount": 11,
+      "sections": [
+        {
+          "type": "quote",
+          "height": 453,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "couple",
+          "height": 1327,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Instrument Serif",
+          "headingSize": "62.4px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "countdown",
+          "height": 507,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "events",
+          "height": 802,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Instrument Serif",
+          "headingSize": "62.4px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "story",
+          "height": 882,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Instrument Serif",
+          "headingSize": "62.4px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "gallery",
+          "height": 1442,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Instrument Serif",
+          "headingSize": "62.4px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "rsvp",
+          "height": 882,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Instrument Serif",
+          "headingSize": "60px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "image_break",
+          "height": 586,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "digital_gift",
+          "height": 638,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Instrument Serif",
+          "headingSize": "56px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "wishes",
+          "height": 801,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Instrument Serif",
+          "headingSize": "60px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "closing",
+          "height": 574,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Instrument Serif",
+          "headingSize": "84px",
+          "bg": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "sampleRadii": [
+        "0px"
+      ],
+      "fixedFloating": 1,
+      "zeroOpacitySections": 0,
+      "domSvgCount": 6,
+      "hasCustomTemplateAssets": true,
+      "errors": [],
+      "bandPositions": {
+        "couple": 453,
+        "events": 2286,
+        "gallery": 3970,
+        "rsvp": 5412,
+        "closing": 8320
+      }
+    },
+    "mobileCover": {
+      "overflowX": 0,
+      "scrollHeight": 844,
+      "h1Size": "37.6px",
+      "h1Font": "Instrument Serif",
+      "brokenImgCount": 0
+    },
+    "mobileBody": {
+      "overflowX": 0,
+      "scrollHeight": 10137,
+      "zeroOpacitySections": 0,
+      "brokenImgCount": 0
+    },
+    "widthSweepOverflow": {
+      "320": 0,
+      "375": 0,
+      "430": 0,
+      "768": 0,
+      "1024": 0
+    }
+  },
+  "the-celebration": {
+    "desktopCover": {
+      "overflowX": 0,
+      "scrollHeight": 900,
+      "bgColor": "rgb(255, 247, 232)",
+      "bgLuminance": 247.62,
+      "imgCount": 2,
+      "brokenImgCount": 0,
+      "brokenImgs": [],
+      "loadedFonts": [
+        "Unbounded",
+        "Chivo",
+        "Space Mono"
+      ],
+      "h1Text": "Nadia Larasati&Dimas Pratama",
+      "h1Font": "Unbounded",
+      "h1Size": "78.4px",
+      "h1Weight": "800",
+      "h1Align": "start",
+      "sectionCount": 0,
+      "sections": [],
+      "sampleRadii": [],
+      "fixedFloating": 1,
+      "zeroOpacitySections": 0,
+      "domSvgCount": 22,
+      "hasCustomTemplateAssets": true,
+      "errors": []
+    },
+    "desktopBody": {
+      "overflowX": 0,
+      "scrollHeight": 7909,
+      "bgColor": "rgb(255, 247, 232)",
+      "bgLuminance": 247.62,
+      "imgCount": 12,
+      "brokenImgCount": 0,
+      "brokenImgs": [],
+      "loadedFonts": [
+        "Unbounded",
+        "Chivo",
+        "Space Mono"
+      ],
+      "h1Text": null,
+      "h1Font": null,
+      "h1Size": null,
+      "h1Weight": null,
+      "h1Align": null,
+      "sectionCount": 11,
+      "sections": [
+        {
+          "type": "quote",
+          "height": 481,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "couple",
+          "height": 1292,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Unbounded",
+          "headingSize": "53.6px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "countdown",
+          "height": 401,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Unbounded",
+          "headingSize": "48px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "events",
+          "height": 766,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Unbounded",
+          "headingSize": "53.6px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "story",
+          "height": 617,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Unbounded",
+          "headingSize": "53.6px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "gallery",
+          "height": 1129,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Unbounded",
+          "headingSize": "53.6px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "rsvp",
+          "height": 692,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Unbounded",
+          "headingSize": "53.6px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "image_break",
+          "height": 655,
+          "textAlign": "start",
+          "headingAlign": null,
+          "headingFont": null,
+          "headingSize": null,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "digital_gift",
+          "height": 425,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Unbounded",
+          "headingSize": "53.6px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "wishes",
+          "height": 727,
+          "textAlign": "start",
+          "headingAlign": "start",
+          "headingFont": "Unbounded",
+          "headingSize": "53.6px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "type": "closing",
+          "height": 576,
+          "textAlign": "start",
+          "headingAlign": "center",
+          "headingFont": "Unbounded",
+          "headingSize": "65.6px",
+          "bg": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "sampleRadii": [
+        "0px",
+        "24px",
+        "20px",
+        "22px",
+        "18px",
+        "12px"
+      ],
+      "fixedFloating": 1,
+      "zeroOpacitySections": 0,
+      "domSvgCount": 16,
+      "hasCustomTemplateAssets": true,
+      "errors": [],
+      "bandPositions": {
+        "couple": 481,
+        "events": 2174,
+        "gallery": 3556,
+        "rsvp": 4685,
+        "closing": 7184
+      }
+    },
+    "mobileCover": {
+      "overflowX": 0,
+      "scrollHeight": 844,
+      "h1Size": "38.4px",
+      "h1Font": "Unbounded",
+      "brokenImgCount": 0
+    },
+    "mobileBody": {
+      "overflowX": 0,
+      "scrollHeight": 8430,
+      "zeroOpacitySections": 0,
+      "brokenImgCount": 0
+    },
+    "widthSweepOverflow": {
+      "320": 0,
+      "375": 0,
+      "430": 0,
+      "768": 0,
+      "1024": 0
+    },
+    "parity_editor": {
+      "h": 8200,
+      "sec": 11,
+      "ovf": 0
+    },
+    "parity_published": {
+      "h": 7909,
+      "sec": 11,
+      "ovf": 0
+    }
+  }
+}

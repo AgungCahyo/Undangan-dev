@@ -707,20 +707,20 @@ function makeClassicSignatureDocument(): InvitationDocumentV1 {
   const base = structuredClone(nadiaDimasDocument);
   base.meta.title = "Sekar & Damar Wedding";
   base.meta.description = "Undangan pernikahan Sekarayu Larasati & Damar Kusuma.";
-  base.template = { id: "classic-signature", version: "1.0.0" };
+  base.template = { id: "classic-signature", version: "2.0.0" };
   base.theme = {
     name: "gold",
     allowGuestThemeSwitch: false,
-    fonts: {
-      display: "Cormorant Garamond",
-      body: "DM Sans",
-    },
   };
   base.cover = {
     label: "THE WEDDING OF",
-    image: "/images/gallery-6.jpg",
+    image: "/images/templates/classic-signature-v2/atelier-still.jpg",
     guestGreetingLabel: "Kepada Yth. Bapak/Ibu/Saudara/i",
     openHint: "Ketuk segel untuk membuka",
+    layoutVariant: "asymmetric",
+    showCornerFrame: true,
+    showFlourish: true,
+    showMonogram: true,
   };
   base.couple = {
     bride: {
@@ -2121,14 +2121,14 @@ export const TEMPLATE_CATALOG: readonly TemplateCatalogItem[] = [
     key: "classic-signature",
     slug: "classic-signature",
     label: "Classic Signature",
-    tagline: "Segel lilin & kaligrafi klasik",
+    tagline: "Seni monogram terukir & kertas katun",
     description:
-      "Desain signature ikonik KalaNikah dengan segel lilin interaktif, kaligrafi Pinyon Script, foto mempelai asimetris, dan 12 bagian lengkap.",
+      "Edisi kedua Classic Signature bergaya rumah mode stationery couture: monogram guilloché terukir presisi, tipografi Bodoni Moda & Source Serif 4, kertas katun hangat gading, tinta hitam pekat, serta program acara lipat formal.",
     category: "classic",
     tier: "free",
     theme: "gold",
-    previewImage: "/images/templates/thumb-classic-signature.jpg",
-    highlights: ["Segel Lilin Asli", "Kaligrafi Pinyon Script", "12 Bagian Lengkap"],
+    previewImage: "/images/templates/classic-signature-v2/atelier-still.jpg",
+    highlights: ["Monogram Guilloché GSAP", "Bodoni Moda & Source Serif 4", "Buku Program Terukir"],
     document: makeClassicSignatureDocument(),
   },
   {

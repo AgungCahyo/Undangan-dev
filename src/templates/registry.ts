@@ -25,6 +25,8 @@ import { classicBurgundyV2Template } from "./classic-burgundy-v2";
 import { classicBurgundyV2Components } from "./classic-burgundy-v2/components";
 import { classicSignatureTemplate } from "./classic-signature";
 import { classicSignatureComponents } from "./classic-signature/components";
+import { classicSignatureV2Template } from "./classic-signature-v2";
+import { classicSignatureV2Components } from "./classic-signature-v2/components";
 import { theHeritageTemplate } from "./the-heritage";
 import { theHeritageComponents } from "./the-heritage/components";
 import { theMagazineTemplate } from "./the-magazine";
@@ -88,7 +90,7 @@ export const TEMPLATE_DESIGN_SYSTEMS: Record<TemplateId, TemplateDesignSystem> =
   "rose-terracotta": roseTerracottaV2Template,
   "coastal-navy": coastalNavyTemplate,
   "classic-burgundy": classicBurgundyV2Template,
-  "classic-signature": classicSignatureTemplate,
+  "classic-signature": classicSignatureV2Template,
   "the-heritage": theHeritageTemplate,
   "the-magazine": theMagazineTemplate,
   "the-garden": theGardenTemplate,
@@ -106,7 +108,7 @@ export const TEMPLATE_DESIGN_SYSTEM_LIST: readonly TemplateDesignSystem[] = [
   roseTerracottaV2Template,
   coastalNavyTemplate,
   classicBurgundyV2Template,
-  classicSignatureTemplate,
+  classicSignatureV2Template,
   theHeritageTemplate,
   theMagazineTemplate,
   theGardenTemplate,
@@ -124,7 +126,7 @@ const TEMPLATE_COMPONENT_BUNDLES: Record<TemplateId, TemplateComponentOverrides>
   "rose-terracotta": roseTerracottaV2Components,
   "coastal-navy": coastalNavyComponents,
   "classic-burgundy": classicBurgundyV2Components,
-  "classic-signature": classicSignatureComponents,
+  "classic-signature": classicSignatureV2Components,
   "the-heritage": theHeritageComponents,
   "the-magazine": theMagazineComponents,
   "the-garden": theGardenComponents,
@@ -147,7 +149,7 @@ export const DEFAULT_TEMPLATE_VERSIONS: Record<TemplateId, string> = {
   "rose-terracotta": roseTerracottaV2Template.version,
   "coastal-navy": coastalNavyTemplate.version,
   "classic-burgundy": classicBurgundyV2Template.version,
-  "classic-signature": classicSignatureTemplate.version,
+  "classic-signature": classicSignatureV2Template.version,
   "the-heritage": theHeritageTemplate.version,
   "the-magazine": theMagazineTemplate.version,
   "the-garden": theGardenTemplate.version,
@@ -197,6 +199,14 @@ export const TEMPLATE_VERSION_ENTRIES: Record<string, TemplateVersionEntry> = {
       versionStatus: "archived",
     },
     components: roseTerracottaComponents,
+    status: "archived",
+  },
+  [makeTemplateVersionKey(classicSignatureTemplate.id, classicSignatureTemplate.version)]: {
+    designSystem: {
+      ...classicSignatureTemplate,
+      versionStatus: "archived",
+    },
+    components: classicSignatureComponents,
     status: "archived",
   },
 };

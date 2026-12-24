@@ -567,4 +567,71 @@ describe("Phase 2A — Catalog integrity", () => {
     expect(v1Html).toContain("kn-tpl-rose-terracotta");
     expect(v1Html).not.toContain("kn-tpl-rose-terracotta-v2");
   });
+
+  it("coexists classic-signature@1.0.0 (archived) with Art of Monogram classic-signature@2.0.0 (default)", () => {
+    expect(getDefaultTemplateVersion("classic-signature")).toBe("2.0.0");
+    expect(TEMPLATE_DESIGN_SYSTEMS["classic-signature"].displayName).toBe("Classic Signature");
+    expect(getTemplateCatalogItem("classic-signature")?.document.template?.version).toBe("2.0.0");
+
+    const visible = getCatalogVisibleTemplates();
+    expect(visible.length).toBe(15);
+    const sigVisible = visible.filter((t) => t.id === "classic-signature");
+    expect(sigVisible.map((t) => t.version)).toEqual(["2.0.0"]);
+
+    // Photo-less Classic Signature v2 cover uses atelier-still.jpg fallback without broken src
+    const photolessDoc: InvitationDocumentV1 = {
+      ...structuredClone(nadiaDimasDocument),
+      template: { id: "classic-signature", version: "2.0.0" },
+      cover: {
+        ...nadiaDimasDocument.cover,
+        image: "",
+        openHint: "",
+        label: "",
+      },
+    };
+    const v2Html = renderToStaticMarkup(
+      createElement(
+        MusicProvider,
+        null,
+        createElement(DocumentRenderer, {
+          document: photolessDoc,
+          renderMode: "published",
+          mode: "public",
+        })
+      )
+    );
+    expect(v2Html).toContain('data-kn-template-version="2.0.0"');
+    expect(v2Html).toContain("kn-tpl-classic-signature-v2");
+    expect(v2Html).toContain("atelier-still.jpg");
+    expect(v2Html).toContain("monogram-engraved-crest");
+    expect(v2Html).not.toContain('src=""');
+
+    // Legacy classic-signature@1.0.0 remains pinned, archived, and renders its original v1 namespace
+    const v1Doc: InvitationDocumentV1 = {
+      ...structuredClone(nadiaDimasDocument),
+      template: { id: "classic-signature", version: "1.0.0" },
+    };
+    const v1Res = resolveTemplateVersion(v1Doc);
+    expect(v1Res.ok).toBe(true);
+    if (v1Res.ok) {
+      expect(v1Res.resolvedVersion).toBe("1.0.0");
+      expect(v1Res.isArchivedVersion).toBe(true);
+      expect(v1Res.designSystem.namespace).toBe("kn-tpl-classic-signature");
+    }
+
+    const v1Html = renderToStaticMarkup(
+      createElement(
+        MusicProvider,
+        null,
+        createElement(DocumentRenderer, {
+          document: v1Doc,
+          renderMode: "published",
+          mode: "public",
+        })
+      )
+    );
+    expect(v1Html).toContain('data-kn-template-version="1.0.0"');
+    expect(v1Html).toContain("kn-tpl-classic-signature");
+    expect(v1Html).not.toContain("kn-tpl-classic-signature-v2");
+  });
 });

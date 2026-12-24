@@ -34,7 +34,7 @@ export const STARTER_TEMPLATE_OPTIONS: readonly StarterTemplateOption[] = [
   { key: "rose-terracotta", label: "Rose Terracotta", previewImage: "/images/templates/rose-terracotta-v2/courtyard-arch.jpg", tier: "free", categoryLabel: "Editorial" },
   { key: "coastal-navy", label: "Coastal Navy", previewImage: "/images/templates/thumb-coastal-navy.jpg", tier: "free", categoryLabel: "Klasik" },
   { key: "classic-burgundy", label: "Balai Keraton", previewImage: "/images/templates/balai-keraton/pendopo-arch.jpg", tier: "free", categoryLabel: "Klasik" },
-  { key: "classic-signature", label: "Classic Signature", previewImage: "/images/templates/thumb-classic-signature.jpg", tier: "free", categoryLabel: "Klasik" },
+  { key: "classic-signature", label: "Classic Signature", previewImage: "/images/templates/classic-signature-v2/atelier-still.jpg", tier: "free", categoryLabel: "Klasik" },
   { key: "the-heritage", label: "The Heritage", previewImage: "/images/templates/thumb-the-heritage.jpg", tier: "free", categoryLabel: "Klasik" },
   { key: "the-magazine", label: "The Magazine", previewImage: "/images/templates/thumb-the-magazine.jpg", tier: "free", categoryLabel: "Editorial" },
   { key: "the-garden", label: "The Garden", previewImage: "/images/templates/thumb-the-garden.jpg", tier: "free", categoryLabel: "Botanical" },

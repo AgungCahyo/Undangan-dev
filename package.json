@@ -12,9 +12,11 @@
     "test:e2e:list": "playwright test --list"
   },
   "dependencies": {
+    "@gsap/react": "^2.1.2",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.112.3",
     "date-fns": "^4.4.0",
+    "gsap": "^3.15.1",
     "jszip": "^3.10.2",
     "lucide-react": "^1.31.0",
     "motion": "^13.1.0",

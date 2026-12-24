@@ -431,4 +431,72 @@ describe("Phase 2A — Catalog integrity", () => {
     expect(v1Html).toContain("kn-tpl-classic-burgundy");
     expect(v1Html).not.toContain("kn-tpl-classic-burgundy-v2");
   });
+
+  it("coexists botanical-sage@1.0.0 (archived) with Botanical Sage Pavilion v2 botanical-sage@2.0.0 (default)", () => {
+    expect(getDefaultTemplateVersion("botanical-sage")).toBe("2.0.0");
+    expect(TEMPLATE_DESIGN_SYSTEMS["botanical-sage"].displayName).toBe("Botanical Sage");
+    expect(getTemplateCatalogItem("botanical-sage")?.document.template?.version).toBe("2.0.0");
+
+    const visible = getCatalogVisibleTemplates();
+    expect(visible.length).toBe(15);
+    const sageVisible = visible.filter((t) => t.id === "botanical-sage");
+    expect(sageVisible.map((t) => t.version)).toEqual(["2.0.0"]);
+
+    // Photo-less Botanical Sage v2 cover uses conservatory-hero fallback without broken src or segel copy
+    const photolessDoc: InvitationDocumentV1 = {
+      ...structuredClone(nadiaDimasDocument),
+      template: { id: "botanical-sage", version: "2.0.0" },
+      cover: {
+        ...nadiaDimasDocument.cover,
+        image: "",
+        openHint: "",
+        label: "",
+      },
+    };
+    const v2Html = renderToStaticMarkup(
+      createElement(
+        MusicProvider,
+        null,
+        createElement(DocumentRenderer, {
+          document: photolessDoc,
+          renderMode: "published",
+          mode: "public",
+        })
+      )
+    );
+    expect(v2Html).toContain('data-kn-template-version="2.0.0"');
+    expect(v2Html).toContain("kn-tpl-botanical-sage-v2");
+    expect(v2Html).toContain("conservatory-hero.jpg");
+    expect(v2Html).toContain("Buka Undangan");
+    expect(v2Html.toLowerCase()).not.toContain("ketuk segel");
+    expect(v2Html).not.toContain('src=""');
+
+    // Legacy botanical-sage@1.0.0 remains pinned, archived, and renders its original v1 namespace
+    const v1Doc: InvitationDocumentV1 = {
+      ...structuredClone(nadiaDimasDocument),
+      template: { id: "botanical-sage", version: "1.0.0" },
+    };
+    const v1Res = resolveTemplateVersion(v1Doc);
+    expect(v1Res.ok).toBe(true);
+    if (v1Res.ok) {
+      expect(v1Res.resolvedVersion).toBe("1.0.0");
+      expect(v1Res.isArchivedVersion).toBe(true);
+      expect(v1Res.designSystem.namespace).toBe("kn-tpl-botanical-sage");
+    }
+
+    const v1Html = renderToStaticMarkup(
+      createElement(
+        MusicProvider,
+        null,
+        createElement(DocumentRenderer, {
+          document: v1Doc,
+          renderMode: "published",
+          mode: "public",
+        })
+      )
+    );
+    expect(v1Html).toContain('data-kn-template-version="1.0.0"');
+    expect(v1Html).toContain("kn-tpl-botanical-sage");
+    expect(v1Html).not.toContain("kn-tpl-botanical-sage-v2");
+  });
 });

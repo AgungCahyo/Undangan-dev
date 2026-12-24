@@ -109,8 +109,8 @@ describe("Independent template design systems", () => {
   it("builds isolated per-template CSS only for the active template", () => {
     const botanical = TEMPLATE_DESIGN_SYSTEMS["botanical-sage"];
     const publicCss = buildTemplateStylesheet(botanical, { mode: "public" });
-    expect(publicCss).toContain("botanical-sage@1.0.0");
-    expect(publicCss).toContain(".kn-tpl-botanical-sage");
+    expect(publicCss).toContain("botanical-sage@2.0.0");
+    expect(publicCss).toContain(".kn-tpl-botanical-sage-v2");
     expect(publicCss).toContain("@media (max-width: 640px)");
     expect(publicCss).not.toContain(".kn-tpl-coastal-navy");
     expect(publicCss).not.toContain(".kn-tpl-classic-burgundy");

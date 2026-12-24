@@ -7,6 +7,8 @@ import type {
 } from "./types";
 import { botanicalSageTemplate } from "./botanical-sage";
 import { botanicalSageComponents } from "./botanical-sage/components";
+import { botanicalSageV2Template } from "./botanical-sage-v2";
+import { botanicalSageV2Components } from "./botanical-sage-v2/components";
 import { editorialGoldTemplate } from "./editorial-gold";
 import { editorialGoldComponents } from "./editorial-gold/components";
 import { minimalIvoryTemplate } from "./minimal-ivory";
@@ -78,7 +80,7 @@ export function makeTemplateVersionKey(id: string, version: string): string {
 }
 
 export const TEMPLATE_DESIGN_SYSTEMS: Record<TemplateId, TemplateDesignSystem> = {
-  "botanical-sage": botanicalSageTemplate,
+  "botanical-sage": botanicalSageV2Template,
   "editorial-gold": editorialGoldTemplate,
   "minimal-ivory": minimalIvoryTemplate,
   "rose-terracotta": roseTerracottaTemplate,
@@ -96,7 +98,7 @@ export const TEMPLATE_DESIGN_SYSTEMS: Record<TemplateId, TemplateDesignSystem> =
 };
 
 export const TEMPLATE_DESIGN_SYSTEM_LIST: readonly TemplateDesignSystem[] = [
-  botanicalSageTemplate,
+  botanicalSageV2Template,
   editorialGoldTemplate,
   minimalIvoryTemplate,
   roseTerracottaTemplate,
@@ -114,7 +116,7 @@ export const TEMPLATE_DESIGN_SYSTEM_LIST: readonly TemplateDesignSystem[] = [
 ];
 
 const TEMPLATE_COMPONENT_BUNDLES: Record<TemplateId, TemplateComponentOverrides> = {
-  "botanical-sage": botanicalSageComponents,
+  "botanical-sage": botanicalSageV2Components,
   "editorial-gold": editorialGoldComponents,
   "minimal-ivory": minimalIvoryComponents,
   "rose-terracotta": roseTerracottaComponents,
@@ -137,7 +139,7 @@ const TEMPLATE_COMPONENT_BUNDLES: Record<TemplateId, TemplateComponentOverrides>
  * documents that explicitly switch templates; existing pinned invitations stay untouched.
  */
 export const DEFAULT_TEMPLATE_VERSIONS: Record<TemplateId, string> = {
-  "botanical-sage": botanicalSageTemplate.version,
+  "botanical-sage": botanicalSageV2Template.version,
   "editorial-gold": editorialGoldTemplate.version,
   "minimal-ivory": minimalIvoryTemplate.version,
   "rose-terracotta": roseTerracottaTemplate.version,
@@ -170,7 +172,15 @@ export const TEMPLATE_VERSION_ENTRIES: Record<string, TemplateVersionEntry> = {
       },
     ])
   ),
-  // Frozen historical v1 snapshot — kept permanently renderable for pinned customer invitations.
+  // Frozen historical v1 snapshots — kept permanently renderable for pinned customer invitations.
+  [makeTemplateVersionKey(botanicalSageTemplate.id, botanicalSageTemplate.version)]: {
+    designSystem: {
+      ...botanicalSageTemplate,
+      versionStatus: "archived",
+    },
+    components: botanicalSageComponents,
+    status: "archived",
+  },
   [makeTemplateVersionKey(classicBurgundyTemplate.id, classicBurgundyTemplate.version)]: {
     designSystem: {
       ...classicBurgundyTemplate,

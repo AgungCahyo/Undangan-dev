@@ -200,11 +200,145 @@ function syncTemplateDemoMetadata(
 
 function makeBotanicalSageCatalogDocument(): InvitationDocumentV1 {
   const base = structuredClone(nadiaDimasDocument);
-  return ensureCoreTemplateSections(base, {
-    wishesLabel: "Ucapan & Doa",
-    giftLabel: "Tanda Kasih",
-    accountNumberPrefix: "71002345",
+  base.meta.title = "Kinasih & Prakasa — Pavilion Botanik";
+  base.meta.description = "Undangan pernikahan Pavilion Botanik Kinasih Larasati & Prakasa Adi.";
+  base.template = { id: "botanical-sage", version: "2.0.0" };
+  base.theme = {
+    name: "sage",
+    allowGuestThemeSwitch: false,
+  };
+  base.cover = {
+    label: "UNDANGAN PERNIKAHAN",
+    image: "/images/templates/botanical-sage-v2/conservatory-hero.jpg",
+    guestGreetingLabel: "Kepada Yth. Bapak/Ibu/Saudara/i",
+    openHint: "Ketuk untuk membuka undangan",
+    layoutVariant: "centered",
+    showCornerFrame: true,
+    showFlourish: true,
+    showMonogram: true,
+  };
+  base.couple = {
+    bride: {
+      ...base.couple.bride,
+      name: "Kinasih Larasati",
+      fullName: "Kinasih Larasati Dewi",
+      displayName: "Kinasih Larasati",
+      shortName: "Kinasih",
+      monogramInitial: "K",
+      roleLabel: "Mempelai Wanita",
+      parents: ["Bp. Darmanto Adi", "Ibu Sri Handayani"],
+    },
+    groom: {
+      ...base.couple.groom,
+      name: "Prakasa Adi",
+      fullName: "Prakasa Adi Nugroho",
+      displayName: "Prakasa Adi",
+      shortName: "Prakasa",
+      monogramInitial: "P",
+      roleLabel: "Mempelai Pria",
+      parents: ["Bp. Wibowo Nugroho", "Ibu Ratna Kusuma"],
+    },
+    displayPair: "Kinasih & Prakasa",
+  };
+  base.wedding = {
+    date: "2027-07-24",
+    displayDate: "24 Juli 2027",
+    timezone: "Asia/Jakarta",
+  };
+  base.sections = base.sections.map((section) => {
+    if (section.type === "couple") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          sectionLabel: "Kedua Mempelai",
+        },
+      };
+    }
+    if (section.type === "events") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          sectionLabel: "Jadwal Acara",
+          items: [
+            {
+              id: "akad-bs2",
+              title: "Akad Nikah",
+              dateISO: "2027-07-24",
+              dayName: "Sabtu",
+              times: [{ label: "Pagi", value: "08:30 – 10:00 WIB" }],
+              venue: "Rumah Kaca Konservatori Kebun Raya",
+              address: "Jl. Ir. H. Juanda No. 13, Bogor Tengah",
+              mapsUrl: "https://maps.google.com/?q=Kebun+Raya+Bogor",
+              rsvpEnabled: true,
+            },
+            {
+              id: "resepsi-bs2",
+              title: "Resepsi Taman",
+              dateISO: "2027-07-24",
+              dayName: "Sabtu",
+              times: [{ label: "Siang", value: "11:30 – 14:30 WIB" }],
+              venue: "Pavilion Batu Kapur Menteng",
+              address: "Jl. Taman Sunda Kelapa No. 16, Jakarta Pusat",
+              mapsUrl: "https://maps.google.com/?q=Menteng+Jakarta+Pusat",
+              rsvpEnabled: true,
+            },
+          ],
+        },
+      };
+    }
+    if (section.type === "image_break") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          image: "/images/templates/botanical-sage-v2/conservatory-courtyard.jpg",
+          caption: "Halaman pavilion konservatori menjelang hari bahagia.",
+        },
+      };
+    }
+    if (section.type === "story") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          sectionLabel: "Kisah Perjalanan",
+        },
+      };
+    }
+    if (section.type === "gallery") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          sectionLabel: "Galeri Momen",
+        },
+      };
+    }
+    if (section.type === "closing") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          eyebrow: "Terima Kasih",
+        },
+      };
+    }
+    return section;
   });
+  return syncTemplateDemoMetadata(
+    ensureCoreTemplateSections(base, {
+      wishesLabel: "Ucapan & Doa",
+      giftLabel: "Tanda Kasih",
+      accountNumberPrefix: "71002345",
+    }),
+    {
+      familyNote: "Keluarga Besar Adi & Nugroho",
+      rsvpDeadline: "14 Juli 2027",
+      giftAccountPrefix: "71002345",
+    }
+  );
 }
 
 function makeEditorialGoldCatalogDocument(): InvitationDocumentV1 {
@@ -1828,13 +1962,14 @@ export const TEMPLATE_CATALOG: readonly TemplateCatalogItem[] = [
     key: "botanical-sage",
     slug: "botanical-sage",
     label: "Botanical Sage",
-    tagline: "Alami, intim & tenang",
-    description: "Palet hijau lembut dengan susunan section ringkas untuk konsep garden atau intimate wedding.",
+    tagline: "Pavilion kaca botani & batu kapur",
+    description:
+      "Edisi Pavilion Botanik bergaya konservatori rumah kaca modern: bingkai kaca garis kuningan halus, kontras batu kapur sage muda dan cemara gelap, diptych mempelai simetris, serta jadwal pavilion.",
     category: "botanical",
     tier: "free",
     theme: "sage",
-    previewImage: "/images/templates/thumb-botanical-sage.jpg",
-    highlights: ["Tema Sage", "RSVP, Ucapan & Hadiah", "Galeri & Kisah"],
+    previewImage: "/images/templates/botanical-sage-v2/conservatory-hero.jpg",
+    highlights: ["Pavilion Konservatori", "RSVP, Ucapan & Hadiah", "12 Bagian Lengkap"],
     document: makeBotanicalSageCatalogDocument(),
   },
   {

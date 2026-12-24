@@ -28,7 +28,7 @@ export interface StarterTemplateOption {
  * keeping client dashboards and dropdowns out of the heavy template catalog bundle.
  */
 export const STARTER_TEMPLATE_OPTIONS: readonly StarterTemplateOption[] = [
-  { key: "botanical-sage", label: "Botanical Sage", previewImage: "/images/templates/thumb-botanical-sage.jpg", tier: "free", categoryLabel: "Botanical" },
+  { key: "botanical-sage", label: "Botanical Sage", previewImage: "/images/templates/botanical-sage-v2/conservatory-hero.jpg", tier: "free", categoryLabel: "Botanical" },
   { key: "editorial-gold", label: "Editorial Gold", previewImage: "/images/templates/thumb-editorial-gold.jpg", tier: "free", categoryLabel: "Editorial" },
   { key: "minimal-ivory", label: "Minimal Ivory", previewImage: "/images/templates/thumb-minimal-ivory.jpg", tier: "free", categoryLabel: "Minimalis" },
   { key: "rose-terracotta", label: "Rose Terracotta", previewImage: "/images/templates/thumb-rose-terracotta.jpg", tier: "free", categoryLabel: "Editorial" },

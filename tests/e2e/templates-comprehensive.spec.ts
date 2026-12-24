@@ -130,7 +130,10 @@ test.describe("Comprehensive 7-Template Audit & Responsive Verification", () => 
                 }
               });
             const hasCouple = Boolean(root?.querySelector(`[data-kn-role="${coupleRole}"]`));
-            const hasNamespaceClass = Boolean(root?.classList.contains(`kn-tpl-${templateId}`));
+            const hasNamespaceClass = Boolean(
+              root?.classList.contains(`kn-tpl-${templateId}`) ||
+                root?.classList.contains(`kn-tpl-${templateId}-v2`)
+            );
             const otherTemplates = Array.from(document.querySelectorAll("[data-kn-template]"))
               .map((el) => el.getAttribute("data-kn-template"))
               .filter((id) => id !== templateId);

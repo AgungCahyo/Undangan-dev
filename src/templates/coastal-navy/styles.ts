@@ -7,7 +7,8 @@ export const coastalNavyBaseCss = `
 }
 
 ${NS} {
-  --kn-tpl-font-display: var(--font-cinzel), Georgia, "Times New Roman", serif;
+  --kn-tpl-font-display: var(--font-baskerville), Georgia, "Times New Roman", serif;
+  --kn-tpl-font-accent: var(--font-cinzel), Georgia, "Times New Roman", serif;
   --kn-tpl-font-body: var(--font-dm-sans), system-ui, sans-serif;
   --font-display: var(--kn-tpl-font-display);
   --font-body: var(--kn-tpl-font-body);
@@ -17,10 +18,10 @@ ${NS} {
   font-family: var(--kn-tpl-font-body);
   background-image: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--accent) 7%, transparent) 0%,
+    color-mix(in srgb, var(--accent) 6%, transparent) 0%,
     transparent 16%,
     transparent 84%,
-    color-mix(in srgb, var(--accent) 7%, transparent) 100%
+    color-mix(in srgb, var(--accent) 6%, transparent) 100%
   );
 }
 
@@ -29,8 +30,9 @@ ${NS} h2,
 ${NS} h3,
 ${NS} h4 {
   font-family: var(--kn-tpl-font-display);
-  letter-spacing: 0.06em;
-  font-weight: 500;
+  letter-spacing: 0.015em;
+  font-weight: 400;
+  text-wrap: balance;
 }
 
 ${NS} .section {
@@ -42,17 +44,17 @@ ${NS} .section-inner {
 }
 
 ${NS} .eyebrow {
-  font-family: var(--kn-tpl-font-display);
-  font-size: 0.65rem;
+  font-family: var(--kn-tpl-font-accent);
+  font-size: 0.64rem;
   letter-spacing: 0.28em;
   text-transform: uppercase;
   color: var(--accent);
 }
 
 ${NS} .section-divider {
-  height: 2px;
+  height: 1px;
   background: var(--text-primary);
-  opacity: 0.14;
+  opacity: 0.16;
 }
 
 ${NS} .btn-editorial {
@@ -65,7 +67,7 @@ ${NS} .btn-editorial {
   padding: 0.68rem 1.5rem;
   background-color: var(--text-primary);
   color: var(--bg-primary);
-  font-family: var(--kn-tpl-font-display);
+  font-family: var(--kn-tpl-font-accent);
   font-size: 0.66rem;
   letter-spacing: 0.22em;
   text-transform: uppercase;
@@ -101,7 +103,7 @@ ${NS} .input-editorial {
 }
 
 ${NS} [data-kn-role="gala-card"] {
-  border: 1px solid var(--text-primary);
+  border: 1px solid color-mix(in srgb, var(--text-primary) 28%, var(--border));
   background: var(--bg-elevated);
   animation: kn-tpl-coastal-navy-fade 0.65s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }

@@ -12,16 +12,20 @@ export const classicSignatureConfig: Omit<
   category: "classic",
   tagline: "Desain perdana segel lilin",
   description:
-    "Tampilan klasik perdana KalaNikah dengan sampul segel lilin penuh foto, kaligrafi Maellen, potret mempelai bertingkat dengan watermark inisial, dan galeri kolase editorial.",
+    "Tampilan signature romantis & timeless KalaNikah dengan sampul segel lilin interaktif, kaligrafi Pinyon Script pada nama mempelai, heading Cormorant Garamond, dan galeri kolase editorial.",
   typography: {
     displayFontName: "Cormorant Garamond",
     displayFontStack: 'var(--font-cormorant), Georgia, "Times New Roman", serif',
+    namesFontStack: 'var(--font-pinyon), "Maellen", cursive',
+    namesLineHeight: "1.2",
+    namesPaddingX: "0.35rem",
     bodyFontName: "DM Sans",
     bodyFontStack: "var(--font-dm-sans), system-ui, sans-serif",
-    accentFontStack: '"Maellen", cursive',
+    bodyLineHeight: "1.68",
+    accentFontStack: 'var(--font-pinyon), "Maellen", cursive',
     headingTracking: "-0.02em",
     headingWeight: 500,
-    eyebrowTracking: "0.32em",
+    eyebrowTracking: "0.3em",
     baseScale: "15px",
   },
   spacing: {

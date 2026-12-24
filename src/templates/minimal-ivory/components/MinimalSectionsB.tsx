@@ -25,20 +25,28 @@ import {
   useWishesController,
 } from "@/src/templates/shared/hooks";
 import { MinimalIndexHeading } from "./MinimalMotifs";
+import { TemplateSectionBackdrop } from "@/src/templates/shared/motion-presets";
 
 export function MinimalStory(props: TemplateStoryProps) {
   const { renderMode = "published" } = useInvitationRuntime();
   const isEditorMode = renderMode === "editor";
   const items: NonNullable<TemplateStoryProps["items"]> = props.items ?? invitation.story;
   const sectionLabel = props.sectionLabel ?? "Kisah Kami";
+  const layoutVariant = props.layoutVariant ?? "alternating";
 
   return (
     <section
       id="story"
       data-kn-render-mode={renderMode}
-      className="section bg-[var(--bg-primary)] overflow-x-clip"
+      className="relative section bg-[var(--bg-primary)] overflow-x-clip"
     >
-      <div className="section-inner">
+      <TemplateSectionBackdrop
+        image={props.backdropImage}
+        position={props.backdropPosition}
+        overlayClass="bg-[var(--bg-primary)]/88"
+        opacityClass="opacity-16"
+      />
+      <div className="section-inner relative z-[1]">
         <MinimalIndexHeading index="04" title={sectionLabel} subtitle={props.subtitle} />
 
         {items.length === 0 ? (
@@ -48,12 +56,17 @@ export function MinimalStory(props: TemplateStoryProps) {
         ) : (
           <div
             data-kn-role="modern-story-grid"
+            data-kn-story-layout={layoutVariant}
             className={
-              items.length === 1
-                ? "max-w-xl grid grid-cols-1 gap-6"
-                : items.length === 2
-                  ? "grid grid-cols-1 md:grid-cols-2 gap-6"
-                  : "grid grid-cols-1 md:grid-cols-3 gap-6"
+              layoutVariant === "timeline"
+                ? "relative border-l border-[var(--border)] pl-5 sm:pl-8 space-y-6 max-w-2xl"
+                : layoutVariant === "stacked"
+                  ? "max-w-2xl space-y-6"
+                  : items.length === 1
+                    ? "max-w-xl grid grid-cols-1 gap-6"
+                    : items.length === 2
+                      ? "grid grid-cols-1 md:grid-cols-2 gap-6"
+                      : "grid grid-cols-1 md:grid-cols-3 gap-6"
             }
           >
             {items.map((item, idx) => (
@@ -65,8 +78,14 @@ export function MinimalStory(props: TemplateStoryProps) {
                 viewport={viewportOnce}
                 variants={fadeUp}
                 transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.06 }}
-                className="space-y-3 min-w-0"
+                className="relative space-y-3 min-w-0"
               >
+                {layoutVariant === "timeline" && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -left-[25px] sm:-left-[37px] top-6 h-2.5 w-2.5 bg-[var(--text-primary)]"
+                  />
+                )}
                 <div className="flex items-center justify-between font-mono text-[10px] text-[var(--text-tertiary)] uppercase tracking-[0.14em]">
                   <span>{String(idx + 1).padStart(2, "0")}</span>
                   {item.date && <time>{item.date}</time>}
@@ -433,7 +452,7 @@ export function MinimalDigitalGift(props: TemplateDigitalGiftProps) {
               <button
                 type="button"
                 onClick={() => gift.setIsRevealed(true)}
-                className="btn-editorial shrink-0 min-h-[42px]"
+                className="btn-editorial shrink-0 min-h-[44px]"
               >
                 Lihat Rekening
               </button>
@@ -463,7 +482,7 @@ export function MinimalDigitalGift(props: TemplateDigitalGiftProps) {
                           aria-selected={active}
                           onClick={() => {
                             gift.setActiveOwner(owner.id);
-                            gift.setCopied(null);
+                            gift.setCopiedId(null);
                           }}
                           className={`flex-1 sm:flex-none px-4 py-2 min-h-[44px] border border-[var(--border)] sm:border-0 font-display text-xs uppercase tracking-wider ${
                             idx > 0 ? "sm:border-l sm:border-[var(--border)]" : ""
@@ -534,7 +553,7 @@ export function MinimalClosing({
   message = invitation.closing.message,
   signatureHeading = invitation.closing.couple,
   familyNote = "",
-  monogram = "A & T",
+  monogram = "",
 }: TemplateClosingProps) {
   const { renderMode = "published" } = useInvitationRuntime();
   const isEditorMode = renderMode === "editor";
@@ -543,6 +562,7 @@ export function MinimalClosing({
 
   return (
     <section
+      id="closing"
       data-kn-render-mode={renderMode}
       className="section bg-[var(--bg-secondary)] overflow-x-clip"
     >

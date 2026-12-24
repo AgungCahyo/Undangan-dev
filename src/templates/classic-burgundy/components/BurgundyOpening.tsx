@@ -85,7 +85,9 @@ export function BurgundyOpening(props: TemplateOpeningProps) {
         <div
           data-kn-role="luxury-double-frame"
           className={`w-full ${
-            isEditorial ? "max-w-[116px] sm:max-w-[290px] lg:max-w-[320px]" : "max-w-[116px] sm:max-w-[240px]"
+            isEditorial
+              ? "max-w-[180px] sm:max-w-[280px] lg:max-w-[330px]"
+              : "max-w-[180px] sm:max-w-[250px]"
           }`}
         >
           <div data-kn-role="luxury-double-inner" className="p-1.5">
@@ -105,7 +107,7 @@ export function BurgundyOpening(props: TemplateOpeningProps) {
                 />
               ) : (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-[var(--bg-secondary)] px-3 text-center">
-                  <span className="font-display text-2xl sm:text-3xl tracking-[0.16em] text-[var(--accent)]/80">
+                  <span className="burgundy-script text-4xl sm:text-5xl text-[var(--accent)]/85">
                     {monogram}
                   </span>
                   <span className="font-body text-[9px] sm:text-[10px] uppercase tracking-[0.16em] text-[var(--text-tertiary)]">
@@ -136,10 +138,12 @@ export function BurgundyOpening(props: TemplateOpeningProps) {
         <h1
           data-kn-role="luxury-cover-title"
           style={headingFontStyle}
-          className="font-display text-[clamp(1.6rem,5.5vw,4.15rem)] font-medium leading-[1.1] text-[var(--text-primary)] break-words max-w-full"
+          className="font-display text-[clamp(1.85rem,5.8vw,4.35rem)] font-medium leading-[1.12] text-[var(--text-primary)] break-words max-w-full"
         >
           <span className="inline-block max-w-full">{brideHeading}</span>
-          <span className="mx-1.5 sm:mx-2 text-[var(--accent)] italic font-normal">&amp;</span>
+          <span className="burgundy-script mx-2 sm:mx-3 text-[1.12em] text-[var(--accent)] inline-block align-middle px-0.5">
+            &amp;
+          </span>
           <span className="inline-block max-w-full">{groomHeading}</span>
         </h1>
 
@@ -152,7 +156,7 @@ export function BurgundyOpening(props: TemplateOpeningProps) {
         {displayDate && (
           <p
             style={secondaryTextStyle}
-            className="font-body text-sm sm:text-lg italic text-[var(--text-secondary)]"
+            className="font-body text-sm sm:text-lg italic tabular-nums text-[var(--text-secondary)]"
           >
             {displayDate}
           </p>

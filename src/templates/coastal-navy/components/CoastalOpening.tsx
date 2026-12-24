@@ -71,7 +71,7 @@ export function CoastalOpening(props: TemplateOpeningProps) {
       data-inv-cover-layout={layoutVariant}
       data-inv-cover-monogram={showMonogram ? "visible" : "hidden"}
       data-kn-role="gala-cover-stage"
-      className="relative z-10 flex h-full min-h-[inherit] w-full flex-col justify-between px-4 pt-[calc(var(--kn-preview-header-h,0px)+0.5rem)] pb-2 sm:px-10 sm:py-7 md:px-14 max-w-6xl mx-auto"
+      className="relative z-10 flex h-full min-h-[inherit] w-full flex-col justify-between px-5 pt-[calc(var(--kn-preview-header-h,0px)+1.15rem)] pb-5 sm:px-10 sm:pt-[calc(var(--kn-preview-header-h,0px)+1.75rem)] sm:pb-8 md:px-14 max-w-6xl mx-auto"
     >
       {/* Top Gala Navy Header Strip */}
       <div
@@ -95,8 +95,8 @@ export function CoastalOpening(props: TemplateOpeningProps) {
           data-kn-role="gala-cover-photo"
           className={`w-full ${
             isEditorial
-              ? "md:order-2 max-w-[120px] sm:max-w-[240px] md:max-w-[320px] mx-auto"
-              : "max-w-[120px] sm:max-w-[240px]"
+              ? "md:order-2 max-w-[180px] sm:max-w-[260px] md:max-w-[330px] mx-auto"
+              : "max-w-[180px] sm:max-w-[250px]"
           }`}
         >
           <div data-kn-role="gala-card" className="p-1 sm:p-2">
@@ -145,11 +145,11 @@ export function CoastalOpening(props: TemplateOpeningProps) {
           <h1
             data-kn-role="gala-cover-title"
             style={headingFontStyle}
-            className="font-display text-[clamp(1.35rem,5.2vw,3.9rem)] font-medium uppercase leading-[1.12] tracking-[0.05em] sm:tracking-[0.06em] text-[var(--text-primary)] break-words max-w-full"
+            className="font-display text-[clamp(1.65rem,5.2vw,3.9rem)] font-normal leading-[1.18] tracking-[0.015em] text-[var(--text-primary)] break-words max-w-full"
           >
-            <span className="inline sm:inline">{brideHeading}</span>
-            <span className="mx-1.5 sm:mx-3 text-[var(--accent)] font-normal">&amp;</span>
-            <span className="inline sm:inline">{groomHeading}</span>
+            <span className="inline">{brideHeading}</span>
+            <span className="mx-2 sm:mx-3 italic text-[var(--accent)] font-normal">&amp;</span>
+            <span className="inline">{groomHeading}</span>
           </h1>
 
           {showFlourish && (
@@ -181,9 +181,9 @@ export function CoastalOpening(props: TemplateOpeningProps) {
       </div>
 
       {/* Bottom Rule */}
-      <div className="w-full border-t border-[var(--text-primary)]/25 pt-1.5 sm:pt-2.5 flex flex-wrap items-center justify-between gap-2 font-display text-[10px] uppercase tracking-[0.16em] sm:tracking-[0.22em] text-[var(--text-tertiary)]">
-        <span>Formal Gala Reception</span>
-        <span>Coastal Navy</span>
+      <div className="w-full border-t border-[var(--text-primary)]/20 pt-2 sm:pt-2.5 flex flex-wrap items-center justify-between gap-2 text-[10px] uppercase tracking-[0.18em] sm:tracking-[0.24em] text-[var(--text-tertiary)] tabular-nums">
+        <span>{resolvedCover.label || "Undangan Pernikahan"}</span>
+        <span>{displayDate || monogram}</span>
       </div>
     </div>
   );

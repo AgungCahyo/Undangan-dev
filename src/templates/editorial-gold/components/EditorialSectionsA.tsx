@@ -19,6 +19,7 @@ import type {
   TemplateQuoteProps,
 } from "@/src/templates/shared/contracts";
 import {
+  TemplateGalleryCarousel,
   TemplateGalleryLightbox,
   resolveGalleryAspectClass,
   shouldUseUnoptimizedImage,
@@ -28,6 +29,7 @@ import {
   useResolvedEvents,
 } from "@/src/templates/shared/hooks";
 import { EditorialFolioHeader } from "./EditorialMotifs";
+import { TemplateReveal, TemplateSectionBackdrop } from "@/src/templates/shared/motion-presets";
 
 export function EditorialCouple(props: TemplateCoupleProps) {
   const { renderMode, isEditorMode, sectionLabel, layoutVariant, bride, groom } =
@@ -159,9 +161,15 @@ export function EditorialQuote(props: TemplateQuoteProps) {
   return (
     <section
       data-kn-render-mode={renderMode}
-      className="section bg-[var(--bg-secondary)] overflow-x-clip border-y border-[var(--border-subtle)]"
+      className="relative section bg-[var(--bg-secondary)] overflow-x-clip border-y border-[var(--border-subtle)]"
     >
-      <div className="section-inner max-w-4xl">
+      <TemplateSectionBackdrop
+        image={props.backdropImage}
+        position={props.backdropPosition}
+        overlayClass="bg-[var(--bg-secondary)]/85"
+        opacityClass="opacity-20"
+      />
+      <div className="section-inner max-w-4xl relative z-[1]">
         <motion.div
           initial={isEditorMode ? false : "hidden"}
           whileInView="visible"
@@ -329,6 +337,7 @@ export function EditorialEventDetails(props: TemplateEventDetailsProps) {
   } = useResolvedEvents(props);
 
   const isMinimal = layoutVariant === "minimal";
+  const isCards = layoutVariant === "cards";
 
   return (
     <section
@@ -344,7 +353,16 @@ export function EditorialEventDetails(props: TemplateEventDetailsProps) {
             Jadwal acara belum tersedia.
           </p>
         ) : (
-          <div className="border-t border-[var(--border)] divide-y divide-[var(--border)]">
+          <div
+            data-kn-events-layout={layoutVariant ?? "timeline"}
+            className={
+              isCards
+                ? "grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 border-t border-[var(--border)] pt-8"
+                : isMinimal
+                  ? "border-t border-[var(--border)] divide-y divide-[var(--border)]"
+                  : "relative border-l border-[var(--border)] pl-5 sm:pl-8 space-y-10 ml-1 sm:ml-2"
+            }
+          >
             {resolvedItems.map((item, idx) => {
               const { day, month, year, isValid } = splitEventDate(item.dateISO);
               const visibleTimes = item.times.filter((t) => Boolean(t.label?.trim() || t.value?.trim()));
@@ -358,11 +376,19 @@ export function EditorialEventDetails(props: TemplateEventDetailsProps) {
                   transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.08 }}
                   data-kn-role="editorial-event-row"
                   className={
-                    isMinimal
-                      ? "py-8 text-center space-y-4"
-                      : "py-9 grid grid-cols-1 md:grid-cols-[0.42fr_0.58fr] gap-6 md:gap-10 items-start"
+                    isCards
+                      ? "border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-7 space-y-5 min-w-0"
+                      : isMinimal
+                        ? "py-8 text-center space-y-4 min-w-0"
+                        : "relative py-2 grid grid-cols-1 md:grid-cols-[0.42fr_0.58fr] gap-6 md:gap-10 items-start min-w-0"
                   }
                 >
+                  {!isCards && !isMinimal && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute -left-[25px] sm:-left-[37px] top-4 h-2.5 w-2.5 rotate-45 border border-[var(--accent)] bg-[var(--bg-primary)]"
+                    />
+                  )}
                   <div className="space-y-1.5 min-w-0">
                     <p className="eyebrow">{item.title || "Acara"}</p>
                     <p className="font-display text-[clamp(2rem,4vw,2.75rem)] leading-tight text-[var(--text-primary)] tabular-nums">
@@ -532,9 +558,18 @@ export function EditorialGallery(props: TemplateGalleryProps) {
           <p className="text-center font-body text-sm text-[var(--text-secondary)] py-6">
             Galeri foto akan segera ditambahkan.
           </p>
+        ) : layoutVariant === "carousel" ? (
+          <TemplateGalleryCarousel
+            gallery={gallery}
+            onOpenLightbox={(idx) => setSelectedIndex(idx)}
+            frameClassName="border border-[var(--border)]"
+            arrowClassName="border border-[var(--border)] bg-[var(--bg-primary)]/92 text-[var(--text-primary)] hover:border-[var(--accent)]"
+            counterClassName="font-mono text-[10px] tracking-[0.2em] text-[var(--text-tertiary)] uppercase tabular-nums shrink-0"
+          />
         ) : (
           <div
             data-kn-role="editorial-gallery-grid"
+            data-kn-gallery-layout={layoutVariant ?? "masonry"}
             className={
               gallery.length === 1
                 ? "max-w-md mx-auto grid grid-cols-1 gap-4"
@@ -545,24 +580,23 @@ export function EditorialGallery(props: TemplateGalleryProps) {
           >
             {gallery.map((photo, index) => {
               const mediaCss = buildMediaStyleCss(photo.mediaStyle);
+              const isLeadSpread = !isUniform && gallery.length >= 3 && index === 0;
               const aspectClass = mediaCss.hasAspectOverride
                 ? ""
                 : resolveGalleryAspectClass(
                     photo.aspect,
-                    !isUniform && index === 0 ? "aspect-[3/4]" : "aspect-[4/5]"
+                    isLeadSpread ? "aspect-[16/10]" : "aspect-[4/5]"
                   );
               return (
-                <motion.figure
+                <TemplateReveal
                   key={`${photo.src}-${index}`}
-                  initial={isEditorMode ? false : "hidden"}
-                  whileInView="visible"
-                  viewport={viewportOnce}
-                  variants={fadeUp}
-                  transition={{ ...easeOut, delay: isEditorMode ? 0 : index * 0.04 }}
-                  className="group space-y-2 min-w-0"
+                  personality="editorial"
+                  delay={index * 0.04}
+                  className={`group space-y-2 min-w-0 ${isLeadSpread ? "col-span-2 md:col-span-2" : ""}`}
                 >
                   <button
                     type="button"
+                    data-kn-hero={isLeadSpread ? "true" : undefined}
                     onClick={() => setSelectedIndex(index)}
                     aria-label={`Buka foto ${index + 1}: ${photo.alt}`}
                     className="block w-full text-left cursor-pointer border-b border-[var(--border)] pb-2"
@@ -592,11 +626,11 @@ export function EditorialGallery(props: TemplateGalleryProps) {
                       )}
                     </div>
                   </button>
-                  <figcaption className="flex items-center justify-between gap-2 text-[10px] font-mono tracking-[0.2em] text-[var(--text-tertiary)] uppercase">
+                  <div className="flex items-center justify-between gap-2 text-[10px] font-mono tracking-[0.2em] text-[var(--text-tertiary)] uppercase">
                     <span>FIG. {String(index + 1).padStart(2, "0")}</span>
                     <span className="truncate">{photo.alt || "Galeri"}</span>
-                  </figcaption>
-                </motion.figure>
+                  </div>
+                </TemplateReveal>
               );
             })}
           </div>

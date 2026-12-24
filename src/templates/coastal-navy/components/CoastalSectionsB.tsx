@@ -25,20 +25,28 @@ import {
   useWishesController,
 } from "@/src/templates/shared/hooks";
 import { CoastalHorizonRule, CoastalSectionBanner } from "./CoastalMotifs";
+import { TemplateSectionBackdrop } from "@/src/templates/shared/motion-presets";
 
 export function CoastalStory(props: TemplateStoryProps) {
   const { renderMode = "published" } = useInvitationRuntime();
   const isEditorMode = renderMode === "editor";
   const items: NonNullable<TemplateStoryProps["items"]> = props.items ?? invitation.story;
   const sectionLabel = props.sectionLabel ?? "Kisah Kami";
+  const layoutVariant = props.layoutVariant ?? "alternating";
 
   return (
     <section
       id="story"
       data-kn-render-mode={renderMode}
-      className="section bg-[var(--bg-primary)] overflow-x-clip"
+      className="relative section bg-[var(--bg-primary)] overflow-x-clip"
     >
-      <div className="section-inner max-w-4xl">
+      <TemplateSectionBackdrop
+        image={props.backdropImage}
+        position={props.backdropPosition}
+        overlayClass="bg-[var(--bg-primary)]/85"
+        opacityClass="opacity-18"
+      />
+      <div className="section-inner max-w-4xl relative z-[1]">
         <CoastalSectionBanner title={sectionLabel} subtitle={props.subtitle} />
 
         {items.length === 0 ? (
@@ -51,10 +59,15 @@ export function CoastalStory(props: TemplateStoryProps) {
         ) : (
           <div
             data-kn-role="gala-story-grid"
+            data-kn-story-layout={layoutVariant}
             className={
-              items.length === 1
-                ? "grid grid-cols-1 max-w-xl mx-auto gap-6"
-                : "grid grid-cols-1 md:grid-cols-2 gap-6"
+              layoutVariant === "timeline"
+                ? "relative border-l-2 border-[var(--text-primary)]/40 pl-5 sm:pl-8 space-y-6 max-w-2xl mx-auto"
+                : layoutVariant === "stacked"
+                  ? "space-y-6 max-w-2xl mx-auto"
+                  : items.length === 1
+                    ? "grid grid-cols-1 max-w-xl mx-auto gap-6"
+                    : "grid grid-cols-1 md:grid-cols-2 gap-6 items-start"
             }
           >
             {items.map((item, idx) => (
@@ -66,8 +79,18 @@ export function CoastalStory(props: TemplateStoryProps) {
                 viewport={viewportOnce}
                 variants={fadeUp}
                 transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.08 }}
-                className="flex flex-col min-w-0"
+                className={`relative flex flex-col min-w-0 ${
+                  layoutVariant === "alternating" && items.length > 1 && idx % 2 === 1
+                    ? "md:mt-8"
+                    : ""
+                }`}
               >
+                {layoutVariant === "timeline" && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -left-[27px] sm:-left-[39px] top-6 h-3 w-3 bg-[var(--accent)] ring-4 ring-[var(--bg-primary)]"
+                  />
+                )}
                 <div
                   data-kn-role="gala-date-band"
                   className="px-5 py-2 flex items-center justify-between text-[10px] font-display uppercase tracking-[0.22em]"
@@ -75,12 +98,20 @@ export function CoastalStory(props: TemplateStoryProps) {
                   <span>Chapter 0{idx + 1}</span>
                   {item.date && <time>{item.date}</time>}
                 </div>
-                <div className="p-6 space-y-2.5 flex-1">
+                <div
+                  className={`p-6 space-y-2.5 flex-1 ${
+                    layoutVariant === "stacked" ? "text-center" : ""
+                  }`}
+                >
                   <h3 className="font-display text-xl uppercase tracking-[0.04em] text-[var(--text-primary)] break-words">
                     {item.title || "Momen"}
                   </h3>
                   {item.description && (
-                    <p className="font-body text-sm leading-relaxed text-[var(--text-secondary)] break-words">
+                    <p
+                      className={`font-body text-sm leading-relaxed text-[var(--text-secondary)] break-words ${
+                        layoutVariant === "stacked" ? "max-w-xl mx-auto" : ""
+                      }`}
+                    >
                       {item.description}
                     </p>
                   )}
@@ -458,7 +489,7 @@ export function CoastalDigitalGift(props: TemplateDigitalGiftProps) {
               <button
                 type="button"
                 onClick={() => gift.setIsRevealed(true)}
-                className="btn-editorial min-h-[42px]"
+                className="btn-editorial min-h-[44px]"
               >
                 Lihat Rekening
               </button>
@@ -564,7 +595,7 @@ export function CoastalClosing({
   message = invitation.closing.message,
   signatureHeading = invitation.closing.couple,
   familyNote = "",
-  monogram = "A & T",
+  monogram = "",
 }: TemplateClosingProps) {
   const { renderMode = "published" } = useInvitationRuntime();
   const isEditorMode = renderMode === "editor";
@@ -573,6 +604,7 @@ export function CoastalClosing({
 
   return (
     <section
+      id="closing"
       data-kn-render-mode={renderMode}
       data-kn-role="gala-closing"
       className="section overflow-x-clip"

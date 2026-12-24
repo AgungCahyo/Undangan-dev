@@ -47,8 +47,12 @@ export type TemplateArchetype =
 export interface TemplateTypographyConfig {
   displayFontName: string;
   displayFontStack: string;
+  namesFontStack?: string;
+  namesLineHeight?: string;
+  namesPaddingX?: string;
   bodyFontName: string;
   bodyFontStack: string;
+  bodyLineHeight?: string;
   accentFontStack: string;
   headingTracking: string;
   headingWeight: number;

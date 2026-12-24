@@ -157,6 +157,24 @@ body,
     font-weight: normal;
   }
 
+  .font-pinyon {
+    font-family: var(--font-pinyon), "Maellen", cursive;
+    font-weight: 400;
+  }
+
+  .font-bodoni {
+    font-family: var(--font-bodoni), var(--font-cormorant), Georgia, serif;
+  }
+
+  .font-marcellus {
+    font-family: var(--font-marcellus), var(--font-lora), Georgia, serif;
+    font-weight: 400;
+  }
+
+  .font-baskerville {
+    font-family: var(--font-baskerville), Georgia, serif;
+  }
+
   .eyebrow {
     font-family: var(--font-body);
     font-size: 0.625rem;

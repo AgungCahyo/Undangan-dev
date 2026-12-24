@@ -7,19 +7,19 @@ export const editorialGoldBaseCss = `
 }
 
 ${NS} {
-  --kn-tpl-font-display: var(--font-cormorant), Georgia, "Times New Roman", serif;
+  --kn-tpl-font-display: var(--font-bodoni), var(--font-cormorant), Georgia, serif;
   --kn-tpl-font-body: var(--font-dm-sans), system-ui, sans-serif;
-  --kn-tpl-font-accent: "Maellen", cursive;
+  --kn-tpl-font-accent: var(--font-bodoni), var(--font-cormorant), Georgia, serif;
   --font-display: var(--kn-tpl-font-display);
   --font-body: var(--kn-tpl-font-body);
-  --section-y: clamp(4.5rem, 10vw, 7.5rem);
-  --content-max: 72rem;
+  --section-y: clamp(4.75rem, 10vw, 8rem);
+  --content-max: 74rem;
   --prose-max: 42rem;
   font-family: var(--kn-tpl-font-body);
   background-image: linear-gradient(
     180deg,
     transparent 0%,
-    color-mix(in srgb, var(--accent) 4%, transparent) 48%,
+    color-mix(in srgb, var(--accent) 3%, transparent) 48%,
     transparent 100%
   );
 }
@@ -28,7 +28,8 @@ ${NS} h1,
 ${NS} h2,
 ${NS} h3 {
   font-family: var(--kn-tpl-font-display);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
 }
 
 ${NS} .section {

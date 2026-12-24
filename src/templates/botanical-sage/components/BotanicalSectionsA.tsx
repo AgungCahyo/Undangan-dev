@@ -18,6 +18,8 @@ import {
   useResolvedCouple,
   useResolvedEvents,
 } from "@/src/templates/shared/hooks";
+import { useGuestEvents } from "@/src/hooks/useGuestEvents";
+import { TemplateReveal } from "@/src/templates/shared/motion-presets";
 import { BotanicalCornerStem, BotanicalSectionDivider, BotanicalSprig } from "./BotanicalMotifs";
 
 export function BotanicalCouple(props: TemplateCoupleProps) {
@@ -41,12 +43,17 @@ export function BotanicalCouple(props: TemplateCoupleProps) {
           }
         >
           {people.map((person, idx) => (
-            <article
+            <TemplateReveal
               key={`${person.fullName}-${idx}`}
-              data-kn-role="botanical-card"
-              className="border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6 sm:p-7 flex flex-col items-center text-center"
+              personality="organic"
+              delay={idx * 0.09}
+              className="flex flex-col items-center text-center"
             >
-              <div className="relative w-[min(11rem,68vw)] sm:w-52 aspect-[3/4] mb-6 overflow-hidden rounded-t-full rounded-b-xl border border-[var(--accent)]/35 bg-[var(--bg-secondary)]">
+              <article
+                data-kn-role="botanical-card"
+                className="w-full p-6 sm:p-8 flex flex-col items-center text-center"
+              >
+                <div className="relative w-[min(12.5rem,68vw)] sm:w-56 aspect-[3/4] mb-6 overflow-hidden rounded-t-full rounded-b-2xl border border-[var(--accent)]/40 bg-[var(--bg-secondary)]">
                 {person.photo ? (
                   <Image
                     src={person.photo}
@@ -103,7 +110,8 @@ export function BotanicalCouple(props: TemplateCoupleProps) {
                   <ExternalLink size={12} aria-hidden="true" />
                 </a>
               )}
-            </article>
+              </article>
+            </TemplateReveal>
           ))}
         </div>
       </div>
@@ -118,6 +126,7 @@ export function BotanicalQuote({
   dir = "rtl",
   lang = "ar",
   backdropImage,
+  backdropPosition = "center",
   backdropStyle,
 }: TemplateQuoteProps) {
   const mediaCss = buildMediaStyleCss(backdropStyle);
@@ -135,7 +144,7 @@ export function BotanicalQuote({
             fill
             sizes="100vw"
             unoptimized={shouldUseUnoptimizedImage(backdropImage)}
-            style={mediaCss.imgStyle}
+            style={{ objectPosition: backdropPosition, ...mediaCss.imgStyle }}
             className="object-cover"
           />
         </div>
@@ -173,9 +182,106 @@ export function BotanicalQuote({
   );
 }
 
+function BotanicalGuestExtraEvents({ calendarHref }: { calendarHref?: string }) {
+  const { extraEvents, calendarHref: guestCalendarHref } = useGuestEvents();
+  const effectiveCalendarHref = calendarHref ?? guestCalendarHref;
+
+  return (
+    <>
+      {extraEvents.length > 0 && (
+        <div className="mt-8 max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+          {extraEvents.map((ev) => {
+            const { day, month, year, isValid } = splitEventDate(ev.dateISO);
+            return (
+              <article
+                key={ev.id}
+                data-kn-role="botanical-card"
+                className="p-6 sm:p-8 flex flex-col justify-between text-center gap-5"
+              >
+                <div className="space-y-3">
+                  <span className="eyebrow text-[var(--accent)]">{ev.title}</span>
+                  <div className="inline-flex flex-col items-center justify-center rounded-t-full border border-[var(--accent)]/35 bg-[var(--bg-secondary)] px-5 sm:px-6 py-4 mx-auto min-w-[130px] max-w-full">
+                    {isValid ? (
+                      <>
+                        {ev.dayName && (
+                          <span className="font-body text-[11px] uppercase tracking-[0.2em] text-[var(--text-tertiary)]">
+                            {ev.dayName}
+                          </span>
+                        )}
+                        <span className="font-display text-4xl sm:text-5xl text-[var(--text-primary)] leading-none my-1 tabular-nums">
+                          {String(day).padStart(2, "0")}
+                        </span>
+                        <span className="font-body text-xs text-[var(--text-secondary)]">
+                          {month} {year}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="font-body text-xs text-[var(--text-tertiary)] py-2">
+                        Tanggal belum diatur
+                      </span>
+                    )}
+                  </div>
+                </div>
+                {ev.time && (
+                  <p className="font-body text-sm text-[var(--text-primary)] tabular-nums border-y border-[var(--border-subtle)] py-3">
+                    {ev.time}
+                  </p>
+                )}
+                {(ev.venue || ev.address) && (
+                  <div className="space-y-1.5 min-w-0">
+                    {ev.venue && (
+                      <p className="font-display text-xl sm:text-2xl text-[var(--text-primary)] break-words">
+                        {ev.venue}
+                      </p>
+                    )}
+                    {ev.address && (
+                      <p className="font-body text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed break-words">
+                        {ev.address}
+                      </p>
+                    )}
+                  </div>
+                )}
+                {ev.mapsUrl && (
+                  <div>
+                    <a
+                      href={ev.mapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-editorial inline-flex items-center gap-2 min-h-[44px]"
+                    >
+                      <MapPin size={14} aria-hidden="true" />
+                      <span>Peta Lokasi</span>
+                    </a>
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
+      {effectiveCalendarHref && (
+        <div className="mt-10 text-center">
+          <a
+            href={effectiveCalendarHref}
+            className="inline-flex items-center gap-2 min-h-[44px] px-3 font-body text-xs uppercase tracking-[0.18em] text-[var(--accent)] hover:underline"
+          >
+            <CalendarPlus size={15} aria-hidden="true" />
+            <span>Simpan ke Kalender</span>
+          </a>
+        </div>
+      )}
+    </>
+  );
+}
+
 export function BotanicalEvents(props: TemplateEventDetailsProps) {
-  const { sectionLabel, layoutVariant, resolvedItems, resolvedCalendarHref } =
-    useResolvedEvents(props);
+  const {
+    sectionLabel,
+    layoutVariant,
+    resolvedItems,
+    enableGuestExtraEvents,
+    resolvedCalendarHref,
+  } = useResolvedEvents(props);
 
   return (
     <section id="events" data-kn-template-component="botanical-events" className="section bg-[var(--bg-primary)]">
@@ -189,6 +295,54 @@ export function BotanicalEvents(props: TemplateEventDetailsProps) {
           <p className="text-center font-body text-sm text-[var(--text-secondary)]">
             Jadwal acara belum tersedia.
           </p>
+        ) : layoutVariant === "minimal" ? (
+          <div className="max-w-3xl mx-auto divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
+            {resolvedItems.map((ev) => {
+              const { day, month, year, isValid } = splitEventDate(ev.dateISO);
+              const visibleTimes = ev.times.filter((t) => Boolean(t.label?.trim() || t.value?.trim()));
+              return (
+                <article
+                  key={ev.id}
+                  className="py-6 grid grid-cols-1 sm:grid-cols-[120px_1fr_auto] gap-4 items-start sm:items-center"
+                >
+                  <div>
+                    {isValid ? (
+                      <>
+                        {ev.dayName && <p className="font-body text-[11px] text-[var(--accent)]">{ev.dayName}</p>}
+                        <p className="font-display text-3xl text-[var(--text-primary)] leading-none tabular-nums mt-0.5">
+                          {String(day).padStart(2, "0")}
+                        </p>
+                        <p className="font-body text-xs text-[var(--text-secondary)] mt-1">{month} {year}</p>
+                      </>
+                    ) : (
+                      <p className="font-body text-xs text-[var(--text-tertiary)]">Tanggal belum diatur</p>
+                    )}
+                  </div>
+                  <div className="space-y-1 min-w-0">
+                    <p className="eyebrow">{ev.title || "Acara"}</p>
+                    {ev.venue && <p className="font-display text-xl text-[var(--text-primary)] break-words">{ev.venue}</p>}
+                    {visibleTimes.length > 0 && (
+                      <p className="font-body text-xs text-[var(--text-secondary)] tabular-nums">
+                        {visibleTimes.map((t) => (t.label ? `${t.label}: ${t.value}` : t.value)).join(" · ")}
+                      </p>
+                    )}
+                    {ev.address && <p className="font-body text-xs text-[var(--text-tertiary)] break-words">{ev.address}</p>}
+                  </div>
+                  {ev.mapsUrl && (
+                    <a
+                      href={ev.mapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-editorial inline-flex items-center gap-1.5 min-h-[44px] shrink-0"
+                    >
+                      <MapPin size={14} aria-hidden="true" />
+                      <span>Peta</span>
+                    </a>
+                  )}
+                </article>
+              );
+            })}
+          </div>
         ) : (
           <div
             data-kn-role="botanical-event-grid"
@@ -200,86 +354,89 @@ export function BotanicalEvents(props: TemplateEventDetailsProps) {
                   : "max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8"
             }
           >
-            {resolvedItems.map((ev) => {
+            {resolvedItems.map((ev, idx) => {
               const { day, month, year, isValid } = splitEventDate(ev.dateISO);
               const visibleTimes = ev.times.filter((t) => Boolean(t.label?.trim() || t.value?.trim()));
               return (
-                <article
-                  key={ev.id}
-                  data-kn-role="botanical-card"
-                  className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-8 flex flex-col justify-between text-center gap-6"
-                >
-                  <div className="space-y-3">
-                    <span className="eyebrow text-[var(--accent)]">{ev.title || "Acara"}</span>
-                    <div className="inline-flex flex-col items-center justify-center rounded-t-full border border-[var(--accent)]/35 bg-[var(--bg-secondary)] px-5 sm:px-6 py-4 mx-auto min-w-[130px] max-w-full">
-                      {isValid ? (
-                        <>
-                          {ev.dayName && (
-                            <span className="font-body text-[11px] uppercase tracking-[0.2em] text-[var(--text-tertiary)]">
-                              {ev.dayName}
+                <TemplateReveal key={ev.id} personality="organic" delay={idx * 0.08} className="h-full">
+                  <article
+                    data-kn-role="botanical-card"
+                    className="h-full p-6 sm:p-8 flex flex-col justify-between text-center gap-6"
+                  >
+                    <div className="space-y-3">
+                      <span className="eyebrow text-[var(--accent)]">{ev.title || "Acara"}</span>
+                      <div className="inline-flex flex-col items-center justify-center rounded-t-full border border-[var(--accent)]/35 bg-[var(--bg-secondary)] px-5 sm:px-6 py-4 mx-auto min-w-[130px] max-w-full">
+                        {isValid ? (
+                          <>
+                            {ev.dayName && (
+                              <span className="font-body text-[11px] uppercase tracking-[0.2em] text-[var(--text-tertiary)]">
+                                {ev.dayName}
+                              </span>
+                            )}
+                            <span className="font-display text-4xl sm:text-5xl text-[var(--text-primary)] leading-none my-1 tabular-nums">
+                              {String(day).padStart(2, "0")}
                             </span>
-                          )}
-                          <span className="font-display text-4xl sm:text-5xl text-[var(--text-primary)] leading-none my-1 tabular-nums">
-                            {String(day).padStart(2, "0")}
+                            <span className="font-body text-xs text-[var(--text-secondary)]">
+                              {month} {year}
+                            </span>
+                          </>
+                        ) : (
+                          <span className="font-body text-xs text-[var(--text-tertiary)] py-2">
+                            Tanggal belum diatur
                           </span>
-                          <span className="font-body text-xs text-[var(--text-secondary)]">
-                            {month} {year}
-                          </span>
-                        </>
-                      ) : (
-                        <span className="font-body text-xs text-[var(--text-tertiary)] py-2">
-                          Tanggal belum diatur
-                        </span>
-                      )}
+                        )}
+                      </div>
                     </div>
-                  </div>
 
-                  {visibleTimes.length > 0 && (
-                    <div className="space-y-2 border-y border-[var(--border-subtle)] py-4">
-                      {visibleTimes.map((t, tIdx) => (
-                        <p key={`${t.label}-${tIdx}`} className="font-body text-sm text-[var(--text-primary)] tabular-nums">
-                          {t.label ? <span className="text-[var(--text-tertiary)]">{t.label}: </span> : null}
-                          {t.value}
-                        </p>
-                      ))}
-                    </div>
-                  )}
+                    {visibleTimes.length > 0 && (
+                      <div className="space-y-2 border-y border-[var(--border-subtle)] py-4">
+                        {visibleTimes.map((t, tIdx) => (
+                          <p key={`${t.label}-${tIdx}`} className="font-body text-sm text-[var(--text-primary)] tabular-nums">
+                            {t.label ? <span className="text-[var(--text-tertiary)]">{t.label}: </span> : null}
+                            {t.value}
+                          </p>
+                        ))}
+                      </div>
+                    )}
 
-                  {(ev.venue || ev.address) && (
-                    <div className="space-y-2 min-w-0">
-                      {ev.venue && (
-                        <p className="font-display text-xl sm:text-2xl text-[var(--text-primary)] break-words">
-                          {ev.venue}
-                        </p>
-                      )}
-                      {ev.address && (
-                        <p className="font-body text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed break-words">
-                          {ev.address}
-                        </p>
-                      )}
-                    </div>
-                  )}
+                    {(ev.venue || ev.address) && (
+                      <div className="space-y-2 min-w-0">
+                        {ev.venue && (
+                          <p className="font-display text-xl sm:text-2xl text-[var(--text-primary)] break-words">
+                            {ev.venue}
+                          </p>
+                        )}
+                        {ev.address && (
+                          <p className="font-body text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed break-words">
+                            {ev.address}
+                          </p>
+                        )}
+                      </div>
+                    )}
 
-                  {ev.mapsUrl && (
-                    <div>
-                      <a
-                        href={ev.mapsUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn-editorial inline-flex items-center gap-2 min-h-[44px]"
-                      >
-                        <MapPin size={14} aria-hidden="true" />
-                        <span>Peta Lokasi</span>
-                      </a>
-                    </div>
-                  )}
-                </article>
+                    {ev.mapsUrl && (
+                      <div>
+                        <a
+                          href={ev.mapsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn-editorial inline-flex items-center gap-2 min-h-[44px]"
+                        >
+                          <MapPin size={14} aria-hidden="true" />
+                          <span>Peta Lokasi</span>
+                        </a>
+                      </div>
+                    )}
+                  </article>
+                </TemplateReveal>
               );
             })}
           </div>
         )}
 
-        {resolvedCalendarHref && (
+        {enableGuestExtraEvents ? (
+          <BotanicalGuestExtraEvents calendarHref={resolvedCalendarHref} />
+        ) : resolvedCalendarHref ? (
           <div className="mt-10 text-center">
             <a
               href={resolvedCalendarHref}
@@ -289,7 +446,7 @@ export function BotanicalEvents(props: TemplateEventDetailsProps) {
               <span>Simpan ke Kalender</span>
             </a>
           </div>
-        )}
+        ) : null}
       </div>
     </section>
   );

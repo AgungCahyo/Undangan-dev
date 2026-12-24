@@ -19,6 +19,7 @@ import type {
   TemplateQuoteProps,
 } from "@/src/templates/shared/contracts";
 import {
+  TemplateGalleryCarousel,
   TemplateGalleryLightbox,
   resolveGalleryAspectClass,
   shouldUseUnoptimizedImage,
@@ -27,6 +28,7 @@ import {
   useResolvedCouple,
   useResolvedEvents,
 } from "@/src/templates/shared/hooks";
+import { TemplateReveal, TemplateSectionBackdrop } from "@/src/templates/shared/motion-presets";
 import { CoastalHorizonRule, CoastalSectionBanner } from "./CoastalMotifs";
 
 export function CoastalCouple(props: TemplateCoupleProps) {
@@ -147,7 +149,6 @@ export function CoastalCouple(props: TemplateCoupleProps) {
 
 export function CoastalQuote(props: TemplateQuoteProps) {
   const { renderMode = "published" } = useInvitationRuntime();
-  const isEditorMode = renderMode === "editor";
   const text = props.text ?? invitation.quote.quranic;
   const translation = props.translation ?? invitation.quote.quranicTranslation;
   const reference = props.reference ?? invitation.quote.quranicReference;
@@ -157,18 +158,20 @@ export function CoastalQuote(props: TemplateQuoteProps) {
   return (
     <section
       data-kn-render-mode={renderMode}
-      className="section bg-[var(--bg-secondary)] overflow-x-clip"
+      className="relative section bg-[var(--bg-secondary)] overflow-x-clip"
     >
-      <div className="section-inner max-w-4xl">
-        <motion.div
-          data-kn-role="gala-card"
-          initial={isEditorMode ? false : "hidden"}
-          whileInView="visible"
-          viewport={viewportOnce}
-          variants={fadeUp}
-          transition={easeOut}
-          className="p-6 sm:p-10 md:p-12 text-center space-y-6"
-        >
+      <TemplateSectionBackdrop
+        image={props.backdropImage}
+        position={props.backdropPosition}
+        overlayClass="bg-[var(--bg-secondary)]/85"
+        opacityClass="opacity-18"
+      />
+      <div className="section-inner max-w-4xl relative z-[1]">
+        <TemplateReveal personality="formal">
+          <div
+            data-kn-role="gala-card"
+            className="p-6 sm:p-10 md:p-12 text-center space-y-6"
+          >
           <div className="flex justify-center">
             <CoastalHorizonRule />
           </div>
@@ -195,14 +198,15 @@ export function CoastalQuote(props: TemplateQuoteProps) {
               {reference && <p className="eyebrow">{reference}</p>}
             </>
           )}
-        </motion.div>
+          </div>
+        </TemplateReveal>
       </div>
     </section>
   );
 }
 
 export function CoastalCountdown(props: TemplateCountdownProps) {
-  const { renderMode, isEditorMode, displayDate, pastMessage, time } = useCountdownTimer(props);
+  const { renderMode, displayDate, pastMessage, time } = useCountdownTimer(props);
 
   return (
     <section
@@ -222,15 +226,11 @@ export function CoastalCountdown(props: TemplateCountdownProps) {
             {pastMessage}
           </p>
         ) : (
-          <motion.div
-            data-kn-role="gala-card"
-            initial={isEditorMode ? false : "hidden"}
-            whileInView="visible"
-            viewport={viewportOnce}
-            variants={fadeUp}
-            transition={easeOut}
-            className="overflow-hidden"
-          >
+          <TemplateReveal personality="formal">
+            <div
+              data-kn-role="gala-card"
+              className="overflow-hidden"
+            >
             {displayDate && (
               <div data-kn-role="gala-date-band" className="px-4 py-2.5">
                 <p className="font-display text-xs uppercase tracking-[0.18em] sm:tracking-[0.26em] break-words">{displayDate}</p>
@@ -254,7 +254,8 @@ export function CoastalCountdown(props: TemplateCountdownProps) {
                 </div>
               ))}
             </div>
-          </motion.div>
+            </div>
+          </TemplateReveal>
         )}
       </div>
     </section>
@@ -271,7 +272,7 @@ function CoastalGuestExtraEvents() {
           <div
             key={event.id}
             data-kn-role="gala-event-card"
-            className="grid grid-cols-1 md:grid-cols-[200px_1fr] border border-[var(--text-primary)] bg-[var(--bg-elevated)]"
+            className="grid grid-cols-1 md:grid-cols-[200px_1fr] border border-[var(--text-primary)]/30 bg-[var(--bg-elevated)]"
           >
             <div
               data-kn-role="gala-date-band"
@@ -322,10 +323,14 @@ export function CoastalEventDetails(props: TemplateEventDetailsProps) {
     renderMode,
     isEditorMode,
     sectionLabel,
+    layoutVariant = "cards",
     resolvedItems,
     enableGuestExtraEvents,
     resolvedCalendarHref,
   } = useResolvedEvents(props);
+
+  const isTimeline = layoutVariant === "timeline";
+  const isMinimal = layoutVariant === "minimal";
 
   return (
     <section
@@ -344,12 +349,70 @@ export function CoastalEventDetails(props: TemplateEventDetailsProps) {
             Jadwal acara belum ditambahkan.
           </p>
         ) : (
-          <div className="space-y-6">
+          <div
+            data-kn-events-layout={layoutVariant}
+            className={
+              isTimeline
+                ? "relative border-l-2 border-[var(--text-primary)]/40 pl-5 sm:pl-8 space-y-6 max-w-3xl mx-auto"
+                : isMinimal
+                  ? "max-w-2xl mx-auto divide-y divide-[var(--border)] border-y border-[var(--border)]"
+                  : "space-y-6"
+            }
+          >
             {resolvedItems.map((item, idx) => {
               const { day, month, year, isValid } = splitEventDate(item.dateISO);
               const visibleTimes = item.times.filter(
                 (slot) => slot.label.trim() || slot.value.trim()
               );
+              if (isMinimal) {
+                return (
+                  <motion.article
+                    key={`${item.id}-${idx}`}
+                    initial={isEditorMode ? false : "hidden"}
+                    whileInView="visible"
+                    viewport={viewportOnce}
+                    variants={fadeUp}
+                    transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.08 }}
+                    className="py-8 text-center space-y-3 min-w-0"
+                  >
+                    <p className="eyebrow">{item.title || "Acara"}</p>
+                    <p className="font-display text-3xl sm:text-4xl uppercase tracking-[0.04em] text-[var(--text-primary)] tabular-nums">
+                      {isValid ? `${String(day).padStart(2, "0")} ${month} ${year}` : "Tanggal belum diatur"}
+                    </p>
+                    {isValid && item.dayName && (
+                      <p className="font-display text-xs uppercase tracking-[0.2em] text-[var(--text-tertiary)]">
+                        {item.dayName}
+                      </p>
+                    )}
+                    {visibleTimes.length > 0 && (
+                      <p className="font-body text-sm text-[var(--text-primary)] tabular-nums">
+                        {visibleTimes.map((s) => [s.label, s.value].filter(Boolean).join(": ")).join(" · ")}
+                      </p>
+                    )}
+                    {item.venue && (
+                      <p className="font-display text-lg text-[var(--text-primary)] break-words">{item.venue}</p>
+                    )}
+                    {item.address && (
+                      <p className="font-body text-xs sm:text-sm text-[var(--text-secondary)] max-w-md mx-auto break-words">
+                        {item.address}
+                      </p>
+                    )}
+                    {item.mapsUrl && (
+                      <div className="pt-2">
+                        <a
+                          href={item.mapsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn-editorial inline-flex items-center gap-1.5 min-h-[44px]"
+                        >
+                          <MapPin size={13} aria-hidden="true" />
+                          Buka Peta Lokasi
+                        </a>
+                      </div>
+                    )}
+                  </motion.article>
+                );
+              }
               return (
                 <motion.article
                   key={`${item.id}-${idx}`}
@@ -359,8 +422,14 @@ export function CoastalEventDetails(props: TemplateEventDetailsProps) {
                   viewport={viewportOnce}
                   variants={fadeUp}
                   transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.08 }}
-                  className="grid grid-cols-1 md:grid-cols-[210px_1fr] border border-[var(--text-primary)] bg-[var(--bg-elevated)]"
+                  className="relative grid grid-cols-1 md:grid-cols-[210px_1fr] border border-[var(--text-primary)]/30 bg-[var(--bg-elevated)]"
                 >
+                  {isTimeline && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute -left-[27px] sm:-left-[39px] top-8 h-3 w-3 bg-[var(--accent)] ring-4 ring-[var(--bg-primary)]"
+                    />
+                  )}
                   <div
                     data-kn-role="gala-date-band"
                     className="p-6 flex flex-col items-center justify-center text-center"
@@ -513,6 +582,7 @@ export function CoastalGallery(props: TemplateGalleryProps) {
     renderMode,
     isEditorMode,
     sectionLabel,
+    layoutVariant = "grid",
     gallery,
     selectedIndex,
     setSelectedIndex,
@@ -536,22 +606,41 @@ export function CoastalGallery(props: TemplateGalleryProps) {
           >
             Belum ada foto di galeri.
           </p>
+        ) : layoutVariant === "carousel" ? (
+          <TemplateGalleryCarousel
+            gallery={gallery}
+            onOpenLightbox={(idx) => setSelectedIndex(idx)}
+            frameRole="gala-card"
+            frameClassName="p-2"
+            arrowClassName="bg-[var(--bg-elevated)]/95 border border-[var(--text-primary)] text-[var(--text-primary)] hover:border-[var(--accent)]"
+            activeThumbClassName="border-[var(--text-primary)] ring-1 ring-[var(--text-primary)] opacity-100"
+            inactiveThumbClassName="border-[var(--border)] opacity-60 hover:opacity-100"
+            counterClassName="font-display text-[11px] uppercase tracking-[0.2em] text-[var(--text-tertiary)] tabular-nums shrink-0"
+          />
         ) : (
           <div
             data-kn-role="gala-gallery-grid"
+            data-kn-gallery-layout={layoutVariant}
             className={
-              gallery.length === 1
-                ? "grid grid-cols-1 max-w-md mx-auto gap-5"
-                : gallery.length === 2
-                  ? "grid grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto gap-5 sm:gap-6"
-                  : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6"
+              layoutVariant === "masonry"
+                ? gallery.length === 1
+                  ? "max-w-md mx-auto"
+                  : "columns-1 sm:columns-2 lg:columns-3 gap-5 sm:gap-6 space-y-5 sm:space-y-6"
+                : gallery.length === 1
+                  ? "grid grid-cols-1 max-w-md mx-auto gap-5"
+                  : gallery.length === 2
+                    ? "grid grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto gap-5 sm:gap-6"
+                    : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6"
             }
           >
             {gallery.map((photo, index) => {
               const mediaCss = buildMediaStyleCss(photo.mediaStyle);
               const aspectClass = mediaCss.hasAspectOverride
                 ? ""
-                : resolveGalleryAspectClass(photo.aspect, "aspect-[4/3]");
+                : resolveGalleryAspectClass(
+                    photo.aspect,
+                    layoutVariant === "masonry" && index % 2 === 1 ? "aspect-[3/4]" : "aspect-[4/3]"
+                  );
               return (
                 <motion.button
                   key={`${photo.src}-${index}`}
@@ -564,7 +653,9 @@ export function CoastalGallery(props: TemplateGalleryProps) {
                   transition={{ ...easeOut, delay: isEditorMode ? 0 : index * 0.04 }}
                   onClick={() => setSelectedIndex(index)}
                   aria-label={`Buka foto ${index + 1}: ${photo.alt}`}
-                  className="group p-2 text-left cursor-pointer"
+                  className={`group p-2 text-left cursor-pointer w-full ${
+                    layoutVariant === "masonry" ? "break-inside-avoid block" : ""
+                  }`}
                 >
                   <div
                     style={mediaCss.containerStyle}

@@ -25,6 +25,7 @@ ${NS} h4 {
   font-family: var(--kn-tpl-font-display);
   font-weight: 500;
   letter-spacing: -0.03em;
+  text-wrap: balance;
 }
 
 ${NS} .section {

@@ -19,6 +19,7 @@ import type {
   TemplateQuoteProps,
 } from "@/src/templates/shared/contracts";
 import {
+  TemplateGalleryCarousel,
   TemplateGalleryLightbox,
   resolveGalleryAspectClass,
   shouldUseUnoptimizedImage,
@@ -27,6 +28,7 @@ import {
   useResolvedCouple,
   useResolvedEvents,
 } from "@/src/templates/shared/hooks";
+import { TemplateReveal, TemplateSectionBackdrop } from "@/src/templates/shared/motion-presets";
 import { RoseDiamondFlourish } from "./RoseMotifs";
 
 export function RoseCouple(props: TemplateCoupleProps) {
@@ -73,7 +75,7 @@ export function RoseCouple(props: TemplateCoupleProps) {
               >
                 <div
                   data-kn-role="romantic-frame"
-                  className={`relative w-full max-w-[300px] ${
+                  className={`relative w-full max-w-[300px] rounded-t-full rounded-b-[14px] ${
                     mediaCss.hasAspectOverride ? "" : "aspect-[3/4]"
                   }`}
                   style={
@@ -83,7 +85,7 @@ export function RoseCouple(props: TemplateCoupleProps) {
                   }
                 >
                   <div
-                    className="relative w-full h-full overflow-hidden rounded-md bg-[var(--muted)]"
+                    className="relative w-full h-full overflow-hidden rounded-t-full rounded-b-[10px] bg-[var(--muted)]"
                     style={{ ...mediaCss.containerStyle, aspectRatio: undefined }}
                   >
                     {person.photo ? (
@@ -117,7 +119,7 @@ export function RoseCouple(props: TemplateCoupleProps) {
                   className="-mt-7 relative z-10 w-[92%] sm:w-[90%] max-w-[280px] px-4 sm:px-5 py-4 space-y-1.5 shadow-sm min-w-0"
                 >
                   <p className="eyebrow">{person.roleLabel}</p>
-                  <h3 className="font-display text-2xl italic text-[var(--text-primary)] leading-tight break-words">
+                  <h3 className="font-display text-2xl tracking-[0.015em] text-[var(--text-primary)] leading-tight break-words">
                     {person.displayName}
                   </h3>
                   {person.fullName && person.fullName !== person.displayName && (
@@ -152,7 +154,6 @@ export function RoseCouple(props: TemplateCoupleProps) {
 
 export function RoseQuote(props: TemplateQuoteProps) {
   const { renderMode = "published" } = useInvitationRuntime();
-  const isEditorMode = renderMode === "editor";
   const text = props.text ?? invitation.quote.quranic;
   const translation = props.translation ?? invitation.quote.quranicTranslation;
   const reference = props.reference ?? invitation.quote.quranicReference;
@@ -162,18 +163,20 @@ export function RoseQuote(props: TemplateQuoteProps) {
   return (
     <section
       data-kn-render-mode={renderMode}
-      className="section bg-[var(--bg-secondary)] overflow-x-clip"
+      className="relative section bg-[var(--bg-secondary)] overflow-x-clip"
     >
-      <div className="section-inner max-w-3xl">
-        <motion.div
-          data-kn-role="romantic-offset-panel"
-          initial={isEditorMode ? false : "hidden"}
-          whileInView="visible"
-          viewport={viewportOnce}
-          variants={fadeUp}
-          transition={easeOut}
-          className="px-6 py-10 sm:px-12 sm:py-14 text-center space-y-6"
-        >
+      <TemplateSectionBackdrop
+        image={props.backdropImage}
+        position={props.backdropPosition}
+        overlayClass="bg-[var(--bg-secondary)]/85"
+        opacityClass="opacity-18"
+      />
+      <div className="section-inner max-w-3xl relative z-[1]">
+        <TemplateReveal personality="artistic">
+          <div
+            data-kn-role="romantic-offset-panel"
+            className="px-6 py-10 sm:px-12 sm:py-14 text-center space-y-6"
+          >
           {!hasQuoteContent ? (
             <p className="font-display italic text-sm text-[var(--text-tertiary)]">
               Kutipan belum ditambahkan.
@@ -202,14 +205,15 @@ export function RoseQuote(props: TemplateQuoteProps) {
               {reference && <p className="eyebrow">{reference}</p>}
             </>
           )}
-        </motion.div>
+          </div>
+        </TemplateReveal>
       </div>
     </section>
   );
 }
 
 export function RoseCountdown(props: TemplateCountdownProps) {
-  const { renderMode, isEditorMode, displayDate, pastMessage, time } = useCountdownTimer(props);
+  const { renderMode, displayDate, pastMessage, time } = useCountdownTimer(props);
 
   return (
     <section
@@ -229,14 +233,7 @@ export function RoseCountdown(props: TemplateCountdownProps) {
             {pastMessage}
           </p>
         ) : (
-          <motion.div
-            initial={isEditorMode ? false : "hidden"}
-            whileInView="visible"
-            viewport={viewportOnce}
-            variants={fadeUp}
-            transition={easeOut}
-            className="space-y-8"
-          >
+          <TemplateReveal personality="artistic" className="space-y-8">
             <p className="eyebrow">Menanti Hari Bahagia</p>
             <div
               role="timer"
@@ -265,7 +262,7 @@ export function RoseCountdown(props: TemplateCountdownProps) {
                 {displayDate}
               </p>
             )}
-          </motion.div>
+          </TemplateReveal>
         )}
       </div>
     </section>
@@ -324,10 +321,14 @@ export function RoseEventDetails(props: TemplateEventDetailsProps) {
     renderMode,
     isEditorMode,
     sectionLabel,
+    layoutVariant = "cards",
     resolvedItems,
     enableGuestExtraEvents,
     resolvedCalendarHref,
   } = useResolvedEvents(props);
+
+  const isTimeline = layoutVariant === "timeline";
+  const isMinimal = layoutVariant === "minimal";
 
   return (
     <section
@@ -353,10 +354,15 @@ export function RoseEventDetails(props: TemplateEventDetailsProps) {
         ) : (
           <div
             data-kn-role="romantic-events-grid"
+            data-kn-events-layout={layoutVariant}
             className={
-              resolvedItems.length > 1
-                ? "grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8"
-                : "max-w-xl mx-auto"
+              isTimeline
+                ? "relative border-l border-[var(--accent)]/40 pl-5 sm:pl-8 space-y-6 max-w-2xl mx-auto"
+                : isMinimal
+                  ? "max-w-2xl mx-auto divide-y divide-[var(--accent)]/25 border-y border-[var(--accent)]/25"
+                  : resolvedItems.length > 1
+                    ? "grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8"
+                    : "max-w-xl mx-auto"
             }
           >
             {resolvedItems.map((item, idx) => {
@@ -367,14 +373,26 @@ export function RoseEventDetails(props: TemplateEventDetailsProps) {
               return (
                 <motion.article
                   key={`${item.id}-${idx}`}
-                  data-kn-role="romantic-offset-panel"
+                  data-kn-role={isMinimal ? undefined : "romantic-offset-panel"}
                   initial={isEditorMode ? false : "hidden"}
                   whileInView="visible"
                   viewport={viewportOnce}
                   variants={fadeUp}
                   transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.08 }}
-                  className="p-6 sm:p-8 text-center flex flex-col justify-between gap-6 min-w-0"
+                  className={
+                    isMinimal
+                      ? "py-8 text-center space-y-3 min-w-0"
+                      : `relative p-6 sm:p-8 flex flex-col justify-between gap-6 min-w-0 ${
+                          isTimeline ? "text-left" : "text-center"
+                        }`
+                  }
                 >
+                  {isTimeline && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute -left-[27px] sm:-left-[39px] top-8 h-3 w-3 rounded-full bg-[var(--accent)] ring-4 ring-[var(--bg-primary)]"
+                    />
+                  )}
                   <div className="space-y-4">
                     <p className="eyebrow">{item.title || "Acara"}</p>
                     <div>
@@ -507,6 +525,7 @@ export function RoseGallery(props: TemplateGalleryProps) {
     renderMode,
     isEditorMode,
     sectionLabel,
+    layoutVariant = "grid",
     gallery,
     selectedIndex,
     setSelectedIndex,
@@ -535,25 +554,45 @@ export function RoseGallery(props: TemplateGalleryProps) {
           >
             Belum ada foto di galeri.
           </p>
+        ) : layoutVariant === "carousel" ? (
+          <TemplateGalleryCarousel
+            gallery={gallery}
+            onOpenLightbox={(idx) => setSelectedIndex(idx)}
+            frameRole="romantic-frame"
+            frameClassName="rounded-md"
+            arrowClassName="rounded-full bg-[var(--bg-elevated)]/92 border border-[var(--accent)]/40 text-[var(--text-primary)] hover:border-[var(--accent)]"
+            thumbClassName="rounded-sm"
+            activeThumbClassName="border-[var(--accent)] ring-1 ring-[var(--accent)] opacity-100"
+            inactiveThumbClassName="border-[var(--accent)]/25 opacity-60 hover:opacity-100"
+          />
         ) : (
           <div
             data-kn-role="romantic-gallery-grid"
+            data-kn-gallery-layout={layoutVariant}
             className={
-              gallery.length === 1
-                ? "grid grid-cols-1 max-w-md mx-auto gap-5"
-                : gallery.length === 2
-                  ? "grid grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto gap-5 sm:gap-6 items-start"
-                  : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 items-start"
+              layoutVariant === "masonry"
+                ? gallery.length === 1
+                  ? "max-w-md mx-auto"
+                  : "columns-1 sm:columns-2 lg:columns-3 gap-5 sm:gap-6 space-y-5 sm:space-y-6"
+                : gallery.length === 1
+                  ? "grid grid-cols-1 max-w-md mx-auto gap-5"
+                  : gallery.length === 2
+                    ? "grid grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto gap-5 sm:gap-6 items-start"
+                    : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 items-start"
             }
           >
             {gallery.map((photo, index) => {
               const mediaCss = buildMediaStyleCss(photo.mediaStyle);
-              const isLead = index === 0 && gallery.length >= 3;
+              const isLead = layoutVariant === "grid" && index === 0 && gallery.length >= 3;
               const aspectClass = mediaCss.hasAspectOverride
                 ? ""
                 : resolveGalleryAspectClass(
                     photo.aspect,
-                    isLead ? "aspect-[16/10]" : "aspect-[4/5]"
+                    isLead
+                      ? "aspect-[16/10]"
+                      : layoutVariant === "masonry" && index % 2 === 1
+                        ? "aspect-[3/4]"
+                        : "aspect-[4/5]"
                   );
               return (
                 <motion.button
@@ -569,7 +608,11 @@ export function RoseGallery(props: TemplateGalleryProps) {
                   onClick={() => setSelectedIndex(index)}
                   aria-label={`Buka foto ${index + 1}: ${photo.alt}`}
                   className={`group w-full text-left cursor-pointer ${
-                    isLead ? "sm:col-span-2 lg:col-span-3" : ""
+                    layoutVariant === "masonry"
+                      ? "break-inside-avoid block"
+                      : isLead
+                        ? "sm:col-span-2 lg:col-span-3"
+                        : ""
                   }`}
                 >
                   <div

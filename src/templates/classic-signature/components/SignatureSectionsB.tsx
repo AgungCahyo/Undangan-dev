@@ -30,6 +30,7 @@ import {
   useRsvpController,
   useWishesController,
 } from "@/src/templates/shared/hooks";
+import { TemplateReveal } from "@/src/templates/shared/motion-presets";
 
 const BENTO_CLASSES = [
   "col-span-2 row-span-2 md:col-span-7 md:row-span-2 aspect-[3/4] md:aspect-auto md:min-h-[420px]",
@@ -223,7 +224,7 @@ function SignatureGalleryCarousel({
                 setActiveIndex((prev) => (prev <= 0 ? gallery.length - 1 : prev - 1))
               }
               aria-label="Slide foto sebelumnya"
-              className="absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 h-10 w-10 flex items-center justify-center bg-[var(--bg-elevated)]/90 border border-[var(--border)] text-[var(--text-primary)] hover:border-[var(--accent)] touch-manipulation"
+              className="absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 h-11 w-11 flex items-center justify-center bg-[var(--bg-elevated)]/92 border border-[var(--border)] text-[var(--text-primary)] hover:border-[var(--accent)] touch-manipulation"
             >
               <ChevronLeft size={18} />
             </button>
@@ -233,7 +234,7 @@ function SignatureGalleryCarousel({
                 setActiveIndex((prev) => (prev >= gallery.length - 1 ? 0 : prev + 1))
               }
               aria-label="Slide foto berikutnya"
-              className="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 h-10 w-10 flex items-center justify-center bg-[var(--bg-elevated)]/90 border border-[var(--border)] text-[var(--text-primary)] hover:border-[var(--accent)] touch-manipulation"
+              className="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 h-11 w-11 flex items-center justify-center bg-[var(--bg-elevated)]/92 border border-[var(--border)] text-[var(--text-primary)] hover:border-[var(--accent)] touch-manipulation"
             >
               <ChevronRight size={18} />
             </button>
@@ -765,7 +766,7 @@ export function SignatureWishes(props: TemplateWishesProps) {
               type="button"
               onClick={() => scrollByCard(-1)}
               aria-label="Ucapan sebelumnya"
-              className="hidden sm:flex absolute left-0 top-1/2 z-10 h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--border)]/60 bg-[var(--bg-primary)]/85 text-[var(--text-tertiary)] hover:border-[var(--accent)] hover:text-[var(--accent)] touch-manipulation"
+              className="hidden sm:flex absolute left-0 top-1/2 z-10 h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--border)]/70 bg-[var(--bg-primary)]/90 text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent)] touch-manipulation"
             >
               <ChevronLeft size={16} strokeWidth={1.5} />
             </button>
@@ -773,7 +774,7 @@ export function SignatureWishes(props: TemplateWishesProps) {
               type="button"
               onClick={() => scrollByCard(1)}
               aria-label="Ucapan berikutnya"
-              className="hidden sm:flex absolute right-0 top-1/2 z-10 h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--border)]/60 bg-[var(--bg-primary)]/85 text-[var(--text-tertiary)] hover:border-[var(--accent)] hover:text-[var(--accent)] touch-manipulation"
+              className="hidden sm:flex absolute right-0 top-1/2 z-10 h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--border)]/70 bg-[var(--bg-primary)]/90 text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent)] touch-manipulation"
             >
               <ChevronRight size={16} strokeWidth={1.5} />
             </button>
@@ -897,7 +898,7 @@ export function SignatureClosing({
   signatureHeading = invitation.closing.couple,
   eyebrow = "Kami yang berbahagia",
   familyNote = "Beserta keluarga besar",
-  monogram = "KL",
+  monogram = "",
 }: TemplateClosingProps) {
   const displayMonogram = monogram.trim() || "♡";
   const displayHeading = signatureHeading.trim() || "Mempelai Berbahagia";
@@ -913,11 +914,11 @@ export function SignatureClosing({
         insetClassName="inset-3 sm:inset-5 md:inset-10"
       />
       <div className="section-inner w-full relative z-10">
-        <div className="max-w-xl mx-auto text-center px-2 sm:px-4 space-y-7 md:space-y-10 min-w-0">
+        <TemplateReveal personality="signature" className="max-w-xl mx-auto text-center px-2 sm:px-4 space-y-7 md:space-y-10 min-w-0">
           <div className="relative w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 mx-auto flex items-center justify-center">
-            <span className="absolute inset-0 rounded-full border border-[var(--accent)]/35" />
+            <span className="absolute inset-0 rounded-full border border-[var(--accent)]/40" />
             <span className="absolute inset-[5px] rounded-full border border-[var(--border)]" />
-            <span className="font-maellen text-xl sm:text-2xl md:text-3xl text-[var(--accent)] leading-none select-none">
+            <span className="sig-script-name text-2xl sm:text-3xl md:text-4xl text-[var(--accent)] leading-none select-none !p-0">
               {displayMonogram}
             </span>
           </div>
@@ -932,7 +933,7 @@ export function SignatureClosing({
             {eyebrow && <p className="eyebrow [overflow-wrap:anywhere]">{eyebrow}</p>}
             <h2
               data-kn-role="signature-closing-title"
-              className="font-maellen text-[clamp(2rem,7vw,4.25rem)] text-[var(--text-primary)] leading-tight [overflow-wrap:anywhere] max-w-full"
+              className="sig-script-name text-[clamp(2.35rem,8vw,4.5rem)] text-[var(--text-primary)] [overflow-wrap:anywhere] max-w-full"
             >
               {displayHeading}
             </h2>
@@ -942,7 +943,7 @@ export function SignatureClosing({
               </p>
             )}
           </div>
-        </div>
+        </TemplateReveal>
       </div>
     </section>
   );

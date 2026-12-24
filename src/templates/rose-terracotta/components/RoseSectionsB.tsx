@@ -25,20 +25,28 @@ import {
   useWishesController,
 } from "@/src/templates/shared/hooks";
 import { RoseDiamondFlourish } from "./RoseMotifs";
+import { TemplateSectionBackdrop } from "@/src/templates/shared/motion-presets";
 
 export function RoseStory(props: TemplateStoryProps) {
   const { renderMode = "published" } = useInvitationRuntime();
   const isEditorMode = renderMode === "editor";
   const items: NonNullable<TemplateStoryProps["items"]> = props.items ?? invitation.story;
   const sectionLabel = props.sectionLabel ?? "Kisah Kami";
+  const layoutVariant = props.layoutVariant ?? "stacked";
 
   return (
     <section
       id="story"
       data-kn-render-mode={renderMode}
-      className="section bg-[var(--bg-primary)] overflow-x-clip"
+      className="relative section bg-[var(--bg-primary)] overflow-x-clip"
     >
-      <div className="section-inner max-w-3xl">
+      <TemplateSectionBackdrop
+        image={props.backdropImage}
+        position={props.backdropPosition}
+        overlayClass="bg-[var(--bg-primary)]/85"
+        opacityClass="opacity-18"
+      />
+      <div className="section-inner max-w-3xl relative z-[1]">
         <div className="text-center mb-12 md:mb-16 space-y-2.5">
           <p className="eyebrow">{sectionLabel}</p>
           <div className="flex justify-center">
@@ -59,7 +67,14 @@ export function RoseStory(props: TemplateStoryProps) {
             Cerita cinta belum ditambahkan.
           </p>
         ) : (
-          <div className="space-y-6">
+          <div
+            data-kn-story-layout={layoutVariant}
+            className={
+              layoutVariant === "timeline"
+                ? "relative border-l border-[var(--accent)]/40 pl-5 sm:pl-8 space-y-6 max-w-2xl mx-auto"
+                : "space-y-6"
+            }
+          >
             {items.map((item, idx) => (
               <motion.article
                 key={`${item.id ?? item.title}-${idx}`}
@@ -69,14 +84,36 @@ export function RoseStory(props: TemplateStoryProps) {
                 viewport={viewportOnce}
                 variants={fadeUp}
                 transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.08 }}
-                className="p-6 sm:p-8 text-center space-y-3 min-w-0"
+                className={`relative p-6 sm:p-8 space-y-3 min-w-0 ${
+                  layoutVariant === "timeline"
+                    ? "text-left"
+                    : layoutVariant === "alternating"
+                      ? idx % 2 === 1
+                        ? "md:ml-auto md:max-w-[82%] md:text-right text-center"
+                        : "md:max-w-[82%] md:text-left text-center"
+                      : "text-center"
+                }`}
               >
+                {layoutVariant === "timeline" && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -left-[27px] sm:-left-[39px] top-8 h-3 w-3 rounded-full bg-[var(--accent)] ring-4 ring-[var(--bg-primary)]"
+                  />
+                )}
                 {item.date && <time className="eyebrow block">{item.date}</time>}
                 <h3 className="font-display text-2xl italic text-[var(--text-primary)] break-words">
                   {item.title || "Momen"}
                 </h3>
                 {item.description && (
-                  <p className="font-body text-sm sm:text-base leading-relaxed text-[var(--text-secondary)] max-w-xl mx-auto break-words">
+                  <p
+                    className={`font-body text-sm sm:text-base leading-relaxed text-[var(--text-secondary)] max-w-xl break-words ${
+                      layoutVariant === "stacked"
+                        ? "mx-auto"
+                        : layoutVariant === "alternating" && idx % 2 === 1
+                          ? "mx-auto md:ml-auto md:mr-0"
+                          : ""
+                    }`}
+                  >
                     {item.description}
                   </p>
                 )}
@@ -463,7 +500,7 @@ export function RoseDigitalGift(props: TemplateDigitalGiftProps) {
               <button
                 type="button"
                 onClick={() => gift.setIsRevealed(true)}
-                className="btn-editorial min-h-[42px]"
+                className="btn-editorial min-h-[44px]"
               >
                 Lihat Rekening
               </button>
@@ -564,7 +601,7 @@ export function RoseClosing({
   message = invitation.closing.message,
   signatureHeading = invitation.closing.couple,
   familyNote = "",
-  monogram = "A & T",
+  monogram = "",
 }: TemplateClosingProps) {
   const { renderMode = "published" } = useInvitationRuntime();
   const isEditorMode = renderMode === "editor";
@@ -573,6 +610,7 @@ export function RoseClosing({
 
   return (
     <section
+      id="closing"
       data-kn-render-mode={renderMode}
       className="section bg-[var(--bg-secondary)] overflow-x-clip"
     >

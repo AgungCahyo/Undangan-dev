@@ -18,6 +18,7 @@ import {
   formatWishDate,
   resolveGalleryAspectClass,
   shouldUseUnoptimizedImage,
+  TemplateGalleryCarousel,
   TemplateGalleryLightbox,
   useAutoScrollingWishTrack,
   useDigitalGiftController,
@@ -25,6 +26,7 @@ import {
   useRsvpController,
   useWishesController,
 } from "@/src/templates/shared/hooks";
+import { TemplateReveal, TemplateSectionBackdrop } from "@/src/templates/shared/motion-presets";
 import { BotanicalSectionDivider, BotanicalSprig } from "./BotanicalMotifs";
 
 export function BotanicalStory(props: TemplateStoryProps) {
@@ -32,14 +34,21 @@ export function BotanicalStory(props: TemplateStoryProps) {
   const subtitle =
     props.subtitle ?? "Perjalanan hangat yang tumbuh perlahan menuju satu ikatan";
   const items: NonNullable<TemplateStoryProps["items"]> = props.items ?? invitation.story;
+  const layoutVariant = props.layoutVariant ?? "alternating";
 
   return (
     <section
       id="story"
       data-kn-template-component="botanical-story"
-      className="section bg-[var(--bg-secondary)]"
+      className="relative section bg-[var(--bg-secondary)] overflow-hidden"
     >
-      <div className="section-inner max-w-4xl mx-auto">
+      <TemplateSectionBackdrop
+        image={props.backdropImage}
+        position={props.backdropPosition}
+        overlayClass="bg-[var(--bg-secondary)]/85"
+        opacityClass="opacity-18"
+      />
+      <div className="section-inner max-w-4xl mx-auto relative z-[1]">
         <div className="text-center max-w-xl mx-auto mb-10 md:mb-12">
           <p className="eyebrow mb-2">{sectionLabel}</p>
           {subtitle && (
@@ -52,20 +61,89 @@ export function BotanicalStory(props: TemplateStoryProps) {
           <p className="text-center font-body text-sm text-[var(--text-secondary)]">
             Cerita cinta akan segera ditambahkan.
           </p>
+        ) : layoutVariant === "timeline" ? (
+          <div
+            data-kn-role="botanical-story-grid"
+            data-kn-story-layout="timeline"
+            className="relative border-l border-[var(--accent)]/40 pl-5 sm:pl-8 space-y-6 max-w-2xl mx-auto"
+          >
+            {items.map((item, idx) => (
+              <article
+                key={item.id ?? `${item.title}-${idx}`}
+                data-kn-role="botanical-card"
+                className="relative border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 sm:p-6 space-y-2.5 min-w-0"
+              >
+                <span
+                  aria-hidden="true"
+                  className="absolute -left-[27px] sm:-left-[39px] top-6 h-3 w-3 rounded-full bg-[var(--accent)] ring-4 ring-[var(--bg-secondary)]"
+                />
+                <div className="flex items-center justify-between gap-2">
+                  {item.date ? (
+                    <span className="font-body text-xs uppercase tracking-[0.18em] text-[var(--accent)]">
+                      {item.date}
+                    </span>
+                  ) : (
+                    <span />
+                  )}
+                  <BotanicalSprig className="w-7 h-3.5 text-[var(--accent)]/60" />
+                </div>
+                <h3 className="font-display text-2xl text-[var(--text-primary)] break-words">
+                  {item.title || "Momen"}
+                </h3>
+                {item.description && (
+                  <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed break-words">
+                    {item.description}
+                  </p>
+                )}
+              </article>
+            ))}
+          </div>
+        ) : layoutVariant === "stacked" ? (
+          <div
+            data-kn-role="botanical-story-grid"
+            data-kn-story-layout="stacked"
+            className="max-w-xl mx-auto space-y-5 text-center"
+          >
+            {items.map((item, idx) => (
+              <article
+                key={item.id ?? `${item.title}-${idx}`}
+                data-kn-role="botanical-card"
+                className="border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-5 sm:p-7 space-y-3 min-w-0"
+              >
+                <BotanicalSprig className="w-8 h-4 mx-auto text-[var(--accent)]/65" />
+                {item.date && (
+                  <span className="block font-body text-xs uppercase tracking-[0.18em] text-[var(--accent)]">
+                    {item.date}
+                  </span>
+                )}
+                <h3 className="font-display text-2xl text-[var(--text-primary)] break-words">
+                  {item.title || "Momen"}
+                </h3>
+                {item.description && (
+                  <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed break-words">
+                    {item.description}
+                  </p>
+                )}
+              </article>
+            ))}
+          </div>
         ) : (
           <div
             data-kn-role="botanical-story-grid"
+            data-kn-story-layout="alternating"
             className={
               items.length === 1
                 ? "max-w-xl mx-auto grid grid-cols-1 gap-6"
-                : "grid grid-cols-1 md:grid-cols-2 gap-6"
+                : "grid grid-cols-1 md:grid-cols-2 gap-6 items-start"
             }
           >
             {items.map((item, idx) => (
               <article
                 key={item.id ?? `${item.title}-${idx}`}
                 data-kn-role="botanical-card"
-                className="border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 sm:p-6 space-y-2.5"
+                className={`border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 sm:p-6 space-y-2.5 min-w-0 ${
+                  items.length > 1 && idx % 2 === 1 ? "md:mt-8" : ""
+                }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   {item.date ? (
@@ -121,9 +199,20 @@ export function BotanicalGallery(props: TemplateGalleryProps) {
           <p className="text-center font-body text-sm text-[var(--text-secondary)]">
             Galeri foto akan segera ditambahkan.
           </p>
+        ) : layoutVariant === "carousel" ? (
+          <TemplateGalleryCarousel
+            gallery={items}
+            onOpenLightbox={(idx) => setSelectedIndex(idx)}
+            frameClassName="rounded-[22px] border border-[var(--accent)]/30"
+            arrowClassName="rounded-full bg-[var(--bg-elevated)]/92 border border-[var(--accent)]/35 text-[var(--text-primary)] hover:border-[var(--accent)]"
+            thumbClassName="rounded-lg"
+            activeThumbClassName="border-[var(--accent)] ring-1 ring-[var(--accent)] opacity-100"
+            inactiveThumbClassName="border-[var(--border)] opacity-60 hover:opacity-100"
+          />
         ) : (
           <div
             data-kn-role="botanical-gallery-grid"
+            data-kn-gallery-layout={layoutVariant}
             className={
               layoutVariant === "masonry"
                 ? items.length === 1
@@ -575,7 +664,7 @@ export function BotanicalClosing({
   message = invitation.closing.message,
   signatureHeading = invitation.closing.couple,
   familyNote = "",
-  monogram = "AT",
+  monogram = "",
 }: TemplateClosingProps) {
   const displayMonogram = monogram.trim() || "♡";
   const displayHeading = signatureHeading.trim() || "Mempelai Berbahagia";
@@ -586,7 +675,10 @@ export function BotanicalClosing({
       data-kn-template-component="botanical-closing"
       className="section bg-[var(--bg-primary)]"
     >
-      <div className="section-inner max-w-xl mx-auto text-center space-y-6">
+      <TemplateReveal
+        personality="organic"
+        className="section-inner max-w-xl mx-auto text-center space-y-6"
+      >
         <div className="inline-flex h-20 w-20 items-center justify-center rounded-full border border-[var(--accent)]/40 bg-[var(--bg-elevated)] font-display text-2xl text-[var(--accent)]">
           {displayMonogram}
         </div>
@@ -605,7 +697,7 @@ export function BotanicalClosing({
             {familyNote}
           </p>
         )}
-      </div>
+      </TemplateReveal>
     </section>
   );
 }

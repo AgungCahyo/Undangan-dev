@@ -71,21 +71,23 @@ export function RoseOpening(props: TemplateOpeningProps) {
       data-inv-cover-layout={layoutVariant}
       data-inv-cover-monogram={showMonogram ? "visible" : "hidden"}
       data-kn-role="romantic-cover-stage"
-      className={`relative z-10 flex h-full min-h-[inherit] w-full flex-col justify-center px-5 pt-[calc(var(--kn-preview-header-h,0px)+0.75rem)] pb-3 sm:px-10 sm:py-8 max-w-5xl mx-auto ${
+      className={`relative z-10 flex h-full min-h-[inherit] w-full flex-col justify-center px-5 pt-[calc(var(--kn-preview-header-h,0px)+0.75rem)] pb-3 sm:px-10 sm:pt-[calc(var(--kn-preview-header-h,0px)+1.75rem)] sm:pb-8 max-w-5xl mx-auto ${
         isEditorial
           ? "lg:grid lg:grid-cols-[0.95fr_1.05fr] lg:items-center lg:gap-12"
           : "items-center text-center gap-2.5 sm:gap-6"
       }`}
     >
-      {/* Framed Romantic Linen Inset */}
+      {/* Warm Arch Terracotta Inset */}
       <div className={`w-full flex justify-center ${isEditorial ? "mb-2 lg:mb-0" : ""}`}>
         <div
           data-kn-role="romantic-frame"
-          className={`w-full ${
-            isEditorial ? "max-w-[145px] sm:max-w-[270px] lg:max-w-[330px]" : "max-w-[145px] sm:max-w-[240px]"
+          className={`w-full rounded-t-full rounded-b-[14px] ${
+            isEditorial
+              ? "max-w-[190px] sm:max-w-[270px] lg:max-w-[330px]"
+              : "max-w-[190px] sm:max-w-[250px]"
           }`}
         >
-          <div className="relative aspect-[4/5] w-full overflow-hidden rounded-md bg-[var(--muted)]">
+          <div className="relative aspect-[4/5] w-full overflow-hidden rounded-t-full rounded-b-[10px] bg-[var(--muted)]">
             {hasCoverImage ? (
               <Image
                 src={resolvedCover.image}
@@ -95,13 +97,13 @@ export function RoseOpening(props: TemplateOpeningProps) {
                 unoptimized={shouldUseUnoptimizedImage(resolvedCover.image)}
                 style={mediaCss.imgStyle}
                 className="object-cover object-center"
-                sizes="(max-width: 768px) 220px, 340px"
+                sizes="(max-width: 768px) 260px, 340px"
                 placeholder={blurUrl ? "blur" : "empty"}
                 blurDataURL={blurUrl}
               />
             ) : (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-[var(--bg-secondary)] px-3 text-center">
-                <span className="font-display text-2xl sm:text-3xl italic text-[var(--accent)]/80">
+                <span className="font-display text-2xl sm:text-3xl tracking-[0.08em] text-[var(--accent)]/80">
                   {monogram}
                 </span>
                 <span className="font-body text-[10px] uppercase tracking-[0.16em] text-[var(--text-tertiary)]">
@@ -131,12 +133,11 @@ export function RoseOpening(props: TemplateOpeningProps) {
         <h1
           data-kn-role="romantic-cover-title"
           style={headingFontStyle}
-          className="font-display text-[clamp(1.85rem,5.4vw,4.15rem)] font-medium italic leading-[1.1] text-[var(--text-primary)] break-words max-w-full"
+          className="font-display text-[clamp(1.95rem,5.6vw,4.25rem)] font-normal leading-[1.14] tracking-[0.015em] text-[var(--text-primary)] break-words max-w-full"
         >
           <span className="inline-block max-w-full">{brideHeading}</span>
           <span
-            className="mx-2 sm:mx-3 not-italic text-[var(--accent)] font-normal"
-            style={{ fontFamily: "var(--kn-tpl-font-accent)" }}
+            className="mx-2 sm:mx-3 font-body italic text-[0.95em] text-[var(--accent)] font-normal"
           >
             &amp;
           </span>
@@ -150,7 +151,7 @@ export function RoseOpening(props: TemplateOpeningProps) {
         )}
 
         {displayDate && (
-          <p style={secondaryTextStyle} className="font-body text-xs sm:text-sm tracking-[0.14em] text-[var(--text-secondary)]">
+          <p style={secondaryTextStyle} className="font-body text-xs sm:text-sm tracking-[0.14em] tabular-nums text-[var(--text-secondary)]">
             {displayDate}
           </p>
         )}

@@ -25,6 +25,7 @@ import {
   useWishesController,
 } from "@/src/templates/shared/hooks";
 import { EditorialFolioHeader } from "./EditorialMotifs";
+import { TemplateSectionBackdrop } from "@/src/templates/shared/motion-presets";
 
 export function EditorialStory(props: TemplateStoryProps) {
   const { renderMode = "published" } = useInvitationRuntime();
@@ -33,22 +34,32 @@ export function EditorialStory(props: TemplateStoryProps) {
   const sectionLabel = props.sectionLabel ?? "Kisah Kami";
   const subtitle =
     props.subtitle ?? "Jejak langkah perjalanan cinta yang membawa kami ke ikatan suci ini";
+  const layoutVariant = props.layoutVariant ?? "alternating";
 
   return (
     <section
       id="story"
       data-kn-render-mode={renderMode}
-      className="section bg-[var(--bg-primary)] overflow-x-clip"
+      className="relative section bg-[var(--bg-primary)] overflow-x-clip"
     >
-      <div className="section-inner max-w-4xl">
+      <TemplateSectionBackdrop
+        image={props.backdropImage}
+        position={props.backdropPosition}
+        overlayClass="bg-[var(--bg-primary)]/86"
+        opacityClass="opacity-18"
+      />
+      <div className="section-inner max-w-4xl relative z-[1]">
         <EditorialFolioHeader folio="04" title={sectionLabel} subtitle={subtitle} />
 
         {items.length === 0 ? (
           <p className="border-t border-[var(--border)] py-8 text-center font-body text-sm text-[var(--text-secondary)]">
             Cerita cinta akan segera ditambahkan.
           </p>
-        ) : (
-          <div className="border-t border-[var(--border)] divide-y divide-[var(--border)]">
+        ) : layoutVariant === "timeline" ? (
+          <div
+            data-kn-story-layout="timeline"
+            className="relative border-l border-[var(--border)] pl-5 sm:pl-8 space-y-10 max-w-2xl mx-auto"
+          >
             {items.map((item, idx) => (
               <motion.article
                 key={item.id ?? `${item.title}-${idx}`}
@@ -58,15 +69,89 @@ export function EditorialStory(props: TemplateStoryProps) {
                 variants={fadeUp}
                 transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.08 }}
                 data-kn-role="editorial-story-row"
-                className="py-8 md:py-10 grid grid-cols-1 md:grid-cols-[0.3fr_0.7fr] gap-4 md:gap-10 items-baseline min-w-0"
+                className="relative space-y-2.5 min-w-0"
               >
+                <span
+                  aria-hidden="true"
+                  className="absolute -left-[25px] sm:-left-[37px] top-1.5 h-2.5 w-2.5 rotate-45 border border-[var(--accent)] bg-[var(--bg-primary)]"
+                />
                 <div className="flex items-baseline gap-3">
                   <span className="font-mono text-xs text-[var(--accent)]">
                     {String(idx + 1).padStart(2, "0")}
                   </span>
                   {item.date && <time className="eyebrow">{item.date}</time>}
                 </div>
-                <div className="space-y-2.5 min-w-0">
+                <h3 className="font-display text-2xl sm:text-[1.75rem] text-[var(--text-primary)] break-words">
+                  {item.title || "Momen"}
+                </h3>
+                {item.description && (
+                  <p className="font-body text-sm md:text-[0.95rem] leading-relaxed text-[var(--text-secondary)] break-words">
+                    {item.description}
+                  </p>
+                )}
+              </motion.article>
+            ))}
+          </div>
+        ) : layoutVariant === "stacked" ? (
+          <div
+            data-kn-story-layout="stacked"
+            className="max-w-2xl mx-auto text-center divide-y divide-[var(--border)] border-t border-[var(--border)]"
+          >
+            {items.map((item, idx) => (
+              <motion.article
+                key={item.id ?? `${item.title}-${idx}`}
+                initial={isEditorMode ? false : "hidden"}
+                whileInView="visible"
+                viewport={viewportOnce}
+                variants={fadeUp}
+                transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.08 }}
+                data-kn-role="editorial-story-row"
+                className="py-9 space-y-3 min-w-0"
+              >
+                {item.date && <time className="eyebrow block">{item.date}</time>}
+                <h3 className="font-display text-2xl sm:text-[1.85rem] text-[var(--text-primary)] break-words">
+                  {item.title || "Momen"}
+                </h3>
+                <span className="block w-10 h-px bg-[var(--accent)] mx-auto" aria-hidden="true" />
+                {item.description && (
+                  <p className="font-body text-sm md:text-[0.95rem] leading-relaxed text-[var(--text-secondary)] break-words">
+                    {item.description}
+                  </p>
+                )}
+              </motion.article>
+            ))}
+          </div>
+        ) : (
+          <div
+            data-kn-story-layout="alternating"
+            className="border-t border-[var(--border)] divide-y divide-[var(--border)]"
+          >
+            {items.map((item, idx) => (
+              <motion.article
+                key={item.id ?? `${item.title}-${idx}`}
+                initial={isEditorMode ? false : "hidden"}
+                whileInView="visible"
+                viewport={viewportOnce}
+                variants={fadeUp}
+                transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.08 }}
+                data-kn-role="editorial-story-row"
+                className={`py-8 md:py-10 grid grid-cols-1 gap-4 md:gap-10 items-baseline min-w-0 ${
+                  idx % 2 === 1
+                    ? "md:grid-cols-[0.7fr_0.3fr] md:text-right"
+                    : "md:grid-cols-[0.3fr_0.7fr]"
+                }`}
+              >
+                <div
+                  className={`flex items-baseline gap-3 ${
+                    idx % 2 === 1 ? "md:order-2 md:justify-end" : ""
+                  }`}
+                >
+                  <span className="font-mono text-xs text-[var(--accent)]">
+                    {String(idx + 1).padStart(2, "0")}
+                  </span>
+                  {item.date && <time className="eyebrow">{item.date}</time>}
+                </div>
+                <div className={`space-y-2.5 min-w-0 ${idx % 2 === 1 ? "md:order-1" : ""}`}>
                   <h3 className="font-display text-2xl sm:text-[1.75rem] text-[var(--text-primary)] break-words">
                     {item.title || "Momen"}
                   </h3>
@@ -407,18 +492,18 @@ export function EditorialWishes(props: TemplateWishesProps) {
               data-kn-role="editorial-wishes-desktop-arrow"
               onClick={() => scrollByCard(-1)}
               aria-label="Ucapan sebelumnya"
-              className="hidden sm:flex absolute left-1 lg:-left-12 top-1/2 -translate-y-1/2 h-10 w-10 items-center justify-center border border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-secondary)]"
+              className="hidden sm:flex absolute left-1 lg:-left-12 top-1/2 -translate-y-1/2 h-11 w-11 items-center justify-center border border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-secondary)]"
             >
-              <ChevronLeft size={15} />
+              <ChevronLeft size={16} />
             </button>
             <button
               type="button"
               data-kn-role="editorial-wishes-desktop-arrow"
               onClick={() => scrollByCard(1)}
               aria-label="Ucapan berikutnya"
-              className="hidden sm:flex absolute right-1 lg:-right-12 top-1/2 -translate-y-1/2 h-10 w-10 items-center justify-center border border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-secondary)]"
+              className="hidden sm:flex absolute right-1 lg:-right-12 top-1/2 -translate-y-1/2 h-11 w-11 items-center justify-center border border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-secondary)]"
             >
-              <ChevronRight size={15} />
+              <ChevronRight size={16} />
             </button>
           </div>
         ) : null}
@@ -485,7 +570,7 @@ export function EditorialDigitalGift(props: TemplateDigitalGiftProps) {
                           aria-selected={active}
                           onClick={() => {
                             gift.setActiveOwner(owner.id);
-                            gift.setCopied(null);
+                            gift.setCopiedId(null);
                           }}
                           className={`eyebrow px-2 pb-1.5 border-b min-h-[44px] ${
                             active
@@ -550,7 +635,7 @@ export function EditorialClosing({
   message = invitation.closing.message,
   signatureHeading = invitation.closing.couple,
   familyNote = "",
-  monogram = "A & T",
+  monogram = "",
 }: TemplateClosingProps) {
   const { renderMode = "published" } = useInvitationRuntime();
   const isEditorMode = renderMode === "editor";
@@ -559,6 +644,7 @@ export function EditorialClosing({
 
   return (
     <section
+      id="closing"
       data-kn-render-mode={renderMode}
       className="section bg-[var(--bg-secondary)] overflow-x-clip border-t border-[var(--border-subtle)]"
     >

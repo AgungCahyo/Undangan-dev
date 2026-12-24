@@ -2,7 +2,7 @@
 
 export function RoseFiligreeFrame() {
   return (
-    <div className="pointer-events-none absolute inset-2.5 top-[calc(var(--kn-preview-header-h,0px)+0.625rem)] sm:inset-6 z-10 overflow-visible" aria-hidden="true">
+    <div className="pointer-events-none absolute inset-2.5 top-[calc(var(--kn-preview-header-h,0px)+0.625rem)] sm:inset-x-6 sm:bottom-6 sm:top-[calc(var(--kn-preview-header-h,0px)+1.5rem)] z-10 overflow-visible" aria-hidden="true">
       <div className="h-full w-full rounded-xl border border-[var(--accent)]/35 relative">
         <span className="absolute -top-2 left-1/2 -translate-x-1/2 bg-[var(--bg-primary)] px-2 text-[var(--accent)] text-[10px] leading-none">
           ✦

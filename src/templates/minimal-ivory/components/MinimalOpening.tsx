@@ -53,14 +53,16 @@ export function MinimalOpening(props: TemplateOpeningProps) {
     <div
       data-inv-cover-layout={layoutVariant}
       data-inv-cover-monogram={showMonogram ? "visible" : "hidden"}
-      className={`relative z-10 flex h-full min-h-[inherit] flex-col justify-between px-4 pt-[calc(var(--kn-preview-header-h,0px)+0.5rem)] pb-2 sm:px-10 sm:py-12 max-w-6xl mx-auto ${
+      className={`relative z-10 flex h-full min-h-[inherit] flex-col justify-between px-5 pt-[calc(var(--kn-preview-header-h,0px)+1.15rem)] pb-6 sm:px-10 sm:pt-[calc(var(--kn-preview-header-h,0px)+2rem)] sm:pb-10 max-w-6xl mx-auto ${
         isCentered ? "items-center text-center" : ""
       }`}
     >
       {/* Top Swiss Hairline Meta Row */}
-      <div className="w-full flex flex-wrap items-center justify-between gap-1.5 sm:gap-3 border-b border-[var(--border)] pb-1.5 sm:pb-3.5 text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.12em] sm:tracking-[0.16em] text-[var(--text-tertiary)]">
-        <span style={secondaryTextStyle}>{resolvedCover.label || "UNDANGAN"}</span>
-        <span style={secondaryTextStyle}>{displayDate || "TANGGAL BELUM DIATUR"}</span>
+      <div className="w-full flex flex-wrap items-center justify-between gap-1.5 sm:gap-3 border-b border-[var(--border)] pb-2 sm:pb-3.5 text-[10px] sm:text-[11px] font-display uppercase tracking-[0.14em] sm:tracking-[0.18em] text-[var(--text-tertiary)]">
+        <span style={secondaryTextStyle}>{resolvedCover.label || "Undangan"}</span>
+        <span style={secondaryTextStyle} className="tabular-nums">
+          {displayDate || "Hari Pernikahan"}
+        </span>
       </div>
 
       {/* Main Split Architectural Stage */}
@@ -76,10 +78,10 @@ export function MinimalOpening(props: TemplateOpeningProps) {
           data-kn-role="minimal-cover-photo"
           className={`w-full ${
             isCentered
-              ? "max-w-[125px] sm:max-w-[260px]"
+              ? "max-w-[185px] sm:max-w-[270px]"
               : isEditorial
-                ? "max-w-[125px] mx-auto sm:max-w-[260px] md:max-w-none md:mx-0 md:order-2"
-                : "max-w-[125px] mx-auto sm:max-w-[260px] md:max-w-none md:mx-0"
+                ? "max-w-[185px] mx-auto sm:max-w-[270px] md:max-w-none md:mx-0 md:order-2"
+                : "max-w-[185px] mx-auto sm:max-w-[270px] md:max-w-none md:mx-0"
           }`}
         >
           <div className="border border-[var(--border)] p-1 sm:p-1.5 bg-[var(--bg-elevated)]">
@@ -164,24 +166,27 @@ export function MinimalOpening(props: TemplateOpeningProps) {
             <ArrowUpRight size={15} aria-hidden="true" />
           </button>
 
-          <p
-            style={secondaryTextStyle}
-            className="font-mono text-[10px] uppercase tracking-[0.12em] sm:tracking-[0.14em] text-[var(--text-tertiary)]"
-            aria-hidden="true"
-          >
-            {resolvedCover.openHint ?? "Ketuk untuk melanjutkan"}
-          </p>
+          {resolvedCover.openHint?.trim() &&
+            resolvedCover.openHint.trim().toLowerCase() !== "buka undangan" && (
+              <p
+                style={secondaryTextStyle}
+                className="font-mono text-[10px] uppercase tracking-[0.12em] sm:tracking-[0.14em] text-[var(--text-tertiary)]"
+                aria-hidden="true"
+              >
+                {resolvedCover.openHint}
+              </p>
+            )}
         </div>
       </div>
 
       {/* Bottom Swiss Rule */}
-      <div className="w-full border-t border-[var(--border)] pt-1.5 sm:pt-3 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-[var(--text-tertiary)] uppercase tracking-[0.12em] sm:tracking-[0.14em]">
+      <div className="w-full border-t border-[var(--border)] pt-2 sm:pt-3 flex flex-wrap items-center justify-between gap-2 font-display text-[10px] text-[var(--text-tertiary)] uppercase tracking-[0.14em] sm:tracking-[0.18em]">
         <span>
           {(props.maker === undefined ? "KalaNikah" : props.maker?.name?.trim() || null)
-            ? `${props.maker === undefined ? "KalaNikah" : props.maker!.name!.trim()} // Modern Grid`
-            : "Modern Grid"}
+            ? (props.maker === undefined ? "KalaNikah" : props.maker!.name!.trim())
+            : monogram}
         </span>
-        <span>00 / COVER</span>
+        <span className="tabular-nums">{displayDate || "Undangan Digital"}</span>
       </div>
     </div>
   );

@@ -32,6 +32,182 @@ export interface TemplateCatalogItem {
   document: InvitationDocumentV1;
 }
 
+function ensureCoreTemplateSections(
+  doc: InvitationDocumentV1,
+  options: {
+    wishesLabel?: string;
+    giftLabel?: string;
+    giftNote?: string;
+    giftSubtitle?: string;
+    accountNumberPrefix?: string;
+  } = {}
+): InvitationDocumentV1 {
+  const sections = [...doc.sections];
+  const closingIdx = sections.findIndex((s) => s.type === "closing");
+  const insertAt = closingIdx >= 0 ? closingIdx : sections.length;
+
+  const toInsert: InvitationDocumentV1["sections"] = [];
+  if (!sections.some((s) => s.type === "wishes")) {
+    toInsert.push({
+      id: `wishes-${doc.template?.id ?? "core"}`,
+      type: "wishes",
+      visible: true,
+      props: {
+        sectionLabel: options.wishesLabel ?? "Ucapan & Doa",
+      },
+    });
+  }
+  if (!sections.some((s) => s.type === "digital_gift")) {
+    const prefix = options.accountNumberPrefix ?? "88001234";
+    toInsert.push({
+      id: `gift-${doc.template?.id ?? "core"}`,
+      type: "digital_gift",
+      visible: true,
+      props: {
+        sectionLabel: options.giftLabel ?? "Tanda Kasih",
+        note:
+          options.giftNote ??
+          "Doa restu Anda merupakan karunia yang sangat berarti bagi kami. Jika berkenan memberikan tanda kasih, dapat melalui rekening berikut.",
+        revealedSubtitle:
+          options.giftSubtitle ?? "Silakan pilih tujuan tanda kasih di bawah ini.",
+        methods: [
+          {
+            id: `${doc.template?.id ?? "core"}-bank-bride`,
+            owner: "bride",
+            type: "bank",
+            label: "Bank Central Asia (BCA)",
+            accountNumber: `${prefix}01`,
+            accountHolder: doc.couple.bride.fullName || doc.couple.bride.name || "Mempelai Wanita",
+          },
+          {
+            id: `${doc.template?.id ?? "core"}-bank-groom`,
+            owner: "groom",
+            type: "bank",
+            label: "Bank Mandiri",
+            accountNumber: `${prefix}02`,
+            accountHolder: doc.couple.groom.fullName || doc.couple.groom.name || "Mempelai Pria",
+          },
+        ],
+      },
+    });
+  }
+
+  if (toInsert.length > 0) {
+    sections.splice(insertAt, 0, ...toInsert);
+  }
+  return parseInvitationDocument({ ...doc, sections });
+}
+
+function formatIndonesianDayName(dateISO: string): string {
+  const parsed = new Date(`${dateISO}T12:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) return "Minggu";
+  return new Intl.DateTimeFormat("id-ID", { weekday: "long", timeZone: "UTC" }).format(parsed);
+}
+
+function syncTemplateDemoMetadata(
+  doc: InvitationDocumentV1,
+  options: {
+    familyNote?: string;
+    rsvpDeadline?: string;
+    giftAccountPrefix?: string;
+  } = {}
+): InvitationDocumentV1 {
+  const dayName = formatIndonesianDayName(doc.wedding.date);
+  const brideFull = doc.couple.bride.fullName || doc.couple.bride.name || "Mempelai Wanita";
+  const groomFull = doc.couple.groom.fullName || doc.couple.groom.name || "Mempelai Pria";
+
+  const sections = doc.sections.map((section) => {
+    if (section.type === "gallery") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          items: section.props.items.map((item, idx) => ({
+            ...item,
+            alt: `${doc.couple.displayPair} ${idx + 1}`,
+          })),
+        },
+      };
+    }
+    if (section.type === "events") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          items: section.props.items.map((item) => ({
+            ...item,
+            dateISO: doc.wedding.date,
+            dayName,
+          })),
+        },
+      };
+    }
+    if (section.type === "rsvp") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          ...(options.rsvpDeadline
+            ? {
+                deadline: options.rsvpDeadline,
+                deadlineNote: `Mohon konfirmasi kehadiran sebelum ${options.rsvpDeadline}`,
+              }
+            : {}),
+          mainEventDayName: dayName,
+        },
+      };
+    }
+    if (section.type === "digital_gift" && options.giftAccountPrefix) {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          methods: [
+            {
+              id: `${doc.template?.id ?? "tpl"}-bca-bride`,
+              owner: "bride" as const,
+              type: "bank" as const,
+              label: "Bank Central Asia (BCA)",
+              accountNumber: `${options.giftAccountPrefix}01`,
+              accountHolder: brideFull,
+            },
+            {
+              id: `${doc.template?.id ?? "tpl"}-mandiri-groom`,
+              owner: "groom" as const,
+              type: "bank" as const,
+              label: "Bank Mandiri",
+              accountNumber: `${options.giftAccountPrefix}02`,
+              accountHolder: groomFull,
+            },
+          ],
+        },
+      };
+    }
+    if (section.type === "closing") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          signatureHeading: doc.couple.displayPair,
+          familyNote: options.familyNote ?? "Beserta keluarga besar",
+        },
+      };
+    }
+    return section;
+  });
+
+  return parseInvitationDocument({ ...doc, sections });
+}
+
+function makeBotanicalSageCatalogDocument(): InvitationDocumentV1 {
+  const base = structuredClone(nadiaDimasDocument);
+  return ensureCoreTemplateSections(base, {
+    wishesLabel: "Ucapan & Doa",
+    giftLabel: "Tanda Kasih",
+    accountNumberPrefix: "71002345",
+  });
+}
+
 function makeMinimalIvoryDocument(): InvitationDocumentV1 {
   const base = structuredClone(nadiaDimasDocument);
   base.meta.title = "Ardian & Clara Wedding";
@@ -45,7 +221,7 @@ function makeMinimalIvoryDocument(): InvitationDocumentV1 {
     label: "THE MARRIAGE OF",
     image: "/images/gallery-2.jpg",
     guestGreetingLabel: "Kepada Yth.",
-    openHint: "Buka undangan",
+    openHint: "Ketuk untuk membuka",
   };
   base.couple = {
     bride: {
@@ -74,7 +250,17 @@ function makeMinimalIvoryDocument(): InvitationDocumentV1 {
     timezone: "Asia/Jakarta",
   };
   base.features = { ...base.features, photoBooth: true, floatingBar: true, lyricsRail: false };
-  return parseInvitationDocument(base);
+  return syncTemplateDemoMetadata(
+    ensureCoreTemplateSections(base, {
+      wishesLabel: "Ucapan & Doa",
+      giftLabel: "Tanda Kasih",
+      accountNumberPrefix: "72003456",
+    }),
+    {
+      familyNote: "Keluarga Besar Wijaya & Pratama",
+      rsvpDeadline: "8 April 2027",
+    }
+  );
 }
 
 function makeRoseTerracottaDocument(): InvitationDocumentV1 {
@@ -119,7 +305,17 @@ function makeRoseTerracottaDocument(): InvitationDocumentV1 {
     timezone: "Asia/Jakarta",
   };
   base.features = { ...base.features, photoBooth: true, floatingBar: true, lyricsRail: false };
-  return parseInvitationDocument(base);
+  return syncTemplateDemoMetadata(
+    ensureCoreTemplateSections(base, {
+      wishesLabel: "Ucapan & Doa",
+      giftLabel: "Tanda Kasih",
+      accountNumberPrefix: "73004567",
+    }),
+    {
+      familyNote: "Keluarga Besar Kusuma & Hakim",
+      rsvpDeadline: "12 Mei 2027",
+    }
+  );
 }
 
 function makeCoastalNavyDocument(): InvitationDocumentV1 {
@@ -164,7 +360,17 @@ function makeCoastalNavyDocument(): InvitationDocumentV1 {
     timezone: "Asia/Makassar",
   };
   base.features = { ...base.features, photoBooth: true, floatingBar: true, lyricsRail: false };
-  return parseInvitationDocument(base);
+  return syncTemplateDemoMetadata(
+    ensureCoreTemplateSections(base, {
+      wishesLabel: "Ucapan & Doa",
+      giftLabel: "Tanda Kasih",
+      accountNumberPrefix: "74005678",
+    }),
+    {
+      familyNote: "Keluarga Besar Kartika & Santoso",
+      rsvpDeadline: "1 Juli 2027",
+    }
+  );
 }
 
 function makeClassicBurgundyDocument(): InvitationDocumentV1 {
@@ -208,7 +414,11 @@ function makeClassicBurgundyDocument(): InvitationDocumentV1 {
     displayDate: "29 Agustus 2027",
     timezone: "Asia/Jakarta",
   };
-  return parseInvitationDocument(base);
+  return syncTemplateDemoMetadata(base, {
+    familyNote: "Beserta keluarga besar",
+    rsvpDeadline: "19 Agustus 2027",
+    giftAccountPrefix: "75006789",
+  });
 }
 
 function makeClassicSignatureDocument(): InvitationDocumentV1 {
@@ -331,8 +541,8 @@ export const TEMPLATE_CATALOG: readonly TemplateCatalogItem[] = [
     tier: "free",
     theme: "sage",
     previewImage: "/images/gallery-0.jpg",
-    highlights: ["Tema Sage", "Susunan Ringkas", "RSVP & Galeri"],
-    document: nadiaDimasDocument,
+    highlights: ["Tema Sage", "RSVP, Ucapan & Hadiah", "Galeri & Kisah"],
+    document: makeBotanicalSageCatalogDocument(),
   },
   {
     key: "editorial-gold",
@@ -357,7 +567,7 @@ export const TEMPLATE_CATALOG: readonly TemplateCatalogItem[] = [
     tier: "free",
     theme: "ivory",
     previewImage: "/images/gallery-2.jpg",
-    highlights: ["Tema Ivory", "Tipografi Lapang", "RSVP & Ucapan"],
+    highlights: ["Tema Ivory", "Tipografi Lapang", "RSVP, Ucapan & Hadiah"],
     document: makeMinimalIvoryDocument(),
   },
   {
@@ -405,12 +615,12 @@ export const TEMPLATE_CATALOG: readonly TemplateCatalogItem[] = [
     label: "Classic Signature",
     tagline: "Segel lilin & kaligrafi klasik",
     description:
-      "Desain signature ikonik KalaNikah dengan segel lilin interaktif, kaligrafi Maellen, foto mempelai asimetris, dan 12 bagian lengkap.",
+      "Desain signature ikonik KalaNikah dengan segel lilin interaktif, kaligrafi Pinyon Script, foto mempelai asimetris, dan 12 bagian lengkap.",
     category: "classic",
     tier: "free",
     theme: "gold",
     previewImage: "/images/gallery-6.jpg",
-    highlights: ["Segel Lilin Asli", "Kaligrafi Maellen", "12 Bagian Lengkap"],
+    highlights: ["Segel Lilin Asli", "Kaligrafi Pinyon Script", "12 Bagian Lengkap"],
     document: makeClassicSignatureDocument(),
   },
 ] as const;

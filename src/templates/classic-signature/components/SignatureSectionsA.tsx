@@ -26,6 +26,7 @@ import {
   useResolvedCouple,
   useResolvedEvents,
 } from "@/src/templates/shared/hooks";
+import { TemplateDividerReveal, TemplateReveal } from "@/src/templates/shared/motion-presets";
 
 function SignaturePersonBlock({
   role,
@@ -100,7 +101,7 @@ function SignaturePersonBlock({
           />
         ) : (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-[var(--bg-secondary)] px-4 text-center">
-            <span className="font-maellen text-3xl text-[var(--accent)]/80">{monogramChar}</span>
+            <span className="sig-script-name text-4xl text-[var(--accent)]/80">{monogramChar}</span>
             <span className="font-body text-[10px] uppercase tracking-[0.16em] text-[var(--text-tertiary)]">
               Foto belum diunggah
             </span>
@@ -112,24 +113,12 @@ function SignaturePersonBlock({
 
   const textBlock = (
     <div className={horizontalEditorial ? "flex-1 min-w-0 w-full" : "contents"}>
-      <p className="eyebrow mb-4 md:mb-5 max-w-full [overflow-wrap:anywhere]">{role}</p>
+      <p className="eyebrow mb-3 md:mb-4 max-w-full [overflow-wrap:anywhere]">{role}</p>
 
       <div className="relative max-w-full min-w-0">
-        <span
-          className={`pointer-events-none select-none absolute -z-10 top-1/2 -translate-y-1/2 font-maellen text-[5.5rem] sm:text-[6.5rem] md:text-[8.5rem] leading-none text-[var(--accent-muted)] opacity-[0.18] ${
-            isLeft
-              ? "-right-2 md:-right-6"
-              : isCenter
-                ? "left-1/2 -translate-x-1/2"
-                : "-left-2 md:-left-6"
-          }`}
-          aria-hidden="true"
-        >
-          {monogramChar}
-        </span>
         <h2
           data-kn-role="signature-couple-name"
-          className="font-maellen text-[clamp(2rem,6vw,4rem)] leading-[1.02] tracking-normal mb-1.5 text-[var(--text-primary)] [overflow-wrap:anywhere] max-w-full"
+          className="sig-script-name text-[clamp(2.3rem,6.5vw,4.35rem)] mb-2 text-[var(--text-primary)] [overflow-wrap:anywhere] max-w-full"
         >
           {name}
         </h2>
@@ -223,7 +212,7 @@ export function SignatureCouple(props: TemplateCoupleProps) {
             />
             <div className="flex items-center justify-center gap-4" aria-hidden="true">
               <span className="w-12 sm:w-14 h-px bg-[var(--border)]" />
-              <span className="font-calligraphy text-5xl text-[var(--accent)] leading-none">
+              <span className="sig-script-name text-5xl text-[var(--accent)] leading-none">
                 &amp;
               </span>
               <span className="w-12 sm:w-14 h-px bg-[var(--border)]" />
@@ -300,7 +289,7 @@ export function SignatureCouple(props: TemplateCoupleProps) {
               >
                 <span className="w-12 h-px bg-[var(--border)]" />
                 <Ornament className="w-2.5 h-2.5" />
-                <span className="font-calligraphy text-4xl text-[var(--accent)] leading-none">
+                <span className="sig-script-name text-4xl text-[var(--accent)] leading-none">
                   &amp;
                 </span>
                 <Ornament className="w-2.5 h-2.5" />
@@ -314,7 +303,7 @@ export function SignatureCouple(props: TemplateCoupleProps) {
               >
                 <span className="w-px h-16 bg-[var(--border)] mb-6" />
                 <Ornament className="mb-2 w-3 h-3" />
-                <span className="font-calligraphy text-5xl lg:text-6xl text-[var(--accent)] leading-none">
+                <span className="sig-script-name text-5xl lg:text-6xl text-[var(--accent)] leading-none">
                   &amp;
                 </span>
                 <Ornament className="mt-2 w-3 h-3" />
@@ -376,7 +365,7 @@ export function SignatureQuote({
         </div>
       )}
       <div className="relative z-10 section-inner">
-        <div className="max-w-[var(--prose-max)] mx-auto text-center py-6 md:py-10">
+        <TemplateReveal personality="signature" className="max-w-[var(--prose-max)] mx-auto text-center py-6 md:py-10">
           {!hasQuoteContent ? (
             <p className="text-sm text-[var(--text-tertiary)] font-body italic">
               Kutipan belum ditambahkan.
@@ -393,8 +382,10 @@ export function SignatureQuote({
                 </blockquote>
               )}
 
-              <div className="flex justify-center my-8 md:my-12">
-                <Flourish className="text-[var(--accent)] opacity-70" />
+              <div className="flex items-center justify-center gap-4 my-8 md:my-12">
+                <TemplateDividerReveal personality="signature" origin="right" className="h-px w-12 bg-[var(--accent)]/40" />
+                <Flourish className="text-[var(--accent)] opacity-75 w-24" />
+                <TemplateDividerReveal personality="signature" origin="left" className="h-px w-12 bg-[var(--accent)]/40" />
               </div>
 
               {translation && (
@@ -405,7 +396,7 @@ export function SignatureQuote({
               {reference && <p className="eyebrow mt-6">{reference}</p>}
             </>
           )}
-        </div>
+        </TemplateReveal>
       </div>
     </section>
   );
@@ -751,56 +742,58 @@ export function SignatureCountdown(props: TemplateCountdownProps) {
       className="section bg-[var(--bg-secondary)] overflow-x-clip"
     >
       <div className="section-inner">
-        {time === null ? (
-          <div className="h-28 flex items-center justify-center">
-            {displayDate && <p className="eyebrow">{displayDate}</p>}
-          </div>
-        ) : time.isUnset ? (
-          <p className="text-center font-body text-sm text-[var(--text-secondary)]">
-            Hitung mundur akan aktif setelah tanggal acara diatur.
-          </p>
-        ) : time.isPast ? (
-          <p className="text-center font-display text-2xl md:text-3xl text-[var(--text-primary)] italic [overflow-wrap:anywhere]">
-            {pastMessage}
-          </p>
-        ) : (
-          <>
-            <div
-              className="flex flex-wrap justify-center items-start gap-x-4 min-[360px]:gap-x-7 sm:gap-x-0 sm:justify-between sm:max-w-xl md:max-w-2xl mx-auto"
-              role="timer"
-              aria-label="Hitung mundur menuju hari pernikahan"
-            >
-              {[
-                { value: time.days, label: "Hari" },
-                { value: time.hours, label: "Jam" },
-                { value: time.minutes, label: "Menit" },
-              ].map((unit, idx) => (
-                <Fragment key={unit.label}>
-                  {idx > 0 && (
-                    <span
-                      className="hidden sm:block w-px h-14 md:h-20 bg-[var(--border)] self-center shrink-0"
-                      aria-hidden="true"
-                    />
-                  )}
-                  <div className="flex flex-col items-center min-w-[64px] min-[360px]:min-w-[72px] sm:min-w-[88px] md:min-w-[100px]">
-                    <span
-                      data-kn-role="signature-countdown-value"
-                      className="font-display text-[clamp(2.35rem,7vw,5rem)] text-[var(--text-primary)] tabular-nums leading-none tracking-tight"
-                    >
-                      {String(unit.value).padStart(2, "0")}
-                    </span>
-                    <span className="eyebrow mt-3 sm:mt-4 md:mt-5">{unit.label}</span>
-                  </div>
-                </Fragment>
-              ))}
+        <TemplateReveal personality="signature">
+          {time === null ? (
+            <div className="h-28 flex items-center justify-center">
+              {displayDate && <p className="eyebrow">{displayDate}</p>}
             </div>
-            {displayDate && (
-              <p className="eyebrow text-center mt-10 sm:mt-12 md:mt-16 [overflow-wrap:anywhere]">
-                {displayDate}
-              </p>
-            )}
-          </>
-        )}
+          ) : time.isUnset ? (
+            <p className="text-center font-body text-sm text-[var(--text-secondary)]">
+              Hitung mundur akan aktif setelah tanggal acara diatur.
+            </p>
+          ) : time.isPast ? (
+            <p className="text-center font-display text-2xl md:text-3xl text-[var(--text-primary)] italic [overflow-wrap:anywhere]">
+              {pastMessage}
+            </p>
+          ) : (
+            <>
+              <div
+                className="flex flex-wrap justify-center items-start gap-x-4 min-[360px]:gap-x-7 sm:gap-x-0 sm:justify-between sm:max-w-xl md:max-w-2xl mx-auto"
+                role="timer"
+                aria-label="Hitung mundur menuju hari pernikahan"
+              >
+                {[
+                  { value: time.days, label: "Hari" },
+                  { value: time.hours, label: "Jam" },
+                  { value: time.minutes, label: "Menit" },
+                ].map((unit, idx) => (
+                  <Fragment key={unit.label}>
+                    {idx > 0 && (
+                      <span
+                        className="hidden sm:block w-px h-14 md:h-20 bg-[var(--border)] self-center shrink-0"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <div className="flex flex-col items-center min-w-[64px] min-[360px]:min-w-[72px] sm:min-w-[88px] md:min-w-[100px]">
+                      <span
+                        data-kn-role="signature-countdown-value"
+                        className="font-display text-[clamp(2.35rem,7vw,5rem)] text-[var(--text-primary)] tabular-nums leading-none tracking-tight"
+                      >
+                        {String(unit.value).padStart(2, "0")}
+                      </span>
+                      <span className="eyebrow mt-3 sm:mt-4 md:mt-5">{unit.label}</span>
+                    </div>
+                  </Fragment>
+                ))}
+              </div>
+              {displayDate && (
+                <p className="eyebrow text-center mt-10 sm:mt-12 md:mt-16 [overflow-wrap:anywhere]">
+                  {displayDate}
+                </p>
+              )}
+            </>
+          )}
+        </TemplateReveal>
       </div>
     </section>
   );

@@ -37,4 +37,4 @@ export const lineReveal: Variants = {
   visible: { scaleX: 1 },
 };
 
-export const viewportOnce = { once: true, margin: "-80px" as const };
+export const viewportOnce = { once: true, amount: "some" as const };

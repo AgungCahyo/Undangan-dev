@@ -19,6 +19,7 @@ import type {
   TemplateQuoteProps,
 } from "@/src/templates/shared/contracts";
 import {
+  TemplateGalleryCarousel,
   TemplateGalleryLightbox,
   resolveGalleryAspectClass,
   shouldUseUnoptimizedImage,
@@ -27,6 +28,7 @@ import {
   useResolvedCouple,
   useResolvedEvents,
 } from "@/src/templates/shared/hooks";
+import { TemplateReveal, TemplateSectionBackdrop } from "@/src/templates/shared/motion-presets";
 import { MinimalIndexHeading } from "./MinimalMotifs";
 
 export function MinimalCouple(props: TemplateCoupleProps) {
@@ -146,7 +148,6 @@ export function MinimalCouple(props: TemplateCoupleProps) {
 
 export function MinimalQuote(props: TemplateQuoteProps) {
   const { renderMode = "published" } = useInvitationRuntime();
-  const isEditorMode = renderMode === "editor";
   const text = props.text ?? invitation.quote.quranic;
   const translation = props.translation ?? invitation.quote.quranicTranslation;
   const reference = props.reference ?? invitation.quote.quranicReference;
@@ -156,20 +157,22 @@ export function MinimalQuote(props: TemplateQuoteProps) {
   return (
     <section
       data-kn-render-mode={renderMode}
-      className="section bg-[var(--bg-secondary)] overflow-x-clip"
+      className="relative section bg-[var(--bg-secondary)] overflow-x-clip"
     >
-      <div className="section-inner">
-        <motion.div
-          initial={isEditorMode ? false : "hidden"}
-          whileInView="visible"
-          viewport={viewportOnce}
-          variants={fadeUp}
-          transition={easeOut}
+      <TemplateSectionBackdrop
+        image={props.backdropImage}
+        position={props.backdropPosition}
+        overlayClass="bg-[var(--bg-secondary)]/88"
+        opacityClass="opacity-16"
+      />
+      <div className="section-inner relative z-[1]">
+        <TemplateReveal
+          personality="minimal"
           className="grid grid-cols-1 md:grid-cols-[0.25fr_0.75fr] gap-6 md:gap-12 border-t border-b border-[var(--border)] py-8 md:py-12 items-start"
         >
           <div className="space-y-2">
-            <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--text-tertiary)] block">
-              [ QUOTE ]
+            <span className="font-display text-[11px] font-medium uppercase tracking-[0.18em] text-[var(--text-tertiary)] block">
+              Kutipan
             </span>
             {reference && <p className="eyebrow">{reference}</p>}
           </div>
@@ -198,14 +201,14 @@ export function MinimalQuote(props: TemplateQuoteProps) {
               </>
             )}
           </div>
-        </motion.div>
+        </TemplateReveal>
       </div>
     </section>
   );
 }
 
 export function MinimalCountdown(props: TemplateCountdownProps) {
-  const { renderMode, isEditorMode, displayDate, pastMessage, time } = useCountdownTimer(props);
+  const { renderMode, displayDate, pastMessage, time } = useCountdownTimer(props);
 
   return (
     <section
@@ -225,14 +228,7 @@ export function MinimalCountdown(props: TemplateCountdownProps) {
             {pastMessage}
           </p>
         ) : (
-          <motion.div
-            initial={isEditorMode ? false : "hidden"}
-            whileInView="visible"
-            viewport={viewportOnce}
-            variants={fadeUp}
-            transition={easeOut}
-            className="space-y-6"
-          >
+          <TemplateReveal personality="minimal" className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="eyebrow">Hitung Mundur</span>
               {displayDate && (
@@ -259,7 +255,7 @@ export function MinimalCountdown(props: TemplateCountdownProps) {
                 </div>
               ))}
             </div>
-          </motion.div>
+          </TemplateReveal>
         )}
       </div>
     </section>
@@ -322,10 +318,14 @@ export function MinimalEventDetails(props: TemplateEventDetailsProps) {
     renderMode,
     isEditorMode,
     sectionLabel,
+    layoutVariant = "minimal",
     resolvedItems,
     enableGuestExtraEvents,
     resolvedCalendarHref,
   } = useResolvedEvents(props);
+
+  const isCards = layoutVariant === "cards";
+  const isTimeline = layoutVariant === "timeline";
 
   return (
     <section
@@ -341,7 +341,16 @@ export function MinimalEventDetails(props: TemplateEventDetailsProps) {
             Jadwal acara belum tersedia.
           </p>
         ) : (
-          <div>
+          <div
+            data-kn-events-layout={layoutVariant}
+            className={
+              isCards
+                ? "grid grid-cols-1 md:grid-cols-2 gap-6"
+                : isTimeline
+                  ? "relative border-l border-[var(--border)] pl-5 sm:pl-8 space-y-6 max-w-3xl"
+                  : ""
+            }
+          >
             {resolvedItems.map((item, idx) => {
               const { day, month, year, isValid } = splitEventDate(item.dateISO);
               const visibleTimes = item.times.filter((t) => Boolean(t.label?.trim() || t.value?.trim()));
@@ -354,8 +363,20 @@ export function MinimalEventDetails(props: TemplateEventDetailsProps) {
                   viewport={viewportOnce}
                   variants={fadeUp}
                   transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.06 }}
-                  className="grid grid-cols-1 md:grid-cols-[0.28fr_0.44fr_0.28fr] gap-5 md:gap-8 items-start"
+                  className={
+                    isCards
+                      ? "border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4 min-w-0"
+                      : isTimeline
+                        ? "relative border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4 min-w-0"
+                        : "grid grid-cols-1 md:grid-cols-[0.28fr_0.44fr_0.28fr] gap-5 md:gap-8 items-start"
+                  }
                 >
+                  {isTimeline && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute -left-[25px] sm:-left-[37px] top-7 h-2.5 w-2.5 bg-[var(--text-primary)]"
+                    />
+                  )}
                   <div className="space-y-1 min-w-0">
                     <span
                       data-kn-role="modern-index"
@@ -474,10 +495,7 @@ export function MinimalImageBreak({
           />
         </div>
         {caption && (
-          <div className="mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-4 border-b border-[var(--border-subtle)] pb-3 text-xs">
-            <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--text-tertiary)] shrink-0">
-              [ CAPTION ]
-            </span>
+          <div className="mt-4 flex items-center justify-end border-b border-[var(--border-subtle)] pb-3">
             <p className="font-body text-sm text-[var(--text-secondary)] text-left sm:text-right break-words">
               {caption}
             </p>
@@ -493,6 +511,7 @@ export function MinimalGallery(props: TemplateGalleryProps) {
     renderMode,
     isEditorMode,
     sectionLabel,
+    layoutVariant = "grid",
     gallery,
     selectedIndex,
     setSelectedIndex,
@@ -513,20 +532,38 @@ export function MinimalGallery(props: TemplateGalleryProps) {
           <p className="font-body text-sm text-[var(--text-secondary)] py-6">
             Galeri foto akan segera ditambahkan.
           </p>
+        ) : layoutVariant === "carousel" ? (
+          <TemplateGalleryCarousel
+            gallery={gallery}
+            onOpenLightbox={(idx) => setSelectedIndex(idx)}
+            frameClassName="border border-[var(--border)] bg-[var(--bg-elevated)]"
+            arrowClassName="bg-[var(--bg-elevated)] border border-[var(--border)] text-[var(--text-primary)] hover:border-[var(--text-primary)]"
+            activeThumbClassName="border-[var(--text-primary)] ring-1 ring-[var(--text-primary)] opacity-100"
+            inactiveThumbClassName="border-[var(--border)] opacity-60 hover:opacity-100"
+            counterClassName="font-mono text-[11px] text-[var(--text-tertiary)] tabular-nums shrink-0"
+          />
         ) : (
           <div
             data-kn-role="modern-gallery-grid"
+            data-kn-gallery-layout={layoutVariant}
             className={
-              gallery.length === 1
-                ? "max-w-md grid grid-cols-1 gap-4"
-                : "grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-5"
+              layoutVariant === "masonry"
+                ? gallery.length === 1
+                  ? "max-w-md"
+                  : "columns-2 md:columns-3 gap-3 sm:gap-5 space-y-3 sm:space-y-5"
+                : gallery.length === 1
+                  ? "max-w-md grid grid-cols-1 gap-4"
+                  : "grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-5"
             }
           >
             {gallery.map((photo, index) => {
               const mediaCss = buildMediaStyleCss(photo.mediaStyle);
               const aspectClass = mediaCss.hasAspectOverride
                 ? ""
-                : resolveGalleryAspectClass(photo.aspect, "aspect-square");
+                : resolveGalleryAspectClass(
+                    photo.aspect,
+                    layoutVariant === "masonry" && index % 2 === 1 ? "aspect-[3/4]" : "aspect-square"
+                  );
               return (
                 <motion.button
                   key={`${photo.src}-${index}`}
@@ -538,7 +575,9 @@ export function MinimalGallery(props: TemplateGalleryProps) {
                   transition={{ ...easeOut, delay: isEditorMode ? 0 : index * 0.03 }}
                   onClick={() => setSelectedIndex(index)}
                   aria-label={`Buka foto ${index + 1}: ${photo.alt}`}
-                  className="group border border-[var(--border)] bg-[var(--bg-elevated)] p-1.5 text-left cursor-pointer hover:border-[var(--text-primary)] transition-colors"
+                  className={`group border border-[var(--border)] bg-[var(--bg-elevated)] p-1.5 text-left cursor-pointer hover:border-[var(--text-primary)] transition-colors w-full ${
+                    layoutVariant === "masonry" ? "break-inside-avoid block" : ""
+                  }`}
                 >
                   <div
                     style={mediaCss.containerStyle}

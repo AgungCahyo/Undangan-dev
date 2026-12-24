@@ -4,6 +4,7 @@ import Image from "next/image";
 import type { TemplateOpeningProps } from "@/src/templates/shared/contracts";
 import { shouldUseUnoptimizedImage, useResolvedOpening } from "@/src/templates/shared/hooks";
 import { BotanicalCornerStem, BotanicalSprig } from "./BotanicalMotifs";
+import { TemplateReveal } from "@/src/templates/shared/motion-presets";
 
 export function BotanicalOpening(props: TemplateOpeningProps) {
   const {
@@ -41,14 +42,15 @@ export function BotanicalOpening(props: TemplateOpeningProps) {
       }`}
     >
       {/* Arch Botanical Frame */}
-      <div
-        data-kn-role="botanical-cover-photo"
-        className={`relative overflow-hidden border border-[var(--accent)]/35 bg-[var(--bg-secondary)] shrink-0 mx-auto ${
+      <TemplateReveal
+        personality="organic"
+        className={`relative overflow-hidden border border-[var(--accent)]/40 bg-[var(--bg-secondary)] shrink-0 mx-auto ${
           isSplit
-            ? "w-[min(8.25rem,36vw)] sm:w-full sm:max-w-[300px] aspect-[3/4] rounded-t-full rounded-b-2xl"
-            : "w-[min(8.25rem,36vw)] sm:w-[min(16rem,72vw)] aspect-[3/4] rounded-t-full rounded-b-2xl"
+            ? "w-[min(12.25rem,54vw)] sm:w-full sm:max-w-[300px] aspect-[3/4] rounded-t-full rounded-b-2xl"
+            : "w-[min(12.25rem,54vw)] sm:w-[min(16rem,72vw)] aspect-[3/4] rounded-t-full rounded-b-2xl"
         }`}
       >
+        <div data-kn-role="botanical-cover-photo" className="relative h-full w-full">
         {hasCoverImage ? (
           <>
             <Image
@@ -83,7 +85,8 @@ export function BotanicalOpening(props: TemplateOpeningProps) {
             </span>
           </div>
         )}
-      </div>
+        </div>
+      </TemplateReveal>
 
       {/* Invitation Typography Stack */}
       <div
@@ -106,7 +109,7 @@ export function BotanicalOpening(props: TemplateOpeningProps) {
 
         <h1
           data-kn-role="botanical-cover-title"
-          className="font-display text-[clamp(1.45rem,5.2vw,4rem)] leading-[1.06] text-[var(--text-primary)] break-words max-w-full"
+          className="font-display text-[clamp(1.85rem,6.5vw,4.2rem)] leading-[1.08] text-[var(--text-primary)] break-words max-w-full"
           style={headingFontStyle}
         >
           <span className="inline-block max-w-full">{brideHeading}</span>

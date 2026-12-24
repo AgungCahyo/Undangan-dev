@@ -7,9 +7,9 @@ export const roseTerracottaBaseCss = `
 }
 
 ${NS} {
-  --kn-tpl-font-display: var(--font-playfair), Georgia, "Times New Roman", serif;
+  --kn-tpl-font-display: var(--font-marcellus), var(--font-lora), Georgia, serif;
   --kn-tpl-font-body: var(--font-lora), Georgia, "Times New Roman", serif;
-  --kn-tpl-font-accent: "Molani", cursive;
+  --kn-tpl-font-accent: "Molani", var(--font-pinyon), cursive;
   --font-display: var(--kn-tpl-font-display);
   --font-body: var(--kn-tpl-font-body);
   --section-y: clamp(4.5rem, 9.5vw, 7rem);
@@ -29,7 +29,8 @@ ${NS} h2,
 ${NS} h3,
 ${NS} h4 {
   font-family: var(--kn-tpl-font-display);
-  letter-spacing: -0.01em;
+  letter-spacing: 0.02em;
+  text-wrap: balance;
 }
 
 ${NS} .section {

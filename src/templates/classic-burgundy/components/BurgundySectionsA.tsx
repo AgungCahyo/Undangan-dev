@@ -19,6 +19,7 @@ import type {
   TemplateQuoteProps,
 } from "@/src/templates/shared/contracts";
 import {
+  TemplateGalleryCarousel,
   TemplateGalleryLightbox,
   resolveGalleryAspectClass,
   shouldUseUnoptimizedImage,
@@ -27,6 +28,7 @@ import {
   useResolvedCouple,
   useResolvedEvents,
 } from "@/src/templates/shared/hooks";
+import { TemplateReveal, TemplateSectionBackdrop } from "@/src/templates/shared/motion-presets";
 import { BurgundyRoyalDivider, BurgundySectionHeader } from "./BurgundyMotifs";
 
 export function BurgundyCouple(props: TemplateCoupleProps) {
@@ -42,7 +44,7 @@ export function BurgundyCouple(props: TemplateCoupleProps) {
         key={`burgundy-person-${idx}`}
         initial={isEditorMode ? false : "hidden"}
         whileInView="visible"
-        viewport={viewportOnce}
+        viewport={{ once: true, amount: "some" }}
         variants={fadeUp}
         transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.1 }}
         className="flex flex-col items-center text-center space-y-5 min-w-0"
@@ -166,7 +168,6 @@ export function BurgundyCouple(props: TemplateCoupleProps) {
 
 export function BurgundyQuote(props: TemplateQuoteProps) {
   const { renderMode = "published" } = useInvitationRuntime();
-  const isEditorMode = renderMode === "editor";
   const text = props.text ?? invitation.quote.quranic;
   const translation = props.translation ?? invitation.quote.quranicTranslation;
   const reference = props.reference ?? invitation.quote.quranicReference;
@@ -176,21 +177,21 @@ export function BurgundyQuote(props: TemplateQuoteProps) {
   return (
     <section
       data-kn-render-mode={renderMode}
-      className="section bg-[var(--bg-secondary)] overflow-x-clip"
+      className="relative section bg-[var(--bg-secondary)] overflow-x-clip"
     >
-      <div className="section-inner max-w-4xl">
-        <motion.div
-          data-kn-role="luxury-double-frame"
-          initial={isEditorMode ? false : "hidden"}
-          whileInView="visible"
-          viewport={viewportOnce}
-          variants={fadeUp}
-          transition={easeOut}
-        >
-          <div
-            data-kn-role="luxury-double-inner"
-            className="px-6 py-10 sm:px-12 sm:py-14 text-center space-y-6"
-          >
+      <TemplateSectionBackdrop
+        image={props.backdropImage}
+        position={props.backdropPosition}
+        overlayClass="bg-[var(--bg-secondary)]/85"
+        opacityClass="opacity-18"
+      />
+      <div className="section-inner max-w-4xl relative z-[1]">
+        <TemplateReveal personality="ceremonial">
+          <div data-kn-role="luxury-double-frame">
+            <div
+              data-kn-role="luxury-double-inner"
+              className="px-6 py-10 sm:px-12 sm:py-14 text-center space-y-6"
+            >
             <div className="flex justify-center">
               <BurgundyRoyalDivider />
             </div>
@@ -218,14 +219,15 @@ export function BurgundyQuote(props: TemplateQuoteProps) {
               </>
             )}
           </div>
-        </motion.div>
+          </div>
+        </TemplateReveal>
       </div>
     </section>
   );
 }
 
 export function BurgundyCountdown(props: TemplateCountdownProps) {
-  const { renderMode, isEditorMode, displayDate, pastMessage, time } = useCountdownTimer(props);
+  const { renderMode, displayDate, pastMessage, time } = useCountdownTimer(props);
 
   return (
     <section
@@ -245,15 +247,9 @@ export function BurgundyCountdown(props: TemplateCountdownProps) {
             {pastMessage}
           </p>
         ) : (
-          <motion.div
-            data-kn-role="luxury-double-frame"
-            initial={isEditorMode ? false : "hidden"}
-            whileInView="visible"
-            viewport={viewportOnce}
-            variants={fadeUp}
-            transition={easeOut}
-          >
-            <div data-kn-role="luxury-double-inner" className="p-6 sm:p-10 space-y-6">
+          <TemplateReveal personality="ceremonial">
+            <div data-kn-role="luxury-double-frame">
+              <div data-kn-role="luxury-double-inner" className="p-6 sm:p-10 space-y-6">
               {displayDate && <p className="eyebrow">{displayDate}</p>}
               <div
                 role="timer"
@@ -273,8 +269,9 @@ export function BurgundyCountdown(props: TemplateCountdownProps) {
                   </div>
                 ))}
               </div>
+              </div>
             </div>
-          </motion.div>
+          </TemplateReveal>
         )}
       </div>
     </section>
@@ -334,10 +331,14 @@ export function BurgundyEventDetails(props: TemplateEventDetailsProps) {
     renderMode,
     isEditorMode,
     sectionLabel,
+    layoutVariant = "cards",
     resolvedItems,
     enableGuestExtraEvents,
     resolvedCalendarHref,
   } = useResolvedEvents(props);
+
+  const isTimeline = layoutVariant === "timeline";
+  const isMinimal = layoutVariant === "minimal";
 
   return (
     <section
@@ -360,10 +361,15 @@ export function BurgundyEventDetails(props: TemplateEventDetailsProps) {
         ) : (
           <div
             data-kn-role="luxury-events-grid"
+            data-kn-events-layout={layoutVariant}
             className={
-              resolvedItems.length > 1
-                ? "grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8"
-                : "max-w-2xl mx-auto"
+              isTimeline
+                ? "relative border-l-2 border-[var(--accent)]/45 pl-5 sm:pl-8 space-y-6 max-w-2xl mx-auto"
+                : isMinimal
+                  ? "max-w-2xl mx-auto divide-y divide-[var(--accent)]/30 border-y border-[var(--accent)]/30"
+                  : resolvedItems.length > 1
+                    ? "grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8"
+                    : "max-w-2xl mx-auto"
             }
           >
             {resolvedItems.map((item, idx) => {
@@ -371,6 +377,53 @@ export function BurgundyEventDetails(props: TemplateEventDetailsProps) {
               const visibleTimes = item.times.filter(
                 (slot) => slot.label.trim() || slot.value.trim()
               );
+              if (isMinimal) {
+                return (
+                  <motion.article
+                    key={`${item.id}-${idx}`}
+                    initial={isEditorMode ? false : "hidden"}
+                    whileInView="visible"
+                    viewport={viewportOnce}
+                    variants={fadeUp}
+                    transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.08 }}
+                    className="py-8 text-center space-y-3 min-w-0"
+                  >
+                    <p className="eyebrow">{item.title || "Acara"}</p>
+                    <p className="font-display text-3xl sm:text-4xl text-[var(--text-primary)] tabular-nums">
+                      {isValid ? `${String(day).padStart(2, "0")} ${month} ${year}` : "Tanggal belum diatur"}
+                    </p>
+                    {isValid && item.dayName && (
+                      <p className="font-body text-sm italic text-[var(--text-tertiary)]">{item.dayName}</p>
+                    )}
+                    {visibleTimes.length > 0 && (
+                      <p className="font-body text-base text-[var(--text-primary)] tabular-nums">
+                        {visibleTimes.map((s) => [s.label, s.value].filter(Boolean).join(": ")).join(" · ")}
+                      </p>
+                    )}
+                    {item.venue && (
+                      <p className="font-display text-xl text-[var(--text-primary)] break-words">{item.venue}</p>
+                    )}
+                    {item.address && (
+                      <p className="font-body text-sm text-[var(--text-secondary)] max-w-md mx-auto break-words">
+                        {item.address}
+                      </p>
+                    )}
+                    {item.mapsUrl && (
+                      <div className="pt-2">
+                        <a
+                          href={item.mapsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn-editorial inline-flex items-center gap-1.5 min-h-[44px]"
+                        >
+                          <MapPin size={13} aria-hidden="true" />
+                          Buka Peta Lokasi
+                        </a>
+                      </div>
+                    )}
+                  </motion.article>
+                );
+              }
               return (
                 <motion.article
                   key={`${item.id}-${idx}`}
@@ -380,8 +433,14 @@ export function BurgundyEventDetails(props: TemplateEventDetailsProps) {
                   viewport={viewportOnce}
                   variants={fadeUp}
                   transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.08 }}
-                  className="min-w-0"
+                  className="relative min-w-0"
                 >
+                  {isTimeline && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute -left-[28px] sm:-left-[40px] top-8 h-3 w-3 rotate-45 border border-[var(--accent)] bg-[var(--bg-primary)]"
+                    />
+                  )}
                   <div
                     data-kn-role="luxury-double-inner"
                     className="p-6 sm:p-8 text-center flex flex-col justify-between gap-6 h-full"
@@ -522,6 +581,7 @@ export function BurgundyGallery(props: TemplateGalleryProps) {
     renderMode,
     isEditorMode,
     sectionLabel,
+    layoutVariant = "grid",
     gallery,
     selectedIndex,
     setSelectedIndex,
@@ -547,22 +607,40 @@ export function BurgundyGallery(props: TemplateGalleryProps) {
               Belum ada foto di galeri.
             </p>
           </div>
+        ) : layoutVariant === "carousel" ? (
+          <TemplateGalleryCarousel
+            gallery={gallery}
+            onOpenLightbox={(idx) => setSelectedIndex(idx)}
+            frameRole="luxury-double-frame"
+            frameClassName="p-1.5"
+            arrowClassName="bg-[var(--bg-elevated)]/92 border-2 border-[var(--accent)]/60 text-[var(--text-primary)] hover:border-[var(--accent)]"
+            activeThumbClassName="border-[var(--accent)] ring-1 ring-[var(--accent)] opacity-100"
+            inactiveThumbClassName="border-[var(--accent)]/30 opacity-60 hover:opacity-100"
+          />
         ) : (
           <div
             data-kn-role="luxury-gallery-grid"
+            data-kn-gallery-layout={layoutVariant}
             className={
-              gallery.length === 1
-                ? "grid grid-cols-1 max-w-md mx-auto gap-6"
-                : gallery.length === 2
-                  ? "grid grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto gap-6 sm:gap-7"
-                  : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7"
+              layoutVariant === "masonry"
+                ? gallery.length === 1
+                  ? "max-w-md mx-auto"
+                  : "columns-1 sm:columns-2 lg:columns-3 gap-6 space-y-6"
+                : gallery.length === 1
+                  ? "grid grid-cols-1 max-w-md mx-auto gap-6"
+                  : gallery.length === 2
+                    ? "grid grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto gap-6 sm:gap-7"
+                    : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7"
             }
           >
             {gallery.map((photo, index) => {
               const mediaCss = buildMediaStyleCss(photo.mediaStyle);
               const aspectClass = mediaCss.hasAspectOverride
                 ? ""
-                : resolveGalleryAspectClass(photo.aspect, "aspect-[4/5]");
+                : resolveGalleryAspectClass(
+                    photo.aspect,
+                    layoutVariant === "masonry" && index % 2 === 1 ? "aspect-[3/4]" : "aspect-[4/5]"
+                  );
               return (
                 <motion.button
                   key={`${photo.src}-${index}`}
@@ -575,7 +653,9 @@ export function BurgundyGallery(props: TemplateGalleryProps) {
                   transition={{ ...easeOut, delay: isEditorMode ? 0 : index * 0.04 }}
                   onClick={() => setSelectedIndex(index)}
                   aria-label={`Buka foto ${index + 1}: ${photo.alt}`}
-                  className="group text-left cursor-pointer w-full"
+                  className={`group text-left cursor-pointer w-full ${
+                    layoutVariant === "masonry" ? "break-inside-avoid block" : ""
+                  }`}
                 >
                   <div data-kn-role="luxury-double-inner" className="p-1.5">
                     <div

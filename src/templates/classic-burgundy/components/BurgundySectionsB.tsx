@@ -25,20 +25,28 @@ import {
   useWishesController,
 } from "@/src/templates/shared/hooks";
 import { BurgundyRoyalDivider, BurgundySectionHeader } from "./BurgundyMotifs";
+import { TemplateSectionBackdrop } from "@/src/templates/shared/motion-presets";
 
 export function BurgundyStory(props: TemplateStoryProps) {
   const { renderMode = "published" } = useInvitationRuntime();
   const isEditorMode = renderMode === "editor";
   const items: NonNullable<TemplateStoryProps["items"]> = props.items ?? invitation.story;
   const sectionLabel = props.sectionLabel ?? "Kisah Kami";
+  const layoutVariant = props.layoutVariant ?? "stacked";
 
   return (
     <section
       id="story"
       data-kn-render-mode={renderMode}
-      className="section bg-[var(--bg-primary)] overflow-x-clip"
+      className="relative section bg-[var(--bg-primary)] overflow-x-clip"
     >
-      <div className="section-inner max-w-4xl">
+      <TemplateSectionBackdrop
+        image={props.backdropImage}
+        position={props.backdropPosition}
+        overlayClass="bg-[var(--bg-primary)]/85"
+        opacityClass="opacity-18"
+      />
+      <div className="section-inner max-w-4xl relative z-[1]">
         <BurgundySectionHeader title={sectionLabel} subtitle={props.subtitle} />
 
         {items.length === 0 ? (
@@ -51,7 +59,16 @@ export function BurgundyStory(props: TemplateStoryProps) {
             </p>
           </div>
         ) : (
-          <div className="space-y-6">
+          <div
+            data-kn-story-layout={layoutVariant}
+            className={
+              layoutVariant === "timeline"
+                ? "relative border-l-2 border-[var(--accent)]/45 pl-5 sm:pl-8 space-y-6 max-w-2xl mx-auto"
+                : layoutVariant === "alternating"
+                  ? "space-y-6"
+                  : "space-y-6 max-w-2xl mx-auto"
+            }
+          >
             {items.map((item, idx) => (
               <motion.article
                 key={`${item.id ?? item.title}-${idx}`}
@@ -61,11 +78,31 @@ export function BurgundyStory(props: TemplateStoryProps) {
                 viewport={viewportOnce}
                 variants={fadeUp}
                 transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.08 }}
-                className="min-w-0"
+                className={`relative min-w-0 ${
+                  layoutVariant === "alternating"
+                    ? idx % 2 === 1
+                      ? "md:ml-auto md:max-w-[82%]"
+                      : "md:max-w-[82%]"
+                    : ""
+                }`}
               >
+                {layoutVariant === "timeline" && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -left-[28px] sm:-left-[40px] top-8 h-3 w-3 rotate-45 border border-[var(--accent)] bg-[var(--bg-primary)]"
+                  />
+                )}
                 <div
                   data-kn-role="luxury-double-inner"
-                  className="p-6 sm:p-8 text-center space-y-3"
+                  className={`p-6 sm:p-8 space-y-3 ${
+                    layoutVariant === "timeline"
+                      ? "text-left"
+                      : layoutVariant === "alternating" && idx % 2 === 1
+                        ? "md:text-right text-center"
+                        : layoutVariant === "alternating"
+                          ? "md:text-left text-center"
+                          : "text-center"
+                  }`}
                 >
                   {item.date && <time className="eyebrow block">{item.date}</time>}
                   <h3 className="font-display text-2xl sm:text-3xl text-[var(--text-primary)] break-words">
@@ -73,8 +110,26 @@ export function BurgundyStory(props: TemplateStoryProps) {
                   </h3>
                   {item.description && (
                     <>
-                      <BurgundyRoyalDivider className="mx-auto" />
-                      <p className="font-body text-base sm:text-lg leading-relaxed text-[var(--text-secondary)] max-w-xl mx-auto break-words">
+                      <BurgundyRoyalDivider
+                        className={
+                          layoutVariant === "timeline"
+                            ? ""
+                            : layoutVariant === "alternating" && idx % 2 === 1
+                              ? "mx-auto md:ml-auto md:mr-0"
+                              : layoutVariant === "alternating"
+                                ? "mx-auto md:mx-0"
+                                : "mx-auto"
+                        }
+                      />
+                      <p
+                        className={`font-body text-base sm:text-lg leading-relaxed text-[var(--text-secondary)] max-w-xl break-words ${
+                          layoutVariant === "stacked"
+                            ? "mx-auto"
+                            : layoutVariant === "alternating" && idx % 2 === 1
+                              ? "mx-auto md:ml-auto md:mr-0"
+                              : ""
+                        }`}
+                      >
                         {item.description}
                       </p>
                     </>
@@ -317,7 +372,7 @@ export function BurgundyWishes(props: TemplateWishesProps) {
                 <button
                   type="submit"
                   disabled={w.isLoading || !w.newName.trim() || !w.newWish.trim()}
-                  className="btn-editorial-filled min-h-[42px] px-6"
+                  className="btn-editorial-filled min-h-[44px] px-6"
                 >
                   {w.isLoading ? "Mengirim..." : "Kirim Ucapan"}
                 </button>
@@ -443,7 +498,7 @@ export function BurgundyDigitalGift(props: TemplateDigitalGiftProps) {
                 <button
                   type="button"
                   onClick={() => gift.setIsRevealed(true)}
-                  className="btn-editorial min-h-[42px]"
+                  className="btn-editorial min-h-[44px]"
                 >
                   Lihat Rekening
                 </button>
@@ -545,7 +600,7 @@ export function BurgundyClosing({
   message = invitation.closing.message,
   signatureHeading = invitation.closing.couple,
   familyNote = "",
-  monogram = "A & T",
+  monogram = "",
 }: TemplateClosingProps) {
   const { renderMode = "published" } = useInvitationRuntime();
   const isEditorMode = renderMode === "editor";
@@ -554,6 +609,7 @@ export function BurgundyClosing({
 
   return (
     <section
+      id="closing"
       data-kn-render-mode={renderMode}
       className="section bg-[var(--bg-secondary)] overflow-x-clip"
     >

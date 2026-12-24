@@ -16,12 +16,15 @@ export const botanicalSageConfig: Omit<
   typography: {
     displayFontName: "Cormorant Garamond",
     displayFontStack: 'var(--font-cormorant), Georgia, "Times New Roman", serif',
+    namesFontStack: 'var(--font-cormorant), Georgia, "Times New Roman", serif',
+    namesLineHeight: "1.12",
     bodyFontName: "Lora",
     bodyFontStack: 'var(--font-lora), Georgia, "Times New Roman", serif',
-    accentFontStack: '"SymphonieCalligraphy", cursive',
+    bodyLineHeight: "1.7",
+    accentFontStack: 'var(--font-pinyon), cursive',
     headingTracking: "0.01em",
     headingWeight: 500,
-    eyebrowTracking: "0.26em",
+    eyebrowTracking: "0.24em",
     baseScale: "15.5px",
   },
   spacing: {

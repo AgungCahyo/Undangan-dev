@@ -9,10 +9,11 @@ export const classicSignatureBaseCss = `
 ${NS} {
   --kn-tpl-font-display: var(--font-cormorant), Georgia, "Times New Roman", serif;
   --kn-tpl-font-body: var(--font-dm-sans), system-ui, sans-serif;
-  --kn-tpl-font-accent: "Maellen", cursive;
+  --kn-tpl-font-accent: var(--font-pinyon), "Maellen", cursive;
+  --kn-tpl-font-names: var(--font-pinyon), "Maellen", cursive;
   --font-display: var(--kn-tpl-font-display);
   --font-body: var(--kn-tpl-font-body);
-  --section-y: clamp(4rem, 10vw, 7rem);
+  --section-y: clamp(4rem, 9vw, 6.75rem);
   --content-max: 72rem;
   --prose-max: 42rem;
   font-family: var(--kn-tpl-font-body);
@@ -25,6 +26,16 @@ ${NS} h3,
 ${NS} h4 {
   font-family: var(--kn-tpl-font-display);
   letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+${NS} .sig-script-name {
+  font-family: var(--kn-tpl-font-names);
+  font-weight: 400;
+  line-height: 1.2;
+  padding-inline: 0.35em;
+  padding-block: 0.08em;
+  letter-spacing: 0.01em;
 }
 
 ${NS} .section {
@@ -41,17 +52,19 @@ ${NS} .section-inner {
 ${NS} .eyebrow {
   font-family: var(--kn-tpl-font-body);
   font-size: 0.65rem;
-  letter-spacing: 0.32em;
+  letter-spacing: 0.3em;
   text-transform: uppercase;
   color: var(--text-tertiary);
 }
 
 ${NS} .btn-editorial {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-family: var(--kn-tpl-font-body);
   font-size: 0.6875rem;
   font-weight: 500;
-  letter-spacing: 0.25em;
+  letter-spacing: 0.24em;
   text-transform: uppercase;
   color: var(--text-primary);
   border: none;
@@ -59,8 +72,8 @@ ${NS} .btn-editorial {
   border-radius: 0;
   padding: 0 0 0.25rem 0;
   background: transparent;
-  transition: color 0.4s cubic-bezier(0.25, 0.1, 0.25, 1),
-    border-color 0.4s cubic-bezier(0.25, 0.1, 0.25, 1);
+  transition: color 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.38s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 ${NS} .btn-editorial:hover:not(:disabled) {
@@ -75,14 +88,15 @@ ${NS} .btn-editorial-filled {
   font-family: var(--kn-tpl-font-body);
   font-size: 0.6875rem;
   font-weight: 500;
-  letter-spacing: 0.25em;
+  letter-spacing: 0.24em;
   text-transform: uppercase;
   color: var(--text-primary);
   border: 1px solid var(--text-primary);
   border-radius: 0;
   background: transparent;
-  transition: background-color 0.4s cubic-bezier(0.25, 0.1, 0.25, 1),
-    color 0.4s cubic-bezier(0.25, 0.1, 0.25, 1);
+  transition: background-color 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.38s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 ${NS} .btn-editorial-filled:hover:not(:disabled) {
@@ -100,7 +114,7 @@ ${NS} .input-editorial {
   font-family: var(--kn-tpl-font-body);
   font-size: 0.9375rem;
   color: var(--text-primary);
-  transition: border-color 0.4s cubic-bezier(0.25, 0.1, 0.25, 1);
+  transition: border-color 0.38s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 ${NS} .input-editorial:focus {
@@ -109,7 +123,7 @@ ${NS} .input-editorial:focus {
 }
 
 ${NS} [data-kn-role="signature-couple-grid"] {
-  animation: kn-tpl-classic-signature-reveal 0.8s cubic-bezier(0.25, 0.1, 0.25, 1) both;
+  animation: kn-tpl-classic-signature-reveal 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 `;
 
@@ -135,7 +149,7 @@ export const classicSignatureResponsiveCss = `
     padding-inline: 1rem;
   }
   ${NS} .eyebrow {
-    letter-spacing: 0.24em;
+    letter-spacing: 0.22em;
   }
   ${NS} [data-kn-role="signature-couple-grid"] {
     grid-template-columns: 1fr;
@@ -149,14 +163,16 @@ export const classicSignatureResponsiveCss = `
     gap: 0.75rem;
   }
   ${NS} [data-kn-role="signature-cover-title"] {
-    font-size: clamp(1.85rem, 8.2vw, 2.3rem);
-    line-height: 1.04;
+    font-size: clamp(2.15rem, 10.5vw, 3rem);
+    line-height: 1.22;
+    padding-inline: 0.25rem;
   }
   ${NS} [data-kn-role="signature-cover-ampersand"] {
-    font-size: clamp(1.8rem, 7.5vw, 2.35rem);
+    font-size: clamp(1.9rem, 8.5vw, 2.5rem);
   }
   ${NS} [data-kn-role="signature-closing-title"] {
-    font-size: clamp(1.9rem, 8vw, 2.5rem);
+    font-size: clamp(2.25rem, 10vw, 3.1rem);
+    line-height: 1.22;
   }
 }
 

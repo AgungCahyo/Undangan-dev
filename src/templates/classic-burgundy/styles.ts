@@ -10,6 +10,7 @@ ${NS} {
   --kn-tpl-font-display: var(--font-playfair), Georgia, "Times New Roman", serif;
   --kn-tpl-font-body: var(--font-cormorant), Georgia, "Times New Roman", serif;
   --kn-tpl-font-accent: var(--font-cinzel), Georgia, "Times New Roman", serif;
+  --kn-tpl-font-script: var(--font-pinyon), cursive;
   --font-display: var(--kn-tpl-font-display);
   --font-body: var(--kn-tpl-font-body);
   --section-y: clamp(4.75rem, 10vw, 7.5rem);
@@ -30,6 +31,13 @@ ${NS} h3,
 ${NS} h4 {
   font-family: var(--kn-tpl-font-display);
   letter-spacing: 0.015em;
+  text-wrap: balance;
+}
+
+${NS} .burgundy-script {
+  font-family: var(--kn-tpl-font-script);
+  font-weight: 400;
+  line-height: 1.15;
 }
 
 ${NS} .section {

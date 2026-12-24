@@ -2,7 +2,7 @@
 
 export function BurgundyRoyalCornerFrame() {
   return (
-    <div className="pointer-events-none fixed sm:absolute inset-2.5 top-[calc(var(--kn-preview-header-h,0px)+0.625rem)] sm:inset-5 z-10 overflow-visible" aria-hidden="true">
+    <div className="pointer-events-none fixed sm:absolute inset-2.5 top-[calc(var(--kn-preview-header-h,0px)+0.625rem)] sm:inset-x-5 sm:bottom-5 sm:top-[calc(var(--kn-preview-header-h,0px)+1.25rem)] z-10 overflow-visible" aria-hidden="true">
       <div className="h-full w-full border border-[var(--accent)]/55 p-1 sm:p-1.5">
         <div className="h-full w-full border border-[var(--accent)]/35 relative">
           <span className="absolute -top-1.5 -left-1.5 h-3 w-3 border-t-2 border-l-2 border-[var(--accent)]" />

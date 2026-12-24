@@ -66,7 +66,7 @@ export function EditorialOpening(props: TemplateOpeningProps) {
       {resolvedCover.overlayOpacity === undefined && (
         <div className="absolute inset-0 bg-[var(--bg-primary)]/40" />
       )}
-      <div className="absolute inset-0 bg-gradient-to-b from-[var(--bg-primary)]/80 via-[var(--bg-primary)]/18 to-[var(--bg-primary)]/96" />
+      <div className="absolute inset-0 bg-gradient-to-b from-[var(--bg-primary)]/88 via-[var(--bg-primary)]/28 to-[var(--bg-primary)]/97" />
     </div>
   );
 
@@ -75,7 +75,7 @@ export function EditorialOpening(props: TemplateOpeningProps) {
       data-inv-cover-layout={layoutVariant}
       data-inv-cover-monogram={showMonogram ? "visible" : "hidden"}
       data-kn-role="editorial-cover-stage"
-      className={`relative z-10 flex h-full min-h-[inherit] w-full flex-col justify-between px-5 pt-[calc(var(--kn-preview-header-h,0px)+1.25rem)] pb-6 sm:px-10 sm:py-8 md:px-14 max-w-6xl mx-auto ${
+      className={`relative z-10 flex h-full min-h-[inherit] w-full flex-col justify-between px-5 pt-[calc(var(--kn-preview-header-h,0px)+1.5rem)] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-10 sm:pt-[calc(var(--kn-preview-header-h,0px)+2rem)] sm:pb-10 md:px-14 max-w-6xl mx-auto ${
         isCentered ? "items-center text-center" : ""
       }`}
     >
@@ -83,18 +83,18 @@ export function EditorialOpening(props: TemplateOpeningProps) {
       {(resolvedCover.label || (!isCentered && displayDate)) && (
         <div
           className={`flex flex-wrap items-center gap-2 sm:gap-3 pt-1 sm:pt-2 ${
-            isCentered ? "justify-center" : "justify-between w-full border-b border-[var(--border)]/60 pb-3 sm:pb-4"
+            isCentered ? "justify-center" : "justify-between w-full border-b border-[var(--text-primary)]/15 pb-3.5 sm:pb-4"
           }`}
         >
           {resolvedCover.label ? (
-            <span style={secondaryTextStyle} className="eyebrow">
+            <span style={secondaryTextStyle} className="eyebrow text-[var(--text-secondary)]">
               {resolvedCover.label}
             </span>
           ) : (
             <span />
           )}
           {!isCentered && displayDate && (
-            <span style={secondaryTextStyle} className="font-mono text-[10px] tracking-[0.2em] sm:tracking-[0.24em] text-[var(--text-tertiary)] uppercase">
+            <span style={secondaryTextStyle} className="font-body text-[10px] tracking-[0.24em] sm:tracking-[0.28em] text-[var(--text-secondary)] uppercase tabular-nums">
               {displayDate}
             </span>
           )}
@@ -104,27 +104,26 @@ export function EditorialOpening(props: TemplateOpeningProps) {
       {/* Bottom Split Broadsheet Stage */}
       <div
         data-kn-role="editorial-cover-inner"
-        className={`mt-auto pt-6 sm:pt-12 flex flex-col gap-5 sm:gap-7 w-full ${
+        className={`mt-auto pt-8 sm:pt-14 flex flex-col gap-6 sm:gap-8 w-full ${
           isCentered
             ? "items-center text-center"
             : isEditorialMinimal
-              ? "md:flex-row md:items-end md:justify-between border-t border-[var(--border)]/60 pt-5 sm:pt-8"
+              ? "md:flex-row md:items-end md:justify-between border-t border-[var(--text-primary)]/15 pt-6 sm:pt-9"
               : "md:grid md:grid-cols-[1.2fr_auto] md:items-end md:gap-12"
         }`}
       >
         <div
           data-kn-role="editorial-cover-copy"
-          className={`min-w-0 space-y-3 sm:space-y-4 ${isCentered ? "text-center" : "text-left"}`}
+          className={`min-w-0 space-y-3.5 sm:space-y-5 ${isCentered ? "text-center" : "text-left"}`}
         >
           <h1
             data-kn-role="editorial-cover-title"
             style={headingFontStyle}
-            className="font-display text-[clamp(2rem,7vw,5rem)] font-medium leading-[1.02] tracking-[-0.025em] text-[var(--text-primary)] break-words max-w-full"
+            className="font-display text-[clamp(2.25rem,8.2vw,5.75rem)] font-normal leading-[1.03] tracking-[-0.03em] text-[var(--text-primary)] break-words max-w-full"
           >
             <span className="block sm:inline">{brideHeading}</span>
             <span
-              className="inline-block mx-2 sm:mx-3 font-normal text-[var(--accent)]"
-              style={{ fontFamily: "var(--kn-tpl-font-accent)" }}
+              className="inline-block mx-2 sm:mx-3.5 italic font-normal text-[var(--accent)]"
             >
               &amp;
             </span>
@@ -133,21 +132,21 @@ export function EditorialOpening(props: TemplateOpeningProps) {
 
           {showFlourish && (
             <div className={`flex items-center gap-3 ${isCentered ? "justify-center" : ""}`} aria-hidden="true">
-              <span className="w-10 sm:w-14 h-px bg-[var(--accent)]" />
+              <span className="w-12 sm:w-16 h-px bg-[var(--accent)]/75" />
               <span className="h-1.5 w-1.5 rotate-45 bg-[var(--accent)]" />
-              <span className="w-10 sm:w-14 h-px bg-[var(--accent)]" />
+              <span className="w-12 sm:w-16 h-px bg-[var(--accent)]/75" />
             </div>
           )}
 
           {isCentered && displayDate && (
-            <p style={secondaryTextStyle} className="eyebrow">
+            <p style={secondaryTextStyle} className="eyebrow tabular-nums text-[var(--text-secondary)]">
               {displayDate}
             </p>
           )}
 
           {showGuestName && (
             <div className="pt-1 sm:pt-2">
-              <p style={secondaryTextStyle} className="font-body text-xs text-[var(--text-tertiary)]">
+              <p style={secondaryTextStyle} className="font-body text-xs text-[var(--text-secondary)]">
                 {resolvedCover.guestGreetingLabel ?? "Kepada Yth. Bapak/Ibu/Saudara/i"}
               </p>
               <p style={secondaryTextStyle} className="font-display text-lg sm:text-xl text-[var(--text-primary)] break-words">
@@ -159,7 +158,7 @@ export function EditorialOpening(props: TemplateOpeningProps) {
 
         <div
           data-kn-role="editorial-cover-cta"
-          className="flex flex-col items-center md:items-end gap-2 shrink-0"
+          className="flex flex-col items-center md:items-end gap-2.5 shrink-0"
         >
           {showMonogram ? (
             <button

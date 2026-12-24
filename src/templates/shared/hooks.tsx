@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { invitation } from "@/src/data/invitation";
+import { getBlurDataURL } from "@/src/data/blur-placeholders";
 import { brideNickname, groomFirstName } from "@/src/data/couple";
 import { themes, themeNames, type ThemeName } from "@/src/data/theme";
 import { useTheme } from "@/src/hooks/useTheme";
@@ -424,12 +425,12 @@ export function TemplateGalleryLightbox({
           className="fixed inset-0 bg-[color-mix(in_srgb,var(--overlay,#0a0a0a)_96%,transparent)] z-[100] flex flex-col items-center justify-center p-3 pt-[max(3.5rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] md:p-10"
           role="dialog"
           aria-modal="true"
-          aria-label="Photo gallery lightbox"
+          aria-label="Pratinjau foto galeri"
         >
           <button
             type="button"
             onClick={onClose}
-            className="fixed top-[max(0.75rem,env(safe-area-inset-top))] right-[max(0.75rem,env(safe-area-inset-right))] z-[101] min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full bg-black/50 text-[var(--background,#f7f3ee)] hover:bg-black/70 transition-colors"
+            className="fixed top-[max(0.75rem,env(safe-area-inset-top))] right-[max(0.75rem,env(safe-area-inset-right))] z-[101] min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full bg-black/55 text-[var(--background,#f7f3ee)] hover:bg-black/75 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
             aria-label="Tutup galeri"
           >
             <X size={24} strokeWidth={1.5} />
@@ -458,7 +459,7 @@ export function TemplateGalleryLightbox({
             <div className="relative w-full aspect-[4/5] md:aspect-[3/2] max-h-[68vh] sm:max-h-[75vh] bg-transparent">
               <Image
                 src={gallery[selectedIndex].src}
-                alt={gallery[selectedIndex].alt}
+                alt={gallery[selectedIndex].alt || "Foto galeri"}
                 fill
                 unoptimized={shouldUseUnoptimizedImage(gallery[selectedIndex].src)}
                 style={buildMediaStyleCss(gallery[selectedIndex].mediaStyle).imgStyle}
@@ -474,7 +475,7 @@ export function TemplateGalleryLightbox({
                 className="inline-flex items-center gap-1.5 min-h-[44px] px-3 text-xs uppercase tracking-[0.2em] text-[var(--background,#f7f3ee)]/90 hover:text-[var(--background,#f7f3ee)] transition-colors"
               >
                 <ChevronLeft size={16} strokeWidth={1.5} />
-                Prev
+                Sebelumnya
               </button>
               <span className="text-[11px] uppercase tracking-[0.25em] text-[var(--background,#f7f3ee)]/80 tabular-nums">
                 {String(selectedIndex + 1).padStart(2, "0")} /{" "}
@@ -485,7 +486,7 @@ export function TemplateGalleryLightbox({
                 onClick={onNext}
                 className="inline-flex items-center gap-1.5 min-h-[44px] px-3 text-xs uppercase tracking-[0.2em] text-[var(--background,#f7f3ee)]/90 hover:text-[var(--background,#f7f3ee)] transition-colors"
               >
-                Next
+                Berikutnya
                 <ChevronRight size={16} strokeWidth={1.5} />
               </button>
             </div>
@@ -494,6 +495,147 @@ export function TemplateGalleryLightbox({
       )}
     </AnimatePresence>,
     document.body
+  );
+}
+
+export function TemplateGalleryCarousel({
+  gallery,
+  onOpenLightbox,
+  wrapperClassName = "max-w-4xl mx-auto space-y-4",
+  frameClassName = "border border-[var(--border-subtle)]",
+  imageClassName = "object-cover object-top",
+  arrowClassName = "bg-[var(--bg-elevated)]/92 border border-[var(--border)] text-[var(--text-primary)] hover:border-[var(--accent)]",
+  thumbClassName = "",
+  activeThumbClassName = "border-[var(--accent)] ring-1 ring-[var(--accent)] opacity-100",
+  inactiveThumbClassName = "border-[var(--border)] opacity-60 hover:opacity-100",
+  counterClassName = "eyebrow tabular-nums shrink-0",
+  frameRole,
+  captionRole,
+}: {
+  gallery: TemplateGallerySectionItem[];
+  onOpenLightbox: (index: number) => void;
+  wrapperClassName?: string;
+  frameClassName?: string;
+  imageClassName?: string;
+  arrowClassName?: string;
+  thumbClassName?: string;
+  activeThumbClassName?: string;
+  inactiveThumbClassName?: string;
+  counterClassName?: string;
+  frameRole?: string;
+  captionRole?: string;
+}) {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const safeIndex = gallery.length > 0 ? Math.min(activeIndex, gallery.length - 1) : 0;
+  const activePhoto = gallery[safeIndex];
+  if (!activePhoto) return null;
+
+  const mediaCss = buildMediaStyleCss(activePhoto.mediaStyle);
+  const activeSrc = activePhoto.src?.trim() || "";
+  const unoptimized = shouldUseUnoptimizedImage(activeSrc);
+  const activeBlur = !unoptimized && activeSrc ? getBlurDataURL(activeSrc) : undefined;
+
+  return (
+    <div data-kn-gallery-layout="carousel" className={wrapperClassName}>
+      <div className="relative">
+        <button
+          type="button"
+          data-kn-role={frameRole}
+          disabled={!activeSrc}
+          onClick={() => activeSrc && onOpenLightbox(safeIndex)}
+          aria-label={`Buka ${activePhoto.alt || "foto galeri"}`}
+          className={`relative block w-full overflow-hidden bg-[var(--muted)] cursor-pointer ${frameClassName} ${
+            mediaCss.hasAspectOverride ? "" : "aspect-[4/3] md:aspect-[16/10]"
+          }`}
+          style={mediaCss.containerStyle}
+        >
+          {activeSrc ? (
+            <Image
+              src={activeSrc}
+              alt={activePhoto.alt || "Foto galeri"}
+              fill
+              unoptimized={unoptimized}
+              className={imageClassName}
+              style={mediaCss.imgStyle}
+              sizes="(max-width: 768px) 100vw, 80vw"
+              placeholder={activeBlur ? "blur" : "empty"}
+              blurDataURL={activeBlur}
+            />
+          ) : (
+            <div className="absolute inset-0 flex items-center justify-center px-4 text-center">
+              <span className="font-body text-xs text-[var(--text-tertiary)]">
+                Foto belum diunggah
+              </span>
+            </div>
+          )}
+        </button>
+
+        {gallery.length > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={() =>
+                setActiveIndex((prev) => (prev <= 0 ? gallery.length - 1 : prev - 1))
+              }
+              aria-label="Slide foto sebelumnya"
+              className={`absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 h-11 w-11 flex items-center justify-center transition-colors touch-manipulation ${arrowClassName}`}
+            >
+              <ChevronLeft size={18} />
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setActiveIndex((prev) => (prev >= gallery.length - 1 ? 0 : prev + 1))
+              }
+              aria-label="Slide foto berikutnya"
+              className={`absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 h-11 w-11 flex items-center justify-center transition-colors touch-manipulation ${arrowClassName}`}
+            >
+              <ChevronRight size={18} />
+            </button>
+          </>
+        )}
+      </div>
+
+      {gallery.length > 1 && (
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-1.5 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {gallery.map((photo, idx) => {
+              const thumbSrc = photo.src?.trim() || "";
+              return (
+                <button
+                  key={`${String(photo.id)}-${idx}`}
+                  type="button"
+                  onClick={() => setActiveIndex(idx)}
+                  aria-label={`Pilih foto ${idx + 1}`}
+                  aria-current={idx === safeIndex}
+                  className={`relative h-12 w-14 shrink-0 overflow-hidden border transition-all bg-[var(--muted)] touch-manipulation ${thumbClassName} ${
+                    idx === safeIndex ? activeThumbClassName : inactiveThumbClassName
+                  }`}
+                >
+                  {thumbSrc ? (
+                    <Image
+                      src={thumbSrc}
+                      alt={photo.alt || "Foto galeri"}
+                      fill
+                      unoptimized={shouldUseUnoptimizedImage(thumbSrc)}
+                      className="object-cover"
+                      sizes="60px"
+                    />
+                  ) : (
+                    <span className="flex h-full w-full items-center justify-center text-[9px] text-[var(--text-tertiary)]">
+                      {idx + 1}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          <span data-kn-role={captionRole} className={counterClassName}>
+            {safeIndex + 1} / {gallery.length}
+          </span>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -750,11 +892,15 @@ export function useWishesController(props: TemplateWishesProps) {
 }
 
 export function useAutoScrollingWishTrack(externalRef?: RefObject<HTMLDivElement | null>) {
+  const { renderMode = "published" } = useInvitationRuntime();
+  const reduceMotion = useReducedMotion();
+  const isEditorMode = renderMode === "editor";
   const internalRef = useRef<HTMLDivElement>(null);
   const scrollerRef = externalRef ?? internalRef;
   const pauseAutoSlideRef = useRef(false);
 
   useEffect(() => {
+    if (isEditorMode || reduceMotion) return;
     let animationFrame: number;
     let previousTime = performance.now();
 
@@ -776,7 +922,7 @@ export function useAutoScrollingWishTrack(externalRef?: RefObject<HTMLDivElement
 
     animationFrame = window.requestAnimationFrame(animate);
     return () => window.cancelAnimationFrame(animationFrame);
-  }, [scrollerRef]);
+  }, [scrollerRef, isEditorMode, reduceMotion]);
 
   const scrollByCard = (direction: 1 | -1) => {
     const el = scrollerRef.current;

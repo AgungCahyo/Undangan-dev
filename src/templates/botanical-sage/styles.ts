@@ -9,7 +9,7 @@ export const botanicalSageBaseCss = `
 ${NS} {
   --kn-tpl-font-display: var(--font-cormorant), Georgia, "Times New Roman", serif;
   --kn-tpl-font-body: var(--font-lora), Georgia, "Times New Roman", serif;
-  --kn-tpl-font-accent: "SymphonieCalligraphy", cursive;
+  --kn-tpl-font-accent: var(--font-pinyon), cursive;
   --font-display: var(--kn-tpl-font-display);
   --font-body: var(--kn-tpl-font-body);
   --section-y: clamp(4.25rem, 9vw, 6.75rem);

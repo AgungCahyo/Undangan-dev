@@ -19,7 +19,7 @@ const TEMPLATES = [
   {
     id: "rose-terracotta",
     coupleRole: "romantic-couple-grid",
-    displayLabel: "Rose Gold",
+    displayLabel: "Rose Terracotta",
   },
   {
     id: "coastal-navy",

@@ -746,6 +746,55 @@ export async function createWorkspaceInvitation(
 }
 
 /**
+ * Resolves relational `template_id` / `template_version_id` from a document's pinned
+ * `template: { id, version }` without ever blocking saves/publishes if the catalog
+ * table or migration 046 columns are absent in an environment.
+ */
+async function resolveTemplateDbVersionIds(
+  supabase: AuthContext["supabase"],
+  templateRef: InvitationDocumentV1["template"]
+): Promise<{ templateId: string; templateVersionId: string | null } | null> {
+  const slug = templateRef?.id?.trim().toLowerCase();
+  if (!slug) return null;
+
+  const { data: tplRow, error: tplErr } = await supabase
+    .from("templates")
+    .select("id, active_version_id")
+    .eq("slug", slug)
+    .maybeSingle();
+
+  if (tplErr || !tplRow?.id) return null;
+  const templateId = String(tplRow.id);
+  const versionKey = templateRef?.version?.trim();
+
+  if (versionKey) {
+    const { data: verRow, error: verErr } = await supabase
+      .from("template_versions")
+      .select("id")
+      .eq("template_id", templateId)
+      .eq("version_key", versionKey)
+      .maybeSingle();
+
+    if (!verErr && verRow?.id) {
+      return { templateId, templateVersionId: String(verRow.id) };
+    }
+    // If migration 046 `version_key` is absent or unmatched, fall back to keeping existing pin untouched
+    // unless `version_key` itself failed due to missing column (42703).
+    if (verErr && verErr.code !== "42703") {
+      return null;
+    }
+  }
+
+  return {
+    templateId,
+    templateVersionId:
+      typeof tplRow.active_version_id === "string" && tplRow.active_version_id
+        ? tplRow.active_version_id
+        : null,
+  };
+}
+
+/**
  * Saves an immutable draft revision and advances ONLY `draft_revision_id`.
  * Never mutates `published_revision_id` or `status`.
  */
@@ -834,15 +883,24 @@ export async function saveInvitationDraft(
   }
 
   const now = new Date().toISOString();
+  const syncedTemplateIds = await resolveTemplateDbVersionIds(auth.supabase, doc.template);
+  const draftUpdatePayload: Record<string, unknown> = {
+    draft_revision_id: createdRev.id,
+    title: doc.meta.title,
+    event_timezone: doc.wedding.timezone,
+    primary_event_date: doc.wedding.date || null,
+    updated_at: now,
+  };
+  if (syncedTemplateIds) {
+    draftUpdatePayload.template_id = syncedTemplateIds.templateId;
+    if (syncedTemplateIds.templateVersionId) {
+      draftUpdatePayload.template_version_id = syncedTemplateIds.templateVersionId;
+    }
+  }
+
   const { error: updErr } = await auth.supabase
     .from("invitations")
-    .update({
-      draft_revision_id: createdRev.id,
-      title: doc.meta.title,
-      event_timezone: doc.wedding.timezone,
-      primary_event_date: doc.wedding.date || null,
-      updated_at: now,
-    })
+    .update(draftUpdatePayload)
     .eq("id", invitationId);
 
   if (updErr) {
@@ -1013,6 +1071,7 @@ export async function publishInvitationDraft(
         ? computedGraceDate.toISOString()
         : null;
 
+  const syncedPubTemplateIds = await resolveTemplateDbVersionIds(auth.supabase, draftDoc.template);
   const updatePayload: Record<string, unknown> = {
     status: "published",
     draft_revision_id: pubRev.id,
@@ -1020,6 +1079,12 @@ export async function publishInvitationDraft(
     published_at: now,
     updated_at: now,
   };
+  if (syncedPubTemplateIds) {
+    updatePayload.template_id = syncedPubTemplateIds.templateId;
+    if (syncedPubTemplateIds.templateVersionId) {
+      updatePayload.template_version_id = syncedPubTemplateIds.templateVersionId;
+    }
+  }
   if (isFirstPublish) {
     updatePayload.expires_at = nextExpiresAt;
   }

@@ -1,4 +1,3 @@
-import { agungTikaDocument } from "./seeds/agung-tika";
 import { nadiaDimasDocument } from "./seeds/nadia-dimas";
 import { parseInvitationDocument, type InvitationDocumentV1 } from "./schema";
 import type { ThemeName } from "@/src/data/theme";
@@ -208,6 +207,69 @@ function makeBotanicalSageCatalogDocument(): InvitationDocumentV1 {
   });
 }
 
+function makeEditorialGoldCatalogDocument(): InvitationDocumentV1 {
+  const base = structuredClone(nadiaDimasDocument);
+  base.meta.title = "Laras & Ardian Wedding";
+  base.meta.description = "Undangan pernikahan Laras Ayu Kirana & Ardian Pratama Putra.";
+  base.template = { id: "editorial-gold", version: "1.0.0" };
+  base.theme = {
+    name: "gold",
+    allowGuestThemeSwitch: false,
+    fonts: {
+      display: "Cormorant Garamond",
+      body: "DM Sans",
+    },
+  };
+  base.cover = {
+    label: "THE WEDDING OF",
+    image: "/images/gallery-0.jpg",
+    guestGreetingLabel: "Kepada Yth. Bapak/Ibu/Saudara/i",
+    openHint: "Ketuk segel untuk membuka",
+  };
+  base.couple = {
+    bride: {
+      ...base.couple.bride,
+      name: "Laras Ayu Kirana",
+      fullName: "Laras Ayu Kirana",
+      displayName: "Laras Kirana",
+      shortName: "Laras",
+      monogramInitial: "L",
+      roleLabel: "Mempelai Wanita",
+      parentLabel: "Putri dari",
+      parents: ["Bp. Rahmad Hidayat", "Ibu Siti Aminah"],
+    },
+    groom: {
+      ...base.couple.groom,
+      name: "Ardian Pratama Putra",
+      fullName: "Ardian Pratama Putra",
+      displayName: "Ardian Pratama",
+      shortName: "Ardian",
+      monogramInitial: "A",
+      roleLabel: "Mempelai Pria",
+      parentLabel: "Putra dari",
+      parents: ["Bp. Hendro Saputra", "Ibu Dewi Kartika"],
+    },
+    displayPair: "Ardian & Kirana",
+  };
+  base.wedding = {
+    date: "2027-06-20",
+    displayDate: "20 Juni 2027",
+    timezone: "Asia/Jakarta",
+  };
+  base.features = { ...base.features, photoBooth: true, floatingBar: true, lyricsRail: false };
+  return syncTemplateDemoMetadata(
+    ensureCoreTemplateSections(base, {
+      wishesLabel: "Ucapan & Doa",
+      giftLabel: "Tanda Kasih",
+      accountNumberPrefix: "70001234",
+    }),
+    {
+      familyNote: "Keluarga Besar Hidayat & Saputra",
+      rsvpDeadline: "10 Juni 2027",
+    }
+  );
+}
+
 function makeMinimalIvoryDocument(): InvitationDocumentV1 {
   const base = structuredClone(nadiaDimasDocument);
   base.meta.title = "Ardian & Clara Wedding";
@@ -276,7 +338,7 @@ function makeRoseTerracottaDocument(): InvitationDocumentV1 {
     label: "WALIMATUL URSY",
     image: "/images/gallery-3.jpg",
     guestGreetingLabel: "Kepada Yth.",
-    openHint: "Ketuk segel untuk membuka",
+    openHint: "Buka Undangan",
   };
   base.couple = {
     bride: {
@@ -374,19 +436,19 @@ function makeCoastalNavyDocument(): InvitationDocumentV1 {
 }
 
 function makeClassicBurgundyDocument(): InvitationDocumentV1 {
-  const base = structuredClone(agungTikaDocument);
+  const base = structuredClone(nadiaDimasDocument);
   base.meta.title = "Ratri & Mahendra Wedding";
   base.meta.description = "Undangan pernikahan Ratri Puspita & Mahendra Wijaya.";
-  base.template = { id: "classic-burgundy", version: "1.0.0" };
+  base.template = { id: "classic-burgundy", version: "2.0.0" };
   base.theme = {
     name: "burgundy",
     allowGuestThemeSwitch: false,
   };
   base.cover = {
-    label: "THE WEDDING OF",
-    image: "/images/gallery-5.jpg",
+    label: "Dengan Memohon Rahmat",
+    image: "/images/templates/balai-keraton/pendopo-arch.jpg",
     guestGreetingLabel: "Kepada Yth. Bapak/Ibu/Saudara/i",
-    openHint: "Ketuk segel untuk membuka",
+    openHint: "Buka Undangan",
   };
   base.couple = {
     bride: {
@@ -414,15 +476,22 @@ function makeClassicBurgundyDocument(): InvitationDocumentV1 {
     displayDate: "29 Agustus 2027",
     timezone: "Asia/Jakarta",
   };
-  return syncTemplateDemoMetadata(base, {
-    familyNote: "Beserta keluarga besar",
-    rsvpDeadline: "19 Agustus 2027",
-    giftAccountPrefix: "75006789",
-  });
+  return syncTemplateDemoMetadata(
+    ensureCoreTemplateSections(base, {
+      wishesLabel: "Ucapan & Doa",
+      giftLabel: "Tanda Kasih",
+      accountNumberPrefix: "75006789",
+    }),
+    {
+      familyNote: "Beserta keluarga besar",
+      rsvpDeadline: "19 Agustus 2027",
+      giftAccountPrefix: "75006789",
+    }
+  );
 }
 
 function makeClassicSignatureDocument(): InvitationDocumentV1 {
-  const base = structuredClone(agungTikaDocument);
+  const base = structuredClone(nadiaDimasDocument);
   base.meta.title = "Sekar & Damar Wedding";
   base.meta.description = "Undangan pernikahan Sekarayu Larasati & Damar Kusuma.";
   base.template = { id: "classic-signature", version: "1.0.0" };
@@ -527,7 +596,11 @@ function makeClassicSignatureDocument(): InvitationDocumentV1 {
     }
     return section;
   });
-  return parseInvitationDocument(base);
+  return ensureCoreTemplateSections(parseInvitationDocument(base), {
+    wishesLabel: "Ucapan & Doa",
+    giftLabel: "Tanda Kasih",
+    accountNumberPrefix: "76007890",
+  });
 }
 
 function makeTheHeritageDocument(): InvitationDocumentV1 {
@@ -1775,7 +1848,7 @@ export const TEMPLATE_CATALOG: readonly TemplateCatalogItem[] = [
     theme: "gold",
     previewImage: "/images/templates/thumb-editorial-gold.jpg",
     highlights: ["Tema Gold", "12 Bagian Lengkap", "PhotoBooth & Tanda Kasih"],
-    document: agungTikaDocument,
+    document: makeEditorialGoldCatalogDocument(),
   },
   {
     key: "minimal-ivory",
@@ -1793,14 +1866,14 @@ export const TEMPLATE_CATALOG: readonly TemplateCatalogItem[] = [
   {
     key: "rose-terracotta",
     slug: "rose-terracotta",
-    label: "Rose Gold",
+    label: "Rose Terracotta",
     tagline: "Romantis bernuansa hangat",
     description: "Aksen tembaga mawar yang lembut untuk resepsi indoor maupun akad nikah bernuansa hangat.",
     category: "editorial",
     tier: "free",
     theme: "rose-gold",
     previewImage: "/images/templates/thumb-rose-terracotta.jpg",
-    highlights: ["Tema Rose Gold", "PhotoBooth Aktif", "Musik Latar"],
+    highlights: ["Tema Terracotta", "PhotoBooth Aktif", "Musik Latar"],
     document: makeRoseTerracottaDocument(),
   },
   {
@@ -1809,7 +1882,7 @@ export const TEMPLATE_CATALOG: readonly TemplateCatalogItem[] = [
     label: "Coastal Navy",
     tagline: "Formal malam & elegan",
     description: "Kombinasi biru laut dalam dan kertas pucat yang cocok untuk resepsi malam atau pesta formal.",
-    category: "minimal",
+    category: "classic",
     tier: "free",
     theme: "navy",
     previewImage: "/images/templates/thumb-coastal-navy.jpg",
@@ -1819,14 +1892,14 @@ export const TEMPLATE_CATALOG: readonly TemplateCatalogItem[] = [
   {
     key: "classic-burgundy",
     slug: "classic-burgundy",
-    label: "Classic Burgundy",
-    tagline: "Mewah & seremonial adat",
-    description: "Nuansa merah anggur berwibawa dengan kelengkapan bagian untuk resepsi keluarga besar.",
+    label: "Balai Keraton",
+    tagline: "Pendopo burgundy & sogan emas",
+    description: "Edisi seremonial Nusantara terinspirasi aula pendopo keraton: gapura gunungan simetris, perpaduan sutra burgundy gelap dan kertas tulang hangat, diptych mempelai vertikal, serta buku besar prosesi.",
     category: "classic",
     tier: "free",
     theme: "burgundy",
-    previewImage: "/images/templates/thumb-classic-burgundy.jpg",
-    highlights: ["Tema Burgundy", "12 Bagian Lengkap", "Rekening Tanda Kasih"],
+    previewImage: "/images/templates/balai-keraton/pendopo-arch.jpg",
+    highlights: ["Pendopo & Gunungan", "Buku Besar Prosesi", "12 Bagian Lengkap"],
     document: makeClassicBurgundyDocument(),
   },
   {

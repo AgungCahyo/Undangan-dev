@@ -9,7 +9,7 @@ export const coastalNavyConfig: Omit<
   namespace: "kn-tpl-coastal-navy",
   displayName: "Coastal Navy",
   archetype: "gala",
-  category: "minimal",
+  category: "classic",
   tagline: "Formal malam & elegan",
   description:
     "Sistem desain resepsi formal dengan tipografi Libre Baskerville yang berwibawa, aksen Cinzel terstruktur, kontras navy-ivory tegas, dan tata letak jadwal presisi.",

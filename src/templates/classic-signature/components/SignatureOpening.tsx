@@ -6,7 +6,7 @@ import { getBlurDataURL } from "@/src/data/blur-placeholders";
 import { CornerFrame } from "@/src/components/ui/CornerFrame";
 import { Flourish } from "@/src/components/ui/Flourish";
 import { WaxSeal } from "@/src/components/ui/WaxSeal";
-import { easeOut, fadeUp } from "@/src/lib/motion";
+import { easeOut } from "@/src/lib/motion";
 import type { TemplateOpeningProps } from "@/src/templates/shared/contracts";
 import {
   shouldUseUnoptimizedImage,
@@ -200,6 +200,8 @@ export function SignatureOpening(props: TemplateOpeningProps) {
       </div>
     );
 
+  const disableMotion = isEditorMode || Boolean(reduceMotion);
+
   const mainLayoutContent = (
     <div
       data-kn-role="signature-cover-stage"
@@ -209,10 +211,9 @@ export function SignatureOpening(props: TemplateOpeningProps) {
         {showMonogram && (
           <motion.span
             data-inv-cover-monogram="true"
-            initial={isEditorMode ? false : "hidden"}
-            animate="visible"
-            variants={fadeUp}
-            transition={{ ...easeOut, delay: isEditorMode ? 0 : 0.1 }}
+            initial={disableMotion ? false : { opacity: 1, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={disableMotion ? { duration: 0 } : { ...easeOut, duration: 0.45 }}
             style={secondaryTextStyle}
             className="mb-1.5 sm:mb-2 sig-script-name text-3xl sm:text-4xl text-[var(--accent)] leading-none"
             aria-hidden="true"
@@ -223,10 +224,9 @@ export function SignatureOpening(props: TemplateOpeningProps) {
 
         {resolvedCover.label && (
           <motion.p
-            initial={isEditorMode ? false : "hidden"}
-            animate="visible"
-            variants={fadeUp}
-            transition={{ ...easeOut, delay: isEditorMode ? 0 : 0.25 }}
+            initial={disableMotion ? false : { opacity: 1, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={disableMotion ? { duration: 0 } : { ...easeOut, duration: 0.45 }}
             style={secondaryTextStyle}
             className="eyebrow text-[var(--text-secondary)] max-w-full [overflow-wrap:anywhere]"
           >
@@ -239,10 +239,9 @@ export function SignatureOpening(props: TemplateOpeningProps) {
 
       <div className="flex w-full max-w-3xl shrink-0 flex-col items-center min-w-0">
         <motion.div
-          initial={isEditorMode ? false : "hidden"}
-          animate="visible"
-          variants={fadeUp}
-          transition={{ ...easeOut, delay: isEditorMode ? 0 : 0.25 }}
+          initial={disableMotion ? false : { opacity: 1, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={disableMotion ? { duration: 0 } : { ...easeOut, duration: 0.5 }}
           className="w-full flex flex-col items-center min-w-0"
         >
           {coupleHeadingBlock}
@@ -250,10 +249,9 @@ export function SignatureOpening(props: TemplateOpeningProps) {
 
         {showFlourish && (
           <motion.div
-            initial={isEditorMode ? false : "hidden"}
-            animate="visible"
-            variants={fadeUp}
-            transition={{ ...easeOut, delay: isEditorMode ? 0 : 0.4 }}
+            initial={disableMotion ? false : { opacity: 1, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={disableMotion ? { duration: 0 } : { ...easeOut, duration: 0.45 }}
             className="mb-2 sm:mb-2.5 md:mb-3"
           >
             <Flourish className="mx-auto w-28 sm:w-32 text-[var(--accent)]/65 md:w-40" />
@@ -262,10 +260,9 @@ export function SignatureOpening(props: TemplateOpeningProps) {
 
         {displayDate && (
           <motion.p
-            initial={isEditorMode ? false : "hidden"}
-            animate="visible"
-            variants={fadeUp}
-            transition={{ ...easeOut, delay: isEditorMode ? 0 : 0.48 }}
+            initial={disableMotion ? false : { opacity: 1, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={disableMotion ? { duration: 0 } : { ...easeOut, duration: 0.45 }}
             style={secondaryTextStyle}
             className="mb-3 sm:mb-3.5 font-body text-xs tracking-[0.14em] uppercase text-[var(--text-secondary)] md:text-sm max-w-full tabular-nums [overflow-wrap:anywhere]"
           >
@@ -275,10 +272,9 @@ export function SignatureOpening(props: TemplateOpeningProps) {
 
         {showGuestName && (
           <motion.div
-            initial={isEditorMode ? false : "hidden"}
-            animate="visible"
-            variants={fadeUp}
-            transition={{ ...easeOut, delay: isEditorMode ? 0 : 0.56 }}
+            initial={disableMotion ? false : { opacity: 1, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={disableMotion ? { duration: 0 } : { ...easeOut, duration: 0.45 }}
             className="mb-3.5 sm:mb-4 flex flex-col items-center max-w-full min-w-0"
           >
             <p
@@ -301,27 +297,23 @@ export function SignatureOpening(props: TemplateOpeningProps) {
           <motion.button
             type="button"
             initial={
-              isEditorMode
+              disableMotion
                 ? false
-                : reduceMotion
-                  ? { opacity: 0 }
-                  : { opacity: 0, scale: 1.08, y: -6 }
+                : { opacity: 1, scale: 1.04, y: -4 }
             }
             animate={{ opacity: 1, scale: 1, y: 0 }}
             transition={
-              isEditorMode
+              disableMotion
                 ? { duration: 0 }
-                : reduceMotion
-                  ? { duration: 0.4, delay: 0.65 }
-                  : { type: "spring", stiffness: 260, damping: 22, delay: 0.65 }
+                : { type: "spring", stiffness: 260, damping: 24 }
             }
             whileHover={
-              isEditorMode || reduceMotion || isEntering
+              disableMotion || isEntering
                 ? undefined
                 : { scale: 1.04, rotate: -2 }
             }
             whileTap={
-              isEditorMode || reduceMotion || isEntering
+              disableMotion || isEntering
                 ? undefined
                 : { scale: 0.93 }
             }
@@ -363,11 +355,10 @@ export function SignatureOpening(props: TemplateOpeningProps) {
           </motion.button>
 
           <motion.p
-            initial={isEditorMode ? false : { opacity: 0 }}
+            initial={false}
             animate={{ opacity: isEntering ? 0 : 1 }}
             transition={{
-              duration: isEditorMode ? 0 : 0.55,
-              delay: isEditorMode ? 0 : isEntering ? 0 : 0.85,
+              duration: disableMotion ? 0 : 0.35,
             }}
             style={secondaryTextStyle}
             className="mt-1.5 font-display text-xs italic text-[var(--text-secondary)] md:text-sm max-w-full [overflow-wrap:anywhere]"
@@ -438,9 +429,9 @@ export function SignatureOpening(props: TemplateOpeningProps) {
 
       {showCornerFrame && (
         <motion.div
-          initial={{ opacity: 0 }}
+          initial={false}
           animate={{ opacity: isEntering ? 0 : 1 }}
-          transition={{ duration: 1, delay: isEntering ? 0 : 0.3 }}
+          transition={{ duration: disableMotion ? 0 : 0.35 }}
           style={{ top: "var(--kn-preview-header-h, 0px)" }}
           className="pointer-events-none absolute inset-x-0 bottom-0 text-[var(--accent-muted)]"
         >

@@ -34,7 +34,7 @@ export function BotanicalOpening(props: TemplateOpeningProps) {
       data-inv-cover-layout={layoutVariant}
       data-inv-cover-monogram={showMonogram ? "visible" : "hidden"}
       data-kn-role="botanical-cover-stage"
-      className={`relative z-10 my-auto w-full max-w-4xl border border-[var(--accent)]/25 bg-[var(--bg-elevated)]/92 p-3.5 sm:p-8 md:p-10 shadow-sm ${
+      className={`relative z-10 mx-auto my-auto w-full max-w-4xl border border-[var(--accent)]/25 bg-[var(--bg-elevated)]/92 p-3.5 sm:p-8 md:p-10 shadow-sm ${
         isSplit
           ? "grid grid-cols-1 md:grid-cols-[0.92fr_1.08fr] gap-2.5 sm:gap-6 md:gap-10 items-center text-center md:text-left rounded-[22px] sm:rounded-none"
           : "flex flex-col items-center text-center gap-2.5 sm:gap-6 rounded-[22px] sm:rounded-[28px]"
@@ -176,12 +176,12 @@ export function BotanicalOpening(props: TemplateOpeningProps) {
       style={secondaryTextStyle}
       className={
         isEditorMode
-          ? `group relative w-full min-h-[700px] md:min-h-[760px] overflow-hidden bg-[var(--bg-primary)] px-4 py-8 sm:px-8 flex flex-col justify-center cursor-pointer transition-shadow ${
+          ? `group relative w-full min-h-[700px] md:min-h-[760px] overflow-hidden bg-[var(--bg-primary)] px-4 py-8 sm:px-8 flex flex-col items-center justify-center cursor-pointer transition-shadow ${
               props.isSelectedInEditor
                 ? "ring-2 ring-[var(--accent)] ring-inset z-[2]"
                 : "hover:ring-1 hover:ring-[var(--accent)]/60 hover:ring-inset"
             }`
-          : `fixed inset-0 z-50 overflow-y-auto overflow-x-hidden bg-[var(--bg-primary)] px-3 sm:px-8 pt-[calc(var(--kn-preview-header-h,0px)+0.625rem)] sm:pt-[calc(var(--kn-preview-header-h,0px)+2rem)] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-[max(1.25rem,env(safe-area-inset-bottom))] flex flex-col transition-all duration-700 ${
+          : `fixed inset-0 z-50 overflow-y-auto overflow-x-hidden bg-[var(--bg-primary)] px-3 sm:px-8 pt-[calc(var(--kn-preview-header-h,0px)+0.625rem)] sm:pt-[calc(var(--kn-preview-header-h,0px)+2rem)] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-[max(1.25rem,env(safe-area-inset-bottom))] flex flex-col items-center transition-all duration-700 ${
               isEntering ? "opacity-0 scale-105 pointer-events-none" : "opacity-100 scale-100"
             }`
       }

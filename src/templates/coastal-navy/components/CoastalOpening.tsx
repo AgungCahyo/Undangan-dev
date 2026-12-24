@@ -71,12 +71,12 @@ export function CoastalOpening(props: TemplateOpeningProps) {
       data-inv-cover-layout={layoutVariant}
       data-inv-cover-monogram={showMonogram ? "visible" : "hidden"}
       data-kn-role="gala-cover-stage"
-      className="relative z-10 flex h-full min-h-[inherit] w-full flex-col justify-between px-5 pt-[calc(var(--kn-preview-header-h,0px)+1.15rem)] pb-5 sm:px-10 sm:pt-[calc(var(--kn-preview-header-h,0px)+1.75rem)] sm:pb-8 md:px-14 max-w-6xl mx-auto"
+      className="relative z-10 flex min-h-full w-full flex-col justify-between gap-4 px-5 pt-[calc(var(--kn-preview-header-h,0px)+1.25rem)] pb-7 sm:px-10 sm:pt-[calc(var(--kn-preview-header-h,0px)+2.25rem)] sm:pb-10 md:px-14 max-w-6xl mx-auto"
     >
       {/* Top Gala Navy Header Strip */}
       <div
         data-kn-role="gala-date-band"
-        className="w-full px-3 sm:px-4 py-1.5 sm:py-2.5 flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 text-[10px] font-display uppercase tracking-[0.16em] sm:tracking-[0.26em]"
+        className="w-full shrink-0 px-3 sm:px-4 py-1.5 sm:py-2.5 flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 text-[10px] font-display uppercase tracking-[0.16em] sm:tracking-[0.26em]"
       >
         <span style={secondaryTextStyle}>{resolvedCover.label || "Undangan Pernikahan"}</span>
         <span style={secondaryTextStyle}>{displayDate || "Tanggal belum diatur"}</span>
@@ -85,18 +85,18 @@ export function CoastalOpening(props: TemplateOpeningProps) {
       {/* Main Split Gala Stage */}
       <div
         data-kn-role="gala-cover-grid"
-        className={`my-auto py-2 sm:py-8 w-full ${
+        className={`my-auto py-2 sm:py-4 w-full ${
           isEditorial
-            ? "grid grid-cols-1 md:grid-cols-[1.05fr_0.95fr] gap-2.5 sm:gap-8 md:gap-12 items-center"
-            : "flex flex-col items-center text-center gap-2.5 sm:gap-6"
+            ? "grid grid-cols-1 md:grid-cols-[1.05fr_0.95fr] gap-2.5 sm:gap-6 md:gap-10 items-center"
+            : "flex flex-col items-center text-center gap-2.5 sm:gap-4"
         }`}
       >
         <div
           data-kn-role="gala-cover-photo"
           className={`w-full ${
             isEditorial
-              ? "md:order-2 max-w-[180px] sm:max-w-[260px] md:max-w-[330px] mx-auto"
-              : "max-w-[180px] sm:max-w-[250px]"
+              ? "md:order-2 max-w-[180px] sm:max-w-[240px] md:max-w-[300px] mx-auto"
+              : "max-w-[175px] sm:max-w-[215px]"
           }`}
         >
           <div data-kn-role="gala-card" className="p-1 sm:p-2">

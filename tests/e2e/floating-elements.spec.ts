@@ -4,9 +4,9 @@ const TEMPLATES = [
   { id: "botanical-sage", label: /Botanical Sage/i, bar: "botanical-floating-bar", music: "botanical-music-widget" },
   { id: "editorial-gold", label: /Editorial Gold/i, bar: "editorial-floating-bar", music: "editorial-music-widget" },
   { id: "minimal-ivory", label: /Minimal Ivory/i, bar: "minimal-floating-bar", music: "minimal-music-widget" },
-  { id: "rose-terracotta", label: /Rose Gold/i, bar: "rose-floating-bar", music: "rose-music-widget" },
+  { id: "rose-terracotta", label: /Rose Terracotta/i, bar: "rose-floating-bar", music: "rose-music-widget" },
   { id: "coastal-navy", label: /Coastal Navy/i, bar: "coastal-floating-bar", music: "coastal-music-widget" },
-  { id: "classic-burgundy", label: /Classic Burgundy/i, bar: "burgundy-floating-bar", music: "burgundy-music-widget" },
+  { id: "classic-burgundy", label: /Balai Keraton/i, bar: "burgundy-floating-bar", music: "burgundy-music-widget" },
   { id: "classic-signature", label: /Classic Signature/i, bar: "signature-floating-bar", music: "signature-music-widget" },
 ] as const;
 

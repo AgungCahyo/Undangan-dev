@@ -29,7 +29,7 @@ const TEMPLATES = [
   },
   {
     id: "rose-terracotta",
-    label: "Rose Gold",
+    label: "Rose Terracotta",
     coupleRole: "romantic-couple-grid",
     galleryRole: "romantic-gallery-grid",
     expectedMobCouple: 1,

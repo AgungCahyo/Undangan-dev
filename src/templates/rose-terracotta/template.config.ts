@@ -7,7 +7,7 @@ export const roseTerracottaConfig: Omit<
   id: "rose-terracotta",
   version: "1.0.0",
   namespace: "kn-tpl-rose-terracotta",
-  displayName: "Rose Gold",
+  displayName: "Rose Terracotta",
   archetype: "romantic",
   category: "editorial",
   tagline: "Romantis bernuansa hangat",

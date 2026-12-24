@@ -249,22 +249,20 @@ export function LetterOpening(props: TemplateOpeningProps) {
 
                 <div className="lt-letter-slip relative z-10 space-y-5">
                   <div className="flex justify-center">
-                    <button
-                      type="button"
+                    <div
                       onClick={(e) => {
                         e.stopPropagation();
                         triggerEnvelopeOpen();
                       }}
-                      aria-label="Buka undangan"
-                      data-kn-role="letter-wax-trigger"
-                      className="group/seal relative inline-flex items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--lt-wax)] cursor-pointer transition-transform duration-300 hover:scale-[1.04]"
+                      aria-hidden="true"
+                      className="group/seal relative inline-flex items-center justify-center rounded-full cursor-pointer transition-transform duration-300 hover:scale-[1.04]"
                     >
                       <LetterWaxSeal
                         monogram={showMonogram ? monogram : undefined}
                         size={86}
                         priority
                       />
-                    </button>
+                    </div>
                   </div>
 
                   <div className="space-y-2">
@@ -385,15 +383,13 @@ export function LetterOpening(props: TemplateOpeningProps) {
                         </p>
                       )}
 
-                      <button
-                        type="button"
+                      <div
                         onClick={(e) => {
                           e.stopPropagation();
                           triggerEnvelopeOpen();
                         }}
-                        aria-label="Buka undangan"
-                        data-kn-role="letter-wax-trigger"
-                        className="group/seal relative inline-flex items-center gap-3 self-start sm:self-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--lt-wax)] cursor-pointer shrink-0"
+                        aria-hidden="true"
+                        className="group/seal relative inline-flex items-center self-start sm:self-center cursor-pointer shrink-0"
                       >
                         <LetterWaxSeal
                           monogram={showMonogram ? monogram : undefined}
@@ -401,10 +397,7 @@ export function LetterOpening(props: TemplateOpeningProps) {
                           priority
                           className="transition-transform duration-300 group-hover/seal:scale-[1.06]"
                         />
-                        <span className="sm:hidden lt-mono text-[10.5px] text-[var(--lt-wax)] underline underline-offset-4">
-                          Buka Surat
-                        </span>
-                      </button>
+                      </div>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-3.5 pt-1">
@@ -414,6 +407,7 @@ export function LetterOpening(props: TemplateOpeningProps) {
                           e.stopPropagation();
                           triggerEnvelopeOpen();
                         }}
+                        data-kn-role="letter-open-cta"
                         className="lt-btn-wax w-full sm:w-auto"
                       >
                         Buka Undangan

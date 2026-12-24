@@ -17,6 +17,7 @@ import {
 } from "@/src/context/InvitationRuntimeContext";
 import { buildMediaStyleCss, resolveFontFamilyCss } from "@/src/modules/invitations/styles";
 import type { CoverLayoutVariant } from "@/src/modules/invitations/schema";
+import { resolveTemplateOpenHint } from "./default-copy";
 import { calculateTimeRemaining, isValidIsoDate, type TimeRemaining } from "@/src/lib/countdown";
 import { useGuestEvents } from "@/src/hooks/useGuestEvents";
 import { saveRSVPResponse } from "@/src/lib/rsvp-service";
@@ -123,12 +124,17 @@ export function useResolvedOpening(props: TemplateOpeningProps) {
   const { startMusic } = useMusic();
   const reduceMotion = useReducedMotion();
 
-  const resolvedCover = props.cover ?? {
-    image: invitation.cover.image,
-    label: invitation.cover.label,
-    guestGreetingLabel: "Kepada Yth. Bapak/Ibu/Saudara/i",
-    openHint: "Ketuk segel untuk membuka",
-  };
+  const resolvedCover = props.cover
+    ? {
+        ...props.cover,
+        openHint: resolveTemplateOpenHint(runtime.templateId, props.cover.openHint),
+      }
+    : {
+        image: invitation.cover.image,
+        label: invitation.cover.label,
+        guestGreetingLabel: "Kepada Yth. Bapak/Ibu/Saudara/i",
+        openHint: resolveTemplateOpenHint(runtime.templateId, undefined),
+      };
 
   const mediaCss = buildMediaStyleCss(resolvedCover.mediaStyle);
   const hasCoupleProps = Boolean(props.bride || props.groom);

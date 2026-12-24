@@ -1,0 +1,715 @@
+{
+  "results": [
+    {
+      "tpl": "classic-signature",
+      "vp": "320x568",
+      "firstPaint": {
+        "h1Opacity": "1",
+        "h1WrapOpacity": "1",
+        "btnOpacity": "1",
+        "overflowX": false,
+        "coverBtnCount": 1,
+        "brokenImgs": 0,
+        "coverText": "ND THE CELEBRATION OF Nadia Larasati & Dimas Pratama 14 FEBRUARI 2027 Kepada Yth. Rendra Pratama & Keluarga ND ND ND Ketuk segel untuk membuka",
+        "hasSegelText": true,
+        "stageLeft": 0,
+        "stageRight": 320,
+        "stageRightGap": 0
+      },
+      "settled": {
+        "bottomRuleBottom": null,
+        "viewportHeight": 568,
+        "brokenImgsSettled": 0,
+        "tplId": "classic-signature",
+        "tplVer": "1.0.0"
+      },
+      "consoleErrors": []
+    },
+    {
+      "tpl": "classic-signature",
+      "vp": "375x812",
+      "firstPaint": {
+        "h1Opacity": "1",
+        "h1WrapOpacity": "1",
+        "btnOpacity": "1",
+        "overflowX": false,
+        "coverBtnCount": 1,
+        "brokenImgs": 0,
+        "coverText": "ND THE CELEBRATION OF Nadia Larasati & Dimas Pratama 14 FEBRUARI 2027 Kepada Yth. Rendra Pratama & Keluarga ND ND ND Ketuk segel untuk membuka",
+        "hasSegelText": true,
+        "stageLeft": 0,
+        "stageRight": 375,
+        "stageRightGap": 0
+      },
+      "settled": {
+        "bottomRuleBottom": null,
+        "viewportHeight": 812,
+        "brokenImgsSettled": 0,
+        "tplId": "classic-signature",
+        "tplVer": "1.0.0"
+      },
+      "consoleErrors": []
+    },
+    {
+      "tpl": "classic-signature",
+      "vp": "768x1024",
+      "firstPaint": {
+        "h1Opacity": "1",
+        "h1WrapOpacity": "1",
+        "btnOpacity": "1",
+        "overflowX": false,
+        "coverBtnCount": 1,
+        "brokenImgs": 0,
+        "coverText": "ND THE CELEBRATION OF Nadia Larasati & Dimas Pratama 14 FEBRUARI 2027 Kepada Yth. Rendra Pratama & Keluarga ND ND ND Ketuk segel untuk membuka",
+        "hasSegelText": true,
+        "stageLeft": 0,
+        "stageRight": 768,
+        "stageRightGap": 0
+      },
+      "settled": {
+        "bottomRuleBottom": null,
+        "viewportHeight": 1024,
+        "brokenImgsSettled": 0,
+        "tplId": "classic-signature",
+        "tplVer": "1.0.0"
+      },
+      "consoleErrors": []
+    },
+    {
+      "tpl": "classic-signature",
+      "vp": "1440x900",
+      "firstPaint": {
+        "h1Opacity": "1",
+        "h1WrapOpacity": "1",
+        "btnOpacity": "1",
+        "overflowX": false,
+        "coverBtnCount": 1,
+        "brokenImgs": 0,
+        "coverText": "ND THE CELEBRATION OF Nadia Larasati & Dimas Pratama 14 FEBRUARI 2027 Kepada Yth. Rendra Pratama & Keluarga ND ND ND Ketuk segel untuk membuka",
+        "hasSegelText": true,
+        "stageLeft": 0,
+        "stageRight": 1440,
+        "stageRightGap": 0
+      },
+      "settled": {
+        "bottomRuleBottom": null,
+        "viewportHeight": 900,
+        "brokenImgsSettled": 0,
+        "tplId": "classic-signature",
+        "tplVer": "1.0.0"
+      },
+      "consoleErrors": []
+    },
+    {
+      "tpl": "botanical-sage",
+      "vp": "320x568",
+      "firstPaint": {
+        "h1Opacity": "1",
+        "h1WrapOpacity": "none",
+        "btnOpacity": "1",
+        "overflowX": false,
+        "coverBtnCount": 1,
+        "brokenImgs": 0,
+        "coverText": "ND THE CELEBRATION OF Nadia Larasati&Dimas Pratama 14 Februari 2027 Kepada Yth. Rendra Pratama & Keluarga Buka Undangan Ketuk untuk membuka undangan",
+        "hasSegelText": false,
+        "stageLeft": 12,
+        "stageRight": 308,
+        "stageRightGap": 12
+      },
+      "settled": {
+        "bottomRuleBottom": null,
+        "viewportHeight": 568,
+        "brokenImgsSettled": 0,
+        "tplId": "botanical-sage",
+        "tplVer": "1.0.0"
+      },
+      "consoleErrors": []
+    },
+    {
+      "tpl": "botanical-sage",
+      "vp": "375x812",
+      "firstPaint": {
+        "h1Opacity": "1",
+        "h1WrapOpacity": "none",
+        "btnOpacity": "1",
+        "overflowX": false,
+        "coverBtnCount": 1,
+        "brokenImgs": 0,
+        "coverText": "ND THE CELEBRATION OF Nadia Larasati&Dimas Pratama 14 Februari 2027 Kepada Yth. Rendra Pratama & Keluarga Buka Undangan Ketuk untuk membuka undangan",
+        "hasSegelText": false,
+        "stageLeft": 12,
+        "stageRight": 363,
+        "stageRightGap": 12
+      },
+      "settled": {
+        "bottomRuleBottom": null,
+        "viewportHeight": 812,
+        "brokenImgsSettled": 0,
+        "tplId": "botanical-sage",
+        "tplVer": "1.0.0"
+      },
+      "consoleErrors": []
+    },
+    {
+      "tpl": "botanical-sage",
+      "vp": "768x1024",
+      "firstPaint": {
+        "h1Opacity": "1",
+        "h1WrapOpacity": "none",
+        "btnOpacity": "1",
+        "overflowX": false,
+        "coverBtnCount": 1,
+        "brokenImgs": 0,
+        "coverText": "ND THE CELEBRATION OF Nadia Larasati&Dimas Pratama 14 Februari 2027 Kepada Yth. Rendra Pratama & Keluarga Buka Undangan Ketuk untuk membuka undangan",
+        "hasSegelText": false,
+        "stageLeft": 32,
+        "stageRight": 736,
+        "stageRightGap": 32
+      },
+      "settled": {
+        "bottomRuleBottom": null,
+        "viewportHeight": 1024,
+        "brokenImgsSettled": 0,
+        "tplId": "botanical-sage",
+        "tplVer": "1.0.0"
+      },
+      "consoleErrors": []
+    },
+    {
+      "tpl": "botanical-sage",
+      "vp": "1440x900",
+      "firstPaint": {
+        "h1Opacity": "1",
+        "h1WrapOpacity": "none",
+        "btnOpacity": "1",
+        "overflowX": false,
+        "coverBtnCount": 1,
+        "brokenImgs": 0,
+        "coverText": "ND THE CELEBRATION OF Nadia Larasati&Dimas Pratama 14 Februari 2027 Kepada Yth. Rendra Pratama & Keluarga Buka Undangan Ketuk untuk membuka undangan",
+        "hasSegelText": false,
+        "stageLeft": 272,
+        "stageRight": 1168,
+        "stageRightGap": 272
+      },
+      "settled": {
+        "bottomRuleBottom": null,
+        "viewportHeight": 900,
+        "brokenImgsSettled": 0,
+        "tplId": "botanical-sage",
+        "tplVer": "1.0.0"
+      },
+      "consoleErrors": []
+    },
+    {
+      "tpl": "coastal-navy",
+      "vp": "320x568",
+      "firstPaint": {
+        "h1Opacity": "1",
+        "h1WrapOpacity": "none",
+        "btnOpacity": "1",
+        "overflowX": false,
+        "coverBtnCount": 1,
+        "brokenImgs": 0,
+        "coverText": "THE CELEBRATION OF 14 FEBRUARI 2027 ND Nadia Larasati&Dimas Pratama KEPADA YTH. RENDRA PRATAMA & KELUARGA BUKA UNDANGAN THE CELEBRATION OF 14 FEBRUARI 2027",
+        "hasSegelText": false,
+        "stageLeft": 0,
+        "stageRight": 320,
+        "stageRightGap": 0
+      },
+      "settled": {
+        "bottomRuleBottom": 677,
+        "viewportHeight": 568,
+        "brokenImgsSettled": 0,
+        "tplId": "coastal-navy",
+        "tplVer": "1.0.0"
+      },
+      "consoleErrors": []
+    },
+    {
+      "tpl": "coastal-navy",
+      "vp": "375x812",
+      "firstPaint": {
+        "h1Opacity": "1",
+        "h1WrapOpacity": "none",
+        "btnOpacity": "1",
+        "overflowX": false,
+        "coverBtnCount": 1,
+        "brokenImgs": 0,
+        "coverText": "THE CELEBRATION OF 14 FEBRUARI 2027 ND Nadia Larasati&Dimas Pratama KEPADA YTH. RENDRA PRATAMA & KELUARGA BUKA UNDANGAN THE CELEBRATION OF 14 FEBRUARI 2027",
+        "hasSegelText": false,
+        "stageLeft": 0,
+        "stageRight": 375,
+        "stageRightGap": 0
+      },
+      "settled": {
+        "bottomRuleBottom": 784,
+        "viewportHeight": 812,
+        "brokenImgsSettled": 0,
+        "tplId": "coastal-navy",
+        "tplVer": "1.0.0"
+      },
+      "consoleErrors": []
+    },
+    {
+      "tpl": "coastal-navy",
+      "vp": "768x1024",
+      "firstPaint": {
+        "h1Opacity": "1",
+        "h1WrapOpacity": "none",
+        "btnOpacity": "1",
+        "overflowX": false,
+        "coverBtnCount": 1,
+        "brokenImgs": 0,
+        "coverText": "THE CELEBRATION OF 14 FEBRUARI 2027 ND Nadia Larasati&Dimas Pratama KEPADA YTH. RENDRA PRATAMA & KELUARGA BUKA UNDANGAN THE CELEBRATION OF 14 FEBRUARI 2027",
+        "hasSegelText": false,
+        "stageLeft": 0,
+        "stageRight": 768,
+        "stageRightGap": 0
+      },
+      "settled": {
+        "bottomRuleBottom": 984,
+        "viewportHeight": 1024,
+        "brokenImgsSettled": 0,
+        "tplId": "coastal-navy",
+        "tplVer": "1.0.0"
+      },
+      "consoleErrors": []
+    },
+    {
+      "tpl": "coastal-navy",
+      "vp": "1440x900",
+      "firstPaint": {
+        "h1Opacity": "1",
+        "h1WrapOpacity": "none",
+        "btnOpacity": "1",
+        "overflowX": false,
+        "coverBtnCount": 1,
+        "brokenImgs": 0,
+        "coverText": "THE CELEBRATION OF 14 FEBRUARI 2027 ND Nadia Larasati&Dimas Pratama KEPADA YTH. RENDRA PRATAMA & KELUARGA BUKA UNDANGAN THE CELEBRATION OF 14 FEBRUARI 2027",
+        "hasSegelText": false,
+        "stageLeft": 144,
+        "stageRight": 1296,
+        "stageRightGap": 144
+      },
+      "settled": {
+        "bottomRuleBottom": 860,
+        "viewportHeight": 900,
+        "brokenImgsSettled": 0,
+        "tplId": "coastal-navy",
+        "tplVer": "1.0.0"
+      },
+      "consoleErrors": []
+    },
+    {
+      "tpl": "the-letter",
+      "vp": "320x568",
+      "firstPaint": {
+        "h1Opacity": "1",
+        "h1WrapOpacity": "1",
+        "btnOpacity": "1",
+        "overflowX": false,
+        "coverBtnCount": 1,
+        "brokenImgs": 0,
+        "coverText": "THE CELEBRATION OF ND Sebuah surat cinta, Nadia Larasati & Dimas Pratama 14 FEBRUARI 2027 KEPADA YTH. Rendra Pratama & Keluarga ND BUKA UNDANGAN Ketuk segel lilin untuk membuka amplop Nadia Larasati & Dimas Pratama 2027",
+        "hasSegelText": true,
+        "stageLeft": null,
+        "stageRight": null,
+        "stageRightGap": null
+      },
+      "settled": {
+        "bottomRuleBottom": null,
+        "viewportHeight": 568,
+        "brokenImgsSettled": 0,
+        "tplId": "the-letter",
+        "tplVer": "1.0.0"
+      },
+      "consoleErrors": []
+    },
+    {
+      "tpl": "the-letter",
+      "vp": "375x812",
+      "firstPaint": {
+        "h1Opacity": "1",
+        "h1WrapOpacity": "1",
+        "btnOpacity": "1",
+        "overflowX": false,
+        "coverBtnCount": 1,
+        "brokenImgs": 0,
+        "coverText": "THE CELEBRATION OF ND Sebuah surat cinta, Nadia Larasati & Dimas Pratama 14 FEBRUARI 2027 KEPADA YTH. Rendra Pratama & Keluarga ND BUKA UNDANGAN Ketuk segel lilin untuk membuka amplop Nadia Larasati & Dimas Pratama 2027",
+        "hasSegelText": true,
+        "stageLeft": null,
+        "stageRight": null,
+        "stageRightGap": null
+      },
+      "settled": {
+        "bottomRuleBottom": null,
+        "viewportHeight": 812,
+        "brokenImgsSettled": 0,
+        "tplId": "the-letter",
+        "tplVer": "1.0.0"
+      },
+      "consoleErrors": []
+    },
+    {
+      "tpl": "the-letter",
+      "vp": "768x1024",
+      "firstPaint": {
+        "h1Opacity": "1",
+        "h1WrapOpacity": "1",
+        "btnOpacity": "1",
+        "overflowX": false,
+        "coverBtnCount": 1,
+        "brokenImgs": 0,
+        "coverText": "THE CELEBRATION OF ND 2027 LOVE POST 2027 EDITION Sebuah surat cinta, Nadia Larasati & Dimas Pratama 14 FEBRUARI 2027 KEPADA YTH. Rendra Pratama & Keluarga ND BUKA UNDANGAN Ketuk segel lilin untuk membuka amplop Nadia Larasati & Dimas Pratama 2027",
+        "hasSegelText": true,
+        "stageLeft": null,
+        "stageRight": null,
+        "stageRightGap": null
+      },
+      "settled": {
+        "bottomRuleBottom": null,
+        "viewportHeight": 1024,
+        "brokenImgsSettled": 0,
+        "tplId": "the-letter",
+        "tplVer": "1.0.0"
+      },
+      "consoleErrors": []
+    },
+    {
+      "tpl": "the-letter",
+      "vp": "1440x900",
+      "firstPaint": {
+        "h1Opacity": "1",
+        "h1WrapOpacity": "1",
+        "btnOpacity": "1",
+        "overflowX": false,
+        "coverBtnCount": 1,
+        "brokenImgs": 0,
+        "coverText": "THE CELEBRATION OF ND 2027 LOVE POST 2027 EDITION Sebuah surat cinta, Nadia Larasati & Dimas Pratama 14 FEBRUARI 2027 KEPADA YTH. Rendra Pratama & Keluarga ND BUKA UNDANGAN Ketuk segel lilin untuk membuka amplop Nadia Larasati & Dimas Pratama 2027",
+        "hasSegelText": true,
+        "stageLeft": null,
+        "stageRight": null,
+        "stageRightGap": null
+      },
+      "settled": {
+        "bottomRuleBottom": null,
+        "viewportHeight": 900,
+        "brokenImgsSettled": 0,
+        "tplId": "the-letter",
+        "tplVer": "1.0.0"
+      },
+      "consoleErrors": []
+    },
+    {
+      "tpl": "editorial-gold",
+      "vp": "320x568",
+      "firstPaint": {
+        "h1Opacity": "1",
+        "h1WrapOpacity": "none",
+        "btnOpacity": "1",
+        "overflowX": false,
+        "coverBtnCount": 1,
+        "brokenImgs": 0,
+        "coverText": "THE CELEBRATION OF 14 FEBRUARI 2027 Nadia Larasati & Dimas Pratama Kepada Yth. Rendra Pratama & Keluarga ND Ketuk segel untuk membuka",
+        "hasSegelText": true,
+        "stageLeft": 0,
+        "stageRight": 320,
+        "stageRightGap": 0
+      },
+      "settled": {
+        "bottomRuleBottom": null,
+        "viewportHeight": 568,
+        "brokenImgsSettled": 0,
+        "tplId": "editorial-gold",
+        "tplVer": "1.0.0"
+      },
+      "consoleErrors": []
+    },
+    {
+      "tpl": "editorial-gold",
+      "vp": "375x812",
+      "firstPaint": {
+        "h1Opacity": "1",
+        "h1WrapOpacity": "none",
+        "btnOpacity": "1",
+        "overflowX": false,
+        "coverBtnCount": 1,
+        "brokenImgs": 0,
+        "coverText": "THE CELEBRATION OF 14 FEBRUARI 2027 Nadia Larasati & Dimas Pratama Kepada Yth. Rendra Pratama & Keluarga ND Ketuk segel untuk membuka",
+        "hasSegelText": true,
+        "stageLeft": 0,
+        "stageRight": 375,
+        "stageRightGap": 0
+      },
+      "settled": {
+        "bottomRuleBottom": null,
+        "viewportHeight": 812,
+        "brokenImgsSettled": 0,
+        "tplId": "editorial-gold",
+        "tplVer": "1.0.0"
+      },
+      "consoleErrors": []
+    },
+    {
+      "tpl": "editorial-gold",
+      "vp": "768x1024",
+      "firstPaint": {
+        "h1Opacity": "1",
+        "h1WrapOpacity": "none",
+        "btnOpacity": "1",
+        "overflowX": false,
+        "coverBtnCount": 1,
+        "brokenImgs": 0,
+        "coverText": "THE CELEBRATION OF 14 FEBRUARI 2027 Nadia Larasati&Dimas Pratama Kepada Yth. Rendra Pratama & Keluarga ND Ketuk segel untuk membuka",
+        "hasSegelText": true,
+        "stageLeft": 0,
+        "stageRight": 768,
+        "stageRightGap": 0
+      },
+      "settled": {
+        "bottomRuleBottom": null,
+        "viewportHeight": 1024,
+        "brokenImgsSettled": 0,
+        "tplId": "editorial-gold",
+        "tplVer": "1.0.0"
+      },
+      "consoleErrors": []
+    },
+    {
+      "tpl": "editorial-gold",
+      "vp": "1440x900",
+      "firstPaint": {
+        "h1Opacity": "1",
+        "h1WrapOpacity": "none",
+        "btnOpacity": "1",
+        "overflowX": false,
+        "coverBtnCount": 1,
+        "brokenImgs": 0,
+        "coverText": "THE CELEBRATION OF 14 FEBRUARI 2027 Nadia Larasati&Dimas Pratama Kepada Yth. Rendra Pratama & Keluarga ND Ketuk segel untuk membuka",
+        "hasSegelText": true,
+        "stageLeft": 144,
+        "stageRight": 1296,
+        "stageRightGap": 144
+      },
+      "settled": {
+        "bottomRuleBottom": null,
+        "viewportHeight": 900,
+        "brokenImgsSettled": 0,
+        "tplId": "editorial-gold",
+        "tplVer": "1.0.0"
+      },
+      "consoleErrors": []
+    },
+    {
+      "tpl": "the-noir",
+      "vp": "320x568",
+      "firstPaint": {
+        "h1Opacity": "1",
+        "h1WrapOpacity": "1",
+        "btnOpacity": "1",
+        "overflowX": false,
+        "coverBtnCount": 1,
+        "brokenImgs": 0,
+        "coverText": "THE CELEBRATION OF ND PREMIERE · 14 FEBRUARI 2027 Nadia Larasati&Dimas Pratama KEPADA YTH. Rendra Pratama & Keluarga BUKA UNDANGAN KETUK UNTUK MEMULAI PEMUTARAN 35MM · FRAME 01 FEATURE PRESENTATION 24 FPS · 2.39:1",
+        "hasSegelText": false,
+        "stageLeft": null,
+        "stageRight": null,
+        "stageRightGap": null
+      },
+      "settled": {
+        "bottomRuleBottom": null,
+        "viewportHeight": 568,
+        "brokenImgsSettled": 0,
+        "tplId": "the-noir",
+        "tplVer": "1.0.0"
+      },
+      "consoleErrors": []
+    },
+    {
+      "tpl": "the-noir",
+      "vp": "375x812",
+      "firstPaint": {
+        "h1Opacity": "1",
+        "h1WrapOpacity": "1",
+        "btnOpacity": "1",
+        "overflowX": false,
+        "coverBtnCount": 1,
+        "brokenImgs": 0,
+        "coverText": "THE CELEBRATION OF ND PREMIERE · 14 FEBRUARI 2027 Nadia Larasati&Dimas Pratama KEPADA YTH. Rendra Pratama & Keluarga BUKA UNDANGAN KETUK UNTUK MEMULAI PEMUTARAN 35MM · FRAME 01 FEATURE PRESENTATION 24 FPS · 2.39:1",
+        "hasSegelText": false,
+        "stageLeft": null,
+        "stageRight": null,
+        "stageRightGap": null
+      },
+      "settled": {
+        "bottomRuleBottom": null,
+        "viewportHeight": 812,
+        "brokenImgsSettled": 0,
+        "tplId": "the-noir",
+        "tplVer": "1.0.0"
+      },
+      "consoleErrors": []
+    },
+    {
+      "tpl": "the-noir",
+      "vp": "768x1024",
+      "firstPaint": {
+        "h1Opacity": "1",
+        "h1WrapOpacity": "1",
+        "btnOpacity": "1",
+        "overflowX": false,
+        "coverBtnCount": 1,
+        "brokenImgs": 0,
+        "coverText": "THE CELEBRATION OF ND 14 FEBRUARI 2027 PREMIERE · 14 FEBRUARI 2027 Nadia Larasati&Dimas Pratama KEPADA YTH. Rendra Pratama & Keluarga BUKA UNDANGAN KETUK UNTUK MEMULAI PEMUTARAN 35MM · FRAME 01 FEATURE PRESENTATION 24 FPS · 2.39:1",
+        "hasSegelText": false,
+        "stageLeft": null,
+        "stageRight": null,
+        "stageRightGap": null
+      },
+      "settled": {
+        "bottomRuleBottom": null,
+        "viewportHeight": 1024,
+        "brokenImgsSettled": 0,
+        "tplId": "the-noir",
+        "tplVer": "1.0.0"
+      },
+      "consoleErrors": []
+    },
+    {
+      "tpl": "the-noir",
+      "vp": "1440x900",
+      "firstPaint": {
+        "h1Opacity": "1",
+        "h1WrapOpacity": "1",
+        "btnOpacity": "1",
+        "overflowX": false,
+        "coverBtnCount": 1,
+        "brokenImgs": 0,
+        "coverText": "THE CELEBRATION OF ND 14 FEBRUARI 2027 PREMIERE · 14 FEBRUARI 2027 Nadia Larasati&Dimas Pratama KEPADA YTH. Rendra Pratama & Keluarga BUKA UNDANGAN KETUK UNTUK MEMULAI PEMUTARAN 35MM · FRAME 01 FEATURE PRESENTATION 24 FPS · 2.39:1",
+        "hasSegelText": false,
+        "stageLeft": null,
+        "stageRight": null,
+        "stageRightGap": null
+      },
+      "settled": {
+        "bottomRuleBottom": null,
+        "viewportHeight": 900,
+        "brokenImgsSettled": 0,
+        "tplId": "the-noir",
+        "tplVer": "1.0.0"
+      },
+      "consoleErrors": []
+    },
+    {
+      "tpl": "the-celebration",
+      "vp": "320x568",
+      "firstPaint": {
+        "h1Opacity": "1",
+        "h1WrapOpacity": "none",
+        "btnOpacity": "1",
+        "overflowX": false,
+        "coverBtnCount": 1,
+        "brokenImgs": 0,
+        "coverText": "THE CELEBRATION OF 14 FEBRUARI 2027 SAVE THE DATE Nadia Larasati & Dimas Pratama Satu undangan spesial untuk merayakan hari paling seru tahun ini—siapkan energi terbaik Anda! KEPADA YTH. Rendra Pratama & Keluarga BUKA UNDANGAN SOBEK TIKET UNTUK MASUK ND ADMIT ",
+        "hasSegelText": false,
+        "stageLeft": null,
+        "stageRight": null,
+        "stageRightGap": null
+      },
+      "settled": {
+        "bottomRuleBottom": null,
+        "viewportHeight": 568,
+        "brokenImgsSettled": 0,
+        "tplId": "the-celebration",
+        "tplVer": "1.0.0"
+      },
+      "consoleErrors": []
+    },
+    {
+      "tpl": "the-celebration",
+      "vp": "375x812",
+      "firstPaint": {
+        "h1Opacity": "1",
+        "h1WrapOpacity": "none",
+        "btnOpacity": "1",
+        "overflowX": false,
+        "coverBtnCount": 1,
+        "brokenImgs": 0,
+        "coverText": "THE CELEBRATION OF 14 FEBRUARI 2027 SAVE THE DATE Nadia Larasati & Dimas Pratama Satu undangan spesial untuk merayakan hari paling seru tahun ini—siapkan energi terbaik Anda! KEPADA YTH. Rendra Pratama & Keluarga BUKA UNDANGAN SOBEK TIKET UNTUK MASUK ND ADMIT ",
+        "hasSegelText": false,
+        "stageLeft": null,
+        "stageRight": null,
+        "stageRightGap": null
+      },
+      "settled": {
+        "bottomRuleBottom": null,
+        "viewportHeight": 812,
+        "brokenImgsSettled": 0,
+        "tplId": "the-celebration",
+        "tplVer": "1.0.0"
+      },
+      "consoleErrors": []
+    },
+    {
+      "tpl": "the-celebration",
+      "vp": "768x1024",
+      "firstPaint": {
+        "h1Opacity": "1",
+        "h1WrapOpacity": "none",
+        "btnOpacity": "1",
+        "overflowX": false,
+        "coverBtnCount": 1,
+        "brokenImgs": 0,
+        "coverText": "THE CELEBRATION OF 14 FEBRUARI 2027 SAVE THE DATE Nadia Larasati & Dimas Pratama Satu undangan spesial untuk merayakan hari paling seru tahun ini—siapkan energi terbaik Anda! KEPADA YTH. Rendra Pratama & Keluarga BUKA UNDANGAN SOBEK TIKET UNTUK MASUK ND ADMIT ",
+        "hasSegelText": false,
+        "stageLeft": null,
+        "stageRight": null,
+        "stageRightGap": null
+      },
+      "settled": {
+        "bottomRuleBottom": null,
+        "viewportHeight": 1024,
+        "brokenImgsSettled": 0,
+        "tplId": "the-celebration",
+        "tplVer": "1.0.0"
+      },
+      "consoleErrors": []
+    },
+    {
+      "tpl": "the-celebration",
+      "vp": "1440x900",
+      "firstPaint": {
+        "h1Opacity": "1",
+        "h1WrapOpacity": "none",
+        "btnOpacity": "1",
+        "overflowX": false,
+        "coverBtnCount": 1,
+        "brokenImgs": 0,
+        "coverText": "THE CELEBRATION OF 14 FEBRUARI 2027 SAVE THE DATE Nadia Larasati & Dimas Pratama Satu undangan spesial untuk merayakan hari paling seru tahun ini—siapkan energi terbaik Anda! KEPADA YTH. Rendra Pratama & Keluarga BUKA UNDANGAN SOBEK TIKET UNTUK MASUK ND ADMIT ",
+        "hasSegelText": false,
+        "stageLeft": null,
+        "stageRight": null,
+        "stageRightGap": null
+      },
+      "settled": {
+        "bottomRuleBottom": null,
+        "viewportHeight": 900,
+        "brokenImgsSettled": 0,
+        "tplId": "the-celebration",
+        "tplVer": "1.0.0"
+      },
+      "consoleErrors": []
+    }
+  ],
+  "sage1024": {
+    "left": 64,
+    "rightGap": 64,
+    "width": 896
+  },
+  "letterOpened": true,
+  "sigReduced": {
+    "btnOpacity": "1",
+    "h1Opacity": "1"
+  },
+  "sigOpened": true
+}

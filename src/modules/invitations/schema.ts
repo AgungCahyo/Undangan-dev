@@ -658,7 +658,7 @@ export const invitationDocumentV1Schema = z
         .string()
         .trim()
         .max(100)
-        .default("Ketuk segel untuk membuka"),
+        .default(""),
       mediaStyle: mediaStyleSchema.optional(),
       overlayColor: safeColorSchema.optional(),
       overlayOpacity: z.number().min(0).max(0.95).optional(),

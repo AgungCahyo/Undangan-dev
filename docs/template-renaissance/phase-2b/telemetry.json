@@ -1,0 +1,127 @@
+{
+  "viewports": {
+    "320x568": {
+      "coverStats": {
+        "templateId": "classic-burgundy",
+        "templateVersion": "2.0.0",
+        "scrollWidth": 320,
+        "innerWidth": 320,
+        "overflowX": false,
+        "coverHeight": 568,
+        "h1Opacity": "1",
+        "ctaRect": {
+          "x": 64.75,
+          "y": 638.5625,
+          "width": 190.484375,
+          "height": 50.5,
+          "top": 638.5625,
+          "right": 255.234375,
+          "bottom": 689.0625,
+          "left": 64.75
+        },
+        "ctaVisible": true,
+        "brokenCoverImgCount": 0
+      },
+      "bodyStats": {
+        "bodyOverflowX": false,
+        "scrollWidth": 320,
+        "innerWidth": 320
+      },
+      "consoleErrors": []
+    },
+    "375x812": {
+      "coverStats": {
+        "templateId": "classic-burgundy",
+        "templateVersion": "2.0.0",
+        "scrollWidth": 375,
+        "innerWidth": 375,
+        "overflowX": false,
+        "coverHeight": 812,
+        "h1Opacity": "1",
+        "ctaRect": {
+          "x": 92.25,
+          "y": 665.53125,
+          "width": 190.484375,
+          "height": 50.5,
+          "top": 665.53125,
+          "right": 282.734375,
+          "bottom": 716.03125,
+          "left": 92.25
+        },
+        "ctaVisible": true,
+        "brokenCoverImgCount": 0
+      },
+      "bodyStats": {
+        "bodyOverflowX": false,
+        "scrollWidth": 375,
+        "innerWidth": 375
+      },
+      "consoleErrors": []
+    },
+    "768x1024": {
+      "coverStats": {
+        "templateId": "classic-burgundy",
+        "templateVersion": "2.0.0",
+        "scrollWidth": 768,
+        "innerWidth": 768,
+        "overflowX": false,
+        "coverHeight": 1024,
+        "h1Opacity": "1",
+        "ctaRect": {
+          "x": 288.75,
+          "y": 852.84375,
+          "width": 190.484375,
+          "height": 50.5,
+          "top": 852.84375,
+          "right": 479.234375,
+          "bottom": 903.34375,
+          "left": 288.75
+        },
+        "ctaVisible": true,
+        "brokenCoverImgCount": 0
+      },
+      "bodyStats": {
+        "bodyOverflowX": false,
+        "scrollWidth": 768,
+        "innerWidth": 768
+      },
+      "consoleErrors": []
+    },
+    "1440x900": {
+      "coverStats": {
+        "templateId": "classic-burgundy",
+        "templateVersion": "2.0.0",
+        "scrollWidth": 1440,
+        "innerWidth": 1440,
+        "overflowX": false,
+        "coverHeight": 900,
+        "h1Opacity": "1",
+        "ctaRect": {
+          "x": 694.828125,
+          "y": 651.8125,
+          "width": 190.484375,
+          "height": 50.5,
+          "top": 651.8125,
+          "right": 885.3125,
+          "bottom": 702.3125,
+          "left": 694.828125
+        },
+        "ctaVisible": true,
+        "brokenCoverImgCount": 0
+      },
+      "bodyStats": {
+        "bodyOverflowX": false,
+        "scrollWidth": 1440,
+        "innerWidth": 1440
+      },
+      "consoleErrors": []
+    }
+  },
+  "catalogRoute": {
+    "templateId": "classic-burgundy",
+    "templateVersion": "2.0.0",
+    "coverHeight": 900,
+    "overflowX": false,
+    "titleText": "Ratri Puspita&Mahendra Wijaya"
+  }
+}

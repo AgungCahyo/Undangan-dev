@@ -7,6 +7,7 @@ import {
   type TemplateCatalogItem,
 } from "./templates-catalog";
 import { getTemplateDesignSystemById } from "@/src/templates/registry";
+import { resolveTemplateOpenHint } from "@/src/templates/shared/default-copy";
 
 export type { StarterTemplateKey, TemplateCatalogItem };
 export { TEMPLATE_CATALOG, TEMPLATE_KEYS, getTemplateCatalogItem };
@@ -208,7 +209,7 @@ export function buildStarterInvitationDocument(options: {
     image: "",
     guestGreetingLabel:
       base.cover.guestGreetingLabel || "Kepada Yth. Bapak/Ibu/Saudara/i",
-    openHint: base.cover.openHint || "Ketuk segel untuk membuka",
+    openHint: resolveTemplateOpenHint(designSystem.id, base.cover.openHint),
     ...(base.cover.layoutVariant ? { layoutVariant: base.cover.layoutVariant } : {}),
     ...(base.cover.showCornerFrame !== undefined
       ? { showCornerFrame: base.cover.showCornerFrame }

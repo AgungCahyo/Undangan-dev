@@ -206,6 +206,10 @@ export interface TemplateDesignSystem {
   id: TemplateId;
   /** Semantic version of the design system stylesheet & component contract. */
   version: string;
+  /** Lifecycle state of this specific template version (archived versions remain renderable for pinned invitations). */
+  versionStatus?: "active" | "archived";
+  /** Visibility state in the public template catalog picker (soft-archive never deletes or breaks pinned invitations). */
+  catalogStatus?: "active" | "archived";
   /** Unique CSS root class scoping ALL styles for this template (zero global leakage). */
   namespace: string;
   displayName: string;

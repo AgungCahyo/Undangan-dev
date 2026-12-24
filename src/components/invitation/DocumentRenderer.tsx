@@ -41,8 +41,7 @@ import {
   type EditorViewport,
 } from "@/src/modules/invitations/styles";
 import {
-  getTemplateComponentOverrides,
-  resolveTemplateDesignSystem,
+  resolveTemplateVersion,
 } from "@/src/templates/registry";
 import { buildTemplateStylesheet } from "@/src/templates/types";
 
@@ -224,10 +223,15 @@ function DocumentRendererInner({
   const isEditor = resolvedRenderMode === "editor";
   const stylesheetMode = isEditor ? "editor" : "public";
 
-  const activeTemplate = useMemo(() => {
+  const templateResolution = useMemo(() => {
     if (!doc) return null;
-    return resolveTemplateDesignSystem(doc);
+    return resolveTemplateVersion(doc);
   }, [doc]);
+
+  const activeTemplate =
+    templateResolution && templateResolution.ok
+      ? templateResolution.designSystem
+      : null;
 
   const templateStylesheet = useMemo(() => {
     if (!activeTemplate) return "";
@@ -238,10 +242,10 @@ function DocumentRendererInner({
     });
   }, [activeTemplate, stylesheetMode, previewViewport, resolvedRenderMode]);
 
-  const templateOverrides = useMemo(() => {
-    if (!activeTemplate) return undefined;
-    return getTemplateComponentOverrides(activeTemplate.id);
-  }, [activeTemplate]);
+  const templateOverrides =
+    templateResolution && templateResolution.ok
+      ? templateResolution.components
+      : undefined;
 
   const scopedStylesheet = useMemo(() => {
     if (!doc) return "";
@@ -261,6 +265,29 @@ function DocumentRendererInner({
           </h1>
           <p className="font-body text-sm text-[var(--text-secondary)]">
             Struktur dokumen undangan tidak valid. Silakan periksa kembali data undangan.
+          </p>
+        </div>
+      </section>
+    );
+  }
+
+  if (templateResolution && !templateResolution.ok) {
+    return (
+      <section
+        data-kn-template-error={templateResolution.code}
+        data-kn-requested-template={templateResolution.requestedId}
+        data-kn-requested-version={templateResolution.requestedVersion ?? ""}
+        className="min-h-screen flex items-center justify-center bg-[var(--bg-primary)] px-6 py-16 text-center"
+      >
+        <div className="max-w-md space-y-3 border border-[var(--border)] bg-[var(--bg-elevated)] p-6">
+          <h1 className="font-display text-2xl text-[var(--text-primary)]">
+            Versi template tidak tersedia
+          </h1>
+          <p className="font-body text-sm text-[var(--text-secondary)]">
+            {templateResolution.message}
+          </p>
+          <p className="font-body text-xs text-[var(--text-tertiary)]">
+            Silakan hubungi pemilik undangan atau pilih ulang template di editor.
           </p>
         </div>
       </section>

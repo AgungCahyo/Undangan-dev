@@ -217,7 +217,7 @@ export function RoseOpening(props: TemplateOpeningProps) {
                 : "bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border)]"
             }`}
           >
-            Sampul · Rose Gold
+            Sampul · Rose Terracotta
           </span>
         </div>
         {backgroundBackdrop}

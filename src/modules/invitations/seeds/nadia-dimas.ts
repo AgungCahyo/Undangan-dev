@@ -29,7 +29,7 @@ export const nadiaDimasDocument: InvitationDocumentV1 = parseInvitationDocument(
     label: "THE CELEBRATION OF",
     image: "/images/gallery-0.jpg",
     guestGreetingLabel: "Kepada Yth.",
-    openHint: "Ketuk segel untuk membuka undangan",
+    openHint: "",
   },
   couple: {
     bride: {

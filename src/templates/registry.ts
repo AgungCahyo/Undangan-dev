@@ -19,6 +19,12 @@ import { classicBurgundyTemplate } from "./classic-burgundy";
 import { classicBurgundyComponents } from "./classic-burgundy/components";
 import { classicSignatureTemplate } from "./classic-signature";
 import { classicSignatureComponents } from "./classic-signature/components";
+import { theHeritageTemplate } from "./the-heritage";
+import { theHeritageComponents } from "./the-heritage/components";
+import { theMagazineTemplate } from "./the-magazine";
+import { theMagazineComponents } from "./the-magazine/components";
+import { theGardenTemplate } from "./the-garden";
+import { theGardenComponents } from "./the-garden/components";
 
 export const TEMPLATE_DESIGN_SYSTEMS: Record<TemplateId, TemplateDesignSystem> = {
   "botanical-sage": botanicalSageTemplate,
@@ -28,6 +34,9 @@ export const TEMPLATE_DESIGN_SYSTEMS: Record<TemplateId, TemplateDesignSystem> =
   "coastal-navy": coastalNavyTemplate,
   "classic-burgundy": classicBurgundyTemplate,
   "classic-signature": classicSignatureTemplate,
+  "the-heritage": theHeritageTemplate,
+  "the-magazine": theMagazineTemplate,
+  "the-garden": theGardenTemplate,
 };
 
 export const TEMPLATE_DESIGN_SYSTEM_LIST: readonly TemplateDesignSystem[] = [
@@ -38,6 +47,9 @@ export const TEMPLATE_DESIGN_SYSTEM_LIST: readonly TemplateDesignSystem[] = [
   coastalNavyTemplate,
   classicBurgundyTemplate,
   classicSignatureTemplate,
+  theHeritageTemplate,
+  theMagazineTemplate,
+  theGardenTemplate,
 ];
 
 const TEMPLATE_COMPONENT_BUNDLES: Record<TemplateId, TemplateComponentOverrides> = {
@@ -48,6 +60,9 @@ const TEMPLATE_COMPONENT_BUNDLES: Record<TemplateId, TemplateComponentOverrides>
   "coastal-navy": coastalNavyComponents,
   "classic-burgundy": classicBurgundyComponents,
   "classic-signature": classicSignatureComponents,
+  "the-heritage": theHeritageComponents,
+  "the-magazine": theMagazineComponents,
+  "the-garden": theGardenComponents,
 };
 
 const THEME_FALLBACK_TEMPLATE_MAP: Partial<Record<ThemeName, TemplateId>> = {

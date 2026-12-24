@@ -37,8 +37,8 @@ import { FloatingBar } from "@/src/components/FloatingBar";
 import { nadiaDimasDocument } from "@/src/modules/invitations/seeds/nadia-dimas";
 
 describe("Independent template design systems", () => {
-  it("registers all 7 catalog templates with unique IDs, namespaces, capabilities, and distinct archetypes", () => {
-    expect(TEMPLATE_DESIGN_SYSTEM_LIST.length).toBe(7);
+  it("registers all 10 catalog templates with unique IDs, namespaces, capabilities, and distinct archetypes", () => {
+    expect(TEMPLATE_DESIGN_SYSTEM_LIST.length).toBe(10);
 
     const ids = new Set<string>();
     const namespaces = new Set<string>();
@@ -202,7 +202,7 @@ describe("Independent template design systems", () => {
         ).toBe(false);
         seenForSlot.add(comp);
       }
-      expect(seenForSlot.size).toBe(7);
+      expect(seenForSlot.size).toBe(10);
     }
   });
 
@@ -252,6 +252,12 @@ describe("Independent template design systems", () => {
     expect(bodyHtmlByTemplate.get("classic-burgundy")).toContain('data-kn-template-component="burgundy-floating-bar"');
     expect(bodyHtmlByTemplate.get("classic-signature")).toContain('data-kn-role="signature-couple-grid"');
     expect(bodyHtmlByTemplate.get("classic-signature")).toContain('data-kn-template-component="signature-floating-bar"');
+    expect(bodyHtmlByTemplate.get("the-heritage")).toContain('data-kn-role="heritage-couple-grid"');
+    expect(bodyHtmlByTemplate.get("the-heritage")).toContain('data-kn-template-component="heritage-floating-bar"');
+    expect(bodyHtmlByTemplate.get("the-magazine")).toContain('data-kn-role="magazine-couple-grid"');
+    expect(bodyHtmlByTemplate.get("the-magazine")).toContain('data-kn-template-component="magazine-floating-bar"');
+    expect(bodyHtmlByTemplate.get("the-garden")).toContain('data-kn-role="garden-couple-grid"');
+    expect(bodyHtmlByTemplate.get("the-garden")).toContain('data-kn-template-component="garden-floating-bar"');
   });
 
   it("switches template design systems without losing user content, music, photos, or Visual Studio overrides", () => {

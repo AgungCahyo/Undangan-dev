@@ -530,6 +530,336 @@ function makeClassicSignatureDocument(): InvitationDocumentV1 {
   return parseInvitationDocument(base);
 }
 
+function makeTheHeritageDocument(): InvitationDocumentV1 {
+  const base = structuredClone(nadiaDimasDocument);
+  base.meta.title = "Arini & Pratama Wedding";
+  base.meta.description = "Undangan pernikahan Arini Kusuma Dewi & Pratama Wijaya.";
+  base.template = { id: "the-heritage", version: "1.0.0" };
+  base.theme = {
+    name: "ivory",
+    allowGuestThemeSwitch: false,
+  };
+  base.cover = {
+    label: "UNDANGAN PERNIKAHAN",
+    image: "/images/gallery-0.jpg",
+    guestGreetingLabel: "Kepada Yth. Bapak/Ibu/Saudara/i",
+    openHint: "Ketuk tombol di atas untuk membuka surat undangan",
+    layoutVariant: "asymmetric",
+    showCornerFrame: true,
+    showFlourish: true,
+    showMonogram: true,
+  };
+  base.couple = {
+    bride: {
+      ...base.couple.bride,
+      name: "Arini Kusuma Dewi",
+      fullName: "Arini Kusuma Dewi",
+      displayName: "Arini",
+      shortName: "Arini",
+      monogramInitial: "A",
+      roleLabel: "Mempelai Wanita",
+      parents: ["Bapak Hadi Kusuma", "Ibu Ratih Permatasari"],
+    },
+    groom: {
+      ...base.couple.groom,
+      name: "Pratama Wijaya",
+      fullName: "Pratama Wijaya",
+      displayName: "Pratama",
+      shortName: "Pratama",
+      monogramInitial: "P",
+      roleLabel: "Mempelai Pria",
+      parents: ["Bapak Santoso Wijaya", "Ibu Sri Wahyuni"],
+    },
+    displayPair: "Arini & Pratama",
+  };
+  base.wedding = {
+    date: "2027-06-12",
+    displayDate: "12 Juni 2027",
+    timezone: "Asia/Jakarta",
+  };
+  base.sections = base.sections.map((section) => {
+    if (section.type === "events") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          items: [
+            {
+              id: "akad-heritage",
+              title: "Akad Nikah",
+              dateISO: "2027-06-12",
+              dayName: "Sabtu",
+              times: [{ label: "Sesi Pagi", value: "08:00 – 10:00 WIB" }],
+              venue: "Pendopo Agung Sasono Utomo",
+              address: "Jl. Taman Mini Raya, Jakarta Timur",
+              mapsUrl: "https://maps.google.com/?q=Jakarta+Timur",
+              rsvpEnabled: true,
+            },
+            {
+              id: "resepsi-heritage",
+              title: "Resepsi Keluarga",
+              dateISO: "2027-06-12",
+              dayName: "Sabtu",
+              times: [{ label: "Jamuan Siang", value: "11:30 – 14:30 WIB" }],
+              venue: "Paviliun Heritage Menteng",
+              address: "Jl. Diponegoro No. 12, Menteng, Jakarta Pusat",
+              mapsUrl: "https://maps.google.com/?q=Menteng+Jakarta+Pusat",
+              rsvpEnabled: true,
+            },
+          ],
+        },
+      };
+    }
+    if (section.type === "closing") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          signatureHeading: "Arini & Pratama",
+          familyNote: "Keluarga Besar Kusuma & Wijaya",
+        },
+      };
+    }
+    return section;
+  });
+  return parseInvitationDocument(
+    ensureCoreTemplateSections(base, {
+      accountNumberPrefix: "61004500",
+    })
+  );
+}
+
+function makeTheMagazineDocument(): InvitationDocumentV1 {
+  const base = structuredClone(nadiaDimasDocument);
+  base.meta.title = "Sasha & Adrian — Wedding Issue";
+  base.meta.description = "Edisi pernikahan editorial Sasha Kirana & Adrian Mahendra.";
+  base.template = { id: "the-magazine", version: "1.0.0" };
+  base.theme = {
+    name: "ivory",
+    allowGuestThemeSwitch: false,
+  };
+  base.cover = {
+    label: "WEDDING ISSUE",
+    image: "/images/gallery-1.jpg",
+    guestGreetingLabel: "Prepared For",
+    openHint: "Open to read the full edition",
+    layoutVariant: "asymmetric",
+    showCornerFrame: true,
+    showFlourish: true,
+    showMonogram: true,
+  };
+  base.couple = {
+    bride: {
+      ...base.couple.bride,
+      name: "Sasha Kirana Putri",
+      fullName: "Sasha Kirana Putri",
+      displayName: "Sasha",
+      shortName: "Sasha",
+      monogramInitial: "S",
+      roleLabel: "Bride",
+      parents: ["Bp. Darmawan Putra", "Ibu Melati Sari"],
+    },
+    groom: {
+      ...base.couple.groom,
+      name: "Adrian Mahendra",
+      fullName: "Adrian Mahendra",
+      displayName: "Adrian",
+      shortName: "Adrian",
+      monogramInitial: "A",
+      roleLabel: "Groom",
+      parents: ["Bp. Gunawan Mahendra", "Ibu Lina Kartika"],
+    },
+    displayPair: "Sasha & Adrian",
+  };
+  base.wedding = {
+    date: "2027-09-18",
+    displayDate: "18 September 2027",
+    timezone: "Asia/Jakarta",
+  };
+  base.sections = base.sections.map((section) => {
+    if (section.type === "events") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          items: [
+            {
+              id: "vows-mag",
+              title: "Ceremony",
+              dateISO: "2027-09-18",
+              dayName: "Sabtu",
+              times: [{ label: "Morning", value: "09:00 – 10:30 WIB" }],
+              venue: "Galeri Nasional — Ruang Kaca",
+              address: "Jl. Medan Merdeka Timur No. 14, Jakarta Pusat",
+              mapsUrl: "https://maps.google.com/?q=Galeri+Nasional+Jakarta",
+              rsvpEnabled: true,
+            },
+            {
+              id: "dinner-mag",
+              title: "Evening Reception",
+              dateISO: "2027-09-18",
+              dayName: "Sabtu",
+              times: [{ label: "Dinner", value: "18:30 – 21:30 WIB" }],
+              venue: "The Dharmawangsa Courtyard",
+              address: "Jl. Brawijaya Raya No. 26, Jakarta Selatan",
+              mapsUrl: "https://maps.google.com/?q=Dharmawangsa+Jakarta",
+              rsvpEnabled: true,
+            },
+          ],
+        },
+      };
+    }
+    if (section.type === "gallery") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          sectionLabel: "Visual Essay",
+          items: [
+            { id: "m1", src: "/images/gallery-1.jpg", alt: "Lead spread portrait", aspect: "wide" },
+            { id: "m2", src: "/images/gallery-3.jpg", alt: "Companion frame", aspect: "tall" },
+            { id: "m3", src: "/images/gallery-4.jpg", alt: "Afternoon study", aspect: "square" },
+            { id: "m4", src: "/images/gallery-5.jpg", alt: "Evening portrait", aspect: "tall" },
+          ],
+        },
+      };
+    }
+    if (section.type === "closing") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          eyebrow: "Colophon",
+          signatureHeading: "Sasha & Adrian",
+          familyNote: "Keluarga Besar Putra & Mahendra",
+        },
+      };
+    }
+    return section;
+  });
+  return parseInvitationDocument(
+    ensureCoreTemplateSections(base, {
+      accountNumberPrefix: "92007700",
+    })
+  );
+}
+
+function makeTheGardenDocument(): InvitationDocumentV1 {
+  const base = structuredClone(nadiaDimasDocument);
+  base.meta.title = "Arumi & Raka — Herbarium Pernikahan";
+  base.meta.description = "Undangan pernikahan botani herbarium Arumi Larasati & Raka Pratama.";
+  base.template = { id: "the-garden", version: "1.0.0" };
+  base.theme = {
+    name: "forest",
+    allowGuestThemeSwitch: false,
+  };
+  base.cover = {
+    label: "HERBARIUM UNDANGAN",
+    image: "/images/gallery-2.jpg",
+    guestGreetingLabel: "Kepada Yth. Bapak/Ibu/Saudara/i",
+    openHint: "Ketuk untuk membuka lembaran undangan",
+    layoutVariant: "asymmetric",
+    showCornerFrame: true,
+    showFlourish: true,
+    showMonogram: true,
+  };
+  base.couple = {
+    bride: {
+      ...base.couple.bride,
+      name: "Arumi Larasati",
+      fullName: "Arumi Larasati Putri",
+      displayName: "Arumi",
+      shortName: "Arumi",
+      monogramInitial: "A",
+      roleLabel: "Mempelai Wanita",
+      parents: ["Bp. Hendro Larasati", "Ibu Retno Wulandari"],
+    },
+    groom: {
+      ...base.couple.groom,
+      name: "Raka Pratama",
+      fullName: "Raka Pratama Wijaya",
+      displayName: "Raka",
+      shortName: "Raka",
+      monogramInitial: "R",
+      roleLabel: "Mempelai Pria",
+      parents: ["Bp. Bambang Pratama", "Ibu Sinta Dewi"],
+    },
+    displayPair: "Arumi & Raka",
+  };
+  base.wedding = {
+    date: "2027-10-16",
+    displayDate: "16 Oktober 2027",
+    timezone: "Asia/Jakarta",
+  };
+  base.sections = base.sections.map((section) => {
+    if (section.type === "events") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          items: [
+            {
+              id: "akad-garden",
+              title: "Akad Nikah",
+              dateISO: "2027-10-16",
+              dayName: "Sabtu",
+              times: [{ label: "Pagi", value: "08:30 – 10:00 WIB" }],
+              venue: "Rumah Kaca Kebun Raya Bogor",
+              address: "Jl. Ir. H. Juanda No. 13, Paledang, Bogor Tengah",
+              mapsUrl: "https://maps.google.com/?q=Kebun+Raya+Bogor",
+              rsvpEnabled: true,
+            },
+            {
+              id: "resepsi-garden",
+              title: "Jamuan Taman",
+              dateISO: "2027-10-16",
+              dayName: "Sabtu",
+              times: [{ label: "Siang", value: "11:00 – 14:30 WIB" }],
+              venue: "Paviliun Taman Dedari",
+              address: "Jl. Padjajaran Indah No. 28, Bogor Timur",
+              mapsUrl: "https://maps.google.com/?q=Bogor",
+              rsvpEnabled: true,
+            },
+          ],
+        },
+      };
+    }
+    if (section.type === "gallery") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          sectionLabel: "Galeri Kenangan",
+          items: [
+            { id: "gd1", src: "/images/gallery-2.jpg", alt: "Potret di taman", aspect: "tall" },
+            { id: "gd2", src: "/images/gallery-3.jpg", alt: "Langkah bersama", aspect: "square" },
+            { id: "gd3", src: "/images/gallery-4.jpg", alt: "Cahaya sore", aspect: "tall" },
+            { id: "gd4", src: "/images/gallery-5.jpg", alt: "Halaman kebun", aspect: "wide" },
+            { id: "gd5", src: "/images/gallery-6.jpg", alt: "Senja tenang", aspect: "square" },
+          ],
+        },
+      };
+    }
+    if (section.type === "closing") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          eyebrow: "Terima Kasih",
+          signatureHeading: "Arumi & Raka",
+          familyNote: "Keluarga Besar Larasati & Pratama",
+        },
+      };
+    }
+    return section;
+  });
+  return parseInvitationDocument(
+    ensureCoreTemplateSections(base, {
+      accountNumberPrefix: "84003300",
+    })
+  );
+}
+
 export const TEMPLATE_CATALOG: readonly TemplateCatalogItem[] = [
   {
     key: "botanical-sage",
@@ -540,7 +870,7 @@ export const TEMPLATE_CATALOG: readonly TemplateCatalogItem[] = [
     category: "botanical",
     tier: "free",
     theme: "sage",
-    previewImage: "/images/gallery-0.jpg",
+    previewImage: "/images/templates/thumb-botanical-sage.jpg",
     highlights: ["Tema Sage", "RSVP, Ucapan & Hadiah", "Galeri & Kisah"],
     document: makeBotanicalSageCatalogDocument(),
   },
@@ -553,7 +883,7 @@ export const TEMPLATE_CATALOG: readonly TemplateCatalogItem[] = [
     category: "editorial",
     tier: "free",
     theme: "gold",
-    previewImage: "/images/gallery-1.jpg",
+    previewImage: "/images/templates/thumb-editorial-gold.jpg",
     highlights: ["Tema Gold", "12 Bagian Lengkap", "PhotoBooth & Tanda Kasih"],
     document: agungTikaDocument,
   },
@@ -566,7 +896,7 @@ export const TEMPLATE_CATALOG: readonly TemplateCatalogItem[] = [
     category: "minimal",
     tier: "free",
     theme: "ivory",
-    previewImage: "/images/gallery-2.jpg",
+    previewImage: "/images/templates/thumb-minimal-ivory.jpg",
     highlights: ["Tema Ivory", "Tipografi Lapang", "RSVP, Ucapan & Hadiah"],
     document: makeMinimalIvoryDocument(),
   },
@@ -579,7 +909,7 @@ export const TEMPLATE_CATALOG: readonly TemplateCatalogItem[] = [
     category: "editorial",
     tier: "free",
     theme: "rose-gold",
-    previewImage: "/images/gallery-3.jpg",
+    previewImage: "/images/templates/thumb-rose-terracotta.jpg",
     highlights: ["Tema Rose Gold", "PhotoBooth Aktif", "Musik Latar"],
     document: makeRoseTerracottaDocument(),
   },
@@ -592,7 +922,7 @@ export const TEMPLATE_CATALOG: readonly TemplateCatalogItem[] = [
     category: "minimal",
     tier: "free",
     theme: "navy",
-    previewImage: "/images/gallery-4.jpg",
+    previewImage: "/images/templates/thumb-coastal-navy.jpg",
     highlights: ["Tema Navy", "Acara & Peta", "PhotoBooth Aktif"],
     document: makeCoastalNavyDocument(),
   },
@@ -605,7 +935,7 @@ export const TEMPLATE_CATALOG: readonly TemplateCatalogItem[] = [
     category: "classic",
     tier: "free",
     theme: "burgundy",
-    previewImage: "/images/gallery-5.jpg",
+    previewImage: "/images/templates/thumb-classic-burgundy.jpg",
     highlights: ["Tema Burgundy", "12 Bagian Lengkap", "Rekening Tanda Kasih"],
     document: makeClassicBurgundyDocument(),
   },
@@ -619,9 +949,51 @@ export const TEMPLATE_CATALOG: readonly TemplateCatalogItem[] = [
     category: "classic",
     tier: "free",
     theme: "gold",
-    previewImage: "/images/gallery-6.jpg",
+    previewImage: "/images/templates/thumb-classic-signature.jpg",
     highlights: ["Segel Lilin Asli", "Kaligrafi Pinyon Script", "12 Bagian Lengkap"],
     document: makeClassicSignatureDocument(),
+  },
+  {
+    key: "the-heritage",
+    slug: "the-heritage",
+    label: "The Heritage",
+    tagline: "Stationery ukiran klasik & kertas katun",
+    description:
+      "Pilot desain klasik ornamental: sampul pelat cetak murni tanpa foto penuh, sudut acanthus scrollwork, monogram rangkaian daun salam, potret cameo oval, kartu balas RSVP formal, dan album passe-partout.",
+    category: "classic",
+    tier: "free",
+    theme: "ivory",
+    previewImage: "/images/templates/thumb-the-heritage.jpg",
+    highlights: ["Ukiran Tembaga Asli", "Cinzel & Libre Baskerville", "Cameo Oval & Album Mat"],
+    document: makeTheHeritageDocument(),
+  },
+  {
+    key: "the-magazine",
+    slug: "the-magazine",
+    label: "The Magazine",
+    tagline: "Majalah editorial & tipografi besar",
+    description:
+      "Pilot desain editorial eksperimental: sampul majalah bermasthead Bodoni Moda, spread dua halaman profil mempelai, direktori jadwal broadsheet, galeri spread 12 kolom, dan sampul belakang kolofon hitam.",
+    category: "editorial",
+    tier: "free",
+    theme: "ivory",
+    previewImage: "/images/templates/thumb-the-magazine.jpg",
+    highlights: ["Masthead Bodoni Moda", "Spread Editorial 12 Kolom", "Back Cover Kolofon"],
+    document: makeTheMagazineDocument(),
+  },
+  {
+    key: "the-garden",
+    slug: "the-garden",
+    label: "The Garden",
+    tagline: "Herbarium botani & ilustrasi cat air",
+    description:
+      "Pilot desain botani herbarium: kertas vellum berserat alami, ilustrasi ranting zaitun & pakis cat air transparan, lengkung asimetris, tipografi Fraunces & IBM Plex Mono, galeri contact sheet, amplop benih, dan cap tinta penutup.",
+    category: "botanical",
+    tier: "free",
+    theme: "forest",
+    previewImage: "/images/templates/thumb-the-garden.jpg",
+    highlights: ["Ilustrasi Herbarium Cat Air", "Fraunces & Source Serif 4", "Contact Sheet & Amplop Benih"],
+    document: makeTheGardenDocument(),
   },
 ] as const;
 

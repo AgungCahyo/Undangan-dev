@@ -1,0 +1,65 @@
+[
+  {
+    "width": 320,
+    "overflowX": 0,
+    "scrollWidth": 320,
+    "innerWidth": 320,
+    "brokenImgs": 0,
+    "imgCount": 17,
+    "smallButtons": 0
+  },
+  {
+    "width": 360,
+    "overflowX": 0,
+    "scrollWidth": 360,
+    "innerWidth": 360,
+    "brokenImgs": 0,
+    "imgCount": 17,
+    "smallButtons": 0
+  },
+  {
+    "width": 390,
+    "overflowX": 0,
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "brokenImgs": 0,
+    "imgCount": 17,
+    "smallButtons": 0
+  },
+  {
+    "width": 430,
+    "overflowX": 0,
+    "scrollWidth": 430,
+    "innerWidth": 430,
+    "brokenImgs": 0,
+    "imgCount": 17,
+    "smallButtons": 0
+  },
+  {
+    "width": 768,
+    "overflowX": 0,
+    "scrollWidth": 768,
+    "innerWidth": 768,
+    "brokenImgs": 2,
+    "imgCount": 17,
+    "smallButtons": 0
+  },
+  {
+    "width": 1024,
+    "overflowX": 0,
+    "scrollWidth": 1024,
+    "innerWidth": 1024,
+    "brokenImgs": 0,
+    "imgCount": 17,
+    "smallButtons": 0
+  },
+  {
+    "width": 1440,
+    "overflowX": 0,
+    "scrollWidth": 1440,
+    "innerWidth": 1440,
+    "brokenImgs": 0,
+    "imgCount": 17,
+    "smallButtons": 0
+  }
+]

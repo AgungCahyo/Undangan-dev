@@ -4,12 +4,15 @@ import {
   Cinzel,
   Cormorant_Garamond,
   DM_Sans,
+  Fraunces,
+  IBM_Plex_Mono,
   Libre_Baskerville,
   Lora,
   Marcellus,
   Pinyon_Script,
   Playfair_Display,
   Plus_Jakarta_Sans,
+  Source_Serif_4,
 } from "next/font/google";
 import { ClientLayout } from "@/src/components/ClientLayout";
 import { BRAND_META_SUFFIX, BRAND_NAME } from "@/src/config/brand";
@@ -92,6 +95,30 @@ const baskerville = Libre_Baskerville({
   preload: false,
 });
 
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  variable: "--font-fraunces",
+  display: "swap",
+  preload: false,
+});
+
+const sourceSerif = Source_Serif_4({
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  variable: "--font-source-serif",
+  display: "swap",
+  preload: false,
+});
+
+const ibmMono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-ibm-mono",
+  display: "swap",
+  preload: false,
+});
+
 const defaultDescription =
   "Platform undangan pernikahan digital untuk membuat, menyesuaikan secara visual, mengelola tamu, RSVP, ucapan, dan PhotoBooth dalam satu ruang kerja.";
 
@@ -130,7 +157,7 @@ export default function RootLayout({
       lang="id"
       data-theme={defaultTheme}
       suppressHydrationWarning
-      className={`scroll-smooth ${cormorant.variable} ${dmSans.variable} ${playfair.variable} ${cinzel.variable} ${jakarta.variable} ${lora.variable} ${pinyon.variable} ${bodoni.variable} ${marcellus.variable} ${baskerville.variable}`}
+      className={`scroll-smooth ${cormorant.variable} ${dmSans.variable} ${playfair.variable} ${cinzel.variable} ${jakarta.variable} ${lora.variable} ${pinyon.variable} ${bodoni.variable} ${marcellus.variable} ${baskerville.variable} ${fraunces.variable} ${sourceSerif.variable} ${ibmMono.variable}`}
     >
       <head>
         <style dangerouslySetInnerHTML={{ __html: getThemeCss() }} />

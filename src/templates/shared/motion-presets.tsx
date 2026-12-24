@@ -11,7 +11,10 @@ export type TemplateMotionPersonality =
   | "ceremonial"
   | "artistic"
   | "formal"
-  | "minimal";
+  | "minimal"
+  | "heritage"
+  | "magazine"
+  | "garden";
 
 export interface TemplateMotionPreset {
   personality: TemplateMotionPersonality;
@@ -106,6 +109,39 @@ export const TEMPLATE_MOTION_PRESETS: Record<TemplateMotionPersonality, Template
     scaleFrom: 1,
     staggerStep: 0.045,
   },
+  // The Heritage: delicate letterpress ink impression on warm cotton rag
+  heritage: {
+    personality: "heritage",
+    duration: 0.96,
+    fastDuration: 0.56,
+    ease: [0.28, 0.85, 0.34, 1],
+    yOffset: 10,
+    xOffset: 0,
+    scaleFrom: 0.988,
+    staggerStep: 0.11,
+  },
+  // The Magazine: restrained broadsheet folio reveal, crisp editorial deceleration
+  magazine: {
+    personality: "magazine",
+    duration: 0.58,
+    fastDuration: 0.3,
+    ease: [0.16, 1, 0.24, 1],
+    yOffset: 14,
+    xOffset: 0,
+    scaleFrom: 0.992,
+    staggerStep: 0.05,
+  },
+  // The Garden: gentle herbarium sheet settle like pressed petals drifting to rest
+  garden: {
+    personality: "garden",
+    duration: 0.98,
+    fastDuration: 0.5,
+    ease: [0.24, 0.86, 0.32, 1],
+    yOffset: 15,
+    xOffset: 0,
+    scaleFrom: 0.982,
+    staggerStep: 0.085,
+  },
 };
 
 export function useTemplateMotion(personality: TemplateMotionPersonality) {
@@ -145,7 +181,11 @@ export function TemplateReveal({
   const { preset, disabled } = useTemplateMotion(personality);
 
   if (disabled) {
-    return <div className={className}>{children}</div>;
+    return (
+      <div key="static" data-kn-reveal="static" className={className}>
+        {children}
+      </div>
+    );
   }
 
   const dist = preset.yOffset;
@@ -162,6 +202,8 @@ export function TemplateReveal({
 
   return (
     <motion.div
+      key="motion"
+      data-kn-reveal=""
       initial={{
         opacity: 0,
         scale: preset.scaleFrom,
@@ -203,7 +245,14 @@ export function TemplateDividerReveal({
   const { preset, disabled } = useTemplateMotion(personality);
 
   if (disabled) {
-    return <span aria-hidden="true" className={`block ${className}`} />;
+    return (
+      <span
+        key="static"
+        data-kn-reveal="static"
+        aria-hidden="true"
+        className={`block ${className}`}
+      />
+    );
   }
 
   const originClass =
@@ -211,6 +260,8 @@ export function TemplateDividerReveal({
 
   return (
     <motion.span
+      key="motion"
+      data-kn-reveal=""
       aria-hidden="true"
       initial={{ scaleX: 0, opacity: 0.4 }}
       whileInView={{ scaleX: 1, opacity: 1 }}

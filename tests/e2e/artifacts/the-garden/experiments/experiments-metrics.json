@@ -1,0 +1,48 @@
+{
+  "executedAt": "2026-12-24T06:54:08.822Z",
+  "packagesAdded": 0,
+  "experiments": [
+    {
+      "id": "A",
+      "title": "SVG Drawing vs Alpha-WebP",
+      "decision": "Adapt (Hybrid)",
+      "bundleDeltaBytes": 0,
+      "compositorOnly": true
+    },
+    {
+      "id": "B",
+      "title": "Organic Botanical Image Reveal",
+      "decision": "Adopt",
+      "bundleDeltaBytes": 0,
+      "compositorOnly": true
+    },
+    {
+      "id": "C",
+      "title": "Gentle Botanical Movement",
+      "decision": "Adopt",
+      "bundleDeltaBytes": 0,
+      "compositorOnly": true
+    },
+    {
+      "id": "D",
+      "title": "Decorative Symbol System",
+      "decision": "Adopt (Alpha-WebP Stamp)",
+      "bundleDeltaBytes": 0,
+      "compositorOnly": true
+    },
+    {
+      "id": "E",
+      "title": "Organic Section Transition",
+      "decision": "Adapt (Pressed Sprig)",
+      "bundleDeltaBytes": 0,
+      "compositorOnly": true
+    },
+    {
+      "id": "F",
+      "title": "UI Technique Review (React Bits/Magic UI/Aceternity/Animate UI)",
+      "decision": "Reject glow/3D/WebGL; Adapt underline tab + fade",
+      "bundleDeltaBytes": 0,
+      "compositorOnly": true
+    }
+  ]
+}

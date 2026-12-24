@@ -1,0 +1,20 @@
+{
+  "the-heritage": {
+    "desktop1440": {
+      "scrollHeight": 9049,
+      "scrollWidth": 1440,
+      "overflowX": false,
+      "sectionCount": 10,
+      "hasRoot": true
+    }
+  },
+  "the-magazine": {
+    "desktop1440": {
+      "scrollHeight": 8661,
+      "scrollWidth": 1440,
+      "overflowX": false,
+      "sectionCount": 10,
+      "hasRoot": true
+    }
+  }
+}

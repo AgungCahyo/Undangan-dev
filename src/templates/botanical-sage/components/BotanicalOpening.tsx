@@ -4,7 +4,6 @@ import Image from "next/image";
 import type { TemplateOpeningProps } from "@/src/templates/shared/contracts";
 import { shouldUseUnoptimizedImage, useResolvedOpening } from "@/src/templates/shared/hooks";
 import { BotanicalCornerStem, BotanicalSprig } from "./BotanicalMotifs";
-import { TemplateReveal } from "@/src/templates/shared/motion-presets";
 
 export function BotanicalOpening(props: TemplateOpeningProps) {
   const {
@@ -41,9 +40,8 @@ export function BotanicalOpening(props: TemplateOpeningProps) {
           : "flex flex-col items-center text-center gap-2.5 sm:gap-6 rounded-[22px] sm:rounded-[28px]"
       }`}
     >
-      {/* Arch Botanical Frame */}
-      <TemplateReveal
-        personality="organic"
+      {/* Arch Botanical Frame — rendered directly without whileInView so cover photo never stalls at opacity: 0 */}
+      <div
         className={`relative overflow-hidden border border-[var(--accent)]/40 bg-[var(--bg-secondary)] shrink-0 mx-auto ${
           isSplit
             ? "w-[min(12.25rem,54vw)] sm:w-full sm:max-w-[300px] aspect-[3/4] rounded-t-full rounded-b-2xl"
@@ -86,7 +84,7 @@ export function BotanicalOpening(props: TemplateOpeningProps) {
           </div>
         )}
         </div>
-      </TemplateReveal>
+      </div>
 
       {/* Invitation Typography Stack */}
       <div

@@ -49,7 +49,7 @@ export const TemplateCatalogCard = memo(function TemplateCatalogCard({
   priority = false,
   selected = false,
   selectedBadgeLabel = "Dipilih",
-  showPairOverlay = true,
+  showPairOverlay = false,
   showTierBadge = true,
   tierHint,
   onPreview,
@@ -64,15 +64,15 @@ export const TemplateCatalogCard = memo(function TemplateCatalogCard({
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={imgSrc}
-        alt={`Pratinjau template ${item.label}`}
+        alt={`Sampul template ${item.label}`}
         width={640}
         height={480}
         loading={priority ? "eager" : "lazy"}
         fetchPriority={priority ? "high" : undefined}
         decoding="async"
         referrerPolicy="no-referrer"
-        className={`h-full w-full object-cover object-[50%_22%] ${
-          onPreview ? "transition-transform duration-300 group-hover:scale-[1.03]" : ""
+        className={`h-full w-full object-cover object-center ${
+          onPreview ? "transition-transform duration-300 group-hover:scale-[1.02]" : ""
         }`}
       />
       {showPairOverlay ? (

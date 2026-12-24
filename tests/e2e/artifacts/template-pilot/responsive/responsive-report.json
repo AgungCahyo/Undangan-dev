@@ -1,0 +1,188 @@
+{
+  "the-heritage": {
+    "320": {
+      "cover": {
+        "scrollWidth": 320,
+        "innerWidth": 320,
+        "overflowX": false
+      },
+      "content": {
+        "scrollWidth": 320,
+        "innerWidth": 320,
+        "overflowX": false,
+        "scrollHeight": 8089
+      }
+    },
+    "360": {
+      "cover": {
+        "scrollWidth": 360,
+        "innerWidth": 360,
+        "overflowX": false
+      },
+      "content": {
+        "scrollWidth": 360,
+        "innerWidth": 360,
+        "overflowX": false,
+        "scrollHeight": 8079
+      }
+    },
+    "390": {
+      "cover": {
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflowX": false
+      },
+      "content": {
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflowX": false,
+        "scrollHeight": 7997
+      }
+    },
+    "430": {
+      "cover": {
+        "scrollWidth": 430,
+        "innerWidth": 430,
+        "overflowX": false
+      },
+      "content": {
+        "scrollWidth": 430,
+        "innerWidth": 430,
+        "overflowX": false,
+        "scrollHeight": 8032
+      }
+    },
+    "768": {
+      "cover": {
+        "scrollWidth": 768,
+        "innerWidth": 768,
+        "overflowX": false
+      },
+      "content": {
+        "scrollWidth": 768,
+        "innerWidth": 768,
+        "overflowX": false,
+        "scrollHeight": 9874
+      }
+    },
+    "1024": {
+      "cover": {
+        "scrollWidth": 1024,
+        "innerWidth": 1024,
+        "overflowX": false
+      },
+      "content": {
+        "scrollWidth": 1024,
+        "innerWidth": 1024,
+        "overflowX": false,
+        "scrollHeight": 8290
+      }
+    },
+    "1440": {
+      "cover": {
+        "scrollWidth": 1440,
+        "innerWidth": 1440,
+        "overflowX": false
+      },
+      "content": {
+        "scrollWidth": 1440,
+        "innerWidth": 1440,
+        "overflowX": false,
+        "scrollHeight": 9049
+      }
+    }
+  },
+  "the-magazine": {
+    "320": {
+      "cover": {
+        "scrollWidth": 320,
+        "innerWidth": 320,
+        "overflowX": false
+      },
+      "content": {
+        "scrollWidth": 320,
+        "innerWidth": 320,
+        "overflowX": false,
+        "scrollHeight": 8457
+      }
+    },
+    "360": {
+      "cover": {
+        "scrollWidth": 360,
+        "innerWidth": 360,
+        "overflowX": false
+      },
+      "content": {
+        "scrollWidth": 360,
+        "innerWidth": 360,
+        "overflowX": false,
+        "scrollHeight": 8583
+      }
+    },
+    "390": {
+      "cover": {
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflowX": false
+      },
+      "content": {
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflowX": false,
+        "scrollHeight": 8629
+      }
+    },
+    "430": {
+      "cover": {
+        "scrollWidth": 430,
+        "innerWidth": 430,
+        "overflowX": false
+      },
+      "content": {
+        "scrollWidth": 430,
+        "innerWidth": 430,
+        "overflowX": false,
+        "scrollHeight": 8798
+      }
+    },
+    "768": {
+      "cover": {
+        "scrollWidth": 768,
+        "innerWidth": 768,
+        "overflowX": false
+      },
+      "content": {
+        "scrollWidth": 768,
+        "innerWidth": 768,
+        "overflowX": false,
+        "scrollHeight": 8503
+      }
+    },
+    "1024": {
+      "cover": {
+        "scrollWidth": 1024,
+        "innerWidth": 1024,
+        "overflowX": false
+      },
+      "content": {
+        "scrollWidth": 1024,
+        "innerWidth": 1024,
+        "overflowX": false,
+        "scrollHeight": 9439
+      }
+    },
+    "1440": {
+      "cover": {
+        "scrollWidth": 1440,
+        "innerWidth": 1440,
+        "overflowX": false
+      },
+      "content": {
+        "scrollWidth": 1440,
+        "innerWidth": 1440,
+        "overflowX": false,
+        "scrollHeight": 8661
+      }
+    }
+  }
+}

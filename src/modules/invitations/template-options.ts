@@ -5,7 +5,10 @@ export type StarterTemplateKey =
   | "rose-terracotta"
   | "coastal-navy"
   | "classic-burgundy"
-  | "classic-signature";
+  | "classic-signature"
+  | "the-heritage"
+  | "the-magazine"
+  | "the-garden";
 
 export interface StarterTemplateOption {
   key: StarterTemplateKey;
@@ -20,11 +23,14 @@ export interface StarterTemplateOption {
  * keeping client dashboards and dropdowns out of the heavy template catalog bundle.
  */
 export const STARTER_TEMPLATE_OPTIONS: readonly StarterTemplateOption[] = [
-  { key: "botanical-sage", label: "Botanical Sage", previewImage: "/images/gallery-0.jpg", tier: "free", categoryLabel: "Botanical" },
-  { key: "editorial-gold", label: "Editorial Gold", previewImage: "/images/gallery-1.jpg", tier: "free", categoryLabel: "Editorial" },
-  { key: "minimal-ivory", label: "Minimal Ivory", previewImage: "/images/gallery-2.jpg", tier: "free", categoryLabel: "Minimalis" },
-  { key: "rose-terracotta", label: "Rose Gold", previewImage: "/images/gallery-3.jpg", tier: "free", categoryLabel: "Editorial" },
-  { key: "coastal-navy", label: "Coastal Navy", previewImage: "/images/gallery-4.jpg", tier: "free", categoryLabel: "Minimalis" },
-  { key: "classic-burgundy", label: "Classic Burgundy", previewImage: "/images/gallery-5.jpg", tier: "free", categoryLabel: "Klasik" },
-  { key: "classic-signature", label: "Classic Signature", previewImage: "/images/gallery-6.jpg", tier: "free", categoryLabel: "Klasik" },
+  { key: "botanical-sage", label: "Botanical Sage", previewImage: "/images/templates/thumb-botanical-sage.jpg", tier: "free", categoryLabel: "Botanical" },
+  { key: "editorial-gold", label: "Editorial Gold", previewImage: "/images/templates/thumb-editorial-gold.jpg", tier: "free", categoryLabel: "Editorial" },
+  { key: "minimal-ivory", label: "Minimal Ivory", previewImage: "/images/templates/thumb-minimal-ivory.jpg", tier: "free", categoryLabel: "Minimalis" },
+  { key: "rose-terracotta", label: "Rose Gold", previewImage: "/images/templates/thumb-rose-terracotta.jpg", tier: "free", categoryLabel: "Editorial" },
+  { key: "coastal-navy", label: "Coastal Navy", previewImage: "/images/templates/thumb-coastal-navy.jpg", tier: "free", categoryLabel: "Minimalis" },
+  { key: "classic-burgundy", label: "Classic Burgundy", previewImage: "/images/templates/thumb-classic-burgundy.jpg", tier: "free", categoryLabel: "Klasik" },
+  { key: "classic-signature", label: "Classic Signature", previewImage: "/images/templates/thumb-classic-signature.jpg", tier: "free", categoryLabel: "Klasik" },
+  { key: "the-heritage", label: "The Heritage", previewImage: "/images/templates/thumb-the-heritage.jpg", tier: "free", categoryLabel: "Klasik" },
+  { key: "the-magazine", label: "The Magazine", previewImage: "/images/templates/thumb-the-magazine.jpg", tier: "free", categoryLabel: "Editorial" },
+  { key: "the-garden", label: "The Garden", previewImage: "/images/templates/thumb-the-garden.jpg", tier: "free", categoryLabel: "Botanical" },
 ] as const;

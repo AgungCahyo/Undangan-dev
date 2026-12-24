@@ -1,0 +1,65 @@
+{
+  "classic-signature": {
+    "desktop1440": {
+      "scrollHeight": 9766,
+      "scrollWidth": 1440,
+      "overflowX": false,
+      "sectionCount": 9,
+      "hasRoot": true
+    }
+  },
+  "editorial-gold": {
+    "desktop1440": {
+      "scrollHeight": 9599,
+      "scrollWidth": 1440,
+      "overflowX": false,
+      "sectionCount": 9,
+      "hasRoot": true
+    }
+  },
+  "botanical-sage": {
+    "desktop1440": {
+      "scrollHeight": 8020,
+      "scrollWidth": 1440,
+      "overflowX": false,
+      "sectionCount": 8,
+      "hasRoot": true
+    }
+  },
+  "classic-burgundy": {
+    "desktop1440": {
+      "scrollHeight": 9289,
+      "scrollWidth": 1440,
+      "overflowX": false,
+      "sectionCount": 9,
+      "hasRoot": true
+    }
+  },
+  "rose-terracotta": {
+    "desktop1440": {
+      "scrollHeight": 10032,
+      "scrollWidth": 1440,
+      "overflowX": false,
+      "sectionCount": 9,
+      "hasRoot": true
+    }
+  },
+  "coastal-navy": {
+    "desktop1440": {
+      "scrollHeight": 8702,
+      "scrollWidth": 1440,
+      "overflowX": false,
+      "sectionCount": 9,
+      "hasRoot": true
+    }
+  },
+  "minimal-ivory": {
+    "desktop1440": {
+      "scrollHeight": 7935,
+      "scrollWidth": 1440,
+      "overflowX": false,
+      "sectionCount": 9,
+      "hasRoot": true
+    }
+  }
+}

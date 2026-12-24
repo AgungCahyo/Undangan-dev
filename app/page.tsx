@@ -186,19 +186,14 @@ export default async function KalaNikahHomePage() {
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={resolvePreviewImageUrl(item.previewImage, 640)}
-                          alt={`Contoh desain ${item.label}`}
+                          alt={`Sampul desain ${item.label}`}
                           width={640}
                           height={480}
                           loading="lazy"
                           decoding="async"
                           referrerPolicy="no-referrer"
-                          className="h-full w-full object-cover object-[50%_22%] transition-transform duration-300 group-hover:scale-[1.03]"
+                          className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.02]"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent flex flex-col justify-end p-5 text-white">
-                          <p className="font-display italic text-2xl leading-tight">
-                            {item.document.couple.displayPair}
-                          </p>
-                        </div>
                       </div>
 
                       <div className="p-5 space-y-1.5">

@@ -1,0 +1,54 @@
+{
+  "perfGarden": {
+    "totalResources": 63,
+    "totalTransferKB": 266,
+    "domContentLoadedMs": 397,
+    "loadEventMs": 872,
+    "fontsLoaded": [
+      "Cormorant Garamond",
+      "DM Sans",
+      "Fraunces",
+      "Source Serif 4",
+      "IBM Plex Mono"
+    ],
+    "gardenAssets": [
+      {
+        "name": "/images/templates/garden-hero-specimen.webp",
+        "type": "link",
+        "transferSize": 300,
+        "duration": 33
+      },
+      {
+        "name": "/images/templates/garden-fern-corner.webp",
+        "type": "img",
+        "transferSize": 300,
+        "duration": 75
+      },
+      {
+        "name": "/images/templates/garden-herbarium-paper.webp",
+        "type": "css",
+        "transferSize": 300,
+        "duration": 57
+      }
+    ]
+  },
+  "reducedMotionAnimCheck": "frozen-or-none",
+  "modesAudio": {
+    "editor": 0,
+    "preview": 1,
+    "published": 1
+  },
+  "consoleErrors": [],
+  "imageCheck": {
+    "totalImgs": 17,
+    "brokenCount": 0,
+    "broken": [],
+    "hiddenReveals": 0,
+    "minCardAncestorOpacity": 1,
+    "cardCount": 7
+  },
+  "hiddenRevealsReduced": 0,
+  "hiddenRevealsNormal": 0,
+  "longGuestOverflow320": 0,
+  "recheckErrors": []
+}

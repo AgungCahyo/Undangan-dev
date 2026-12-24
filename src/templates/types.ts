@@ -33,7 +33,10 @@ export type TemplateId =
   | "rose-terracotta"
   | "coastal-navy"
   | "classic-burgundy"
-  | "classic-signature";
+  | "classic-signature"
+  | "the-heritage"
+  | "the-magazine"
+  | "the-garden";
 
 export type TemplateArchetype =
   | "botanical"
@@ -42,7 +45,10 @@ export type TemplateArchetype =
   | "romantic"
   | "gala"
   | "luxury"
-  | "signature";
+  | "signature"
+  | "heritage"
+  | "magazine"
+  | "garden";
 
 export interface TemplateTypographyConfig {
   displayFontName: string;
@@ -83,7 +89,17 @@ export interface TemplateMotionConfig {
   easing: string;
   durationBase: string;
   durationFast: string;
-  personality: "flowing" | "editorial" | "crisp" | "tender" | "poised" | "stately" | "signature";
+  personality:
+    | "flowing"
+    | "editorial"
+    | "crisp"
+    | "tender"
+    | "poised"
+    | "stately"
+    | "signature"
+    | "heritage"
+    | "magazine"
+    | "garden";
 }
 
 export interface TemplateDecorationConfig {
@@ -94,7 +110,10 @@ export interface TemplateDecorationConfig {
     | "warm-frame"
     | "gala-rule"
     | "royal-double"
-    | "wax-seal";
+    | "wax-seal"
+    | "engraved-stationery"
+    | "editorial-masthead"
+    | "herbarium-specimen";
   buttonStyle:
     | "pill-soft"
     | "underline-editorial"
@@ -102,7 +121,10 @@ export interface TemplateDecorationConfig {
     | "soft-border"
     | "gala-bar"
     | "double-frame"
-    | "hairline-seal";
+    | "hairline-seal"
+    | "stationery-plate"
+    | "editorial-index"
+    | "specimen-tab";
   dividerStyle:
     | "botanical"
     | "gradient-hairline"
@@ -110,7 +132,10 @@ export interface TemplateDecorationConfig {
     | "dots"
     | "accent-bar"
     | "double-rule"
-    | "ornament-hairline";
+    | "ornament-hairline"
+    | "engraved-flourish"
+    | "masthead-rule"
+    | "pressed-sprig";
   imageTreatment: string;
 }
 

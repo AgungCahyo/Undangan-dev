@@ -40,7 +40,8 @@ export type TemplateId =
   | "the-riviera"
   | "the-letter"
   | "the-atelier"
-  | "the-noir";
+  | "the-noir"
+  | "the-celebration";
 
 export type TemplateArchetype =
   | "botanical"
@@ -56,7 +57,8 @@ export type TemplateArchetype =
   | "riviera"
   | "letter"
   | "atelier"
-  | "noir";
+  | "noir"
+  | "celebration";
 
 export interface TemplateTypographyConfig {
   displayFontName: string;
@@ -111,7 +113,8 @@ export interface TemplateMotionConfig {
     | "riviera"
     | "letter"
     | "atelier"
-    | "noir";
+    | "noir"
+    | "celebration";
 }
 
 export interface TemplateDecorationConfig {
@@ -129,7 +132,8 @@ export interface TemplateDecorationConfig {
     | "amalfi-postcard"
     | "love-letter"
     | "contemporary-exhibition"
-    | "cinema-frame";
+    | "cinema-frame"
+    | "party-poster";
   buttonStyle:
     | "pill-soft"
     | "underline-editorial"
@@ -144,7 +148,8 @@ export interface TemplateDecorationConfig {
     | "riviera-stamp"
     | "wax-envelope"
     | "poster-block"
-    | "credits-block";
+    | "credits-block"
+    | "ticket-block";
   dividerStyle:
     | "botanical"
     | "gradient-hairline"
@@ -159,7 +164,8 @@ export interface TemplateDecorationConfig {
     | "majolica-wave"
     | "ink-heart"
     | "exhibition-rule"
-    | "film-rule";
+    | "film-rule"
+    | "perforated-rule";
   imageTreatment: string;
 }
 

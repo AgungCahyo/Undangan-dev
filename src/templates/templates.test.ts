@@ -37,8 +37,8 @@ import { FloatingBar } from "@/src/components/FloatingBar";
 import { nadiaDimasDocument } from "@/src/modules/invitations/seeds/nadia-dimas";
 
 describe("Independent template design systems", () => {
-  it("registers all 14 catalog templates with unique IDs, namespaces, capabilities, and distinct archetypes", () => {
-    expect(TEMPLATE_DESIGN_SYSTEM_LIST.length).toBe(14);
+  it("registers all 15 catalog templates with unique IDs, namespaces, capabilities, and distinct archetypes", () => {
+    expect(TEMPLATE_DESIGN_SYSTEM_LIST.length).toBe(15);
 
     const ids = new Set<string>();
     const namespaces = new Set<string>();
@@ -202,7 +202,7 @@ describe("Independent template design systems", () => {
         ).toBe(false);
         seenForSlot.add(comp);
       }
-      expect(seenForSlot.size).toBe(14);
+      expect(seenForSlot.size).toBe(15);
     }
   });
 
@@ -266,6 +266,8 @@ describe("Independent template design systems", () => {
     expect(bodyHtmlByTemplate.get("the-atelier")).toContain('data-kn-template-component="atelier-floating-bar"');
     expect(bodyHtmlByTemplate.get("the-noir")).toContain('data-kn-role="noir-couple-grid"');
     expect(bodyHtmlByTemplate.get("the-noir")).toContain('data-kn-template-component="noir-floating-bar"');
+    expect(bodyHtmlByTemplate.get("the-celebration")).toContain('data-kn-role="celebration-couple-grid"');
+    expect(bodyHtmlByTemplate.get("the-celebration")).toContain('data-kn-template-component="celebration-floating-bar"');
   });
 
   it("switches template design systems without losing user content, music, photos, or Visual Studio overrides", () => {

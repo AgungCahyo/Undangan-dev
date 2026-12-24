@@ -18,7 +18,8 @@ export type TemplateMotionPersonality =
   | "riviera"
   | "letter"
   | "atelier"
-  | "noir";
+  | "noir"
+  | "celebration";
 
 export interface TemplateMotionPreset {
   personality: TemplateMotionPersonality;
@@ -189,6 +190,17 @@ export const TEMPLATE_MOTION_PRESETS: Record<TemplateMotionPersonality, Template
     xOffset: 0,
     scaleFrom: 0.98,
     staggerStep: 0.095,
+  },
+  // The Celebration: upbeat poster pop with subtle joyful overshoot and brisk settle
+  celebration: {
+    personality: "celebration",
+    duration: 0.56,
+    fastDuration: 0.28,
+    ease: [0.22, 1.16, 0.36, 1],
+    yOffset: 22,
+    xOffset: 0,
+    scaleFrom: 0.955,
+    staggerStep: 0.06,
   },
 };
 

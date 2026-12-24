@@ -3,6 +3,7 @@ import {
   Antonio,
   Bodoni_Moda,
   Bricolage_Grotesque,
+  Chivo,
   Cinzel,
   Cormorant_Garamond,
   DM_Sans,
@@ -23,7 +24,9 @@ import {
   Playfair_Display,
   Plus_Jakarta_Sans,
   Source_Serif_4,
+  Space_Mono,
   Syne,
+  Unbounded,
 } from "next/font/google";
 import { ClientLayout } from "@/src/components/ClientLayout";
 import { BRAND_META_SUFFIX, BRAND_NAME } from "@/src/config/brand";
@@ -218,6 +221,31 @@ const manrope = Manrope({
   preload: false,
 });
 
+const unbounded = Unbounded({
+  subsets: ["latin"],
+  weight: ["500", "600", "700", "800", "900"],
+  variable: "--font-unbounded",
+  display: "swap",
+  preload: false,
+});
+
+const chivo = Chivo({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  style: ["normal", "italic"],
+  variable: "--font-chivo",
+  display: "swap",
+  preload: false,
+});
+
+const spaceMono = Space_Mono({
+  subsets: ["latin"],
+  weight: ["400", "700"],
+  variable: "--font-space-mono",
+  display: "swap",
+  preload: false,
+});
+
 const defaultDescription =
   "Platform undangan pernikahan digital untuk membuat, menyesuaikan secara visual, mengelola tamu, RSVP, ucapan, dan PhotoBooth dalam satu ruang kerja.";
 
@@ -256,7 +284,7 @@ export default function RootLayout({
       lang="id"
       data-theme={defaultTheme}
       suppressHydrationWarning
-      className={`scroll-smooth ${cormorant.variable} ${dmSans.variable} ${playfair.variable} ${cinzel.variable} ${jakarta.variable} ${lora.variable} ${pinyon.variable} ${bodoni.variable} ${marcellus.variable} ${baskerville.variable} ${fraunces.variable} ${sourceSerif.variable} ${ibmMono.variable} ${italiana.variable} ${outfit.variable} ${gilda.variable} ${laBelle.variable} ${ebGaramond.variable} ${syne.variable} ${bricolage.variable} ${antonio.variable} ${instrumentSerif.variable} ${oswald.variable} ${manrope.variable}`}
+      className={`scroll-smooth ${cormorant.variable} ${dmSans.variable} ${playfair.variable} ${cinzel.variable} ${jakarta.variable} ${lora.variable} ${pinyon.variable} ${bodoni.variable} ${marcellus.variable} ${baskerville.variable} ${fraunces.variable} ${sourceSerif.variable} ${ibmMono.variable} ${italiana.variable} ${outfit.variable} ${gilda.variable} ${laBelle.variable} ${ebGaramond.variable} ${syne.variable} ${bricolage.variable} ${antonio.variable} ${instrumentSerif.variable} ${oswald.variable} ${manrope.variable} ${unbounded.variable} ${chivo.variable} ${spaceMono.variable}`}
     >
       <head>
         <style dangerouslySetInnerHTML={{ __html: getThemeCss() }} />

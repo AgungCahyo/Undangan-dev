@@ -1547,6 +1547,209 @@ function makeTheNoirDocument(): InvitationDocumentV1 {
   );
 }
 
+function makeTheCelebrationDocument(): InvitationDocumentV1 {
+  const base = structuredClone(nadiaDimasDocument);
+  base.meta.title = "Klara & Bagas — The Celebration";
+  base.meta.description = "Undangan pernikahan penuh energi dan warna dari Klara Anindya & Bagas Pramudita.";
+  base.template = { id: "the-celebration", version: "1.0.0" };
+  base.theme = {
+    name: "ivory",
+    allowGuestThemeSwitch: false,
+  };
+  base.cover = {
+    label: "THE BIG CELEBRATION",
+    image: "/images/gallery-2.jpg",
+    guestGreetingLabel: "Special Pass Untuk",
+    openHint: "Sobek tiket untuk masuk",
+    layoutVariant: "asymmetric",
+    showCornerFrame: true,
+    showFlourish: true,
+    showMonogram: true,
+  };
+  base.couple = {
+    bride: {
+      ...base.couple.bride,
+      name: "Klara Anindya",
+      fullName: "Klara Anindya Kusuma",
+      displayName: "Klara",
+      shortName: "Klara",
+      monogramInitial: "K",
+      roleLabel: "The Bride",
+      parents: ["Bp. Hendro Kusuma", "Ibu Maya Purnama"],
+    },
+    groom: {
+      ...base.couple.groom,
+      name: "Bagas Pramudita",
+      fullName: "Bagas Pramudita Rahardjo",
+      displayName: "Bagas",
+      shortName: "Bagas",
+      monogramInitial: "B",
+      roleLabel: "The Groom",
+      parents: ["Bp. Wira Rahardjo", "Ibu Sinta Dewi"],
+    },
+    displayPair: "Klara & Bagas",
+  };
+  base.wedding = {
+    date: "2027-11-14",
+    displayDate: "14 November 2027",
+    timezone: "Asia/Jakarta",
+  };
+  base.sections = base.sections.map((section) => {
+    if (section.type === "quote") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          text: "Akhirnya kami resmi jadi tim seumur hidup—dan rasanya sayang kalau tidak dirayakan bareng orang-orang paling seru di hidup kami!",
+          translation: "Siapkan senyum terbaik, sepatu paling nyaman, dan semangat pesta penuh dari pagi sampai malam.",
+          reference: "Party Manifesto · Edisi 01",
+        },
+      };
+    }
+    if (section.type === "story") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          sectionLabel: "The Timeline",
+          subtitle: "Cerita singkat dari satu obrolan random sampai hari paling ditunggu tahun ini.",
+          items: [
+            {
+              id: "cb-s1",
+              date: "Maret 2022",
+              title: "Ketemu di Antrean Kopi",
+              description: "Sama-sama memesan iced oat latte terakhir di sudut Kemang, lalu malah lanjut ngobrol sampai kedai tutup.",
+            },
+            {
+              id: "cb-s2",
+              date: "Oktober 2024",
+              title: "Road Trip Pertama & Lagu Patah",
+              description: "Nyasar dua jam menuju Bandung, tapi tawa sepanjang jalan justru bikin yakin kalau bareng selalu jadi petualangan seru.",
+            },
+            {
+              id: "cb-s3",
+              date: "April 2026",
+              title: "Lamaran Penuh Confetti",
+              description: "Di hadapan kedua keluarga, kami resmi sepakat memulai babak baru yang penuh rencana gila, hangat, dan tulus.",
+            },
+          ],
+        },
+      };
+    }
+    if (section.type === "events") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          sectionLabel: "The Party Lineup",
+          items: [
+            {
+              id: "akad-celebration",
+              title: "Akad & Janji Suci",
+              dateISO: "2027-11-14",
+              dayName: "Minggu",
+              times: [{ label: "Pagi", value: "09:00 – 10:30 WIB" }],
+              venue: "Studio Taman Kemang",
+              address: "Jl. Kemang Raya No. 78, Mampang Prapatan, Jakarta Selatan",
+              mapsUrl: "https://maps.google.com/?q=Kemang+Raya+Jakarta+Selatan",
+              rsvpEnabled: true,
+            },
+            {
+              id: "resepsi-celebration",
+              title: "Lunch & Garden Party",
+              dateISO: "2027-11-14",
+              dayName: "Minggu",
+              times: [{ label: "Siang", value: "12:00 – 15:30 WIB" }],
+              venue: "The Pavilion Terrace",
+              address: "Jl. Ampera Raya No. 19, Cilandak, Jakarta Selatan",
+              mapsUrl: "https://maps.google.com/?q=Ampera+Raya+Jakarta+Selatan",
+              rsvpEnabled: true,
+            },
+            {
+              id: "afterparty-celebration",
+              title: "After Party & Toast",
+              dateISO: "2027-11-14",
+              dayName: "Minggu",
+              times: [{ label: "Sore", value: "16:30 – 19:00 WIB" }],
+              venue: "Courtyard Rooftop Stage",
+              address: "Jl. Ampera Raya No. 19 (Lantai Atas), Jakarta Selatan",
+              mapsUrl: "https://maps.google.com/?q=Ampera+Raya+Jakarta+Selatan",
+              rsvpEnabled: true,
+            },
+          ],
+        },
+      };
+    }
+    if (section.type === "gallery") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          sectionLabel: "The Good Times",
+          items: [
+            { id: "cb1", src: "/images/gallery-2.jpg", alt: "Tawa hangat berdua", aspect: "wide" },
+            { id: "cb2", src: "/images/gallery-1.jpg", alt: "Potret santai sore", aspect: "tall" },
+            { id: "cb3", src: "/images/gallery-4.jpg", alt: "Langkah seru bersama", aspect: "tall" },
+            { id: "cb4", src: "/images/gallery-6.jpg", alt: "Sore penuh warna", aspect: "square" },
+            { id: "cb5", src: "/images/gallery-3.jpg", alt: "Cerita favorit kami", aspect: "wide" },
+          ],
+        },
+      };
+    }
+    if (section.type === "rsvp") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          deadlineNote: "Mohon konfirmasi kehadiran sebelum 1 November 2027",
+          subtitle: "Mohon konfirmasi kehadiran sebelum 1 November 2027",
+          mainEventTitle: "Akad & Garden Party",
+          mainEventDateISO: "2027-11-14",
+          mainEventDayName: "Minggu",
+        },
+      };
+    }
+    if (section.type === "closing") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          eyebrow: "See You at the Party!",
+          signatureHeading: "Klara & Bagas",
+          familyNote: "Keluarga Besar Kusuma & Rahardjo",
+        },
+      };
+    }
+    return section;
+  });
+
+  const hasGame = base.sections.some((s) => s.type === "catch_the_love");
+  if (hasGame) {
+    base.sections = base.sections.map((s) =>
+      s.type === "catch_the_love" ? { ...s, visible: true } : s
+    );
+  } else {
+    const closingIdx = base.sections.findIndex((s) => s.type === "closing");
+    const gameSection = {
+      id: "game-celebration",
+      type: "catch_the_love" as const,
+      visible: true,
+      props: {},
+    };
+    if (closingIdx >= 0) {
+      base.sections.splice(closingIdx, 0, gameSection);
+    } else {
+      base.sections.push(gameSection);
+    }
+  }
+
+  return parseInvitationDocument(
+    ensureCoreTemplateSections(base, {
+      accountNumberPrefix: "89908800",
+    })
+  );
+}
+
 export const TEMPLATE_CATALOG: readonly TemplateCatalogItem[] = [
   {
     key: "botanical-sage",
@@ -1737,6 +1940,20 @@ export const TEMPLATE_CATALOG: readonly TemplateCatalogItem[] = [
     previewImage: "/images/templates/thumb-the-noir.jpg",
     highlights: ["Poster Film & Pendar 35mm", "Instrument Serif & Oswald", "Babak ACT I–III & End Credits"],
     document: makeTheNoirDocument(),
+  },
+  {
+    key: "the-celebration",
+    slug: "the-celebration",
+    label: "The Celebration",
+    tagline: "Poster pesta kontemporer yang seru, hangat & penuh ekspresi",
+    description:
+      "Undangan pernikahan bergaya poster pesta & stationery pop kontemporer: kertas buttercream risograph, aksen tangerine coral & marigold, ilustrasi pesta orisinal, tiket acara berporforasi, tipografi ekspresif Unbounded & Chivo, serta board ucapan penuh warna.",
+    category: "editorial",
+    tier: "free",
+    theme: "ivory",
+    previewImage: "/images/templates/thumb-the-celebration.jpg",
+    highlights: ["Poster Pesta & Tiket Acara", "Unbounded, Chivo & Space Mono", "Ilustrasi Risograph Orisinal"],
+    document: makeTheCelebrationDocument(),
   },
 ] as const;
 

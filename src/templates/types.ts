@@ -38,7 +38,9 @@ export type TemplateId =
   | "the-magazine"
   | "the-garden"
   | "the-riviera"
-  | "the-letter";
+  | "the-letter"
+  | "the-atelier"
+  | "the-noir";
 
 export type TemplateArchetype =
   | "botanical"
@@ -52,7 +54,9 @@ export type TemplateArchetype =
   | "magazine"
   | "garden"
   | "riviera"
-  | "letter";
+  | "letter"
+  | "atelier"
+  | "noir";
 
 export interface TemplateTypographyConfig {
   displayFontName: string;
@@ -105,7 +109,9 @@ export interface TemplateMotionConfig {
     | "magazine"
     | "garden"
     | "riviera"
-    | "letter";
+    | "letter"
+    | "atelier"
+    | "noir";
 }
 
 export interface TemplateDecorationConfig {
@@ -121,7 +127,9 @@ export interface TemplateDecorationConfig {
     | "editorial-masthead"
     | "herbarium-specimen"
     | "amalfi-postcard"
-    | "love-letter";
+    | "love-letter"
+    | "contemporary-exhibition"
+    | "cinema-frame";
   buttonStyle:
     | "pill-soft"
     | "underline-editorial"
@@ -134,7 +142,9 @@ export interface TemplateDecorationConfig {
     | "editorial-index"
     | "specimen-tab"
     | "riviera-stamp"
-    | "wax-envelope";
+    | "wax-envelope"
+    | "poster-block"
+    | "credits-block";
   dividerStyle:
     | "botanical"
     | "gradient-hairline"
@@ -147,7 +157,9 @@ export interface TemplateDecorationConfig {
     | "masthead-rule"
     | "pressed-sprig"
     | "majolica-wave"
-    | "ink-heart";
+    | "ink-heart"
+    | "exhibition-rule"
+    | "film-rule";
   imageTreatment: string;
 }
 

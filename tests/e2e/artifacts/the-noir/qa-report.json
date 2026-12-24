@@ -1,0 +1,21 @@
+{
+  "template": "the-noir",
+  "desktopOverflow": 0,
+  "responsive": {
+    "mobile-320": 0,
+    "mobile-375": 0,
+    "mobile-390": 0,
+    "mobile-430": 0,
+    "tablet-768": 0
+  },
+  "responsiveMaxOverflow": 0,
+  "brokenDesktopImgs": 0,
+  "themesTested": 28,
+  "themesPassed": 28,
+  "themeFailures": [],
+  "previewParityOk": true,
+  "openingKeyboardOk": true,
+  "lightboxOk": true,
+  "reducedMotionOk": true,
+  "consoleErrors": 0
+}

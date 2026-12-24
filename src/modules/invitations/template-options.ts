@@ -10,7 +10,9 @@ export type StarterTemplateKey =
   | "the-magazine"
   | "the-garden"
   | "the-riviera"
-  | "the-letter";
+  | "the-letter"
+  | "the-atelier"
+  | "the-noir";
 
 export interface StarterTemplateOption {
   key: StarterTemplateKey;
@@ -37,4 +39,6 @@ export const STARTER_TEMPLATE_OPTIONS: readonly StarterTemplateOption[] = [
   { key: "the-garden", label: "The Garden", previewImage: "/images/templates/thumb-the-garden.jpg", tier: "free", categoryLabel: "Botanical" },
   { key: "the-riviera", label: "The Riviera", previewImage: "/images/templates/thumb-the-riviera.jpg", tier: "free", categoryLabel: "Editorial" },
   { key: "the-letter", label: "The Letter", previewImage: "/images/templates/thumb-the-letter.jpg", tier: "free", categoryLabel: "Klasik" },
+  { key: "the-atelier", label: "The Atelier", previewImage: "/images/templates/thumb-the-atelier.jpg", tier: "free", categoryLabel: "Editorial" },
+  { key: "the-noir", label: "The Noir", previewImage: "/images/templates/thumb-the-noir.jpg", tier: "free", categoryLabel: "Editorial" },
 ] as const;

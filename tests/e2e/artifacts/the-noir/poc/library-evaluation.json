@@ -1,0 +1,44 @@
+{
+  "template": "the-noir",
+  "title": "The Noir — Library Evaluation & Dependency Audit",
+  "newDependencies": [],
+  "newDependencyCount": 0,
+  "decisions": [
+    {
+      "capability": "Motion & Cinema Opening Choreography",
+      "chosen": "framer-motion (existing)",
+      "alternativesEvaluated": ["gsap", "animejs", "css-only"],
+      "rationale": "Already installed and powers motion-presets across all 13 templates with GPU-composited transform/opacity reveals and built-in reduced-motion support."
+    },
+    {
+      "capability": "Atmospheric 35mm Light Leaks & Film Grain",
+      "chosen": "Pre-rendered WebP assets + CSS mix-blend-mode: screen (18KB + 52KB)",
+      "alternativesEvaluated": ["three.js WebGL shader", "SVG feTurbulence filter", "HTML5 canvas grain loop"],
+      "rationale": "Zero CPU/GPU frame-loop overhead, instant first paint, crisp analog 35mm halation on pure black without cutout halos, and zero main-thread jank on mobile."
+    },
+    {
+      "capability": "Cinema Typography",
+      "chosen": "next/font/google: Instrument Serif + Oswald + Manrope + IBM Plex Mono (existing)",
+      "alternativesEvaluated": ["custom local WOFF2", "Typekit"],
+      "rationale": "Distinctive zero-overlap pairing across all 14 KalaNikah templates; loaded lazily with preload: false and display: swap."
+    },
+    {
+      "capability": "Icons & Gallery Lightbox",
+      "chosen": "lucide-react + shared TemplateGalleryLightbox (existing)",
+      "alternativesEvaluated": ["photoswipe", "yet-another-react-lightbox"],
+      "rationale": "Preserves shared keyboard Escape/arrow accessibility, caption parity, and zero bundle bloat."
+    },
+    {
+      "capability": "Countdown, RSVP, Wishes, Gift, Music, Catch the Love",
+      "chosen": "Existing KalaNikah shared hooks & CatchTheLoveGame theme engine",
+      "alternativesEvaluated": ["template-local state"],
+      "rationale": "Ensures strict editor/preview/published data parity and unified backend integration."
+    }
+  ],
+  "assets": [
+    { "file": "/images/templates/noir-light-leak.webp", "role": "35mm oxblood & warm halogen light leak (screen blend)" },
+    { "file": "/images/templates/noir-cinema-still.webp", "role": "Moody architectural corridor still (closing / image-break fallback)" },
+    { "file": "/images/templates/noir-film-grain.webp", "role": "Flat matte 35mm silver-halide grain texture (subtle overlay)" },
+    { "file": "/images/templates/noir-silk-shadow.webp", "role": "Oxblood-charcoal silk drapery rim-lit still (couple empty fallback)" }
+  ]
+}

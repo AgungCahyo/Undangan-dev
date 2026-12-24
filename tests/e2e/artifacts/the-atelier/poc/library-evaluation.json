@@ -1,0 +1,58 @@
+{
+  "templateId": "the-atelier",
+  "concept": "A wedding invitation as a contemporary art piece — exhibition poster identity, avant-garde typography, brutalist sculptural forms, International Klein ultramarine accent.",
+  "newDependenciesInstalled": 0,
+  "evaluatedOptions": [
+    {
+      "name": "framer-motion",
+      "status": "adopted (already installed)",
+      "reason": "Provides compositor-only kinetic exhibition entrance choreography, reduced-motion support, and shared template motion presets."
+    },
+    {
+      "name": "next/font/google (Syne, Bricolage Grotesque, Antonio, IBM Plex Mono)",
+      "status": "adopted (built-in Next.js)",
+      "reason": "Zero-overlap contemporary art voice distinct from all 12 existing templates; Syne carries avant-garde poster headlines, Antonio provides condensed vertical/date poster numerals, Bricolage Grotesque keeps prose warm and legible, IBM Plex Mono anchors catalogue accession tags."
+    },
+    {
+      "name": "ImageMagick + PPM unpremultiplied luminance-alpha extraction",
+      "status": "adopted (build-time only)",
+      "reason": "Produces crisp alpha-transparent charcoal dry-brush and Klein cobalt pigment strokes with zero white halo across plaster, stone, cobalt, and carbon surfaces."
+    },
+    {
+      "name": "Three.js / WebGL / GSAP / Lenis",
+      "status": "rejected",
+      "reason": "Unnecessary bundle weight and potential mobile/iframe frame drops; CSS grid hairlines, clip-path sculptural masks, and compositor-only framer-motion achieves gallery precision at zero added JS cost."
+    },
+    {
+      "name": "@dnd-kit / canvas particle libs",
+      "status": "rejected",
+      "reason": "Not required for exhibition invitation layout; Catch the Love mini-game already uses an optimized self-contained Canvas engine."
+    }
+  ],
+  "assets": [
+    {
+      "file": "/public/images/templates/atelier-exhibition-poster.webp",
+      "dimensions": "1376x768",
+      "bytes": 52260,
+      "role": "Closing installation artwork & image-break fallback"
+    },
+    {
+      "file": "/public/images/templates/atelier-sculpture-form.webp",
+      "dimensions": "896x984",
+      "bytes": 42622,
+      "role": "Sculptural gallery plate (couple & exhibition visual anchor)"
+    },
+    {
+      "file": "/public/images/templates/atelier-ink-brush.webp",
+      "dimensions": "717x725",
+      "bytes": 182138,
+      "role": "Alpha-transparent charcoal & Klein cobalt gesture stroke"
+    },
+    {
+      "file": "/public/images/templates/atelier-paper-grain.webp",
+      "dimensions": "1200x896",
+      "bytes": 11536,
+      "role": "Seamless cotton plaster gallery wall texture"
+    }
+  ]
+}

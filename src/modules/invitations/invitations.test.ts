@@ -326,8 +326,8 @@ describe("Starter templates & auth redirect safety", () => {
     expect(fallbackEvents[0]?.title).toBe("Pernikahan Nadia & Dimas");
   });
 
-  it("validates all 12 curated templates and synchronizes wedding date on fork", () => {
-    expect(TEMPLATE_CATALOG.length).toBe(12);
+  it("validates all 14 curated templates and synchronizes wedding date on fork", () => {
+    expect(TEMPLATE_CATALOG.length).toBe(14);
     expect(getTemplateCatalogItem("minimal-ivory")?.theme).toBe("ivory");
     expect(getTemplateCatalogItem("classic-signature")?.category).toBe("classic");
     expect(getTemplateCatalogItem("the-heritage")?.category).toBe("classic");
@@ -335,6 +335,8 @@ describe("Starter templates & auth redirect safety", () => {
     expect(getTemplateCatalogItem("the-garden")?.category).toBe("botanical");
     expect(getTemplateCatalogItem("the-riviera")?.category).toBe("editorial");
     expect(getTemplateCatalogItem("the-letter")?.category).toBe("classic");
+    expect(getTemplateCatalogItem("the-atelier")?.category).toBe("editorial");
+    expect(getTemplateCatalogItem("the-noir")?.category).toBe("editorial");
     expect(getTemplateCatalogItem("unknown-template")).toBeNull();
 
     for (const tpl of TEMPLATE_CATALOG) {

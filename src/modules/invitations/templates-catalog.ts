@@ -1190,6 +1190,363 @@ function makeTheLetterDocument(): InvitationDocumentV1 {
   );
 }
 
+function makeTheAtelierDocument(): InvitationDocumentV1 {
+  const base = structuredClone(nadiaDimasDocument);
+  base.meta.title = "Sora & Kian — The Atelier";
+  base.meta.description = "Undangan pernikahan seni kontemporer Sora Renata & Kian Baskara.";
+  base.template = { id: "the-atelier", version: "1.0.0" };
+  base.theme = {
+    name: "ivory",
+    allowGuestThemeSwitch: false,
+  };
+  base.cover = {
+    label: "PAMERAN PERNIKAHAN",
+    image: "/images/gallery-5.jpg",
+    guestGreetingLabel: "Kepada Yth.",
+    openHint: "Masuk untuk melihat katalog acara & cerita kami",
+    layoutVariant: "asymmetric",
+    showCornerFrame: true,
+    showFlourish: true,
+    showMonogram: true,
+  };
+  base.couple = {
+    bride: {
+      ...base.couple.bride,
+      name: "Sora Renata",
+      fullName: "Sora Renata Halim",
+      displayName: "Sora",
+      shortName: "Sora",
+      monogramInitial: "S",
+      roleLabel: "Mempelai Wanita",
+      parents: ["Bp. Arya Halim", "Ibu Maya Lestari"],
+    },
+    groom: {
+      ...base.couple.groom,
+      name: "Kian Baskara",
+      fullName: "Kian Baskara Putra",
+      displayName: "Kian",
+      shortName: "Kian",
+      monogramInitial: "K",
+      roleLabel: "Mempelai Pria",
+      parents: ["Bp. Danu Baskara", "Ibu Ratih Wibowo"],
+    },
+    displayPair: "Sora & Kian",
+  };
+  base.wedding = {
+    date: "2027-12-11",
+    displayDate: "11 Desember 2027",
+    timezone: "Asia/Jakarta",
+  };
+  base.sections = base.sections.map((section) => {
+    if (section.type === "quote") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          text: "Setiap pertemuan yang tulus membentuk ruang baru tempat dua dunia saling memahami.",
+          translation: "Kami merayakan pernikahan bukan sekadar seremoni, melainkan pameran kecil tentang perjalanan yang kami bangun bersama.",
+          reference: "Manifesto · 2027",
+        },
+      };
+    }
+    if (section.type === "story") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          sectionLabel: "Jejak Perjalanan",
+          items: [
+            {
+              id: "at-s1",
+              date: "Januari 2024",
+              title: "Ruang 01 — Pembukaan Pameran",
+              description: "Berawal dari diskusi arsitektur dan seni grafis di sebuah galeri kecil di Bandung, obrolan sederhana berubah menjadi langkah bersama.",
+            },
+            {
+              id: "at-s2",
+              date: "Agustus 2025",
+              title: "Ruang 02 — Studio Bersama",
+              description: "Kami belajar melihat keindahan di balik ketidaksempurnaan, menjaga ritme kerja dan tawa dalam satu ruang yang hangat.",
+            },
+            {
+              id: "at-s3",
+              date: "April 2026",
+              title: "Ruang 03 — Janji Baru",
+              description: "Di penghujung musim hujan, kami memilih mengikat komitmen untuk merayakan setiap bab hidup mendatang berdua.",
+            },
+          ],
+        },
+      };
+    }
+    if (section.type === "events") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          sectionLabel: "Program Acara",
+          items: [
+            {
+              id: "akad-atelier",
+              title: "Akad Nikah",
+              dateISO: "2027-12-11",
+              dayName: "Sabtu",
+              times: [{ label: "Pagi", value: "09:00 – 10:30 WIB" }],
+              venue: "Galeri Salihara — Ruang Teater",
+              address: "Jl. Salihara No. 16, Pasar Minggu, Jakarta Selatan",
+              mapsUrl: "https://maps.google.com/?q=Komunitas+Salihara+Jakarta",
+              rsvpEnabled: true,
+            },
+            {
+              id: "resepsi-atelier",
+              title: "Resepsi Malam",
+              dateISO: "2027-12-11",
+              dayName: "Sabtu",
+              times: [{ label: "Malam", value: "18:30 – 21:30 WIB" }],
+              venue: "Selasar Pavilion Kemang",
+              address: "Jl. Kemang Selatan Raya No. 88, Jakarta Selatan",
+              mapsUrl: "https://maps.google.com/?q=Kemang+Jakarta+Selatan",
+              rsvpEnabled: true,
+            },
+          ],
+        },
+      };
+    }
+    if (section.type === "gallery") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          sectionLabel: "Galeri Visual",
+          items: [
+            { id: "at1", src: "/images/gallery-5.jpg", alt: "Potret utama pameran", aspect: "wide" },
+            { id: "at2", src: "/images/gallery-3.jpg", alt: "Studi cahaya sore", aspect: "tall" },
+            { id: "at3", src: "/images/gallery-1.jpg", alt: "Komposisi arsitektur", aspect: "tall" },
+            { id: "at4", src: "/images/gallery-4.jpg", alt: "Perspektif tenang", aspect: "square" },
+            { id: "at5", src: "/images/gallery-6.jpg", alt: "Senja di halaman", aspect: "tall" },
+          ],
+        },
+      };
+    }
+    if (section.type === "closing") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          eyebrow: "Penutup Pameran",
+          signatureHeading: "Sora & Kian",
+          familyNote: "Keluarga Besar Halim & Baskara",
+        },
+      };
+    }
+    return section;
+  });
+
+  const hasGame = base.sections.some((s) => s.type === "catch_the_love");
+  if (hasGame) {
+    base.sections = base.sections.map((s) =>
+      s.type === "catch_the_love" ? { ...s, visible: true } : s
+    );
+  } else {
+    const closingIdx = base.sections.findIndex((s) => s.type === "closing");
+    const gameSection = {
+      id: "game-atelier",
+      type: "catch_the_love" as const,
+      visible: true,
+      props: {},
+    };
+    if (closingIdx >= 0) {
+      base.sections.splice(closingIdx, 0, gameSection);
+    } else {
+      base.sections.push(gameSection);
+    }
+  }
+
+  return parseInvitationDocument(
+    ensureCoreTemplateSections(base, {
+      accountNumberPrefix: "89506600",
+    })
+  );
+}
+
+function makeTheNoirDocument(): InvitationDocumentV1 {
+  const base = structuredClone(nadiaDimasDocument);
+  base.meta.title = "Freya & Julian — The Noir";
+  base.meta.description = "Undangan pernikahan sinematik gelap Freya Larasati & Julian Mahendra.";
+  base.template = { id: "the-noir", version: "1.0.0" };
+  base.theme = {
+    name: "charcoal",
+    allowGuestThemeSwitch: false,
+  };
+  base.cover = {
+    label: "A WEDDING FILM",
+    image: "/images/gallery-5.jpg",
+    guestGreetingLabel: "Undangan Khusus Kepada",
+    openHint: "Ketuk untuk memulai pemutaran",
+    layoutVariant: "asymmetric",
+    showCornerFrame: true,
+    showFlourish: true,
+    showMonogram: true,
+  };
+  base.couple = {
+    bride: {
+      ...base.couple.bride,
+      name: "Freya Larasati",
+      fullName: "Freya Larasati Wijaya",
+      displayName: "Freya",
+      shortName: "Freya",
+      monogramInitial: "F",
+      roleLabel: "Mempelai Wanita",
+      parents: ["Bp. Darmadi Wijaya", "Ibu Karina Santoso"],
+    },
+    groom: {
+      ...base.couple.groom,
+      name: "Julian Mahendra",
+      fullName: "Julian Mahendra Putra",
+      displayName: "Julian",
+      shortName: "Julian",
+      monogramInitial: "J",
+      roleLabel: "Mempelai Pria",
+      parents: ["Bp. Surya Mahendra", "Ibu Melati Kusuma"],
+    },
+    displayPair: "Freya & Julian",
+  };
+  base.wedding = {
+    date: "2027-12-11",
+    displayDate: "11 Desember 2027",
+    timezone: "Asia/Jakarta",
+  };
+  base.sections = base.sections.map((section) => {
+    if (section.type === "quote") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          text: "Di antara bayang dan cahaya, kita memilih berjalan beriringan sebagai satu cerita yang tak pernah usai.",
+          translation: "Setiap detik bersamamu terasa seperti adegan terbaik yang ingin selalu kami putar ulang.",
+          reference: "Prologue · Chapter One",
+        },
+      };
+    }
+    if (section.type === "story") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          sectionLabel: "Sinopsis Kisah",
+          subtitle: "Tiga babak singkat yang menuntun langkah kami menuju satu panggung.",
+          items: [
+            {
+              id: "nr-s1",
+              date: "November 2023",
+              title: "Adegan Pertama di Ruang Putar",
+              description: "Sebuah pemutaran film klasik di sudut Menteng mempertemukan kami pada diskusi panjang selepas kredit akhir turun.",
+            },
+            {
+              id: "nr-s2",
+              date: "Agustus 2025",
+              title: "Malam Panjang di Bandung",
+              description: "Hujan turun pelan di balik jendela kaca, dan di sanalah kami sadar bahwa rumah selalu terasa seperti tawa di meja yang sama.",
+            },
+            {
+              id: "nr-s3",
+              date: "Mei 2026",
+              title: "Janji Sebelum Tirai Dibuka",
+              description: "Dengan doa kedua keluarga, kami memulai babak baru untuk saling menjaga di setiap cahaya maupun senyap.",
+            },
+          ],
+        },
+      };
+    }
+    if (section.type === "events") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          sectionLabel: "Jadwal Pemutaran",
+          items: [
+            {
+              id: "akad-noir",
+              title: "Akad Nikah",
+              dateISO: "2027-12-11",
+              dayName: "Sabtu",
+              times: [{ label: "Sore", value: "16:00 – 17:30 WIB" }],
+              venue: "The Glasshouse Pavilion, Dharmawangsa",
+              address: "Jl. Brawijaya Raya No. 26, Kebayoran Baru, Jakarta Selatan",
+              mapsUrl: "https://maps.google.com/?q=Dharmawangsa+Jakarta+Selatan",
+              rsvpEnabled: true,
+            },
+            {
+              id: "resepsi-noir",
+              title: "Resepsi Malam",
+              dateISO: "2027-12-11",
+              dayName: "Sabtu",
+              times: [{ label: "Malam", value: "19:00 – 22:00 WIB" }],
+              venue: "Velvet Ballroom, Hotel Senopati Heritage",
+              address: "Jl. Senopati No. 41, Kebayoran Baru, Jakarta Selatan",
+              mapsUrl: "https://maps.google.com/?q=Senopati+Jakarta+Selatan",
+              rsvpEnabled: true,
+            },
+          ],
+        },
+      };
+    }
+    if (section.type === "gallery") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          sectionLabel: "Arsip Frame",
+          items: [
+            { id: "nr1", src: "/images/gallery-3.jpg", alt: "Sorot cahaya senja", aspect: "wide" },
+            { id: "nr2", src: "/images/gallery-1.jpg", alt: "Jeda tenang berdua", aspect: "tall" },
+            { id: "nr3", src: "/images/gallery-4.jpg", alt: "Koridor sore", aspect: "tall" },
+            { id: "nr4", src: "/images/gallery-5.jpg", alt: "Siluet hangat", aspect: "square" },
+            { id: "nr5", src: "/images/gallery-6.jpg", alt: "Penutup senja", aspect: "wide" },
+          ],
+        },
+      };
+    }
+    if (section.type === "closing") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          eyebrow: "End Credits",
+          signatureHeading: "Freya & Julian",
+          familyNote: "Keluarga Besar Wijaya & Mahendra",
+        },
+      };
+    }
+    return section;
+  });
+
+  const hasGame = base.sections.some((s) => s.type === "catch_the_love");
+  if (hasGame) {
+    base.sections = base.sections.map((s) =>
+      s.type === "catch_the_love" ? { ...s, visible: true } : s
+    );
+  } else {
+    const closingIdx = base.sections.findIndex((s) => s.type === "closing");
+    const gameSection = {
+      id: "game-noir",
+      type: "catch_the_love" as const,
+      visible: true,
+      props: {},
+    };
+    if (closingIdx >= 0) {
+      base.sections.splice(closingIdx, 0, gameSection);
+    } else {
+      base.sections.push(gameSection);
+    }
+  }
+
+  return parseInvitationDocument(
+    ensureCoreTemplateSections(base, {
+      accountNumberPrefix: "89907700",
+    })
+  );
+}
+
 export const TEMPLATE_CATALOG: readonly TemplateCatalogItem[] = [
   {
     key: "botanical-sage",
@@ -1352,6 +1709,34 @@ export const TEMPLATE_CATALOG: readonly TemplateCatalogItem[] = [
     previewImage: "/images/templates/thumb-the-letter.jpg",
     highlights: ["Amplop 3D & Segel Lilin", "Gilda Display & La Belle Aurore", "Scrapbook Polaroid & RSVP"],
     document: makeTheLetterDocument(),
+  },
+  {
+    key: "the-atelier",
+    slug: "the-atelier",
+    label: "The Atelier",
+    tagline: "Pameran seni kontemporer & tipografi avant-garde",
+    description:
+      "Undangan pernikahan sebagai karya pameran seni kontemporer: sampul poster galeri dengan tipografi monumental Syne, aksen pigmen ultramarine, patung plester brutalist, potongan foto geometris, dan program acara bergaya katalog.",
+    category: "editorial",
+    tier: "free",
+    theme: "ivory",
+    previewImage: "/images/templates/thumb-the-atelier.jpg",
+    highlights: ["Poster Pameran Ultramarine", "Syne & Antonio Condensed", "Kolase Geometris & Katalog"],
+    document: makeTheAtelierDocument(),
+  },
+  {
+    key: "the-noir",
+    slug: "the-noir",
+    label: "The Noir",
+    tagline: "Sinematik gelap romantis dengan bingkai film 35mm",
+    description:
+      "Undangan pernikahan bergaya film romantis gelap: latar obsidian dan arang beludru, aksen oxblood burgundy dan perak hangat, pendar cahaya 35mm, tipografi panggung Instrument Serif & Oswald, babak kisah ACT I–III, serta galeri potongan still film.",
+    category: "editorial",
+    tier: "free",
+    theme: "charcoal",
+    previewImage: "/images/templates/thumb-the-noir.jpg",
+    highlights: ["Poster Film & Pendar 35mm", "Instrument Serif & Oswald", "Babak ACT I–III & End Credits"],
+    document: makeTheNoirDocument(),
   },
 ] as const;
 

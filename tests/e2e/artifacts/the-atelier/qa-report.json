@@ -1,0 +1,372 @@
+{
+  "template": "the-atelier",
+  "desktop": {
+    "innerWidth": 1440,
+    "scrollWidth": 1440,
+    "overflowPx": 0,
+    "brokenImgs": [],
+    "hiddenSections": []
+  },
+  "responsive": [
+    {
+      "viewport": "mobile-320",
+      "width": 320,
+      "coverAudit": {
+        "innerWidth": 320,
+        "scrollWidth": 320,
+        "overflowPx": 0,
+        "brokenImgs": [],
+        "hiddenSections": []
+      },
+      "bodyAudit": {
+        "innerWidth": 320,
+        "scrollWidth": 320,
+        "overflowPx": 0,
+        "brokenImgs": [],
+        "hiddenSections": []
+      }
+    },
+    {
+      "viewport": "mobile-375",
+      "width": 375,
+      "coverAudit": {
+        "innerWidth": 375,
+        "scrollWidth": 375,
+        "overflowPx": 0,
+        "brokenImgs": [],
+        "hiddenSections": []
+      },
+      "bodyAudit": {
+        "innerWidth": 375,
+        "scrollWidth": 375,
+        "overflowPx": 0,
+        "brokenImgs": [],
+        "hiddenSections": []
+      }
+    },
+    {
+      "viewport": "mobile-390",
+      "width": 390,
+      "coverAudit": {
+        "innerWidth": 390,
+        "scrollWidth": 390,
+        "overflowPx": 0,
+        "brokenImgs": [],
+        "hiddenSections": []
+      },
+      "bodyAudit": {
+        "innerWidth": 390,
+        "scrollWidth": 390,
+        "overflowPx": 0,
+        "brokenImgs": [],
+        "hiddenSections": []
+      }
+    },
+    {
+      "viewport": "mobile-430",
+      "width": 430,
+      "coverAudit": {
+        "innerWidth": 430,
+        "scrollWidth": 430,
+        "overflowPx": 0,
+        "brokenImgs": [],
+        "hiddenSections": []
+      },
+      "bodyAudit": {
+        "innerWidth": 430,
+        "scrollWidth": 430,
+        "overflowPx": 0,
+        "brokenImgs": [],
+        "hiddenSections": []
+      }
+    },
+    {
+      "viewport": "tablet-768",
+      "width": 768,
+      "coverAudit": {
+        "innerWidth": 768,
+        "scrollWidth": 768,
+        "overflowPx": 0,
+        "brokenImgs": [],
+        "hiddenSections": []
+      },
+      "bodyAudit": {
+        "innerWidth": 768,
+        "scrollWidth": 768,
+        "overflowPx": 0,
+        "brokenImgs": [],
+        "hiddenSections": []
+      }
+    }
+  ],
+  "previewParity": {
+    "renderMode": "preview",
+    "mobileVpAttr": "mobile",
+    "tabletVpAttr": "tablet",
+    "desktopVpAttr": "desktop (default)",
+    "ok": true
+  },
+  "openingKeyboardOk": true,
+  "lightboxOk": true,
+  "reducedMotionOk": true,
+  "contrastThemes": [
+    {
+      "theme": "gold",
+      "inkRatio": 16.44,
+      "softRatio": 9.82,
+      "cobaltBtnRatio": 7.31,
+      "vermilionRatio": 5.6,
+      "darkBandRatio": 16.62,
+      "pass": true
+    },
+    {
+      "theme": "red",
+      "inkRatio": 16.45,
+      "softRatio": 9.94,
+      "cobaltBtnRatio": 8.17,
+      "vermilionRatio": 5.6,
+      "darkBandRatio": 16.62,
+      "pass": true
+    },
+    {
+      "theme": "green",
+      "inkRatio": 15.97,
+      "softRatio": 9.4,
+      "cobaltBtnRatio": 7.15,
+      "vermilionRatio": 5.59,
+      "darkBandRatio": 16.62,
+      "pass": true
+    },
+    {
+      "theme": "pink",
+      "inkRatio": 16.21,
+      "softRatio": 9.78,
+      "cobaltBtnRatio": 7.38,
+      "vermilionRatio": 5.56,
+      "darkBandRatio": 16.62,
+      "pass": true
+    },
+    {
+      "theme": "navy",
+      "inkRatio": 16.44,
+      "softRatio": 9.87,
+      "cobaltBtnRatio": 8.26,
+      "vermilionRatio": 5.59,
+      "darkBandRatio": 16.62,
+      "pass": true
+    },
+    {
+      "theme": "sage",
+      "inkRatio": 16.15,
+      "softRatio": 9.46,
+      "cobaltBtnRatio": 7.45,
+      "vermilionRatio": 5.59,
+      "darkBandRatio": 16.62,
+      "pass": true
+    },
+    {
+      "theme": "burgundy",
+      "inkRatio": 16.48,
+      "softRatio": 9.97,
+      "cobaltBtnRatio": 9.02,
+      "vermilionRatio": 5.56,
+      "darkBandRatio": 16.62,
+      "pass": true
+    },
+    {
+      "theme": "lavender",
+      "inkRatio": 16.39,
+      "softRatio": 9.79,
+      "cobaltBtnRatio": 7.66,
+      "vermilionRatio": 5.59,
+      "darkBandRatio": 16.62,
+      "pass": true
+    },
+    {
+      "theme": "champagne",
+      "inkRatio": 16.29,
+      "softRatio": 9.7,
+      "cobaltBtnRatio": 6.87,
+      "vermilionRatio": 5.59,
+      "darkBandRatio": 16.62,
+      "pass": true
+    },
+    {
+      "theme": "rose-gold",
+      "inkRatio": 16.16,
+      "softRatio": 9.66,
+      "cobaltBtnRatio": 7.5,
+      "vermilionRatio": 5.56,
+      "darkBandRatio": 16.62,
+      "pass": true
+    },
+    {
+      "theme": "terracotta",
+      "inkRatio": 16.27,
+      "softRatio": 9.67,
+      "cobaltBtnRatio": 8.03,
+      "vermilionRatio": 5.56,
+      "darkBandRatio": 16.62,
+      "pass": true
+    },
+    {
+      "theme": "dusty-blue",
+      "inkRatio": 16.19,
+      "softRatio": 9.6,
+      "cobaltBtnRatio": 7.26,
+      "vermilionRatio": 5.59,
+      "darkBandRatio": 16.62,
+      "pass": true
+    },
+    {
+      "theme": "mocha",
+      "inkRatio": 16.31,
+      "softRatio": 9.85,
+      "cobaltBtnRatio": 8.27,
+      "vermilionRatio": 5.55,
+      "darkBandRatio": 16.62,
+      "pass": true
+    },
+    {
+      "theme": "forest",
+      "inkRatio": 16.15,
+      "softRatio": 9.67,
+      "cobaltBtnRatio": 8.3,
+      "vermilionRatio": 5.55,
+      "darkBandRatio": 16.62,
+      "pass": true
+    },
+    {
+      "theme": "peach",
+      "inkRatio": 16.17,
+      "softRatio": 9.73,
+      "cobaltBtnRatio": 7.21,
+      "vermilionRatio": 5.56,
+      "darkBandRatio": 16.62,
+      "pass": true
+    },
+    {
+      "theme": "slate",
+      "inkRatio": 16.34,
+      "softRatio": 9.84,
+      "cobaltBtnRatio": 8.03,
+      "vermilionRatio": 5.55,
+      "darkBandRatio": 16.62,
+      "pass": true
+    },
+    {
+      "theme": "emerald",
+      "inkRatio": 16.27,
+      "softRatio": 9.71,
+      "cobaltBtnRatio": 7.87,
+      "vermilionRatio": 5.59,
+      "darkBandRatio": 16.62,
+      "pass": true
+    },
+    {
+      "theme": "sapphire",
+      "inkRatio": 16.37,
+      "softRatio": 10,
+      "cobaltBtnRatio": 8.51,
+      "vermilionRatio": 5.56,
+      "darkBandRatio": 16.62,
+      "pass": true
+    },
+    {
+      "theme": "plum",
+      "inkRatio": 16.49,
+      "softRatio": 9.99,
+      "cobaltBtnRatio": 8.79,
+      "vermilionRatio": 5.56,
+      "darkBandRatio": 16.62,
+      "pass": true
+    },
+    {
+      "theme": "amber",
+      "inkRatio": 16.28,
+      "softRatio": 9.58,
+      "cobaltBtnRatio": 7.47,
+      "vermilionRatio": 5.59,
+      "darkBandRatio": 16.62,
+      "pass": true
+    },
+    {
+      "theme": "teal",
+      "inkRatio": 16.26,
+      "softRatio": 9.59,
+      "cobaltBtnRatio": 7.75,
+      "vermilionRatio": 5.59,
+      "darkBandRatio": 16.62,
+      "pass": true
+    },
+    {
+      "theme": "blush",
+      "inkRatio": 16.23,
+      "softRatio": 9.73,
+      "cobaltBtnRatio": 7.41,
+      "vermilionRatio": 5.56,
+      "darkBandRatio": 16.62,
+      "pass": true
+    },
+    {
+      "theme": "charcoal",
+      "inkRatio": 16.49,
+      "softRatio": 10.06,
+      "cobaltBtnRatio": 9.03,
+      "vermilionRatio": 5.55,
+      "darkBandRatio": 16.62,
+      "pass": true
+    },
+    {
+      "theme": "ivory",
+      "inkRatio": 16.34,
+      "softRatio": 9.83,
+      "cobaltBtnRatio": 7.47,
+      "vermilionRatio": 5.6,
+      "darkBandRatio": 16.62,
+      "pass": true
+    },
+    {
+      "theme": "wine",
+      "inkRatio": 16.62,
+      "softRatio": 10.05,
+      "cobaltBtnRatio": 9.27,
+      "vermilionRatio": 5.56,
+      "darkBandRatio": 16.62,
+      "pass": true
+    },
+    {
+      "theme": "mint",
+      "inkRatio": 16.27,
+      "softRatio": 9.64,
+      "cobaltBtnRatio": 7.3,
+      "vermilionRatio": 5.59,
+      "darkBandRatio": 16.62,
+      "pass": true
+    },
+    {
+      "theme": "copper",
+      "inkRatio": 16.28,
+      "softRatio": 9.6,
+      "cobaltBtnRatio": 8.12,
+      "vermilionRatio": 5.56,
+      "darkBandRatio": 16.62,
+      "pass": true
+    },
+    {
+      "theme": "olive",
+      "inkRatio": 16.31,
+      "softRatio": 9.71,
+      "cobaltBtnRatio": 8.04,
+      "vermilionRatio": 5.58,
+      "darkBandRatio": 16.62,
+      "pass": true
+    }
+  ],
+  "gameThemesCaptured": [
+    "the-atelier",
+    "the-letter",
+    "editorial-gold"
+  ],
+  "consoleErrors": []
+}

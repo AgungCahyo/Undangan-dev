@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import {
+  Antonio,
   Bodoni_Moda,
+  Bricolage_Grotesque,
   Cinzel,
   Cormorant_Garamond,
   DM_Sans,
@@ -8,16 +10,20 @@ import {
   Fraunces,
   Gilda_Display,
   IBM_Plex_Mono,
+  Instrument_Serif,
   Italiana,
   La_Belle_Aurore,
   Libre_Baskerville,
   Lora,
+  Manrope,
   Marcellus,
+  Oswald,
   Outfit,
   Pinyon_Script,
   Playfair_Display,
   Plus_Jakarta_Sans,
   Source_Serif_4,
+  Syne,
 } from "next/font/google";
 import { ClientLayout } from "@/src/components/ClientLayout";
 import { BRAND_META_SUFFIX, BRAND_NAME } from "@/src/config/brand";
@@ -163,6 +169,55 @@ const ebGaramond = EB_Garamond({
   preload: false,
 });
 
+const syne = Syne({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-syne",
+  display: "swap",
+  preload: false,
+});
+
+const bricolage = Bricolage_Grotesque({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-bricolage",
+  display: "swap",
+  preload: false,
+});
+
+const antonio = Antonio({
+  subsets: ["latin"],
+  weight: ["400", "600", "700"],
+  variable: "--font-antonio",
+  display: "swap",
+  preload: false,
+});
+
+const instrumentSerif = Instrument_Serif({
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+  variable: "--font-instrument-serif",
+  display: "swap",
+  preload: false,
+});
+
+const oswald = Oswald({
+  subsets: ["latin"],
+  weight: ["300", "400", "500", "600"],
+  variable: "--font-oswald",
+  display: "swap",
+  preload: false,
+});
+
+const manrope = Manrope({
+  subsets: ["latin"],
+  weight: ["300", "400", "500", "600"],
+  variable: "--font-manrope",
+  display: "swap",
+  preload: false,
+});
+
 const defaultDescription =
   "Platform undangan pernikahan digital untuk membuat, menyesuaikan secara visual, mengelola tamu, RSVP, ucapan, dan PhotoBooth dalam satu ruang kerja.";
 
@@ -201,7 +256,7 @@ export default function RootLayout({
       lang="id"
       data-theme={defaultTheme}
       suppressHydrationWarning
-      className={`scroll-smooth ${cormorant.variable} ${dmSans.variable} ${playfair.variable} ${cinzel.variable} ${jakarta.variable} ${lora.variable} ${pinyon.variable} ${bodoni.variable} ${marcellus.variable} ${baskerville.variable} ${fraunces.variable} ${sourceSerif.variable} ${ibmMono.variable} ${italiana.variable} ${outfit.variable} ${gilda.variable} ${laBelle.variable} ${ebGaramond.variable}`}
+      className={`scroll-smooth ${cormorant.variable} ${dmSans.variable} ${playfair.variable} ${cinzel.variable} ${jakarta.variable} ${lora.variable} ${pinyon.variable} ${bodoni.variable} ${marcellus.variable} ${baskerville.variable} ${fraunces.variable} ${sourceSerif.variable} ${ibmMono.variable} ${italiana.variable} ${outfit.variable} ${gilda.variable} ${laBelle.variable} ${ebGaramond.variable} ${syne.variable} ${bricolage.variable} ${antonio.variable} ${instrumentSerif.variable} ${oswald.variable} ${manrope.variable}`}
     >
       <head>
         <style dangerouslySetInnerHTML={{ __html: getThemeCss() }} />

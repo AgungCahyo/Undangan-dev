@@ -14,9 +14,9 @@ import { ThemeProvider } from "@/src/hooks/useTheme";
 import { nadiaDimasDocument } from "@/src/modules/invitations/seeds/nadia-dimas";
 
 describe("Template overhaul data resilience & hygiene", () => {
-  it("exports 12 distinct compositor-safe motion presets", () => {
+  it("exports 14 distinct compositor-safe motion presets", () => {
     const personalities = Object.keys(TEMPLATE_MOTION_PRESETS);
-    expect(personalities.length).toBe(12);
+    expect(personalities.length).toBe(14);
 
     const signatures = new Set<string>();
     for (const key of personalities) {
@@ -77,7 +77,7 @@ describe("Template overhaul data resilience & hygiene", () => {
       expect(pairings.has(pair), `Duplicate font pairing on ${tpl.id}: ${pair}`).toBe(false);
       pairings.add(pair);
     }
-    expect(pairings.size).toBe(12);
+    expect(pairings.size).toBe(14);
   });
 
   it("renders long Indonesian names, special characters, custom events, and zero wireframe clutter across all 7 templates", () => {

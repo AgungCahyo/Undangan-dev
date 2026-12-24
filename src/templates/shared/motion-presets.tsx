@@ -16,7 +16,9 @@ export type TemplateMotionPersonality =
   | "magazine"
   | "garden"
   | "riviera"
-  | "letter";
+  | "letter"
+  | "atelier"
+  | "noir";
 
 export interface TemplateMotionPreset {
   personality: TemplateMotionPersonality;
@@ -165,6 +167,28 @@ export const TEMPLATE_MOTION_PRESETS: Record<TemplateMotionPersonality, Template
     xOffset: 0,
     scaleFrom: 0.988,
     staggerStep: 0.08,
+  },
+  // The Atelier: kinetic exhibition reveal, crisp architectural deceleration with confident snap
+  atelier: {
+    personality: "atelier",
+    duration: 0.64,
+    fastDuration: 0.32,
+    ease: [0.18, 0.96, 0.24, 1],
+    yOffset: 20,
+    xOffset: 0,
+    scaleFrom: 0.978,
+    staggerStep: 0.065,
+  },
+  // The Noir: slow atmospheric cinema frame fade-up with luminous deceleration
+  noir: {
+    personality: "noir",
+    duration: 0.94,
+    fastDuration: 0.46,
+    ease: [0.22, 0.88, 0.28, 1],
+    yOffset: 16,
+    xOffset: 0,
+    scaleFrom: 0.98,
+    staggerStep: 0.095,
   },
 };
 

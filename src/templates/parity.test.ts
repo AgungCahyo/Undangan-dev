@@ -55,8 +55,8 @@ function renderWithRuntime(
 }
 
 describe("Template component completeness & parity", () => {
-  it("includes every core invitation section in all 12 catalog preview documents", () => {
-    expect(TEMPLATE_CATALOG).toHaveLength(12);
+  it("includes every core invitation section in all 14 catalog preview documents", () => {
+    expect(TEMPLATE_CATALOG).toHaveLength(14);
 
     for (const item of TEMPLATE_CATALOG) {
       const validation = validateInvitationDocument(item.document);
@@ -372,7 +372,7 @@ describe("Template component completeness & parity", () => {
     }
   });
 
-  it("provides dedicated Catch the Love mini-game themes for all 12 templates", () => {
+  it("provides dedicated Catch the Love mini-game themes for all 13 templates", () => {
     expect(Object.keys(CATCH_LOVE_THEMES)).toHaveLength(TEMPLATE_DESIGN_SYSTEM_LIST.length);
     const seenLabels = new Set<string>();
     for (const ds of TEMPLATE_DESIGN_SYSTEM_LIST) {

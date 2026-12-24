@@ -461,18 +461,22 @@ function makeMinimalIvoryDocument(): InvitationDocumentV1 {
 
 function makeRoseTerracottaDocument(): InvitationDocumentV1 {
   const base = structuredClone(nadiaDimasDocument);
-  base.meta.title = "Alya & Farhan Wedding";
-  base.meta.description = "Undangan pernikahan Alya Kusuma & Farhan Maulana.";
-  base.template = { id: "rose-terracotta", version: "1.0.0" };
+  base.meta.title = "Alya & Farhan — Villa Mediterania";
+  base.meta.description = "Undangan pernikahan Romansa Mediterania Alya Kusuma & Farhan Maulana.";
+  base.template = { id: "rose-terracotta", version: "2.0.0" };
   base.theme = {
-    name: "rose-gold",
+    name: "terracotta",
     allowGuestThemeSwitch: false,
   };
   base.cover = {
     label: "WALIMATUL URSY",
-    image: "/images/gallery-3.jpg",
-    guestGreetingLabel: "Kepada Yth.",
+    image: "/images/templates/rose-terracotta-v2/courtyard-arch.jpg",
+    guestGreetingLabel: "Kepada Yth. Bapak/Ibu/Saudara/i",
     openHint: "Buka Undangan",
+    layoutVariant: "asymmetric",
+    showCornerFrame: true,
+    showFlourish: true,
+    showMonogram: true,
   };
   base.couple = {
     bride: {
@@ -482,6 +486,7 @@ function makeRoseTerracottaDocument(): InvitationDocumentV1 {
       displayName: "Alya Kusuma",
       shortName: "Alya",
       monogramInitial: "A",
+      roleLabel: "Mempelai Wanita",
       parents: ["Bp. Ridwan Kusuma", "Ibu Sari Dewi"],
     },
     groom: {
@@ -491,6 +496,7 @@ function makeRoseTerracottaDocument(): InvitationDocumentV1 {
       displayName: "Farhan Maulana",
       shortName: "Farhan",
       monogramInitial: "F",
+      roleLabel: "Mempelai Pria",
       parents: ["Bp. Yusuf Hakim", "Ibu Nurhaliza"],
     },
     displayPair: "Alya & Farhan",
@@ -500,6 +506,78 @@ function makeRoseTerracottaDocument(): InvitationDocumentV1 {
     displayDate: "22 Mei 2027",
     timezone: "Asia/Jakarta",
   };
+  base.sections = base.sections.map((section) => {
+    if (section.type === "couple") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          sectionLabel: "Kedua Mempelai",
+        },
+      };
+    }
+    if (section.type === "events") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          sectionLabel: "Rangkaian Acara",
+          items: [
+            {
+              id: "akad-rt2",
+              title: "Akad Nikah",
+              dateISO: "2027-05-22",
+              dayName: "Sabtu",
+              times: [{ label: "Pagi", value: "08:30 – 10:00 WIB" }],
+              venue: "Kapel Terakota Villa Kemang",
+              address: "Jl. Kemang Selatan No. 28, Jakarta Selatan",
+              mapsUrl: "https://maps.google.com/?q=Kemang+Jakarta+Selatan",
+              rsvpEnabled: true,
+            },
+            {
+              id: "resepsi-rt2",
+              title: "Resepsi Courtyard",
+              dateISO: "2027-05-22",
+              dayName: "Sabtu",
+              times: [{ label: "Sore", value: "16:30 – 19:30 WIB" }],
+              venue: "Halaman Batu Villa Mediterania",
+              address: "Jl. Ampera Raya No. 15, Jakarta Selatan",
+              mapsUrl: "https://maps.google.com/?q=Ampera+Jakarta+Selatan",
+              rsvpEnabled: true,
+            },
+          ],
+        },
+      };
+    }
+    if (section.type === "story") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          sectionLabel: "Kisah Pertemuan",
+        },
+      };
+    }
+    if (section.type === "gallery") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          sectionLabel: "Galeri Momen",
+        },
+      };
+    }
+    if (section.type === "closing") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          eyebrow: "Dengan Penuh Syukur",
+        },
+      };
+    }
+    return section;
+  });
   base.features = { ...base.features, photoBooth: true, floatingBar: true, lyricsRail: false };
   return syncTemplateDemoMetadata(
     ensureCoreTemplateSections(base, {
@@ -510,6 +588,7 @@ function makeRoseTerracottaDocument(): InvitationDocumentV1 {
     {
       familyNote: "Keluarga Besar Kusuma & Hakim",
       rsvpDeadline: "12 Mei 2027",
+      giftAccountPrefix: "73004567",
     }
   );
 }
@@ -2002,13 +2081,14 @@ export const TEMPLATE_CATALOG: readonly TemplateCatalogItem[] = [
     key: "rose-terracotta",
     slug: "rose-terracotta",
     label: "Rose Terracotta",
-    tagline: "Romantis bernuansa hangat",
-    description: "Aksen tembaga mawar yang lembut untuk resepsi indoor maupun akad nikah bernuansa hangat.",
+    tagline: "Romansa villa Mediterania & lengkung terakota",
+    description:
+      "Edisi Romansa Mediterania berarsitektur lengkung batu travertine, ranting zaitun & mawar dusty rose, pita ubin terakota hangat, serta tipografi EB Garamond dan Lora.",
     category: "editorial",
     tier: "free",
-    theme: "rose-gold",
-    previewImage: "/images/templates/thumb-rose-terracotta.jpg",
-    highlights: ["Tema Terracotta", "PhotoBooth Aktif", "Musik Latar"],
+    theme: "terracotta",
+    previewImage: "/images/templates/rose-terracotta-v2/courtyard-arch.jpg",
+    highlights: ["Lengkung Courtyard", "Ranting Zaitun & Ubin", "12 Bagian Lengkap"],
     document: makeRoseTerracottaDocument(),
   },
   {

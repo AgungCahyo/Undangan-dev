@@ -15,6 +15,8 @@ import { minimalIvoryTemplate } from "./minimal-ivory";
 import { minimalIvoryComponents } from "./minimal-ivory/components";
 import { roseTerracottaTemplate } from "./rose-terracotta";
 import { roseTerracottaComponents } from "./rose-terracotta/components";
+import { roseTerracottaV2Template } from "./rose-terracotta-v2";
+import { roseTerracottaV2Components } from "./rose-terracotta-v2/components";
 import { coastalNavyTemplate } from "./coastal-navy";
 import { coastalNavyComponents } from "./coastal-navy/components";
 import { classicBurgundyTemplate } from "./classic-burgundy";
@@ -83,7 +85,7 @@ export const TEMPLATE_DESIGN_SYSTEMS: Record<TemplateId, TemplateDesignSystem> =
   "botanical-sage": botanicalSageV2Template,
   "editorial-gold": editorialGoldTemplate,
   "minimal-ivory": minimalIvoryTemplate,
-  "rose-terracotta": roseTerracottaTemplate,
+  "rose-terracotta": roseTerracottaV2Template,
   "coastal-navy": coastalNavyTemplate,
   "classic-burgundy": classicBurgundyV2Template,
   "classic-signature": classicSignatureTemplate,
@@ -101,7 +103,7 @@ export const TEMPLATE_DESIGN_SYSTEM_LIST: readonly TemplateDesignSystem[] = [
   botanicalSageV2Template,
   editorialGoldTemplate,
   minimalIvoryTemplate,
-  roseTerracottaTemplate,
+  roseTerracottaV2Template,
   coastalNavyTemplate,
   classicBurgundyV2Template,
   classicSignatureTemplate,
@@ -119,7 +121,7 @@ const TEMPLATE_COMPONENT_BUNDLES: Record<TemplateId, TemplateComponentOverrides>
   "botanical-sage": botanicalSageV2Components,
   "editorial-gold": editorialGoldComponents,
   "minimal-ivory": minimalIvoryComponents,
-  "rose-terracotta": roseTerracottaComponents,
+  "rose-terracotta": roseTerracottaV2Components,
   "coastal-navy": coastalNavyComponents,
   "classic-burgundy": classicBurgundyV2Components,
   "classic-signature": classicSignatureComponents,
@@ -142,7 +144,7 @@ export const DEFAULT_TEMPLATE_VERSIONS: Record<TemplateId, string> = {
   "botanical-sage": botanicalSageV2Template.version,
   "editorial-gold": editorialGoldTemplate.version,
   "minimal-ivory": minimalIvoryTemplate.version,
-  "rose-terracotta": roseTerracottaTemplate.version,
+  "rose-terracotta": roseTerracottaV2Template.version,
   "coastal-navy": coastalNavyTemplate.version,
   "classic-burgundy": classicBurgundyV2Template.version,
   "classic-signature": classicSignatureTemplate.version,
@@ -187,6 +189,14 @@ export const TEMPLATE_VERSION_ENTRIES: Record<string, TemplateVersionEntry> = {
       versionStatus: "archived",
     },
     components: classicBurgundyComponents,
+    status: "archived",
+  },
+  [makeTemplateVersionKey(roseTerracottaTemplate.id, roseTerracottaTemplate.version)]: {
+    designSystem: {
+      ...roseTerracottaTemplate,
+      versionStatus: "archived",
+    },
+    components: roseTerracottaComponents,
     status: "archived",
   },
 };

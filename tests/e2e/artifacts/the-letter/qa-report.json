@@ -1,0 +1,405 @@
+{
+  "template": "the-letter",
+  "desktop": {
+    "innerWidth": 1440,
+    "scrollWidth": 1440,
+    "overflowPx": 0,
+    "brokenImgs": [],
+    "hiddenSections": []
+  },
+  "responsive": [
+    {
+      "viewport": "mobile-320",
+      "width": 320,
+      "coverAudit": {
+        "innerWidth": 320,
+        "scrollWidth": 320,
+        "overflowPx": 0,
+        "brokenImgs": [],
+        "hiddenSections": []
+      },
+      "bodyAudit": {
+        "innerWidth": 320,
+        "scrollWidth": 320,
+        "overflowPx": 0,
+        "brokenImgs": [],
+        "hiddenSections": [
+          "unknown",
+          "unknown",
+          "unknown",
+          "unknown",
+          "unknown",
+          "unknown",
+          "unknown"
+        ]
+      }
+    },
+    {
+      "viewport": "mobile-375",
+      "width": 375,
+      "coverAudit": {
+        "innerWidth": 375,
+        "scrollWidth": 375,
+        "overflowPx": 0,
+        "brokenImgs": [],
+        "hiddenSections": []
+      },
+      "bodyAudit": {
+        "innerWidth": 375,
+        "scrollWidth": 375,
+        "overflowPx": 0,
+        "brokenImgs": [],
+        "hiddenSections": [
+          "unknown",
+          "unknown",
+          "unknown",
+          "unknown",
+          "unknown",
+          "unknown"
+        ]
+      }
+    },
+    {
+      "viewport": "mobile-390",
+      "width": 390,
+      "coverAudit": {
+        "innerWidth": 390,
+        "scrollWidth": 390,
+        "overflowPx": 0,
+        "brokenImgs": [],
+        "hiddenSections": []
+      },
+      "bodyAudit": {
+        "innerWidth": 390,
+        "scrollWidth": 390,
+        "overflowPx": 0,
+        "brokenImgs": [],
+        "hiddenSections": [
+          "unknown",
+          "unknown",
+          "unknown",
+          "unknown",
+          "unknown",
+          "unknown"
+        ]
+      }
+    },
+    {
+      "viewport": "mobile-430",
+      "width": 430,
+      "coverAudit": {
+        "innerWidth": 430,
+        "scrollWidth": 430,
+        "overflowPx": 0,
+        "brokenImgs": [],
+        "hiddenSections": []
+      },
+      "bodyAudit": {
+        "innerWidth": 430,
+        "scrollWidth": 430,
+        "overflowPx": 0,
+        "brokenImgs": [],
+        "hiddenSections": [
+          "unknown",
+          "unknown",
+          "unknown",
+          "unknown",
+          "unknown",
+          "unknown"
+        ]
+      }
+    },
+    {
+      "viewport": "tablet-768",
+      "width": 768,
+      "coverAudit": {
+        "innerWidth": 768,
+        "scrollWidth": 768,
+        "overflowPx": 0,
+        "brokenImgs": [],
+        "hiddenSections": []
+      },
+      "bodyAudit": {
+        "innerWidth": 768,
+        "scrollWidth": 768,
+        "overflowPx": 0,
+        "brokenImgs": [],
+        "hiddenSections": [
+          "unknown",
+          "unknown",
+          "unknown",
+          "unknown",
+          "unknown"
+        ]
+      }
+    }
+  ],
+  "previewParity": {
+    "renderMode": "preview",
+    "mobileVpAttr": "mobile",
+    "tabletVpAttr": "tablet",
+    "desktopVpAttr": "desktop (default)",
+    "ok": true
+  },
+  "envelopeKeyboardOk": true,
+  "lightboxOk": true,
+  "reducedMotionOk": true,
+  "contrastThemes": [
+    {
+      "theme": "gold",
+      "inkRatio": 14.56,
+      "softRatio": 8.6,
+      "waxBtnRatio": 9.01,
+      "waxInkRatio": 7.24,
+      "bandRatio": 10.27,
+      "pass": true
+    },
+    {
+      "theme": "red",
+      "inkRatio": 14.64,
+      "softRatio": 8.77,
+      "waxBtnRatio": 9.82,
+      "waxInkRatio": 8.02,
+      "bandRatio": 11.27,
+      "pass": true
+    },
+    {
+      "theme": "green",
+      "inkRatio": 13.9,
+      "softRatio": 8.18,
+      "waxBtnRatio": 9.34,
+      "waxInkRatio": 7.59,
+      "bandRatio": 10.49,
+      "pass": true
+    },
+    {
+      "theme": "pink",
+      "inkRatio": 14.35,
+      "softRatio": 8.56,
+      "waxBtnRatio": 9.16,
+      "waxInkRatio": 7.42,
+      "bandRatio": 10.54,
+      "pass": true
+    },
+    {
+      "theme": "navy",
+      "inkRatio": 14.7,
+      "softRatio": 8.76,
+      "waxBtnRatio": 11.41,
+      "waxInkRatio": 9.51,
+      "bandRatio": 12.55,
+      "pass": true
+    },
+    {
+      "theme": "sage",
+      "inkRatio": 14.07,
+      "softRatio": 8.24,
+      "waxBtnRatio": 9.53,
+      "waxInkRatio": 7.75,
+      "bandRatio": 10.79,
+      "pass": true
+    },
+    {
+      "theme": "burgundy",
+      "inkRatio": 14.76,
+      "softRatio": 8.82,
+      "waxBtnRatio": 11.49,
+      "waxInkRatio": 9.48,
+      "bandRatio": 12.93,
+      "pass": true
+    },
+    {
+      "theme": "lavender",
+      "inkRatio": 14.54,
+      "softRatio": 8.55,
+      "waxBtnRatio": 9.99,
+      "waxInkRatio": 8.18,
+      "bandRatio": 11.38,
+      "pass": true
+    },
+    {
+      "theme": "champagne",
+      "inkRatio": 14.44,
+      "softRatio": 8.48,
+      "waxBtnRatio": 8.36,
+      "waxInkRatio": 6.71,
+      "bandRatio": 9.59,
+      "pass": true
+    },
+    {
+      "theme": "rose-gold",
+      "inkRatio": 14.2,
+      "softRatio": 8.31,
+      "waxBtnRatio": 9.13,
+      "waxInkRatio": 7.35,
+      "bandRatio": 10.55,
+      "pass": true
+    },
+    {
+      "theme": "terracotta",
+      "inkRatio": 14.34,
+      "softRatio": 8.41,
+      "waxBtnRatio": 9.64,
+      "waxInkRatio": 7.81,
+      "bandRatio": 11.1,
+      "pass": true
+    },
+    {
+      "theme": "dusty-blue",
+      "inkRatio": 14.2,
+      "softRatio": 8.39,
+      "waxBtnRatio": 9.5,
+      "waxInkRatio": 7.71,
+      "bandRatio": 10.67,
+      "pass": true
+    },
+    {
+      "theme": "mocha",
+      "inkRatio": 14.49,
+      "softRatio": 8.55,
+      "waxBtnRatio": 10.37,
+      "waxInkRatio": 8.47,
+      "bandRatio": 11.76,
+      "pass": true
+    },
+    {
+      "theme": "forest",
+      "inkRatio": 14.27,
+      "softRatio": 8.41,
+      "waxBtnRatio": 11.18,
+      "waxInkRatio": 9.27,
+      "bandRatio": 12.36,
+      "pass": true
+    },
+    {
+      "theme": "peach",
+      "inkRatio": 14.25,
+      "softRatio": 8.48,
+      "waxBtnRatio": 8.6,
+      "waxInkRatio": 6.88,
+      "bandRatio": 9.92,
+      "pass": true
+    },
+    {
+      "theme": "slate",
+      "inkRatio": 14.53,
+      "softRatio": 8.63,
+      "waxBtnRatio": 10.57,
+      "waxInkRatio": 8.61,
+      "bandRatio": 11.81,
+      "pass": true
+    },
+    {
+      "theme": "emerald",
+      "inkRatio": 14.42,
+      "softRatio": 8.54,
+      "waxBtnRatio": 10.86,
+      "waxInkRatio": 8.98,
+      "bandRatio": 11.88,
+      "pass": true
+    },
+    {
+      "theme": "sapphire",
+      "inkRatio": 14.75,
+      "softRatio": 8.9,
+      "waxBtnRatio": 11.9,
+      "waxInkRatio": 10.03,
+      "bandRatio": 13.13,
+      "pass": true
+    },
+    {
+      "theme": "plum",
+      "inkRatio": 14.77,
+      "softRatio": 8.74,
+      "waxBtnRatio": 11.53,
+      "waxInkRatio": 9.58,
+      "bandRatio": 13.03,
+      "pass": true
+    },
+    {
+      "theme": "amber",
+      "inkRatio": 14.25,
+      "softRatio": 8.36,
+      "waxBtnRatio": 8.8,
+      "waxInkRatio": 7.08,
+      "bandRatio": 10.12,
+      "pass": true
+    },
+    {
+      "theme": "teal",
+      "inkRatio": 14.28,
+      "softRatio": 8.43,
+      "waxBtnRatio": 10.78,
+      "waxInkRatio": 8.92,
+      "bandRatio": 11.8,
+      "pass": true
+    },
+    {
+      "theme": "blush",
+      "inkRatio": 14.3,
+      "softRatio": 8.46,
+      "waxBtnRatio": 9.05,
+      "waxInkRatio": 7.29,
+      "bandRatio": 10.37,
+      "pass": true
+    },
+    {
+      "theme": "charcoal",
+      "inkRatio": 14.88,
+      "softRatio": 8.92,
+      "waxBtnRatio": 12.14,
+      "waxInkRatio": 10.18,
+      "bandRatio": 13.47,
+      "pass": true
+    },
+    {
+      "theme": "ivory",
+      "inkRatio": 14.48,
+      "softRatio": 8.59,
+      "waxBtnRatio": 9.26,
+      "waxInkRatio": 7.55,
+      "bandRatio": 10.63,
+      "pass": true
+    },
+    {
+      "theme": "wine",
+      "inkRatio": 15,
+      "softRatio": 8.86,
+      "waxBtnRatio": 11.87,
+      "waxInkRatio": 9.94,
+      "bandRatio": 13.43,
+      "pass": true
+    },
+    {
+      "theme": "mint",
+      "inkRatio": 14.29,
+      "softRatio": 8.42,
+      "waxBtnRatio": 9.8,
+      "waxInkRatio": 8.01,
+      "bandRatio": 10.93,
+      "pass": true
+    },
+    {
+      "theme": "copper",
+      "inkRatio": 14.35,
+      "softRatio": 8.29,
+      "waxBtnRatio": 9.89,
+      "waxInkRatio": 8.02,
+      "bandRatio": 11.34,
+      "pass": true
+    },
+    {
+      "theme": "olive",
+      "inkRatio": 14.35,
+      "softRatio": 8.4,
+      "waxBtnRatio": 10.24,
+      "waxInkRatio": 8.4,
+      "bandRatio": 11.53,
+      "pass": true
+    }
+  ],
+  "gameThemesCaptured": [
+    "editorial-gold"
+  ],
+  "consoleErrors": []
+}

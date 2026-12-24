@@ -15,7 +15,8 @@ export type TemplateMotionPersonality =
   | "heritage"
   | "magazine"
   | "garden"
-  | "riviera";
+  | "riviera"
+  | "letter";
 
 export interface TemplateMotionPreset {
   personality: TemplateMotionPersonality;
@@ -153,6 +154,17 @@ export const TEMPLATE_MOTION_PRESETS: Record<TemplateMotionPersonality, Template
     xOffset: 0,
     scaleFrom: 0.986,
     staggerStep: 0.075,
+  },
+  // The Letter: delicate ink-on-linen settle, unhurried like unfolding a personal letter
+  letter: {
+    personality: "letter",
+    duration: 0.78,
+    fastDuration: 0.4,
+    ease: [0.24, 0.9, 0.32, 1],
+    yOffset: 10,
+    xOffset: 0,
+    scaleFrom: 0.988,
+    staggerStep: 0.08,
   },
 };
 

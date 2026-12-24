@@ -1,0 +1,45 @@
+{
+  "template": "the-letter",
+  "evaluatedAt": "2026-12-24T08:40:00.000Z",
+  "decisions": [
+    {
+      "candidate": "motion (motion/react)",
+      "decision": "Adopt",
+      "reason": "Already installed; powers envelope flap unfold, inner letter slide-out, and bespoke 'letter' ink-settle reveal personality with automatic editor-static freeze and prefers-reduced-motion support."
+    },
+    {
+      "candidate": "lucide-react",
+      "decision": "Adopt",
+      "reason": "Already installed; lightweight accessible UI icons for RSVP, copy account, map links, audio controls, and floating dock."
+    },
+    {
+      "candidate": "Google Fonts via next/font (Gilda Display + La Belle Aurore + EB Garamond)",
+      "decision": "Adopt",
+      "reason": "Authentic French epistolary pairing distinct from Heritage (Cinzel + Pinyon + Baskerville), Magazine (Bodoni), Garden (Fraunces), and Riviera (Italiana). Script font reserved strictly for personal salutations, margin notes, and signatures."
+    },
+    {
+      "candidate": "Alpha-WebP Bespoke Stationery Assets (generate_image)",
+      "decision": "Adopt",
+      "reason": "Realistic bordeaux wax seal (25KB), antique watercolor garden rose (16KB), perforated romantic postage stamp (34KB), and subtle linen paper weave (4.5KB), alpha-extracted cleanly without halos."
+    },
+    {
+      "candidate": "Inline SVG Ink Marks & CSS 3D Envelope Fold",
+      "decision": "Adopt",
+      "reason": "Zero JS bundle cost for fountain-pen heart flourish, circular postmark cancellation rings, deckled letter edge mask, and GPU-composited rotateX envelope flap opening."
+    },
+    {
+      "candidate": "letter_ink_flourish (generate_image stream)",
+      "decision": "Fallback to inline SVG",
+      "reason": "Stream returned empty response; replaced cleanly with bespoke crisp retina SVG fountain-pen ink divider without retrying."
+    },
+    {
+      "candidate": "gsap / lottie-react / html-to-image / roughjs / paper.js",
+      "decision": "Reject",
+      "reason": "Unnecessary bundle weight (~50-120KB gzip) and SSR/hydration overhead; CSS 3D transforms + Motion + alpha-WebP art deliver superior tactile stationery fidelity with 0 new npm dependencies."
+    }
+  ],
+  "bundleImpact": {
+    "newNpmDependencies": 0,
+    "assetBytesTotal": 80544
+  }
+}

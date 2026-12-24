@@ -277,6 +277,7 @@ function DocumentRendererInner({
     <InvitationRuntimeProvider
       invitationSlug={invitationSlug}
       invitationId={invitationId}
+      templateId={activeTemplate?.id}
       metaTitle={doc.meta.title}
       coupleNames={doc.couple.displayPair}
       brideShortName={doc.couple.bride.shortName}

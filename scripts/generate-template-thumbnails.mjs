@@ -18,6 +18,7 @@ const TEMPLATES = [
   "the-magazine",
   "the-garden",
   "the-riviera",
+  "the-letter",
 ];
 
 mkdirSync(OUT_DIR, { recursive: true });

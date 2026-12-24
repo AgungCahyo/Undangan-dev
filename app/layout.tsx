@@ -4,9 +4,12 @@ import {
   Cinzel,
   Cormorant_Garamond,
   DM_Sans,
+  EB_Garamond,
   Fraunces,
+  Gilda_Display,
   IBM_Plex_Mono,
   Italiana,
+  La_Belle_Aurore,
   Libre_Baskerville,
   Lora,
   Marcellus,
@@ -136,6 +139,30 @@ const outfit = Outfit({
   preload: false,
 });
 
+const gilda = Gilda_Display({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-gilda",
+  display: "swap",
+  preload: false,
+});
+
+const laBelle = La_Belle_Aurore({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-la-belle",
+  display: "swap",
+  preload: false,
+});
+
+const ebGaramond = EB_Garamond({
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  variable: "--font-eb-garamond",
+  display: "swap",
+  preload: false,
+});
+
 const defaultDescription =
   "Platform undangan pernikahan digital untuk membuat, menyesuaikan secara visual, mengelola tamu, RSVP, ucapan, dan PhotoBooth dalam satu ruang kerja.";
 
@@ -174,7 +201,7 @@ export default function RootLayout({
       lang="id"
       data-theme={defaultTheme}
       suppressHydrationWarning
-      className={`scroll-smooth ${cormorant.variable} ${dmSans.variable} ${playfair.variable} ${cinzel.variable} ${jakarta.variable} ${lora.variable} ${pinyon.variable} ${bodoni.variable} ${marcellus.variable} ${baskerville.variable} ${fraunces.variable} ${sourceSerif.variable} ${ibmMono.variable} ${italiana.variable} ${outfit.variable}`}
+      className={`scroll-smooth ${cormorant.variable} ${dmSans.variable} ${playfair.variable} ${cinzel.variable} ${jakarta.variable} ${lora.variable} ${pinyon.variable} ${bodoni.variable} ${marcellus.variable} ${baskerville.variable} ${fraunces.variable} ${sourceSerif.variable} ${ibmMono.variable} ${italiana.variable} ${outfit.variable} ${gilda.variable} ${laBelle.variable} ${ebGaramond.variable}`}
     >
       <head>
         <style dangerouslySetInnerHTML={{ __html: getThemeCss() }} />

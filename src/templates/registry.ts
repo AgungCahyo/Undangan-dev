@@ -26,6 +26,7 @@ import { theMagazineComponents } from "./the-magazine/components";
 import { theGardenTemplate } from "./the-garden";
 import { theGardenComponents } from "./the-garden/components";
 import { theRivieraDesignSystem, theRivieraComponents } from "./the-riviera";
+import { theLetterDesignSystem, theLetterComponents } from "./the-letter";
 
 export const TEMPLATE_DESIGN_SYSTEMS: Record<TemplateId, TemplateDesignSystem> = {
   "botanical-sage": botanicalSageTemplate,
@@ -39,6 +40,7 @@ export const TEMPLATE_DESIGN_SYSTEMS: Record<TemplateId, TemplateDesignSystem> =
   "the-magazine": theMagazineTemplate,
   "the-garden": theGardenTemplate,
   "the-riviera": theRivieraDesignSystem,
+  "the-letter": theLetterDesignSystem,
 };
 
 export const TEMPLATE_DESIGN_SYSTEM_LIST: readonly TemplateDesignSystem[] = [
@@ -53,6 +55,7 @@ export const TEMPLATE_DESIGN_SYSTEM_LIST: readonly TemplateDesignSystem[] = [
   theMagazineTemplate,
   theGardenTemplate,
   theRivieraDesignSystem,
+  theLetterDesignSystem,
 ];
 
 const TEMPLATE_COMPONENT_BUNDLES: Record<TemplateId, TemplateComponentOverrides> = {
@@ -67,6 +70,7 @@ const TEMPLATE_COMPONENT_BUNDLES: Record<TemplateId, TemplateComponentOverrides>
   "the-magazine": theMagazineComponents,
   "the-garden": theGardenComponents,
   "the-riviera": theRivieraComponents,
+  "the-letter": theLetterComponents,
 };
 
 const THEME_FALLBACK_TEMPLATE_MAP: Partial<Record<ThemeName, TemplateId>> = {

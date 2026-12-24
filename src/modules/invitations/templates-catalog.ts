@@ -1011,6 +1011,185 @@ function makeTheRivieraDocument(): InvitationDocumentV1 {
   );
 }
 
+function makeTheLetterDocument(): InvitationDocumentV1 {
+  const base = structuredClone(nadiaDimasDocument);
+  base.meta.title = "Elena & Adrian — Surat Cinta";
+  base.meta.description = "Undangan pernikahan korespondensi romantis Elena Maharani & Adrian Kusuma.";
+  base.template = { id: "the-letter", version: "1.0.0" };
+  base.theme = {
+    name: "rose-gold",
+    allowGuestThemeSwitch: false,
+  };
+  base.cover = {
+    label: "SURAT UNDANGAN PRIBADI",
+    image: "/images/gallery-2.jpg",
+    guestGreetingLabel: "Kepada Yth.",
+    openHint: "Ketuk segel lilin untuk membuka amplop",
+    layoutVariant: "asymmetric",
+    showCornerFrame: true,
+    showFlourish: true,
+    showMonogram: true,
+  };
+  base.couple = {
+    bride: {
+      ...base.couple.bride,
+      name: "Elena Maharani",
+      fullName: "Elena Maharani Puspita",
+      displayName: "Elena",
+      shortName: "Elena",
+      monogramInitial: "E",
+      roleLabel: "Mempelai Wanita",
+      parents: ["Bp. Hendrawan Puspita", "Ibu Ratna Wijaya"],
+    },
+    groom: {
+      ...base.couple.groom,
+      name: "Adrian Kusuma",
+      fullName: "Adrian Pratama Kusuma",
+      displayName: "Adrian",
+      shortName: "Adrian",
+      monogramInitial: "A",
+      roleLabel: "Mempelai Pria",
+      parents: ["Bp. Budi Kusuma", "Ibu Kartika Sari"],
+    },
+    displayPair: "Elena & Adrian",
+  };
+  base.wedding = {
+    date: "2027-11-14",
+    displayDate: "14 November 2027",
+    timezone: "Asia/Jakarta",
+  };
+  base.sections = base.sections.map((section) => {
+    if (section.type === "quote") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          text: "Apa pun yang membentuk jiwa kita, jiwa kita berdua tercipta dari hal yang sama.",
+          translation: "Setiap surat yang kutulis selalu bermuara pada namamu dan rumah yang akan kita bangun bersama.",
+          reference: "Catatan Korespondensi",
+        },
+      };
+    }
+    if (section.type === "story") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          sectionLabel: "Himpunan Surat Kami",
+          items: [
+            {
+              id: "lt-s1",
+              date: "Oktober 2023",
+              title: "Surat Pertama di Toko Buku",
+              description: "Sebuah catatan kecil yang terselip di halaman buku puisi mempertemukan dua pembaca yang tidak pernah menyangka akan berbagi kisah panjang.",
+            },
+            {
+              id: "lt-s2",
+              date: "Mei 2025",
+              title: "Sore Hujan & Secangkir Teh",
+              description: "Di meja pojok kafe tua, kami bercerita hingga lampu kota menyala dan menyadari bahwa pulang selalu berarti berada di sisi satu sama lain.",
+            },
+            {
+              id: "lt-s3",
+              date: "Februari 2026",
+              title: "Sebuah Amplop Bersegel Lilin",
+              description: "Di bawah cahaya lilin hangat, satu pertanyaan sederhana diakhiri dengan senyum dan janji untuk menulis bab kehidupan berikutnya bersama.",
+            },
+          ],
+        },
+      };
+    }
+    if (section.type === "events") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          sectionLabel: "Jadwal Pertemuan",
+          items: [
+            {
+              id: "akad-letter",
+              title: "Akad Nikah",
+              dateISO: "2027-11-14",
+              dayName: "Minggu",
+              times: [{ label: "Pagi", value: "08:30 – 10:00 WIB" }],
+              venue: "Paviliun Taman Menteng",
+              address: "Jl. Teuku Umar No. 28, Menteng, Jakarta Pusat",
+              mapsUrl: "https://maps.google.com/?q=Menteng+Jakarta+Pusat",
+              rsvpEnabled: true,
+            },
+            {
+              id: "resepsi-letter",
+              title: "Jamuan Intim",
+              dateISO: "2027-11-14",
+              dayName: "Minggu",
+              times: [{ label: "Siang", value: "11:30 – 15:00 WIB" }],
+              venue: "Rumah Kaca Botanical Hall",
+              address: "Jl. Taman Sunda Kelapa No. 12, Jakarta Pusat",
+              mapsUrl: "https://maps.google.com/?q=Taman+Sunda+Kelapa+Jakarta",
+              rsvpEnabled: true,
+            },
+          ],
+        },
+      };
+    }
+    if (section.type === "gallery") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          sectionLabel: "Scrapbook Kenangan",
+          items: [
+            { id: "lt1", src: "/images/gallery-2.jpg", alt: "Sore hangat berdua", aspect: "wide" },
+            { id: "lt2", src: "/images/gallery-1.jpg", alt: "Langkah pertama", aspect: "tall" },
+            { id: "lt3", src: "/images/gallery-3.jpg", alt: "Tawa di balik tirai", aspect: "tall" },
+            { id: "lt4", src: "/images/gallery-4.jpg", alt: "Cahaya jendela pagi", aspect: "tall" },
+            { id: "lt5", src: "/images/gallery-5.jpg", alt: "Janji yang terjaga", aspect: "square" },
+          ],
+        },
+      };
+    }
+    if (section.type === "closing") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          eyebrow: "Dengan cinta,",
+          signatureHeading: "Elena & Adrian",
+          familyNote: "Keluarga Besar Puspita & Kusuma",
+        },
+      };
+    }
+    return section;
+  });
+
+  // Ensure Catch the Love mini-game section is enabled and visible right before closing
+  const hasGame = base.sections.some((s) => s.type === "catch_the_love");
+  if (hasGame) {
+    base.sections = base.sections.map((s) =>
+      s.type === "catch_the_love" ? { ...s, visible: true } : s
+    );
+  } else {
+    const closingIdx = base.sections.findIndex((s) => s.type === "closing");
+    const gameSection = {
+      id: "game-letter",
+      type: "catch_the_love" as const,
+      visible: true,
+      props: {},
+    };
+    if (closingIdx >= 0) {
+      base.sections.splice(closingIdx, 0, gameSection);
+    } else {
+      base.sections.push(gameSection);
+    }
+  }
+
+  return parseInvitationDocument(
+    ensureCoreTemplateSections(base, {
+      accountNumberPrefix: "89004400",
+    })
+  );
+}
+
 export const TEMPLATE_CATALOG: readonly TemplateCatalogItem[] = [
   {
     key: "botanical-sage",
@@ -1159,6 +1338,20 @@ export const TEMPLATE_CATALOG: readonly TemplateCatalogItem[] = [
     previewImage: "/images/templates/thumb-the-riviera.jpg",
     highlights: ["Ilustrasi Amalfi & Lemon", "Ubin Majolica & Italiana", "Itinerari & Kartu Pos Ucapan"],
     document: makeTheRivieraDocument(),
+  },
+  {
+    key: "the-letter",
+    slug: "the-letter",
+    label: "The Letter",
+    tagline: "Surat cinta personal bersegel lilin & kenangan intim",
+    description:
+      "Pengalaman korespondensi romantis ala stationery Prancis: sampul amplop 3D bersegel lilin interaktif, perangko & cap pos, bab surat kisah cinta, kolase polaroid bertape, kartu balas RSVP, serta tanda tangan pena.",
+    category: "classic",
+    tier: "free",
+    theme: "rose-gold",
+    previewImage: "/images/templates/thumb-the-letter.jpg",
+    highlights: ["Amplop 3D & Segel Lilin", "Gilda Display & La Belle Aurore", "Scrapbook Polaroid & RSVP"],
+    document: makeTheLetterDocument(),
   },
 ] as const;
 

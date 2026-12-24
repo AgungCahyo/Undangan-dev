@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useMemo, type ReactNode } from "react";
+import type { TemplateId } from "@/src/templates/types";
 
 export type InvitationRenderMode = "editor" | "preview" | "published";
 
@@ -18,6 +19,7 @@ export function resolveInvitationRenderMode(options: {
 export interface InvitationRuntimeValue {
   invitationSlug?: string;
   invitationId?: string;
+  templateId?: TemplateId;
   metaTitle?: string;
   coupleNames?: string;
   brideShortName?: string;
@@ -37,6 +39,7 @@ const InvitationRuntimeContext = createContext<InvitationRuntimeValue>({
 export function InvitationRuntimeProvider({
   invitationSlug,
   invitationId,
+  templateId,
   metaTitle,
   coupleNames,
   brideShortName,
@@ -51,6 +54,7 @@ export function InvitationRuntimeProvider({
     () => ({
       invitationSlug,
       invitationId,
+      templateId,
       metaTitle,
       coupleNames,
       brideShortName,
@@ -62,6 +66,7 @@ export function InvitationRuntimeProvider({
     [
       invitationSlug,
       invitationId,
+      templateId,
       metaTitle,
       coupleNames,
       brideShortName,

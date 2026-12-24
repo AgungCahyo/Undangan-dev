@@ -19,6 +19,7 @@ import {
 import { DocumentRenderer } from "@/src/components/invitation/DocumentRenderer";
 import { InvitationRuntimeProvider } from "@/src/context/InvitationRuntimeContext";
 import { ThemeProvider } from "@/src/hooks/useTheme";
+import { CATCH_LOVE_THEMES, resolveCatchLoveTheme } from "@/src/lib/catch-love-themes";
 
 const CORE_SECTION_TYPES = [
   "quote",
@@ -54,8 +55,8 @@ function renderWithRuntime(
 }
 
 describe("Template component completeness & parity", () => {
-  it("includes every core invitation section in all 11 catalog preview documents", () => {
-    expect(TEMPLATE_CATALOG).toHaveLength(11);
+  it("includes every core invitation section in all 12 catalog preview documents", () => {
+    expect(TEMPLATE_CATALOG).toHaveLength(12);
 
     for (const item of TEMPLATE_CATALOG) {
       const validation = validateInvitationDocument(item.document);
@@ -369,5 +370,18 @@ describe("Template component completeness & parity", () => {
 
       expect(editorHtml, `${item.key} editor should not render <audio>`).not.toContain("<audio");
     }
+  });
+
+  it("provides dedicated Catch the Love mini-game themes for all 12 templates", () => {
+    expect(Object.keys(CATCH_LOVE_THEMES)).toHaveLength(TEMPLATE_DESIGN_SYSTEM_LIST.length);
+    const seenLabels = new Set<string>();
+    for (const ds of TEMPLATE_DESIGN_SYSTEM_LIST) {
+      const cfg = resolveCatchLoveTheme(ds.id);
+      expect(cfg.id).toBe(ds.id);
+      expect(cfg.title.length).toBeGreaterThan(2);
+      expect(cfg.canvasBg.length).toBeGreaterThan(3);
+      seenLabels.add(`${cfg.id}:${cfg.spriteStyle}:${cfg.catcherStyle}`);
+    }
+    expect(seenLabels.size).toBe(TEMPLATE_DESIGN_SYSTEM_LIST.length);
   });
 });

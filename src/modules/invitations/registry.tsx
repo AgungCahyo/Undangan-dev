@@ -232,9 +232,14 @@ export const COMPONENT_REGISTRY: ComponentRegistryMap = {
     description: "Permainan mini interaktif untuk tamu undangan.",
     defaultVisible: true,
     supportsGuestContext: true,
-    render: (_section, { guestName }) => {
+    render: (_section, { document, guestName }) => {
       const normalized = guestName && guestName !== "Tamu" ? guestName : undefined;
-      return <CatchTheLove guestName={normalized} />;
+      return (
+        <CatchTheLove
+          guestName={normalized}
+          templateId={document.template?.id}
+        />
+      );
     },
   },
   digital_gift: {

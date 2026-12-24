@@ -37,8 +37,8 @@ import { FloatingBar } from "@/src/components/FloatingBar";
 import { nadiaDimasDocument } from "@/src/modules/invitations/seeds/nadia-dimas";
 
 describe("Independent template design systems", () => {
-  it("registers all 10 catalog templates with unique IDs, namespaces, capabilities, and distinct archetypes", () => {
-    expect(TEMPLATE_DESIGN_SYSTEM_LIST.length).toBe(10);
+  it("registers all 11 catalog templates with unique IDs, namespaces, capabilities, and distinct archetypes", () => {
+    expect(TEMPLATE_DESIGN_SYSTEM_LIST.length).toBe(11);
 
     const ids = new Set<string>();
     const namespaces = new Set<string>();
@@ -202,7 +202,7 @@ describe("Independent template design systems", () => {
         ).toBe(false);
         seenForSlot.add(comp);
       }
-      expect(seenForSlot.size).toBe(10);
+      expect(seenForSlot.size).toBe(11);
     }
   });
 
@@ -258,6 +258,8 @@ describe("Independent template design systems", () => {
     expect(bodyHtmlByTemplate.get("the-magazine")).toContain('data-kn-template-component="magazine-floating-bar"');
     expect(bodyHtmlByTemplate.get("the-garden")).toContain('data-kn-role="garden-couple-grid"');
     expect(bodyHtmlByTemplate.get("the-garden")).toContain('data-kn-template-component="garden-floating-bar"');
+    expect(bodyHtmlByTemplate.get("the-riviera")).toContain('data-kn-role="riviera-couple-grid"');
+    expect(bodyHtmlByTemplate.get("the-riviera")).toContain('data-kn-template-component="riviera-floating-bar"');
   });
 
   it("switches template design systems without losing user content, music, photos, or Visual Studio overrides", () => {

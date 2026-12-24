@@ -1,0 +1,31 @@
+{
+  "template": "the-riviera",
+  "evaluatedAt": "2026-12-24T07:33:00.156Z",
+  "decisions": [
+    {
+      "candidate": "motion (motion/react)",
+      "decision": "Adopt",
+      "reason": "Already bundled; drives TemplateReveal + bespoke 'riviera' eased tide deceleration and editor static mode."
+    },
+    {
+      "candidate": "lucide-react",
+      "decision": "Adopt",
+      "reason": "Already bundled; crisp vector icons for travel itinerary map pins, RSVP, audio player, and lightbox."
+    },
+    {
+      "candidate": "Inline SVG + CSS Masks/Radials",
+      "decision": "Adopt",
+      "reason": "Zero JS overhead for Amalfi scalloped stamp perforation, undulating sea-wave hairlines, compass dividers, and arch geometry."
+    },
+    {
+      "candidate": "Alpha-WebP Custom Illustrations (generate_image)",
+      "decision": "Adopt",
+      "reason": "Authentic Italian Sorrento lemon branch, Amalfi cliffside watercolor, Vietri majolica ceramic border, and coastal sun emblem."
+    },
+    {
+      "candidate": "gsap / lottie-react / roughjs",
+      "decision": "Reject",
+      "reason": "Unnecessary bundle weight (~45-90KB gzip), conflicts with Next.js SSR & editor freeze guarantees cleanly solved by Motion + CSS transforms."
+    }
+  ]
+}

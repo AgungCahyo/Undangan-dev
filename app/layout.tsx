@@ -6,9 +6,11 @@ import {
   DM_Sans,
   Fraunces,
   IBM_Plex_Mono,
+  Italiana,
   Libre_Baskerville,
   Lora,
   Marcellus,
+  Outfit,
   Pinyon_Script,
   Playfair_Display,
   Plus_Jakarta_Sans,
@@ -119,6 +121,21 @@ const ibmMono = IBM_Plex_Mono({
   preload: false,
 });
 
+const italiana = Italiana({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-italiana",
+  display: "swap",
+  preload: false,
+});
+
+const outfit = Outfit({
+  subsets: ["latin"],
+  variable: "--font-outfit",
+  display: "swap",
+  preload: false,
+});
+
 const defaultDescription =
   "Platform undangan pernikahan digital untuk membuat, menyesuaikan secara visual, mengelola tamu, RSVP, ucapan, dan PhotoBooth dalam satu ruang kerja.";
 
@@ -157,7 +174,7 @@ export default function RootLayout({
       lang="id"
       data-theme={defaultTheme}
       suppressHydrationWarning
-      className={`scroll-smooth ${cormorant.variable} ${dmSans.variable} ${playfair.variable} ${cinzel.variable} ${jakarta.variable} ${lora.variable} ${pinyon.variable} ${bodoni.variable} ${marcellus.variable} ${baskerville.variable} ${fraunces.variable} ${sourceSerif.variable} ${ibmMono.variable}`}
+      className={`scroll-smooth ${cormorant.variable} ${dmSans.variable} ${playfair.variable} ${cinzel.variable} ${jakarta.variable} ${lora.variable} ${pinyon.variable} ${bodoni.variable} ${marcellus.variable} ${baskerville.variable} ${fraunces.variable} ${sourceSerif.variable} ${ibmMono.variable} ${italiana.variable} ${outfit.variable}`}
     >
       <head>
         <style dangerouslySetInnerHTML={{ __html: getThemeCss() }} />

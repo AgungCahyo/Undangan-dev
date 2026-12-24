@@ -860,6 +860,157 @@ function makeTheGardenDocument(): InvitationDocumentV1 {
   );
 }
 
+function makeTheRivieraDocument(): InvitationDocumentV1 {
+  const base = structuredClone(nadiaDimasDocument);
+  base.meta.title = "Clarissa & Matteo — Edizione Amalfi";
+  base.meta.description = "Undangan pernikahan destinasi pesisir Clarissa Putri & Matteo Bellini.";
+  base.template = { id: "the-riviera", version: "1.0.0" };
+  base.theme = {
+    name: "sapphire",
+    allowGuestThemeSwitch: false,
+  };
+  base.cover = {
+    label: "EDIZIONE AMALFI",
+    image: "/images/gallery-1.jpg",
+    guestGreetingLabel: "Kepada Yth. Bapak/Ibu/Saudara/i",
+    openHint: "Ketuk untuk membuka kartu perjalanan kami",
+    layoutVariant: "asymmetric",
+    showCornerFrame: true,
+    showFlourish: true,
+    showMonogram: true,
+  };
+  base.couple = {
+    bride: {
+      ...base.couple.bride,
+      name: "Clarissa Aurelia",
+      fullName: "Clarissa Aurelia Hartono",
+      displayName: "Clarissa",
+      shortName: "Clarissa",
+      monogramInitial: "C",
+      roleLabel: "Mempelai Wanita",
+      parents: ["Bp. Gunawan Hartono", "Ibu Marlina Kusuma"],
+    },
+    groom: {
+      ...base.couple.groom,
+      name: "Matteo Bellini",
+      fullName: "Matteo Lorenzo Bellini",
+      displayName: "Matteo",
+      shortName: "Matteo",
+      monogramInitial: "M",
+      roleLabel: "Mempelai Pria",
+      parents: ["Sig. Marco Bellini", "Sig.ra Elena Rossi"],
+    },
+    displayPair: "Clarissa & Matteo",
+  };
+  base.wedding = {
+    date: "2027-09-18",
+    displayDate: "18 September 2027",
+    timezone: "Asia/Makassar",
+  };
+  base.sections = base.sections.map((section) => {
+    if (section.type === "quote") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          text: "Amare non è guardarsi l’un l’altro, ma guardare insieme verso lo stesso orizzonte.",
+          translation: "Cinta bukan hanya saling memandang, melainkan bersama menatap cakrawala yang sama di tepi laut.",
+          reference: "Filosofi Pesisir Mediterania",
+        },
+      };
+    }
+    if (section.type === "story") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          sectionLabel: "Diario di Viaggio",
+          items: [
+            {
+              id: "rv-s1",
+              date: "Musim Panas 2024",
+              title: "Pertemuan di Teras Positano",
+              description: "Secangkir espresso pagi dan obrolan tentang arsitektur tebing laut mengawali persahabatan hangat kami.",
+            },
+            {
+              id: "rv-s2",
+              date: "Oktober 2025",
+              title: "Senja Panjang di Uluwatu",
+              description: "Di hadapan samudra biru yang membentang, kami sepakat menuliskan bab perjalanan hidup bersama.",
+            },
+          ],
+        },
+      };
+    }
+    if (section.type === "events") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          sectionLabel: "Itinerari Acara",
+          items: [
+            {
+              id: "ceremony-riviera",
+              title: "Pemberkatan Tepi Tebing",
+              dateISO: "2027-09-18",
+              dayName: "Sabtu",
+              times: [{ label: "Sore", value: "16:00 – 17:30 WITA" }],
+              venue: "Kapel Terazza Azzurra, Pecatu",
+              address: "Jl. Pantai Karang Cliffside No. 18, Uluwatu, Bali",
+              mapsUrl: "https://maps.google.com/?q=Uluwatu+Bali",
+              rsvpEnabled: true,
+            },
+            {
+              id: "dinner-riviera",
+              title: "Jamuan Malam Mediterania",
+              dateISO: "2027-09-18",
+              dayName: "Sabtu",
+              times: [{ label: "Malam", value: "18:30 – 22:00 WITA" }],
+              venue: "Villa Limonaia Courtyard",
+              address: "Jl. Goa Lempeh Teras Barat No. 9, Pecatu, Bali",
+              mapsUrl: "https://maps.google.com/?q=Pecatu+Bali",
+              rsvpEnabled: true,
+            },
+          ],
+        },
+      };
+    }
+    if (section.type === "gallery") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          sectionLabel: "Galeri Pesisir",
+          items: [
+            { id: "rv1", src: "/images/gallery-4.jpg", alt: "Cahaya pagi pesisir", aspect: "wide" },
+            { id: "rv2", src: "/images/gallery-3.jpg", alt: "Langkah di beranda batu", aspect: "tall" },
+            { id: "rv3", src: "/images/gallery-2.jpg", alt: "Musim panas berdua", aspect: "tall" },
+            { id: "rv4", src: "/images/gallery-5.jpg", alt: "Teras lemon sore", aspect: "tall" },
+            { id: "rv5", src: "/images/gallery-6.jpg", alt: "Senja Mediterania", aspect: "square" },
+          ],
+        },
+      };
+    }
+    if (section.type === "closing") {
+      return {
+        ...section,
+        props: {
+          ...section.props,
+          eyebrow: "Arrivederci con Amore",
+          signatureHeading: "Clarissa & Matteo",
+          familyNote: "Keluarga Besar Hartono & Bellini",
+        },
+      };
+    }
+    return section;
+  });
+  return parseInvitationDocument(
+    ensureCoreTemplateSections(base, {
+      accountNumberPrefix: "88005500",
+    })
+  );
+}
+
 export const TEMPLATE_CATALOG: readonly TemplateCatalogItem[] = [
   {
     key: "botanical-sage",
@@ -994,6 +1145,20 @@ export const TEMPLATE_CATALOG: readonly TemplateCatalogItem[] = [
     previewImage: "/images/templates/thumb-the-garden.jpg",
     highlights: ["Ilustrasi Herbarium Cat Air", "Fraunces & Source Serif 4", "Contact Sheet & Amplop Benih"],
     document: makeTheGardenDocument(),
+  },
+  {
+    key: "the-riviera",
+    slug: "the-riviera",
+    label: "The Riviera",
+    tagline: "Musim panas pesisir Amalfi, cerah & penuh kisah",
+    description:
+      "Desain pernikahan destinasi Mediterania: sampul kartu pos Amalfi berbingkai cap prangko, ilustrasi lemon Sorrento & ubin keramik majolica, tipografi Italiana, itinerari perjalanan, serta penutup panorama tebing laut.",
+    category: "editorial",
+    tier: "free",
+    theme: "sapphire",
+    previewImage: "/images/templates/thumb-the-riviera.jpg",
+    highlights: ["Ilustrasi Amalfi & Lemon", "Ubin Majolica & Italiana", "Itinerari & Kartu Pos Ucapan"],
+    document: makeTheRivieraDocument(),
   },
 ] as const;
 

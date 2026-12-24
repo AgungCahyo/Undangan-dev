@@ -54,8 +54,8 @@ function renderWithRuntime(
 }
 
 describe("Template component completeness & parity", () => {
-  it("includes every core invitation section in all 10 catalog preview documents", () => {
-    expect(TEMPLATE_CATALOG).toHaveLength(10);
+  it("includes every core invitation section in all 11 catalog preview documents", () => {
+    expect(TEMPLATE_CATALOG).toHaveLength(11);
 
     for (const item of TEMPLATE_CATALOG) {
       const validation = validateInvitationDocument(item.document);

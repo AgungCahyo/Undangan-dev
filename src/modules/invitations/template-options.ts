@@ -8,7 +8,8 @@ export type StarterTemplateKey =
   | "classic-signature"
   | "the-heritage"
   | "the-magazine"
-  | "the-garden";
+  | "the-garden"
+  | "the-riviera";
 
 export interface StarterTemplateOption {
   key: StarterTemplateKey;
@@ -33,4 +34,5 @@ export const STARTER_TEMPLATE_OPTIONS: readonly StarterTemplateOption[] = [
   { key: "the-heritage", label: "The Heritage", previewImage: "/images/templates/thumb-the-heritage.jpg", tier: "free", categoryLabel: "Klasik" },
   { key: "the-magazine", label: "The Magazine", previewImage: "/images/templates/thumb-the-magazine.jpg", tier: "free", categoryLabel: "Editorial" },
   { key: "the-garden", label: "The Garden", previewImage: "/images/templates/thumb-the-garden.jpg", tier: "free", categoryLabel: "Botanical" },
+  { key: "the-riviera", label: "The Riviera", previewImage: "/images/templates/thumb-the-riviera.jpg", tier: "free", categoryLabel: "Editorial" },
 ] as const;

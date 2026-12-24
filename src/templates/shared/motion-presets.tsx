@@ -14,7 +14,8 @@ export type TemplateMotionPersonality =
   | "minimal"
   | "heritage"
   | "magazine"
-  | "garden";
+  | "garden"
+  | "riviera";
 
 export interface TemplateMotionPreset {
   personality: TemplateMotionPersonality;
@@ -141,6 +142,17 @@ export const TEMPLATE_MOTION_PRESETS: Record<TemplateMotionPersonality, Template
     xOffset: 0,
     scaleFrom: 0.982,
     staggerStep: 0.085,
+  },
+  // The Riviera: warm sunlit Mediterranean tide glide with gentle coastal breeze deceleration
+  riviera: {
+    personality: "riviera",
+    duration: 0.86,
+    fastDuration: 0.44,
+    ease: [0.22, 0.92, 0.3, 1],
+    yOffset: 12,
+    xOffset: 0,
+    scaleFrom: 0.986,
+    staggerStep: 0.075,
   },
 };
 

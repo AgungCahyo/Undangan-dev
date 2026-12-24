@@ -36,7 +36,8 @@ export type TemplateId =
   | "classic-signature"
   | "the-heritage"
   | "the-magazine"
-  | "the-garden";
+  | "the-garden"
+  | "the-riviera";
 
 export type TemplateArchetype =
   | "botanical"
@@ -48,7 +49,8 @@ export type TemplateArchetype =
   | "signature"
   | "heritage"
   | "magazine"
-  | "garden";
+  | "garden"
+  | "riviera";
 
 export interface TemplateTypographyConfig {
   displayFontName: string;
@@ -99,7 +101,8 @@ export interface TemplateMotionConfig {
     | "signature"
     | "heritage"
     | "magazine"
-    | "garden";
+    | "garden"
+    | "riviera";
 }
 
 export interface TemplateDecorationConfig {
@@ -113,7 +116,8 @@ export interface TemplateDecorationConfig {
     | "wax-seal"
     | "engraved-stationery"
     | "editorial-masthead"
-    | "herbarium-specimen";
+    | "herbarium-specimen"
+    | "amalfi-postcard";
   buttonStyle:
     | "pill-soft"
     | "underline-editorial"
@@ -124,7 +128,8 @@ export interface TemplateDecorationConfig {
     | "hairline-seal"
     | "stationery-plate"
     | "editorial-index"
-    | "specimen-tab";
+    | "specimen-tab"
+    | "riviera-stamp";
   dividerStyle:
     | "botanical"
     | "gradient-hairline"
@@ -135,7 +140,8 @@ export interface TemplateDecorationConfig {
     | "ornament-hairline"
     | "engraved-flourish"
     | "masthead-rule"
-    | "pressed-sprig";
+    | "pressed-sprig"
+    | "majolica-wave";
   imageTreatment: string;
 }
 

@@ -102,7 +102,6 @@ const marcellus = Marcellus({
 
 const baskerville = Libre_Baskerville({
   subsets: ["latin"],
-  weight: ["400", "700"],
   style: ["normal", "italic"],
   variable: "--font-baskerville",
   display: "swap",
@@ -174,7 +173,6 @@ const ebGaramond = EB_Garamond({
 
 const syne = Syne({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
   variable: "--font-syne",
   display: "swap",
   preload: false,
@@ -182,7 +180,6 @@ const syne = Syne({
 
 const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
   variable: "--font-bricolage",
   display: "swap",
   preload: false,
@@ -190,7 +187,6 @@ const bricolage = Bricolage_Grotesque({
 
 const antonio = Antonio({
   subsets: ["latin"],
-  weight: ["400", "600", "700"],
   variable: "--font-antonio",
   display: "swap",
   preload: false,
@@ -207,7 +203,6 @@ const instrumentSerif = Instrument_Serif({
 
 const oswald = Oswald({
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
   variable: "--font-oswald",
   display: "swap",
   preload: false,
@@ -215,7 +210,6 @@ const oswald = Oswald({
 
 const manrope = Manrope({
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
   variable: "--font-manrope",
   display: "swap",
   preload: false,
@@ -223,7 +217,6 @@ const manrope = Manrope({
 
 const unbounded = Unbounded({
   subsets: ["latin"],
-  weight: ["500", "600", "700", "800", "900"],
   variable: "--font-unbounded",
   display: "swap",
   preload: false,
@@ -231,7 +224,6 @@ const unbounded = Unbounded({
 
 const chivo = Chivo({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
   style: ["normal", "italic"],
   variable: "--font-chivo",
   display: "swap",

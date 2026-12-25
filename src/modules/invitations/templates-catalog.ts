@@ -39,16 +39,38 @@ function ensureCoreTemplateSections(
     giftNote?: string;
     giftSubtitle?: string;
     accountNumberPrefix?: string;
+    imageBreakImage?: string;
+    imageBreakCaption?: string;
   } = {}
 ): InvitationDocumentV1 {
+  const tplId = doc.template?.id ?? "core";
   const sections = [...doc.sections];
-  const closingIdx = sections.findIndex((s) => s.type === "closing");
-  const insertAt = closingIdx >= 0 ? closingIdx : sections.length;
 
-  const toInsert: InvitationDocumentV1["sections"] = [];
+  // Ensure image_break exists right after events (or before story)
+  if (!sections.some((s) => s.type === "image_break")) {
+    const eventsIdx = sections.findIndex((s) => s.type === "events");
+    const storyIdx = sections.findIndex((s) => s.type === "story");
+    const insertBreakAt =
+      eventsIdx >= 0 ? eventsIdx + 1 : storyIdx >= 0 ? storyIdx : sections.length;
+    sections.splice(insertBreakAt, 0, {
+      id: `image-break-${tplId}`,
+      type: "image_break",
+      visible: true,
+      props: {
+        image: options.imageBreakImage ?? "/images/gallery-6.jpg",
+        caption: options.imageBreakCaption ?? "Sebuah jeda tenang menjelang hari bahagia.",
+      },
+    });
+  }
+
+  // Ensure wishes exists before closing
   if (!sections.some((s) => s.type === "wishes")) {
-    toInsert.push({
-      id: `wishes-${doc.template?.id ?? "core"}`,
+    const closingIdx = sections.findIndex((s) => s.type === "closing");
+    const giftIdx = sections.findIndex((s) => s.type === "digital_gift");
+    const insertWishesAt =
+      giftIdx >= 0 ? giftIdx : closingIdx >= 0 ? closingIdx : sections.length;
+    sections.splice(insertWishesAt, 0, {
+      id: `wishes-${tplId}`,
       type: "wishes",
       visible: true,
       props: {
@@ -56,10 +78,14 @@ function ensureCoreTemplateSections(
       },
     });
   }
+
+  // Ensure digital_gift exists before closing
   if (!sections.some((s) => s.type === "digital_gift")) {
+    const closingIdx = sections.findIndex((s) => s.type === "closing");
+    const insertGiftAt = closingIdx >= 0 ? closingIdx : sections.length;
     const prefix = options.accountNumberPrefix ?? "88001234";
-    toInsert.push({
-      id: `gift-${doc.template?.id ?? "core"}`,
+    sections.splice(insertGiftAt, 0, {
+      id: `gift-${tplId}`,
       type: "digital_gift",
       visible: true,
       props: {
@@ -71,7 +97,7 @@ function ensureCoreTemplateSections(
           options.giftSubtitle ?? "Silakan pilih tujuan tanda kasih di bawah ini.",
         methods: [
           {
-            id: `${doc.template?.id ?? "core"}-bank-bride`,
+            id: `${tplId}-bank-bride`,
             owner: "bride",
             type: "bank",
             label: "Bank Central Asia (BCA)",
@@ -79,7 +105,7 @@ function ensureCoreTemplateSections(
             accountHolder: doc.couple.bride.fullName || doc.couple.bride.name || "Mempelai Wanita",
           },
           {
-            id: `${doc.template?.id ?? "core"}-bank-groom`,
+            id: `${tplId}-bank-groom`,
             owner: "groom",
             type: "bank",
             label: "Bank Mandiri",
@@ -91,10 +117,32 @@ function ensureCoreTemplateSections(
     });
   }
 
-  if (toInsert.length > 0) {
-    sections.splice(insertAt, 0, ...toInsert);
+  // Ensure catch_the_love (mini game) exists and is visible right before digital_gift/closing
+  const gameIdx = sections.findIndex((s) => s.type === "catch_the_love");
+  if (gameIdx >= 0) {
+    sections[gameIdx] = { ...sections[gameIdx], visible: true };
+  } else {
+    const giftIdx = sections.findIndex((s) => s.type === "digital_gift");
+    const closingIdx = sections.findIndex((s) => s.type === "closing");
+    const insertGameAt =
+      giftIdx >= 0 ? giftIdx : closingIdx >= 0 ? closingIdx : sections.length;
+    sections.splice(insertGameAt, 0, {
+      id: `game-${tplId}`,
+      type: "catch_the_love",
+      visible: true,
+      props: {},
+    });
   }
-  return parseInvitationDocument({ ...doc, sections });
+
+  return parseInvitationDocument({
+    ...doc,
+    features: {
+      ...doc.features,
+      photoBooth: true,
+      floatingBar: true,
+    },
+    sections,
+  });
 }
 
 function formatIndonesianDayName(dateISO: string): string {
@@ -332,6 +380,8 @@ function makeBotanicalSageCatalogDocument(): InvitationDocumentV1 {
       wishesLabel: "Ucapan & Doa",
       giftLabel: "Tanda Kasih",
       accountNumberPrefix: "71002345",
+      imageBreakImage: "/images/templates/botanical-sage-v2/conservatory-courtyard.jpg",
+      imageBreakCaption: "Halaman pavilion konservatori menjelang hari bahagia.",
     }),
     {
       familyNote: "Keluarga Besar Adi & Nugroho",

@@ -11,6 +11,7 @@ import { assertCssIsStrictlyScoped } from "./types";
 import { DocumentRenderer } from "@/src/components/invitation/DocumentRenderer";
 import { ThemeProvider } from "@/src/hooks/useTheme";
 import { nadiaDimasDocument } from "@/src/modules/invitations/seeds/nadia-dimas";
+import { TEMPLATE_CATALOG } from "@/src/modules/invitations/templates-catalog";
 
 const REQUIRED_COMPONENT_KEYS = [
   "opening",
@@ -269,6 +270,39 @@ describe("Phase 2F — Universal Template Completeness", () => {
       );
       expect(html, `${key} published FloatingBar renders`).toContain('role="toolbar"');
       expect(html, `${key} renders multiple events`).toContain("Acara 3");
+    }
+  });
+
+  it("includes all 12 canonical visible sections, photoBooth, and floatingBar in every TEMPLATE_CATALOG preview document", () => {
+    const expectedSectionTypes = [
+      "quote",
+      "couple",
+      "countdown",
+      "events",
+      "image_break",
+      "story",
+      "gallery",
+      "rsvp",
+      "wishes",
+      "catch_the_love",
+      "digital_gift",
+      "closing",
+    ];
+
+    expect(TEMPLATE_CATALOG).toHaveLength(15);
+    for (const item of TEMPLATE_CATALOG) {
+      expect(item.document.features.photoBooth, `${item.slug} photoBooth enabled`).toBe(true);
+      expect(item.document.features.floatingBar, `${item.slug} floatingBar enabled`).toBe(true);
+
+      const visibleTypes = item.document.sections
+        .filter((s) => s.visible)
+        .map((s) => s.type);
+
+      for (const requiredType of expectedSectionTypes) {
+        expect(visibleTypes, `${item.slug} missing visible ${requiredType}`).toContain(
+          requiredType
+        );
+      }
     }
   });
 });

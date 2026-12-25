@@ -531,6 +531,7 @@ export function HeritageImageBreak({ image, caption }: TemplateImageBreakProps) 
 
   return (
     <section
+      id="image-break"
       data-kn-template-component="heritage-image-break"
       className="py-12 sm:py-16 bg-[var(--bg-secondary)]"
     >

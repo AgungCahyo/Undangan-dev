@@ -552,6 +552,7 @@ export function CelebrationImageBreak(props: TemplateImageBreakProps) {
 
   return (
     <section
+      id="image-break"
       data-kn-template-component="celebration-image-break"
       className="cb-section cb-surface-paper py-10 sm:py-14"
     >

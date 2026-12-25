@@ -511,6 +511,7 @@ export function MagazineImageBreak({ image, caption }: TemplateImageBreakProps) 
 
   return (
     <section
+      id="image-break"
       data-kn-template-component="magazine-image-break"
       className="py-6 sm:py-10 bg-[var(--bg-secondary)] border-y border-[#1A1918]"
     >

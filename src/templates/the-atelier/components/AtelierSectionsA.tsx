@@ -664,6 +664,7 @@ export function AtelierImageBreak(props: TemplateImageBreakProps) {
 
   return (
     <section
+      id="image-break"
       data-kn-template-component="atelier-image-break"
       className="at-surface-plaster py-12 sm:py-16 border-b border-[var(--at-rule)]"
     >

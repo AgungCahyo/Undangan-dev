@@ -627,6 +627,7 @@ export function RivieraImageBreak(props: TemplateImageBreakProps) {
 
   return (
     <section
+      id="image-break"
       data-kn-template-component="riviera-image-break"
       className="rv-surface-sand py-10 sm:py-14 border-y border-[var(--rv-rule)]"
     >

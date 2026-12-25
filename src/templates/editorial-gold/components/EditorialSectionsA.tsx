@@ -160,6 +160,7 @@ export function EditorialQuote(props: TemplateQuoteProps) {
 
   return (
     <section
+      id="quote"
       data-kn-render-mode={renderMode}
       className="relative section bg-[var(--bg-secondary)] overflow-x-clip border-y border-[var(--border-subtle)]"
     >
@@ -478,6 +479,7 @@ export function EditorialImageBreak({
     if (renderMode === "editor") {
       return (
         <section
+          id="image-break"
           data-kn-render-mode={renderMode}
           className="bg-[var(--bg-primary)] overflow-x-clip border-y border-[var(--border-subtle)] py-10 text-center"
         >
@@ -493,6 +495,7 @@ export function EditorialImageBreak({
 
   return (
     <section
+      id="image-break"
       data-kn-render-mode={renderMode}
       className="bg-[var(--bg-primary)] overflow-x-clip border-y border-[var(--border-subtle)]"
     >

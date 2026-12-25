@@ -580,6 +580,7 @@ export function BotanicalV2ImageBreak({
 
   return (
     <section
+      id="image-break"
       data-kn-render-mode={renderMode}
       data-kn-template-component="botanical-image-break"
       className="bs2-surface-stone py-10 sm:py-14 px-4 sm:px-8 overflow-x-clip"

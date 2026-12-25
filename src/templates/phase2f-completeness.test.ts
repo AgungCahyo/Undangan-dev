@@ -289,6 +289,21 @@ describe("Phase 2F — Universal Template Completeness", () => {
       "closing",
     ];
 
+    const expectedDomIds = [
+      "quote",
+      "couple",
+      "countdown",
+      "events",
+      "image-break",
+      "story",
+      "gallery",
+      "rsvp",
+      "wishes",
+      "game",
+      "gift",
+      "closing",
+    ];
+
     expect(TEMPLATE_CATALOG).toHaveLength(15);
     for (const item of TEMPLATE_CATALOG) {
       expect(item.document.features.photoBooth, `${item.slug} photoBooth enabled`).toBe(true);
@@ -303,6 +318,31 @@ describe("Phase 2F — Universal Template Completeness", () => {
           requiredType
         );
       }
+
+      const previewHtml = renderToStaticMarkup(
+        createElement(
+          ThemeProvider,
+          null,
+          createElement(DocumentRenderer, {
+            document: item.document,
+            renderMode: "preview",
+            skipOpening: true,
+            isPreview: true,
+          })
+        )
+      );
+
+      for (const domId of expectedDomIds) {
+        expect(previewHtml, `${item.slug} preview HTML missing id="${domId}"`).toContain(
+          `id="${domId}"`
+        );
+      }
+      expect(previewHtml, `${item.slug} preview missing FloatingBar nav trigger`).toContain(
+        'data-kn-floating-nav-trigger="true"'
+      );
+      expect(previewHtml, `${item.slug} preview missing PhotoBooth button`).toMatch(
+        /PhotoBooth|Photo Booth/i
+      );
     }
   });
 });

@@ -547,6 +547,7 @@ export function NoirImageBreak(props: TemplateImageBreakProps) {
 
   return (
     <section
+      id="image-break"
       data-kn-template-component="noir-image-break"
       className="bg-[#060507] border-y border-[var(--nr-rule-soft)]"
     >

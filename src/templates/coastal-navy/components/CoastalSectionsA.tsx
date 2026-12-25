@@ -157,6 +157,7 @@ export function CoastalQuote(props: TemplateQuoteProps) {
 
   return (
     <section
+      id="quote"
       data-kn-render-mode={renderMode}
       className="relative section bg-[var(--bg-secondary)] overflow-x-clip"
     >
@@ -540,6 +541,7 @@ export function CoastalImageBreak({
 
   return (
     <section
+      id="image-break"
       data-kn-render-mode={renderMode}
       className="section bg-[var(--bg-primary)] overflow-x-clip py-10 sm:py-14"
     >

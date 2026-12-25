@@ -599,6 +599,7 @@ export function RoseV2ImageBreak({
 
   return (
     <section
+      id="image-break"
       data-kn-render-mode={renderMode}
       data-kn-template-component="rose-image-break"
       className="rt2-surface-limewash py-10 sm:py-14 px-4 sm:px-8 overflow-x-clip"

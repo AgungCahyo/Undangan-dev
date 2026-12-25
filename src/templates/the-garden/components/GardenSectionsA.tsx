@@ -608,6 +608,7 @@ export function GardenImageBreak({ image, caption }: TemplateImageBreakProps) {
 
   return (
     <section
+      id="image-break"
       data-kn-template-component="garden-image-break"
       className="py-8 sm:py-12 gd-paper-alt border-y border-[var(--gd-rule)]"
     >

@@ -624,6 +624,7 @@ export function LetterImageBreak(props: TemplateImageBreakProps) {
 
   return (
     <section
+      id="image-break"
       data-kn-template-component="letter-image-break"
       className="lt-surface-linen py-12 sm:py-16 border-y border-[var(--lt-rule)]"
     >

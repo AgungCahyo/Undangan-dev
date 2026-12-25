@@ -25,6 +25,7 @@ import {
   scrollToGameSection,
   useMusicWidgetAudioProgress,
 } from "@/src/templates/shared/hooks";
+import { FloatingBarNavButton } from "@/src/templates/shared/FloatingBarNav";
 import { RoseV2OliveDivider } from "./RoseV2Motifs";
 
 export function RoseV2Footer({
@@ -218,6 +219,9 @@ export function RoseV2FloatingBar({
   showGameButton = true,
   showPhotoBooth = true,
   showMusicButton = true,
+  sections,
+  photoWallHref,
+  showPhotoWall,
 }: TemplateFloatingBarProps) {
   return (
     <div
@@ -227,8 +231,26 @@ export function RoseV2FloatingBar({
       <div
         role="toolbar"
         aria-label="Kontrol undangan"
-        className="pointer-events-auto flex items-center max-w-full rounded-[4px] border border-[#f0d7c9]/45 bg-[#4a1d14]/95 text-[#fcf6ee] backdrop-blur-md shadow-xl"
+        className="relative pointer-events-auto flex items-center max-w-full rounded-[4px] border border-[#f0d7c9]/45 bg-[#4a1d14]/95 text-[#fcf6ee] backdrop-blur-md shadow-xl"
       >
+        <FloatingBarNavButton
+          sections={sections}
+          photoWallHref={photoWallHref}
+          showPhotoWall={showPhotoWall}
+          showGameButton={showGameButton}
+          showPhotoBooth={showPhotoBooth}
+          showMusicButton={showMusicButton}
+          theme={{
+            panelBg: "#4a1d14",
+            panelText: "#fcf6ee",
+            panelMuted: "#e6cdbf",
+            borderColor: "#f0d7c9",
+            accentColor: "#f6e7d6",
+            onAccentColor: "#4a1d14",
+            radius: "4px",
+          }}
+        />
+        <span aria-hidden="true" className="w-px h-5 bg-[#f0d7c9]/25" />
         <AutoScroll enabled />
         {showMusicButton && (
           <>

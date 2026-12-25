@@ -219,10 +219,11 @@ export function MusicProvider({
       if (isEditorMode) return;
       const audio = audioRef.current;
       if (!audio || !activeSrc) return;
-      if (options?.fromOpening && !autoplayOnOpen) return;
+      // Never autoplay on opening in Preview/Editor without explicit user click.
+      if (options?.fromOpening && (!autoplayOnOpen || renderMode !== "published")) return;
       attemptPlay(audio);
     },
-    [activeSrc, attemptPlay, autoplayOnOpen, isEditorMode]
+    [activeSrc, attemptPlay, autoplayOnOpen, isEditorMode, renderMode]
   );
 
   const toggleMusic = useCallback(() => {

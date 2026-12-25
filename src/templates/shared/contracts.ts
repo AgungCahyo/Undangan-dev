@@ -5,6 +5,7 @@ import type {
   EventsLayoutVariant,
   FontFamilyToken,
   GalleryLayoutVariant,
+  InvitationSectionType,
   MediaStyleData,
   StoryLayoutVariant,
 } from "@/src/modules/invitations/schema";
@@ -190,9 +191,24 @@ export interface TemplateFooterProps {
 
 export type TemplateMusicWidgetProps = Record<string, never>;
 
+export interface TemplateFloatingBarNavSection {
+  id: string;
+  type: InvitationSectionType | "cover";
+  label: string;
+  targetId: string;
+}
+
 export interface TemplateFloatingBarProps {
   showThemeMenu?: boolean;
   showGameButton?: boolean;
   showPhotoBooth?: boolean;
   showMusicButton?: boolean;
+  /** Visible, navigable sections for the FloatingBar navigation drawer. */
+  sections?: TemplateFloatingBarNavSection[];
+  /** Optional Photo Wall link URL (published route or standalone demo wall). */
+  photoWallHref?: string | null;
+  /** Whether to show a Photo Wall shortcut inside the navigation drawer. */
+  showPhotoWall?: boolean;
+  /** Active rendering mode ("editor" | "preview" | "published"). */
+  renderMode?: InvitationRenderMode;
 }

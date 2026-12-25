@@ -88,7 +88,7 @@ export function GsapMonogramEngraving({
             ? {
                 scrollTrigger: {
                   trigger: containerRef.current,
-                  start: "top 85%",
+                  start: "top 98%",
                   once: true,
                 },
               }

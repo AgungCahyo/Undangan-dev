@@ -13,6 +13,7 @@ import {
   triggerPhotoBoothModal,
   useTemplateThemeControls,
 } from "@/src/templates/shared/hooks";
+import { FloatingBarNavButton } from "@/src/templates/shared/FloatingBarNav";
 import { CelebrationSparkle } from "./CelebrationMotifs";
 
 export function CelebrationFooter({
@@ -110,6 +111,9 @@ export function CelebrationFloatingBar({
   showGameButton = true,
   showPhotoBooth = true,
   showMusicButton = true,
+  sections,
+  photoWallHref,
+  showPhotoWall,
 }: TemplateFloatingBarProps) {
   const { isPlaying, toggleMusic, trackTitle } = useMusic();
   const themeCtrl = useTemplateThemeControls();
@@ -123,9 +127,31 @@ export function CelebrationFloatingBar({
       <div
         role="toolbar"
         aria-label="Kontrol undangan"
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && themeOpen) setThemeOpen(false);
+        }}
         className="relative pointer-events-auto inline-flex items-center max-w-full border-2 border-[var(--cb-ink)] rounded-2xl bg-[var(--cb-paper)] text-[var(--cb-ink)] overflow-visible"
         style={{ boxShadow: "4px 4px 0 var(--cb-ink)" }}
       >
+        <FloatingBarNavButton
+          sections={sections}
+          photoWallHref={photoWallHref}
+          showPhotoWall={showPhotoWall}
+          showGameButton={showGameButton}
+          showPhotoBooth={showPhotoBooth}
+          showMusicButton={showMusicButton}
+          triggerClassName="h-11 w-11 min-w-[44px] border-r-2 border-[var(--cb-ink)] rounded-l-[14px] inline-flex items-center justify-center text-[var(--cb-ink)] hover:bg-[var(--cb-marigold)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--cb-coral)] cursor-pointer"
+          theme={{
+            panelBg: "var(--cb-paper)",
+            panelText: "var(--cb-ink)",
+            panelMuted: "var(--cb-ink-soft)",
+            borderColor: "var(--cb-ink)",
+            accentColor: "var(--cb-coral)",
+            onAccentColor: "var(--cb-paper)",
+            radius: "16px",
+            shadow: "4px 4px 0 var(--cb-ink)",
+          }}
+        />
         {themeOpen && showThemeMenu && (
           <div
             className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 w-[min(17.5rem,calc(100vw-2rem))] border-2 border-[var(--cb-ink)] rounded-2xl bg-[var(--cb-paper)] text-[var(--cb-ink)] p-4 z-50"

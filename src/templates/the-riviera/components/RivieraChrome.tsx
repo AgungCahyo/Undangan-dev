@@ -13,6 +13,7 @@ import {
   triggerPhotoBoothModal,
   useTemplateThemeControls,
 } from "@/src/templates/shared/hooks";
+import { FloatingBarNavButton } from "@/src/templates/shared/FloatingBarNav";
 
 export function RivieraFooter({
   coupleLabel = invitation.closing.couple,
@@ -103,6 +104,9 @@ export function RivieraFloatingBar({
   showGameButton = true,
   showPhotoBooth = true,
   showMusicButton = true,
+  sections,
+  photoWallHref,
+  showPhotoWall,
 }: TemplateFloatingBarProps) {
   const { isPlaying, toggleMusic, trackTitle } = useMusic();
   const themeCtrl = useTemplateThemeControls();
@@ -116,8 +120,29 @@ export function RivieraFloatingBar({
       <div
         role="toolbar"
         aria-label="Kontrol undangan"
-        className="relative pointer-events-auto inline-flex items-center max-w-full border border-[var(--rv-rule)] bg-[var(--rv-card)]/95 backdrop-blur-sm shadow-[0_10px_28px_-14px_rgba(19,31,61,0.3)]"
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && themeOpen) setThemeOpen(false);
+        }}
+        className="relative pointer-events-auto inline-flex items-center max-w-full border border-[var(--rv-rule)] bg-[var(--rv-card)]/95 text-[var(--rv-ink)] backdrop-blur-sm shadow-[0_10px_28px_-14px_rgba(19,31,61,0.3)]"
       >
+        <FloatingBarNavButton
+          sections={sections}
+          photoWallHref={photoWallHref}
+          showPhotoWall={showPhotoWall}
+          showGameButton={showGameButton}
+          showPhotoBooth={showPhotoBooth}
+          showMusicButton={showMusicButton}
+          triggerClassName="h-11 w-11 min-w-[44px] border-r border-[var(--rv-rule-soft)] inline-flex items-center justify-center text-[var(--rv-ink)] hover:bg-[var(--rv-sand)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--rv-ink)] cursor-pointer"
+          theme={{
+            panelBg: "var(--rv-card)",
+            panelText: "var(--rv-ink)",
+            panelMuted: "var(--rv-muted)",
+            borderColor: "var(--rv-rule)",
+            accentColor: "var(--rv-sea-deep)",
+            onAccentColor: "var(--rv-on-sea)",
+            radius: "0px",
+          }}
+        />
         {themeOpen && showThemeMenu && (
           <div className="absolute bottom-full mb-2.5 left-1/2 -translate-x-1/2 w-[min(17.5rem,calc(100vw-2rem))] border border-[var(--rv-rule)] bg-[var(--rv-card)] p-4 z-50">
             <p className="rv-mono text-[10px] mb-3 text-[var(--rv-ink)]">Palet Pesisir</p>
@@ -145,7 +170,7 @@ export function RivieraFloatingBar({
             type="button"
             onClick={toggleMusic}
             aria-label={isPlaying ? `Jeda ${trackTitle}` : `Putar ${trackTitle}`}
-            className="h-11 min-w-[44px] px-3.5 inline-flex items-center justify-center gap-1.5 text-[var(--rv-ink)] hover:bg-[var(--rv-sand)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--rv-ink)]"
+            className="h-11 min-w-[44px] px-3.5 inline-flex items-center justify-center gap-1.5 text-[var(--rv-ink)] hover:bg-[var(--rv-sand)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--rv-ink)] cursor-pointer"
           >
             {isPlaying ? (
               <Pause size={14} strokeWidth={1.75} aria-hidden="true" />

@@ -13,6 +13,7 @@ import {
   triggerPhotoBoothModal,
   useTemplateThemeControls,
 } from "@/src/templates/shared/hooks";
+import { FloatingBarNavButton } from "@/src/templates/shared/FloatingBarNav";
 
 export function MagazineFooter({
   coupleLabel = invitation.closing.couple,
@@ -97,6 +98,9 @@ export function MagazineFloatingBar({
   showGameButton = true,
   showPhotoBooth = true,
   showMusicButton = true,
+  sections,
+  photoWallHref,
+  showPhotoWall,
 }: TemplateFloatingBarProps) {
   const { isPlaying, toggleMusic, trackTitle } = useMusic();
   const themeCtrl = useTemplateThemeControls();
@@ -110,8 +114,29 @@ export function MagazineFloatingBar({
       <div
         role="toolbar"
         aria-label="Kontrol undangan"
-        className="relative pointer-events-auto inline-flex items-center max-w-full border border-[#111110] bg-[#FCFCFA]"
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && themeOpen) setThemeOpen(false);
+        }}
+        className="relative pointer-events-auto inline-flex items-center max-w-full border border-[#111110] bg-[#FCFCFA] text-[#111110]"
       >
+        <FloatingBarNavButton
+          sections={sections}
+          photoWallHref={photoWallHref}
+          showPhotoWall={showPhotoWall}
+          showGameButton={showGameButton}
+          showPhotoBooth={showPhotoBooth}
+          showMusicButton={showMusicButton}
+          triggerClassName="h-11 w-11 min-w-[44px] border-r border-[#111110] inline-flex items-center justify-center text-[#111110] hover:bg-[#F3F1EC] transition-colors cursor-pointer"
+          theme={{
+            panelBg: "#FCFCFA",
+            panelText: "#111110",
+            panelMuted: "#5E5A53",
+            borderColor: "#111110",
+            accentColor: "#8F241E",
+            onAccentColor: "#FCFCFA",
+            radius: "0px",
+          }}
+        />
         {themeOpen && showThemeMenu && (
           <div className="absolute bottom-full mb-2.5 left-1/2 -translate-x-1/2 w-[min(17rem,calc(100vw-2rem))] border border-[#111110] bg-[#FCFCFA] p-4 z-50">
             <p className="mg-meta text-[10px] mb-3 text-[#111110]">Edition Ink</p>
@@ -139,7 +164,7 @@ export function MagazineFloatingBar({
             type="button"
             onClick={toggleMusic}
             aria-label={isPlaying ? `Jeda ${trackTitle}` : `Putar ${trackTitle}`}
-            className="h-11 min-w-[44px] px-3.5 inline-flex items-center justify-center gap-1.5 text-[#111110] hover:bg-[#F3F1EC] transition-colors"
+            className="h-11 min-w-[44px] px-3.5 inline-flex items-center justify-center gap-1.5 text-[#111110] hover:bg-[#F3F1EC] transition-colors cursor-pointer"
           >
             {isPlaying ? <Pause size={14} strokeWidth={1.75} /> : <Play size={14} strokeWidth={1.75} />}
             <span className="hidden sm:inline mg-meta text-[10px]">

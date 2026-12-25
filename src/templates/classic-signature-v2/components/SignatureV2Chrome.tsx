@@ -15,6 +15,7 @@ import {
   scrollToGameSection,
   useMusicWidgetAudioProgress,
 } from "@/src/templates/shared/hooks";
+import { FloatingBarNavButton } from "@/src/templates/shared/FloatingBarNav";
 import { SignatureV2EngravedDivider } from "./SignatureV2Motifs";
 
 export function SignatureV2Footer({
@@ -250,6 +251,9 @@ export function SignatureV2FloatingBar({
   showGameButton = true,
   showPhotoBooth = true,
   showMusicButton = true,
+  sections,
+  photoWallHref,
+  showPhotoWall,
 }: TemplateFloatingBarProps) {
   return (
     <div
@@ -259,8 +263,26 @@ export function SignatureV2FloatingBar({
       <div
         role="toolbar"
         aria-label="Kontrol undangan"
-        className="pointer-events-auto flex items-center max-w-full border border-[#d2b47c]/45 bg-[#151311]/95 text-[#f7f1e6] shadow-[0_14px_34px_-12px_rgba(0,0,0,0.5)]"
+        className="relative pointer-events-auto flex items-center max-w-full border border-[#d2b47c]/45 bg-[#151311]/95 text-[#f7f1e6] shadow-[0_14px_34px_-12px_rgba(0,0,0,0.5)]"
       >
+        <FloatingBarNavButton
+          sections={sections}
+          photoWallHref={photoWallHref}
+          showPhotoWall={showPhotoWall}
+          showGameButton={showGameButton}
+          showPhotoBooth={showPhotoBooth}
+          showMusicButton={showMusicButton}
+          theme={{
+            panelBg: "#151311",
+            panelText: "#f7f1e6",
+            panelMuted: "#cbbda4",
+            borderColor: "#d2b47c",
+            accentColor: "#d2b47c",
+            onAccentColor: "#151311",
+            radius: "0px",
+          }}
+        />
+        <span aria-hidden className="w-px h-5 bg-[#d2b47c]/28" />
         <AutoScroll enabled />
         {showMusicButton ? (
           <>

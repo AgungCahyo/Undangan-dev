@@ -13,6 +13,7 @@ import {
   triggerPhotoBoothModal,
   useTemplateThemeControls,
 } from "@/src/templates/shared/hooks";
+import { FloatingBarNavButton } from "@/src/templates/shared/FloatingBarNav";
 
 export function AtelierFooter({
   coupleLabel = invitation.closing.couple,
@@ -97,6 +98,9 @@ export function AtelierFloatingBar({
   showGameButton = true,
   showPhotoBooth = true,
   showMusicButton = true,
+  sections,
+  photoWallHref,
+  showPhotoWall,
 }: TemplateFloatingBarProps) {
   const { isPlaying, toggleMusic, trackTitle } = useMusic();
   const themeCtrl = useTemplateThemeControls();
@@ -110,8 +114,29 @@ export function AtelierFloatingBar({
       <div
         role="toolbar"
         aria-label="Kontrol undangan"
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && themeOpen) setThemeOpen(false);
+        }}
         className="relative pointer-events-auto inline-flex items-center max-w-full border border-[#141413] bg-[#141413] text-[#f5f3ee]"
       >
+        <FloatingBarNavButton
+          sections={sections}
+          photoWallHref={photoWallHref}
+          showPhotoWall={showPhotoWall}
+          showGameButton={showGameButton}
+          showPhotoBooth={showPhotoBooth}
+          showMusicButton={showMusicButton}
+          triggerClassName="h-11 w-11 min-w-[44px] border-r border-[#343430] inline-flex items-center justify-center text-[#f5f3ee] hover:bg-[#2a2a28] transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#9cb3ff] cursor-pointer"
+          theme={{
+            panelBg: "#141413",
+            panelText: "#f5f3ee",
+            panelMuted: "#a6a29a",
+            borderColor: "#343430",
+            accentColor: "var(--at-cobalt)",
+            onAccentColor: "var(--at-on-cobalt)",
+            radius: "0px",
+          }}
+        />
         {themeOpen && showThemeMenu && (
           <div className="absolute bottom-full mb-2.5 left-1/2 -translate-x-1/2 w-[min(17.5rem,calc(100vw-2rem))] border border-[#141413] bg-[var(--at-paper)] text-[#141413] p-4 z-50">
             <p className="at-mono text-[10px] mb-3 text-[#141413]">Palet Pameran</p>

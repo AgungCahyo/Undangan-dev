@@ -13,6 +13,7 @@ import {
   triggerPhotoBoothModal,
   useTemplateThemeControls,
 } from "@/src/templates/shared/hooks";
+import { FloatingBarNavButton } from "@/src/templates/shared/FloatingBarNav";
 
 export function GardenFooter({
   coupleLabel = invitation.closing.couple,
@@ -103,6 +104,9 @@ export function GardenFloatingBar({
   showGameButton = true,
   showPhotoBooth = true,
   showMusicButton = true,
+  sections,
+  photoWallHref,
+  showPhotoWall,
 }: TemplateFloatingBarProps) {
   const { isPlaying, toggleMusic, trackTitle } = useMusic();
   const themeCtrl = useTemplateThemeControls();
@@ -116,8 +120,29 @@ export function GardenFloatingBar({
       <div
         role="toolbar"
         aria-label="Kontrol undangan"
-        className="relative pointer-events-auto inline-flex items-center max-w-full border border-[var(--gd-rule)] bg-[var(--gd-card)]/95 backdrop-blur-sm"
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && themeOpen) setThemeOpen(false);
+        }}
+        className="relative pointer-events-auto inline-flex items-center max-w-full border border-[var(--gd-rule)] bg-[var(--gd-card)]/95 text-[var(--gd-ink)] backdrop-blur-sm"
       >
+        <FloatingBarNavButton
+          sections={sections}
+          photoWallHref={photoWallHref}
+          showPhotoWall={showPhotoWall}
+          showGameButton={showGameButton}
+          showPhotoBooth={showPhotoBooth}
+          showMusicButton={showMusicButton}
+          triggerClassName="h-11 w-11 min-w-[44px] border-r border-[var(--gd-rule-soft)] inline-flex items-center justify-center text-[var(--gd-ink)] hover:bg-[var(--gd-paper-alt)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--gd-ink)] cursor-pointer"
+          theme={{
+            panelBg: "var(--gd-card)",
+            panelText: "var(--gd-ink)",
+            panelMuted: "var(--gd-muted)",
+            borderColor: "var(--gd-rule)",
+            accentColor: "var(--gd-accent)",
+            onAccentColor: "var(--gd-on-accent)",
+            radius: "0px",
+          }}
+        />
         {themeOpen && showThemeMenu && (
           <div className="absolute bottom-full mb-2.5 left-1/2 -translate-x-1/2 w-[min(17.5rem,calc(100vw-2rem))] border border-[var(--gd-rule)] bg-[var(--gd-card)] p-4 z-50">
             <p className="gd-mono text-[10px] mb-3 text-[var(--gd-ink)]">Warna Tinta</p>
@@ -145,7 +170,7 @@ export function GardenFloatingBar({
             type="button"
             onClick={toggleMusic}
             aria-label={isPlaying ? `Jeda ${trackTitle}` : `Putar ${trackTitle}`}
-            className="h-11 min-w-[44px] px-3.5 inline-flex items-center justify-center gap-1.5 text-[var(--gd-ink)] hover:bg-[var(--gd-paper-alt)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--gd-ink)]"
+            className="h-11 min-w-[44px] px-3.5 inline-flex items-center justify-center gap-1.5 text-[var(--gd-ink)] hover:bg-[var(--gd-paper-alt)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--gd-ink)] cursor-pointer"
           >
             {isPlaying ? (
               <Pause size={14} strokeWidth={1.75} aria-hidden="true" />

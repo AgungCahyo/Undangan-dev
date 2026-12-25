@@ -12,6 +12,7 @@ import type {
   TemplateFooterProps,
 } from "@/src/templates/shared/contracts";
 import { scrollToGameSection, useMusicWidgetAudioProgress } from "@/src/templates/shared/hooks";
+import { FloatingBarNavButton } from "@/src/templates/shared/FloatingBarNav";
 
 export function CoastalFooter({
   coupleLabel = invitation.closing.couple,
@@ -193,6 +194,9 @@ export function CoastalFloatingBar({
   showGameButton = true,
   showPhotoBooth = true,
   showMusicButton = true,
+  sections,
+  photoWallHref,
+  showPhotoWall,
 }: TemplateFloatingBarProps) {
   return (
     <div
@@ -202,8 +206,26 @@ export function CoastalFloatingBar({
       <div
         role="toolbar"
         aria-label="Kontrol undangan"
-        className="pointer-events-auto flex items-center max-w-full border border-[var(--text-primary)] bg-[var(--bg-elevated)]/95 backdrop-blur-md shadow-lg"
+        className="relative pointer-events-auto flex items-center max-w-full border border-[var(--text-primary)] bg-[var(--bg-elevated)]/95 text-[var(--text-primary)] backdrop-blur-md shadow-lg"
       >
+        <FloatingBarNavButton
+          sections={sections}
+          photoWallHref={photoWallHref}
+          showPhotoWall={showPhotoWall}
+          showGameButton={showGameButton}
+          showPhotoBooth={showPhotoBooth}
+          showMusicButton={showMusicButton}
+          theme={{
+            panelBg: "var(--bg-elevated)",
+            panelText: "var(--text-primary)",
+            panelMuted: "var(--text-tertiary)",
+            borderColor: "var(--text-primary)",
+            accentColor: "var(--accent)",
+            onAccentColor: "var(--bg-primary)",
+            radius: "0px",
+          }}
+        />
+        <span aria-hidden className="w-px h-5 bg-[var(--border)]" />
         <AutoScroll enabled />
         {showMusicButton && (
           <>
@@ -238,7 +260,7 @@ export function CoastalFloatingBar({
               onClick={() => window.dispatchEvent(new Event(OPEN_PHOTOBOOTH_EVENT))}
               aria-label="Buka Photo Booth"
               data-kn-role="gala-date-band"
-              className="w-12 h-11 md:w-14 md:h-12 flex items-center justify-center"
+              className="w-11 h-11 md:w-14 md:h-12 min-w-[44px] min-h-[44px] flex items-center justify-center cursor-pointer"
             >
               <Camera size={18} strokeWidth={1.5} />
             </button>

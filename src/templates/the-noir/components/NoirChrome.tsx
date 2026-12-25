@@ -13,6 +13,7 @@ import {
   triggerPhotoBoothModal,
   useTemplateThemeControls,
 } from "@/src/templates/shared/hooks";
+import { FloatingBarNavButton } from "@/src/templates/shared/FloatingBarNav";
 
 export function NoirFooter({
   coupleLabel,
@@ -101,6 +102,9 @@ export function NoirFloatingBar({
   showGameButton = true,
   showPhotoBooth = true,
   showMusicButton = true,
+  sections,
+  photoWallHref,
+  showPhotoWall,
 }: TemplateFloatingBarProps) {
   const { isPlaying, toggleMusic, trackTitle } = useMusic();
   const themeCtrl = useTemplateThemeControls();
@@ -114,8 +118,29 @@ export function NoirFloatingBar({
       <div
         role="toolbar"
         aria-label="Kontrol undangan"
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && themeOpen) setThemeOpen(false);
+        }}
         className="relative pointer-events-auto inline-flex items-center max-w-full border border-[var(--nr-rule)] bg-[#141016]/92 backdrop-blur-md text-[var(--nr-ivory)]"
       >
+        <FloatingBarNavButton
+          sections={sections}
+          photoWallHref={photoWallHref}
+          showPhotoWall={showPhotoWall}
+          showGameButton={showGameButton}
+          showPhotoBooth={showPhotoBooth}
+          showMusicButton={showMusicButton}
+          triggerClassName="h-11 w-11 min-w-[44px] border-r border-[var(--nr-rule-soft)] inline-flex items-center justify-center text-[var(--nr-ivory)] hover:bg-[#241d26] transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--nr-accent-text)] cursor-pointer"
+          theme={{
+            panelBg: "#151217",
+            panelText: "var(--nr-ivory)",
+            panelMuted: "var(--nr-silver)",
+            borderColor: "var(--nr-rule)",
+            accentColor: "var(--nr-oxblood)",
+            onAccentColor: "var(--nr-on-oxblood)",
+            radius: "0px",
+          }}
+        />
         {themeOpen && showThemeMenu && (
           <div className="absolute bottom-full mb-2.5 left-1/2 -translate-x-1/2 w-[min(17.5rem,calc(100vw-2rem))] border border-[var(--nr-rule)] bg-[#151217] text-[var(--nr-ivory)] p-4 z-50">
             <p className="nr-mono text-[10px] mb-3 text-[var(--nr-silver)]">Color Grading</p>

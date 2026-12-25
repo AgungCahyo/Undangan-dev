@@ -24,7 +24,7 @@ import { saveRSVPResponse } from "@/src/lib/rsvp-service";
 import { fetchWishes, saveWish } from "@/src/lib/wishes-service";
 import { getErrorMessage } from "@/src/lib/errors";
 import { easeOut, scaleIn } from "@/src/lib/motion";
-import { OPEN_PHOTOBOOTH_EVENT, PAUSE_AUTOSCROLL_EVENT } from "@/src/lib/floating-bar";
+import { OPEN_PHOTOBOOTH_EVENT, scrollToInvitationTarget } from "@/src/lib/floating-bar";
 import {
   ATTENDANCE_OPTIONS,
   initialRSVPForm,
@@ -1101,30 +1101,17 @@ export function useMusicWidgetAudioProgress() {
   return { ...music, currentTime, duration };
 }
 
-export function scrollToGameSection() {
-  window.dispatchEvent(new Event(PAUSE_AUTOSCROLL_EVENT));
-  const scrollTo = (behavior: ScrollBehavior) => {
-    const el = document.getElementById("game");
-    if (!el) return null;
-    const rect = el.getBoundingClientRect();
-    const top = window.scrollY + rect.top + rect.height / 2 - window.innerHeight / 2;
-    window.scrollTo({ top: Math.max(0, top), behavior });
-    return rect.top + rect.height / 2 - window.innerHeight / 2;
-  };
-  window.setTimeout(() => {
-    scrollTo("smooth");
-    let done = false;
-    const correct = () => {
-      if (done) return;
-      done = true;
-      window.removeEventListener("scrollend", correct);
-      const el = document.getElementById("game");
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      const off = r.top + r.height / 2 - window.innerHeight / 2;
-      if (Math.abs(off) > 60) scrollTo("smooth");
-    };
-    window.addEventListener("scrollend", correct, { once: true });
-    window.setTimeout(correct, 1500);
-  }, 80);
+export function scrollToGameSection(
+  eventOrAnchor?: { currentTarget?: Element | null } | Element | null
+) {
+  const anchorEl =
+    eventOrAnchor && "currentTarget" in eventOrAnchor
+      ? eventOrAnchor.currentTarget ?? null
+      : eventOrAnchor instanceof Element
+        ? eventOrAnchor
+        : null;
+  scrollToInvitationTarget("game", anchorEl, {
+    center: true,
+    pauseAutoScroll: true,
+  });
 }

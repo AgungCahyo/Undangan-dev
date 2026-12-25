@@ -14,6 +14,7 @@ import type {
 } from "@/src/templates/shared/contracts";
 import { useInvitationRuntime } from "@/src/context/InvitationRuntimeContext";
 import { scrollToGameSection, useMusicWidgetAudioProgress } from "@/src/templates/shared/hooks";
+import { FloatingBarNavButton } from "@/src/templates/shared/FloatingBarNav";
 
 export function EditorialFooter({
   coupleLabel = invitation.closing.couple,
@@ -204,6 +205,9 @@ export function EditorialFloatingBar({
   showGameButton = true,
   showPhotoBooth = true,
   showMusicButton = true,
+  sections,
+  photoWallHref,
+  showPhotoWall,
 }: TemplateFloatingBarProps) {
   const { renderMode = "published" } = useInvitationRuntime();
   const isEditorMode = renderMode === "editor";
@@ -216,11 +220,29 @@ export function EditorialFloatingBar({
       <motion.div
         initial={isEditorMode ? false : { opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={isEditorMode ? { duration: 0 } : { duration: 0.6, delay: 0.8 }}
+        transition={isEditorMode ? { duration: 0 } : { duration: 0.35, delay: 0.1 }}
         role="toolbar"
         aria-label="Kontrol undangan"
-        className="pointer-events-auto flex items-center max-w-full border border-[var(--border)] bg-[var(--bg-primary)]/90 backdrop-blur-md shadow-md"
+        className="relative pointer-events-auto flex items-center max-w-full border border-[var(--border)] bg-[var(--bg-primary)]/90 text-[var(--text-primary)] backdrop-blur-md shadow-md"
       >
+        <FloatingBarNavButton
+          sections={sections}
+          photoWallHref={photoWallHref}
+          showPhotoWall={showPhotoWall}
+          showGameButton={showGameButton}
+          showPhotoBooth={showPhotoBooth}
+          showMusicButton={showMusicButton}
+          theme={{
+            panelBg: "var(--bg-primary)",
+            panelText: "var(--text-primary)",
+            panelMuted: "var(--text-tertiary)",
+            borderColor: "var(--border)",
+            accentColor: "var(--accent)",
+            onAccentColor: "var(--bg-primary)",
+            radius: "0px",
+          }}
+        />
+        <span aria-hidden className="w-px h-5 bg-[var(--border)]" />
         <AutoScroll enabled />
         {showMusicButton && (
           <>
@@ -254,7 +276,7 @@ export function EditorialFloatingBar({
               type="button"
               onClick={() => window.dispatchEvent(new Event(OPEN_PHOTOBOOTH_EVENT))}
               aria-label="Buka Photo Booth"
-              className="w-12 h-11 md:w-14 md:h-12 flex items-center justify-center bg-[var(--accent)] text-[var(--bg-primary)]"
+              className="w-11 h-11 md:w-14 md:h-12 min-w-[44px] min-h-[44px] flex items-center justify-center bg-[var(--accent)] text-[var(--bg-primary)] cursor-pointer"
             >
               <Camera size={18} strokeWidth={1.5} />
             </button>

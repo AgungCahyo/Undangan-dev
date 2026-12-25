@@ -25,6 +25,7 @@ import {
   scrollToGameSection,
   useMusicWidgetAudioProgress,
 } from "@/src/templates/shared/hooks";
+import { FloatingBarNavButton } from "@/src/templates/shared/FloatingBarNav";
 import { BotanicalV2Rule } from "./BotanicalV2Motifs";
 
 export function BotanicalV2Footer({
@@ -218,6 +219,9 @@ export function BotanicalV2FloatingBar({
   showGameButton = true,
   showPhotoBooth = true,
   showMusicButton = true,
+  sections,
+  photoWallHref,
+  showPhotoWall,
 }: TemplateFloatingBarProps) {
   return (
     <div
@@ -227,8 +231,26 @@ export function BotanicalV2FloatingBar({
       <div
         role="toolbar"
         aria-label="Kontrol undangan"
-        className="pointer-events-auto flex items-center max-w-full rounded-[4px] border border-[#e2d2ae]/55 bg-[#16291e]/95 text-[#f1f5ef] backdrop-blur-md shadow-xl"
+        className="relative pointer-events-auto flex items-center max-w-full rounded-[4px] border border-[#e2d2ae]/55 bg-[#16291e]/95 text-[#f1f5ef] backdrop-blur-md shadow-xl"
       >
+        <FloatingBarNavButton
+          sections={sections}
+          photoWallHref={photoWallHref}
+          showPhotoWall={showPhotoWall}
+          showGameButton={showGameButton}
+          showPhotoBooth={showPhotoBooth}
+          showMusicButton={showMusicButton}
+          theme={{
+            panelBg: "#16291e",
+            panelText: "#f1f5ef",
+            panelMuted: "#c8d4c3",
+            borderColor: "#e2d2ae",
+            accentColor: "#e2d2ae",
+            onAccentColor: "#16291e",
+            radius: "4px",
+          }}
+        />
+        <span aria-hidden="true" className="w-px h-5 bg-[#e2d2ae]/30" />
         <AutoScroll enabled />
         {showMusicButton && (
           <>

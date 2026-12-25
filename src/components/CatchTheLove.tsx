@@ -915,14 +915,19 @@ export function CatchTheLove({
                       className="text-xs break-words"
                       style={{ fontFamily: theme.bodyFont, color: theme.inkSoft }}
                     >
-                      {saveError}{" "}
-                      <button
-                        type="button"
-                        className="underline"
-                        onClick={() => void save(playerName || guestName || "", score)}
-                      >
-                        Coba lagi
-                      </button>
+                      {saveError}
+                      {!isPreview && (
+                        <>
+                          {" "}
+                          <button
+                            type="button"
+                            className="underline"
+                            onClick={() => void save(playerName || guestName || "", score)}
+                          >
+                            Coba lagi
+                          </button>
+                        </>
+                      )}
                     </p>
                   )}
 
@@ -960,7 +965,14 @@ export function CatchTheLove({
             Papan Peringkat
           </p>
         </div>
-        {boardError ? (
+        {isPreview ? (
+          <p
+            className="text-center text-sm"
+            style={{ fontFamily: theme.bodyFont, color: theme.inkSoft }}
+          >
+            Mode pratinjau — papan peringkat aktif di undangan terbitan.
+          </p>
+        ) : boardError ? (
           <p
             className="text-center text-sm"
             style={{ fontFamily: theme.bodyFont, color: theme.inkSoft }}

@@ -13,6 +13,7 @@ import {
   triggerPhotoBoothModal,
   useTemplateThemeControls,
 } from "@/src/templates/shared/hooks";
+import { FloatingBarNavButton } from "@/src/templates/shared/FloatingBarNav";
 import { HeritageEngravedRule } from "./HeritageMotifs";
 
 export function HeritageFooter({
@@ -97,6 +98,9 @@ export function HeritageFloatingBar({
   showGameButton = true,
   showPhotoBooth = true,
   showMusicButton = true,
+  sections,
+  photoWallHref,
+  showPhotoWall,
 }: TemplateFloatingBarProps) {
   const { isPlaying, toggleMusic, trackTitle } = useMusic();
   const themeCtrl = useTemplateThemeControls();
@@ -110,9 +114,31 @@ export function HeritageFloatingBar({
       <div
         role="toolbar"
         aria-label="Kontrol undangan"
-        className="relative pointer-events-auto inline-flex items-center max-w-full border border-[#A8916C] bg-[#FAF5EB]/96 shadow-[0_12px_28px_-12px_rgba(43,31,24,0.35)] backdrop-blur-md"
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && themeOpen) setThemeOpen(false);
+        }}
+        className="relative pointer-events-auto inline-flex items-center max-w-full border border-[#A8916C] bg-[#FAF5EB]/96 text-[#2B1F18] shadow-[0_12px_28px_-12px_rgba(43,31,24,0.35)] backdrop-blur-md"
         style={{ boxShadow: "inset 0 0 0 3px #FAF5EB, inset 0 0 0 4px #D9CAB0, 0 12px 28px -12px rgba(43,31,24,0.32)" }}
       >
+        <FloatingBarNavButton
+          sections={sections}
+          photoWallHref={photoWallHref}
+          showPhotoWall={showPhotoWall}
+          showGameButton={showGameButton}
+          showPhotoBooth={showPhotoBooth}
+          showMusicButton={showMusicButton}
+          triggerClassName="h-11 w-11 min-w-[44px] inline-flex items-center justify-center text-[#2B1F18] hover:bg-[#EFE6D5] transition-colors cursor-pointer"
+          theme={{
+            panelBg: "#FAF5EB",
+            panelText: "#2B1F18",
+            panelMuted: "#665345",
+            borderColor: "#A8916C",
+            accentColor: "#6A2E2B",
+            onAccentColor: "#FAF5EB",
+            radius: "0px",
+          }}
+        />
+        <span aria-hidden="true" className="w-px h-5 bg-[#D4C4A8]" />
         {themeOpen && showThemeMenu && (
           <div className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 w-[min(17rem,calc(100vw-2rem))] border border-[#A8916C] bg-[#FAF5EB] p-4 shadow-xl z-50">
             <p className="hr-eyebrow text-[10px] mb-3 text-center">Nuansa Kertas</p>

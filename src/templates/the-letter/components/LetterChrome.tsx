@@ -13,6 +13,7 @@ import {
   triggerPhotoBoothModal,
   useTemplateThemeControls,
 } from "@/src/templates/shared/hooks";
+import { FloatingBarNavButton } from "@/src/templates/shared/FloatingBarNav";
 
 export function LetterFooter({
   coupleLabel = invitation.closing.couple,
@@ -103,6 +104,9 @@ export function LetterFloatingBar({
   showGameButton = true,
   showPhotoBooth = true,
   showMusicButton = true,
+  sections,
+  photoWallHref,
+  showPhotoWall,
 }: TemplateFloatingBarProps) {
   const { isPlaying, toggleMusic, trackTitle } = useMusic();
   const themeCtrl = useTemplateThemeControls();
@@ -116,8 +120,29 @@ export function LetterFloatingBar({
       <div
         role="toolbar"
         aria-label="Kontrol undangan"
-        className="relative pointer-events-auto inline-flex items-center max-w-full border border-[var(--lt-rule)] bg-[var(--lt-card)]/95 backdrop-blur-sm shadow-[0_12px_30px_-14px_rgba(45,31,33,0.3)]"
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && themeOpen) setThemeOpen(false);
+        }}
+        className="relative pointer-events-auto inline-flex items-center max-w-full border border-[var(--lt-rule)] bg-[var(--lt-card)]/95 text-[var(--lt-ink)] backdrop-blur-sm shadow-[0_12px_30px_-14px_rgba(45,31,33,0.3)]"
       >
+        <FloatingBarNavButton
+          sections={sections}
+          photoWallHref={photoWallHref}
+          showPhotoWall={showPhotoWall}
+          showGameButton={showGameButton}
+          showPhotoBooth={showPhotoBooth}
+          showMusicButton={showMusicButton}
+          triggerClassName="h-11 w-11 min-w-[44px] border-r border-[var(--lt-rule-soft)] inline-flex items-center justify-center text-[var(--lt-ink)] hover:bg-[var(--lt-linen)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--lt-ink)] cursor-pointer"
+          theme={{
+            panelBg: "var(--lt-card)",
+            panelText: "var(--lt-ink)",
+            panelMuted: "var(--lt-muted)",
+            borderColor: "var(--lt-rule)",
+            accentColor: "var(--lt-wax-deep)",
+            onAccentColor: "var(--lt-on-wax)",
+            radius: "0px",
+          }}
+        />
         {themeOpen && showThemeMenu && (
           <div className="absolute bottom-full mb-2.5 left-1/2 -translate-x-1/2 w-[min(17.5rem,calc(100vw-2rem))] border border-[var(--lt-rule)] bg-[var(--lt-card)] p-4 z-50">
             <p className="lt-mono text-[10px] mb-3 text-[var(--lt-ink)]">Tinta &amp; Kertas</p>

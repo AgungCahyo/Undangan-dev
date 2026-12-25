@@ -20,7 +20,7 @@ Phase 2E elevates `classic-signature` from a soft photo-overlay wedding template
   - Ink-black obsidian binding spine + cotton-vellum paper (`12 KB` bespoke `cotton-vellum.webp`) + antique champagne metallic accents (`#9F7E48`/`#D2B47C`), `Bodoni Moda` / `Italiana` / `Source Serif 4` typography, asymmetric couple dossiers, obsidian `ACT I..N` programme ledger, lookbook gallery plates, formal response card, correspondence wishes ledger, gated digital gift plate, and obsidian colophon closing.
 - **Verified Quality & Differentiation:**
   - Independently distinct across full-color, grayscale, silhouette, font-neutral, and `375px` mobile stress checks against all peer templates (`VISUAL_SIMILARITY_RECHECK.md`).
-  - Zero TypeScript errors, **41/41 test files (335/335 tests)** passing, Playwright mobile/desktop responsive sweeps passing (`0` overflow from `320px` to `1440px`), clean reduced-motion fallbacks, and final build + lint green.
+  - Zero TypeScript errors (`npx tsc --noEmit`), **41/41 test files (335/335 tests)** passing, `npm run lint` (`0` errors), Playwright mobile/desktop responsive sweeps passing (`0` overflow from `320px` to `1440px`), and clean reduced-motion fallbacks; `npm run build` compiled Turbopack cleanly in `33.1s` before hitting the container's in-build TypeScript RPC timeout (`REGRESSION_RESULTS.md`).
 
 ---
 

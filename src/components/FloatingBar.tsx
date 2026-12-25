@@ -6,66 +6,32 @@ import { AutoScroll } from "@/src/components/AutoScroll";
 import { MusicPlayer } from "@/src/components/MusicPlayer";
 import { ThemeMenuButton } from "@/src/components/ThemeSwitcher";
 import { useInvitationRuntime } from "@/src/context/InvitationRuntimeContext";
-import { OPEN_PHOTOBOOTH_EVENT, PAUSE_AUTOSCROLL_EVENT } from "@/src/lib/floating-bar";
-
-/**
- * Scroll ke section game. Auto-scroll harus dihentikan dulu: kalau tidak, ia
- * terus menggeser halaman tiap frame dan membatalkan scroll halus ini
- * (itu sebabnya tombol perlu di-tap berkali-kali saat undangan baru dibuka).
- * Setelah selesai, posisi dikoreksi sekali karena gambar/animasi yang baru
- * dimuat bisa menggeser tata letak di tengah perjalanan.
- */
-function goToGame() {
-  window.dispatchEvent(new Event(PAUSE_AUTOSCROLL_EVENT));
-
-  const scrollTo = (behavior: ScrollBehavior) => {
-    const el = document.getElementById("game");
-    if (!el) return null;
-    const rect = el.getBoundingClientRect();
-    const top = window.scrollY + rect.top + rect.height / 2 - window.innerHeight / 2;
-    window.scrollTo({ top: Math.max(0, top), behavior });
-    return rect.top + rect.height / 2 - window.innerHeight / 2;
-  };
-
-  // Beri waktu React menghentikan loop auto-scroll sebelum mulai bergulir.
-  window.setTimeout(() => {
-    scrollTo("smooth");
-    let done = false;
-    const correct = () => {
-      if (done) return;
-      done = true;
-      window.removeEventListener("scrollend", correct);
-      const el = document.getElementById("game");
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      const off = r.top + r.height / 2 - window.innerHeight / 2;
-      if (Math.abs(off) > 60) scrollTo("smooth");
-    };
-    window.addEventListener("scrollend", correct, { once: true });
-    window.setTimeout(correct, 1500); // fallback untuk browser tanpa scrollend
-  }, 80);
-}
+import {
+  BAR_BUTTON,
+  OPEN_PHOTOBOOTH_EVENT,
+  scrollToInvitationTarget,
+} from "@/src/lib/floating-bar";
+import { FloatingBarNavButton } from "@/src/templates/shared/FloatingBarNav";
+import type { TemplateFloatingBarProps } from "@/src/templates/shared/contracts";
 
 function Divider() {
   return <span aria-hidden className="w-px h-5 bg-[var(--border)]" />;
 }
 
-/**
- * One floating bar for the guest's controls: auto-scroll · music · photo booth.
- * Rendered only once the invitation is open.
- */
-export interface FloatingBarProps {
-  showThemeMenu?: boolean;
-  showGameButton?: boolean;
-  showPhotoBooth?: boolean;
-  showMusicButton?: boolean;
-}
+export type FloatingBarProps = TemplateFloatingBarProps;
 
+/**
+ * Default floating bar for guest controls: navigation drawer · auto-scroll ·
+ * music · theme · game · photo booth.
+ */
 export function FloatingBar({
   showThemeMenu = true,
   showGameButton = true,
   showPhotoBooth = true,
   showMusicButton = true,
+  sections,
+  photoWallHref,
+  showPhotoWall,
 }: FloatingBarProps = {}) {
   const { renderMode = "published" } = useInvitationRuntime();
   const isEditorMode = renderMode === "editor";
@@ -78,11 +44,33 @@ export function FloatingBar({
       <motion.div
         initial={isEditorMode ? false : { opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={isEditorMode ? { duration: 0 } : { duration: 0.6, delay: 1, ease: [0.25, 0.1, 0.25, 1] }}
+        transition={
+          isEditorMode
+            ? { duration: 0 }
+            : { duration: 0.6, delay: 0.4, ease: [0.25, 0.1, 0.25, 1] }
+        }
         role="toolbar"
         aria-label="Kontrol undangan"
-        className="pointer-events-auto flex items-center max-w-full border border-[var(--border)] bg-[var(--bg-primary)]/90 backdrop-blur-md shadow-[0_12px_30px_-14px_rgba(0,0,0,0.35)]"
+        className="relative pointer-events-auto flex items-center max-w-full border border-[var(--border)] bg-[var(--bg-primary)]/95 text-[var(--text-primary)] backdrop-blur-md shadow-[0_12px_30px_-14px_rgba(0,0,0,0.35)]"
       >
+        <FloatingBarNavButton
+          sections={sections}
+          photoWallHref={photoWallHref}
+          showPhotoWall={showPhotoWall}
+          showGameButton={showGameButton}
+          showPhotoBooth={showPhotoBooth}
+          showMusicButton={showMusicButton}
+          theme={{
+            panelBg: "var(--bg-primary)",
+            panelText: "var(--text-primary)",
+            panelMuted: "var(--text-tertiary)",
+            borderColor: "var(--border)",
+            accentColor: "var(--accent)",
+            onAccentColor: "var(--bg-primary)",
+            radius: "0px",
+          }}
+        />
+        <Divider />
         <AutoScroll enabled />
         {showMusicButton && (
           <>
@@ -101,9 +89,11 @@ export function FloatingBar({
             <Divider />
             <button
               type="button"
-              onClick={goToGame}
+              onClick={(e) =>
+                scrollToInvitationTarget("game", e.currentTarget, { center: true })
+              }
               aria-label="Ke permainan Catch the Love"
-              className="w-12 h-11 md:w-14 md:h-12 flex items-center justify-center text-[var(--text-primary)] hover:text-[var(--accent)] transition-colors duration-300"
+              className={BAR_BUTTON}
             >
               <Gamepad2 size={18} strokeWidth={1.5} />
             </button>
@@ -116,7 +106,7 @@ export function FloatingBar({
               type="button"
               onClick={() => window.dispatchEvent(new Event(OPEN_PHOTOBOOTH_EVENT))}
               aria-label="Buka Photo Booth"
-              className="w-12 h-11 md:w-14 md:h-12 flex items-center justify-center bg-[var(--accent)] text-[var(--bg-primary)] hover:brightness-110 transition duration-300"
+              className="w-11 h-11 md:w-12 md:h-12 min-w-[44px] min-h-[44px] flex items-center justify-center bg-[var(--accent)] text-[var(--bg-primary)] hover:brightness-110 transition duration-300 cursor-pointer"
             >
               <Camera size={18} strokeWidth={1.5} />
             </button>

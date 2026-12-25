@@ -17,6 +17,11 @@ import { useCameraDeepLink } from "@/src/hooks/useCameraDeepLink";
 
 import type { InvitationDocumentV1 } from "@/src/modules/invitations/schema";
 import { findMusicLibraryTrackBySrc } from "@/src/modules/invitations/music-library";
+import {
+  SECTION_TYPE_NAV_LABEL,
+  SECTION_TYPE_TARGET_ID,
+} from "@/src/lib/floating-bar";
+import type { TemplateFloatingBarNavSection } from "@/src/templates/shared/contracts";
 import type { TemplateComponentOverrides } from "@/src/templates/types";
 
 interface InvitationShellProps {
@@ -70,6 +75,13 @@ const CONTAINED_PREVIEW_STYLES = `
   }
   [data-inv-viewport="mobile"] [data-kn-lyrics="desktop"] {
     display: none !important;
+  }
+  [data-inv-contained="true"] [data-inv-preview-floating-anchor="bottom"] [data-kn-lyrics="desktop"] {
+    top: auto !important;
+    bottom: 5.5rem !important;
+    right: 1rem !important;
+    transform: none !important;
+    max-height: 45vh !important;
   }
 `;
 
@@ -192,6 +204,35 @@ export function InvitationShell({
     ? doc.sections.some((section) => section.visible && section.type === "catch_the_love")
     : true;
   const showThemeMenu = doc ? doc.theme.allowGuestThemeSwitch : false;
+  const floatingBarSections: TemplateFloatingBarNavSection[] | undefined = doc
+    ? [
+        { id: "cover", type: "cover", label: SECTION_TYPE_NAV_LABEL.cover, targetId: "top" },
+        ...doc.sections
+          .filter(
+            (section) =>
+              section.visible &&
+              section.type !== "image_break" &&
+              section.type !== "custom"
+          )
+          .map((section) => ({
+            id: section.id,
+            type: section.type,
+            label:
+              "sectionLabel" in section.props &&
+              typeof section.props.sectionLabel === "string" &&
+              section.props.sectionLabel.trim()
+                ? section.props.sectionLabel.trim()
+                : SECTION_TYPE_NAV_LABEL[section.type] ?? section.id,
+            targetId: SECTION_TYPE_TARGET_ID[section.type] ?? section.id,
+          })),
+      ]
+    : undefined;
+  const showPhotoWallEntry = showPhotoBooth;
+  const photoWallHref = runtime.invitationSlug
+    ? `/i/${encodeURIComponent(runtime.invitationSlug)}/wall`
+    : !doc
+      ? "/photowall"
+      : null;
 
   // Handle deep-link ?camera=open (published public page only)
   useCameraDeepLink(
@@ -224,6 +265,10 @@ export function InvitationShell({
           showGameButton={hasGameSection}
           showPhotoBooth={showPhotoBooth}
           showMusicButton={showMusicInBar}
+          sections={floatingBarSections}
+          photoWallHref={photoWallHref}
+          showPhotoWall={showPhotoWallEntry}
+          renderMode={effectiveRenderMode}
         />
       )}
     </>
@@ -337,6 +382,10 @@ export function InvitationShell({
                         showGameButton={hasGameSection}
                         showPhotoBooth={showPhotoBooth}
                         showMusicButton={showMusicInBar}
+                        sections={floatingBarSections}
+                        photoWallHref={photoWallHref}
+                        showPhotoWall={showPhotoWallEntry}
+                        renderMode={effectiveRenderMode}
                       />
                     </div>
                   )}
@@ -418,7 +467,7 @@ export function InvitationShell({
                 <div
                   data-inv-preview-floating-anchor="bottom"
                   data-has-floating-bar={showFloatingBar ? "true" : "false"}
-                  className="sticky bottom-0 inset-x-0 h-0 z-30 pointer-events-none"
+                  className="sticky bottom-0 inset-x-0 h-0 z-40 pointer-events-none"
                 >
                   <div className="relative w-full h-0">
                     {showLyricsRail && (
@@ -442,6 +491,10 @@ export function InvitationShell({
                           showGameButton={hasGameSection}
                           showPhotoBooth={showPhotoBooth}
                           showMusicButton={showMusicInBar}
+                          sections={floatingBarSections}
+                          photoWallHref={photoWallHref}
+                          showPhotoWall={showPhotoWallEntry}
+                          renderMode={effectiveRenderMode}
                         />
                       </div>
                     )}

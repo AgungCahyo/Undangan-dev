@@ -382,6 +382,11 @@ export function PhotoBoothModal({
   const sendToScreen = async () => {
     if (!result || !consent || sendingRef.current) return;
     if (sendState === "sending" || sendState === "sent") return;
+    if (runtime.isPreview || runtime.renderMode !== "published") {
+      setSendState("failed");
+      setError("Simulasi pratinjau — foto tidak diunggah ke server.");
+      return;
+    }
     const wait = cooldownRemainingMs();
     if (wait > 0) {
       setWaitMs(wait);

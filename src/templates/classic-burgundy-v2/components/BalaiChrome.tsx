@@ -25,6 +25,7 @@ import {
   scrollToGameSection,
   useMusicWidgetAudioProgress,
 } from "@/src/templates/shared/hooks";
+import { FloatingBarNavButton } from "@/src/templates/shared/FloatingBarNav";
 import { BalaiKawungRule } from "./BalaiMotifs";
 
 export function BalaiFooter({
@@ -220,6 +221,9 @@ export function BalaiFloatingBar({
   showGameButton = true,
   showPhotoBooth = true,
   showMusicButton = true,
+  sections,
+  photoWallHref,
+  showPhotoWall,
 }: TemplateFloatingBarProps) {
   return (
     <div
@@ -229,8 +233,26 @@ export function BalaiFloatingBar({
       <div
         role="toolbar"
         aria-label="Kontrol undangan"
-        className="pointer-events-auto flex items-center max-w-full border border-[#c8a25a]/60 bg-[#260c11]/95 text-[#f5ecdf] backdrop-blur-md shadow-xl"
+        className="relative pointer-events-auto flex items-center max-w-full border border-[#c8a25a]/60 bg-[#260c11]/95 text-[#f5ecdf] backdrop-blur-md shadow-xl"
       >
+        <FloatingBarNavButton
+          sections={sections}
+          photoWallHref={photoWallHref}
+          showPhotoWall={showPhotoWall}
+          showGameButton={showGameButton}
+          showPhotoBooth={showPhotoBooth}
+          showMusicButton={showMusicButton}
+          theme={{
+            panelBg: "#260c11",
+            panelText: "#f5ecdf",
+            panelMuted: "#d4c3b3",
+            borderColor: "#c8a25a",
+            accentColor: "#c8a25a",
+            onAccentColor: "#260c11",
+            radius: "0px",
+          }}
+        />
+        <span aria-hidden="true" className="w-px h-5 bg-[#c8a25a]/30" />
         <AutoScroll enabled />
         {showMusicButton && (
           <>

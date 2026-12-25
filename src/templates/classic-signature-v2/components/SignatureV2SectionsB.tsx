@@ -953,16 +953,16 @@ export function SignatureV2Closing({
           <CoutureSplitHeadline
             as="h2"
             splitBy="words,lines"
-            mode="masked-reveal"
+            mode="transform-only"
             triggerOnScroll={!isEditorMode}
             disableMotion={isEditorMode}
             data-kn-role="signature-closing-title"
-            className="font-display cs2-heading-balance text-[clamp(2.35rem,7vw,4.25rem)] leading-[1.06] text-[#f7f1e6] tracking-[-0.025em] [overflow-wrap:anywhere]"
+            className="font-display cs2-heading-balance text-[clamp(2.35rem,7vw,4.25rem)] leading-[1.16] pb-1 text-[#f7f1e6] tracking-[-0.025em] [overflow-wrap:anywhere]"
           >
             {displayHeading}
           </CoutureSplitHeadline>
           {familyNote ? (
-            <p className="font-body italic text-sm text-[#cbbda4] [overflow-wrap:anywhere]">
+            <p className="font-body italic text-sm pt-1 text-[#cbbda4] [overflow-wrap:anywhere]">
               {familyNote}
             </p>
           ) : null}

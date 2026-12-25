@@ -102,7 +102,7 @@ export function ThemeMenuButton() {
         <div
           role="dialog"
           aria-label="Pilihan tema"
-          className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 w-[min(19rem,calc(100vw-2rem))] border border-[var(--border)] bg-[var(--bg-primary)] p-4 shadow-[0_12px_30px_-14px_rgba(0,0,0,0.35)] z-50"
+          className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 w-[min(19rem,calc(100vw-2rem))] border border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-primary)] p-4 shadow-[0_12px_30px_-14px_rgba(0,0,0,0.35)] z-50"
         >
           <ThemePanel />
         </div>

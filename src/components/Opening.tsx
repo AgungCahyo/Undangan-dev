@@ -528,7 +528,7 @@ export function Opening({
       initial={reduceMotion ? { opacity: 1 } : { clipPath: `circle(150% at ${IRIS_ORIGIN})` }}
       animate={rootAnimate}
       transition={{ duration: reduceMotion ? 0.4 : 0.95, ease: [0.76, 0, 0.24, 1] }}
-      className="fixed inset-0 z-50 overflow-hidden bg-[var(--bg-primary)]"
+      className="fixed inset-0 z-50 overflow-y-auto overflow-x-hidden bg-[var(--bg-primary)]"
     >
       {backgroundNode}
 

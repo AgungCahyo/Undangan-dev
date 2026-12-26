@@ -105,9 +105,21 @@ export async function GET(req: Request) {
 
   if (scope.invitationId) {
     query = query.eq("invitation_id", scope.invitationId);
+  } else {
+    query = query.is("invitation_id", null);
   }
 
-  const { data, error } = await query;
+  let { data, error } = await query;
+  if (error?.code === "42703" && !scope.invitationId) {
+    const fallback = await db
+      .from("photobooth_photos")
+      .select(PHOTO_COLUMNS)
+      .eq("status", "approved")
+      .order("created_at", { ascending: false })
+      .limit(120);
+    data = fallback.data;
+    error = fallback.error;
+  }
   if (error) {
     console.error("Error fetching approved photos:", error);
     return fail("Gagal memuat foto.", 500);

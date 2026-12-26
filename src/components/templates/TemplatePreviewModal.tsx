@@ -217,7 +217,7 @@ export function TemplatePreviewModal({
                 type="button"
                 aria-pressed={screen === "cover"}
                 onClick={() => setScreen("cover")}
-                className={`min-h-[36px] px-2.5 font-body text-xs transition-colors ${
+                className={`min-h-[44px] sm:min-h-[36px] px-3 sm:px-2.5 font-body text-xs transition-colors ${
                   screen === "cover"
                     ? "bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -229,7 +229,7 @@ export function TemplatePreviewModal({
                 type="button"
                 aria-pressed={screen === "content"}
                 onClick={() => setScreen("content")}
-                className={`min-h-[36px] px-2.5 border-l border-[var(--border)] font-body text-xs transition-colors ${
+                className={`min-h-[44px] sm:min-h-[36px] px-3 sm:px-2.5 border-l border-[var(--border)] font-body text-xs transition-colors ${
                   screen === "content"
                     ? "bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -242,7 +242,7 @@ export function TemplatePreviewModal({
             <button
               type="button"
               onClick={handleUse}
-              className="btn-editorial-filled !w-auto !py-2 !px-3 sm:!px-4 min-h-[36px] inline-flex items-center gap-1.5 whitespace-nowrap text-xs"
+              className="btn-editorial-filled !w-auto !py-2 !px-3 sm:!px-4 min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 whitespace-nowrap text-xs"
             >
               <span className="sm:hidden">Gunakan</span>
               <span className="hidden sm:inline">{useTemplateLabel}</span>
@@ -253,7 +253,7 @@ export function TemplatePreviewModal({
               type="button"
               onClick={handleClose}
               aria-label="Tutup pratinjau template"
-              className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center border border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--text-primary)]"
+              className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] inline-flex items-center justify-center border border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--text-primary)]"
             >
               <X size={16} aria-hidden="true" />
             </button>

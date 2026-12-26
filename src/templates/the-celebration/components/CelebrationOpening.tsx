@@ -143,6 +143,9 @@ export function CelebrationOpening(props: TemplateOpeningProps) {
 
   return (
     <div
+      data-inv-cover=""
+      data-inv-cover-layout={layoutVariant}
+      data-inv-cover-monogram={showMonogram ? "visible" : "hidden"}
       data-kn-template-component="celebration-opening"
       data-kn-cover-variant={layoutVariant}
       data-inv-render-mode={resolvedRenderMode}

@@ -88,8 +88,16 @@ export async function POST(req: Request) {
   const fileName = `${pathCheck.id}.jpg`;
   const { data: listed, error: listErr } = await db.storage
     .from(BUCKET)
-    .list(folder, { search: fileName, limit: 1 });
-  const listedItem = !listErr ? listed?.find((item) => item.name === fileName) : undefined;
+    .list(folder, { search: fileName, limit: 10 });
+  if (listErr) {
+    console.warn("[photobooth/submit] Storage list check failed:", {
+      folder,
+      fileName,
+      message: listErr.message,
+    });
+    return fail("Gagal memverifikasi file foto di penyimpanan. Silakan coba lagi.", 502);
+  }
+  const listedItem = listed?.find((item) => item.name === fileName);
   if (!listedItem) {
     return fail("File foto belum ditemukan di penyimpanan.", 400);
   }

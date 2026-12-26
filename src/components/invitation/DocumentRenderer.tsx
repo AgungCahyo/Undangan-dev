@@ -377,7 +377,7 @@ function DocumentRendererInner({
         data-inv-viewport={isEditor || previewViewport !== "desktop" ? previewViewport : undefined}
         style={applyDocumentTheme ? buildThemeStyle(doc) : undefined}
         className={`${activeTemplate?.namespace ?? ""} bg-[var(--bg-primary)] text-[var(--text-primary)] ${
-          containedInFrame ? "min-h-full relative" : "min-h-screen"
+          containedInFrame ? "h-full min-h-full relative" : "min-h-screen"
         }`}
       >
         {templateStylesheet && (

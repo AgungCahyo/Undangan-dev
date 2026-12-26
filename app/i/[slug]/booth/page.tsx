@@ -52,6 +52,8 @@ export default async function TenantBoothPage({
       coupleNames={resolved.document.couple.displayPair}
       displayDate={resolved.document.wedding.displayDate}
       metaTitle={resolved.document.meta.title}
+      templateId={resolved.document.template?.id}
+      templateVersion={resolved.document.template?.version}
     />
   );
 }

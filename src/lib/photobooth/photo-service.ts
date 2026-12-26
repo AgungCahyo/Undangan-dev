@@ -12,7 +12,7 @@ const NOT_CONFIGURED = "Fitur kirim foto belum aktif. Silakan hubungi pengelola 
 
 /** Public URL. With `downloadName` the browser saves the file instead of opening it. */
 export function photoUrl(path: string, downloadName?: string): string {
-  if (!supabase) return "";
+  if (!supabase || !path.trim()) return "";
   return supabase.storage
     .from(PHOTO_BUCKET)
     .getPublicUrl(path, downloadName ? { download: downloadName } : undefined).data.publicUrl;
@@ -37,6 +37,18 @@ export class PhotoAlreadySubmittedError extends Error {
   constructor(message = "Foto ini sudah tercatat di sistem Photo Wall.") {
     super(message);
     this.name = "PhotoAlreadySubmittedError";
+  }
+}
+
+export class PhotoWallFetchError extends Error {
+  status: number;
+  notConfigured: boolean;
+
+  constructor(message: string, status = 500, notConfigured = false) {
+    super(message);
+    this.name = "PhotoWallFetchError";
+    this.status = status;
+    this.notConfigured = notConfigured;
   }
 }
 
@@ -138,13 +150,34 @@ export async function fetchApprovedPhotos(
   const url = invitationSlug
     ? `/api/photobooth/photos?invitation=${encodeURIComponent(invitationSlug)}`
     : "/api/photobooth/photos";
-  const res = await fetch(url, { cache: "no-store" });
-  if (res.status === 503) return [];
-  if (!res.ok) {
-    throw new Error("Gagal memuat foto.");
+  let res: Response;
+  try {
+    res = await fetch(url, { cache: "no-store" });
+  } catch {
+    throw new PhotoWallFetchError(
+      "Koneksi terganggu saat memuat foto. Periksa jaringan lalu coba lagi.",
+      0
+    );
   }
-  const json = (await res.json()) as { photos?: PhotoRecord[] };
-  return (json.photos ?? []).slice(0, limit);
+  const json = (await res.json().catch(() => ({}))) as {
+    photos?: PhotoRecord[];
+    error?: string;
+    notConfigured?: boolean;
+  };
+  if (res.status === 503 || json.notConfigured) {
+    throw new PhotoWallFetchError(
+      "Photo Wall belum aktif saat ini.",
+      503,
+      true
+    );
+  }
+  if (!res.ok) {
+    throw new PhotoWallFetchError(
+      json.error || "Gagal memuat foto dari Photo Wall. Silakan coba lagi.",
+      res.status
+    );
+  }
+  return (Array.isArray(json.photos) ? json.photos : []).slice(0, limit);
 }
 
 /**
@@ -154,6 +187,7 @@ export async function fetchApprovedPhotos(
 export function subscribePhotos(handlers: {
   onUpsert: (photo: PhotoRecord, isNew: boolean) => void;
   onRemove: (id: string) => void;
+  onStatusChange?: (status: "SUBSCRIBED" | "TIMED_OUT" | "CHANNEL_ERROR" | "CLOSED") => void;
   invitationId?: string;
 }): () => void {
   if (!supabase) return () => {};
@@ -176,7 +210,9 @@ export function subscribePhotos(handlers: {
         if (id) handlers.onRemove(id);
         return;
       }
-      const photo = payload.new as PhotoRecord;
+      const photo = payload.new as PhotoRecord & { invitation_id?: string | null };
+      // Prevent other tenants' realtime rows from polluting the legacy root wall.
+      if (!handlers.invitationId && photo.invitation_id) return;
       if (photo.status === "approved") {
         const wasApproved =
           payload.eventType === "UPDATE" &&
@@ -186,7 +222,16 @@ export function subscribePhotos(handlers: {
         handlers.onRemove(photo.id);
       }
     })
-    .subscribe();
+    .subscribe((status) => {
+      if (
+        status === "SUBSCRIBED" ||
+        status === "TIMED_OUT" ||
+        status === "CHANNEL_ERROR" ||
+        status === "CLOSED"
+      ) {
+        handlers.onStatusChange?.(status);
+      }
+    });
 
   return () => {
     void client.removeChannel(channel);

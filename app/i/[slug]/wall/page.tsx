@@ -38,6 +38,11 @@ export default async function TenantPhotoWallPage({
       brideShortName={doc.couple.bride.shortName}
       groomShortName={doc.couple.groom.shortName}
       displayDate={doc.wedding.displayDate}
+      templateId={doc.template?.id ?? null}
+      templateVersion={doc.template?.version ?? null}
+      themeName={doc.theme.name}
+      customFonts={doc.theme.fonts ?? null}
+      photoBoothEnabled={resolved.photoBoothEntitled}
       maker={doc.maker ?? null}
     />
   );

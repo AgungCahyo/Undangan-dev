@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { ArrowDown, ArrowUp, Check, ChevronDown, Plus, Trash2 } from "lucide-react";
 import type {
   EventItemData,
@@ -164,69 +164,46 @@ function ParentsPairInputs({
   canEdit: boolean;
   onUpdateDocument: BuilderStepFormsProps["onUpdateDocument"];
 }) {
-  const [emptyFather, setEmptyFather] = useState(false);
-  const [emptyMother, setEmptyMother] = useState(false);
-
-  const fatherVal = emptyFather ? "" : (person.parents[0] ?? "");
-  const motherVal = emptyMother ? "" : (person.parents[1] ?? "");
-
-  const pendingClearRef = useRef<{
-    emptyFather: boolean;
-    emptyMother: boolean;
-    fatherVal: string;
-    motherVal: string;
-    rest: string[];
-    update: BuilderStepFormsProps["onUpdateDocument"];
-  }>({
-    emptyFather: false,
-    emptyMother: false,
-    fatherVal: "",
-    motherVal: "",
-    rest: [],
-    update: onUpdateDocument,
+  const [slotDraft, setSlotDraft] = useState<{
+    father: string;
+    mother: string;
+    expectedKey: string;
+  }>(() => {
+    const father = person.parents[0] ?? "";
+    const mother = person.parents[1] ?? "";
+    const rest = person.parents.slice(2);
+    return {
+      father,
+      mother,
+      expectedKey: [father, mother, ...rest]
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0)
+        .join("\n"),
+    };
   });
 
-  useEffect(() => {
-    pendingClearRef.current = {
-      emptyFather,
-      emptyMother,
-      fatherVal,
-      motherVal,
-      rest: person.parents.slice(2),
-      update: onUpdateDocument,
-    };
-  }, [emptyFather, emptyMother, fatherVal, motherVal, person.parents, onUpdateDocument]);
+  const externalCleaned = person.parents
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0)
+    .join("\n");
 
-  useEffect(() => {
-    return () => {
-      const snap = pendingClearRef.current;
-      if (!snap.emptyFather && !snap.emptyMother) return;
-      const nextFather = snap.emptyFather ? "" : snap.fatherVal;
-      const nextMother = snap.emptyMother ? "" : snap.motherVal;
-      const cleaned = [nextFather, nextMother, ...snap.rest].filter(
-        (line) => line.trim().length > 0
-      );
-      snap.update(
-        (d) => ({
-          ...d,
-          couple: {
-            ...d.couple,
-            [side]: {
-              ...d.couple[side],
-              parents: cleaned,
-            },
-          },
-        }),
-        `builder:${side}:parents-flush`
-      );
-    };
-  }, [side]);
+  // Use local per-slot drafts when they match the cleaned parent list so
+  // clearing Father never shifts Mother into the Father input; automatically
+  // follow external updates such as undo/redo or reset.
+  const useLocalDraft = externalCleaned === slotDraft.expectedKey;
+  const fatherVal = useLocalDraft ? slotDraft.father : (person.parents[0] ?? "");
+  const motherVal = useLocalDraft ? slotDraft.mother : (person.parents[1] ?? "");
 
-  const syncParents = (nextFather: string, nextMother: string, key: string) => {
+  const updateSlots = (nextFather: string, nextMother: string, key: string) => {
     const rest = person.parents.slice(2);
-    const cleaned = [nextFather, nextMother, ...rest].filter(
-      (line) => line.trim().length > 0
-    );
+    const cleaned = [nextFather, nextMother, ...rest]
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0);
+    setSlotDraft({
+      father: nextFather,
+      mother: nextMother,
+      expectedKey: cleaned.join("\n"),
+    });
     onUpdateDocument(
       (d) => ({
         ...d,
@@ -257,20 +234,8 @@ function ParentsPairInputs({
           disabled={!canEdit}
           value={fatherVal}
           placeholder="Bp. ..."
-          onChange={(e) => {
-            const val = e.target.value;
-            setEmptyFather(val.length === 0);
-            if (val.trim().length > 0 || motherVal.trim().length === 0) {
-              syncParents(val, motherVal, `builder:${side}:father`);
-            }
-          }}
-          onBlur={() => {
-            if (emptyFather) {
-              setEmptyFather(false);
-              syncParents("", motherVal, `builder:${side}:father`);
-            }
-          }}
-          className="input-box !min-h-[44px] !text-base sm:!text-sm"
+          onChange={(e) => updateSlots(e.target.value, motherVal, `builder:${side}:father`)}
+          className="input-box !min-h-[44px]"
         />
       </div>
       <div>
@@ -286,20 +251,8 @@ function ParentsPairInputs({
           disabled={!canEdit}
           value={motherVal}
           placeholder="Ibu ..."
-          onChange={(e) => {
-            const val = e.target.value;
-            setEmptyMother(val.length === 0);
-            if (val.trim().length > 0 || fatherVal.trim().length === 0) {
-              syncParents(fatherVal, val, `builder:${side}:mother`);
-            }
-          }}
-          onBlur={() => {
-            if (emptyMother) {
-              setEmptyMother(false);
-              syncParents(fatherVal, "", `builder:${side}:mother`);
-            }
-          }}
-          className="input-box !min-h-[44px] !text-base sm:!text-sm"
+          onChange={(e) => updateSlots(fatherVal, e.target.value, `builder:${side}:mother`)}
+          className="input-box !min-h-[44px]"
         />
       </div>
     </>
@@ -453,7 +406,7 @@ export function BuilderStepForms({
                 }}
                 className="w-full min-h-[60px] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-[var(--bg-primary)]/70 transition-colors"
               >
-                <div className="flex items-center gap-3 min-w-0">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
                   <span
                     className={`h-7 w-7 shrink-0 inline-flex items-center justify-center border font-body text-xs tabular-nums ${
                       isDone
@@ -464,7 +417,7 @@ export function BuilderStepForms({
                     {isDone ? <Check size={13} aria-hidden="true" /> : meta.order}
                   </span>
                   <div className="min-w-0">
-                    <p className="font-body text-sm font-semibold text-[var(--text-primary)] truncate">
+                    <p className="font-body text-sm font-semibold text-[var(--text-primary)] leading-snug">
                       {meta.title}
                     </p>
                     <p className="font-body text-[11px] text-[var(--text-tertiary)] truncate">
@@ -472,9 +425,9 @@ export function BuilderStepForms({
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                   <span
-                    className={`px-2 py-0.5 border font-body text-[11px] whitespace-nowrap ${badgeToneClass[status.state]}`}
+                    className={`hidden sm:inline-flex px-2 py-0.5 border font-body text-[11px] whitespace-nowrap ${badgeToneClass[status.state]}`}
                   >
                     {status.label}
                   </span>
@@ -1333,7 +1286,7 @@ export function BuilderStepForms({
                                       )
                                     )}
                                   </div>
-                                  <div className="grid gap-3 sm:grid-cols-[1fr_130px]">
+                                  <div className="grid gap-3 grid-cols-1 sm:grid-cols-[minmax(0,1fr)_130px]">
                                     <div>
                                       <FieldLabel htmlFor={`b-story-${item.id}-title`}>
                                         Judul Momen
@@ -1553,7 +1506,7 @@ export function BuilderStepForms({
                                       <FieldLabel htmlFor={`b-gift-${m.id}-label`}>
                                         Jenis &amp; Nama Bank / E-Wallet
                                       </FieldLabel>
-                                      <div className="grid grid-cols-[108px_1fr] gap-2">
+                                      <div className="grid grid-cols-1 sm:grid-cols-[108px_minmax(0,1fr)] gap-2">
                                         <select
                                           id={`b-gift-${m.id}-type`}
                                           aria-label={`Jenis metode hadiah ${idx + 1}`}

@@ -54,11 +54,22 @@ const CONTAINED_PREVIEW_STYLES = `
   [data-inv-contained="true"] {
     position: relative;
     min-height: 100%;
+    --kn-preview-header-h: 0px;
+  }
+  [data-inv-contained="true"][data-inv-cover-open="true"] {
+    height: 100%;
   }
   [data-inv-contained="true"] [data-inv-cover=""] {
     position: relative !important;
-    inset: auto !important;
+    inset: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
     min-height: 100% !important;
+    max-height: 100% !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    z-index: 25 !important;
   }
   [data-inv-contained="true"] [data-inv-contained-floating-layer="true"] .fixed {
     position: absolute !important;
@@ -420,7 +431,11 @@ export function InvitationShell({
           </div>
         )
       ) : containedInFrame ? (
-        <div className="relative h-full min-h-full" data-inv-contained="true">
+        <div
+          className="relative h-full min-h-full"
+          data-inv-contained="true"
+          data-inv-cover-open={openingVisible ? "true" : "false"}
+        >
           <style
             data-inv-contained-style=""
             dangerouslySetInnerHTML={{
@@ -444,7 +459,7 @@ export function InvitationShell({
           </AnimatePresence>
 
           {!openingVisible && (
-            <div className="relative" data-inv-contained-floating-layer="true">
+            <div className="relative min-h-full bg-[var(--bg-primary)]" data-inv-contained-floating-layer="true">
               {showTopMusicWidget && (
                 <div
                   data-inv-preview-floating-anchor="top"

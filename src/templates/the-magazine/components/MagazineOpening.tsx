@@ -47,6 +47,9 @@ export function MagazineOpening(props: TemplateOpeningProps) {
   if (layoutVariant === "centered") {
     return (
       <div
+        data-inv-cover=""
+        data-inv-cover-layout={layoutVariant}
+        data-inv-cover-monogram={showMonogram ? "visible" : "hidden"}
         data-kn-template-component="magazine-opening"
         data-kn-role="magazine-opening-cover"
         data-inv-render-mode={resolvedRenderMode}
@@ -137,6 +140,9 @@ export function MagazineOpening(props: TemplateOpeningProps) {
 
   return (
     <div
+      data-inv-cover=""
+      data-inv-cover-layout={layoutVariant}
+      data-inv-cover-monogram={showMonogram ? "visible" : "hidden"}
       data-kn-template-component="magazine-opening"
       data-kn-role="magazine-opening-cover"
       data-inv-render-mode={resolvedRenderMode}

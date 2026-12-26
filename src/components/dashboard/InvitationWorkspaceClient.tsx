@@ -995,7 +995,13 @@ export function InvitationWorkspaceClient({
   );
 
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col">
+    <div
+      className={
+        viewMode === "preview"
+          ? "h-[100dvh] overflow-hidden bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col"
+          : "min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col"
+      }
+    >
       {viewMode !== "builder" && (
         <header
           className={`sticky top-0 ${
@@ -1174,8 +1180,9 @@ export function InvitationWorkspaceClient({
           }
         />
       ) : viewMode === "preview" ? (
-        <div className="flex-1 bg-[var(--bg-secondary)] flex flex-col">
+        <div className="flex-1 min-h-0 relative isolate overflow-y-auto overflow-x-clip bg-[var(--bg-secondary)]">
           <DocumentRenderer
+            key={`ws-preview-${invitation.id}`}
             document={draftDoc}
             invitationSlug={invitation.slug}
             invitationId={invitation.id}
@@ -1183,6 +1190,7 @@ export function InvitationWorkspaceClient({
             photoBoothPlacement="outside"
             renderMode="preview"
             isPreview
+            containedInFrame
             applyDocumentTheme
           />
         </div>

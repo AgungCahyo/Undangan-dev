@@ -409,7 +409,8 @@ describe("Arah A regression matrix — Personal Lama, Personal Baru, and Reselle
       const wallSrc = readFileSync("src/components/photobooth/PhotoWall.tsx", "utf8");
       expect(wallSrc).toContain("const resolvedMaker = invitationSlug");
       expect(wallSrc).toContain("resolvePreviewImageUrl(photoUrl(p.storage_path), 384)");
-      expect(wallSrc).toContain("POLL_MS = 60000");
+      expect(wallSrc).toContain("POLL_SUBSCRIBED_MS = 60000");
+      expect(wallSrc).toContain("POLL_FALLBACK_MS = 20000");
 
       const wallPageSrc = readFileSync("app/i/[slug]/wall/page.tsx", "utf8");
       expect(wallPageSrc).toContain("maker={doc.maker ?? null}");

@@ -46,6 +46,9 @@ export function HeritageOpening(props: TemplateOpeningProps) {
 
   return (
     <div
+      data-inv-cover=""
+      data-inv-cover-layout={layoutVariant}
+      data-inv-cover-monogram={showMonogram ? "visible" : "hidden"}
       data-kn-template-component="heritage-opening"
       data-kn-role="heritage-opening-plate"
       data-inv-render-mode={resolvedRenderMode}

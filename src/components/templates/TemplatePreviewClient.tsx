@@ -42,10 +42,7 @@ export function TemplatePreviewClient({
       : `/dashboard?template=${encodeURIComponent(slug)}`;
 
   return (
-    <div
-      style={{ "--kn-preview-header-h": "53px" } as React.CSSProperties}
-      className="min-h-screen bg-[var(--bg-secondary)] text-[var(--text-primary)] flex flex-col"
-    >
+    <div className="min-h-screen bg-[var(--bg-secondary)] text-[var(--text-primary)] flex flex-col">
       <header className="sticky top-0 z-[60] border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex flex-nowrap items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
@@ -113,23 +110,25 @@ export function TemplatePreviewClient({
         </div>
       </header>
 
-      <div className="flex-1 flex justify-center p-0 sm:p-6">
+      <div className="flex-1 min-h-0 flex justify-center p-0 sm:p-6">
         <div
-          className={`bg-[var(--bg-primary)] transition-[max-width] duration-200 overflow-x-hidden ${
+          className={`relative isolate bg-[var(--bg-primary)] transition-[max-width] duration-200 overflow-y-auto overflow-x-clip h-[calc(100dvh-53px)] sm:h-[calc(100dvh-101px)] ${
             viewport === "mobile"
-              ? "w-full max-w-[390px] border border-[var(--border)]"
+              ? "w-full max-w-[390px] sm:border border-[var(--border)] shadow-sm"
               : viewport === "tablet"
-                ? "w-full max-w-[768px] border border-[var(--border)]"
+                ? "w-full max-w-[768px] sm:border border-[var(--border)] shadow-sm"
                 : "w-full max-w-none"
           }`}
         >
           <DocumentRenderer
+            key={`tpl-preview-${slug}-${viewport}`}
             document={document}
             guestName="Tamu Kehormatan"
             photoBoothPlacement="outside"
             previewViewport={viewport}
             renderMode="preview"
             isPreview
+            containedInFrame
             applyDocumentTheme
           />
         </div>

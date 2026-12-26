@@ -14,6 +14,8 @@ export function PhotoBoothModal({
   metaTitle,
   invitationSlug,
   invitationId,
+  templateId,
+  templateVersion,
 }: {
   onClose: () => void;
   guestName?: string;
@@ -22,6 +24,8 @@ export function PhotoBoothModal({
   metaTitle?: string;
   invitationSlug?: string;
   invitationId?: string;
+  templateId?: string;
+  templateVersion?: string;
 }) {
   return (
     <PhotoboothStudio
@@ -32,6 +36,8 @@ export function PhotoBoothModal({
       metaTitle={metaTitle}
       invitationSlug={invitationSlug}
       invitationId={invitationId}
+      templateId={templateId}
+      templateVersion={templateVersion}
     />
   );
 }

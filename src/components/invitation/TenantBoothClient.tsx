@@ -10,6 +10,8 @@ interface TenantBoothClientProps {
   coupleNames: string;
   displayDate: string;
   metaTitle: string;
+  templateId?: string;
+  templateVersion?: string;
 }
 
 export function TenantBoothClient({
@@ -19,6 +21,8 @@ export function TenantBoothClient({
   coupleNames,
   displayDate,
   metaTitle,
+  templateId,
+  templateVersion,
 }: TenantBoothClientProps) {
   const router = useRouter();
 
@@ -31,6 +35,8 @@ export function TenantBoothClient({
       metaTitle={metaTitle}
       invitationSlug={slug}
       invitationId={invitationId}
+      templateId={templateId}
+      templateVersion={templateVersion}
     />
   );
 }

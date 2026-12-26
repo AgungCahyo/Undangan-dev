@@ -76,7 +76,7 @@ export function PublicHeader({ active }: PublicHeaderProps) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3 sm:gap-8">
         <Link
           href="/"
           className="font-display text-2xl font-light tracking-tight text-[var(--text-primary)] whitespace-nowrap shrink-0"
@@ -117,7 +117,7 @@ export function PublicHeader({ active }: PublicHeaderProps) {
             aria-expanded={menuOpen}
             aria-controls="public-mobile-nav"
             aria-label={menuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
-            className="md:hidden inline-flex items-center justify-center h-10 w-10 border border-[var(--border)] text-[var(--text-primary)] hover:border-[var(--text-primary)]"
+            className="md:hidden inline-flex items-center justify-center h-11 w-11 border border-[var(--border)] text-[var(--text-primary)] hover:border-[var(--text-primary)]"
           >
             {menuOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
           </button>
@@ -156,7 +156,7 @@ export function PublicHeader({ active }: PublicHeaderProps) {
               </Link>
             </div>
           ) : (
-            <div className="pt-3 grid grid-cols-2 gap-2">
+            <div className="pt-3 grid grid-cols-1 min-[360px]:grid-cols-2 gap-2">
               <Link
                 href="/login"
                 onClick={() => setMenuOpen(false)}
@@ -167,7 +167,7 @@ export function PublicHeader({ active }: PublicHeaderProps) {
               <Link
                 href="/register"
                 onClick={() => setMenuOpen(false)}
-                className="btn-editorial-filled !w-auto !py-2.5 !px-3 min-h-[44px] flex items-center justify-center whitespace-nowrap"
+                className="btn-editorial-filled !w-auto !py-2.5 !px-3 !tracking-[0.14em] min-h-[44px] flex items-center justify-center text-center whitespace-nowrap"
               >
                 Daftar Gratis
               </Link>

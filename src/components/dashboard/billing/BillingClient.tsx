@@ -489,10 +489,10 @@ export function BillingClient({
             </div>
             <Link
               href="/business/dashboard?tab=points"
-              className="btn-editorial-filled !w-auto !py-3 !px-6 min-h-[44px] inline-flex items-center gap-2 whitespace-nowrap shrink-0"
+              className="btn-editorial-filled w-full sm:!w-auto !py-3 !px-5 sm:!px-6 min-h-[44px] inline-flex items-center justify-center gap-2 whitespace-normal sm:whitespace-nowrap text-center shrink-0"
             >
               <span>Kelola Poin di Dashboard</span>
-              <ArrowRight size={15} aria-hidden="true" />
+              <ArrowRight size={15} aria-hidden="true" className="shrink-0" />
             </Link>
           </section>
         ) : null}

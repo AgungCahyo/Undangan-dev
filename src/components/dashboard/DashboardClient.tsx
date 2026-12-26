@@ -844,12 +844,12 @@ export function DashboardClient({
                                       onChange={(e) => setSlugDraft(e.target.value.toLowerCase())}
                                       maxLength={81}
                                       placeholder="nama-pasangan"
-                                      className="input-box font-mono text-xs flex-1 min-w-[160px]"
+                                      className="input-box font-mono text-xs w-full sm:w-auto sm:flex-1 sm:min-w-[160px]"
                                     />
                                     <button
                                       type="submit"
                                       disabled={savingSlugId === inv.id || !slugDraft.trim()}
-                                      className="btn-editorial-filled !w-auto !py-2 !px-3 min-h-[36px] text-xs"
+                                      className="btn-editorial-filled !w-auto !py-2 !px-3.5 min-h-[44px] sm:min-h-[36px] text-xs"
                                     >
                                       {savingSlugId === inv.id ? "Menyimpan..." : "Simpan"}
                                     </button>
@@ -860,7 +860,7 @@ export function DashboardClient({
                                         setEditingSlugId(null);
                                         setSlugDraft("");
                                       }}
-                                      className="btn-editorial-sm min-h-[36px] !px-3 text-xs"
+                                      className="btn-editorial-sm min-h-[44px] sm:min-h-[36px] !px-3.5 text-xs"
                                     >
                                       Batal
                                     </button>

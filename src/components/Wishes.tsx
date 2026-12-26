@@ -1,11 +1,11 @@
 "use client";
 
 import { motion, AnimatePresence } from "motion/react";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { Pin, ChevronLeft, ChevronRight } from "lucide-react";
 import { SectionHeader } from "@/src/components/ui/SectionHeader";
 import { easeOut, fadeUp, viewportOnce } from "@/src/lib/motion";
-import { saveWish, fetchWishes } from "@/src/lib/wishes-service";
+import { resolveFeatureAdapter } from "@/src/templates/shared/feature-adapters";
 import { getErrorMessage } from "@/src/lib/errors";
 import { useInvitationRuntime } from "@/src/context/InvitationRuntimeContext";
 
@@ -155,33 +155,39 @@ export function Wishes({
   guestName?: string;
   sectionLabel?: string;
 }) {
-  const { invitationSlug, isPreview } = useInvitationRuntime();
+  const { invitationSlug, isPreview, renderMode = "published" } = useInvitationRuntime();
+  const isEditorMode = renderMode === "editor";
+  const adapter = useMemo(
+    () => resolveFeatureAdapter({ renderMode, isPreview }),
+    [renderMode, isPreview]
+  );
   const [wishes, setWishes] = useState<Wish[]>([]);
   const [newWish, setNewWish] = useState("");
   const [newName, setNewName] = useState(guestName);
   const [isLoading, setIsLoading] = useState(false);
-  const [isFetching, setIsFetching] = useState(!isPreview);
+  const [isFetching, setIsFetching] = useState(!isPreview && !isEditorMode);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
 
-  const pinnedWishes = wishes.filter((w) => w.isPinned);
-  const regularWishes = wishes.filter((w) => !w.isPinned);
-  const effectiveIsFetching = !isPreview && isFetching;
+  const activeWishes = adapter.isPreview || adapter.isEditor ? [] : wishes;
+  const pinnedWishes = activeWishes.filter((w) => w.isPinned);
+  const regularWishes = activeWishes.filter((w) => !w.isPinned);
+  const effectiveIsFetching = !isPreview && !isEditorMode && isFetching;
   useEffect(() => {
-    if (isPreview) return;
+    if (adapter.isPreview || adapter.isEditor) return;
 
     let cancelled = false;
     const loadWishes = async () => {
       try {
         setIsFetching(true);
-        const result = await fetchWishes(invitationSlug);
+        const result = await adapter.loadWishes(invitationSlug);
         if (cancelled) return;
-        if ("notConfigured" in result && result.notConfigured) {
+        if (result.status === "unavailable") {
           setUnavailable(true);
-        } else if ("notFound" in result && result.notFound) {
+        } else if (result.status === "not_found") {
           setWishes([]);
-        } else if (result.success) {
+        } else if (result.status === "ok") {
           setWishes(result.data);
         }
       } catch (error) {
@@ -199,32 +205,34 @@ export function Wishes({
     return () => {
       cancelled = true;
     };
-  }, [invitationSlug, isPreview]);
+  }, [adapter, invitationSlug]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (isEditorMode) return;
     if (!newName.trim() || !newWish.trim() || isLoading) return;
-
-    if (isPreview) {
-      setSubmitError("Mode pratinjau — ucapan tidak disimpan.");
-      return;
-    }
 
     setIsLoading(true);
     setSubmitError(null);
 
     try {
-      const result = await saveWish(newName, newWish, invitationSlug);
-      if (result.success) {
-        const refreshed = await fetchWishes(invitationSlug);
-        if (refreshed.success) {
-          setWishes(refreshed.data);
-        }
-        setNewWish("");
-        setNewName("");
-        setSubmitted(true);
-        setTimeout(() => setSubmitted(false), 4000);
+      const outcome = await adapter.submitWish({
+        name: newName,
+        message: newWish,
+        invitationSlug,
+      });
+      if (!outcome.ok) {
+        setSubmitError(outcome.message);
+        return;
       }
+      const refreshed = await adapter.loadWishes(invitationSlug);
+      if (refreshed.status === "ok") {
+        setWishes(refreshed.data);
+      }
+      setNewWish("");
+      setNewName("");
+      setSubmitted(true);
+      setTimeout(() => setSubmitted(false), 4000);
     } catch (error) {
       console.error("Error saving wish:", error);
       setSubmitError(getErrorMessage(error, "Gagal menyimpan ucapan. Silakan coba lagi."));

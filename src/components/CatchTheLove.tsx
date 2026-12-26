@@ -4,7 +4,8 @@ import { motion, useReducedMotion } from "motion/react";
 import { Heart, Mail, Sparkles, Star, Trophy } from "lucide-react";
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CornerFrame } from "@/src/components/ui/CornerFrame";
-import { fetchLeaderboard, submitScore, type LeaderboardEntry } from "@/src/lib/game-score-service";
+import type { LeaderboardEntry } from "@/src/lib/game-score-service";
+import { resolveFeatureAdapter } from "@/src/templates/shared/feature-adapters";
 import { easeOut, fadeUp, viewportOnce } from "@/src/lib/motion";
 import { PAUSE_AUTOSCROLL_EVENT } from "@/src/lib/floating-bar";
 import { CATCH_LOVE_BEST_KEY, CATCH_LOVE_NAME_KEY } from "@/src/constants/storage-keys";
@@ -443,8 +444,13 @@ export function CatchTheLove({
     [resolvedTemplateId]
   );
 
-  const { invitationSlug, isPreview, renderMode } = runtime;
-  const disableMotion = renderMode === "editor" || Boolean(reduceMotion);
+  const { invitationSlug, isPreview, renderMode = "published" } = runtime;
+  const isEditorMode = renderMode === "editor";
+  const disableMotion = isEditorMode || Boolean(reduceMotion);
+  const adapter = useMemo(
+    () => resolveFeatureAdapter({ renderMode, isPreview }),
+    [renderMode, isPreview]
+  );
 
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -469,14 +475,16 @@ export function CatchTheLove({
   const [saveError, setSaveError] = useState("");
 
   const loadBoard = useCallback(() => {
-    if (isPreview) return;
-    fetchLeaderboard(invitationSlug)
-      .then((rows) => {
-        setBoard(rows);
+    if (adapter.isPreview || adapter.isEditor) return;
+    void adapter.loadLeaderboard(invitationSlug).then((res) => {
+      if (res.status === "ok") {
+        setBoard(res.data);
         setBoardError(false);
-      })
-      .catch(() => setBoardError(true));
-  }, [invitationSlug, isPreview]);
+      } else if (res.status === "error") {
+        setBoardError(true);
+      }
+    });
+  }, [adapter, invitationSlug]);
 
   useEffect(() => {
     loadBoard();
@@ -496,16 +504,21 @@ export function CatchTheLove({
     async (name: string, finalScore: number) => {
       const clean = name.trim();
       if (!clean || finalScore <= 0) return;
-      if (isPreview) {
-        setSaveState("error");
-        setSaveError("Mode pratinjau — skor tidak disimpan.");
-        return;
-      }
+      if (adapter.isEditor) return;
       setSaveState("saving");
       setSaveError("");
       try {
-        const res = await submitScore(clean, finalScore, invitationSlug);
-        setBoard(res.scores);
+        const outcome = await adapter.submitGameScore({
+          playerName: clean,
+          score: finalScore,
+          invitationSlug,
+        });
+        if (!outcome.ok) {
+          setSaveState("error");
+          setSaveError(outcome.message);
+          return;
+        }
+        setBoard(outcome.data ?? []);
         setSaveState("saved");
         try {
           localStorage.setItem(NAME_KEY, clean);
@@ -517,7 +530,7 @@ export function CatchTheLove({
         setSaveError(getErrorMessage(e, "Gagal menyimpan skor."));
       }
     },
-    [invitationSlug, isPreview]
+    [adapter, invitationSlug]
   );
 
   useEffect(() => {
@@ -609,20 +622,32 @@ export function CatchTheLove({
       if (down) input.targetX = null;
       e.preventDefault();
     };
+    const onVisibility = () => {
+      if (document.hidden) {
+        input.left = false;
+        input.right = false;
+        input.targetX = null;
+      } else {
+        last = performance.now();
+      }
+    };
     const onKeyDown = onKey(true);
     const onKeyUp = onKey(false);
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
+    document.addEventListener("visibilitychange", onVisibility);
 
     raf = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [phase, guestName, save, theme]);
 
   const start = useCallback(() => {
+    if (isEditorMode) return;
     gameRef.current = createGame();
     inputRef.current = { targetX: null, left: false, right: false };
     setScore(0);
@@ -633,7 +658,7 @@ export function CatchTheLove({
     setPhase("playing");
     window.dispatchEvent(new Event(PAUSE_AUTOSCROLL_EVENT));
     wrapRef.current?.scrollIntoView({ block: "center", behavior: disableMotion ? "auto" : "smooth" });
-  }, [disableMotion]);
+  }, [disableMotion, isEditorMode]);
 
   const movePointer = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (phase !== "playing") return;

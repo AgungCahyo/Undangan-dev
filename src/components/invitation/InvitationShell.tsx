@@ -17,11 +17,7 @@ import { useCameraDeepLink } from "@/src/hooks/useCameraDeepLink";
 
 import type { InvitationDocumentV1 } from "@/src/modules/invitations/schema";
 import { findMusicLibraryTrackBySrc } from "@/src/modules/invitations/music-library";
-import {
-  SECTION_TYPE_NAV_LABEL,
-  SECTION_TYPE_TARGET_ID,
-} from "@/src/lib/floating-bar";
-import type { TemplateFloatingBarNavSection } from "@/src/templates/shared/contracts";
+import { buildInvitationNavigationRegistry } from "@/src/templates/shared/navigation";
 import type { TemplateComponentOverrides } from "@/src/templates/types";
 
 interface InvitationShellProps {
@@ -204,29 +200,9 @@ export function InvitationShell({
     ? doc.sections.some((section) => section.visible && section.type === "catch_the_love")
     : true;
   const showThemeMenu = doc ? doc.theme.allowGuestThemeSwitch : false;
-  const floatingBarSections: TemplateFloatingBarNavSection[] | undefined = doc
-    ? [
-        { id: "cover", type: "cover", label: SECTION_TYPE_NAV_LABEL.cover, targetId: "top" },
-        ...doc.sections
-          .filter(
-            (section) =>
-              section.visible &&
-              section.type !== "image_break" &&
-              section.type !== "custom"
-          )
-          .map((section) => ({
-            id: section.id,
-            type: section.type,
-            label:
-              "sectionLabel" in section.props &&
-              typeof section.props.sectionLabel === "string" &&
-              section.props.sectionLabel.trim()
-                ? section.props.sectionLabel.trim()
-                : SECTION_TYPE_NAV_LABEL[section.type] ?? section.id,
-            targetId: SECTION_TYPE_TARGET_ID[section.type] ?? section.id,
-          })),
-      ]
-    : undefined;
+  const floatingBarSections = buildInvitationNavigationRegistry(doc, {
+    showGameButton: hasGameSection,
+  });
   const showPhotoWallEntry = showPhotoBooth;
   const photoWallHref = runtime.invitationSlug
     ? `/i/${encodeURIComponent(runtime.invitationSlug)}/wall`

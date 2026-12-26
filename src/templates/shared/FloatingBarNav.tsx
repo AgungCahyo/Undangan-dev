@@ -34,10 +34,9 @@ import {
   prefersReducedMotion,
   resolveScrollContainer,
   scrollToInvitationTarget,
-  SECTION_TYPE_NAV_LABEL,
-  SECTION_TYPE_TARGET_ID,
 } from "@/src/lib/floating-bar";
 import type { TemplateFloatingBarNavSection } from "./contracts";
+import { normalizeNavigationSections } from "./navigation";
 
 export interface FloatingBarDrawerTheme {
   /** Surface background of popover panel. */
@@ -59,17 +58,6 @@ export interface FloatingBarDrawerTheme {
   /** Optional label font-family CSS string. */
   labelFont?: string;
 }
-
-const DEFAULT_FALLBACK_SECTIONS: TemplateFloatingBarNavSection[] = [
-  { id: "cover", type: "cover", label: "Sampul", targetId: "top" },
-  { id: "couple", type: "couple", label: "Mempelai", targetId: "couple" },
-  { id: "events", type: "events", label: "Acara", targetId: "events" },
-  { id: "gallery", type: "gallery", label: "Galeri", targetId: "gallery" },
-  { id: "rsvp", type: "rsvp", label: "RSVP", targetId: "rsvp" },
-  { id: "wishes", type: "wishes", label: "Ucapan", targetId: "wishes" },
-  { id: "digital_gift", type: "digital_gift", label: "Hadiah", targetId: "gift" },
-  { id: "catch_the_love", type: "catch_the_love", label: "Game", targetId: "game" },
-];
 
 function getSectionIcon(type: TemplateFloatingBarNavSection["type"]) {
   switch (type) {
@@ -136,38 +124,10 @@ export function useFloatingBarController(options: UseFloatingBarControllerOption
   }, [music.volume]);
 
   const navItems = useMemo<TemplateFloatingBarNavSection[]>(() => {
-    const raw =
-      options.sections && options.sections.length > 0
-        ? options.sections
-        : DEFAULT_FALLBACK_SECTIONS;
-    const seen = new Set<string>();
-    const items: TemplateFloatingBarNavSection[] = [];
-
-    if (!raw.some((s) => s.targetId === "top")) {
-      items.push({
-        id: "cover",
-        type: "cover",
-        label: SECTION_TYPE_NAV_LABEL.cover,
-        targetId: "top",
-      });
-      seen.add("top");
-    }
-
-    for (const item of raw) {
-      const targetId = item.targetId || SECTION_TYPE_TARGET_ID[item.type] || item.id;
-      if (!targetId || seen.has(targetId)) continue;
-      if (item.type === "image_break") continue;
-      if (options.showGameButton === false && item.type === "catch_the_love") continue;
-      seen.add(targetId);
-      items.push({
-        id: item.id,
-        type: item.type,
-        label: item.label || SECTION_TYPE_NAV_LABEL[item.type] || item.id,
-        targetId,
-      });
-    }
-
-    return items;
+    return normalizeNavigationSections(options.sections, {
+      showGameButton: options.showGameButton,
+      excludeNonNavSections: true,
+    });
   }, [options.sections, options.showGameButton]);
 
   useEffect(() => {

@@ -1,11 +1,11 @@
 "use client";
 
 import { motion } from "motion/react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { invitation } from "@/src/data/invitation";
 import { SectionHeader } from "@/src/components/ui/SectionHeader";
 import { easeOut, fadeUp, viewportOnce } from "@/src/lib/motion";
-import { saveRSVPResponse } from "@/src/lib/rsvp-service";
+import { resolveFeatureAdapter } from "@/src/templates/shared/feature-adapters";
 import { useGuestEvents } from "@/src/hooks/useGuestEvents";
 import { formatEventDate } from "@/src/lib/event-date";
 import type { EventAttendance } from "@/src/types/event";
@@ -103,7 +103,12 @@ function RSVPInner({
   slug: string;
   extraEvents: ReturnType<typeof useGuestEvents>["extraEvents"];
 }) {
-  const { invitationSlug, isPreview } = useInvitationRuntime();
+  const { invitationSlug, isPreview, renderMode = "published" } = useInvitationRuntime();
+  const isEditorMode = renderMode === "editor";
+  const adapter = useMemo(
+    () => resolveFeatureAdapter({ renderMode, isPreview }),
+    [renderMode, isPreview]
+  );
   const rsvpEvents = extraEvents.filter((e) => e.rsvp);
   const [formData, setFormData] = useState<RSVPFormData>({
     ...initialRSVPForm,
@@ -146,12 +151,8 @@ function RSVPInner({
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (isEditorMode) return;
     if (!validateForm()) return;
-
-    if (isPreview) {
-      setSubmitError("Mode pratinjau — konfirmasi tidak disimpan.");
-      return;
-    }
 
     setIsLoading(true);
     setSubmitError(null);
@@ -162,7 +163,15 @@ function RSVPInner({
       const eventResponses = Object.fromEntries(
         Object.entries(formData.eventResponses).filter(([id]) => visibleIds.has(id))
       );
-      await saveRSVPResponse({ ...formData, eventResponses }, slug, invitationSlug ?? "");
+      const outcome = await adapter.submitRsvp({
+        formData: { ...formData, eventResponses },
+        guestSlug: slug,
+        invitationSlug: invitationSlug ?? "",
+      });
+      if (!outcome.ok) {
+        setSubmitError(outcome.message);
+        return;
+      }
       setSubmitted(true);
 
       setTimeout(() => {

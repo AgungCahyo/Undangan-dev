@@ -20,8 +20,8 @@ import type { CoverLayoutVariant } from "@/src/modules/invitations/schema";
 import { resolveTemplateOpenHint } from "./default-copy";
 import { calculateTimeRemaining, isValidIsoDate, type TimeRemaining } from "@/src/lib/countdown";
 import { useGuestEvents } from "@/src/hooks/useGuestEvents";
-import { saveRSVPResponse } from "@/src/lib/rsvp-service";
-import { fetchWishes, saveWish } from "@/src/lib/wishes-service";
+import { resolveFeatureAdapter } from "./feature-adapters";
+import { normalizeEventsList } from "./normalization";
 import { getErrorMessage } from "@/src/lib/errors";
 import { easeOut, scaleIn } from "@/src/lib/motion";
 import { OPEN_PHOTOBOOTH_EVENT, scrollToInvitationTarget } from "@/src/lib/floating-bar";
@@ -257,27 +257,37 @@ export function useResolvedCouple(props: TemplateCoupleProps) {
 }
 
 export function useResolvedEvents(props: TemplateEventDetailsProps) {
-  const { invitationSlug, renderMode = "published" } = useInvitationRuntime();
+  const { invitationSlug, renderMode = "published", isPreview } = useInvitationRuntime();
   const isEditorMode = renderMode === "editor";
   const { akad, reception } = invitation.events;
   const resolvedCalendarHref =
     props.calendarHref ??
     (invitationSlug ? `/i/${encodeURIComponent(invitationSlug)}/calendar.ics` : undefined);
-  const resolvedItems: TemplateEventDetailsItem[] = props.items ?? [
-    {
-      id: "main",
-      title: "Akad Nikah & Resepsi",
-      dateISO: invitation.wedding.date,
-      dayName: akad.dayName,
-      times: [
-        { label: "Akad Nikah", value: akad.time },
-        { label: "Resepsi", value: reception.time },
-      ],
-      venue: akad.venue,
-      address: akad.address,
-      mapsUrl: akad.mapsUrl,
-    },
-  ];
+
+  const resolvedItems: TemplateEventDetailsItem[] = useMemo(() => {
+    const rawItems: TemplateEventDetailsItem[] =
+      props.items !== undefined
+        ? props.items
+        : isPreview && !isEditorMode
+          ? [
+              {
+                id: "main",
+                title: "Akad Nikah & Resepsi",
+                dateISO: invitation.wedding.date,
+                dayName: akad.dayName,
+                times: [
+                  { label: "Akad Nikah", value: akad.time },
+                  { label: "Resepsi", value: reception.time },
+                ],
+                venue: akad.venue,
+                address: akad.address,
+                mapsUrl: akad.mapsUrl,
+              },
+            ]
+          : [];
+    return normalizeEventsList(rawItems);
+  }, [props.items, isPreview, isEditorMode, akad, reception]);
+
   return {
     renderMode,
     isEditorMode,
@@ -654,6 +664,10 @@ interface RsvpFormErrors {
 export function useRsvpController(props: TemplateRSVPProps) {
   const { invitationSlug, isPreview, renderMode = "published" } = useInvitationRuntime();
   const isEditorMode = renderMode === "editor";
+  const adapter = useMemo(
+    () => resolveFeatureAdapter({ renderMode, isPreview }),
+    [renderMode, isPreview]
+  );
   const effectiveExtraEventsEnabled = (props.enableGuestExtraEvents ?? true) && !isEditorMode;
   const { slug, extraEvents } = useGuestEvents();
   const activeExtraEvents = effectiveExtraEventsEnabled ? extraEvents : [];
@@ -723,11 +737,6 @@ export function useRsvpController(props: TemplateRSVPProps) {
     if (isEditorMode) return;
     if (!validateForm()) return;
 
-    if (isPreview) {
-      setSubmitError("Mode pratinjau — konfirmasi tidak disimpan.");
-      return;
-    }
-
     setIsLoading(true);
     setSubmitError(null);
 
@@ -736,11 +745,15 @@ export function useRsvpController(props: TemplateRSVPProps) {
       const eventResponses = Object.fromEntries(
         Object.entries(formData.eventResponses).filter(([id]) => visibleIds.has(id))
       );
-      await saveRSVPResponse(
-        { ...formData, eventResponses },
-        slug,
-        invitationSlug ?? ""
-      );
+      const outcome = await adapter.submitRsvp({
+        formData: { ...formData, eventResponses },
+        guestSlug: slug,
+        invitationSlug: invitationSlug ?? "",
+      });
+      if (!outcome.ok) {
+        setSubmitError(outcome.message);
+        return;
+      }
       setSubmitted(true);
       setTimeout(() => {
         setFormData(initialRSVPForm);
@@ -804,6 +817,10 @@ export function formatWishDate(date: string) {
 export function useWishesController(props: TemplateWishesProps) {
   const { invitationSlug, isPreview, renderMode = "published" } = useInvitationRuntime();
   const isEditorMode = renderMode === "editor";
+  const adapter = useMemo(
+    () => resolveFeatureAdapter({ renderMode, isPreview }),
+    [renderMode, isPreview]
+  );
   const [wishes, setWishes] = useState<WishRecord[]>([]);
   const [newWish, setNewWish] = useState("");
   const [newName, setNewName] = useState(props.guestName ?? "");
@@ -813,23 +830,25 @@ export function useWishesController(props: TemplateWishesProps) {
   const [submitted, setSubmitted] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
 
-  const pinnedWishes = wishes.filter((w) => w.isPinned);
-  const regularWishes = wishes.filter((w) => !w.isPinned);
+  // Never expose stale published wishes when switching into editor or preview mode.
+  const activeWishes = adapter.isPreview || adapter.isEditor ? [] : wishes;
+  const pinnedWishes = activeWishes.filter((w) => w.isPinned);
+  const regularWishes = activeWishes.filter((w) => !w.isPinned);
   const effectiveIsFetching = !isPreview && !isEditorMode && isFetching;
 
   useEffect(() => {
-    if (isPreview || isEditorMode) return;
+    if (adapter.isPreview || adapter.isEditor) return;
     let cancelled = false;
     const loadWishes = async () => {
       try {
         setIsFetching(true);
-        const result = await fetchWishes(invitationSlug);
+        const result = await adapter.loadWishes(invitationSlug);
         if (cancelled) return;
-        if ("notConfigured" in result && result.notConfigured) {
+        if (result.status === "unavailable") {
           setUnavailable(true);
-        } else if ("notFound" in result && result.notFound) {
+        } else if (result.status === "not_found") {
           setWishes([]);
-        } else if (result.success) {
+        } else if (result.status === "ok") {
           setWishes(result.data);
         }
       } catch (error) {
@@ -844,30 +863,31 @@ export function useWishesController(props: TemplateWishesProps) {
     return () => {
       cancelled = true;
     };
-  }, [invitationSlug, isPreview, isEditorMode]);
+  }, [adapter, invitationSlug]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (isEditorMode) return;
     if (!newName.trim() || !newWish.trim() || isLoading) return;
 
-    if (isPreview) {
-      setSubmitError("Mode pratinjau — ucapan tidak disimpan.");
-      return;
-    }
-
     setIsLoading(true);
     setSubmitError(null);
     try {
-      const result = await saveWish(newName, newWish, invitationSlug);
-      if (result.success) {
-        const refreshed = await fetchWishes(invitationSlug);
-        if (refreshed.success) setWishes(refreshed.data);
-        setNewWish("");
-        setNewName("");
-        setSubmitted(true);
-        setTimeout(() => setSubmitted(false), 4000);
+      const outcome = await adapter.submitWish({
+        name: newName,
+        message: newWish,
+        invitationSlug,
+      });
+      if (!outcome.ok) {
+        setSubmitError(outcome.message);
+        return;
       }
+      const refreshed = await adapter.loadWishes(invitationSlug);
+      if (refreshed.status === "ok") setWishes(refreshed.data);
+      setNewWish("");
+      setNewName("");
+      setSubmitted(true);
+      setTimeout(() => setSubmitted(false), 4000);
     } catch (error) {
       console.error("Error saving wish:", error);
       setSubmitError(getErrorMessage(error, "Gagal menyimpan ucapan. Silakan coba lagi."));
@@ -881,7 +901,7 @@ export function useWishesController(props: TemplateWishesProps) {
     isEditorMode,
     isPreview,
     sectionLabel: props.sectionLabel ?? "Ucapan",
-    wishes,
+    wishes: activeWishes,
     pinnedWishes,
     regularWishes,
     newWish,

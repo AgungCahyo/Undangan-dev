@@ -1,7 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
+import { useHydratedReducedMotion } from "@/src/hooks/useHydratedReducedMotion";
 import { Check, Copy } from "lucide-react";
 
 export interface AnimatePlateButtonProps {
@@ -32,7 +33,7 @@ export function AnimatePlateButton({
   leadingVisual,
   "data-kn-role": dataKnRole,
 }: AnimatePlateButtonProps) {
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useHydratedReducedMotion();
   const staticOnly = disableMotion || Boolean(reduceMotion);
 
   const variantClasses =
@@ -91,7 +92,7 @@ export function AnimateCopyBadgeButton({
   copiedLabel?: string;
   disableMotion?: boolean;
 }) {
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useHydratedReducedMotion();
   const staticOnly = disableMotion || Boolean(reduceMotion);
 
   return (

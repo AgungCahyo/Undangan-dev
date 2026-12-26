@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
@@ -10,6 +10,7 @@ import { getBlurDataURL } from "@/src/data/blur-placeholders";
 import { brideNickname, groomFirstName } from "@/src/data/couple";
 import { themes, themeNames, type ThemeName } from "@/src/data/theme";
 import { useTheme } from "@/src/hooks/useTheme";
+import { useHydratedReducedMotion } from "@/src/hooks/useHydratedReducedMotion";
 import { useMusic } from "@/src/context/MusicContext";
 import {
   useInvitationRuntime,
@@ -122,7 +123,7 @@ export function useResolvedOpening(props: TemplateOpeningProps) {
 
   const [isEntering, setIsEntering] = useState(false);
   const { startMusic } = useMusic();
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useHydratedReducedMotion();
 
   const resolvedCover = props.cover
     ? {
@@ -919,7 +920,7 @@ export function useWishesController(props: TemplateWishesProps) {
 
 export function useAutoScrollingWishTrack(externalRef?: RefObject<HTMLDivElement | null>) {
   const { renderMode = "published" } = useInvitationRuntime();
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useHydratedReducedMotion();
   const isEditorMode = renderMode === "editor";
   const internalRef = useRef<HTMLDivElement>(null);
   const scrollerRef = externalRef ?? internalRef;

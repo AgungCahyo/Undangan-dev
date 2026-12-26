@@ -1,7 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
+import { useHydratedReducedMotion } from "@/src/hooks/useHydratedReducedMotion";
 
 export interface CoutureBlurFadeProps {
   children: ReactNode;
@@ -27,7 +28,7 @@ export function CoutureBlurFade({
   disableMotion = false,
   immediate = false,
 }: CoutureBlurFadeProps) {
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useHydratedReducedMotion();
 
   if (disableMotion || reduceMotion) {
     return <div className={className}>{children}</div>;

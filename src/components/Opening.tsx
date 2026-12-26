@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
+import { useHydratedReducedMotion } from "@/src/hooks/useHydratedReducedMotion";
 import { useState, type CSSProperties } from "react";
 import { invitation } from "@/src/data/invitation";
 import { getBlurDataURL } from "@/src/data/blur-placeholders";
@@ -83,7 +84,7 @@ export function Opening({
 
   const [isEntering, setIsEntering] = useState(false);
   const { startMusic } = useMusic();
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useHydratedReducedMotion();
 
   const resolvedCover = cover ?? {
     image: invitation.cover.image,

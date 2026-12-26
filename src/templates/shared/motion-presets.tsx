@@ -1,7 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { motion, useReducedMotion, type Transition } from "motion/react";
+import { motion, type Transition } from "motion/react";
+import { useHydratedReducedMotion } from "@/src/hooks/useHydratedReducedMotion";
 import { useInvitationRuntime } from "@/src/context/InvitationRuntimeContext";
 
 export type TemplateMotionPersonality =
@@ -206,7 +207,7 @@ export const TEMPLATE_MOTION_PRESETS: Record<TemplateMotionPersonality, Template
 
 export function useTemplateMotion(personality: TemplateMotionPersonality) {
   const { renderMode = "published" } = useInvitationRuntime();
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useHydratedReducedMotion();
   const isEditorMode = renderMode === "editor";
   const preset = TEMPLATE_MOTION_PRESETS[personality];
   const disabled = isEditorMode || Boolean(reduceMotion);

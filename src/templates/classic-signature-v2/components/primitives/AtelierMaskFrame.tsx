@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
+import { useHydratedReducedMotion } from "@/src/hooks/useHydratedReducedMotion";
 
 export interface AtelierMaskFrameProps {
   children: ReactNode;
@@ -32,7 +33,7 @@ export function AtelierMaskFrame({
   disableMotion = false,
   className = "",
 }: AtelierMaskFrameProps) {
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useHydratedReducedMotion();
   const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null);
 
   const allowInteractive = interactiveSheen && !disableMotion && !reduceMotion;

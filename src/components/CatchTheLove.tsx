@@ -1,6 +1,7 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
+import { useHydratedReducedMotion } from "@/src/hooks/useHydratedReducedMotion";
 import { Heart, Mail, Sparkles, Star, Trophy } from "lucide-react";
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CornerFrame } from "@/src/components/ui/CornerFrame";
@@ -437,7 +438,7 @@ export function CatchTheLove({
   templateId?: string;
 } = {}) {
   const runtime = useInvitationRuntime();
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useHydratedReducedMotion();
   const resolvedTemplateId = templateId ?? runtime.templateId;
   const theme = useMemo(
     () => resolveCatchLoveTheme(resolvedTemplateId),

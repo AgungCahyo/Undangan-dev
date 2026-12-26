@@ -1,6 +1,7 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
+import { useHydratedReducedMotion } from "@/src/hooks/useHydratedReducedMotion";
 import {
   GUILLOCHE_INNER_ROSETTE,
   GUILLOCHE_OUTER_WAVE,
@@ -16,7 +17,7 @@ export function MotionMonogramComparison({
 }: {
   monogram?: string;
 }) {
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useHydratedReducedMotion();
   const { left, right } = splitMonogramLetters(monogram);
 
   return (

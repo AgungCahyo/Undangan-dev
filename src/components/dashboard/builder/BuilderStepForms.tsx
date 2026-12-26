@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Check, ChevronDown, Plus, Trash2 } from "lucide-react";
 import type {
   EventItemData,
@@ -53,7 +53,7 @@ const SECTION_META: ReadonlyArray<{
     key: "events",
     order: "3",
     title: "Informasi Acara",
-    subtitle: "Akad, resepsi, waktu & lokasi Google Maps",
+    subtitle: "Akad, pemberkatan, resepsi, atau acara lainnya",
   },
   {
     key: "story",
@@ -85,10 +85,12 @@ function FieldLabel({
   htmlFor,
   children,
   hint,
+  required = false,
 }: {
   htmlFor?: string;
   children: React.ReactNode;
   hint?: string;
+  required?: boolean;
 }) {
   return (
     <div className="mb-1.5">
@@ -97,6 +99,14 @@ function FieldLabel({
         className="block font-body text-xs font-semibold text-[var(--text-primary)]"
       >
         {children}
+        {required && (
+          <>
+            <span aria-hidden="true" className="ml-1 text-[var(--accent)]">
+              *
+            </span>
+            <span className="sr-only"> (wajib)</span>
+          </>
+        )}
       </label>
       {hint && (
         <p className="font-body text-[11px] text-[var(--text-tertiary)] mt-0.5 leading-snug">
@@ -159,6 +169,58 @@ function ParentsPairInputs({
 
   const fatherVal = emptyFather ? "" : (person.parents[0] ?? "");
   const motherVal = emptyMother ? "" : (person.parents[1] ?? "");
+
+  const pendingClearRef = useRef<{
+    emptyFather: boolean;
+    emptyMother: boolean;
+    fatherVal: string;
+    motherVal: string;
+    rest: string[];
+    update: BuilderStepFormsProps["onUpdateDocument"];
+  }>({
+    emptyFather: false,
+    emptyMother: false,
+    fatherVal: "",
+    motherVal: "",
+    rest: [],
+    update: onUpdateDocument,
+  });
+
+  useEffect(() => {
+    pendingClearRef.current = {
+      emptyFather,
+      emptyMother,
+      fatherVal,
+      motherVal,
+      rest: person.parents.slice(2),
+      update: onUpdateDocument,
+    };
+  }, [emptyFather, emptyMother, fatherVal, motherVal, person.parents, onUpdateDocument]);
+
+  useEffect(() => {
+    return () => {
+      const snap = pendingClearRef.current;
+      if (!snap.emptyFather && !snap.emptyMother) return;
+      const nextFather = snap.emptyFather ? "" : snap.fatherVal;
+      const nextMother = snap.emptyMother ? "" : snap.motherVal;
+      const cleaned = [nextFather, nextMother, ...snap.rest].filter(
+        (line) => line.trim().length > 0
+      );
+      snap.update(
+        (d) => ({
+          ...d,
+          couple: {
+            ...d.couple,
+            [side]: {
+              ...d.couple[side],
+              parents: cleaned,
+            },
+          },
+        }),
+        `builder:${side}:parents-flush`
+      );
+    };
+  }, [side]);
 
   const syncParents = (nextFather: string, nextMother: string, key: string) => {
     const rest = person.parents.slice(2);
@@ -258,6 +320,10 @@ export function BuilderStepForms({
   const rsvpSection = doc.sections.find((s) => s.type === "rsvp");
   const wishesSection = doc.sections.find((s) => s.type === "wishes");
   const closingSection = doc.sections.find((s) => s.type === "closing");
+
+  const [confirmDeleteEventId, setConfirmDeleteEventId] = useState<string | null>(null);
+  const [confirmDeleteStoryId, setConfirmDeleteStoryId] = useState<string | null>(null);
+  const [confirmDeleteGiftId, setConfirmDeleteGiftId] = useState<string | null>(null);
 
   const ensureSectionVisible = (type: InvitationSectionType) => {
     onUpdateDocument((d) => {
@@ -432,12 +498,14 @@ export function BuilderStepForms({
                           <FieldLabel
                             htmlFor="b-title"
                             hint="Muncul di judul tab browser dan tautan WhatsApp"
+                            required
                           >
                             Judul Undangan
                           </FieldLabel>
                           <input
                             id="b-title"
                             type="text"
+                            aria-required="true"
                             disabled={!canEdit}
                             value={doc.meta.title}
                             placeholder="Mis. Rina & Bagas Wedding"
@@ -454,12 +522,14 @@ export function BuilderStepForms({
                           <FieldLabel
                             htmlFor="b-display-pair"
                             hint="Tampil besar di sampul depan undangan"
+                            required
                           >
                             Nama Pasangan di Sampul
                           </FieldLabel>
                           <input
                             id="b-display-pair"
                             type="text"
+                            aria-required="true"
                             disabled={!canEdit}
                             value={doc.couple.displayPair}
                             placeholder="Mis. Rina & Bagas"
@@ -479,12 +549,13 @@ export function BuilderStepForms({
 
                       <div className="grid gap-4 sm:grid-cols-2">
                         <div>
-                          <FieldLabel htmlFor="b-wedding-date">
+                          <FieldLabel htmlFor="b-wedding-date" required>
                             Tanggal Utama Pernikahan
                           </FieldLabel>
                           <input
                             id="b-wedding-date"
                             type="date"
+                            aria-required="true"
                             disabled={!canEdit}
                             value={doc.wedding.date}
                             onChange={(e) => {
@@ -543,12 +614,13 @@ export function BuilderStepForms({
                                 {heading}
                               </p>
                               <div>
-                                <FieldLabel htmlFor={`b-${side}-fullname`}>
+                                <FieldLabel htmlFor={`b-${side}-fullname`} required>
                                   Nama Lengkap
                                 </FieldLabel>
                                 <input
                                   id={`b-${side}-fullname`}
                                   type="text"
+                                  aria-required="true"
                                   disabled={!canEdit}
                                   value={person.fullName}
                                   placeholder={placeholderFull}
@@ -571,80 +643,19 @@ export function BuilderStepForms({
                                   className="input-box !min-h-[44px]"
                                 />
                               </div>
-                              <div className="grid grid-cols-[1fr_76px] gap-2.5">
-                                <div>
-                                  <FieldLabel htmlFor={`b-${side}-short`}>
-                                    Nama Panggilan
-                                  </FieldLabel>
-                                  <input
-                                    id={`b-${side}-short`}
-                                    type="text"
-                                    disabled={!canEdit}
-                                    value={person.shortName}
-                                    placeholder={placeholderShort}
-                                    onChange={(e) => {
-                                      const val = e.target.value;
-                                      onUpdateDocument(
-                                        (d) => ({
-                                          ...d,
-                                          couple: {
-                                            ...d.couple,
-                                            [side]: {
-                                              ...d.couple[side],
-                                              shortName: val,
-                                              displayName: val,
-                                              monogramInitial: initialFromName(val, ""),
-                                            },
-                                          },
-                                        }),
-                                        `builder:${side}:short`
-                                      );
-                                    }}
-                                    className="input-box !min-h-[44px]"
-                                  />
-                                </div>
-                                <div>
-                                  <FieldLabel htmlFor={`b-${side}-init`}>Inisial</FieldLabel>
-                                  <input
-                                    id={`b-${side}-init`}
-                                    type="text"
-                                    maxLength={2}
-                                    disabled={!canEdit}
-                                    value={person.monogramInitial}
-                                    onChange={(e) =>
-                                      onUpdateDocument(
-                                        (d) => ({
-                                          ...d,
-                                          couple: {
-                                            ...d.couple,
-                                            [side]: {
-                                              ...d.couple[side],
-                                              monogramInitial: e.target.value.toUpperCase(),
-                                            },
-                                          },
-                                        }),
-                                        `builder:${side}:init`
-                                      )
-                                    }
-                                    className="input-box !min-h-[44px] text-center uppercase"
-                                  />
-                                </div>
-                              </div>
                               <div>
-                                <FieldLabel
-                                  htmlFor={`b-${side}-ig`}
-                                  hint="Opsional, contoh: https://instagram.com/namaakun"
-                                >
-                                  Tautan Instagram
+                                <FieldLabel htmlFor={`b-${side}-short`} required>
+                                  Nama Panggilan
                                 </FieldLabel>
                                 <input
-                                  id={`b-${side}-ig`}
-                                  type="url"
+                                  id={`b-${side}-short`}
+                                  type="text"
+                                  aria-required="true"
                                   disabled={!canEdit}
-                                  value={person.socialLinks?.instagram ?? ""}
-                                  placeholder="https://instagram.com/..."
+                                  value={person.shortName}
+                                  placeholder={placeholderShort}
                                   onChange={(e) => {
-                                    const val = e.target.value.trim();
+                                    const val = e.target.value;
                                     onUpdateDocument(
                                       (d) => ({
                                         ...d,
@@ -652,18 +663,88 @@ export function BuilderStepForms({
                                           ...d.couple,
                                           [side]: {
                                             ...d.couple[side],
-                                            socialLinks: val
-                                              ? { instagram: val }
-                                              : undefined,
+                                            shortName: val,
+                                            displayName: val,
+                                            monogramInitial: initialFromName(val, ""),
                                           },
                                         },
                                       }),
-                                      `builder:${side}:ig`
+                                      `builder:${side}:short`
                                     );
                                   }}
                                   className="input-box !min-h-[44px]"
                                 />
                               </div>
+                              <details
+                                open={Boolean(person.socialLinks?.instagram)}
+                                className="border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2"
+                              >
+                                <summary className="cursor-pointer font-body text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] min-h-[32px] flex items-center">
+                                  Pengaturan tambahan (Inisial &amp; Instagram)
+                                </summary>
+                                <div className="pt-3 pb-1 space-y-3">
+                                  <div className="max-w-[110px]">
+                                    <FieldLabel htmlFor={`b-${side}-init`}>Inisial</FieldLabel>
+                                    <input
+                                      id={`b-${side}-init`}
+                                      type="text"
+                                      maxLength={2}
+                                      disabled={!canEdit}
+                                      value={person.monogramInitial}
+                                      onChange={(e) =>
+                                        onUpdateDocument(
+                                          (d) => ({
+                                            ...d,
+                                            couple: {
+                                              ...d.couple,
+                                              [side]: {
+                                                ...d.couple[side],
+                                                monogramInitial: e.target.value.toUpperCase(),
+                                              },
+                                            },
+                                          }),
+                                          `builder:${side}:init`
+                                        )
+                                      }
+                                      className="input-box !min-h-[44px] text-center uppercase"
+                                    />
+                                  </div>
+                                  <div>
+                                    <FieldLabel
+                                      htmlFor={`b-${side}-ig`}
+                                      hint="Opsional, contoh: https://instagram.com/namaakun"
+                                    >
+                                      Tautan Instagram
+                                    </FieldLabel>
+                                    <input
+                                      id={`b-${side}-ig`}
+                                      type="url"
+                                      disabled={!canEdit}
+                                      value={person.socialLinks?.instagram ?? ""}
+                                      placeholder="https://instagram.com/..."
+                                      onChange={(e) => {
+                                        const val = e.target.value.trim();
+                                        onUpdateDocument(
+                                          (d) => ({
+                                            ...d,
+                                            couple: {
+                                              ...d.couple,
+                                              [side]: {
+                                                ...d.couple[side],
+                                                socialLinks: val
+                                                  ? { instagram: val }
+                                                  : undefined,
+                                              },
+                                            },
+                                          }),
+                                          `builder:${side}:ig`
+                                        );
+                                      }}
+                                      className="input-box !min-h-[44px]"
+                                    />
+                                  </div>
+                                </div>
+                              </details>
                             </div>
                           );
                         })}
@@ -767,70 +848,96 @@ export function BuilderStepForms({
                                   key={item.id}
                                   className="border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-4 space-y-3.5"
                                 >
-                                  <div className="flex items-center justify-between gap-2">
-                                    <p className="font-display text-lg text-[var(--text-primary)]">
-                                      Acara {idx + 1}
-                                      {item.title ? ` · ${item.title}` : ""}
-                                    </p>
-                                    {canEdit && (
-                                      <div className="inline-flex items-center gap-1">
-                                        {eventsSection.props.items.length > 1 && (
-                                          <>
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                      <p className="font-display text-lg text-[var(--text-primary)] min-w-0">
+                                        Acara {idx + 1}
+                                        {item.title ? ` · ${item.title}` : ""}
+                                      </p>
+                                      {canEdit && (
+                                        confirmDeleteEventId === item.id ? (
+                                          <div className="inline-flex items-center gap-1.5 shrink-0">
                                             <button
                                               type="button"
-                                              disabled={idx === 0}
-                                              aria-label={`Geser acara ${idx + 1} ke atas`}
-                                              title="Geser ke atas"
+                                              data-testid={`confirm-delete-event-${item.id}`}
                                               onClick={() => {
-                                                const next = [...eventsSection.props.items];
-                                                [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
-                                                updateEventsItems(next);
+                                                updateEventsItems(
+                                                  eventsSection.props.items.filter(
+                                                    (_, i) => i !== idx
+                                                  )
+                                                );
+                                                setConfirmDeleteEventId(null);
                                               }}
-                                              className="min-h-[36px] min-w-[32px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)] disabled:opacity-30"
+                                              className="min-h-[38px] px-2.5 bg-red-700 text-white font-body text-xs font-medium hover:bg-red-800"
                                             >
-                                              <ArrowUp size={13} />
+                                              Ya, Hapus
                                             </button>
                                             <button
                                               type="button"
-                                              disabled={idx === eventsSection.props.items.length - 1}
-                                              aria-label={`Geser acara ${idx + 1} ke bawah`}
-                                              title="Geser ke bawah"
-                                              onClick={() => {
-                                                const next = [...eventsSection.props.items];
-                                                [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
-                                                updateEventsItems(next);
-                                              }}
-                                              className="min-h-[36px] min-w-[32px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)] disabled:opacity-30"
+                                              onClick={() => setConfirmDeleteEventId(null)}
+                                              className="min-h-[38px] px-2.5 border border-[var(--border)] bg-[var(--bg-elevated)] font-body text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                                             >
-                                              <ArrowDown size={13} />
+                                              Batal
                                             </button>
-                                          </>
-                                        )}
-                                        {eventsSection.props.items.length > 0 && (
-                                          <button
-                                            type="button"
-                                            onClick={() =>
-                                              updateEventsItems(
-                                                eventsSection.props.items.filter(
-                                                  (_, i) => i !== idx
-                                                )
-                                              )
-                                            }
-                                            className="min-h-[36px] px-2 inline-flex items-center gap-1 font-body text-xs text-[var(--text-tertiary)] hover:text-red-700"
-                                          >
-                                            <Trash2 size={13} />
-                                            Hapus
-                                          </button>
-                                        )}
-                                      </div>
-                                    )}
-                                  </div>
+                                          </div>
+                                        ) : (
+                                          <div className="inline-flex items-center gap-1 shrink-0">
+                                            {eventsSection.props.items.length > 1 && (
+                                              <>
+                                                <button
+                                                  type="button"
+                                                  disabled={idx === 0}
+                                                  aria-label={`Geser acara ${idx + 1} ke atas`}
+                                                  title="Geser ke atas"
+                                                  onClick={() => {
+                                                    const next = [...eventsSection.props.items];
+                                                    [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                                                    updateEventsItems(next);
+                                                  }}
+                                                  className="min-h-[40px] min-w-[36px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)] disabled:opacity-30"
+                                                >
+                                                  <ArrowUp size={14} />
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  disabled={idx === eventsSection.props.items.length - 1}
+                                                  aria-label={`Geser acara ${idx + 1} ke bawah`}
+                                                  title="Geser ke bawah"
+                                                  onClick={() => {
+                                                    const next = [...eventsSection.props.items];
+                                                    [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
+                                                    updateEventsItems(next);
+                                                  }}
+                                                  className="min-h-[40px] min-w-[36px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)] disabled:opacity-30"
+                                                >
+                                                  <ArrowDown size={14} />
+                                                </button>
+                                              </>
+                                            )}
+                                            {eventsSection.props.items.length > 0 && (
+                                              <button
+                                                type="button"
+                                                data-testid={`delete-event-${item.id}`}
+                                                onClick={() => setConfirmDeleteEventId(item.id)}
+                                                className="min-h-[40px] px-2 inline-flex items-center gap-1 font-body text-xs text-[var(--text-tertiary)] hover:text-red-700"
+                                              >
+                                                <Trash2 size={14} />
+                                                Hapus
+                                              </button>
+                                            )}
+                                          </div>
+                                        )
+                                      )}
+                                    </div>
 
                                   <div className="grid gap-3.5 sm:grid-cols-2">
                                     <div>
-                                      <FieldLabel>Nama Acara</FieldLabel>
+                                      <FieldLabel htmlFor={`b-ev-${item.id}-title`} required>
+                                        Nama Acara
+                                      </FieldLabel>
                                       <input
+                                        id={`b-ev-${item.id}-title`}
                                         type="text"
+                                        aria-required="true"
                                         disabled={!canEdit}
                                         value={item.title}
                                         placeholder="Mis. Akad Nikah / Resepsi"
@@ -848,9 +955,13 @@ export function BuilderStepForms({
                                       />
                                     </div>
                                     <div>
-                                      <FieldLabel>Tanggal Acara</FieldLabel>
+                                      <FieldLabel htmlFor={`b-ev-${item.id}-date`} required>
+                                        Tanggal Acara
+                                      </FieldLabel>
                                       <input
+                                        id={`b-ev-${item.id}-date`}
                                         type="date"
+                                        aria-required="true"
                                         disabled={!canEdit}
                                         value={item.dateISO}
                                         onChange={(e) => {
@@ -876,7 +987,7 @@ export function BuilderStepForms({
                                   </div>
 
                                   <div className="space-y-2">
-                                    <div className="flex items-center justify-between gap-2">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
                                       <FieldLabel>Waktu Pelaksanaan</FieldLabel>
                                       {canEdit && item.times.length < 4 && (
                                         <button
@@ -899,7 +1010,7 @@ export function BuilderStepForms({
                                               )
                                             )
                                           }
-                                          className="font-body text-xs text-[var(--accent)] hover:underline min-h-[32px]"
+                                          className="font-body text-xs text-[var(--accent)] hover:underline min-h-[36px]"
                                         >
                                           + Tambah sesi jam
                                         </button>
@@ -908,10 +1019,11 @@ export function BuilderStepForms({
                                     {item.times.map((t, tIdx) => (
                                       <div
                                         key={`${item.id}-t-${tIdx}`}
-                                        className="grid grid-cols-[minmax(0,0.42fr)_minmax(0,1fr)_auto] gap-2 items-center"
+                                        className="grid grid-cols-1 sm:grid-cols-[minmax(0,0.42fr)_minmax(0,1fr)_auto] gap-2 items-center"
                                       >
                                         <input
                                           type="text"
+                                          aria-label={`Label sesi waktu ${tIdx + 1} acara ${idx + 1}`}
                                           disabled={!canEdit}
                                           value={t.label}
                                           placeholder="Akad"
@@ -932,64 +1044,71 @@ export function BuilderStepForms({
                                               `builder:ev:${item.id}:tl:${tIdx}`
                                             )
                                           }
-                                          className="input-box !min-h-[42px] !text-xs"
+                                          className="input-box !min-h-[42px] !text-base sm:!text-xs"
                                         />
-                                        <input
-                                          type="text"
-                                          disabled={!canEdit}
-                                          value={t.value}
-                                          placeholder="08:00 – 10:00 WIB"
-                                          onChange={(e) =>
-                                            updateEventsItems(
-                                              eventsSection.props.items.map((ev, i) =>
-                                                i === idx
-                                                  ? {
-                                                      ...ev,
-                                                      times: ev.times.map((slot, si) =>
-                                                        si === tIdx
-                                                          ? { ...slot, value: e.target.value }
-                                                          : slot
-                                                      ),
-                                                    }
-                                                  : ev
-                                              ),
-                                              `builder:ev:${item.id}:tv:${tIdx}`
-                                            )
-                                          }
-                                          className="input-box !min-h-[42px] !text-xs"
-                                        />
-                                        {canEdit && item.times.length > 1 && (
-                                          <button
-                                            type="button"
-                                            aria-label="Hapus sesi waktu"
-                                            onClick={() =>
+                                        <div className="flex items-center gap-2 sm:contents">
+                                          <input
+                                            type="text"
+                                            aria-label={`Jam sesi ${tIdx + 1} acara ${idx + 1}`}
+                                            disabled={!canEdit}
+                                            value={t.value}
+                                            placeholder="08:00 – 10:00 WIB"
+                                            onChange={(e) =>
                                               updateEventsItems(
                                                 eventsSection.props.items.map((ev, i) =>
                                                   i === idx
                                                     ? {
                                                         ...ev,
-                                                        times: ev.times.filter(
-                                                          (_, si) => si !== tIdx
+                                                        times: ev.times.map((slot, si) =>
+                                                          si === tIdx
+                                                            ? { ...slot, value: e.target.value }
+                                                            : slot
                                                         ),
                                                       }
                                                     : ev
-                                                )
+                                                ),
+                                                `builder:ev:${item.id}:tv:${tIdx}`
                                               )
                                             }
-                                            className="min-h-[42px] min-w-[36px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-red-700"
-                                          >
-                                            <Trash2 size={14} />
-                                          </button>
-                                        )}
+                                            className="input-box flex-1 min-w-0 !min-h-[42px] !text-base sm:!text-xs"
+                                          />
+                                          {canEdit && item.times.length > 1 && (
+                                            <button
+                                              type="button"
+                                              aria-label={`Hapus sesi waktu ${tIdx + 1}`}
+                                              onClick={() =>
+                                                updateEventsItems(
+                                                  eventsSection.props.items.map((ev, i) =>
+                                                    i === idx
+                                                      ? {
+                                                          ...ev,
+                                                          times: ev.times.filter(
+                                                            (_, si) => si !== tIdx
+                                                          ),
+                                                        }
+                                                      : ev
+                                                  )
+                                                )
+                                              }
+                                              className="min-h-[42px] min-w-[40px] shrink-0 inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-red-700"
+                                            >
+                                              <Trash2 size={14} />
+                                            </button>
+                                          )}
+                                        </div>
                                       </div>
                                     ))}
                                   </div>
 
                                   <div className="grid gap-3.5 sm:grid-cols-2">
                                     <div>
-                                      <FieldLabel>Nama Tempat / Gedung</FieldLabel>
+                                      <FieldLabel htmlFor={`b-ev-${item.id}-venue`} required>
+                                        Nama Tempat / Gedung
+                                      </FieldLabel>
                                       <input
+                                        id={`b-ev-${item.id}-venue`}
                                         type="text"
+                                        aria-required="true"
                                         disabled={!canEdit}
                                         value={item.venue}
                                         placeholder="Mis. Pendopo Taman Sari"
@@ -1007,8 +1126,11 @@ export function BuilderStepForms({
                                       />
                                     </div>
                                     <div>
-                                      <FieldLabel>Tautan Google Maps</FieldLabel>
+                                      <FieldLabel htmlFor={`b-ev-${item.id}-maps`}>
+                                        Tautan Google Maps
+                                      </FieldLabel>
                                       <input
+                                        id={`b-ev-${item.id}-maps`}
                                         type="url"
                                         disabled={!canEdit}
                                         value={item.mapsUrl}
@@ -1029,8 +1151,11 @@ export function BuilderStepForms({
                                   </div>
 
                                   <div>
-                                    <FieldLabel>Alamat Lengkap</FieldLabel>
+                                    <FieldLabel htmlFor={`b-ev-${item.id}-addr`}>
+                                      Alamat Lengkap
+                                    </FieldLabel>
                                     <textarea
+                                      id={`b-ev-${item.id}-addr`}
                                       rows={2}
                                       disabled={!canEdit}
                                       value={item.address}
@@ -1119,65 +1244,102 @@ export function BuilderStepForms({
                                   key={item.id}
                                   className="border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-4 space-y-3"
                                 >
-                                  <div className="flex items-center justify-between gap-2">
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
                                     <span className="font-body text-xs font-semibold text-[var(--text-secondary)] tabular-nums">
                                       Momen #{idx + 1}
                                     </span>
                                     {canEdit && storySection.props.items.length > 0 && (
-                                      <div className="inline-flex items-center gap-1">
-                                        {storySection.props.items.length > 1 && (
-                                          <>
-                                            <button
-                                              type="button"
-                                              disabled={idx === 0}
-                                              aria-label={`Geser momen ${idx + 1} ke atas`}
-                                              title="Geser ke atas"
-                                              onClick={() => {
-                                                const next = [...storySection.props.items];
-                                                [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
-                                                updateStoryItems(next);
-                                              }}
-                                              className="min-h-[32px] min-w-[28px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)] disabled:opacity-30"
-                                            >
-                                              <ArrowUp size={13} />
-                                            </button>
-                                            <button
-                                              type="button"
-                                              disabled={idx === storySection.props.items.length - 1}
-                                              aria-label={`Geser momen ${idx + 1} ke bawah`}
-                                              title="Geser ke bawah"
-                                              onClick={() => {
-                                                const next = [...storySection.props.items];
-                                                [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
-                                                updateStoryItems(next);
-                                              }}
-                                              className="min-h-[32px] min-w-[28px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)] disabled:opacity-30"
-                                            >
-                                              <ArrowDown size={13} />
-                                            </button>
-                                          </>
-                                        )}
-                                        <button
-                                          type="button"
-                                          onClick={() =>
-                                            updateStoryItems(
-                                              storySection.props.items.filter(
-                                                (_, i) => i !== idx
-                                              )
-                                            )
-                                          }
-                                          className="inline-flex items-center gap-1 font-body text-xs text-[var(--text-tertiary)] hover:text-red-700 min-h-[32px] px-1"
-                                        >
-                                          <Trash2 size={13} />
-                                          Hapus
-                                        </button>
-                                      </div>
+                                      confirmDeleteStoryId === item.id ? (
+                                        <div className="inline-flex items-center gap-1.5 shrink-0">
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              updateStoryItems(
+                                                storySection.props.items.filter(
+                                                  (_, i) => i !== idx
+                                                )
+                                              );
+                                              setConfirmDeleteStoryId(null);
+                                            }}
+                                            className="min-h-[38px] px-2.5 bg-red-700 text-white font-body text-xs font-medium hover:bg-red-800"
+                                          >
+                                            Ya, Hapus
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => setConfirmDeleteStoryId(null)}
+                                            className="min-h-[38px] px-2.5 border border-[var(--border)] bg-[var(--bg-elevated)] font-body text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                                          >
+                                            Batal
+                                          </button>
+                                        </div>
+                                      ) : (
+                                        <div className="inline-flex items-center gap-1 shrink-0">
+                                          {storySection.props.items.length > 1 && (
+                                            <>
+                                              <button
+                                                type="button"
+                                                disabled={idx === 0}
+                                                aria-label={`Geser momen ${idx + 1} ke atas`}
+                                                title="Geser ke atas"
+                                                onClick={() => {
+                                                  const next = [...storySection.props.items];
+                                                  [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                                                  updateStoryItems(next);
+                                                }}
+                                                className="min-h-[40px] min-w-[36px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)] disabled:opacity-30"
+                                              >
+                                                <ArrowUp size={14} />
+                                              </button>
+                                              <button
+                                                type="button"
+                                                disabled={idx === storySection.props.items.length - 1}
+                                                aria-label={`Geser momen ${idx + 1} ke bawah`}
+                                                title="Geser ke bawah"
+                                                onClick={() => {
+                                                  const next = [...storySection.props.items];
+                                                  [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
+                                                  updateStoryItems(next);
+                                                }}
+                                                className="min-h-[40px] min-w-[36px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)] disabled:opacity-30"
+                                              >
+                                                <ArrowDown size={14} />
+                                              </button>
+                                            </>
+                                          )}
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              const hasContent =
+                                                item.title.trim().length > 0 ||
+                                                item.date.trim().length > 0 ||
+                                                item.description.trim().length > 0;
+                                              if (hasContent) {
+                                                setConfirmDeleteStoryId(item.id);
+                                              } else {
+                                                updateStoryItems(
+                                                  storySection.props.items.filter(
+                                                    (_, i) => i !== idx
+                                                  )
+                                                );
+                                              }
+                                            }}
+                                            className="inline-flex items-center gap-1 font-body text-xs text-[var(--text-tertiary)] hover:text-red-700 min-h-[40px] px-2"
+                                          >
+                                            <Trash2 size={14} />
+                                            Hapus
+                                          </button>
+                                        </div>
+                                      )
                                     )}
                                   </div>
                                   <div className="grid gap-3 sm:grid-cols-[1fr_130px]">
                                     <div>
-                                      <FieldLabel>Judul Momen</FieldLabel>
+                                      <FieldLabel htmlFor={`b-story-${item.id}-title`}>
+                                        Judul Momen
+                                      </FieldLabel>
                                       <input
+                                        id={`b-story-${item.id}-title`}
                                         type="text"
                                         disabled={!canEdit}
                                         value={item.title}
@@ -1196,8 +1358,11 @@ export function BuilderStepForms({
                                       />
                                     </div>
                                     <div>
-                                      <FieldLabel>Tahun / Waktu</FieldLabel>
+                                      <FieldLabel htmlFor={`b-story-${item.id}-date`}>
+                                        Tahun / Waktu
+                                      </FieldLabel>
                                       <input
+                                        id={`b-story-${item.id}-date`}
                                         type="text"
                                         disabled={!canEdit}
                                         value={item.date}
@@ -1217,8 +1382,11 @@ export function BuilderStepForms({
                                     </div>
                                   </div>
                                   <div>
-                                    <FieldLabel>Cerita Singkat</FieldLabel>
+                                    <FieldLabel htmlFor={`b-story-${item.id}-desc`}>
+                                      Cerita Singkat
+                                    </FieldLabel>
                                     <textarea
+                                      id={`b-story-${item.id}-desc`}
                                       rows={2}
                                       disabled={!canEdit}
                                       value={item.description}
@@ -1296,8 +1464,9 @@ export function BuilderStepForms({
                             />
 
                             <div>
-                              <FieldLabel>Pesan Pengantar</FieldLabel>
+                              <FieldLabel htmlFor="b-gift-note">Pesan Pengantar</FieldLabel>
                               <textarea
+                                id="b-gift-note"
                                 rows={2}
                                 disabled={!canEdit}
                                 value={giftSection.props.note}
@@ -1325,32 +1494,69 @@ export function BuilderStepForms({
                                   key={m.id}
                                   className="border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-4 space-y-3"
                                 >
-                                  <div className="flex items-center justify-between gap-2">
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
                                     <span className="font-body text-xs font-semibold text-[var(--text-secondary)]">
                                       Rekening #{idx + 1}
                                     </span>
-                                    {canEdit && (
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          updateGiftMethods(
-                                            giftSection.props.methods.filter(
-                                              (_, i) => i !== idx
-                                            )
-                                          )
-                                        }
-                                        className="inline-flex items-center gap-1 font-body text-xs text-[var(--text-tertiary)] hover:text-red-700 min-h-[32px]"
-                                      >
-                                        <Trash2 size={13} />
-                                        Hapus
-                                      </button>
-                                    )}
+                                    {canEdit &&
+                                      (confirmDeleteGiftId === m.id ? (
+                                        <div className="inline-flex items-center gap-1.5 shrink-0">
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              updateGiftMethods(
+                                                giftSection.props.methods.filter(
+                                                  (_, i) => i !== idx
+                                                )
+                                              );
+                                              setConfirmDeleteGiftId(null);
+                                            }}
+                                            className="min-h-[38px] px-2.5 bg-red-700 text-white font-body text-xs font-medium hover:bg-red-800"
+                                          >
+                                            Ya, Hapus
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => setConfirmDeleteGiftId(null)}
+                                            className="min-h-[38px] px-2.5 border border-[var(--border)] bg-[var(--bg-elevated)] font-body text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                                          >
+                                            Batal
+                                          </button>
+                                        </div>
+                                      ) : (
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            const hasContent =
+                                              m.label.trim().length > 0 ||
+                                              m.accountNumber.trim().length > 0 ||
+                                              m.accountHolder.trim().length > 0;
+                                            if (hasContent) {
+                                              setConfirmDeleteGiftId(m.id);
+                                            } else {
+                                              updateGiftMethods(
+                                                giftSection.props.methods.filter(
+                                                  (_, i) => i !== idx
+                                                )
+                                              );
+                                            }
+                                          }}
+                                          className="inline-flex items-center gap-1 font-body text-xs text-[var(--text-tertiary)] hover:text-red-700 min-h-[40px] px-2"
+                                        >
+                                          <Trash2 size={14} />
+                                          Hapus
+                                        </button>
+                                      ))}
                                   </div>
                                   <div className="grid gap-3 sm:grid-cols-2">
                                     <div>
-                                      <FieldLabel>Jenis &amp; Nama Bank / E-Wallet</FieldLabel>
-                                      <div className="grid grid-cols-[100px_1fr] gap-2">
+                                      <FieldLabel htmlFor={`b-gift-${m.id}-label`}>
+                                        Jenis &amp; Nama Bank / E-Wallet
+                                      </FieldLabel>
+                                      <div className="grid grid-cols-[108px_1fr] gap-2">
                                         <select
+                                          id={`b-gift-${m.id}-type`}
+                                          aria-label={`Jenis metode hadiah ${idx + 1}`}
                                           disabled={!canEdit}
                                           value={m.type}
                                           onChange={(e) =>
@@ -1367,12 +1573,13 @@ export function BuilderStepForms({
                                               )
                                             )
                                           }
-                                          className="input-box !min-h-[42px] !text-xs"
+                                          className="input-box !min-h-[42px] !text-base sm:!text-xs"
                                         >
                                           <option value="bank">Bank</option>
                                           <option value="ewallet">E-Wallet</option>
                                         </select>
                                         <input
+                                          id={`b-gift-${m.id}-label`}
                                           type="text"
                                           disabled={!canEdit}
                                           value={m.label}
@@ -1392,8 +1599,11 @@ export function BuilderStepForms({
                                       </div>
                                     </div>
                                     <div>
-                                      <FieldLabel>Nomor Rekening / HP</FieldLabel>
+                                      <FieldLabel htmlFor={`b-gift-${m.id}-num`}>
+                                        Nomor Rekening / HP
+                                      </FieldLabel>
                                       <input
+                                        id={`b-gift-${m.id}-num`}
                                         type="text"
                                         inputMode="tel"
                                         disabled={!canEdit}
@@ -1413,8 +1623,11 @@ export function BuilderStepForms({
                                       />
                                     </div>
                                     <div>
-                                      <FieldLabel>Atas Nama</FieldLabel>
+                                      <FieldLabel htmlFor={`b-gift-${m.id}-holder`}>
+                                        Atas Nama
+                                      </FieldLabel>
                                       <input
+                                        id={`b-gift-${m.id}-holder`}
                                         type="text"
                                         disabled={!canEdit}
                                         value={m.accountHolder}
@@ -1433,8 +1646,11 @@ export function BuilderStepForms({
                                       />
                                     </div>
                                     <div>
-                                      <FieldLabel>Pemilik</FieldLabel>
+                                      <FieldLabel htmlFor={`b-gift-${m.id}-owner`}>
+                                        Pemilik
+                                      </FieldLabel>
                                       <select
+                                        id={`b-gift-${m.id}-owner`}
                                         disabled={!canEdit}
                                         value={m.owner}
                                         onChange={(e) =>
@@ -1504,10 +1720,14 @@ export function BuilderStepForms({
                           />
                           <div className="grid gap-4 sm:grid-cols-2">
                             <div>
-                              <FieldLabel hint="Contoh: Mohon konfirmasi sebelum 10 Juni 2027">
+                              <FieldLabel
+                                htmlFor="b-rsvp-deadline"
+                                hint="Contoh: Mohon konfirmasi sebelum 10 Juni 2027"
+                              >
                                 Catatan Batas Konfirmasi
                               </FieldLabel>
                               <input
+                                id="b-rsvp-deadline"
                                 type="text"
                                 disabled={!canEdit}
                                 value={rsvpSection.props.deadlineNote}
@@ -1534,10 +1754,14 @@ export function BuilderStepForms({
                               />
                             </div>
                             <div>
-                              <FieldLabel hint="Opsional, format: 62812xxxxxxx">
+                              <FieldLabel
+                                htmlFor="b-rsvp-wa"
+                                hint="Opsional, format: 62812xxxxxxx"
+                              >
                                 Nomor WhatsApp Bantuan
                               </FieldLabel>
                               <input
+                                id="b-rsvp-wa"
                                 type="tel"
                                 inputMode="tel"
                                 disabled={!canEdit}
@@ -1617,8 +1841,9 @@ export function BuilderStepForms({
                             </label>
                           </div>
                           <div>
-                            <FieldLabel>Teks Kutipan</FieldLabel>
+                            <FieldLabel htmlFor="b-quote-text">Teks Kutipan</FieldLabel>
                             <textarea
+                              id="b-quote-text"
                               rows={2}
                               disabled={!canEdit}
                               value={quoteSection.props.text}
@@ -1639,8 +1864,9 @@ export function BuilderStepForms({
                             />
                           </div>
                           <div>
-                            <FieldLabel>Terjemahan / Sumber</FieldLabel>
+                            <FieldLabel htmlFor="b-quote-trans">Terjemahan / Sumber</FieldLabel>
                             <textarea
+                              id="b-quote-trans"
                               rows={2}
                               disabled={!canEdit}
                               value={quoteSection.props.translation}
@@ -1675,8 +1901,9 @@ export function BuilderStepForms({
                             Pesan Penutup
                           </p>
                           <div>
-                            <FieldLabel>Ucapan Terima Kasih</FieldLabel>
+                            <FieldLabel htmlFor="b-closing-msg">Ucapan Terima Kasih</FieldLabel>
                             <textarea
+                              id="b-closing-msg"
                               rows={3}
                               disabled={!canEdit}
                               value={closingSection.props.message}
@@ -1702,8 +1929,9 @@ export function BuilderStepForms({
                           </div>
                           <div className="grid gap-3.5 sm:grid-cols-2">
                             <div>
-                              <FieldLabel>Tanda Tangan Pasangan</FieldLabel>
+                              <FieldLabel htmlFor="b-closing-sig">Tanda Tangan Pasangan</FieldLabel>
                               <input
+                                id="b-closing-sig"
                                 type="text"
                                 disabled={!canEdit}
                                 value={closingSection.props.signatureHeading}
@@ -1731,8 +1959,9 @@ export function BuilderStepForms({
                               />
                             </div>
                             <div>
-                              <FieldLabel>Catatan Keluarga</FieldLabel>
+                              <FieldLabel htmlFor="b-closing-fam">Catatan Keluarga</FieldLabel>
                               <input
+                                id="b-closing-fam"
                                 type="text"
                                 disabled={!canEdit}
                                 value={closingSection.props.familyNote}

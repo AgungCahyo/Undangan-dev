@@ -16,6 +16,7 @@ import type { MediaStyleData } from "@/src/modules/invitations/schema";
 import { getErrorMessage } from "@/src/lib/errors";
 import { resolvePreviewImageUrl } from "@/src/lib/image-optimization";
 import { prependCachedImageAsset, type CachedMediaAsset } from "@/src/lib/media-library-cache";
+import { acquireBodyScrollLock } from "@/src/features/photobooth/utils/scroll-lock";
 
 export type RecommendedAspect = "1/1" | "4/5" | "4/3" | "16/10" | "16/9";
 
@@ -141,14 +142,24 @@ export function PhotoEditorModal({
   const dragRafRef = useRef<number | null>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
+    const releaseScrollLock = acquireBodyScrollLock();
+    const previouslyFocused =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const rafId = requestAnimationFrame(() => {
+      closeButtonRef.current?.focus();
+    });
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
+      cancelAnimationFrame(rafId);
       window.removeEventListener("keydown", onKeyDown);
+      releaseScrollLock();
+      previouslyFocused?.focus();
       if (dragRafRef.current !== null) {
         cancelAnimationFrame(dragRafRef.current);
         dragRafRef.current = null;
@@ -296,10 +307,11 @@ export function PhotoEditorModal({
             </p>
           </div>
           <button
+            ref={closeButtonRef}
             type="button"
             onClick={onClose}
             aria-label="Tutup editor foto"
-            className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border)] transition-colors shrink-0"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border)] transition-colors shrink-0"
           >
             <X size={16} />
           </button>
@@ -562,7 +574,7 @@ export function PhotoEditorModal({
                           disabled={!canEdit}
                           aria-pressed={active}
                           onClick={() => setAspectRatio(opt.value)}
-                          className={`min-h-[42px] px-2.5 border font-body text-xs transition-colors whitespace-nowrap ${
+                          className={`min-h-[44px] px-2.5 py-1.5 border font-body text-xs transition-colors text-center leading-tight ${
                             active
                               ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
                               : "border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--border)]"
@@ -593,7 +605,7 @@ export function PhotoEditorModal({
         </div>
 
         {/* Footer */}
-        <footer className="shrink-0 px-4 sm:px-6 py-3.5 border-t border-[var(--border-subtle)] bg-[var(--bg-primary)] flex items-center justify-end gap-2.5">
+        <footer className="shrink-0 px-4 sm:px-6 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-[var(--border-subtle)] bg-[var(--bg-primary)] flex items-center justify-end gap-2.5">
           <button
             type="button"
             onClick={onClose}

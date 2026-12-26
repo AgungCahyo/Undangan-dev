@@ -33,24 +33,35 @@ export function photoFileName(photo: PhotoRecord): string {
   return `Wedding-${guest}-${stamp}.jpg`;
 }
 
+export class PhotoAlreadySubmittedError extends Error {
+  constructor(message = "Foto ini sudah tercatat di sistem Photo Wall.") {
+    super(message);
+    this.name = "PhotoAlreadySubmittedError";
+  }
+}
+
 /**
  * Upload a guest's photo. Starts as `pending` (never on the event screen until
  * an admin approves it) unless the admin turned on auto-approve — the server
  * decides, and the returned record's `status` says which happened.
  * Callers must have the guest's explicit consent — the DB also rejects
  * rows without `consent = true`.
+ *
+ * Passing a stable `options.id` makes retries idempotent when a prior attempt
+ * succeeded before the HTTP response dropped.
  */
 export async function uploadPhoto(
   blob: Blob,
   guestName: string,
-  options?: { invitationSlug?: string; invitationId?: string }
+  options?: { invitationSlug?: string; invitationId?: string; id?: string }
 ): Promise<PhotoRecord> {
   if (!supabase || !isSupabaseConfigured) throw new Error(NOT_CONFIGURED);
   if (blob.size <= 0 || blob.size > MAX_PHOTOBOOTH_BYTES) {
     throw new Error("Ukuran foto melebihi batas maksimal 2 MB.");
   }
 
-  const id = crypto.randomUUID();
+  const hasCallerId = Boolean(options?.id);
+  const id = options?.id || crypto.randomUUID();
   const storage_path = options?.invitationId
     ? `invitations/${options.invitationId}/photos/${id}.jpg`
     : `${id}.jpg`;
@@ -60,12 +71,22 @@ export async function uploadPhoto(
     .upload(storage_path, blob, { contentType: "image/jpeg", upsert: false });
   if (up.error) {
     const rawMsg = up.error.message || "";
-    if (/permission denied|row-level security|42501|unauthorized/i.test(rawMsg)) {
-      throw new Error(
-        "Pengiriman foto ke penyimpanan ditolak sementara. Pastikan undangan sudah aktif lalu coba kirim ulang."
-      );
+    const statusCode = (up.error as { statusCode?: string | number }).statusCode;
+    const isDuplicateObject =
+      statusCode === 409 ||
+      statusCode === "409" ||
+      /already exists|duplicate|resource already exists/i.test(rawMsg);
+
+    // When retrying the exact same caller-supplied UUID, an existing object
+    // means the earlier Storage upload succeeded; proceed to idempotent submit.
+    if (!(hasCallerId && isDuplicateObject)) {
+      if (/permission denied|row-level security|42501|unauthorized/i.test(rawMsg)) {
+        throw new Error(
+          "Pengiriman foto ke penyimpanan ditolak sementara. Pastikan undangan sudah aktif lalu coba kirim ulang."
+        );
+      }
+      throw new Error(rawMsg || "Gagal mengunggah foto.");
     }
-    throw new Error(rawMsg || "Gagal mengunggah foto.");
   }
 
   const guest_name = guestName.trim().slice(0, 60) || "Tamu";
@@ -86,12 +107,22 @@ export async function uploadPhoto(
       }),
     });
   } catch {
-    await supabase.storage.from(PHOTO_BUCKET).remove([storage_path]).catch(() => undefined);
+    // Do NOT delete the Storage object on an ambiguous network drop: the server
+    // may have already committed the DB row before the response dropped, and an
+    // authenticated owner/moderator would otherwise break their own DB record.
     throw new Error("Koneksi terputus saat mencatat foto. Silakan coba kirim ulang.");
   }
   const json = (await res.json().catch(() => ({}))) as { photo?: PhotoRecord; error?: string };
+  if (res.status === 409) {
+    // Server already committed a row for this UUID — never delete its Storage object.
+    throw new PhotoAlreadySubmittedError();
+  }
   if (!res.ok || !json.photo) {
-    await supabase.storage.from(PHOTO_BUCKET).remove([storage_path]).catch(() => undefined);
+    // Authoritative cleanup runs server-side in /api/photobooth/submit for all
+    // pre-commit failures. Skip client removal on >=502 (ambiguous proxy errors).
+    if (res.status < 502) {
+      await supabase.storage.from(PHOTO_BUCKET).remove([storage_path]).catch(() => undefined);
+    }
     throw new Error(json.error ?? "Foto gagal dicatat. Silakan coba lagi.");
   }
 

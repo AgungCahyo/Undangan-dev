@@ -128,6 +128,7 @@ export function PhotoboothStudio({
   const resultUrlRef = useRef<string | null>(null);
   const uploadTargetSlotRef = useRef<number | null>(null);
   const wallSubmitLockRef = useRef(false);
+  const wallSubmissionIdRef = useRef<string | null>(null);
 
   const layout = useMemo(() => getLayoutPreset(layoutId), [layoutId]);
 
@@ -196,6 +197,7 @@ export function PhotoboothStudio({
   );
 
   const resetWallFeedback = useCallback(() => {
+    wallSubmissionIdRef.current = null;
     setWallSendState("idle");
     setWallMessage(null);
   }, []);
@@ -371,6 +373,7 @@ export function PhotoboothStudio({
       wallSendState === "sending" ||
       wallSendState === "sent-pending" ||
       wallSendState === "sent-approved" ||
+      wallSendState === "already-sent" ||
       wallSendState === "simulated"
     ) {
       return;
@@ -390,6 +393,10 @@ export function PhotoboothStudio({
       return;
     }
 
+    if (effectiveRenderMode === "published" && !wallSubmissionIdRef.current) {
+      wallSubmissionIdRef.current = crypto.randomUUID();
+    }
+
     wallSubmitLockRef.current = true;
     setWallSendState("sending");
     setWallMessage(null);
@@ -405,11 +412,14 @@ export function PhotoboothStudio({
         consent: wallConsent,
         invitationSlug: activeInvitationSlug,
         invitationId: activeInvitationId,
+        submissionId: wallSubmissionIdRef.current ?? undefined,
       });
 
       if (outcome.ok) {
         if (outcome.simulated) {
           setWallSendState("simulated");
+        } else if ("alreadySubmitted" in outcome) {
+          setWallSendState("already-sent");
         } else {
           setWallSendState(
             outcome.status === "approved" ? "sent-approved" : "sent-pending"

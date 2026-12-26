@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useCallback, useDeferredValue, useEffect, useMemo, useState, type ReactNode } from "react";
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import {
@@ -43,6 +43,7 @@ import { stopAllActiveAudio } from "@/src/lib/audio-coordinator";
 import { resolvePreviewImageUrl } from "@/src/lib/image-optimization";
 import { LoadingRows } from "@/src/components/ui/primitives";
 import { useToast } from "@/src/components/ui/Toast";
+import { acquireBodyScrollLock } from "@/src/features/photobooth/utils/scroll-lock";
 
 export type AutosaveState = "idle" | "pending" | "saving" | "saved" | "error" | "conflict";
 import { BuilderStepForms } from "./BuilderStepForms";
@@ -298,6 +299,8 @@ export function InvitationBuilder({
 
   const deferredPreviewDoc = useDeferredValue(doc);
   const activeTemplate = resolveTemplateDesignSystem(doc);
+  const templateModalCloseRef = useRef<HTMLButtonElement>(null);
+  const quickPreviewCloseRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     return () => {
@@ -307,6 +310,16 @@ export function InvitationBuilder({
 
   useEffect(() => {
     if (!templatePreviewId && !showQuickPreviewModal) return;
+    const releaseScrollLock = acquireBodyScrollLock();
+    const previouslyFocused =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const rafId = requestAnimationFrame(() => {
+      if (templatePreviewId) {
+        templateModalCloseRef.current?.focus();
+      } else if (showQuickPreviewModal) {
+        quickPreviewCloseRef.current?.focus();
+      }
+    });
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setTemplatePreviewId(null);
@@ -314,7 +327,12 @@ export function InvitationBuilder({
       }
     };
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("keydown", handleKeyDown);
+      releaseScrollLock();
+      previouslyFocused?.focus();
+    };
   }, [templatePreviewId, showQuickPreviewModal]);
 
   const publicUrl = buildPublicInvitationUrl(invitationSlug);
@@ -451,7 +469,7 @@ export function InvitationBuilder({
             <span aria-hidden="true" className="hidden sm:inline text-[var(--border)]">
               /
             </span>
-            <div className="flex items-baseline gap-2.5 min-w-0">
+            <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-2.5 min-w-0">
               <h1 className="font-display text-base sm:text-lg font-medium leading-tight truncate text-[var(--text-primary)]">
                 {doc.meta.title || doc.couple.displayPair || "Undangan Baru"}
               </h1>
@@ -459,13 +477,14 @@ export function InvitationBuilder({
                 role="status"
                 aria-live="polite"
                 title={autosaveError ?? autosaveLabel}
-                className={`font-body text-[11px] whitespace-nowrap shrink-0 ${
+                className={`font-body text-[11px] leading-tight whitespace-nowrap shrink-0 ${
                   autosaveState === "error" || autosaveState === "conflict"
                     ? "text-[var(--status-error)] font-medium"
                     : "text-[var(--text-tertiary)]"
                 }`}
               >
-                · {autosaveLabel}
+                <span className="hidden sm:inline">· </span>
+                {autosaveLabel}
               </span>
             </div>
           </div>
@@ -509,8 +528,7 @@ export function InvitationBuilder({
                 <button
                   key={item.id}
                   type="button"
-                  role="tab"
-                  aria-selected={active}
+                  aria-current={active ? "step" : undefined}
                   data-testid={`builder-step-tab-${item.id}`}
                   onClick={() => goToStep(item.id)}
                   className={`min-h-[46px] px-2 flex items-center justify-center gap-2 border-b-2 font-body transition-colors ${
@@ -1224,10 +1242,11 @@ export function InvitationBuilder({
             <button
               type="button"
               onClick={() => goToStep(prevStep.id)}
-              className="min-h-[44px] px-4 inline-flex items-center gap-1.5 border border-[var(--border)] bg-[var(--bg-elevated)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)] transition-colors whitespace-nowrap"
+              className="min-h-[44px] px-3 sm:px-4 inline-flex items-center gap-1.5 border border-[var(--border)] bg-[var(--bg-elevated)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)] transition-colors whitespace-nowrap shrink-0"
             >
-              <ArrowLeft size={14} />
-              <span>Kembali ke {prevStep.label}</span>
+              <ArrowLeft size={14} aria-hidden="true" />
+              <span className="hidden sm:inline">Kembali ke {prevStep.label}</span>
+              <span className="sm:hidden">Kembali</span>
             </button>
           ) : (
             <span className="font-body text-xs text-[var(--text-tertiary)]">
@@ -1240,10 +1259,11 @@ export function InvitationBuilder({
               type="button"
               data-testid="builder-next-step"
               onClick={() => goToStep(nextStep.id)}
-              className="min-h-[44px] ml-auto px-5 inline-flex items-center gap-1.5 bg-[var(--text-primary)] text-[var(--bg-primary)] font-body text-xs font-medium hover:opacity-90 transition-opacity whitespace-nowrap"
+              className="min-h-[44px] ml-auto px-3.5 sm:px-5 inline-flex items-center gap-1.5 bg-[var(--text-primary)] text-[var(--bg-primary)] font-body text-xs font-medium hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
             >
-              <span>Lanjut ke {nextStep.label}</span>
-              <ArrowRight size={14} />
+              <span className="hidden sm:inline">Lanjut ke {nextStep.label}</span>
+              <span className="sm:hidden">{nextStep.label}</span>
+              <ArrowRight size={14} aria-hidden="true" />
             </button>
           ) : null}
         </nav>
@@ -1255,7 +1275,7 @@ export function InvitationBuilder({
           role="dialog"
           aria-modal="true"
           aria-label={`Pratinjau template ${templatePreviewMeta.sys.displayName}`}
-          className="fixed inset-0 z-[65] bg-black/70 flex flex-col p-2 sm:p-6"
+          className="fixed inset-0 z-[65] bg-black/70 flex flex-col px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-6"
         >
           <div className="max-w-5xl w-full mx-auto flex-1 min-h-0 bg-[var(--bg-elevated)] border border-[var(--border)] flex flex-col overflow-hidden">
             <header className="shrink-0 px-4 sm:px-5 py-3 border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
@@ -1344,10 +1364,11 @@ export function InvitationBuilder({
                   </button>
                 )}
                 <button
+                  ref={templateModalCloseRef}
                   type="button"
                   onClick={() => setTemplatePreviewId(null)}
                   aria-label="Tutup pratinjau template"
-                  className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 >
                   <X size={16} />
                 </button>
@@ -1388,7 +1409,7 @@ export function InvitationBuilder({
           role="dialog"
           aria-modal="true"
           aria-label="Pratinjau undangan sementara"
-          className="fixed inset-0 z-[65] bg-black/70 flex flex-col p-2 sm:p-6"
+          className="fixed inset-0 z-[65] bg-black/70 flex flex-col px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-6"
         >
           <div className="max-w-md w-full mx-auto flex-1 min-h-0 bg-[var(--bg-elevated)] border border-[var(--border)] flex flex-col overflow-hidden">
             <header className="shrink-0 px-4 py-3 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2">
@@ -1428,10 +1449,11 @@ export function InvitationBuilder({
                   </button>
                 </div>
                 <button
+                  ref={quickPreviewCloseRef}
                   type="button"
                   onClick={() => setShowQuickPreviewModal(false)}
                   aria-label="Tutup pratinjau"
-                  className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 >
                   <X size={16} />
                 </button>

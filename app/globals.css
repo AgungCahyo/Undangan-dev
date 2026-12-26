@@ -233,9 +233,15 @@ body,
     border-bottom: 1px solid var(--border);
     padding-block: 0.875rem;
     font-family: var(--font-body);
-    font-size: 0.9375rem;
+    font-size: 1rem;
     color: var(--text-primary);
     transition: border-color var(--duration-fast) var(--ease-out);
+  }
+
+  @media (min-width: 640px) {
+    .input-editorial {
+      font-size: 0.9375rem;
+    }
   }
 
   .input-editorial::placeholder {
@@ -356,9 +362,15 @@ body,
     background-color: var(--bg-elevated);
     padding: 0.5rem 0.75rem;
     font-family: var(--font-body);
-    font-size: 0.875rem;
+    font-size: 1rem;
     color: var(--text-primary);
     transition: border-color var(--duration-ui) var(--ease-ui);
+  }
+
+  @media (min-width: 640px) {
+    .input-box {
+      font-size: 0.875rem;
+    }
   }
 
   .input-box::placeholder {

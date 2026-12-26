@@ -74,6 +74,7 @@ export function PhotoboothResult({
   const isWallSubmitted =
     wallSendState === "sent-pending" ||
     wallSendState === "sent-approved" ||
+    wallSendState === "already-sent" ||
     wallSendState === "simulated";
   const wallButtonDisabled =
     !wallCapability.canInteract || isRecomposing || isWallSending || isWallSubmitted;
@@ -82,6 +83,7 @@ export function PhotoboothResult({
     if (isWallSending) return "Mengirim...";
     if (wallSendState === "sent-pending") return "Menunggu Moderasi";
     if (wallSendState === "sent-approved") return "Tampil di Photo Wall";
+    if (wallSendState === "already-sent") return "Sudah Terkirim";
     if (wallSendState === "simulated") return "Simulasi Terkirim";
     if (wallSendState === "error") return "Coba Kirim Lagi";
     return wallCapability.buttonLabel;

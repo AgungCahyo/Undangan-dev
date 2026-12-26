@@ -267,4 +267,85 @@ describe("Photobooth to Photo Wall — Integration Contract", () => {
     const downloadSnippet = resultSrc.slice(downloadIdx, downloadIdx + 240);
     expect(downloadSnippet).not.toContain("disabled=");
   });
+
+  it("reuses stable submissionId on retries and treats 409 as already submitted without deleting Storage", async () => {
+    const { PhotoAlreadySubmittedError } = await import("@/src/lib/photobooth/photo-service");
+    const jpegBlob = new Blob([new Uint8Array([255, 216, 255])], { type: "image/jpeg" });
+    const convertToJpeg = vi.fn().mockResolvedValue(jpegBlob);
+    const uploadPhotoFn = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("Koneksi terputus saat mencatat foto. Silakan coba kirim ulang."))
+      .mockRejectedValueOnce(new PhotoAlreadySubmittedError());
+
+    const stableId = "33333333-3333-4333-8333-333333333333";
+
+    const first = await submitPhotoboothToWall(
+      {
+        renderMode: "published",
+        isSupabaseConfigured: true,
+        photoWallCapability: makeCapability(),
+        result: makeResult(),
+        guestName: "Dewi",
+        consent: true,
+        invitationSlug: "alya-raka",
+        invitationId: "22222222-2222-4222-8222-222222222222",
+        submissionId: stableId,
+      },
+      { convertToJpeg, uploadPhotoFn }
+    );
+    expect(first.ok).toBe(false);
+
+    const retry = await submitPhotoboothToWall(
+      {
+        renderMode: "published",
+        isSupabaseConfigured: true,
+        photoWallCapability: makeCapability(),
+        result: makeResult(),
+        guestName: "Dewi",
+        consent: true,
+        invitationSlug: "alya-raka",
+        invitationId: "22222222-2222-4222-8222-222222222222",
+        submissionId: stableId,
+      },
+      { convertToJpeg, uploadPhotoFn }
+    );
+
+    expect(uploadPhotoFn).toHaveBeenNthCalledWith(1, jpegBlob, "Dewi", {
+      invitationSlug: "alya-raka",
+      invitationId: "22222222-2222-4222-8222-222222222222",
+      id: stableId,
+    });
+    expect(uploadPhotoFn).toHaveBeenNthCalledWith(2, jpegBlob, "Dewi", {
+      invitationSlug: "alya-raka",
+      invitationId: "22222222-2222-4222-8222-222222222222",
+      id: stableId,
+    });
+    expect(retry).toEqual({
+      ok: true,
+      simulated: false,
+      alreadySubmitted: true,
+      message: "Foto ini sudah tercatat di sistem Photo Wall.",
+    });
+
+    const photoService = readFileSync(
+      path.join(ROOT, "src/lib/photobooth/photo-service.ts"),
+      "utf8"
+    );
+    const catchBlock = photoService.slice(
+      photoService.indexOf("} catch {"),
+      photoService.indexOf("const json =")
+    );
+    expect(catchBlock).not.toContain(".remove(");
+    expect(photoService).toContain("res.status === 409");
+    expect(photoService).toContain("res.status < 502");
+
+    const submitRoute = readFileSync(
+      path.join(ROOT, "app/api/photobooth/submit/route.ts"),
+      "utf8"
+    );
+    const dupIdx = submitRoute.indexOf('error.code === "23505"');
+    expect(dupIdx).toBeGreaterThan(-1);
+    const dupBlock = submitRoute.slice(dupIdx, dupIdx + 120);
+    expect(dupBlock).not.toContain("cleanupUploadedPhoto");
+  });
 });

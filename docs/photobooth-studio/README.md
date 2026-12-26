@@ -25,24 +25,25 @@ Client-side, local-first wedding Photobooth Studio integrated into KalaNikah's e
 
 - **Published & Preview**: Full interactive camera studio triggered via the existing FloatingBar (`OPEN_PHOTOBOOTH_EVENT`). Respects `resolveTemplateCapabilities`, `InvitationRuntimeContext`, and `InvitationShell`. `capabilities.ts` no longer blocks client-side `photobooth` when `backendConfigured === false` (while `photoWall`, `rsvp`, and `wishes` continue requiring backend).
 - **Editor Mode**: Clicking the Photobooth button inside the editor floating bar selects `features` in the inspector and opens the studio in an explicitly labeled **Simulasi Editor** mode (`0` camera permission requests). `?camera=open` remains published-only.
-- **Privacy Baseline**: Zero automatic server uploads and zero `localStorage` photo storage. Result and permission screens explicitly state: *"Foto diproses langsung di perangkatmu dan tidak otomatis diunggah."* Existing `PhotoWall.tsx` and `photo-service.ts` remain untouched for dashboard/admin compatibility.
+- **Photo Wall Integration (`IMPLEMENTED — LIVE VERIFICATION PENDING`)**: Opt-in submission wired through `src/features/photobooth/engine/wall-upload.ts` and existing `uploadPhoto` (`src/lib/photobooth/photo-service.ts`) → `POST /api/photobooth/submit`.
+  - **Privacy & Mode Rules**: Zero automatic server uploads and zero `localStorage` photo storage. Explicit unchecked consent checkbox required. `editor` and `preview` simulate cleanly (`0` mutations). `published` gates on Supabase configuration, capability, and entitlement.
+  - **Format Parity**: Local **Unduh Foto** stays PNG; Photo Wall uploads convert via `convertResultToUploadJpegBlob()` to `image/jpeg` ≤ 2 MB (`MAX_PHOTOBOOTH_BYTES`) matching Storage bucket policy.
+  - **Retry & Cleanup Safety**: Uses a stable `wallSubmissionIdRef` UUID per composed photo result so retrying after a network drop reuses the same Storage path and primary key (`23505`/`409` treated as `already-sent` with zero duplicates). Client-side Storage removal is skipped on ambiguous network exceptions, `409`, and `>= 502` responses so an authenticated owner/moderator cannot accidentally delete a committed DB row's object; server-side `cleanupUploadedPhoto` remains authoritative for pre-commit validation/DB failures.
 
 ## Verification Results
 
 - **TypeScript (`npx tsc --noEmit`)**: PASS (0 errors).
 - **ESLint (`npm run lint`)**: PASS (0 errors, 2 pre-existing unrelated `@next/next/no-img-element` warnings in `BuilderE2EHarness.tsx` and `PhotoWall.tsx`).
-- **Vitest (`src/features/photobooth/photobooth.test.ts` + full suite)**:
-  - New Photobooth unit/contract tests: 11/11 PASS.
-  - Phase 2J runtime contract tests: 7/7 PASS.
-  - Full suite: 45/47 files, 373/376 tests PASS (3 pre-existing missing `public/images/templates/balai-keraton/pendopo-arch.jpg` failures in `baseline-contract.test.ts` and `p0-stability.test.ts`).
-- **Playwright Browser Verification (`scripts/photobooth-playwright-verify.mjs`)**:
+- **Vitest (`src/features/photobooth/` + `src/templates/phase2j-runtime.test.ts`)**: PASS (covers filter/frame/layout/studio privacy, mode gating, consent, JPEG contract, `pending`/`approved` mapping, idempotent `submissionId` retry, `409` handling, and cleanup safety).
+- **Playwright Browser Verification (`scripts/photobooth-playwright-verify.mjs` & `scripts/photobooth-wall-e2e.mjs`)**:
   - Verified with Chromium fake media stream (`--use-fake-device-for-media-stream`, NOT physical mobile camera hardware).
-  - PASS: no `getUserMedia` on load or before user click; live stream ready (`1280×960`); 8 filters, 6 frames, 4 layouts; single capture PNG (`1056×1408`) + download filename validation; live frame switch without retake; 4-shot photostrip (`1056×2112`) & 2×2 collage (`1408×1760`); `Escape` close stops active tracks (`1/1`); `NotAllowedError` fallback UI; `0px` horizontal overflow at `320px`, `390px`, `1280px`; `0` console/hydration/page errors; `0` mutating upload requests; editor simulation makes `0` camera calls.
-  - Screenshots saved in `docs/photobooth-studio/evidence/` (18 files + `summary.json`).
+  - Preview/Editor simulation, `0px` horizontal overflow (`320px`/`390px`/`1280px`), retry without retake, double-click deduplication, and independent Download verified.
+  - Published network flow tested via **browser-intercepted mocks** only (not live DB writes).
 - **Production Build (`next build`)**: `BLOCKED_ENVIRONMENT` — not executed in this shared dev-server container due to previously observed memory/CPU timeout causing container rollback.
 
 ## Known Limitations
 
 - Real physical iOS Safari / Android Chrome / in-app WebView camera optics, rear-camera autofocus, and OS permission sheets cannot be verified inside headless Linux Chromium.
-- Existing `PhotoWall` cloud upload flow remains decoupled from this local-first studio baseline by design.
+- **Live Supabase staging upload & moderation verification is pending**: No `.env.local` or identified disposable staging database/admin moderation session is available in this environment, so no test writes were executed against the connected Supabase instance.
+- `anon` has no `DELETE` policy on `storage.objects` (`043_fix_photo_upload_permissions.sql`), so server-side `cleanupUploadedPhoto` in `POST /api/photobooth/submit` is the authoritative orphan cleanup on pre-commit failures.
 - Pre-existing missing unrelated assets (`balai-keraton/pendopo-arch.jpg`) remain outside scope.

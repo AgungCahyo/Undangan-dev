@@ -1,6 +1,6 @@
 import type { PhotoRecord } from "@/src/types/photo";
 import type { ResolvedFeatureState } from "@/src/templates/shared/capabilities";
-import { uploadPhoto } from "@/src/lib/photobooth/photo-service";
+import { PhotoAlreadySubmittedError, uploadPhoto } from "@/src/lib/photobooth/photo-service";
 import { convertResultToUploadJpegBlob } from "./export";
 import type { ComposedPhotoboothResult, PhotoboothRenderMode } from "../types";
 
@@ -9,6 +9,7 @@ export type WallSendState =
   | "sending"
   | "sent-pending"
   | "sent-approved"
+  | "already-sent"
   | "simulated"
   | "error";
 
@@ -33,6 +34,12 @@ export type PhotoboothWallSubmitResult =
       simulated: false;
       status: "pending" | "approved";
       photo: PhotoRecord;
+      message: string;
+    }
+  | {
+      ok: true;
+      simulated: false;
+      alreadySubmitted: true;
       message: string;
     }
   | {
@@ -139,6 +146,7 @@ export async function submitPhotoboothToWall(
     consent: boolean;
     invitationSlug?: string;
     invitationId?: string;
+    submissionId?: string;
   },
   deps: PhotoboothWallSubmitDeps = {}
 ): Promise<PhotoboothWallSubmitResult> {
@@ -195,6 +203,7 @@ export async function submitPhotoboothToWall(
     const photo = await execUpload(jpegBlob, normalizedGuest, {
       ...(input.invitationSlug ? { invitationSlug: input.invitationSlug } : {}),
       ...(input.invitationId ? { invitationId: input.invitationId } : {}),
+      ...(input.submissionId ? { id: input.submissionId } : {}),
     });
 
     if (photo.status === "approved") {
@@ -216,6 +225,14 @@ export async function submitPhotoboothToWall(
         "Foto berhasil dikirim dan menunggu persetujuan sebelum tampil di Photo Wall.",
     };
   } catch (err) {
+    if (err instanceof PhotoAlreadySubmittedError) {
+      return {
+        ok: true,
+        simulated: false,
+        alreadySubmitted: true,
+        message: err.message,
+      };
+    }
     const rawMessage = err instanceof Error ? err.message : "";
     return {
       ok: false,

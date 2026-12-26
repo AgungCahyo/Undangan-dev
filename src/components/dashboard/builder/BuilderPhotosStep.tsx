@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -40,6 +41,7 @@ export function BuilderPhotosStep({
   const gallerySection = doc.sections.find((s) => s.type === "gallery");
   const imageBreakSections = doc.sections.filter((s) => s.type === "image_break");
   const galleryLayouts = activeTemplate.capabilities?.galleryLayouts ?? [];
+  const [confirmDeleteGalleryId, setConfirmDeleteGalleryId] = useState<string | null>(null);
 
   const updateGalleryItems = (nextItems: GalleryItemData[], coalesceKey?: string) => {
     if (!gallerySection) return;
@@ -337,6 +339,8 @@ export function BuilderPhotosStep({
                     )}
                   </div>
                   <input
+                    id={`photo-banner-caption-${sec.id}`}
+                    aria-label={`Keterangan banner ${idx + 1}`}
                     type="text"
                     disabled={!canEdit}
                     value={sec.props.caption}
@@ -357,7 +361,7 @@ export function BuilderPhotosStep({
                         `photos:banner:${sec.id}:caption`
                       )
                     }
-                    className="input-box !min-h-[40px] !text-base sm:!text-xs"
+                    className="input-box !min-h-[42px] !text-base sm:!text-xs"
                   />
                   {canEdit && (
                     <button
@@ -525,48 +529,79 @@ export function BuilderPhotosStep({
                         <button
                           type="button"
                           disabled={idx === 0}
-                          aria-label="Geser ke atas"
+                          aria-label={`Geser foto ${idx + 1} ke atas`}
                           onClick={() => {
                             const next = [...gallerySection.props.items];
                             [next[idx - 1], next[idx]] = [next[idx]!, next[idx - 1]!];
                             updateGalleryItems(next);
                           }}
-                          className="min-h-[34px] min-w-[28px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)] disabled:opacity-30"
+                          className="min-h-[40px] min-w-[36px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)] disabled:opacity-30"
                         >
-                          <ArrowUp size={13} />
+                          <ArrowUp size={14} />
                         </button>
                         <button
                           type="button"
                           disabled={idx === gallerySection.props.items.length - 1}
-                          aria-label="Geser ke bawah"
+                          aria-label={`Geser foto ${idx + 1} ke bawah`}
                           onClick={() => {
                             const next = [...gallerySection.props.items];
                             [next[idx + 1], next[idx]] = [next[idx]!, next[idx + 1]!];
                             updateGalleryItems(next);
                           }}
-                          className="min-h-[34px] min-w-[28px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)] disabled:opacity-30"
+                          className="min-h-[40px] min-w-[36px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)] disabled:opacity-30"
                         >
-                          <ArrowDown size={13} />
+                          <ArrowDown size={14} />
                         </button>
-                        {gallerySection.props.items.length > 0 && (
-                          <button
-                            type="button"
-                            aria-label="Hapus foto"
-                            onClick={() =>
-                              updateGalleryItems(
-                                gallerySection.props.items.filter((_, i) => i !== idx)
-                              )
-                            }
-                            className="min-h-[34px] min-w-[28px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-red-700"
-                          >
-                            <Trash2 size={13} />
-                          </button>
-                        )}
+                        {gallerySection.props.items.length > 0 &&
+                          (confirmDeleteGalleryId === String(item.id) ? (
+                            <div className="inline-flex items-center gap-1 pl-1">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  updateGalleryItems(
+                                    gallerySection.props.items.filter((_, i) => i !== idx)
+                                  );
+                                  setConfirmDeleteGalleryId(null);
+                                }}
+                                className="min-h-[36px] px-2 bg-red-700 text-white font-body text-[11px] font-medium hover:bg-red-800"
+                              >
+                                Hapus
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteGalleryId(null)}
+                                className="min-h-[36px] px-2 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                              >
+                                Batal
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              aria-label={`Hapus foto ${idx + 1}`}
+                              onClick={() => {
+                                const hasContent =
+                                  item.src.trim().length > 0 || item.alt.trim().length > 0;
+                                if (hasContent) {
+                                  setConfirmDeleteGalleryId(String(item.id));
+                                } else {
+                                  updateGalleryItems(
+                                    gallerySection.props.items.filter((_, i) => i !== idx)
+                                  );
+                                }
+                              }}
+                              className="min-h-[40px] min-w-[36px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-red-700"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          ))}
                       </div>
                     )}
                   </div>
 
                   <input
+                    id={`photo-gallery-alt-${item.id}`}
+                    aria-label={`Keterangan foto galeri ${idx + 1}`}
                     type="text"
                     disabled={!canEdit}
                     value={item.alt}
@@ -579,7 +614,7 @@ export function BuilderPhotosStep({
                         `photos:gal:${item.id}:alt`
                       )
                     }
-                    className="input-box !min-h-[38px] !py-1.5 !text-base sm:!text-xs"
+                    className="input-box !min-h-[42px] !py-1.5 !text-base sm:!text-xs"
                   />
 
                   {canEdit && (

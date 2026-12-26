@@ -1,0 +1,86 @@
+{
+  "timestamp": "2026-12-26T08:32:01.087Z",
+  "cameraMode": "Chromium fake media stream (--use-fake-device-for-media-stream), NOT physical device",
+  "desktop": {
+    "scrollLocked": true,
+    "modalBox": {
+      "w": 960,
+      "h": 688,
+      "vw": 1280,
+      "vh": 800
+    },
+    "isCenteredProportional": true,
+    "noVideoRemountOnFilter": true,
+    "noVideoRemountOnFrame": true,
+    "scrollRestored": true,
+    "tracksStopped": true,
+    "monitors": {
+      "consoleErrors": [],
+      "hydrationWarnings": [],
+      "pageErrors": []
+    }
+  },
+  "mobile": {
+    "modalBox": {
+      "w": 390,
+      "h": 844,
+      "vw": 390,
+      "vh": 844
+    },
+    "isImmersiveFullscreen": true,
+    "stageHeightStable": true,
+    "stageHeightDeltaPx": 0,
+    "noVideoRemount": true,
+    "repeatedOpenCloseTracksStopped": true,
+    "monitors": {
+      "consoleErrors": [],
+      "hydrationWarnings": [],
+      "pageErrors": []
+    }
+  },
+  "viewports": {
+    "320x640": {
+      "overflowPx": 0,
+      "dialogW": 320,
+      "dialogH": 640
+    },
+    "360x800": {
+      "overflowPx": 0,
+      "dialogW": 360,
+      "dialogH": 800
+    },
+    "390x844": {
+      "overflowPx": 0,
+      "dialogW": 390,
+      "dialogH": 844
+    },
+    "412x915": {
+      "overflowPx": 0,
+      "dialogW": 412,
+      "dialogH": 915
+    },
+    "430x932": {
+      "overflowPx": 0,
+      "dialogW": 430,
+      "dialogH": 932
+    },
+    "768x1024": {
+      "overflowPx": 0,
+      "dialogW": 722,
+      "dialogH": 800
+    },
+    "1280x800": {
+      "overflowPx": 0,
+      "dialogW": 960,
+      "dialogH": 688
+    },
+    "1440x900": {
+      "overflowPx": 0,
+      "dialogW": 960,
+      "dialogH": 774
+    }
+  },
+  "reducedMotion": {
+    "ok": true
+  }
+}

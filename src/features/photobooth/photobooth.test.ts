@@ -239,3 +239,96 @@ describe("KalaNikah Photobooth Studio — Architecture & Privacy Guarantees", ()
     expect(framesSrc).not.toContain("cotton-vellum");
   });
 });
+
+describe("KalaNikah Photobooth Studio — Modal Rendering Refinement", () => {
+  it("supports ref-counted body scroll lock and idempotent release with scroll restoration", async () => {
+    const {
+      acquireBodyScrollLock,
+      getActiveScrollLockCount,
+      __resetScrollLockForTests,
+    } = await import("./utils/scroll-lock");
+
+    __resetScrollLockForTests();
+
+    let scrollX = 0;
+    let scrollY = 420;
+    const bodyStyle = { overflow: "auto", paddingRight: "0px", overscrollBehavior: "" };
+
+    const origWindow = globalThis.window;
+    const origDocument = globalThis.document;
+
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: {
+        innerWidth: 1280,
+        scrollX,
+        scrollY,
+        scrollTo: (x: number, y: number) => {
+          scrollX = x;
+          scrollY = y;
+        },
+        getComputedStyle: () => ({ paddingRight: bodyStyle.paddingRight }),
+      },
+    });
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: {
+        body: { style: bodyStyle },
+        documentElement: { clientWidth: 1265 },
+      },
+    });
+
+    try {
+      const release1 = acquireBodyScrollLock();
+      expect(getActiveScrollLockCount()).toBe(1);
+      expect(bodyStyle.overflow).toBe("hidden");
+      expect(bodyStyle.paddingRight).toBe("15px");
+
+      const release2 = acquireBodyScrollLock();
+      expect(getActiveScrollLockCount()).toBe(2);
+
+      // Releasing once must keep body locked while second modal is open.
+      release1();
+      expect(getActiveScrollLockCount()).toBe(1);
+      expect(bodyStyle.overflow).toBe("hidden");
+
+      // Double-release must be idempotent.
+      release1();
+      expect(getActiveScrollLockCount()).toBe(1);
+
+      // Simulate scroll shift before final release.
+      (globalThis.window as { scrollY: number }).scrollY = 0;
+      release2();
+      expect(getActiveScrollLockCount()).toBe(0);
+      expect(bodyStyle.overflow).toBe("auto");
+      expect(bodyStyle.paddingRight).toBe("0px");
+      expect(scrollY).toBe(420);
+    } finally {
+      Object.defineProperty(globalThis, "window", { configurable: true, value: origWindow });
+      Object.defineProperty(globalThis, "document", { configurable: true, value: origDocument });
+      __resetScrollLockForTests();
+    }
+  });
+
+  it("renders modal via portal with safe-area support, AnimatePresence transitions, and stable video key", () => {
+    const studioSrc = readFileSync(
+      path.join(ROOT, "src/features/photobooth/components/PhotoboothStudio.tsx"),
+      "utf8"
+    );
+    expect(studioSrc).toContain("createPortal(");
+    expect(studioSrc).toContain("acquireBodyScrollLock()");
+    expect(studioSrc).toContain("safe-area-inset-top");
+    expect(studioSrc).toContain("AnimatePresence");
+    expect(studioSrc).toContain("100dvh");
+    expect(studioSrc).toContain("md:w-[min(94vw,960px)]");
+
+    const cameraSrc = readFileSync(
+      path.join(ROOT, "src/features/photobooth/components/PhotoboothCamera.tsx"),
+      "utf8"
+    );
+    expect(cameraSrc).toContain('key="photobooth-live-video"');
+    expect(cameraSrc).toContain("photobooth-camera-placeholder");
+    expect(cameraSrc).toContain("photobooth-composing-overlay");
+    expect(cameraSrc).toContain("object-cover");
+  });
+});

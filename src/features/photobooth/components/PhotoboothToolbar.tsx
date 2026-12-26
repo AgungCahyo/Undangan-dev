@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import { Camera, ImagePlus, SwitchCamera, Timer } from "lucide-react";
 import type {
   PhotoboothFilterId,
@@ -13,7 +14,7 @@ import { PhotoboothLayoutPicker } from "./PhotoboothLayoutPicker";
 
 export type StudioPickerTab = "filter" | "frame" | "layout";
 
-export function PhotoboothToolbar({
+export const PhotoboothToolbar = memo(function PhotoboothToolbar({
   activeTab,
   onTabChange,
   filterId,
@@ -59,149 +60,125 @@ export function PhotoboothToolbar({
   ];
 
   return (
-    <div
-      className="border-t pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+    <aside
+      aria-label="Kontrol studio photobooth"
+      className="flex shrink-0 flex-col border-t pb-[max(0.75rem,env(safe-area-inset-bottom))] md:h-full md:w-[320px] md:border-l md:border-t-0 md:pb-0"
       style={{
         borderColor: theme.borderColor,
         backgroundColor: theme.surfaceColor,
       }}
     >
-      {/* Picker mode tabs */}
-      <div
-        role="tablist"
-        aria-label="Opsi studio"
-        className="flex items-center justify-center gap-1 border-b px-3 pt-1"
-        style={{ borderColor: theme.borderColor }}
-      >
-        {tabs.map((tab) => {
-          const active = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              data-testid={`photobooth-tab-${tab.id}`}
-              onClick={() => onTabChange(tab.id)}
-              className="relative min-h-[40px] min-w-[76px] whitespace-nowrap px-3 text-xs font-medium tracking-wide transition cursor-pointer"
-              style={{
-                color: active ? theme.textColor : theme.mutedTextColor,
-              }}
-            >
-              {tab.label}
-              {active && (
-                <span
-                  aria-hidden
-                  className="absolute inset-x-2 bottom-0 h-0.5"
-                  style={{ backgroundColor: theme.accentColor }}
-                />
-              )}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Active picker tray */}
-      <div className="min-h-[82px]">
-        {activeTab === "filter" && (
-          <PhotoboothFilterPicker
-            selectedFilterId={filterId}
-            theme={theme}
-            onSelect={onFilterChange}
-          />
-        )}
-        {activeTab === "frame" && (
-          <PhotoboothFramePicker
-            selectedFrameId={frameId}
-            theme={theme}
-            onSelect={onFrameChange}
-          />
-        )}
-        {activeTab === "layout" && (
-          <PhotoboothLayoutPicker
-            selectedLayoutId={layoutId}
-            theme={theme}
-            disabled={captureDisabled}
-            onSelect={onLayoutChange}
-          />
-        )}
-      </div>
-
-      {/* Primary shutter & secondary quick actions */}
-      <div className="flex items-center justify-between gap-2 px-4 pt-1">
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={onPickGallery}
-            disabled={captureDisabled}
-            aria-label="Pilih foto dari galeri"
-            title="Pilih foto dari galeri"
-            data-testid="photobooth-toolbar-upload"
-            className="flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center border transition hover:opacity-90 cursor-pointer disabled:opacity-45"
-            style={{
-              borderColor: theme.borderColor,
-              color: theme.textColor,
-              backgroundColor: theme.surfaceElevatedColor,
-            }}
-          >
-            <ImagePlus size={18} strokeWidth={1.6} />
-          </button>
-
-          <button
-            type="button"
-            onClick={onToggleTimer}
-            disabled={captureDisabled}
-            aria-label={`Timer ${timerSeconds === 0 ? "mati" : `${timerSeconds} detik`}`}
-            title={timerSeconds === 0 ? "Timer mati" : `Timer ${timerSeconds} detik`}
-            data-testid="photobooth-toggle-timer"
-            className="flex h-11 min-h-[44px] min-w-[44px] items-center justify-center gap-1 border px-2 text-xs font-medium tabular-nums transition hover:opacity-90 cursor-pointer disabled:opacity-45"
-            style={{
-              borderColor: timerSeconds > 0 ? theme.accentColor : theme.borderColor,
-              color: timerSeconds > 0 ? theme.accentColor : theme.textColor,
-              backgroundColor: timerSeconds > 0 ? theme.accentSoftColor : theme.surfaceElevatedColor,
-            }}
-          >
-            <Timer size={15} strokeWidth={1.6} />
-            <span>{timerSeconds}d</span>
-          </button>
+      {/* 1. Creative Controls (Tabbed Pickers) */}
+      <div className="flex min-h-0 flex-1 flex-col">
+        <div
+          role="tablist"
+          aria-label="Kontrol kreatif"
+          className="flex shrink-0 items-center justify-center gap-1 border-b px-3 pt-1 md:justify-start md:px-4 md:pt-2"
+          style={{ borderColor: theme.borderColor }}
+        >
+          {tabs.map((tab) => {
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                data-testid={`photobooth-tab-${tab.id}`}
+                onClick={() => onTabChange(tab.id)}
+                className="relative min-h-[42px] min-w-[74px] whitespace-nowrap px-3 text-xs font-medium tracking-wide transition cursor-pointer"
+                style={{
+                  color: active ? theme.textColor : theme.mutedTextColor,
+                }}
+              >
+                {tab.label}
+                {active && (
+                  <span
+                    aria-hidden
+                    className="absolute inset-x-2 bottom-0 h-0.5"
+                    style={{ backgroundColor: theme.accentColor }}
+                  />
+                )}
+              </button>
+            );
+          })}
         </div>
 
-        {/* Center Shutter Button (>= 64px touch target) */}
-        <button
-          type="button"
-          data-testid="photobooth-capture-button"
-          disabled={captureDisabled}
-          onClick={onCapture}
-          aria-label={captureLabel}
-          className="relative flex h-16 w-16 min-h-[64px] min-w-[64px] items-center justify-center rounded-full border-2 transition active:scale-95 cursor-pointer disabled:opacity-50"
-          style={{
-            borderColor: theme.accentColor,
-            backgroundColor: theme.accentColor,
-            color: theme.isDarkTheme ? "#141210" : "#FFFFFF",
-          }}
-        >
-          <span
-            aria-hidden
-            className="flex h-12 w-12 items-center justify-center rounded-full border"
-            style={{
-              borderColor: theme.isDarkTheme
-                ? "rgba(20, 18, 16, 0.35)"
-                : "rgba(255, 255, 255, 0.45)",
-            }}
-          >
-            <Camera size={22} strokeWidth={1.8} />
-          </span>
-        </button>
+        {/* Fixed-height picker tray on mobile prevents camera stage jumping on tab switch */}
+        <div className="h-[88px] shrink-0 overflow-hidden md:h-auto md:min-h-0 md:flex-1 md:overflow-y-auto md:p-3">
+          <div className="md:hidden">
+            {activeTab === "filter" && (
+              <PhotoboothFilterPicker
+                selectedFilterId={filterId}
+                theme={theme}
+                layoutMode="scroll"
+                onSelect={onFilterChange}
+              />
+            )}
+            {activeTab === "frame" && (
+              <PhotoboothFramePicker
+                selectedFrameId={frameId}
+                theme={theme}
+                layoutMode="scroll"
+                onSelect={onFrameChange}
+              />
+            )}
+            {activeTab === "layout" && (
+              <PhotoboothLayoutPicker
+                selectedLayoutId={layoutId}
+                theme={theme}
+                layoutMode="scroll"
+                disabled={captureDisabled}
+                onSelect={onLayoutChange}
+              />
+            )}
+          </div>
 
-        <div className="flex items-center justify-end gap-1.5 min-w-[94px]">
-          {!isSimulated && canSwitchCamera ? (
+          <div className="hidden md:block">
+            {activeTab === "filter" && (
+              <PhotoboothFilterPicker
+                selectedFilterId={filterId}
+                theme={theme}
+                layoutMode="grid"
+                onSelect={onFilterChange}
+              />
+            )}
+            {activeTab === "frame" && (
+              <PhotoboothFramePicker
+                selectedFrameId={frameId}
+                theme={theme}
+                layoutMode="grid"
+                onSelect={onFrameChange}
+              />
+            )}
+            {activeTab === "layout" && (
+              <PhotoboothLayoutPicker
+                selectedLayoutId={layoutId}
+                theme={theme}
+                layoutMode="grid"
+                disabled={captureDisabled}
+                onSelect={onLayoutChange}
+              />
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* 2. Camera Actions + 3. Capture Actions */}
+      <div
+        className="shrink-0 border-t px-4 pt-2.5 md:px-4 md:py-4"
+        style={{ borderColor: theme.borderColor }}
+      >
+        {/* Mobile thumb-friendly row */}
+        <div className="flex items-center justify-between gap-2 md:hidden">
+          <div className="flex min-w-[94px] items-center gap-1.5">
             <button
               type="button"
-              onClick={onSwitchCamera}
+              onClick={onPickGallery}
               disabled={captureDisabled}
-              aria-label="Ganti kamera depan atau belakang"
-              title="Ganti kamera"
-              data-testid="photobooth-switch-camera"
+              aria-label="Pilih foto dari galeri"
+              title="Pilih foto dari galeri"
+              data-testid="photobooth-toolbar-upload"
               className="flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center border transition hover:opacity-90 cursor-pointer disabled:opacity-45"
               style={{
                 borderColor: theme.borderColor,
@@ -209,13 +186,144 @@ export function PhotoboothToolbar({
                 backgroundColor: theme.surfaceElevatedColor,
               }}
             >
-              <SwitchCamera size={18} strokeWidth={1.6} />
+              <ImagePlus size={18} strokeWidth={1.6} />
             </button>
-          ) : (
-            <span className="h-11 w-11" aria-hidden />
-          )}
+
+            <button
+              type="button"
+              onClick={onToggleTimer}
+              disabled={captureDisabled}
+              aria-label={`Timer ${timerSeconds === 0 ? "mati" : `${timerSeconds} detik`}`}
+              title={timerSeconds === 0 ? "Timer mati" : `Timer ${timerSeconds} detik`}
+              data-testid="photobooth-toggle-timer"
+              className="flex h-11 min-h-[44px] min-w-[44px] items-center justify-center gap-1 border px-2 text-xs font-medium tabular-nums transition hover:opacity-90 cursor-pointer disabled:opacity-45"
+              style={{
+                borderColor: timerSeconds > 0 ? theme.accentColor : theme.borderColor,
+                color: timerSeconds > 0 ? theme.accentColor : theme.textColor,
+                backgroundColor: timerSeconds > 0 ? theme.accentSoftColor : theme.surfaceElevatedColor,
+              }}
+            >
+              <Timer size={15} strokeWidth={1.6} />
+              <span>{timerSeconds}d</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            data-testid="photobooth-capture-button"
+            disabled={captureDisabled}
+            onClick={onCapture}
+            aria-label={captureLabel}
+            className="relative flex h-16 w-16 min-h-[64px] min-w-[64px] items-center justify-center rounded-full border-2 transition active:scale-95 cursor-pointer disabled:opacity-50"
+            style={{
+              borderColor: theme.accentColor,
+              backgroundColor: theme.accentColor,
+              color: theme.isDarkTheme ? "#141210" : "#FFFFFF",
+            }}
+          >
+            <span
+              aria-hidden
+              className="flex h-12 w-12 items-center justify-center rounded-full border"
+              style={{
+                borderColor: theme.isDarkTheme
+                  ? "rgba(20, 18, 16, 0.35)"
+                  : "rgba(255, 255, 255, 0.45)",
+              }}
+            >
+              <Camera size={22} strokeWidth={1.8} />
+            </span>
+          </button>
+
+          <div className="flex min-w-[94px] items-center justify-end gap-1.5">
+            {!isSimulated && canSwitchCamera ? (
+              <button
+                type="button"
+                onClick={onSwitchCamera}
+                disabled={captureDisabled}
+                aria-label="Ganti kamera depan atau belakang"
+                title="Ganti kamera"
+                data-testid="photobooth-switch-camera"
+                className="flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center border transition hover:opacity-90 cursor-pointer disabled:opacity-45"
+                style={{
+                  borderColor: theme.borderColor,
+                  color: theme.textColor,
+                  backgroundColor: theme.surfaceElevatedColor,
+                }}
+              >
+                <SwitchCamera size={18} strokeWidth={1.6} />
+              </button>
+            ) : (
+              <span className="h-11 w-11" aria-hidden />
+            )}
+          </div>
+        </div>
+
+        {/* Desktop structured panel controls */}
+        <div className="hidden flex-col gap-3 md:flex">
+          <div className="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              onClick={onPickGallery}
+              disabled={captureDisabled}
+              className="flex min-h-[44px] flex-col items-center justify-center gap-1 border px-2 py-2 text-[11px] font-medium transition hover:opacity-90 cursor-pointer disabled:opacity-45"
+              style={{
+                borderColor: theme.borderColor,
+                color: theme.textColor,
+                backgroundColor: theme.surfaceElevatedColor,
+              }}
+            >
+              <ImagePlus size={16} strokeWidth={1.6} />
+              <span>Galeri</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleTimer}
+              disabled={captureDisabled}
+              className="flex min-h-[44px] flex-col items-center justify-center gap-1 border px-2 py-2 text-[11px] font-medium tabular-nums transition hover:opacity-90 cursor-pointer disabled:opacity-45"
+              style={{
+                borderColor: timerSeconds > 0 ? theme.accentColor : theme.borderColor,
+                color: timerSeconds > 0 ? theme.accentColor : theme.textColor,
+                backgroundColor: timerSeconds > 0 ? theme.accentSoftColor : theme.surfaceElevatedColor,
+              }}
+            >
+              <Timer size={16} strokeWidth={1.6} />
+              <span>{timerSeconds === 0 ? "Instan" : `${timerSeconds} detik`}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onSwitchCamera}
+              disabled={captureDisabled || isSimulated || !canSwitchCamera}
+              className="flex min-h-[44px] flex-col items-center justify-center gap-1 border px-2 py-2 text-[11px] font-medium transition hover:opacity-90 cursor-pointer disabled:opacity-40"
+              style={{
+                borderColor: theme.borderColor,
+                color: theme.textColor,
+                backgroundColor: theme.surfaceElevatedColor,
+              }}
+            >
+              <SwitchCamera size={16} strokeWidth={1.6} />
+              <span>Kamera</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            disabled={captureDisabled}
+            onClick={onCapture}
+            aria-label={captureLabel}
+            data-testid="photobooth-capture-button-desktop"
+            className="flex min-h-[52px] w-full items-center justify-center gap-2.5 px-5 py-3 text-sm font-medium tracking-wide transition hover:brightness-110 active:scale-[0.99] cursor-pointer disabled:opacity-50"
+            style={{
+              backgroundColor: theme.accentColor,
+              color: theme.isDarkTheme ? "#141210" : "#FFFFFF",
+            }}
+          >
+            <Camera size={19} strokeWidth={1.8} />
+            <span>{captureLabel}</span>
+          </button>
         </div>
       </div>
-    </div>
+    </aside>
   );
-}
+});

@@ -1,17 +1,20 @@
 "use client";
 
+import { memo } from "react";
 import { Check } from "lucide-react";
 import { PHOTOBOOTH_FRAME_PRESETS } from "../presets/frame-presets";
 import { resolveFramePalette } from "../engine/frames";
 import type { PhotoboothFrameId, PhotoboothThemeTokens } from "../types";
 
-export function PhotoboothFramePicker({
+export const PhotoboothFramePicker = memo(function PhotoboothFramePicker({
   selectedFrameId,
   theme,
+  layoutMode = "scroll",
   onSelect,
 }: {
   selectedFrameId: PhotoboothFrameId;
   theme: PhotoboothThemeTokens;
+  layoutMode?: "scroll" | "grid";
   onSelect: (id: PhotoboothFrameId) => void;
 }) {
   return (
@@ -19,7 +22,11 @@ export function PhotoboothFramePicker({
       role="radiogroup"
       aria-label="Pilih bingkai foto"
       data-testid="photobooth-frame-picker"
-      className="flex gap-2.5 overflow-x-auto px-3 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className={
+        layoutMode === "grid"
+          ? "grid grid-cols-2 gap-2 p-1"
+          : "flex gap-2.5 overflow-x-auto px-3 py-2 overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      }
     >
       {PHOTOBOOTH_FRAME_PRESETS.map((frame) => {
         const selected = frame.id === selectedFrameId;
@@ -33,18 +40,30 @@ export function PhotoboothFramePicker({
             aria-checked={selected}
             data-testid={`photobooth-frame-${frame.id}`}
             onClick={() => onSelect(frame.id)}
-            className="flex min-w-[78px] min-h-[64px] shrink-0 flex-col items-center gap-1.5 px-1 py-1 text-center transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2"
-            style={{ outlineColor: theme.accentColor }}
+            className={
+              layoutMode === "grid"
+                ? "flex min-h-[76px] w-full flex-col items-center justify-center gap-1.5 border p-2 text-center transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2"
+                : "flex min-w-[74px] min-h-[66px] shrink-0 flex-col items-center justify-center gap-1.5 px-1 py-1 text-center transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2"
+            }
+            style={{
+              outlineColor: theme.accentColor,
+              borderColor: layoutMode === "grid" ? (selected ? theme.accentColor : theme.borderColor) : "transparent",
+              backgroundColor:
+                layoutMode === "grid"
+                  ? selected
+                    ? theme.accentSoftColor
+                    : theme.surfaceElevatedColor
+                  : "transparent",
+            }}
           >
             <span
-              className="relative flex h-12 w-12 items-center justify-center border transition"
+              className="relative flex h-11 w-12 items-center justify-center border transition-[border-color]"
               style={{
                 backgroundColor: palette.background,
                 borderColor: selected ? theme.accentColor : theme.borderColor,
                 borderWidth: selected ? 2 : 1,
               }}
             >
-              {/* Miniature SVG preview matching frame ornament style */}
               <svg viewBox="0 0 40 48" className="h-9 w-8" aria-hidden>
                 <rect
                   x="6"
@@ -67,9 +86,12 @@ export function PhotoboothFramePicker({
                   />
                 )}
                 {frame.ornamentStyle === "heritage" && (
-                  <>
-                    <path d="M3 9V3h6M37 9V3h-6M3 39v6h6M37 39v6h-6" fill="none" stroke={palette.accent} strokeWidth="1.6" />
-                  </>
+                  <path
+                    d="M3 9V3h6M37 9V3h-6M3 39v6h6M37 39v6h-6"
+                    fill="none"
+                    stroke={palette.accent}
+                    strokeWidth="1.6"
+                  />
                 )}
                 {frame.ornamentStyle === "botanical" && (
                   <>
@@ -91,7 +113,7 @@ export function PhotoboothFramePicker({
 
               {selected && (
                 <span
-                  className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full"
+                  className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full shadow-sm"
                   style={{
                     backgroundColor: theme.accentColor,
                     color: theme.isDarkTheme ? "#141210" : "#FFFFFF",
@@ -109,11 +131,11 @@ export function PhotoboothFramePicker({
                 fontWeight: selected ? 600 : 400,
               }}
             >
-              {frame.label.split(" ")[0]}
+              {layoutMode === "grid" ? frame.label : frame.label.split(" ")[0]}
             </span>
           </button>
         );
       })}
     </div>
   );
-}
+});

@@ -1,16 +1,19 @@
 "use client";
 
+import { memo } from "react";
 import { Check } from "lucide-react";
 import { PHOTOBOOTH_FILTER_PRESETS } from "../presets/filter-presets";
 import type { PhotoboothFilterId, PhotoboothThemeTokens } from "../types";
 
-export function PhotoboothFilterPicker({
+export const PhotoboothFilterPicker = memo(function PhotoboothFilterPicker({
   selectedFilterId,
   theme,
+  layoutMode = "scroll",
   onSelect,
 }: {
   selectedFilterId: PhotoboothFilterId;
   theme: PhotoboothThemeTokens;
+  layoutMode?: "scroll" | "grid";
   onSelect: (id: PhotoboothFilterId) => void;
 }) {
   return (
@@ -18,7 +21,11 @@ export function PhotoboothFilterPicker({
       role="radiogroup"
       aria-label="Pilih filter warna"
       data-testid="photobooth-filter-picker"
-      className="flex gap-2 overflow-x-auto px-3 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className={
+        layoutMode === "grid"
+          ? "grid grid-cols-2 gap-2 p-1"
+          : "flex gap-2 overflow-x-auto px-3 py-2 overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      }
     >
       {PHOTOBOOTH_FILTER_PRESETS.map((preset) => {
         const selected = preset.id === selectedFilterId;
@@ -30,13 +37,24 @@ export function PhotoboothFilterPicker({
             aria-checked={selected}
             data-testid={`photobooth-filter-${preset.id}`}
             onClick={() => onSelect(preset.id)}
-            className="group flex min-w-[66px] min-h-[64px] shrink-0 flex-col items-center gap-1.5 px-1 py-1 text-center transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2"
+            className={
+              layoutMode === "grid"
+                ? "flex min-h-[60px] w-full flex-col items-center justify-center gap-1.5 border p-2 text-center transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2"
+                : "flex min-w-[66px] min-h-[66px] shrink-0 flex-col items-center justify-center gap-1.5 px-1 py-1 text-center transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2"
+            }
             style={{
               outlineColor: theme.accentColor,
+              borderColor: layoutMode === "grid" ? (selected ? theme.accentColor : theme.borderColor) : "transparent",
+              backgroundColor:
+                layoutMode === "grid"
+                  ? selected
+                    ? theme.accentSoftColor
+                    : theme.surfaceElevatedColor
+                  : "transparent",
             }}
           >
             <span
-              className="relative flex h-11 w-14 items-center justify-center overflow-hidden border transition"
+              className="relative flex h-11 w-14 items-center justify-center overflow-hidden border transition-[border-color]"
               style={{
                 background: preset.swatchGradient,
                 filter: preset.previewFilter,
@@ -46,13 +64,13 @@ export function PhotoboothFilterPicker({
             >
               {selected && (
                 <span
-                  className="flex h-5 w-5 items-center justify-center rounded-full"
+                  className="flex h-5 w-5 items-center justify-center rounded-full shadow-sm"
                   style={{
                     backgroundColor: theme.accentColor,
                     color: theme.isDarkTheme ? "#141210" : "#FFFFFF",
                   }}
                 >
-                  <Check size={12} strokeWidth={2.5} />
+                  <Check size={12} strokeWidth={2.6} />
                 </span>
               )}
             </span>
@@ -63,11 +81,11 @@ export function PhotoboothFilterPicker({
                 fontWeight: selected ? 600 : 400,
               }}
             >
-              {preset.shortLabel}
+              {layoutMode === "grid" ? preset.label : preset.shortLabel}
             </span>
           </button>
         );
       })}
     </div>
   );
-}
+});

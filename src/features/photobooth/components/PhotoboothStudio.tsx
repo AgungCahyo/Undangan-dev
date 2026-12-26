@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
-import { motion } from "motion/react";
+import { createPortal } from "react-dom";
+import { AnimatePresence, motion } from "motion/react";
 import { X } from "lucide-react";
 import { useInvitationRuntime } from "@/src/context/InvitationRuntimeContext";
 import { buildCameraError } from "../engine/camera";
@@ -13,6 +14,7 @@ import { usePhotoboothKeyboard } from "../hooks/usePhotoboothKeyboard";
 import { usePhotoboothPerformance } from "../hooks/usePhotoboothPerformance";
 import { getLayoutPreset } from "../presets/layout-presets";
 import { buildPhotoboothMetadata, resolvePhotoboothTheme } from "../presets/template-presets";
+import { acquireBodyScrollLock } from "../utils/scroll-lock";
 import type {
   CapturedSlot,
   ComposedPhotoboothResult,
@@ -109,16 +111,18 @@ export function PhotoboothStudio({
     setResult(next);
   }, []);
 
-  // Preserve & restore keyboard focus when Photobooth Studio dialog opens/closes.
+  // Ref-counted body scroll lock + keyboard focus preservation & restoration.
   useEffect(() => {
     previousFocusRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const bodyOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    closeButtonRef.current?.focus();
+    const releaseScrollLock = acquireBodyScrollLock();
+    const rafId = window.requestAnimationFrame(() => {
+      closeButtonRef.current?.focus();
+    });
 
     return () => {
-      document.body.style.overflow = bodyOverflow;
+      window.cancelAnimationFrame(rafId);
+      releaseScrollLock();
       if (resultUrlRef.current) {
         URL.revokeObjectURL(resultUrlRef.current);
         resultUrlRef.current = null;
@@ -381,7 +385,9 @@ export function PhotoboothStudio({
   );
 
   const stageReady = camera.phase === "ready" || simulationActive || slots.length > 0;
-  const isShowingError = Boolean(studioError || (camera.phase === "error" && !simulationActive && slots.length === 0));
+  const isShowingError = Boolean(
+    studioError || (camera.phase === "error" && !simulationActive && slots.length === 0)
+  );
   const activeError = studioError ?? camera.error;
 
   const activeSlotIndex = useMemo(() => {
@@ -410,183 +416,273 @@ export function PhotoboothStudio({
     setSimulationActive(true);
   }, [camera]);
 
-  return (
+  const handleToggleTimer = useCallback(() => {
+    setTimerSeconds((prev) => (prev === 0 ? 3 : 0));
+  }, []);
+
+  const handleSwitchCamera = useCallback(() => {
+    void camera.switchCamera();
+  }, [camera]);
+
+  const handleComposeNow = useCallback(() => {
+    void runComposition(slots, layoutId, frameId, filterId);
+  }, [runComposition, slots, layoutId, frameId, filterId]);
+
+  const handleBackdropClick = useCallback(() => {
+    if (capture.isBusy || isComposing) return;
+    handleClose();
+  }, [capture.isBusy, isComposing, handleClose]);
+
+  const viewKey = result
+    ? "result"
+    : isShowingError && activeError
+      ? "error"
+      : !stageReady && camera.phase !== "requesting"
+        ? "permission"
+        : "live";
+
+  const captureLabel =
+    layout.slotCount > 1
+      ? `Ambil ${Math.max(1, layout.slotCount - slots.length)} Foto`
+      : "Ambil Foto";
+
+  const modalNode = (
     <motion.div
-      role="dialog"
-      aria-modal="true"
-      aria-label="KalaNikah Photobooth Studio"
-      data-testid="photobooth-studio"
-      data-render-mode={effectiveRenderMode}
-      data-template-id={theme.templateId}
+      data-testid="photobooth-backdrop"
       initial={performance.reducedMotion ? { opacity: 1 } : { opacity: 0 }}
       animate={{ opacity: 1 }}
-      exit={performance.reducedMotion ? { opacity: 0 } : { opacity: 0 }}
-      transition={{ duration: performance.reducedMotion ? 0.08 : 0.22 }}
-      className="fixed inset-0 z-[90] flex h-[100dvh] w-full flex-col overflow-hidden"
-      style={{
-        backgroundColor: theme.backgroundColor,
-        color: theme.textColor,
-      }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: performance.reducedMotion ? 0.08 : 0.2, ease: "easeOut" }}
+      onClick={handleBackdropClick}
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/72 md:p-5"
     >
-      {/* Hidden local file input for gallery fallback (never uploaded anywhere) */}
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        className="sr-only"
-        tabIndex={-1}
-        onChange={handleGalleryFileChange}
-      />
-
-      {/* Minimal editorial studio header */}
-      <header
-        className="flex min-h-[56px] shrink-0 items-center justify-between border-b px-3.5 sm:px-5"
+      <motion.div
+        role="dialog"
+        aria-modal="true"
+        aria-label="KalaNikah Photobooth Studio"
+        data-testid="photobooth-studio"
+        data-render-mode={effectiveRenderMode}
+        data-template-id={theme.templateId}
+        data-view-state={viewKey}
+        initial={
+          performance.reducedMotion ? { opacity: 1 } : { opacity: 0, scale: 0.985, y: 10 }
+        }
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={
+          performance.reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.985, y: 8 }
+        }
+        transition={{ duration: performance.reducedMotion ? 0.08 : 0.24, ease: [0.22, 1, 0.36, 1] }}
+        onClick={(e) => e.stopPropagation()}
+        className="flex h-[100dvh] w-full flex-col overflow-hidden md:h-[min(86dvh,800px)] md:w-[min(94vw,960px)] md:border md:shadow-2xl"
         style={{
+          backgroundColor: theme.backgroundColor,
+          color: theme.textColor,
           borderColor: theme.borderColor,
-          backgroundColor: theme.surfaceColor,
         }}
       >
-        <div className="min-w-0 pr-2">
-          <p
-            className="truncate text-[11px] font-medium uppercase tracking-[0.2em]"
-            style={{ color: theme.accentColor }}
-          >
-            {effectiveRenderMode === "editor"
-              ? "Simulasi Editor · Photobooth"
-              : "Photobooth Studio"}
-          </p>
-          <p
-            className="truncate text-sm font-medium leading-tight"
-            style={{ fontFamily: theme.headingFont }}
-          >
-            {metadata.coupleNames}
-          </p>
-        </div>
+        {/* Hidden local file input for gallery fallback (never uploaded anywhere) */}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          className="sr-only"
+          tabIndex={-1}
+          onChange={handleGalleryFileChange}
+        />
 
-        <button
-          ref={closeButtonRef}
-          type="button"
-          data-testid="photobooth-close"
-          onClick={handleClose}
-          aria-label="Tutup Photobooth Studio"
-          className="flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center border transition hover:opacity-85 cursor-pointer"
+        {/* Editorial Studio Header with top safe-area support */}
+        <header
+          className="flex min-h-[56px] shrink-0 items-center justify-between border-b px-3.5 pt-[env(safe-area-inset-top)] sm:px-5"
           style={{
             borderColor: theme.borderColor,
-            color: theme.textColor,
-            backgroundColor: theme.surfaceElevatedColor,
+            backgroundColor: theme.surfaceColor,
           }}
         >
-          <X size={19} strokeWidth={1.7} />
-        </button>
-      </header>
+          <div className="min-w-0 pr-2 py-2">
+            <p
+              className="truncate text-[11px] font-medium uppercase tracking-[0.18em]"
+              style={{ color: theme.accentColor }}
+            >
+              {effectiveRenderMode === "editor"
+                ? "Simulasi Editor · Photobooth"
+                : "Photobooth Studio"}
+            </p>
+            <p
+              className="truncate text-sm font-medium leading-tight"
+              style={{ fontFamily: theme.headingFont }}
+            >
+              {metadata.coupleNames}
+            </p>
+          </div>
 
-      {/* Main studio viewport */}
-      <main className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
-        {result ? (
-          <PhotoboothResult
-            result={result}
-            isRecomposing={isComposing}
-            frameId={frameId}
-            filterId={filterId}
-            shareTitle={metadata.metaTitle ?? metadata.coupleNames}
-            theme={theme}
-            reducedMotion={performance.reducedMotion}
-            onChangeFrame={handleFrameChange}
-            onChangeFilter={handleFilterChange}
-            onRetake={handleRetakeAll}
-            onClose={handleClose}
-          />
-        ) : isShowingError && activeError ? (
-          <PhotoboothErrorState
-            error={activeError}
-            theme={theme}
-            onRetry={() => {
-              setStudioError(null);
-              if (activeError.code === "export-error" && slots.length > 0) {
-                void runComposition(slots, layoutId, frameId, filterId);
-              } else {
-                void camera.retryCamera();
-              }
+          <button
+            ref={closeButtonRef}
+            type="button"
+            data-testid="photobooth-close"
+            onClick={handleClose}
+            aria-label="Tutup Photobooth Studio"
+            className="flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center border transition hover:opacity-85 cursor-pointer"
+            style={{
+              borderColor: theme.borderColor,
+              color: theme.textColor,
+              backgroundColor: theme.surfaceElevatedColor,
             }}
-            onPickGallery={() => triggerGalleryPicker()}
-            onClose={handleClose}
-          />
-        ) : !stageReady && camera.phase !== "requesting" ? (
-          <PhotoboothPermissionState
-            theme={theme}
-            renderMode={effectiveRenderMode}
-            coupleNames={metadata.coupleNames}
-            pausedFromTab={camera.wasPausedForHidden()}
-            onRequestCamera={handleRequestCamera}
-            onStartSimulation={handleStartSimulation}
-            onPickGallery={() => triggerGalleryPicker()}
-          />
-        ) : (
-          <>
-            <div className="relative min-h-0 flex-1">
-              <PhotoboothCamera
-                bindVideoRef={camera.bindVideoRef}
-                filterId={filterId}
-                frameId={frameId}
-                layout={layout}
-                theme={theme}
-                coupleNames={metadata.coupleNames}
-                displayDate={metadata.displayDate}
-                mirrored={camera.facing === "user"}
-                isSimulated={simulationActive}
-                isLoading={camera.phase === "requesting" || isComposing}
-                flashKey={capture.flashKey}
-                reducedMotion={performance.reducedMotion}
-              />
+          >
+            <X size={19} strokeWidth={1.7} />
+          </button>
+        </header>
 
-              <PhotoboothCountdown
-                seconds={capture.progress.countdownSeconds}
-                phase={capture.progress.phase}
-                currentSlotIndex={capture.progress.currentSlotIndex}
-                totalSlots={capture.progress.totalSlots}
-                completedCount={capture.progress.completedCount}
-                reducedMotion={performance.reducedMotion}
-                accentColor={theme.accentColor}
-              />
-            </div>
+        {/* Main Studio Body — smooth state transitions without remounting live video */}
+        <main className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+          <AnimatePresence mode="wait" initial={false}>
+            {viewKey === "result" && result ? (
+              <motion.div
+                key="view-result"
+                initial={performance.reducedMotion ? { opacity: 1 } : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: performance.reducedMotion ? 0.08 : 0.18 }}
+                className="flex min-h-0 flex-1 flex-col"
+              >
+                <PhotoboothResult
+                  result={result}
+                  isRecomposing={isComposing}
+                  frameId={frameId}
+                  filterId={filterId}
+                  shareTitle={metadata.metaTitle ?? metadata.coupleNames}
+                  theme={theme}
+                  reducedMotion={performance.reducedMotion}
+                  onChangeFrame={handleFrameChange}
+                  onChangeFilter={handleFilterChange}
+                  onRetake={handleRetakeAll}
+                  onClose={handleClose}
+                />
+              </motion.div>
+            ) : viewKey === "error" && activeError ? (
+              <motion.div
+                key="view-error"
+                initial={performance.reducedMotion ? { opacity: 1 } : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: performance.reducedMotion ? 0.08 : 0.18 }}
+                className="flex min-h-0 flex-1 flex-col"
+              >
+                <PhotoboothErrorState
+                  error={activeError}
+                  theme={theme}
+                  onRetry={() => {
+                    setStudioError(null);
+                    if (activeError.code === "export-error" && slots.length > 0) {
+                      void runComposition(slots, layoutId, frameId, filterId);
+                    } else {
+                      void camera.retryCamera();
+                    }
+                  }}
+                  onPickGallery={() => triggerGalleryPicker()}
+                  onClose={handleClose}
+                />
+              </motion.div>
+            ) : viewKey === "permission" ? (
+              <motion.div
+                key="view-permission"
+                initial={performance.reducedMotion ? { opacity: 1 } : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: performance.reducedMotion ? 0.08 : 0.18 }}
+                className="flex min-h-0 flex-1 flex-col"
+              >
+                <PhotoboothPermissionState
+                  theme={theme}
+                  renderMode={effectiveRenderMode}
+                  coupleNames={metadata.coupleNames}
+                  pausedFromTab={camera.wasPausedForHidden()}
+                  onRequestCamera={handleRequestCamera}
+                  onStartSimulation={handleStartSimulation}
+                  onPickGallery={() => triggerGalleryPicker()}
+                />
+              </motion.div>
+            ) : (
+              <motion.div
+                key="view-live"
+                initial={performance.reducedMotion ? { opacity: 1 } : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: performance.reducedMotion ? 0.08 : 0.18 }}
+                className="flex min-h-0 flex-1 flex-col md:flex-row"
+              >
+                {/* Live Camera Stage + Multi-capture Strip */}
+                <div className="flex min-h-0 flex-1 flex-col">
+                  <div className="relative min-h-0 flex-1">
+                    <PhotoboothCamera
+                      bindVideoRef={camera.bindVideoRef}
+                      filterId={filterId}
+                      frameId={frameId}
+                      layout={layout}
+                      theme={theme}
+                      coupleNames={metadata.coupleNames}
+                      displayDate={metadata.displayDate}
+                      mirrored={camera.facing === "user"}
+                      isSimulated={simulationActive}
+                      isInitializing={camera.phase === "requesting"}
+                      isComposing={isComposing}
+                      flashKey={capture.flashKey}
+                      reducedMotion={performance.reducedMotion}
+                    />
 
-            <PhotoboothSlotStrip
-              totalSlots={layout.slotCount}
-              slots={slots}
-              activeSlotIndex={activeSlotIndex}
-              theme={theme}
-              disabled={capture.isBusy || isComposing}
-              onRetakeSlot={(idx) => void handleRetakeSlot(idx)}
-              onComposeReady={() => void runComposition(slots, layoutId, frameId, filterId)}
-            />
+                    <PhotoboothCountdown
+                      seconds={capture.progress.countdownSeconds}
+                      phase={capture.progress.phase}
+                      currentSlotIndex={capture.progress.currentSlotIndex}
+                      totalSlots={capture.progress.totalSlots}
+                      completedCount={capture.progress.completedCount}
+                      reducedMotion={performance.reducedMotion}
+                      accentColor={theme.accentColor}
+                    />
+                  </div>
 
-            <PhotoboothToolbar
-              activeTab={activeTab}
-              onTabChange={setActiveTab}
-              filterId={filterId}
-              frameId={frameId}
-              layoutId={layoutId}
-              onFilterChange={handleFilterChange}
-              onFrameChange={handleFrameChange}
-              onLayoutChange={handleLayoutChange}
-              timerSeconds={timerSeconds}
-              onToggleTimer={() => setTimerSeconds((prev) => (prev === 0 ? 3 : 0))}
-              canSwitchCamera={camera.canSwitchCamera}
-              onSwitchCamera={() => void camera.switchCamera()}
-              onPickGallery={() => triggerGalleryPicker()}
-              onCapture={() => void handleCapture()}
-              captureDisabled={capture.isBusy || isComposing || camera.phase === "requesting"}
-              captureLabel={
-                layout.slotCount > 1
-                  ? `Ambil ${layout.slotCount - slots.length} foto`
-                  : "Ambil foto"
-              }
-              isSimulated={simulationActive}
-              theme={theme}
-            />
-          </>
-        )}
-      </main>
+                  <PhotoboothSlotStrip
+                    totalSlots={layout.slotCount}
+                    slots={slots}
+                    activeSlotIndex={activeSlotIndex}
+                    theme={theme}
+                    disabled={capture.isBusy || isComposing}
+                    onRetakeSlot={(idx) => void handleRetakeSlot(idx)}
+                    onComposeReady={handleComposeNow}
+                  />
+                </div>
+
+                {/* Responsive Toolbar (mobile bottom dock / desktop 320px right sidebar) */}
+                <PhotoboothToolbar
+                  activeTab={activeTab}
+                  onTabChange={setActiveTab}
+                  filterId={filterId}
+                  frameId={frameId}
+                  layoutId={layoutId}
+                  onFilterChange={handleFilterChange}
+                  onFrameChange={handleFrameChange}
+                  onLayoutChange={handleLayoutChange}
+                  timerSeconds={timerSeconds}
+                  onToggleTimer={handleToggleTimer}
+                  canSwitchCamera={camera.canSwitchCamera}
+                  onSwitchCamera={handleSwitchCamera}
+                  onPickGallery={() => triggerGalleryPicker()}
+                  onCapture={() => void handleCapture()}
+                  captureDisabled={capture.isBusy || isComposing || camera.phase === "requesting"}
+                  captureLabel={captureLabel}
+                  isSimulated={simulationActive}
+                  theme={theme}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </main>
+      </motion.div>
     </motion.div>
   );
+
+  // Portal mounts modal directly on document.body so parent overflow/stacking contexts never clip it.
+  if (typeof document === "undefined") {
+    return null;
+  }
+  return createPortal(modalNode, document.body);
 }

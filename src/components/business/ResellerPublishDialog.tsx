@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import {
   Check,
@@ -94,11 +94,13 @@ function ResellerPublishDialogInner({
   const isSuspended = accountStatus === "suspended";
   const insufficientPoints = availablePoints < pointCost;
 
+  const origin = useSyncExternalStore(
+    () => () => {},
+    () => window.location.origin,
+    () => ""
+  );
   const publicPath = receipt ? `/i/${receipt.slug}` : `/i/${target.slug}`;
-  const fullPublicUrl =
-    typeof window !== "undefined" && publicPath
-      ? `${window.location.origin}${publicPath}`
-      : publicPath;
+  const fullPublicUrl = origin && publicPath ? `${origin}${publicPath}` : publicPath;
 
   const whatsappShareHref = receipt
     ? `https://wa.me/?text=${encodeURIComponent(
@@ -157,10 +159,14 @@ function ResellerPublishDialogInner({
 
   const handleCopyUrl = async () => {
     if (!fullPublicUrl) return;
-    await navigator.clipboard.writeText(fullPublicUrl).catch(() => undefined);
-    setCopiedUrl(true);
-    toast.success("Tautan undangan berhasil disalin.");
-    setTimeout(() => setCopiedUrl(false), 2000);
+    try {
+      await navigator.clipboard.writeText(fullPublicUrl);
+      setCopiedUrl(true);
+      toast.success("Tautan undangan berhasil disalin.");
+      window.setTimeout(() => setCopiedUrl(false), 2000);
+    } catch {
+      toast.error(`Salin tautan secara manual: ${fullPublicUrl}`);
+    }
   };
 
   const modalTitle = receipt
@@ -185,7 +191,11 @@ function ResellerPublishDialogInner({
       onClose={onClose}
       footer={
         receipt ? (
-          <button type="button" onClick={onClose} className="btn-editorial-filled !w-auto !px-6">
+          <button
+            type="button"
+            onClick={onClose}
+            className="btn-editorial-filled min-h-[44px] w-full sm:!w-auto !px-6 justify-center"
+          >
             Selesai
           </button>
         ) : (
@@ -194,7 +204,7 @@ function ResellerPublishDialogInner({
               type="button"
               onClick={onClose}
               disabled={publishing}
-              className="btn-editorial-sm min-h-[40px] disabled:opacity-50"
+              className="btn-editorial-sm min-h-[44px] w-full sm:w-auto justify-center disabled:opacity-50"
             >
               Batal
             </button>
@@ -202,12 +212,12 @@ function ResellerPublishDialogInner({
               type="button"
               onClick={() => void handleConfirmPublish()}
               disabled={publishing || isSuspended || insufficientPoints || !target}
-              className="btn-editorial-filled !w-auto !px-6 min-h-[40px] inline-flex items-center gap-2 disabled:opacity-50"
+              className="btn-editorial-filled w-full sm:!w-auto !px-6 min-h-[44px] inline-flex items-center justify-center gap-2 whitespace-normal text-center disabled:opacity-50"
             >
               {isReactivate ? (
-                <RotateCw size={14} aria-hidden="true" />
+                <RotateCw size={14} aria-hidden="true" className="shrink-0" />
               ) : (
-                <Send size={14} aria-hidden="true" />
+                <Send size={14} aria-hidden="true" className="shrink-0" />
               )}
               {publishing
                 ? "Memproses 1 Poin…"
@@ -250,16 +260,16 @@ function ResellerPublishDialogInner({
             <p className="font-mono text-xs text-[var(--text-primary)] break-all bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-3 py-2">
               {fullPublicUrl}
             </p>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() => void handleCopyUrl()}
-                className="btn-editorial-sm inline-flex items-center gap-1.5"
+                className="btn-editorial-sm min-h-[44px] w-full sm:w-auto justify-center inline-flex items-center gap-1.5"
               >
                 {copiedUrl ? (
-                  <Check size={13} aria-hidden="true" />
+                  <Check size={13} aria-hidden="true" className="shrink-0" />
                 ) : (
-                  <Copy size={13} aria-hidden="true" />
+                  <Copy size={13} aria-hidden="true" className="shrink-0" />
                 )}
                 {copiedUrl ? "Tersalin" : "Salin Tautan"}
               </button>
@@ -267,17 +277,17 @@ function ResellerPublishDialogInner({
                 href={whatsappShareHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-editorial-sm inline-flex items-center gap-1.5"
+                className="btn-editorial-sm min-h-[44px] w-full sm:w-auto justify-center inline-flex items-center gap-1.5 whitespace-normal text-center"
               >
-                <MessageCircle size={13} aria-hidden="true" />
+                <MessageCircle size={13} aria-hidden="true" className="shrink-0" />
                 Bagikan ke WhatsApp
               </a>
               <Link
                 href={publicPath}
                 target="_blank"
-                className="btn-editorial-sm inline-flex items-center gap-1.5"
+                className="btn-editorial-sm min-h-[44px] w-full sm:w-auto justify-center inline-flex items-center gap-1.5"
               >
-                <ExternalLink size={13} aria-hidden="true" />
+                <ExternalLink size={13} aria-hidden="true" className="shrink-0" />
                 Buka Undangan
               </Link>
             </div>
@@ -310,27 +320,29 @@ function ResellerPublishDialogInner({
           </div>
 
           <div className="border border-[var(--border)] bg-[var(--bg-primary)] p-4 space-y-2.5 font-body text-sm">
-            <div className="flex items-center justify-between text-[var(--text-secondary)]">
-              <span className="inline-flex items-center gap-1.5">
-                <Coins size={14} aria-hidden="true" />
+            <div className="flex items-center justify-between gap-3 text-[var(--text-secondary)]">
+              <span className="inline-flex items-center gap-1.5 min-w-0">
+                <Coins size={14} aria-hidden="true" className="shrink-0" />
                 Saldo Poin Tersedia
               </span>
-              <span className="tabular-nums text-[var(--text-primary)]">
+              <span className="tabular-nums text-[var(--text-primary)] shrink-0">
                 {formatPoints(availablePoints)}
               </span>
             </div>
-            <div className="flex items-center justify-between text-[var(--text-secondary)]">
-              <span>{isReactivate ? "Biaya Aktivasi Ulang (6 Bulan)" : "Biaya Publikasi (6 Bulan)"}</span>
-              <span className="tabular-nums text-[var(--text-primary)]">
+            <div className="flex items-center justify-between gap-3 text-[var(--text-secondary)]">
+              <span className="min-w-0">
+                {isReactivate ? "Biaya Aktivasi Ulang (6 Bulan)" : "Biaya Publikasi (6 Bulan)"}
+              </span>
+              <span className="tabular-nums text-[var(--text-primary)] shrink-0">
                 − {formatPoints(pointCost)}
               </span>
             </div>
-            <div className="pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between font-medium">
-              <span className="text-[var(--text-primary)]">
+            <div className="pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between gap-3 font-medium">
+              <span className="text-[var(--text-primary)] min-w-0">
                 {insufficientPoints ? "Kekurangan Poin" : "Sisa Poin Setelah Aktif"}
               </span>
               <span
-                className={`tabular-nums ${
+                className={`tabular-nums shrink-0 ${
                   insufficientPoints
                     ? "text-[var(--status-error)]"
                     : "text-[var(--status-success)]"

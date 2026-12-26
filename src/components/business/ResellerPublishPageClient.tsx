@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -89,9 +89,13 @@ export function ResellerPublishPageClient({
   const isSuspendedWorkspace = pointSnapshot?.workspaceStatus === "suspended";
   const effectiveSlug = receipt?.slug ?? invitation.slug;
   const effectiveExpiresAt = receipt?.expiresAt ?? invitation.expiresAt;
+  const origin = useSyncExternalStore(
+    () => () => {},
+    () => window.location.origin,
+    () => ""
+  );
   const publicPath = `/i/${effectiveSlug}`;
-  const fullPublicUrl =
-    typeof window !== "undefined" ? `${window.location.origin}${publicPath}` : publicPath;
+  const fullPublicUrl = origin ? `${origin}${publicPath}` : publicPath;
 
   const steps = isActivePublished
     ? [
@@ -114,10 +118,14 @@ export function ResellerPublishPageClient({
       ];
 
   const handleCopyPublicUrl = async () => {
-    await navigator.clipboard.writeText(fullPublicUrl).catch(() => undefined);
-    setCopiedUrl(true);
-    toast.success("Tautan undangan berhasil disalin.");
-    setTimeout(() => setCopiedUrl(false), 2000);
+    try {
+      await navigator.clipboard.writeText(fullPublicUrl);
+      setCopiedUrl(true);
+      toast.success("Tautan undangan berhasil disalin.");
+      window.setTimeout(() => setCopiedUrl(false), 2000);
+    } catch {
+      toast.error(`Salin tautan secara manual: ${fullPublicUrl}`);
+    }
   };
 
   return (
@@ -129,18 +137,18 @@ export function ResellerPublishPageClient({
         tenantType={tenantType}
       />
 
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 md:pt-10 pb-[max(2.5rem,env(safe-area-inset-bottom))] space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             href={`/dashboard/${invitation.id}`}
-            className="inline-flex items-center gap-1.5 font-body text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            className="inline-flex items-center gap-1.5 font-body text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] min-h-[44px]"
           >
             <ArrowLeft size={14} aria-hidden="true" />
             Kembali ke Editor Undangan
           </Link>
           <Link
             href="/business/dashboard?tab=points"
-            className="font-body text-xs text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)]"
+            className="inline-flex items-center font-body text-xs text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)] min-h-[44px]"
           >
             Kelola Poin Reseller
           </Link>
@@ -151,7 +159,7 @@ export function ResellerPublishPageClient({
             {isExpired ? "Aktivasi Ulang Undangan Reseller" : "Publikasi Undangan Reseller"}
           </p>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h1 className="font-display text-3xl sm:text-4xl font-light text-[var(--text-primary)]">
+            <h1 className="font-display text-3xl sm:text-4xl font-light text-[var(--text-primary)] min-w-0 break-words">
               {invitation.title}
             </h1>
             <StatusText
@@ -198,7 +206,7 @@ export function ResellerPublishPageClient({
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
           {/* Main Column */}
           <div className="space-y-6">
-            <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 flex flex-col sm:flex-row gap-4">
+            <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-4 sm:p-5 flex flex-col sm:flex-row gap-4">
               {preview.coverImage ? (
                 <div className="w-full sm:w-32 aspect-[4/3] shrink-0 overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-secondary)]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -213,24 +221,26 @@ export function ResellerPublishPageClient({
                 <p className="font-body text-[11px] uppercase tracking-[0.14em] text-[var(--text-tertiary)]">
                   {preview.templateLabel}
                 </p>
-                <h2 className="font-display text-2xl font-light text-[var(--text-primary)] truncate">
+                <h2 className="font-display text-2xl font-light text-[var(--text-primary)] break-words min-w-0">
                   {preview.coupleLabel}
                 </h2>
-                <p className="font-mono text-xs text-[var(--text-secondary)]">{publicPath}</p>
+                <p className="font-mono text-xs text-[var(--text-secondary)] break-all">
+                  {publicPath}
+                </p>
               </div>
             </section>
 
             {isActivePublished ? (
-              <section className="border border-[var(--status-success-border)] bg-[var(--bg-elevated)] p-6 space-y-4">
+              <section className="border border-[var(--status-success-border)] bg-[var(--bg-elevated)] p-4 sm:p-6 space-y-4">
                 <div className="flex items-start gap-3">
                   <CheckCircle2
                     size={20}
                     className="shrink-0 mt-0.5 text-[var(--status-success)]"
                     aria-hidden="true"
                   />
-                  <div className="space-y-1">
-                    <h2 className="font-display text-2xl font-light text-[var(--text-primary)]">
-                      Undangan Aktif di {publicPath}
+                  <div className="space-y-1 min-w-0">
+                    <h2 className="font-display text-2xl font-light text-[var(--text-primary)] break-words">
+                      Undangan Aktif di <span className="break-all">{publicPath}</span>
                     </h2>
                     <p className="font-body text-sm text-[var(--text-secondary)]">
                       {effectiveExpiresAt
@@ -242,11 +252,11 @@ export function ResellerPublishPageClient({
                     </p>
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-2 pt-1">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2 pt-1">
                   <button
                     type="button"
                     onClick={() => void handleCopyPublicUrl()}
-                    className="btn-editorial-sm inline-flex items-center gap-1.5"
+                    className="btn-editorial-sm min-h-[44px] w-full sm:w-auto justify-center inline-flex items-center gap-1.5"
                   >
                     {copiedUrl ? (
                       <Check size={13} aria-hidden="true" />
@@ -261,7 +271,7 @@ export function ResellerPublishPageClient({
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="btn-editorial-sm inline-flex items-center gap-1.5"
+                    className="btn-editorial-sm min-h-[44px] w-full sm:w-auto justify-center inline-flex items-center gap-1.5"
                   >
                     <MessageCircle size={13} aria-hidden="true" />
                     Kirim ke WhatsApp
@@ -269,7 +279,7 @@ export function ResellerPublishPageClient({
                   <Link
                     href={publicPath}
                     target="_blank"
-                    className="btn-editorial-filled !w-auto !px-5 inline-flex items-center gap-1.5"
+                    className="btn-editorial-filled min-h-[44px] w-full sm:!w-auto !px-5 justify-center inline-flex items-center gap-1.5"
                   >
                     <ExternalLink size={13} aria-hidden="true" />
                     Lihat Undangan
@@ -277,7 +287,7 @@ export function ResellerPublishPageClient({
                 </div>
               </section>
             ) : (
-              <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-5">
+              <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-4 sm:p-6 space-y-5">
                 {isExpired && (
                   <InlineFeedback
                     kind="warning"
@@ -302,7 +312,10 @@ export function ResellerPublishPageClient({
 
                 <ul className="divide-y divide-[var(--border-subtle)] border border-[var(--border-subtle)] bg-[var(--bg-primary)]/40">
                   {readiness.checks.map((item) => (
-                    <li key={item.key} className="px-4 py-3 flex items-start justify-between gap-3">
+                    <li
+                      key={item.key}
+                      className="px-4 py-3 flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3"
+                    >
                       <div className="space-y-0.5 min-w-0">
                         <p className="font-body text-sm text-[var(--text-primary)]">{item.label}</p>
                         {!item.passed && item.hint ? (
@@ -311,11 +324,11 @@ export function ResellerPublishPageClient({
                           </p>
                         ) : null}
                       </div>
-                      <div className="flex items-center gap-3 shrink-0">
+                      <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
                         {!item.passed && (
                           <Link
                             href={buildBuilderTargetHref(invitation.id, item.key)}
-                            className="font-body text-xs font-medium text-[var(--accent)] underline underline-offset-4 hover:opacity-80"
+                            className="inline-flex items-center min-h-[40px] font-body text-xs font-medium text-[var(--accent)] underline underline-offset-4 hover:opacity-80"
                           >
                             Lengkapi
                           </Link>
@@ -336,28 +349,28 @@ export function ResellerPublishPageClient({
                   />
                 )}
 
-                <div className="flex flex-wrap items-center gap-3 pt-1">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
                   <button
                     type="button"
                     disabled={!readiness.ready || isSuspendedWorkspace}
                     onClick={() => setDialogOpen(true)}
-                    className="btn-editorial-filled !w-auto !px-7 min-h-[44px] inline-flex items-center gap-2 disabled:opacity-50"
+                    className="btn-editorial-filled w-full sm:!w-auto !px-7 min-h-[44px] inline-flex items-center justify-center gap-2 whitespace-normal text-center disabled:opacity-50"
                   >
                     {isExpired ? (
                       <>
-                        <RotateCw size={14} aria-hidden="true" />
+                        <RotateCw size={14} aria-hidden="true" className="shrink-0" />
                         Aktifkan Ulang (1 Poin)
                       </>
                     ) : (
                       <>
-                        <Send size={14} aria-hidden="true" />
+                        <Send size={14} aria-hidden="true" className="shrink-0" />
                         Terbitkan Undangan (1 Poin)
                       </>
                     )}
                   </button>
                   <Link
                     href={`/dashboard/${invitation.id}`}
-                    className="btn-editorial-sm min-h-[44px]"
+                    className="btn-editorial-sm w-full sm:w-auto min-h-[44px] justify-center"
                   >
                     Ubah Data di Editor
                   </Link>
@@ -367,7 +380,7 @@ export function ResellerPublishPageClient({
           </div>
 
           {/* Right Points Summary Card */}
-          <aside className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4">
+          <aside className="border border-[var(--border)] bg-[var(--bg-elevated)] p-4 sm:p-6 space-y-4">
             <div className="space-y-1 border-b border-[var(--border-subtle)] pb-3">
               <p className="font-body text-[11px] uppercase tracking-[0.14em] text-[var(--text-tertiary)] flex items-center gap-1.5">
                 <Coins size={13} aria-hidden="true" />
@@ -387,21 +400,21 @@ export function ResellerPublishPageClient({
               <p className="uppercase tracking-[0.12em] text-[var(--text-tertiary)]">
                 Rincian Biaya Poin
               </p>
-              <div className="flex items-center justify-between text-[var(--text-secondary)]">
+              <div className="flex items-center justify-between gap-3 text-[var(--text-secondary)]">
                 <span>{isExpired ? "Aktivasi Ulang" : "Publikasi Pertama"}</span>
-                <span className="tabular-nums font-medium text-[var(--text-primary)]">
+                <span className="tabular-nums font-medium text-[var(--text-primary)] shrink-0">
                   {formatPoints(RESELLER_PUBLISH_POINT_COST)}
                 </span>
               </div>
-              <div className="flex items-center justify-between text-[var(--text-secondary)]">
+              <div className="flex items-center justify-between gap-3 text-[var(--text-secondary)]">
                 <span>Masa Aktif</span>
-                <span className="tabular-nums font-medium text-[var(--text-primary)]">
+                <span className="tabular-nums font-medium text-[var(--text-primary)] shrink-0">
                   {RESELLER_PUBLICATION_MONTHS} Bulan
                 </span>
               </div>
-              <div className="flex items-center justify-between text-[var(--text-secondary)]">
+              <div className="flex items-center justify-between gap-3 text-[var(--text-secondary)]">
                 <span>Edit &amp; Ganti Desain</span>
-                <span className="font-medium text-[var(--status-success)]">Gratis</span>
+                <span className="font-medium text-[var(--status-success)] shrink-0">Gratis</span>
               </div>
             </div>
 
@@ -412,7 +425,7 @@ export function ResellerPublishPageClient({
 
             <Link
               href="/business/dashboard?tab=points"
-              className="btn-editorial-sm w-full justify-center"
+              className="btn-editorial-sm min-h-[44px] w-full justify-center"
             >
               Kelola &amp; Beli Poin
             </Link>

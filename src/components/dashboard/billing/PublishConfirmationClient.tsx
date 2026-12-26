@@ -541,11 +541,11 @@ export function PublishConfirmationClient({
         tenantType={tenantType}
       />
 
-      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 md:py-10 space-y-7">
+      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 pt-6 sm:pt-8 md:pt-10 pb-[max(2.5rem,env(safe-area-inset-bottom))] space-y-6 sm:space-y-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             href={`/dashboard/${invitation.id}`}
-            className="inline-flex items-center gap-1.5 font-body text-xs uppercase tracking-[0.14em] text-[var(--text-secondary)] hover:text-[var(--text-primary)] min-h-[36px]"
+            className="inline-flex items-center gap-1.5 font-body text-xs uppercase tracking-[0.14em] text-[var(--text-secondary)] hover:text-[var(--text-primary)] min-h-[44px]"
           >
             <ArrowLeft size={14} aria-hidden="true" />
             Kembali ke Editor
@@ -563,7 +563,7 @@ export function PublishConfirmationClient({
         <FlowProgressStepper steps={flowSteps} ariaLabel="Tahapan publikasi undangan" />
 
         {/* Invitation mini summary */}
-        <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 sm:p-6 flex flex-col sm:flex-row gap-5 items-start sm:items-center">
+        <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-4 sm:p-6 flex flex-col sm:flex-row gap-4 sm:gap-5 items-start sm:items-center">
           <div className="w-24 h-24 shrink-0 bg-[var(--bg-secondary)] border border-[var(--border-subtle)] overflow-hidden">
             {preview.coverImage ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -580,11 +580,14 @@ export function PublishConfirmationClient({
           </div>
           <div className="space-y-1 flex-1 min-w-0">
             <p className="eyebrow text-[var(--accent)]">Konfirmasi Publikasi Undangan</p>
-            <h1 className="font-display text-2xl sm:text-3xl font-light text-[var(--text-primary)]">
+            <h1 className="font-display text-2xl sm:text-3xl font-light text-[var(--text-primary)] break-words">
               {invitation.title || preview.coupleLabel || "Draft Undangan"}
             </h1>
-            <p className="font-body text-xs sm:text-sm text-[var(--text-secondary)]">
-              Tautan: <span className="font-mono text-[var(--text-primary)]">/i/{invitation.slug}</span>{" "}
+            <p className="font-body text-xs sm:text-sm text-[var(--text-secondary)] break-words">
+              Tautan:{" "}
+              <span className="font-mono text-[var(--text-primary)] break-all">
+                /i/{invitation.slug}
+              </span>{" "}
               · Desain {preview.templateLabel}
             </p>
           </div>
@@ -599,17 +602,19 @@ export function PublishConfirmationClient({
         ) : null}
 
         {fallbackPayLink && isSafeMidtransUrl(fallbackPayLink.url) ? (
-          <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-4 flex flex-wrap items-center justify-between gap-3">
-            <p className="font-body text-xs text-[var(--text-secondary)]">
+          <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p className="font-body text-xs text-[var(--text-secondary)] min-w-0 break-words">
               Selesaikan pembayaran pesanan{" "}
-              <span className="font-mono text-[var(--text-primary)]">{fallbackPayLink.orderCode}</span>{" "}
+              <span className="font-mono text-[var(--text-primary)] break-all">
+                {fallbackPayLink.orderCode}
+              </span>{" "}
               di halaman Midtrans:
             </p>
             <a
               href={fallbackPayLink.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn-editorial-sm min-h-[40px] whitespace-nowrap"
+              className="btn-editorial-sm min-h-[44px] w-full sm:w-auto justify-center whitespace-normal text-center"
             >
               Buka Halaman Pembayaran
             </a>
@@ -618,9 +623,9 @@ export function PublishConfirmationClient({
 
         {/* Published Success State */}
         {showPublishedCard && (
-          <section className="border-2 border-[var(--accent)] bg-[var(--bg-elevated)] p-6 space-y-5">
+          <section className="border-2 border-[var(--accent)] bg-[var(--bg-elevated)] p-4 sm:p-6 space-y-5">
             <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="space-y-1.5 max-w-2xl">
+              <div className="space-y-1.5 max-w-2xl min-w-0">
                 <p className="eyebrow text-[var(--accent)] inline-flex items-center gap-1.5">
                   <CheckCircle2 size={13} aria-hidden="true" />
                   Publikasi Aktif
@@ -651,42 +656,42 @@ export function PublishConfirmationClient({
                 readOnly
                 aria-label="Tautan undangan publik"
                 value={publicUrl}
-                className="input-box !min-h-[44px] font-mono text-xs flex-1"
+                className="input-box !min-h-[44px] font-mono !text-base sm:!text-xs flex-1 min-w-0"
               />
               <button
                 type="button"
                 onClick={() => void handleCopyPublicUrl()}
-                className="min-h-[44px] px-4 inline-flex items-center justify-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)] whitespace-nowrap"
+                className="min-h-[44px] w-full sm:w-auto px-4 inline-flex items-center justify-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)] whitespace-nowrap"
               >
                 {copiedLink ? <Check size={14} className="text-[var(--accent)]" /> : <Copy size={14} />}
                 {copiedLink ? "Link Tersalin" : "Salin Link"}
               </button>
             </div>
 
-            <div className="flex flex-wrap gap-2.5">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2.5">
               <a
                 href={waShareUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[44px] px-5 inline-flex items-center justify-center gap-2 bg-[#1f7a4c] text-white font-body text-xs font-medium hover:bg-[#19663f] transition-colors whitespace-nowrap"
+                className="min-h-[44px] w-full sm:w-auto px-5 inline-flex items-center justify-center gap-2 bg-[#1f7a4c] text-white font-body text-xs font-medium hover:bg-[#19663f] transition-colors whitespace-normal text-center"
               >
-                <MessageCircle size={15} aria-hidden="true" />
+                <MessageCircle size={15} aria-hidden="true" className="shrink-0" />
                 Bagikan ke WhatsApp
               </a>
               <Link
                 href={`/i/${invitation.slug}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[44px] px-4 inline-flex items-center justify-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)] whitespace-nowrap"
+                className="min-h-[44px] w-full sm:w-auto px-4 inline-flex items-center justify-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)] whitespace-normal text-center"
               >
-                <ExternalLink size={14} aria-hidden="true" />
+                <ExternalLink size={14} aria-hidden="true" className="shrink-0" />
                 Lihat Undangan
               </Link>
               <Link
                 href={`/dashboard/${invitation.id}`}
-                className="min-h-[44px] px-4 inline-flex items-center justify-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)] whitespace-nowrap"
+                className="min-h-[44px] w-full sm:w-auto px-4 inline-flex items-center justify-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)] whitespace-normal text-center"
               >
-                <Pencil size={14} aria-hidden="true" />
+                <Pencil size={14} aria-hidden="true" className="shrink-0" />
                 Edit Undangan
               </Link>
             </div>
@@ -695,15 +700,15 @@ export function PublishConfirmationClient({
 
         {/* Readiness checklist summary */}
         {!readiness.ready && !showPublishedCard && (
-          <section className="border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-5 space-y-3 font-body text-xs text-[var(--text-primary)]">
+          <section className="border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-4 sm:p-5 space-y-3 font-body text-xs text-[var(--text-primary)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-semibold inline-flex items-center gap-1.5 text-sm text-[var(--status-warning)]">
+              <p className="font-semibold inline-flex items-center gap-1.5 text-sm text-[var(--status-warning)] min-w-0">
                 <AlertCircle size={15} className="shrink-0" aria-hidden="true" />
                 Lengkapi {readiness.missingCount} data dasar sebelum menerbitkan
               </p>
               <Link
                 href={`/dashboard/${invitation.id}`}
-                className="underline font-medium text-[var(--text-primary)] hover:text-[var(--accent)]"
+                className="inline-flex items-center min-h-[40px] underline font-medium text-[var(--text-primary)] hover:text-[var(--accent)]"
               >
                 Lengkapi di Editor
               </Link>
@@ -714,7 +719,7 @@ export function PublishConfirmationClient({
                 .map((c) => (
                   <li
                     key={c.key}
-                    className="px-3.5 py-2.5 flex items-center justify-between gap-3"
+                    className="px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3"
                   >
                     <div className="min-w-0">
                       <p className="font-medium text-[var(--text-primary)]">{c.label}</p>
@@ -726,7 +731,7 @@ export function PublishConfirmationClient({
                     </div>
                     <Link
                       href={buildBuilderTargetHref(invitation.id, c.key)}
-                      className="shrink-0 font-medium text-[var(--accent)] underline underline-offset-4 hover:opacity-80"
+                      className="shrink-0 inline-flex items-center min-h-[40px] font-medium text-[var(--accent)] underline underline-offset-4 hover:opacity-80"
                     >
                       Lengkapi
                     </Link>
@@ -738,7 +743,7 @@ export function PublishConfirmationClient({
 
         {/* Paid Ready State */}
         {customerStatus.statusKey === "paid_ready" && !showPublishedCard && (
-          <section className="border-2 border-[var(--accent)] bg-[var(--bg-elevated)] p-6 space-y-5">
+          <section className="border-2 border-[var(--accent)] bg-[var(--bg-elevated)] p-4 sm:p-6 space-y-5">
             <div className="space-y-1.5">
               <p className="eyebrow text-[var(--accent)] inline-flex items-center gap-1.5">
                 <CheckCircle2 size={13} aria-hidden="true" />
@@ -762,25 +767,25 @@ export function PublishConfirmationClient({
               />
             ) : null}
 
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
               <button
                 type="button"
                 disabled={publishing || !readiness.ready}
                 onClick={() => void handlePublishNow()}
-                className="btn-editorial-filled !w-auto !py-3 !px-6 min-h-[46px] inline-flex items-center gap-2 disabled:opacity-50"
+                className="btn-editorial-filled w-full sm:!w-auto !py-3 !px-6 min-h-[46px] inline-flex items-center justify-center gap-2 whitespace-normal text-center disabled:opacity-50"
               >
                 {publishing ? (
-                  <Loader2 size={15} className="animate-spin" aria-hidden="true" />
+                  <Loader2 size={15} className="animate-spin shrink-0" aria-hidden="true" />
                 ) : (
-                  <Send size={15} aria-hidden="true" />
+                  <Send size={15} className="shrink-0" aria-hidden="true" />
                 )}
                 {publishing ? "Menerbitkan Undangan..." : "Terbitkan Undangan"}
               </button>
               <Link
                 href={`/dashboard/${invitation.id}`}
-                className="btn-editorial-sm min-h-[46px] !px-4 inline-flex items-center gap-1.5"
+                className="btn-editorial-sm w-full sm:w-auto min-h-[46px] !px-4 inline-flex items-center justify-center gap-1.5"
               >
-                <Pencil size={14} aria-hidden="true" />
+                <Pencil size={14} aria-hidden="true" className="shrink-0" />
                 Edit Undangan
               </Link>
             </div>
@@ -789,14 +794,14 @@ export function PublishConfirmationClient({
 
         {/* Pending Payment State */}
         {pendingOrder && !showPublishedCard && (
-          <section className="border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-5 sm:p-6 space-y-4">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="space-y-1 max-w-xl">
+          <section className="border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-4 sm:p-6 space-y-4">
+            <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
+              <div className="space-y-1 max-w-xl min-w-0">
                 <p className="eyebrow text-[var(--status-warning)] inline-flex items-center gap-1.5">
-                  <CalendarClock size={13} aria-hidden="true" />
+                  <CalendarClock size={13} aria-hidden="true" className="shrink-0" />
                   Menunggu Pembayaran
                 </p>
-                <h2 className="font-display text-2xl text-[var(--text-primary)]">
+                <h2 className="font-display text-2xl text-[var(--text-primary)] break-words">
                   {pendingOrder.packageName} ({pendingOrder.orderCode})
                 </h2>
                 <p className="font-body text-xs sm:text-sm text-[var(--text-secondary)]">
@@ -807,14 +812,14 @@ export function PublishConfirmationClient({
                   . Jika sudah membayar via QRIS / Virtual Account, tekan Cek Status Pembayaran.
                 </p>
               </div>
-              <div className="flex flex-wrap gap-2.5">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2.5 shrink-0">
                 {midtransConfig.configured ? (
                   <>
                     <button
                       type="button"
                       disabled={payingOrderId === pendingOrder.id || syncingOrderId === pendingOrder.id}
                       onClick={() => void openSnapForOrder(pendingOrder)}
-                      className="btn-editorial-filled !w-auto !py-2.5 !px-5 min-h-[44px]"
+                      className="btn-editorial-filled w-full sm:!w-auto !py-2.5 !px-5 min-h-[44px] justify-center whitespace-normal text-center"
                     >
                       {payingOrderId === pendingOrder.id ? "Membuka..." : "Lanjutkan Pembayaran"}
                     </button>
@@ -822,11 +827,11 @@ export function PublishConfirmationClient({
                       type="button"
                       disabled={syncingOrderId === pendingOrder.id || payingOrderId === pendingOrder.id}
                       onClick={() => void syncOrderStatus(pendingOrder)}
-                      className="btn-editorial-sm min-h-[44px] !px-4 inline-flex items-center gap-1.5"
+                      className="btn-editorial-sm w-full sm:w-auto min-h-[44px] !px-4 inline-flex items-center justify-center gap-1.5 whitespace-normal text-center"
                     >
                       <RefreshCw
                         size={13}
-                        className={syncingOrderId === pendingOrder.id ? "animate-spin" : ""}
+                        className={`shrink-0 ${syncingOrderId === pendingOrder.id ? "animate-spin" : ""}`}
                         aria-hidden="true"
                       />
                       {syncingOrderId === pendingOrder.id ? "Memeriksa..." : "Cek Status Pembayaran"}
@@ -864,7 +869,7 @@ export function PublishConfirmationClient({
               )}
 
               {/* Main Personal Plan Card */}
-              <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-elevated)] p-6 space-y-5">
+              <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-elevated)] p-4 sm:p-6 space-y-5">
                 <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
                   <div>
                     <p className="eyebrow text-[var(--accent)]">Paket Utama Personal</p>
@@ -909,9 +914,9 @@ export function PublishConfirmationClient({
 
               {/* Optional PhotoBooth & PhotoWall Add-ons */}
               {(canBuyPhotoBooth || canBuyPhotoWall) && (
-                <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4">
+                <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-4 sm:p-6 space-y-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
+                    <div className="min-w-0">
                       <p className="eyebrow text-[var(--accent)]">Add-on Acara Opsional</p>
                       <h3 className="font-display text-xl sm:text-2xl text-[var(--text-primary)] mt-0.5">
                         Tambahkan PhotoBooth &amp; PhotoWall Venue
@@ -929,7 +934,7 @@ export function PublishConfirmationClient({
                           setWantPhotoBooth(true);
                           setWantPhotoWall(true);
                         }}
-                        className="btn-editorial-sm min-h-[38px] !px-3.5 text-xs whitespace-nowrap"
+                        className="btn-editorial-sm min-h-[44px] w-full sm:w-auto justify-center !px-3.5 text-xs whitespace-normal text-center"
                       >
                         Pilih Bundel Hemat ({formatIdr(photoBundlePkg.priceIdr)})
                       </button>
@@ -942,13 +947,13 @@ export function PublishConfirmationClient({
                         type="button"
                         aria-pressed={wantPhotoBooth}
                         onClick={() => setWantPhotoBooth((v) => !v)}
-                        className={`text-left border p-4 flex items-start justify-between gap-3 transition-colors ${
+                        className={`text-left border p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3 min-w-0 transition-colors ${
                           wantPhotoBooth
                             ? "border-2 border-[var(--text-primary)] bg-[var(--bg-primary)]"
                             : "border-[var(--border)] bg-[var(--bg-primary)]/60 hover:border-[var(--text-primary)]/60"
                         }`}
                       >
-                        <div className="space-y-1">
+                        <div className="space-y-1 min-w-0">
                           <p className="font-display text-lg text-[var(--text-primary)]">
                             {photoBoothPkg.name}
                           </p>
@@ -956,7 +961,7 @@ export function PublishConfirmationClient({
                             Kamera PhotoBooth interaktif untuk tamu langsung dari undangan.
                           </p>
                         </div>
-                        <div className="text-right shrink-0 space-y-1">
+                        <div className="flex items-center justify-between w-full sm:w-auto sm:block sm:text-right shrink-0 sm:space-y-1">
                           <p className="font-body text-sm font-medium tabular-nums text-[var(--text-primary)]">
                             +{formatIdr(photoBoothPkg.priceIdr)}
                           </p>
@@ -972,13 +977,13 @@ export function PublishConfirmationClient({
                         type="button"
                         aria-pressed={wantPhotoWall}
                         onClick={() => setWantPhotoWall((v) => !v)}
-                        className={`text-left border p-4 flex items-start justify-between gap-3 transition-colors ${
+                        className={`text-left border p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3 min-w-0 transition-colors ${
                           wantPhotoWall
                             ? "border-2 border-[var(--text-primary)] bg-[var(--bg-primary)]"
                             : "border-[var(--border)] bg-[var(--bg-primary)]/60 hover:border-[var(--text-primary)]/60"
                         }`}
                       >
-                        <div className="space-y-1">
+                        <div className="space-y-1 min-w-0">
                           <p className="font-display text-lg text-[var(--text-primary)]">
                             {photoWallPkg.name}
                           </p>
@@ -986,7 +991,7 @@ export function PublishConfirmationClient({
                             Layar live galeri foto tamu untuk proyektor/TV di lokasi acara.
                           </p>
                         </div>
-                        <div className="text-right shrink-0 space-y-1">
+                        <div className="flex items-center justify-between w-full sm:w-auto sm:block sm:text-right shrink-0 sm:space-y-1">
                           <p className="font-body text-sm font-medium tabular-nums text-[var(--text-primary)]">
                             +{formatIdr(photoWallPkg.priceIdr)}
                           </p>
@@ -1009,7 +1014,7 @@ export function PublishConfirmationClient({
 
               {/* Contextual Custom Domain Info */}
               {customDomainAddon && !domainAlreadyOwned && (
-                <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-1">
+                <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-4 sm:p-5 space-y-1">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <span className="font-display text-lg text-[var(--text-primary)]">
                       Butuh Domain Pribadi (Custom Domain)?
@@ -1018,18 +1023,18 @@ export function PublishConfirmationClient({
                       +{formatIdr(customDomainAddon.priceIdr)} / tahun
                     </span>
                   </div>
-                  <p className="font-body text-xs text-[var(--text-secondary)] leading-relaxed">
-                    Tautan <span className="font-mono">/i/{invitation.slug}</span> sudah termasuk di{" "}
-                    {chosenPlan.name}. Tambahan domain pribadi dapat dibeli terpisah melalui halaman
-                    Pembayaran setelah undangan aktif.
+                  <p className="font-body text-xs text-[var(--text-secondary)] leading-relaxed break-words">
+                    Tautan <span className="font-mono break-all">/i/{invitation.slug}</span> sudah
+                    termasuk di {chosenPlan.name}. Tambahan domain pribadi dapat dibeli terpisah
+                    melalui halaman Pembayaran setelah undangan aktif.
                   </p>
                 </div>
               )}
 
               {/* Total & Submit Bar */}
-              <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="space-y-0.5">
-                  <p className="font-body text-xs text-[var(--text-tertiary)]">
+              <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-0.5 min-w-0">
+                  <p className="font-body text-xs text-[var(--text-tertiary)] break-words">
                     Ringkasan Pembayaran untuk &ldquo;{invitation.title}&rdquo;
                   </p>
                   <p className="font-display text-2xl sm:text-3xl tabular-nums text-[var(--text-primary)]">
@@ -1047,10 +1052,10 @@ export function PublishConfirmationClient({
                   type="button"
                   disabled={creatingPayment}
                   onClick={() => setConfirmOpen(true)}
-                  className="btn-editorial-filled !w-auto !py-3 !px-6 min-h-[48px] inline-flex items-center justify-center gap-2 whitespace-nowrap"
+                  className="btn-editorial-filled w-full sm:!w-auto !py-3 !px-6 min-h-[48px] inline-flex items-center justify-center gap-2 whitespace-normal text-center shrink-0"
                 >
                   <span>{creatingPayment ? "Memproses..." : "Lanjut ke Pembayaran"}</span>
-                  <ArrowRight size={15} aria-hidden="true" />
+                  <ArrowRight size={15} aria-hidden="true" className="shrink-0" />
                 </button>
               </div>
             </section>
@@ -1069,29 +1074,32 @@ export function PublishConfirmationClient({
       >
         {chosenPlan && (
           <dl className="divide-y divide-[var(--border-subtle)] border border-[var(--border)] bg-[var(--bg-primary)] px-4 font-body text-xs">
-            <div className="py-2.5 flex justify-between gap-4">
-              <dt className="text-[var(--text-tertiary)]">Nama Undangan</dt>
-              <dd className="text-[var(--text-primary)] font-medium text-right">
+            <div className="py-2.5 flex flex-wrap sm:flex-nowrap justify-between gap-x-4 gap-y-1">
+              <dt className="text-[var(--text-tertiary)] min-w-0">Nama Undangan</dt>
+              <dd className="text-[var(--text-primary)] font-medium sm:text-right min-w-0 break-words">
                 {invitation.title}
               </dd>
             </div>
-            <div className="py-2.5 flex justify-between gap-4">
-              <dt className="text-[var(--text-tertiary)]">{chosenPlan.name}</dt>
-              <dd className="text-[var(--text-primary)] tabular-nums text-right">
+            <div className="py-2.5 flex flex-wrap sm:flex-nowrap justify-between gap-x-4 gap-y-1">
+              <dt className="text-[var(--text-tertiary)] min-w-0 break-words">{chosenPlan.name}</dt>
+              <dd className="text-[var(--text-primary)] tabular-nums sm:text-right shrink-0">
                 {formatIdr(chosenPlan.priceIdr)} (12 bulan)
               </dd>
             </div>
             {selectedAddons.map((addon) => (
-              <div key={addon.code} className="py-2.5 flex justify-between gap-4">
-                <dt className="text-[var(--text-tertiary)]">{addon.name}</dt>
-                <dd className="text-[var(--text-primary)] tabular-nums text-right">
+              <div
+                key={addon.code}
+                className="py-2.5 flex flex-wrap sm:flex-nowrap justify-between gap-x-4 gap-y-1"
+              >
+                <dt className="text-[var(--text-tertiary)] min-w-0 break-words">{addon.name}</dt>
+                <dd className="text-[var(--text-primary)] tabular-nums sm:text-right shrink-0">
                   {formatIdr(addon.priceIdr)}
                 </dd>
               </div>
             ))}
-            <div className="py-2.5 flex justify-between gap-4">
+            <div className="py-2.5 flex flex-wrap sm:flex-nowrap items-baseline justify-between gap-x-4 gap-y-1">
               <dt className="text-[var(--text-tertiary)]">Total Pembayaran</dt>
-              <dd className="font-display text-xl tabular-nums text-[var(--text-primary)] text-right">
+              <dd className="font-display text-xl tabular-nums text-[var(--text-primary)] sm:text-right">
                 {formatIdr(selectedTotalIdr)}
               </dd>
             </div>
@@ -1127,7 +1135,7 @@ export function PublishConfirmationClient({
               <button
                 type="button"
                 onClick={() => setPaymentProgress(null)}
-                className="btn-editorial-sm min-h-[40px]"
+                className="btn-editorial-sm min-h-[44px] w-full sm:w-auto justify-center"
               >
                 Tutup
               </button>
@@ -1136,12 +1144,12 @@ export function PublishConfirmationClient({
                   type="button"
                   disabled={publishing}
                   onClick={() => void handlePublishNow()}
-                  className="btn-editorial-filled !w-auto !px-5 min-h-[40px] inline-flex items-center gap-1.5"
+                  className="btn-editorial-filled w-full sm:!w-auto !px-5 min-h-[44px] inline-flex items-center justify-center gap-1.5 whitespace-normal text-center"
                 >
                   {publishing ? (
-                    <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+                    <Loader2 size={14} className="animate-spin shrink-0" aria-hidden="true" />
                   ) : (
-                    <Send size={14} aria-hidden="true" />
+                    <Send size={14} className="shrink-0" aria-hidden="true" />
                   )}
                   {publishing ? "Menerbitkan..." : "Terbitkan Undangan Sekarang"}
                 </button>

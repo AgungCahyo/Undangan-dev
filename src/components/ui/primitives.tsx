@@ -11,6 +11,7 @@ import {
   AlertTriangle,
   X,
 } from "lucide-react";
+import { acquireBodyScrollLock } from "@/src/features/photobooth/utils/scroll-lock";
 
 /* ── Semantic Status Label (Unboxed, never hue-only, zero pill clutter) ── */
 export type StatusTone = "neutral" | "success" | "warning" | "error" | "info" | "accent";
@@ -106,7 +107,7 @@ export function InlineFeedback({
           type="button"
           onClick={onDismiss}
           aria-label="Tutup pemberitahuan"
-          className="shrink-0 p-1 opacity-70 hover:opacity-100 transition-opacity"
+          className="shrink-0 min-h-[40px] min-w-[40px] inline-flex items-center justify-center -mr-2 -mt-1 opacity-70 hover:opacity-100 transition-opacity"
         >
           <X size={14} aria-hidden="true" />
         </button>
@@ -197,8 +198,7 @@ export function ModalDialog({
     previousFocusRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const releaseScrollLock = acquireBodyScrollLock();
 
     const focusTimer = window.setTimeout(() => {
       const focusables = getFocusableElements(panelRef.current);
@@ -242,7 +242,7 @@ export function ModalDialog({
     return () => {
       window.clearTimeout(focusTimer);
       window.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = prevOverflow;
+      releaseScrollLock();
       previousFocusRef.current?.focus();
     };
   }, [open, dismissible, busy]);
@@ -251,7 +251,7 @@ export function ModalDialog({
 
   return (
     <div
-      className="fixed inset-0 z-[85] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-[1px]"
+      className="fixed inset-0 z-[85] flex items-end sm:items-center justify-center pt-[max(1rem,env(safe-area-inset-top))] px-0 pb-0 sm:p-4 bg-black/50 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
@@ -265,7 +265,7 @@ export function ModalDialog({
       <div
         ref={panelRef}
         tabIndex={-1}
-        className={`w-full ${MODAL_WIDTH[size]} border-t sm:border border-[var(--border)] bg-[var(--bg-elevated)] p-5 sm:p-6 space-y-5 max-h-[92dvh] overflow-y-auto shadow-lg focus:outline-none`}
+        className={`w-full ${MODAL_WIDTH[size]} border-t sm:border border-[var(--border)] bg-[var(--bg-elevated)] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6 sm:pb-6 space-y-5 max-h-[92dvh] overflow-y-auto overscroll-contain shadow-lg focus:outline-none`}
       >
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1.5 min-w-0">
@@ -293,7 +293,7 @@ export function ModalDialog({
               type="button"
               onClick={onClose}
               aria-label="Tutup dialog"
-              className="shrink-0 p-1.5 -m-1 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-colors"
+              className="shrink-0 min-h-[44px] min-w-[44px] inline-flex items-center justify-center -mr-2 -mt-2 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-colors"
             >
               <X size={18} aria-hidden="true" />
             </button>
@@ -303,7 +303,7 @@ export function ModalDialog({
         {children ? <div>{children}</div> : null}
 
         {footer ? (
-          <div className="flex flex-wrap items-center justify-end gap-2.5 pt-3 border-t border-[var(--border-subtle)]">
+          <div className="flex flex-col-reverse sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-end gap-2.5 pt-3 border-t border-[var(--border-subtle)]">
             {footer}
           </div>
         ) : null}
@@ -352,7 +352,7 @@ export function ConfirmDialog({
               type="button"
               disabled={busy}
               onClick={onCancel}
-              className="px-4 py-2 font-body text-xs border border-[var(--border)] text-[var(--text-primary)] hover:border-[var(--text-primary)] disabled:opacity-50 min-h-[40px] whitespace-nowrap"
+              className="px-4 py-2 font-body text-xs border border-[var(--border)] text-[var(--text-primary)] hover:border-[var(--text-primary)] disabled:opacity-50 min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center whitespace-normal text-center"
             >
               {cancelLabel}
             </button>
@@ -361,7 +361,7 @@ export function ConfirmDialog({
             type="button"
             disabled={busy}
             onClick={onConfirm}
-            className={`px-4 py-2 font-body text-xs font-medium uppercase tracking-[0.14em] disabled:opacity-50 min-h-[40px] whitespace-nowrap ${
+            className={`px-4 py-2 font-body text-xs font-medium uppercase tracking-[0.14em] disabled:opacity-50 min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center whitespace-normal text-center ${
               destructive
                 ? "bg-[var(--status-error)] text-white border border-[var(--status-error)] hover:opacity-90"
                 : "bg-[var(--text-primary)] text-[var(--bg-primary)] border border-[var(--text-primary)] hover:opacity-90"
@@ -416,7 +416,7 @@ export function FlowProgressStepper({
                 {isDone ? <Check size={12} strokeWidth={2.2} /> : idx + 1}
               </span>
               <span
-                className={`font-body text-xs truncate ${
+                className={`font-body text-xs leading-snug break-words ${
                   isCurrent
                     ? "font-medium text-[var(--text-primary)]"
                     : isDone

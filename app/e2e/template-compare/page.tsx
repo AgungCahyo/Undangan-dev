@@ -167,6 +167,7 @@ interface PageProps {
     screen?: string;
     mode?: string;
     guest?: string;
+    photobooth?: string;
   }>;
 }
 
@@ -186,6 +187,9 @@ export default async function TemplateComparePage({ searchParams }: PageProps) {
         : "preview";
 
   const baseDocument = buildRichComparisonDocument();
+  if (sp.photobooth === "1" || sp.photobooth === "true") {
+    baseDocument.features = { ...baseDocument.features, photoBooth: true };
+  }
 
   return (
     <TemplateCompareHarness

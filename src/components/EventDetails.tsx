@@ -72,8 +72,8 @@ function EventBlock({
             times.length > 1 ? "grid-cols-2" : "grid-cols-1"
           }`}
         >
-          {times.map((t) => (
-            <div key={t.label}>
+          {times.map((t, i) => (
+            <div key={`${t.label}-${i}`}>
               <p className="eyebrow mb-2">{t.label}</p>
               <p className="font-body text-sm md:text-base text-[var(--text-primary)]">
                 {t.value || "Waktu belum diatur"}

@@ -445,7 +445,9 @@ export function CatchTheLove({
     [resolvedTemplateId]
   );
 
-  const { invitationSlug, isPreview, renderMode = "published" } = runtime;
+  const { invitationSlug, isPreview, renderMode = "published", capabilities } = runtime;
+  const miniGameCapability = capabilities?.miniGame;
+  const miniGameAvailable = !miniGameCapability || miniGameCapability.visible;
   const isEditorMode = renderMode === "editor";
   const disableMotion = isEditorMode || Boolean(reduceMotion);
   const adapter = useMemo(
@@ -577,8 +579,11 @@ export function CatchTheLove({
     let last = performance.now();
     let shownSecs: number = GAME.DURATION;
     let raf = 0;
+    let stopped = false;
 
     const tick = (now: number) => {
+      raf = 0;
+      if (stopped || document.hidden) return;
       const dt = Math.min((now - last) / 1000, 0.05);
       last = now;
 
@@ -591,13 +596,13 @@ export function CatchTheLove({
           shownSecs = secs;
           setTimeLeft(secs);
         }
-      }
 
-      if (now - palAt > 500) {
-        pal = readPalette(theme);
-        palAt = now;
+        if (now - palAt > 500) {
+          pal = readPalette(theme);
+          palAt = now;
+        }
+        draw(ctx, g, pal, theme, dpr);
       }
-      draw(ctx, g, pal, theme, dpr);
 
       if (g.timeLeft <= 0) {
         setScore(g.score);
@@ -608,6 +613,7 @@ export function CatchTheLove({
           setBest(g.score);
           setNewRecord(true);
         }
+        stopped = true;
         setPhase("done");
         if (guestName?.trim()) void save(guestName, g.score);
         return;
@@ -628,8 +634,13 @@ export function CatchTheLove({
         input.left = false;
         input.right = false;
         input.targetX = null;
-      } else {
+        if (raf) {
+          cancelAnimationFrame(raf);
+          raf = 0;
+        }
+      } else if (!stopped && !raf && g.timeLeft > 0) {
         last = performance.now();
+        raf = requestAnimationFrame(tick);
       }
     };
     const onKeyDown = onKey(true);
@@ -640,7 +651,8 @@ export function CatchTheLove({
 
     raf = requestAnimationFrame(tick);
     return () => {
-      cancelAnimationFrame(raf);
+      stopped = true;
+      if (raf) cancelAnimationFrame(raf);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       document.removeEventListener("visibilitychange", onVisibility);
@@ -648,7 +660,7 @@ export function CatchTheLove({
   }, [phase, guestName, save, theme]);
 
   const start = useCallback(() => {
-    if (isEditorMode) return;
+    if (isEditorMode || !miniGameAvailable) return;
     gameRef.current = createGame();
     inputRef.current = { targetX: null, left: false, right: false };
     setScore(0);
@@ -659,7 +671,7 @@ export function CatchTheLove({
     setPhase("playing");
     window.dispatchEvent(new Event(PAUSE_AUTOSCROLL_EVENT));
     wrapRef.current?.scrollIntoView({ block: "center", behavior: disableMotion ? "auto" : "smooth" });
-  }, [disableMotion, isEditorMode]);
+  }, [disableMotion, isEditorMode, miniGameAvailable]);
 
   const movePointer = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (phase !== "playing") return;

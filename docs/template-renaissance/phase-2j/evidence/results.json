@@ -1,0 +1,391 @@
+{
+  "generatedAt": "2026-12-26T05:32:42.386Z",
+  "baseUrl": "http://127.0.0.1:3000",
+  "templates": [
+    {
+      "template": "botanical-sage",
+      "coverStatus": 200,
+      "contentStatus": 200,
+      "overlay": true,
+      "overflowPx": 0,
+      "navCount": 11,
+      "duplicateTargets": [],
+      "missingTargets": [],
+      "brokenImages": [],
+      "cameraCallsOnLoad": 0,
+      "escapeClosedDrawer": true,
+      "focusReturnedToTrigger": true,
+      "consoleErrors": [],
+      "hydrationWarnings": [],
+      "pageErrors": [],
+      "failedRequests": []
+    },
+    {
+      "template": "rose-terracotta",
+      "coverStatus": 200,
+      "contentStatus": 200,
+      "overlay": true,
+      "overflowPx": 0,
+      "navCount": 11,
+      "duplicateTargets": [],
+      "missingTargets": [],
+      "brokenImages": [],
+      "cameraCallsOnLoad": 0,
+      "escapeClosedDrawer": true,
+      "focusReturnedToTrigger": true,
+      "consoleErrors": [],
+      "hydrationWarnings": [],
+      "pageErrors": [],
+      "failedRequests": []
+    },
+    {
+      "template": "classic-burgundy",
+      "coverStatus": 200,
+      "contentStatus": 200,
+      "overlay": true,
+      "overflowPx": 0,
+      "navCount": 11,
+      "duplicateTargets": [],
+      "missingTargets": [],
+      "brokenImages": [],
+      "cameraCallsOnLoad": 0,
+      "escapeClosedDrawer": true,
+      "focusReturnedToTrigger": true,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "hydrationWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [
+        {
+          "url": "/images/templates/balai-keraton/silk-burgundy.jpg",
+          "status": 404
+        },
+        {
+          "url": "/images/templates/balai-keraton/bone-paper.jpg",
+          "status": 404
+        },
+        {
+          "url": "/images/templates/balai-keraton/silk-burgundy.jpg",
+          "status": 404
+        }
+      ]
+    },
+    {
+      "template": "classic-signature",
+      "coverStatus": 200,
+      "contentStatus": 200,
+      "overlay": true,
+      "overflowPx": 0,
+      "navCount": 11,
+      "duplicateTargets": [],
+      "missingTargets": [],
+      "brokenImages": [],
+      "cameraCallsOnLoad": 0,
+      "escapeClosedDrawer": true,
+      "focusReturnedToTrigger": true,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "hydrationWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [
+        {
+          "url": "/images/templates/classic-signature-v2/cotton-vellum.webp",
+          "status": 404
+        },
+        {
+          "url": "/images/templates/classic-signature-v2/cotton-vellum.webp",
+          "status": 404
+        }
+      ]
+    },
+    {
+      "template": "editorial-gold",
+      "coverStatus": 200,
+      "contentStatus": 200,
+      "overlay": true,
+      "overflowPx": 0,
+      "navCount": 11,
+      "duplicateTargets": [],
+      "missingTargets": [],
+      "brokenImages": [],
+      "cameraCallsOnLoad": 0,
+      "escapeClosedDrawer": true,
+      "focusReturnedToTrigger": true,
+      "consoleErrors": [],
+      "hydrationWarnings": [],
+      "pageErrors": [],
+      "failedRequests": []
+    },
+    {
+      "template": "minimal-ivory",
+      "coverStatus": 200,
+      "contentStatus": 200,
+      "overlay": true,
+      "overflowPx": 0,
+      "navCount": 11,
+      "duplicateTargets": [],
+      "missingTargets": [],
+      "brokenImages": [],
+      "cameraCallsOnLoad": 0,
+      "escapeClosedDrawer": true,
+      "focusReturnedToTrigger": true,
+      "consoleErrors": [],
+      "hydrationWarnings": [],
+      "pageErrors": [],
+      "failedRequests": []
+    },
+    {
+      "template": "coastal-navy",
+      "coverStatus": 200,
+      "contentStatus": 200,
+      "overlay": true,
+      "overflowPx": 0,
+      "navCount": 11,
+      "duplicateTargets": [],
+      "missingTargets": [],
+      "brokenImages": [],
+      "cameraCallsOnLoad": 0,
+      "escapeClosedDrawer": true,
+      "focusReturnedToTrigger": true,
+      "consoleErrors": [],
+      "hydrationWarnings": [],
+      "pageErrors": [],
+      "failedRequests": []
+    },
+    {
+      "template": "the-heritage",
+      "coverStatus": 200,
+      "contentStatus": 200,
+      "overlay": true,
+      "overflowPx": 0,
+      "navCount": 11,
+      "duplicateTargets": [],
+      "missingTargets": [],
+      "brokenImages": [],
+      "cameraCallsOnLoad": 0,
+      "escapeClosedDrawer": true,
+      "focusReturnedToTrigger": true,
+      "consoleErrors": [],
+      "hydrationWarnings": [],
+      "pageErrors": [],
+      "failedRequests": []
+    },
+    {
+      "template": "the-magazine",
+      "coverStatus": 200,
+      "contentStatus": 200,
+      "overlay": true,
+      "overflowPx": 0,
+      "navCount": 11,
+      "duplicateTargets": [],
+      "missingTargets": [],
+      "brokenImages": [],
+      "cameraCallsOnLoad": 0,
+      "escapeClosedDrawer": true,
+      "focusReturnedToTrigger": true,
+      "consoleErrors": [],
+      "hydrationWarnings": [],
+      "pageErrors": [],
+      "failedRequests": []
+    },
+    {
+      "template": "the-garden",
+      "coverStatus": 200,
+      "contentStatus": 200,
+      "overlay": true,
+      "overflowPx": 0,
+      "navCount": 11,
+      "duplicateTargets": [],
+      "missingTargets": [],
+      "brokenImages": [],
+      "cameraCallsOnLoad": 0,
+      "escapeClosedDrawer": true,
+      "focusReturnedToTrigger": true,
+      "consoleErrors": [],
+      "hydrationWarnings": [],
+      "pageErrors": [],
+      "failedRequests": []
+    },
+    {
+      "template": "the-riviera",
+      "coverStatus": 200,
+      "contentStatus": 200,
+      "overlay": true,
+      "overflowPx": 0,
+      "navCount": 11,
+      "duplicateTargets": [],
+      "missingTargets": [],
+      "brokenImages": [],
+      "cameraCallsOnLoad": 0,
+      "escapeClosedDrawer": true,
+      "focusReturnedToTrigger": true,
+      "consoleErrors": [],
+      "hydrationWarnings": [],
+      "pageErrors": [],
+      "failedRequests": []
+    },
+    {
+      "template": "the-letter",
+      "coverStatus": 200,
+      "contentStatus": 200,
+      "overlay": true,
+      "overflowPx": 0,
+      "navCount": 11,
+      "duplicateTargets": [],
+      "missingTargets": [],
+      "brokenImages": [],
+      "cameraCallsOnLoad": 0,
+      "escapeClosedDrawer": true,
+      "focusReturnedToTrigger": true,
+      "consoleErrors": [],
+      "hydrationWarnings": [],
+      "pageErrors": [],
+      "failedRequests": []
+    },
+    {
+      "template": "the-atelier",
+      "coverStatus": 200,
+      "contentStatus": 200,
+      "overlay": true,
+      "overflowPx": 0,
+      "navCount": 11,
+      "duplicateTargets": [],
+      "missingTargets": [],
+      "brokenImages": [],
+      "cameraCallsOnLoad": 0,
+      "escapeClosedDrawer": true,
+      "focusReturnedToTrigger": true,
+      "consoleErrors": [],
+      "hydrationWarnings": [],
+      "pageErrors": [],
+      "failedRequests": []
+    },
+    {
+      "template": "the-noir",
+      "coverStatus": 200,
+      "contentStatus": 200,
+      "overlay": true,
+      "overflowPx": 0,
+      "navCount": 11,
+      "duplicateTargets": [],
+      "missingTargets": [],
+      "brokenImages": [],
+      "cameraCallsOnLoad": 0,
+      "escapeClosedDrawer": true,
+      "focusReturnedToTrigger": true,
+      "consoleErrors": [],
+      "hydrationWarnings": [],
+      "pageErrors": [],
+      "failedRequests": []
+    },
+    {
+      "template": "the-celebration",
+      "coverStatus": 200,
+      "contentStatus": 200,
+      "overlay": true,
+      "overflowPx": 0,
+      "navCount": 11,
+      "duplicateTargets": [],
+      "missingTargets": [],
+      "brokenImages": [],
+      "cameraCallsOnLoad": 0,
+      "escapeClosedDrawer": true,
+      "focusReturnedToTrigger": true,
+      "consoleErrors": [],
+      "hydrationWarnings": [],
+      "pageErrors": [],
+      "failedRequests": []
+    }
+  ],
+  "deepChecks": [
+    {
+      "name": "editor-no-audio",
+      "pass": true,
+      "audioCount": 0,
+      "pageErrors": []
+    },
+    {
+      "name": "viewport-320x640",
+      "pass": true,
+      "template": "the-noir",
+      "overflowPx": 0
+    },
+    {
+      "name": "viewport-768x1024",
+      "pass": true,
+      "template": "the-heritage",
+      "overflowPx": 0
+    },
+    {
+      "name": "viewport-1024x768",
+      "pass": true,
+      "template": "the-magazine",
+      "overflowPx": 0
+    },
+    {
+      "name": "viewport-1440x900",
+      "pass": true,
+      "template": "botanical-sage",
+      "overflowPx": 0
+    },
+    {
+      "name": "preview-rsvp-wishes-no-write",
+      "pass": true,
+      "mutatingRequests": [],
+      "rsvpNotice": "preview-notice-visible",
+      "wishesNotice": "preview-notice-visible"
+    },
+    {
+      "name": "reduced-motion",
+      "pass": true,
+      "template": "rose-terracotta",
+      "overflowPx": 0,
+      "errorCount": 0
+    }
+  ],
+  "summary": {
+    "activeTemplates": 15,
+    "smokePassCount": 0,
+    "zeroFailedRequestTemplates": 13,
+    "templatesWithFailedRequests": [
+      {
+        "template": "classic-burgundy",
+        "failedRequests": [
+          {
+            "url": "/images/templates/balai-keraton/silk-burgundy.jpg",
+            "status": 404
+          },
+          {
+            "url": "/images/templates/balai-keraton/bone-paper.jpg",
+            "status": 404
+          },
+          {
+            "url": "/images/templates/balai-keraton/silk-burgundy.jpg",
+            "status": 404
+          }
+        ]
+      },
+      {
+        "template": "classic-signature",
+        "failedRequests": [
+          {
+            "url": "/images/templates/classic-signature-v2/cotton-vellum.webp",
+            "status": 404
+          },
+          {
+            "url": "/images/templates/classic-signature-v2/cotton-vellum.webp",
+            "status": 404
+          }
+        ]
+      }
+    ],
+    "deepPassCount": 7,
+    "deepTotal": 7,
+    "screenshotCount": 50
+  }
+}

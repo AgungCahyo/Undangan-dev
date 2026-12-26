@@ -155,8 +155,17 @@ export function Wishes({
   guestName?: string;
   sectionLabel?: string;
 }) {
-  const { invitationSlug, isPreview, renderMode = "published" } = useInvitationRuntime();
+  const {
+    invitationSlug,
+    isPreview,
+    renderMode = "published",
+    capabilities,
+  } = useInvitationRuntime();
   const isEditorMode = renderMode === "editor";
+  const wishesCapability = capabilities?.wishes;
+  const wishesUnavailableByCapability = Boolean(
+    wishesCapability && (!wishesCapability.visible || !wishesCapability.runtimeAvailable)
+  );
   const adapter = useMemo(
     () => resolveFeatureAdapter({ renderMode, isPreview }),
     [renderMode, isPreview]
@@ -165,17 +174,21 @@ export function Wishes({
   const [newWish, setNewWish] = useState("");
   const [newName, setNewName] = useState(guestName);
   const [isLoading, setIsLoading] = useState(false);
-  const [isFetching, setIsFetching] = useState(!isPreview && !isEditorMode);
+  const [isFetching, setIsFetching] = useState(
+    !isPreview && !isEditorMode && !wishesUnavailableByCapability
+  );
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
 
-  const activeWishes = adapter.isPreview || adapter.isEditor ? [] : wishes;
+  const activeWishes =
+    adapter.isPreview || adapter.isEditor || wishesUnavailableByCapability ? [] : wishes;
   const pinnedWishes = activeWishes.filter((w) => w.isPinned);
   const regularWishes = activeWishes.filter((w) => !w.isPinned);
-  const effectiveIsFetching = !isPreview && !isEditorMode && isFetching;
+  const effectiveIsFetching =
+    !isPreview && !isEditorMode && !wishesUnavailableByCapability && isFetching;
   useEffect(() => {
-    if (adapter.isPreview || adapter.isEditor) return;
+    if (adapter.isPreview || adapter.isEditor || wishesUnavailableByCapability) return;
 
     let cancelled = false;
     const loadWishes = async () => {
@@ -205,11 +218,11 @@ export function Wishes({
     return () => {
       cancelled = true;
     };
-  }, [adapter, invitationSlug]);
+  }, [adapter, invitationSlug, wishesUnavailableByCapability]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (isEditorMode) return;
+    if (isEditorMode || wishesUnavailableByCapability) return;
     if (!newName.trim() || !newWish.trim() || isLoading) return;
 
     setIsLoading(true);
@@ -246,7 +259,7 @@ export function Wishes({
       <div className="section-inner max-w-2xl">
         <SectionHeader label={sectionLabel} />
 
-        {unavailable ? (
+        {unavailable || wishesUnavailableByCapability ? (
           <motion.p
             initial="hidden"
             whileInView="visible"

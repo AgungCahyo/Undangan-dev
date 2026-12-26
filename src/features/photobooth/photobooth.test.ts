@@ -1,0 +1,241 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  PHOTOBOOTH_FILTER_PRESETS,
+  buildCssFilterString,
+  getFilterPreset,
+} from "./presets/filter-presets";
+import { PHOTOBOOTH_FRAME_PRESETS, getFramePreset } from "./presets/frame-presets";
+import { PHOTOBOOTH_LAYOUT_PRESETS, getLayoutPreset } from "./presets/layout-presets";
+import {
+  REGISTERED_PHOTOBOOTH_TEMPLATE_IDS,
+  buildPhotoboothMetadata,
+  extractCoupleMonogram,
+  resolvePhotoboothTheme,
+} from "./presets/template-presets";
+import {
+  buildCameraConstraintsList,
+  buildCameraError,
+  classifyCameraError,
+  shouldMirrorStream,
+} from "./engine/camera";
+import { computeCoverCrop } from "./engine/capture";
+import { resolveFramePalette } from "./engine/frames";
+import {
+  buildPhotoboothFilename,
+  formatFilenameTimestamp,
+  sanitizeSlugForFilename,
+} from "./engine/export";
+import { upsertCapturedSlot } from "./hooks/usePhotoboothCapture";
+import type { CapturedSlot } from "./types";
+
+const ROOT = process.cwd();
+
+describe("KalaNikah Photobooth Studio — Presets & Contracts", () => {
+  it("provides at least 8 unique real filters with matching CSS preview strings", () => {
+    expect(PHOTOBOOTH_FILTER_PRESETS.length).toBeGreaterThanOrEqual(8);
+    const ids = new Set(PHOTOBOOTH_FILTER_PRESETS.map((p) => p.id));
+    expect(ids.size).toBe(PHOTOBOOTH_FILTER_PRESETS.length);
+
+    for (const preset of PHOTOBOOTH_FILTER_PRESETS) {
+      expect(preset.label.trim().length).toBeGreaterThan(0);
+      expect(preset.previewFilter).toBe(buildCssFilterString(preset.parameters));
+      expect(preset.parameters.brightness).toBeGreaterThan(0.5);
+      expect(preset.parameters.brightness).toBeLessThan(1.6);
+      expect(preset.parameters.contrast).toBeGreaterThan(0.5);
+      expect(preset.parameters.contrast).toBeLessThan(1.6);
+    }
+
+    expect(getFilterPreset("original").previewFilter).toBe("none");
+    expect(getFilterPreset("black-white").previewFilter).toContain("grayscale(1.000)");
+    expect(getFilterPreset("non-existent-id").id).toBe("original");
+  });
+
+  it("provides at least 6 unique procedural frames with valid palettes", () => {
+    expect(PHOTOBOOTH_FRAME_PRESETS.length).toBeGreaterThanOrEqual(6);
+    const ids = new Set(PHOTOBOOTH_FRAME_PRESETS.map((f) => f.id));
+    expect(ids.size).toBe(PHOTOBOOTH_FRAME_PRESETS.length);
+
+    const sampleTheme = resolvePhotoboothTheme({ templateId: "botanical-sage" });
+    for (const frame of PHOTOBOOTH_FRAME_PRESETS) {
+      expect(frame.label.trim().length).toBeGreaterThan(0);
+      const palette = resolveFramePalette(frame, sampleTheme);
+      expect(palette.background).toBeTruthy();
+      expect(palette.ink).toBeTruthy();
+      expect(palette.accent).toBeTruthy();
+    }
+
+    expect(getFramePreset("editorial-magazine").surfacePolarity).toBe("noir");
+    expect(getFramePreset("missing").id).toBe("clean-minimal");
+  });
+
+  it("provides 4 layouts with exact slot geometry inside canvas bounds", () => {
+    expect(PHOTOBOOTH_LAYOUT_PRESETS.length).toBeGreaterThanOrEqual(4);
+    expect(getLayoutPreset("single").slotCount).toBe(1);
+    expect(getLayoutPreset("photostrip").slotCount).toBe(4);
+    expect(getLayoutPreset("duo").slotCount).toBe(2);
+    expect(getLayoutPreset("collage").slotCount).toBe(4);
+
+    for (const layout of PHOTOBOOTH_LAYOUT_PRESETS) {
+      expect(layout.slots).toHaveLength(layout.slotCount);
+      expect(layout.canvasWidth).toBeGreaterThanOrEqual(1000);
+      expect(layout.canvasHeight).toBeGreaterThanOrEqual(1200);
+      expect(layout.slotAspect).toBeGreaterThan(0.5);
+      for (const slot of layout.slots) {
+        expect(slot.x).toBeGreaterThanOrEqual(0);
+        expect(slot.y).toBeGreaterThanOrEqual(0);
+        expect(slot.x + slot.width).toBeLessThanOrEqual(layout.canvasWidth);
+        expect(slot.y + slot.height).toBeLessThanOrEqual(layout.canvasHeight);
+      }
+    }
+  });
+
+  it("maps all 15 active and versioned templates to distinct themed presets without hardcoded names", () => {
+    expect(REGISTERED_PHOTOBOOTH_TEMPLATE_IDS.length).toBe(15);
+    const activeDefaultFrames = new Set<string>();
+
+    for (const id of REGISTERED_PHOTOBOOTH_TEMPLATE_IDS) {
+      const theme = resolvePhotoboothTheme({ templateId: id, templateVersion: "2.0.0" });
+      expect(theme.templateId).toBe(id);
+      expect(theme.accentColor).toMatch(/^#/);
+      activeDefaultFrames.add(theme.defaultFrame);
+
+      // Archived version keys like classic-burgundy@1.0.0 resolve cleanly.
+      const versioned = resolvePhotoboothTheme({ templateId: `${id}@1.0.0` });
+      expect(versioned.templateId).toBe(id);
+    }
+
+    expect(activeDefaultFrames.size).toBeGreaterThanOrEqual(5);
+
+    const metadata = buildPhotoboothMetadata({});
+    expect(metadata.coupleNames).toBe("KalaNikah Moments");
+    expect(extractCoupleMonogram("Alya & Raka")).toBe("A&R");
+    expect(extractCoupleMonogram("Nadia dan Dimas")).toBe("N&D");
+    expect(extractCoupleMonogram("KalaNikah")).toBe("KA");
+  });
+});
+
+describe("KalaNikah Photobooth Studio — Camera, Geometry & Export", () => {
+  it("builds safe fallback getUserMedia constraints with audio disabled", () => {
+    const high = buildCameraConstraintsList("user", "high");
+    const low = buildCameraConstraintsList("environment", "low");
+    expect(high.length).toBeGreaterThanOrEqual(3);
+    expect(low.length).toBeGreaterThanOrEqual(3);
+
+    for (const c of [...high, ...low]) {
+      expect(c.audio).toBe(false);
+      expect(c.video).toBeTruthy();
+    }
+
+    expect(shouldMirrorStream("user")).toBe(true);
+    expect(shouldMirrorStream("environment")).toBe(false);
+  });
+
+  it("classifies Web Camera errors into user-friendly actionable error states", () => {
+    expect(classifyCameraError({ name: "NotAllowedError" })).toBe("permission-denied");
+    expect(classifyCameraError({ name: "SecurityError" })).toBe("permission-denied");
+    expect(classifyCameraError({ name: "NotFoundError" })).toBe("camera-unavailable");
+    expect(classifyCameraError({ name: "OverconstrainedError" })).toBe("camera-unavailable");
+    expect(classifyCameraError({ name: "NotReadableError" })).toBe("camera-busy");
+    expect(classifyCameraError(new Error("boom"))).toBe("unknown");
+
+    const denied = buildCameraError("permission-denied", true);
+    expect(denied.canRetry).toBe(true);
+    expect(denied.canUploadFallback).toBe(true);
+    expect(denied.hint).toBeTruthy();
+
+    const insecure = buildCameraError("insecure-context", false);
+    expect(insecure.canRetry).toBe(false);
+    expect(insecure.canUploadFallback).toBe(true);
+  });
+
+  it("calculates exact cover-crop rectangles matching object-fit: cover", () => {
+    // Wide landscape source cropped into portrait 3:4 slot
+    const wide = computeCoverCrop(1920, 1080, 3 / 4);
+    expect(wide.sh).toBe(1080);
+    expect(wide.sw).toBe(810);
+    expect(wide.sx).toBe(555);
+    expect(wide.sy).toBe(0);
+
+    // Tall portrait source cropped into square 1:1 slot
+    const tall = computeCoverCrop(1080, 1920, 1);
+    expect(tall.sw).toBe(1080);
+    expect(tall.sh).toBe(1080);
+    expect(tall.sx).toBe(0);
+    expect(tall.sy).toBe(420);
+  });
+
+  it("sanitizes export filenames and prevents unsafe characters", () => {
+    const fixedTs = new Date(2026, 11, 25, 14, 30, 45).getTime();
+    expect(formatFilenameTimestamp(fixedTs)).toBe("20261225-143045");
+    expect(sanitizeSlugForFilename("Alya & Raka / Jakarta!!")).toBe("alya-raka-jakarta");
+    expect(sanitizeSlugForFilename("   ")).toBe("invitation");
+    expect(buildPhotoboothFilename("Alya & Raka", fixedTs, "png")).toBe(
+      "kalanikah-photobooth-alya-raka-20261225-143045.png"
+    );
+  });
+
+  it("merges and replaces individual captured slots deterministically", () => {
+    const makeSlot = (slotIndex: number, tag: string): CapturedSlot => ({
+      slotIndex,
+      previewUrl: `data:image/jpeg;base64,${tag}`,
+      width: 900,
+      height: 1200,
+      mirrored: true,
+      filterId: "original",
+      source: "camera",
+      capturedAt: 1,
+    });
+
+    const initial = [makeSlot(0, "a"), makeSlot(2, "c")];
+    const withMiddle = upsertCapturedSlot(initial, makeSlot(1, "b"));
+    expect(withMiddle.map((s) => s.slotIndex)).toEqual([0, 1, 2]);
+
+    const retaken = upsertCapturedSlot(withMiddle, makeSlot(1, "b2"));
+    expect(retaken).toHaveLength(3);
+    expect(retaken[1].previewUrl).toContain("b2");
+  });
+});
+
+describe("KalaNikah Photobooth Studio — Architecture & Privacy Guarantees", () => {
+  it("lazy-loads PhotoboothModal with SSR disabled and never auto-uploads or stores photos in localStorage", () => {
+    const lazyLoader = readFileSync(path.join(ROOT, "src/components/PhotoBooth.tsx"), "utf8");
+    expect(lazyLoader).toContain("dynamic(");
+    expect(lazyLoader).toContain("ssr: false");
+
+    const modalAdapter = readFileSync(
+      path.join(ROOT, "src/components/photobooth/PhotoBoothModal.tsx"),
+      "utf8"
+    );
+    expect(modalAdapter).toContain("PhotoboothStudio");
+    expect(modalAdapter).not.toContain("uploadPhoto");
+
+    const studioSrc = readFileSync(
+      path.join(ROOT, "src/features/photobooth/components/PhotoboothStudio.tsx"),
+      "utf8"
+    );
+    expect(studioSrc).not.toContain("localStorage");
+    expect(studioSrc).not.toContain("uploadPhoto");
+    expect(studioSrc).not.toContain("supabase");
+
+    const cameraHookSrc = readFileSync(
+      path.join(ROOT, "src/features/photobooth/hooks/usePhotoboothCamera.ts"),
+      "utf8"
+    );
+    // Must NEVER auto-call getUserMedia inside useEffect on mount.
+    expect(cameraHookSrc).not.toContain("queueMicrotask(() => void start");
+    expect(cameraHookSrc).toContain("visibilitychange");
+    expect(cameraHookSrc).toContain("stopMediaStream");
+  });
+
+  it("uses zero external template asset paths inside procedural frame engine", () => {
+    const framesSrc = readFileSync(
+      path.join(ROOT, "src/features/photobooth/engine/frames.ts"),
+      "utf8"
+    );
+    expect(framesSrc).not.toContain("/images/templates/");
+    expect(framesSrc).not.toContain("balai-keraton");
+    expect(framesSrc).not.toContain("cotton-vellum");
+  });
+});

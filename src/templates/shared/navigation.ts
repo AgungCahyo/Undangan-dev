@@ -3,6 +3,10 @@ import {
   SECTION_TYPE_TARGET_ID,
 } from "@/src/lib/floating-bar";
 import type { InvitationDocumentV1 } from "@/src/modules/invitations/schema";
+import {
+  getFeatureStateForSectionType,
+  type TemplateCapabilityResolutionMap,
+} from "./capabilities";
 import type { TemplateFloatingBarNavSection } from "./contracts";
 
 export const DEFAULT_FALLBACK_NAVIGATION: readonly TemplateFloatingBarNavSection[] = [
@@ -29,29 +33,35 @@ export const DEFAULT_FALLBACK_NAVIGATION: readonly TemplateFloatingBarNavSection
 export interface NavigationRegistryOptions {
   showGameButton?: boolean;
   excludeNonNavSections?: boolean;
+  capabilities?: TemplateCapabilityResolutionMap;
 }
 
 export function normalizeNavigationSections(
   rawSections?: readonly TemplateFloatingBarNavSection[],
   options: NavigationRegistryOptions = {}
 ): TemplateFloatingBarNavSection[] {
-  const { showGameButton = true, excludeNonNavSections = true } = options;
+  const { showGameButton = true, excludeNonNavSections = true, capabilities } = options;
   const source =
     rawSections && rawSections.length > 0
       ? rawSections
       : DEFAULT_FALLBACK_NAVIGATION;
 
   const seenTargets = new Set<string>();
+  const seenIds = new Set<string>();
   const items: TemplateFloatingBarNavSection[] = [];
 
   if (!source.some((section) => section.targetId === "top")) {
-    items.push({
-      id: "cover",
-      type: "cover",
-      label: SECTION_TYPE_NAV_LABEL.cover,
-      targetId: "top",
-    });
-    seenTargets.add("top");
+    const coverState = getFeatureStateForSectionType(capabilities, "cover");
+    if (!coverState || coverState.visible) {
+      items.push({
+        id: "cover",
+        type: "cover",
+        label: SECTION_TYPE_NAV_LABEL.cover,
+        targetId: "top",
+      });
+      seenTargets.add("top");
+      seenIds.add("cover");
+    }
   }
 
   for (const section of source) {
@@ -64,18 +74,31 @@ export function normalizeNavigationSections(
     if (!showGameButton && section.type === "catch_the_love") {
       continue;
     }
+    const featureState = getFeatureStateForSectionType(capabilities, section.type);
+    if (featureState && !featureState.visible) {
+      continue;
+    }
     const targetId =
       section.targetId || SECTION_TYPE_TARGET_ID[section.type] || section.id;
     if (!targetId || seenTargets.has(targetId)) continue;
     seenTargets.add(targetId);
 
+    const baseId = section.id?.trim() || targetId;
+    let uniqueId = baseId;
+    let suffix = 2;
+    while (seenIds.has(uniqueId)) {
+      uniqueId = `${baseId}-${suffix}`;
+      suffix += 1;
+    }
+    seenIds.add(uniqueId);
+
     items.push({
-      id: section.id,
+      id: uniqueId,
       type: section.type,
       label:
         section.label?.trim() ||
         SECTION_TYPE_NAV_LABEL[section.type] ||
-        section.id,
+        uniqueId,
       targetId,
     });
   }
@@ -89,11 +112,17 @@ export function buildInvitationNavigationRegistry(
 ): TemplateFloatingBarNavSection[] | undefined {
   if (!doc) return undefined;
 
+  const { capabilities } = options;
   const hasVisibleGame = doc.sections.some(
     (section) => section.visible && section.type === "catch_the_love"
   );
+  const gameAllowed = capabilities ? capabilities.miniGame.visible : hasVisibleGame;
   const raw: TemplateFloatingBarNavSection[] = doc.sections
-    .filter((section) => section.visible)
+    .filter((section) => {
+      if (!section.visible) return false;
+      const state = getFeatureStateForSectionType(capabilities, section.type);
+      return state ? state.visible : true;
+    })
     .map((section) => ({
       id: section.id,
       type: section.type,
@@ -108,6 +137,6 @@ export function buildInvitationNavigationRegistry(
 
   return normalizeNavigationSections(raw, {
     ...options,
-    showGameButton: options.showGameButton ?? hasVisibleGame,
+    showGameButton: options.showGameButton ?? gameAllowed,
   });
 }

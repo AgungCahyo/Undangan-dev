@@ -2,8 +2,10 @@
 
 import {
   memo,
+  useEffect,
   useId,
   useMemo,
+  useRef,
   useState,
   type CSSProperties,
   type MouseEvent,
@@ -43,6 +45,13 @@ import {
 import {
   resolveTemplateVersion,
 } from "@/src/templates/registry";
+import {
+  getFeatureStateForSectionType,
+  resolveTemplateCapabilities,
+  type InvitationEntitlementFlags,
+  type RuntimeEnvironmentFlags,
+} from "@/src/templates/shared/capabilities";
+import { normalizeInvitationRuntimeData } from "@/src/templates/shared/normalization";
 import { buildTemplateStylesheet } from "@/src/templates/types";
 
 export interface DocumentRendererQuickActions {
@@ -128,6 +137,10 @@ export interface DocumentRendererProps {
   isPreview?: boolean;
   /** Keep cover/floating chrome contained inside a bounded preview container instead of full browser viewport. */
   containedInFrame?: boolean;
+  /** Optional entitlement flags enforced at the canonical runtime boundary. */
+  entitlements?: InvitationEntitlementFlags | null;
+  /** Optional runtime environment flags (e.g. backend/camera/audio availability). */
+  runtimeEnvironment?: RuntimeEnvironmentFlags;
 }
 
 const LEGACY_BARE_FONT_DEFAULTS = new Set([
@@ -203,12 +216,22 @@ function DocumentRendererInner({
   showHiddenSections = true,
   isPreview = false,
   containedInFrame = false,
+  entitlements,
+  runtimeEnvironment,
 }: DocumentRendererProps) {
   const reactScopeId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const resizeCleanupRef = useRef<(() => void) | null>(null);
   const [resizingHeightPx, setResizingHeightPx] = useState<{
     sectionId: string;
     height: number;
   } | null>(null);
+
+  useEffect(() => {
+    return () => {
+      resizeCleanupRef.current?.();
+      resizeCleanupRef.current = null;
+    };
+  }, []);
   const validated = useMemo(
     () => validateInvitationDocument(rawDocument),
     [rawDocument]
@@ -256,6 +279,28 @@ function DocumentRendererInner({
     });
   }, [doc, reactScopeId, stylesheetMode, previewViewport]);
 
+  const isArchivedTemplateVersion =
+    templateResolution && templateResolution.ok
+      ? templateResolution.isArchivedVersion
+      : false;
+
+  const capabilities = useMemo(() => {
+    if (!doc || !activeTemplate) return undefined;
+    return resolveTemplateCapabilities({
+      templateId: activeTemplate.id,
+      templateVersion: activeTemplate.version,
+      document: doc,
+      renderMode: resolvedRenderMode,
+      entitlements,
+      environment: runtimeEnvironment,
+    });
+  }, [doc, activeTemplate, resolvedRenderMode, entitlements, runtimeEnvironment]);
+
+  const runtimeData = useMemo(() => {
+    if (!doc) return undefined;
+    return normalizeInvitationRuntimeData(doc, resolvedRenderMode);
+  }, [doc, resolvedRenderMode]);
+
   if (!doc) {
     return (
       <section className="min-h-screen flex items-center justify-center bg-[var(--bg-primary)] px-6 py-16 text-center">
@@ -298,13 +343,19 @@ function DocumentRendererInner({
     ? showHiddenSections
       ? doc.sections
       : doc.sections.filter((s) => !isSectionHiddenOnViewport(s, previewViewport))
-    : doc.sections.filter((s) => s.visible);
+    : doc.sections.filter((s) => {
+        if (!s.visible) return false;
+        const featureState = getFeatureStateForSectionType(capabilities, s.type);
+        return featureState ? featureState.visible : true;
+      });
 
   return (
     <InvitationRuntimeProvider
       invitationSlug={invitationSlug}
       invitationId={invitationId}
       templateId={activeTemplate?.id}
+      templateVersion={activeTemplate?.version}
+      isArchivedTemplateVersion={isArchivedTemplateVersion}
       metaTitle={doc.meta.title}
       coupleNames={doc.couple.displayPair}
       brideShortName={doc.couple.bride.shortName}
@@ -312,6 +363,9 @@ function DocumentRendererInner({
       displayDate={doc.wedding.displayDate}
       renderMode={resolvedRenderMode}
       isPreview={resolvedRenderMode !== "published"}
+      capabilities={capabilities}
+      runtimeData={runtimeData}
+      entitlements={entitlements}
     >
       <div
         data-inv-scope={reactScopeId}
@@ -611,10 +665,16 @@ function DocumentRendererInner({
                         const handleUp = () => {
                           window.removeEventListener("pointermove", handleMove);
                           window.removeEventListener("pointerup", handleUp);
+                          resizeCleanupRef.current = null;
                           setResizingHeightPx(null);
                           onResizeSectionMinHeight(section.id, latestHeight, true);
                         };
 
+                        resizeCleanupRef.current?.();
+                        resizeCleanupRef.current = () => {
+                          window.removeEventListener("pointermove", handleMove);
+                          window.removeEventListener("pointerup", handleUp);
+                        };
                         window.addEventListener("pointermove", handleMove);
                         window.addEventListener("pointerup", handleUp);
                       }}

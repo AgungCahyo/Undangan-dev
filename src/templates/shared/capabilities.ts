@@ -252,9 +252,11 @@ function isFeatureEnabledInDocument(
       return doc.features.backgroundMusic !== false && hasAudio;
     }
     case "lyrics": {
-      const musicOn =
-        doc.features.backgroundMusic !== false &&
-        Boolean(doc.audio?.src?.trim());
+      const hasAudio =
+        env.hasAudioAsset !== undefined
+          ? env.hasAudioAsset
+          : Boolean(doc.audio?.src?.trim());
+      const musicOn = doc.features.backgroundMusic !== false && hasAudio;
       const hasLyrics =
         env.hasLyricsAsset !== undefined
           ? env.hasLyricsAsset
@@ -296,7 +298,7 @@ function checkRuntimeAvailability(
   if (
     renderMode === "published" &&
     env.backendConfigured === false &&
-    (key === "wishes" || key === "rsvp" || key === "photoWall" || key === "photobooth")
+    (key === "wishes" || key === "rsvp" || key === "photoWall")
   ) {
     return { available: false, reason: "environment_unavailable" };
   }
@@ -311,8 +313,10 @@ export function resolveTemplateCapabilities(
   const version = input.templateVersion ?? defaultVer;
   const key = makeTemplateVersionKey(input.templateId, version);
   const declared =
-    TEMPLATE_FEATURE_CAPABILITIES[key] ??
-    TEMPLATE_FEATURE_CAPABILITIES[makeTemplateVersionKey(input.templateId, defaultVer)];
+    input.templateVersion !== undefined
+      ? TEMPLATE_FEATURE_CAPABILITIES[key]
+      : TEMPLATE_FEATURE_CAPABILITIES[key] ??
+        TEMPLATE_FEATURE_CAPABILITIES[makeTemplateVersionKey(input.templateId, defaultVer)];
 
   const env = input.environment ?? {};
   const bypassInPreview = input.bypassEntitlementInPreview ?? true;
@@ -412,4 +416,35 @@ export function findUnsupportedFeatures(
   const declared = TEMPLATE_FEATURE_CAPABILITIES[key];
   if (!declared) return [...PLATFORM_FEATURE_KEYS];
   return PLATFORM_FEATURE_KEYS.filter((feature) => !declared[feature]);
+}
+
+export const SECTION_TYPE_TO_FEATURE_KEY: Partial<
+  Record<InvitationDocumentV1["sections"][number]["type"], PlatformFeatureKey>
+> = {
+  quote: "quote",
+  couple: "couple",
+  countdown: "countdown",
+  events: "multipleEvents",
+  story: "loveStory",
+  image_break: "imageBreak",
+  gallery: "gallery",
+  rsvp: "rsvp",
+  wishes: "wishes",
+  digital_gift: "gift",
+  catch_the_love: "miniGame",
+  closing: "closing",
+};
+
+export function getFeatureStateForSectionType(
+  capabilities: TemplateCapabilityResolutionMap | undefined,
+  sectionType: string
+): ResolvedFeatureState | undefined {
+  if (!capabilities) return undefined;
+  const featureKey =
+    sectionType === "cover"
+      ? "cover"
+      : SECTION_TYPE_TO_FEATURE_KEY[
+          sectionType as InvitationDocumentV1["sections"][number]["type"]
+        ];
+  return featureKey ? capabilities[featureKey] : undefined;
 }

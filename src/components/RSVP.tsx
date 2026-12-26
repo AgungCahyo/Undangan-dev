@@ -103,8 +103,16 @@ function RSVPInner({
   slug: string;
   extraEvents: ReturnType<typeof useGuestEvents>["extraEvents"];
 }) {
-  const { invitationSlug, isPreview, renderMode = "published" } = useInvitationRuntime();
+  const {
+    invitationSlug,
+    isPreview,
+    renderMode = "published",
+    capabilities,
+  } = useInvitationRuntime();
   const isEditorMode = renderMode === "editor";
+  const rsvpCapability = capabilities?.rsvp;
+  const rsvpAvailable =
+    !rsvpCapability || (rsvpCapability.visible && rsvpCapability.runtimeAvailable);
   const adapter = useMemo(
     () => resolveFeatureAdapter({ renderMode, isPreview }),
     [renderMode, isPreview]
@@ -151,7 +159,7 @@ function RSVPInner({
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (isEditorMode) return;
+    if (isEditorMode || isLoading || !rsvpAvailable) return;
     if (!validateForm()) return;
 
     setIsLoading(true);

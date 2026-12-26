@@ -108,6 +108,7 @@ export function useFloatingBarController(options: UseFloatingBarControllerOption
   const runtime = useInvitationRuntime();
   const music = useMusic();
   const wrapRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const lastNonZeroVolumeRef = useRef(music.volume > 0 ? music.volume : 0.75);
 
   const [navOpen, setNavOpen] = useState(false);
@@ -116,6 +117,7 @@ export function useFloatingBarController(options: UseFloatingBarControllerOption
 
   const isEditorMode = runtime.renderMode === "editor";
   const isPreview = runtime.isPreview;
+  const capabilities = runtime.capabilities;
 
   useEffect(() => {
     if (music.volume > 0) {
@@ -127,8 +129,9 @@ export function useFloatingBarController(options: UseFloatingBarControllerOption
     return normalizeNavigationSections(options.sections, {
       showGameButton: options.showGameButton,
       excludeNonNavSections: true,
+      capabilities,
     });
-  }, [options.sections, options.showGameButton]);
+  }, [options.sections, options.showGameButton, capabilities]);
 
   useEffect(() => {
     if (isEditorMode || typeof window === "undefined" || typeof IntersectionObserver === "undefined") {
@@ -210,6 +213,7 @@ export function useFloatingBarController(options: UseFloatingBarControllerOption
       if (e.key === "Escape") {
         setNavOpen(false);
         setPhotoWallPreviewNote(false);
+        triggerRef.current?.focus();
       }
     };
     document.addEventListener("pointerdown", onPointerDown);
@@ -244,28 +248,38 @@ export function useFloatingBarController(options: UseFloatingBarControllerOption
     }
   }, [music]);
 
+  const canOpenPhotoBooth =
+    !capabilities ||
+    (capabilities.photobooth.visible && capabilities.photobooth.runtimeAvailable);
+
   const openPhotoBooth = useCallback(() => {
-    if (isEditorMode) return;
+    if (!canOpenPhotoBooth) return;
     setNavOpen(false);
     window.dispatchEvent(new Event(OPEN_PHOTOBOOTH_EVENT));
-  }, [isEditorMode]);
+  }, [canOpenPhotoBooth]);
 
   return {
     wrapRef,
+    triggerRef,
     navOpen,
     setNavOpen,
     toggleNav: () => {
       setPhotoWallPreviewNote(false);
       setNavOpen((prev) => !prev);
     },
-    closeNav: () => {
+    closeNav: (restoreFocus = false) => {
       setNavOpen(false);
       setPhotoWallPreviewNote(false);
+      if (restoreFocus) {
+        triggerRef.current?.focus();
+      }
     },
     navItems,
     activeTargetId,
     navigateTo,
     openPhotoBooth,
+    canOpenPhotoBooth,
+    capabilities,
     music,
     toggleMute,
     isEditorMode,
@@ -310,6 +324,7 @@ export function FloatingBarNavButton({
 }: FloatingBarNavButtonProps) {
   const {
     wrapRef,
+    triggerRef,
     navOpen,
     toggleNav,
     closeNav,
@@ -317,6 +332,8 @@ export function FloatingBarNavButton({
     activeTargetId,
     navigateTo,
     openPhotoBooth,
+    canOpenPhotoBooth,
+    capabilities,
     music,
     toggleMute,
     isPreview,
@@ -336,13 +353,18 @@ export function FloatingBarNavButton({
   const radius = theme.radius ?? "0px";
   const onAccent = theme.onAccentColor ?? theme.panelBg;
 
+  const canShowMusic = !capabilities || capabilities.music.visible;
   const showMusicControls =
-    music.hasAudio && (showMusicButton || music.isPlaying || isPreview);
-  const hasPhotoWallAction = Boolean(showPhotoWall || photoWallHref);
+    canShowMusic && music.hasAudio && (showMusicButton || music.isPlaying);
+  const canShowPhotoBooth = showPhotoBooth && canOpenPhotoBooth;
+  const hasPhotoWallAction =
+    Boolean(showPhotoWall || photoWallHref) &&
+    (!capabilities || capabilities.photoWall.visible);
 
   return (
     <div ref={wrapRef} className="flex items-center shrink-0">
       <button
+        ref={triggerRef}
         type="button"
         onClick={toggleNav}
         aria-label={navOpen ? "Tutup menu navigasi undangan" : "Buka menu navigasi undangan"}
@@ -408,7 +430,7 @@ export function FloatingBarNavButton({
             </div>
             <button
               type="button"
-              onClick={closeNav}
+              onClick={() => closeNav(true)}
               aria-label="Tutup panel navigasi"
               className="h-9 w-9 min-h-[36px] min-w-[36px] flex items-center justify-center border shrink-0 cursor-pointer hover:opacity-80 transition-opacity"
               style={{
@@ -545,12 +567,12 @@ export function FloatingBarNavButton({
             </div>
           )}
 
-          {(showPhotoBooth || hasPhotoWallAction) && (
+          {(canShowPhotoBooth || hasPhotoWallAction) && (
             <div
               className="mt-3 pt-3 border-t flex flex-wrap gap-1.5 shrink-0"
               style={{ borderColor: `color-mix(in srgb, ${theme.borderColor} 55%, transparent)` }}
             >
-              {showPhotoBooth && (
+              {canShowPhotoBooth && (
                 <button
                   type="button"
                   onClick={openPhotoBooth}

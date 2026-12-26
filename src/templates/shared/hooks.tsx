@@ -258,36 +258,15 @@ export function useResolvedCouple(props: TemplateCoupleProps) {
 }
 
 export function useResolvedEvents(props: TemplateEventDetailsProps) {
-  const { invitationSlug, renderMode = "published", isPreview } = useInvitationRuntime();
+  const { invitationSlug, renderMode = "published" } = useInvitationRuntime();
   const isEditorMode = renderMode === "editor";
-  const { akad, reception } = invitation.events;
   const resolvedCalendarHref =
     props.calendarHref ??
     (invitationSlug ? `/i/${encodeURIComponent(invitationSlug)}/calendar.ics` : undefined);
 
   const resolvedItems: TemplateEventDetailsItem[] = useMemo(() => {
-    const rawItems: TemplateEventDetailsItem[] =
-      props.items !== undefined
-        ? props.items
-        : isPreview && !isEditorMode
-          ? [
-              {
-                id: "main",
-                title: "Akad Nikah & Resepsi",
-                dateISO: invitation.wedding.date,
-                dayName: akad.dayName,
-                times: [
-                  { label: "Akad Nikah", value: akad.time },
-                  { label: "Resepsi", value: reception.time },
-                ],
-                venue: akad.venue,
-                address: akad.address,
-                mapsUrl: akad.mapsUrl,
-              },
-            ]
-          : [];
-    return normalizeEventsList(rawItems);
-  }, [props.items, isPreview, isEditorMode, akad, reception]);
+    return normalizeEventsList(props.items ?? []);
+  }, [props.items]);
 
   return {
     renderMode,
@@ -663,8 +642,15 @@ interface RsvpFormErrors {
 }
 
 export function useRsvpController(props: TemplateRSVPProps) {
-  const { invitationSlug, isPreview, renderMode = "published" } = useInvitationRuntime();
+  const {
+    invitationSlug,
+    isPreview,
+    renderMode = "published",
+    capabilities,
+  } = useInvitationRuntime();
   const isEditorMode = renderMode === "editor";
+  const rsvpCapability = capabilities?.rsvp;
+  const rsvpAvailable = !rsvpCapability || (rsvpCapability.visible && rsvpCapability.runtimeAvailable);
   const adapter = useMemo(
     () => resolveFeatureAdapter({ renderMode, isPreview }),
     [renderMode, isPreview]
@@ -735,7 +721,7 @@ export function useRsvpController(props: TemplateRSVPProps) {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (isEditorMode) return;
+    if (isEditorMode || isLoading || !rsvpAvailable) return;
     if (!validateForm()) return;
 
     setIsLoading(true);
@@ -816,8 +802,17 @@ export function formatWishDate(date: string) {
 }
 
 export function useWishesController(props: TemplateWishesProps) {
-  const { invitationSlug, isPreview, renderMode = "published" } = useInvitationRuntime();
+  const {
+    invitationSlug,
+    isPreview,
+    renderMode = "published",
+    capabilities,
+  } = useInvitationRuntime();
   const isEditorMode = renderMode === "editor";
+  const wishesCapability = capabilities?.wishes;
+  const wishesUnavailableByCapability = Boolean(
+    wishesCapability && (!wishesCapability.visible || !wishesCapability.runtimeAvailable)
+  );
   const adapter = useMemo(
     () => resolveFeatureAdapter({ renderMode, isPreview }),
     [renderMode, isPreview]
@@ -826,19 +821,23 @@ export function useWishesController(props: TemplateWishesProps) {
   const [newWish, setNewWish] = useState("");
   const [newName, setNewName] = useState(props.guestName ?? "");
   const [isLoading, setIsLoading] = useState(false);
-  const [isFetching, setIsFetching] = useState(!isPreview && !isEditorMode);
+  const [isFetching, setIsFetching] = useState(
+    !isPreview && !isEditorMode && !wishesUnavailableByCapability
+  );
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
 
   // Never expose stale published wishes when switching into editor or preview mode.
-  const activeWishes = adapter.isPreview || adapter.isEditor ? [] : wishes;
+  const activeWishes =
+    adapter.isPreview || adapter.isEditor || wishesUnavailableByCapability ? [] : wishes;
   const pinnedWishes = activeWishes.filter((w) => w.isPinned);
   const regularWishes = activeWishes.filter((w) => !w.isPinned);
-  const effectiveIsFetching = !isPreview && !isEditorMode && isFetching;
+  const effectiveIsFetching =
+    !isPreview && !isEditorMode && !wishesUnavailableByCapability && isFetching;
 
   useEffect(() => {
-    if (adapter.isPreview || adapter.isEditor) return;
+    if (adapter.isPreview || adapter.isEditor || wishesUnavailableByCapability) return;
     let cancelled = false;
     const loadWishes = async () => {
       try {
@@ -864,11 +863,11 @@ export function useWishesController(props: TemplateWishesProps) {
     return () => {
       cancelled = true;
     };
-  }, [adapter, invitationSlug]);
+  }, [adapter, invitationSlug, wishesUnavailableByCapability]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (isEditorMode) return;
+    if (isEditorMode || wishesUnavailableByCapability) return;
     if (!newName.trim() || !newWish.trim() || isLoading) return;
 
     setIsLoading(true);
@@ -913,7 +912,7 @@ export function useWishesController(props: TemplateWishesProps) {
     effectiveIsFetching,
     submitError,
     submitted,
-    unavailable,
+    unavailable: unavailable || wishesUnavailableByCapability,
     handleSubmit,
   };
 }
@@ -1018,6 +1017,15 @@ export function useDigitalGiftController(props: TemplateDigitalGiftProps) {
   }, []);
   const [copied, setCopied] = useState<"bank" | "ewallet" | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const copyIdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      if (copyIdTimerRef.current) clearTimeout(copyIdTimerRef.current);
+    };
+  }, []);
 
   const methods = useMemo(
     () => allMethods.filter((m) => m.owner === activeOwner),
@@ -1035,7 +1043,8 @@ export function useDigitalGiftController(props: TemplateDigitalGiftProps) {
     try {
       await navigator.clipboard.writeText(value);
       setCopied(key);
-      setTimeout(() => setCopied(null), 2500);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopied(null), 2500);
     } catch {
       setCopied(null);
     }
@@ -1045,7 +1054,11 @@ export function useDigitalGiftController(props: TemplateDigitalGiftProps) {
     try {
       await navigator.clipboard?.writeText(value);
       setCopiedId(id);
-      setTimeout(() => setCopiedId((curr) => (curr === id ? null : curr)), 2200);
+      if (copyIdTimerRef.current) clearTimeout(copyIdTimerRef.current);
+      copyIdTimerRef.current = setTimeout(
+        () => setCopiedId((curr) => (curr === id ? null : curr)),
+        2200
+      );
     } catch {
       setCopiedId(null);
     }

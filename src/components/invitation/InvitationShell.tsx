@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { MusicProvider } from "@/src/context/MusicContext";
 import {
@@ -16,7 +16,9 @@ import { PhotoBooth } from "@/src/components/PhotoBooth";
 import { useCameraDeepLink } from "@/src/hooks/useCameraDeepLink";
 
 import type { InvitationDocumentV1 } from "@/src/modules/invitations/schema";
+import { OPEN_PHOTOBOOTH_EVENT } from "@/src/lib/floating-bar";
 import { findMusicLibraryTrackBySrc } from "@/src/modules/invitations/music-library";
+import { resolveTemplateCapabilities } from "@/src/templates/shared/capabilities";
 import { buildInvitationNavigationRegistry } from "@/src/templates/shared/navigation";
 import type { TemplateComponentOverrides } from "@/src/templates/types";
 
@@ -156,16 +158,47 @@ export function InvitationShell({
   const [showOpening, setShowOpening] = useState(!skipOpening);
   const [autoOpenCamera, setAutoOpenCamera] = useState(autoOpenCameraProp);
 
+  const resolvedCapabilities = useMemo(() => {
+    if (runtime.capabilities) return runtime.capabilities;
+    if (!doc) return undefined;
+    return resolveTemplateCapabilities({
+      templateId: doc.template?.id ?? runtime.templateId ?? "editorial-gold",
+      templateVersion: runtime.templateVersion ?? doc.template?.version,
+      document: doc,
+      renderMode: effectiveRenderMode,
+      entitlements: runtime.entitlements,
+    });
+  }, [runtime.capabilities, runtime.templateId, runtime.templateVersion, runtime.entitlements, doc, effectiveRenderMode]);
+
   const isGuestPage = photoBoothPlacement === "inside";
   const showPhotoBooth =
-    !disableFloatingChrome && (doc ? doc.features.photoBooth : true);
-  const mountPhotoBoothModal = showPhotoBooth && !isEditorMode;
+    !disableFloatingChrome &&
+    (resolvedCapabilities
+      ? resolvedCapabilities.photobooth.visible &&
+        resolvedCapabilities.photobooth.runtimeAvailable
+      : doc
+        ? doc.features.photoBooth
+        : true);
+  const mountPhotoBoothModal = showPhotoBooth;
+  const floatingBarDocEnabled = doc ? doc.features.floatingBar !== false : true;
+  // Archived v1 templates retain their frozen legacy *FloatingBar components;
+  // ARCHIVED_V1_CAPABILITIES.floatingBar === false only denotes no unified Phase 2F drawer.
+  const preserveLegacyArchivedBar =
+    Boolean(runtime.isArchivedTemplateVersion) &&
+    Boolean(templateOverrides?.floatingBar) &&
+    floatingBarDocEnabled;
   const showFloatingBar =
-    !disableFloatingChrome && (doc ? doc.features.floatingBar : true);
+    !disableFloatingChrome &&
+    (preserveLegacyArchivedBar ||
+      (resolvedCapabilities
+        ? resolvedCapabilities.floatingBar.visible
+        : floatingBarDocEnabled));
 
-  const musicEnabled = doc
-    ? doc.features.backgroundMusic !== false && Boolean(doc.audio?.src?.trim())
-    : true;
+  const musicEnabled = resolvedCapabilities
+    ? resolvedCapabilities.music.visible
+    : doc
+      ? doc.features.backgroundMusic !== false && Boolean(doc.audio?.src?.trim())
+      : true;
   const audioSrc = doc ? (musicEnabled ? (doc.audio?.src ?? null) : null) : undefined;
   const matchedPreset = findMusicLibraryTrackBySrc(doc?.audio?.src);
   const trackTitle = doc?.audio?.title?.trim() || matchedPreset?.title || "Musik Latar Undangan";
@@ -192,18 +225,25 @@ export function InvitationShell({
     !disableFloatingChrome &&
     !isEditorMode &&
     musicEnabled &&
-    (doc
-      ? doc.features.lyricsRail &&
-        Boolean(doc.audio?.lyricsSrc?.trim() || doc.audio?.lyricsText?.trim())
-      : true);
-  const hasGameSection = doc
-    ? doc.sections.some((section) => section.visible && section.type === "catch_the_love")
-    : true;
+    (resolvedCapabilities
+      ? resolvedCapabilities.lyrics.visible
+      : doc
+        ? doc.features.lyricsRail &&
+          Boolean(doc.audio?.lyricsSrc?.trim() || doc.audio?.lyricsText?.trim())
+        : true);
+  const hasGameSection = resolvedCapabilities
+    ? resolvedCapabilities.miniGame.visible
+    : doc
+      ? doc.sections.some((section) => section.visible && section.type === "catch_the_love")
+      : true;
   const showThemeMenu = doc ? doc.theme.allowGuestThemeSwitch : false;
   const floatingBarSections = buildInvitationNavigationRegistry(doc, {
     showGameButton: hasGameSection,
+    capabilities: resolvedCapabilities,
   });
-  const showPhotoWallEntry = showPhotoBooth;
+  const showPhotoWallEntry = resolvedCapabilities
+    ? !disableFloatingChrome && resolvedCapabilities.photoWall.visible
+    : showPhotoBooth;
   const photoWallHref = runtime.invitationSlug
     ? `/i/${encodeURIComponent(runtime.invitationSlug)}/wall`
     : !doc
@@ -256,6 +296,14 @@ export function InvitationShell({
     const isMusicButton =
       (label.includes("Jeda ") || label.includes("Putar ")) &&
       !label.toLowerCase().includes("auto scroll");
+    const isPhotoBoothButton = /photo\s*booth|kamera/i.test(label);
+    if (isPhotoBoothButton && mountPhotoBoothModal) {
+      e.preventDefault();
+      e.stopPropagation();
+      onSelectFloatingChrome?.("features");
+      window.dispatchEvent(new Event(OPEN_PHOTOBOOTH_EVENT));
+      return;
+    }
     e.preventDefault();
     e.stopPropagation();
     onSelectFloatingChrome?.(isMusicButton ? "music" : "features");
@@ -368,6 +416,7 @@ export function InvitationShell({
                 </div>
               </div>
             )}
+            {mountPhotoBoothModal && <PhotoBooth guestName={guestName} />}
           </div>
         )
       ) : containedInFrame ? (

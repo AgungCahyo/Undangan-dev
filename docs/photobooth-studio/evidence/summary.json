@@ -1,0 +1,63 @@
+{
+  "timestamp": "2026-12-26T08:03:31.128Z",
+  "environment": "Chromium headless shell with --use-fake-device-for-media-stream (NOT physical camera)",
+  "checks": {
+    "noCameraOnPageLoad": true,
+    "singleFloatingBarTrigger": true,
+    "noCameraBeforeUserClick": true,
+    "cameraRequestedOnUserClick": true,
+    "fakeStreamLive": true,
+    "videoDims": {
+      "readyState": 4,
+      "w": 1280,
+      "h": 960
+    },
+    "filterCount": 9,
+    "frameCount": 7,
+    "layoutCount": 5,
+    "singleResultValid": true,
+    "singleResultInfo": {
+      "complete": true,
+      "w": 1056,
+      "h": 1408,
+      "srcPrefix": "blob:http://"
+    },
+    "downloadFilename": "kalanikah-photobooth-template-compare-20261226-080340.png",
+    "downloadValidName": true,
+    "photostripResultValid": true,
+    "photostripInfo": {
+      "w": 1056,
+      "h": 2112
+    },
+    "tracksCleanedOnClose": true,
+    "spyAfterClose": {
+      "totalTracks": 1,
+      "tracksStopped": 1
+    },
+    "permissionDeniedHandled": true,
+    "overflow390": {
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "overflowPx": 0
+    },
+    "overflow320": {
+      "scrollWidth": 320,
+      "clientWidth": 320,
+      "overflowPx": 0
+    },
+    "overflow1280": {
+      "scrollWidth": 1280,
+      "clientWidth": 1280,
+      "overflowPx": 0
+    },
+    "editorZeroCameraCalls": true
+  },
+  "monitors": {
+    "mainFlow": {
+      "consoleErrors": [],
+      "hydrationWarnings": [],
+      "pageErrors": [],
+      "mutatingRequests": []
+    }
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "timestamp": "2026-12-26T09:12:09.706Z",
+  "environment": "Local dev server, NO Supabase staging env vars configured in container",
+  "previewDesktop": {
+    "renderMode": "preview",
+    "noConsentErrorShown": true,
+    "wallStateAfterSubmit": "simulated",
+    "wallMessage": "Simulasi pratinjau berhasil — foto tidak diunggah ke server.",
+    "downloadEnabled": true,
+    "mutatingRequests": 0,
+    "overflowPx": 0,
+    "consoleErrors": [],
+    "hydrationWarnings": [],
+    "pageErrors": []
+  },
+  "mobile390": {
+    "overflowPx": 0,
+    "wallPanelVisible": true,
+    "downloadVisible": true,
+    "retakeVisible": true,
+    "doneVisible": true,
+    "mutatingRequests": 0,
+    "consoleErrors": []
+  },
+  "mobile320": {
+    "overflowPx": 0,
+    "wallPanelVisible": true,
+    "downloadVisible": true,
+    "mutatingRequests": 0,
+    "consoleErrors": []
+  },
+  "editorDesktop": {
+    "renderMode": "editor",
+    "wallState": "simulated",
+    "wallMessage": "Simulasi editor berhasil — foto tidak dikirim ke Photo Wall atau database.",
+    "mutatingRequests": 0,
+    "consoleErrors": []
+  },
+  "publishedUnconfigured": {},
+  "publicPhotosApi": {},
+  "publishedMockedFlow": {
+    "note": "Browser-intercepted mock for Storage PUT and /api/photobooth/submit (does NOT write to live Supabase DB)",
+    "renderMode": "published",
+    "storagePutCount": 2,
+    "submitPostCount": 2,
+    "retryDeltaOnDoubleClick": 1,
+    "failState": "sending",
+    "failButtonText": "Mengirim...",
+    "failMessage": "Simulasi gagal simpan database.",
+    "downloadStillEnabledOnFail": true,
+    "pendingState": "sent-pending",
+    "pendingMessage": "Foto berhasil dikirim dan menunggu persetujuan sebelum tampil di Photo Wall.",
+    "payloadGuestName": "Siti Aminah",
+    "payloadStoragePathExt": true,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  "liveServerApiChecks": {
+    "getPhotosStatus": 200,
+    "getPhotosBody": "{\"photos\":[]}",
+    "invalidSubmitStatus": 400,
+    "invalidSubmitBody": "{\"error\":\"Permintaan tidak valid.\"}"
+  }
+}

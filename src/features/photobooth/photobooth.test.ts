@@ -217,7 +217,10 @@ describe("KalaNikah Photobooth Studio — Architecture & Privacy Guarantees", ()
     );
     expect(studioSrc).not.toContain("localStorage");
     expect(studioSrc).not.toContain("uploadPhoto");
-    expect(studioSrc).not.toContain("supabase");
+    expect(studioSrc).not.toContain("supabase.storage");
+    expect(studioSrc).toContain("submitPhotoboothToWall");
+    expect(studioSrc).toContain("wallSubmitLockRef");
+    expect(studioSrc).toContain("useState(false)"); // wallConsent defaults unchecked
 
     const cameraHookSrc = readFileSync(
       path.join(ROOT, "src/features/photobooth/hooks/usePhotoboothCamera.ts"),

@@ -72,17 +72,23 @@ export async function uploadPhoto(
 
   // Row insert goes through the server (service-role). Guest RLS typically
   // only allows status=approved, which would block moderation.
-  const res = await fetch("/api/photobooth/submit", {
-    method: "POST",
-    cache: "no-store",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      id,
-      guest_name,
-      storage_path,
-      ...(options?.invitationSlug ? { invitationSlug: options.invitationSlug } : {}),
-    }),
-  });
+  let res: Response;
+  try {
+    res = await fetch("/api/photobooth/submit", {
+      method: "POST",
+      cache: "no-store",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        id,
+        guest_name,
+        storage_path,
+        ...(options?.invitationSlug ? { invitationSlug: options.invitationSlug } : {}),
+      }),
+    });
+  } catch {
+    await supabase.storage.from(PHOTO_BUCKET).remove([storage_path]).catch(() => undefined);
+    throw new Error("Koneksi terputus saat mencatat foto. Silakan coba kirim ulang.");
+  }
   const json = (await res.json().catch(() => ({}))) as { photo?: PhotoRecord; error?: string };
   if (!res.ok || !json.photo) {
     await supabase.storage.from(PHOTO_BUCKET).remove([storage_path]).catch(() => undefined);

@@ -5,9 +5,16 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { X } from "lucide-react";
 import { useInvitationRuntime } from "@/src/context/InvitationRuntimeContext";
+import { isSupabaseConfigured } from "@/src/lib/supabase";
 import { buildCameraError } from "../engine/camera";
 import { captureImageFileFrame, captureVideoFrame, createSimulatedFrame } from "../engine/capture";
 import { composePhotoboothResult } from "../engine/compositor";
+import {
+  normalizePhotoboothGuestName,
+  resolvePhotoboothWallCapability,
+  submitPhotoboothToWall,
+  type WallSendState,
+} from "../engine/wall-upload";
 import { usePhotoboothCamera } from "../hooks/usePhotoboothCamera";
 import { upsertCapturedSlot, usePhotoboothCapture } from "../hooks/usePhotoboothCapture";
 import { usePhotoboothKeyboard } from "../hooks/usePhotoboothKeyboard";
@@ -40,6 +47,7 @@ export function PhotoboothStudio({
   displayDate,
   metaTitle,
   invitationSlug,
+  invitationId,
   templateId,
   templateVersion,
   renderMode: renderModeProp,
@@ -47,6 +55,19 @@ export function PhotoboothStudio({
   const runtime = useInvitationRuntime();
   const effectiveRenderMode: PhotoboothRenderMode =
     renderModeProp ?? runtime.renderMode ?? "published";
+  const activeInvitationSlug = invitationSlug ?? runtime.invitationSlug;
+  const activeInvitationId = invitationId ?? runtime.invitationId;
+
+  const wallCapability = useMemo(
+    () =>
+      resolvePhotoboothWallCapability({
+        renderMode: effectiveRenderMode,
+        isSupabaseConfigured,
+        photoWallCapability: runtime.capabilities?.photoWall,
+        photoboothCapability: runtime.capabilities?.photobooth,
+      }),
+    [effectiveRenderMode, runtime.capabilities]
+  );
 
   const theme = useMemo(
     () =>
@@ -62,7 +83,7 @@ export function PhotoboothStudio({
       buildPhotoboothMetadata({
         coupleNames: coupleNames ?? runtime.coupleNames,
         displayDate: displayDate ?? runtime.displayDate,
-        invitationSlug: invitationSlug ?? runtime.invitationSlug,
+        invitationSlug: activeInvitationSlug,
         guestName,
         metaTitle: metaTitle ?? runtime.metaTitle,
       }),
@@ -71,8 +92,7 @@ export function PhotoboothStudio({
       runtime.coupleNames,
       displayDate,
       runtime.displayDate,
-      invitationSlug,
-      runtime.invitationSlug,
+      activeInvitationSlug,
       guestName,
       metaTitle,
       runtime.metaTitle,
@@ -95,11 +115,19 @@ export function PhotoboothStudio({
   const [isComposing, setIsComposing] = useState(false);
   const [studioError, setStudioError] = useState<PhotoboothErrorInfo | null>(null);
 
+  const [wallGuestName, setWallGuestName] = useState(() =>
+    normalizePhotoboothGuestName(guestName)
+  );
+  const [wallConsent, setWallConsent] = useState(false);
+  const [wallSendState, setWallSendState] = useState<WallSendState>("idle");
+  const [wallMessage, setWallMessage] = useState<string | null>(null);
+
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const resultUrlRef = useRef<string | null>(null);
   const uploadTargetSlotRef = useRef<number | null>(null);
+  const wallSubmitLockRef = useRef(false);
 
   const layout = useMemo(() => getLayoutPreset(layoutId), [layoutId]);
 
@@ -167,25 +195,34 @@ export function PhotoboothStudio({
     [theme, metadata, performance.quality, setResultSafely]
   );
 
+  const resetWallFeedback = useCallback(() => {
+    setWallSendState("idle");
+    setWallMessage(null);
+  }, []);
+
   // Changing frame or filter on the Result screen live-recomposes without retaking.
   const handleFrameChange = useCallback(
     (nextFrameId: PhotoboothFrameId) => {
+      if (wallSendState === "sending") return;
       setFrameId(nextFrameId);
       if (result && slots.length > 0) {
+        resetWallFeedback();
         void runComposition(slots, layoutId, nextFrameId, filterId);
       }
     },
-    [result, slots, layoutId, filterId, runComposition]
+    [wallSendState, result, slots, layoutId, filterId, runComposition, resetWallFeedback]
   );
 
   const handleFilterChange = useCallback(
     (nextFilterId: PhotoboothFilterId) => {
+      if (wallSendState === "sending") return;
       setFilterId(nextFilterId);
       if (result && slots.length > 0) {
+        resetWallFeedback();
         void runComposition(slots, layoutId, frameId, nextFilterId);
       }
     },
-    [result, slots, layoutId, frameId, runComposition]
+    [wallSendState, result, slots, layoutId, frameId, runComposition, resetWallFeedback]
   );
 
   const handleLayoutChange = useCallback(
@@ -196,8 +233,9 @@ export function PhotoboothStudio({
       setSlots([]);
       setResultSafely(null);
       setStudioError(null);
+      resetWallFeedback();
     },
-    [layoutId, capture, setResultSafely]
+    [layoutId, capture, setResultSafely, resetWallFeedback]
   );
 
   const captureSingleSlot = useCallback(
@@ -322,7 +360,81 @@ export function PhotoboothStudio({
     setSlots([]);
     setResultSafely(null);
     setStudioError(null);
-  }, [capture, setResultSafely]);
+    resetWallFeedback();
+  }, [capture, setResultSafely, resetWallFeedback]);
+
+  const handleSendToWall = useCallback(async () => {
+    if (
+      wallSubmitLockRef.current ||
+      !result ||
+      isComposing ||
+      wallSendState === "sending" ||
+      wallSendState === "sent-pending" ||
+      wallSendState === "sent-approved" ||
+      wallSendState === "simulated"
+    ) {
+      return;
+    }
+
+    if (!wallCapability.canInteract) {
+      setWallSendState("error");
+      setWallMessage(wallCapability.helperText);
+      return;
+    }
+
+    if (!wallConsent) {
+      setWallSendState("error");
+      setWallMessage(
+        "Centang persetujuan terlebih dahulu untuk mengirim foto ke Photo Wall."
+      );
+      return;
+    }
+
+    wallSubmitLockRef.current = true;
+    setWallSendState("sending");
+    setWallMessage(null);
+
+    try {
+      const outcome = await submitPhotoboothToWall({
+        renderMode: effectiveRenderMode,
+        isSupabaseConfigured,
+        photoWallCapability: runtime.capabilities?.photoWall,
+        photoboothCapability: runtime.capabilities?.photobooth,
+        result,
+        guestName: wallGuestName,
+        consent: wallConsent,
+        invitationSlug: activeInvitationSlug,
+        invitationId: activeInvitationId,
+      });
+
+      if (outcome.ok) {
+        if (outcome.simulated) {
+          setWallSendState("simulated");
+        } else {
+          setWallSendState(
+            outcome.status === "approved" ? "sent-approved" : "sent-pending"
+          );
+        }
+        setWallMessage(outcome.message);
+      } else {
+        setWallSendState("error");
+        setWallMessage(outcome.error);
+      }
+    } finally {
+      wallSubmitLockRef.current = false;
+    }
+  }, [
+    result,
+    isComposing,
+    wallSendState,
+    wallCapability,
+    wallConsent,
+    effectiveRenderMode,
+    runtime.capabilities,
+    wallGuestName,
+    activeInvitationSlug,
+    activeInvitationId,
+  ]);
 
   const triggerGalleryPicker = useCallback((slotIndex?: number) => {
     uploadTargetSlotRef.current = typeof slotIndex === "number" ? slotIndex : null;
@@ -429,9 +541,9 @@ export function PhotoboothStudio({
   }, [runComposition, slots, layoutId, frameId, filterId]);
 
   const handleBackdropClick = useCallback(() => {
-    if (capture.isBusy || isComposing) return;
+    if (capture.isBusy || isComposing || wallSendState === "sending") return;
     handleClose();
-  }, [capture.isBusy, isComposing, handleClose]);
+  }, [capture.isBusy, isComposing, wallSendState, handleClose]);
 
   const viewKey = result
     ? "result"
@@ -552,6 +664,20 @@ export function PhotoboothStudio({
                   shareTitle={metadata.metaTitle ?? metadata.coupleNames}
                   theme={theme}
                   reducedMotion={performance.reducedMotion}
+                  invitationSlug={activeInvitationSlug}
+                  wallCapability={wallCapability}
+                  wallGuestName={wallGuestName}
+                  wallConsent={wallConsent}
+                  wallSendState={wallSendState}
+                  wallMessage={wallMessage}
+                  onWallGuestNameChange={(value) => setWallGuestName(value.slice(0, 60))}
+                  onWallConsentChange={(checked) => {
+                    setWallConsent(checked);
+                    if (checked && wallSendState === "error") {
+                      resetWallFeedback();
+                    }
+                  }}
+                  onSendToWall={() => void handleSendToWall()}
                   onChangeFrame={handleFrameChange}
                   onChangeFilter={handleFilterChange}
                   onRetake={handleRetakeAll}

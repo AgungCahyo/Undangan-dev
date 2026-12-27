@@ -85,7 +85,7 @@ export default function BusinessLandingPage() {
                   "1 poin = 1 kali publikasi atau 1 kali aktivasi ulang undangan",
                   `Masa aktif penuh ${RESELLER_POINT_POLICY.publicationMonths} bulan sejak aktivasi berhasil`,
                   "Semua template dan fitur standar terbuka (musik, lirik, mini game)",
-                  "PhotoBooth & PhotoWall tersedia sebagai add-on opsional dari saldo poin yang sama",
+                  "PhotoBooth & PhotoWall tersedia sebagai layanan tambahan opsional dari saldo poin yang sama",
                   "Tidak ada pemotongan poin otomatis saat masa aktif berakhir",
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
@@ -112,7 +112,7 @@ export default function BusinessLandingPage() {
                   "Membuat dan mengedit draft undangan klien tanpa memotong poin",
                   "Bebas ganti template, ubah foto, musik, maupun mini game selama aktif",
                   "Tautan isi data sementara untuk pasangan klien (gratis & aman)",
-                  "Data tamu, RSVP, ucapan, dan slug tetap tersimpan bila perlu diaktifkan ulang",
+                  "Data tamu, RSVP, ucapan, dan tautan undangan tetap tersimpan bila ingin diaktifkan kembali",
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
                     <Check size={15} className="text-[var(--accent)] shrink-0 mt-0.5" aria-hidden="true" />
@@ -143,7 +143,7 @@ export default function BusinessLandingPage() {
                 Langsung Masuk Dashboard Reseller
               </h3>
               <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
-                Begitu pembayaran terverifikasi, workspace reseller langsung aktif beserta saldo
+                Begitu pembayaran terverifikasi, dashboard reseller langsung aktif beserta saldo
                 poin sesuai paket. Pembelian berikutnya otomatis menambah saldo Anda.
               </p>
             </div>

@@ -12,9 +12,10 @@ interface PublicHeaderProps {
 type HeaderSessionState = "guest" | "personal" | "reseller" | "admin";
 
 const NAV_LINKS = [
-  { href: "/templates", label: "Template", key: "templates" as const },
+  { href: "/templates", label: "Desain", key: "templates" as const },
   { href: "/i/nadia-dimas", label: "Contoh", key: undefined },
   { href: "/pricing", label: "Harga", key: "pricing" as const },
+  { href: "/business", label: "Reseller", key: "business" as const },
 ];
 
 /**

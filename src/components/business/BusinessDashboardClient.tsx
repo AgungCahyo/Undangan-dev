@@ -505,7 +505,7 @@ export function BusinessDashboardClient({
                     type="search"
                     value={invSearch}
                     onChange={(e) => setInvSearch(e.target.value)}
-                    placeholder="Cari nama klien atau slug..."
+                    placeholder="Cari nama klien atau tautan undangan..."
                     aria-label="Cari undangan klien"
                     className="input-box pl-9"
                   />
@@ -567,9 +567,9 @@ export function BusinessDashboardClient({
                 <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
                   <tr>
                     <th className="px-4 py-3 font-medium">Undangan</th>
-                    <th className="px-4 py-3 font-medium">Slug</th>
+                    <th className="px-4 py-3 font-medium">Tautan Undangan</th>
                     <th className="px-4 py-3 font-medium">Status &amp; Masa Aktif</th>
-                    <th className="px-4 py-3 font-medium">Add-on</th>
+                    <th className="px-4 py-3 font-medium">Tambahan</th>
                     <th className="px-4 py-3 font-medium text-right">Tindakan</th>
                   </tr>
                 </thead>
@@ -820,7 +820,7 @@ export function BusinessDashboardClient({
 
             <label className="block space-y-1.5">
               <span className="font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]">
-                Slug URL *
+                Alamat Tautan Undangan *
               </span>
               <input
                 type="text"

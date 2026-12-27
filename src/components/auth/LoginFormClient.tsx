@@ -137,7 +137,7 @@ export function LoginFormClient({
           toast.success("Tautan verifikasi telah dikirim ke email Anda.");
           return;
         }
-        toast.success("Akun berhasil dibuat. Menyiapkan ruang kerja Anda...");
+        toast.success("Akun siap digunakan. Membuka halaman Anda...");
         router.replace(json.redirectTo ?? registerNextTarget);
         router.refresh();
         return;

@@ -115,12 +115,12 @@ const BUILDER_STEPS: ReadonlyArray<{
   shortLabel: string;
   Icon: typeof LayoutTemplate;
 }> = [
-  { id: "template", stepNum: 1, label: "Template", shortLabel: "Template", Icon: LayoutTemplate },
-  { id: "content", stepNum: 2, label: "Isi Data", shortLabel: "Isi Data", Icon: FileText },
-  { id: "photos", stepNum: 3, label: "Foto", shortLabel: "Foto", Icon: ImagePlus },
-  { id: "personalization", stepNum: 4, label: "Personalisasi", shortLabel: "Personalisasi", Icon: Sparkles },
-  { id: "preview", stepNum: 5, label: "Pratinjau", shortLabel: "Pratinjau", Icon: Eye },
-  { id: "publish", stepNum: 6, label: "Publikasikan", shortLabel: "Publikasikan", Icon: Send },
+  { id: "template", stepNum: 1, label: "Pilih Desain", shortLabel: "Desain", Icon: LayoutTemplate },
+  { id: "content", stepNum: 2, label: "Isi Cerita", shortLabel: "Cerita", Icon: FileText },
+  { id: "photos", stepNum: 3, label: "Tambah Foto", shortLabel: "Foto", Icon: ImagePlus },
+  { id: "personalization", stepNum: 4, label: "Percantik", shortLabel: "Tampilan", Icon: Sparkles },
+  { id: "preview", stepNum: 5, label: "Lihat Hasil", shortLabel: "Pratinjau", Icon: Eye },
+  { id: "publish", stepNum: 6, label: "Terbitkan", shortLabel: "Terbitkan", Icon: Send },
 ];
 
 const BuilderTemplateCard = memo(function BuilderTemplateCard({

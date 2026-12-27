@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: `Harga & Paket — ${BRAND_META_SUFFIX}`,
-  description: `Bandingkan paket dan add-on undangan pernikahan digital ${BRAND_NAME}. Mulai susun draft gratis, lalu terbitkan saat undangan siap dibagikan.`,
+  description: `Bandingkan paket dan layanan tambahan undangan pernikahan digital ${BRAND_NAME}. Mulai susun gratis, lalu terbitkan saat undangan siap dibagikan.`,
 };
 
 const FEATURE_ROWS: ReadonlyArray<{
@@ -52,14 +52,14 @@ const FEATURE_ROWS: ReadonlyArray<{
     label: "Mini Game interaktif Catch the Love",
     alwaysIncluded: true,
   },
-  { key: "photoBooth", label: "PhotoBooth tamu di venue (add-on)" },
-  { key: "photoWall", label: "Layar PhotoWall langsung di lokasi acara (add-on)" },
+  { key: "photoBooth", label: "PhotoBooth tamu di lokasi acara (tambahan)" },
+  { key: "photoWall", label: "Layar PhotoWall langsung di lokasi acara (tambahan)" },
 ];
 
 function PlanCard({ pkg }: { pkg: PackageCatalogItem }) {
   const isFree = pkg.priceIdr <= 0;
   const ctaHref = "/templates";
-  const ctaLabel = isFree ? "Mulai Gratis" : `Mulai Susun (${pkg.name})`;
+  const ctaLabel = isFree ? "Mulai Buat Gratis" : `Pilih ${pkg.name}`;
 
   const highlights = isFree
     ? [
@@ -168,7 +168,9 @@ function AddonRow({ pkg }: { pkg: PackageCatalogItem }) {
         </p>
         {isCustomDomain && (
           <p className="font-body text-xs text-[var(--text-tertiary)]">
-            Tautan KalaNikah (/i/nama-pasangan) sudah termasuk di Paket Personal. Custom domain bersifat opsional, tidak menggantikan paket publikasi, dan masa aktif 1 tahunnya dihitung terpisah.
+            Setiap undangan sudah termasuk tautan KalaNikah (contoh: /i/nama-pasangan). Jika ingin
+            memakai alamat website sendiri, layanan domain dapat ditambahkan terpisah dengan masa
+            aktif 1 tahun.
           </p>
         )}
         {isRenewal && (
@@ -246,8 +248,8 @@ export default async function PricingPage() {
               href="/templates"
               className="btn-editorial !w-auto min-h-[44px] !px-5 inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
             >
-              Mulai Gratis Sekarang
-              <ArrowRight size={14} strokeWidth={1.6} />
+              Mulai Buat Gratis
+              <ArrowRight size={14} strokeWidth={1.6} aria-hidden="true" />
             </Link>
           </section>
         )}
@@ -396,7 +398,10 @@ export default async function PricingPage() {
                 Tambahan &amp; Perpanjangan Opsional
               </h2>
               <p className="font-body text-sm text-[var(--text-secondary)]">
-                Semua undangan Personal sudah termasuk tautan KalaNikah dengan label halus &ldquo;Made with KalaNikah&rdquo;. Add-on PhotoBooth &amp; PhotoWall memiliki kuota penyimpanan terpisah (maks. 300 foto atau 250 MB, maks. 2 MB/foto), dan PhotoWall menggunakan foto PhotoBooth yang sama.
+                Semua undangan Personal sudah termasuk tautan KalaNikah dengan keterangan halus
+                &ldquo;Made with KalaNikah&rdquo;. Layanan tambahan PhotoBooth dan PhotoWall
+                memiliki ruang simpan terpisah hingga 300 foto (250 MB, maksimal 2 MB per foto), dan
+                foto PhotoBooth otomatis tampil di layar PhotoWall.
               </p>
             </div>
             <div className="space-y-4">

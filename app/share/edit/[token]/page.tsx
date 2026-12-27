@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Lock } from "lucide-react";
 import { resolveInvitationByEditToken } from "@/src/modules/reseller/supabase-reseller";
+import { getTemplateCatalogItem } from "@/src/modules/invitations/templates-catalog";
 import { CustomerAssistedEditorClient } from "@/src/components/business/CustomerAssistedEditorClient";
 import { BRAND_META_SUFFIX } from "@/src/config/brand";
 
@@ -38,8 +39,7 @@ export default async function ShareEditPage({ params }: ShareEditPageProps) {
             Tautan Tidak Tersedia
           </h1>
           <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
-            {resolved.error} Silakan hubungi penyedia layanan undangan Anda untuk meminta tautan
-            baru.
+            {resolved.error} Silakan hubungi tim undangan Anda untuk meminta tautan baru.
           </p>
         </div>
       </div>
@@ -52,6 +52,15 @@ export default async function ShareEditPage({ params }: ShareEditPageProps) {
   const eventsSec = doc.sections.find((s) => s.type === "events");
   const gallerySec = doc.sections.find((s) => s.type === "gallery");
   const allowMedia = resolved.data.scopes.includes("media");
+  const templateMeta = doc.template?.id ? getTemplateCatalogItem(doc.template.id) : null;
+  const galleryItems =
+    gallerySec && gallerySec.type === "gallery"
+      ? gallerySec.props.items.map((item) => ({
+          id: item.id,
+          src: item.src,
+          alt: item.alt || "Foto galeri undangan",
+        }))
+      : [];
 
   return (
     <CustomerAssistedEditorClient
@@ -59,13 +68,16 @@ export default async function ShareEditPage({ params }: ShareEditPageProps) {
       title={resolved.data.title}
       expiresAt={resolved.data.expiresAt}
       branding={resolved.data.branding}
+      designLabel={templateMeta?.label}
+      designPreviewImage={templateMeta?.previewImage}
       allowMedia={allowMedia}
       initialMedia={{
         coverUrl: doc.cover.image,
         bridePhotoUrl: doc.couple.bride.photo,
         groomPhotoUrl: doc.couple.groom.photo,
         hasGallery: Boolean(gallerySec),
-        galleryCount: gallerySec && gallerySec.type === "gallery" ? gallerySec.props.items.length : 0,
+        galleryCount: galleryItems.length,
+        galleryItems,
       }}
       initialFields={{
         brideFullName: doc.couple.bride.fullName,

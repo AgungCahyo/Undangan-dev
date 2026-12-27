@@ -21,17 +21,20 @@ const WORKFLOW_STEPS = [
   {
     step: "01.",
     title: "Pilih Desain",
-    description: "Pilih tampilan yang sesuai dengan suasana acara Anda dan lihat contoh langsungnya.",
+    description:
+      "Jelajahi koleksi desain yang sesuai suasana pernikahan Anda dan lihat contoh langsungnya.",
   },
   {
     step: "02.",
-    title: "Isi Data & Foto",
-    description: "Masukkan nama mempelai, jadwal acara, foto, dan lagu favorit. Semuanya tersimpan otomatis.",
+    title: "Isi Cerita & Foto",
+    description:
+      "Lengkapi nama mempelai, jadwal acara, galeri foto, dan lagu favorit. Semua tersimpan otomatis.",
   },
   {
     step: "03.",
-    title: "Tayangkan & Bagikan",
-    description: "Periksa hasilnya, bayar sekali saat siap tayang, lalu kirim link ke tamu via WhatsApp.",
+    title: "Terbitkan & Bagikan",
+    description:
+      "Periksa tampilan akhirnya, lunasi saat siap tayang (aktif 12 bulan), lalu kirim tautan personal via WhatsApp.",
   },
 ] as const;
 
@@ -64,33 +67,33 @@ export default async function KalaNikahHomePage() {
       <PublicHeader active="home" />
 
       <main className="flex-1">
-        {/* Hero */}
+        {/* Hero — Asymmetric Editorial Studio Composition */}
         <section className="max-w-6xl mx-auto px-4 sm:px-6 py-10 md:py-20">
-          <div className="grid gap-8 lg:grid-cols-12 items-stretch">
-            <div className="lg:col-span-7 flex flex-col justify-center space-y-5 sm:space-y-6">
-              <p className="font-body text-xs tracking-[0.18em] uppercase text-[var(--accent)]">
-                Undangan Pernikahan Digital
+          <div className="grid gap-10 lg:grid-cols-12 items-stretch">
+            <div className="lg:col-span-6 flex flex-col justify-center space-y-6">
+              <p className="font-body text-xs tracking-[0.16em] text-[var(--accent)]">
+                Studio Undangan Pernikahan Digital
               </p>
               <h1
-                className="font-display font-light tracking-tight leading-[1.08] text-[var(--text-primary)] max-w-2xl"
+                className="font-display font-light tracking-tight leading-[1.06] text-[var(--text-primary)] max-w-xl"
                 style={{
-                  fontSize: "clamp(2.15rem, 4.2vw, 3.65rem)",
+                  fontSize: "clamp(2.35rem, 4.4vw, 3.75rem)",
                   textWrap: "balance",
                 }}
               >
-                Buat undangan pernikahan digital yang cantik dalam hitungan menit.
+                Rangkai undangan pernikahan yang terasa personal sejak pandangan pertama.
               </h1>
-              <p className="font-body text-base text-[var(--text-secondary)] leading-relaxed max-w-[54ch]">
-                Rancang gratis, lengkapi data acara dan foto Anda, lalu bagikan tautan personal ke
-                keluarga dan sahabat saat sudah siap.
+              <p className="font-body text-base text-[var(--text-secondary)] leading-relaxed max-w-[52ch]">
+                Mulai gratis tanpa batas waktu. Lengkapi cerita, jadwal acara, foto, dan musik
+                pilihan Anda—lalu bagikan tautan personal ke keluarga dan sahabat saat siap.
               </p>
               <div className="pt-1 flex flex-wrap items-center gap-3">
                 <Link
                   href="/templates"
                   className="btn-editorial-filled inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 !w-auto !py-3 !px-6 min-h-[48px]"
                 >
-                  Pilih Desain &amp; Mulai Gratis
-                  <ArrowRight size={15} strokeWidth={1.6} />
+                  Mulai Buat Gratis
+                  <ArrowRight size={15} strokeWidth={1.6} aria-hidden="true" />
                 </Link>
                 <Link
                   href="/i/nadia-dimas"
@@ -100,12 +103,12 @@ export default async function KalaNikahHomePage() {
                 </Link>
               </div>
               <p className="pt-4 border-t border-[var(--border-subtle)] font-body text-xs text-[var(--text-tertiary)] max-w-lg">
-                Coba gratis tanpa batas waktu · Tersimpan otomatis · Bayar sekali saat siap tayang
+                Coba gratis tanpa batas waktu · Tanpa langganan bulanan · Aktif 12 bulan sejak tayang
               </p>
             </div>
 
-            <div className="lg:col-span-5">
-              <div className="relative h-full min-h-[300px] lg:min-h-[460px] overflow-hidden border border-[var(--border)] bg-[var(--bg-secondary)]">
+            <div className="lg:col-span-6 grid grid-cols-12 gap-3 sm:gap-4 items-stretch min-h-[320px] lg:min-h-[480px]">
+              <div className="col-span-8 relative overflow-hidden border border-[var(--border)] bg-[var(--bg-secondary)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={resolvePreviewImageUrl("/images/gallery-0.jpg", 828)}
@@ -117,56 +120,88 @@ export default async function KalaNikahHomePage() {
                   referrerPolicy="no-referrer"
                   className="h-full w-full object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent flex flex-col justify-end p-5 sm:p-6 text-white">
-                  <p className="font-body text-xs tracking-[0.16em] uppercase opacity-85">
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent flex flex-col justify-end p-5 sm:p-6 text-white">
+                  <p className="font-body text-xs tracking-[0.12em] opacity-85">
                     Contoh Undangan · Botanical Sage
                   </p>
                   <p className="font-display italic text-3xl leading-tight mt-1">
                     Nadia &amp; Dimas
                   </p>
-                  <div className="mt-2 flex flex-wrap items-center gap-3 text-xs font-body">
-                    <Link
-                      href="/i/nadia-dimas"
-                      className="inline-flex items-center min-h-[40px] underline underline-offset-4 hover:opacity-80 whitespace-nowrap"
-                    >
-                      Buka Nadia &amp; Dimas
-                    </Link>
-                    <span aria-hidden="true" className="opacity-50">
-                      ·
-                    </span>
-                    <Link
-                      href="/templates"
-                      className="inline-flex items-center min-h-[40px] underline underline-offset-4 hover:opacity-80 whitespace-nowrap"
-                    >
-                      Lihat Semua Desain
-                    </Link>
-                  </div>
+                  <Link
+                    href="/i/nadia-dimas"
+                    className="mt-2 inline-flex items-center min-h-[36px] font-body text-xs underline underline-offset-4 hover:opacity-80 w-fit whitespace-nowrap"
+                  >
+                    Buka undangan contoh
+                  </Link>
                 </div>
+              </div>
+
+              <div className="col-span-4 grid grid-rows-2 gap-3 sm:gap-4">
+                <Link
+                  href="/templates/editorial-gold"
+                  className="group relative overflow-hidden border border-[var(--border)] bg-[var(--bg-secondary)] block"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={resolvePreviewImageUrl("/images/templates/thumb-editorial-gold.jpg", 420)}
+                    alt="Pratinjau desain Editorial Gold"
+                    width={420}
+                    height={560}
+                    decoding="async"
+                    referrerPolicy="no-referrer"
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                  />
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent px-3 py-2.5 text-white">
+                    <span className="font-body text-[11px] leading-tight block truncate">
+                      Editorial Gold
+                    </span>
+                  </div>
+                </Link>
+                <Link
+                  href="/templates/the-letter"
+                  className="group relative overflow-hidden border border-[var(--border)] bg-[var(--bg-secondary)] block"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={resolvePreviewImageUrl("/images/templates/thumb-the-letter.jpg", 420)}
+                    alt="Pratinjau desain The Letter"
+                    width={420}
+                    height={560}
+                    decoding="async"
+                    referrerPolicy="no-referrer"
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                  />
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent px-3 py-2.5 text-white">
+                    <span className="font-body text-[11px] leading-tight block truncate">
+                      The Letter
+                    </span>
+                  </div>
+                </Link>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Featured Templates (3 concise cards to keep mobile calm and scannable) */}
+        {/* Featured Templates */}
         <section
           id="templates"
           className="border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
         >
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 md:py-16 space-y-8">
-            <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 md:py-18 space-y-8">
+            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
               <div className="space-y-1.5 max-w-xl">
-                <p className="font-body text-xs tracking-[0.18em] uppercase text-[var(--accent)]">
-                  Pilihan Desain
+                <p className="font-body text-xs tracking-[0.14em] text-[var(--accent)]">
+                  Koleksi Desain
                 </p>
                 <h2 className="font-display text-3xl md:text-4xl font-light text-[var(--text-primary)]">
-                  Desain siap pakai yang mudah disesuaikan.
+                  Desain bernuansa editorial yang siap disesuaikan.
                 </h2>
               </div>
               <Link
                 href="/templates"
                 className="inline-flex items-center min-h-[44px] font-body text-sm text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent)] whitespace-nowrap shrink-0"
               >
-                Lihat Semua {TEMPLATE_CATALOG.length} Desain
+                Lihat Koleksi Desain ({TEMPLATE_CATALOG.length})
               </Link>
             </div>
 
@@ -234,11 +269,11 @@ export default async function KalaNikahHomePage() {
         <section className="border-t border-[var(--border-subtle)] bg-[var(--bg-secondary)]">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 md:py-16 space-y-8">
             <div className="max-w-xl space-y-1.5">
-              <p className="font-body text-xs tracking-[0.18em] uppercase text-[var(--accent)]">
+              <p className="font-body text-xs tracking-[0.14em] text-[var(--accent)]">
                 Cara Kerja
               </p>
               <h2 className="font-display text-3xl md:text-4xl font-light text-[var(--text-primary)]">
-                Tiga langkah mudah sampai siap dibagikan.
+                Tiga langkah tenang sampai siap dibagikan.
               </h2>
             </div>
 
@@ -303,12 +338,18 @@ export default async function KalaNikahHomePage() {
                       href="/templates"
                       className="btn-editorial inline-flex items-center justify-center min-h-[44px] !w-auto !px-5 whitespace-nowrap shrink-0"
                     >
-                      Mulai Susun Gratis
+                      Mulai Buat Gratis
                     </Link>
                   </div>
                 )}
 
-                <div className="grid gap-5 md:grid-cols-2">
+                <div
+                  className={
+                    paidPlans.length === 1
+                      ? "grid gap-5 max-w-2xl"
+                      : "grid gap-5 md:grid-cols-2"
+                  }
+                >
                   {paidPlans.map((pkg) => (
                     <article
                       key={pkg.code}
@@ -417,8 +458,8 @@ export default async function KalaNikahHomePage() {
               href="/templates"
               className="btn-editorial-filled inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 !w-auto !py-3 !px-7 min-h-[48px]"
             >
-              Pilih Desain &amp; Mulai Gratis
-              <ArrowRight size={15} strokeWidth={1.6} />
+              Mulai Buat Gratis
+              <ArrowRight size={15} strokeWidth={1.6} aria-hidden="true" />
             </Link>
           </div>
         </section>

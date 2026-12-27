@@ -191,11 +191,11 @@ export function PlatformAdminClient({
         body: JSON.stringify({ action }),
       });
       const json = (await res.json().catch(() => ({}))) as { error?: string };
-      if (!res.ok) throw new Error(json.error || "Gagal menjalankan aksi tenant.");
+      if (!res.ok) throw new Error(json.error || "Gagal menjalankan aksi pada undangan.");
       await refreshOverview();
       const msg =
         action === "grant_premium"
-          ? "Override paket Premium diberikan ke workspace."
+          ? "Akses manual paket Premium diberikan."
           : "Status undangan berhasil diperbarui.";
       setFeedback({
         kind: "ok",
@@ -249,7 +249,7 @@ export function PlatformAdminClient({
               className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 font-body text-xs text-[var(--admin-bar-muted)] hover:text-white transition-colors min-h-[36px]"
             >
               <ArrowLeft size={14} strokeWidth={1.6} aria-hidden="true" />
-              Workspace
+              Dashboard
             </Link>
             <span aria-hidden="true" className="text-white/20">
               /
@@ -344,10 +344,10 @@ export function PlatformAdminClient({
               { key: "resellers", label: "Reseller & Poin" },
               { key: "packages", label: "Paket & Harga", count: overview.packages.length },
               { key: "invitations", label: "Undangan", count: overview.invitations.length },
-              { key: "workspaces", label: "Workspace", count: overview.workspaces.length },
+              { key: "workspaces", label: "Akun & Studio", count: overview.workspaces.length },
               { key: "customers", label: "Pengguna", count: overview.customers.length },
               { key: "entitlements", label: "Hak Akses", count: overview.entitlements.length },
-              { key: "music", label: "Music Library" },
+              { key: "music", label: "Koleksi Musik" },
               { key: "audit", label: "Log Audit", count: overview.auditLogs.length },
               { key: "reconciliation", label: "Rekonsiliasi" },
             ]}
@@ -380,7 +380,7 @@ export function PlatformAdminClient({
                   setSearch(e.target.value);
                   setPage(1);
                 }}
-                placeholder="Cari kode pesanan, judul, atau slug..."
+                placeholder="Cari kode pesanan, judul, atau tautan..."
                 className="input-box flex-1 sm:w-64"
               />
             </div>
@@ -441,7 +441,7 @@ export function PlatformAdminClient({
                                   onClick={() =>
                                     setConfirmAction({
                                       title: `Verifikasi lunas ${order.orderCode}?`,
-                                      description: `Tindakan ini menandai pesanan ${order.packageName} sebesar ${formatIdr(order.finalAmountIdr)} sebagai Lunas dan langsung mengaktifkan hak akses ke workspace pelanggan.`,
+                                      description: `Tindakan ini menandai pesanan ${order.packageName} sebesar ${formatIdr(order.finalAmountIdr)} sebagai Lunas dan langsung mengaktifkan hak akses ke akun pelanggan.`,
                                       confirmLabel: "Verifikasi Lunas",
                                       run: () => handleOrderAction(order.id, "mark_paid"),
                                     })
@@ -565,7 +565,7 @@ export function PlatformAdminClient({
               <EmptyState
                 eyebrow="Undangan"
                 title="Tidak ada undangan ditemukan"
-                description="Coba ubah kata kunci pencarian untuk menampilkan daftar undangan tenant lain."
+                description="Coba ubah kata kunci pencarian untuk menampilkan daftar undangan pelanggan lain."
               />
             ) : (
               <>
@@ -574,7 +574,7 @@ export function PlatformAdminClient({
                     <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
                       <tr>
                         <th className="px-4 py-3 font-medium">Undangan</th>
-                        <th className="px-4 py-3 font-medium">Slug</th>
+                        <th className="px-4 py-3 font-medium">Tautan</th>
                         <th className="px-4 py-3 font-medium">Status</th>
                         <th className="px-4 py-3 font-medium text-right">Tindakan</th>
                       </tr>
@@ -615,7 +615,7 @@ export function PlatformAdminClient({
                                 setConfirmAction({
                                   title: `Beri akses Premium ke "${inv.title}"?`,
                                   description:
-                                    "Override administratif ini membuka fitur Premium tanpa pesanan berbayar dan akan dicatat di log audit.",
+                                    "Akses manual ini membuka fitur Premium tanpa pesanan berbayar dan akan dicatat di log audit.",
                                   confirmLabel: "Beri Akses Premium",
                                   run: () => handleInvitationAction(inv.id, "grant_premium"),
                                 })
@@ -650,7 +650,7 @@ export function PlatformAdminClient({
                                   setConfirmAction({
                                     title: `Pulihkan "${inv.title}" ke Draft?`,
                                     description:
-                                      "Undangan dapat kembali disunting di workspace pemiliknya, namun belum otomatis tayang ke publik.",
+                                      "Undangan dapat kembali disunting di akun pemiliknya, namun belum otomatis tayang ke publik.",
                                     confirmLabel: "Pulihkan Draft",
                                     run: () => handleInvitationAction(inv.id, "restore_draft"),
                                   })
@@ -683,14 +683,14 @@ export function PlatformAdminClient({
           <section className="border border-[var(--border)] bg-[var(--bg-elevated)] overflow-x-auto">
             {overview.workspaces.length === 0 ? (
               <p className="p-8 text-center font-body text-sm text-[var(--text-secondary)]">
-                Belum ada workspace terdaftar.
+                Belum ada akun terdaftar.
               </p>
             ) : (
               <table className="w-full text-left font-body text-sm">
                 <thead className="border-b border-[var(--border-subtle)] text-xs text-[var(--text-tertiary)]">
                   <tr>
-                    <th className="px-4 py-3 font-normal">Nama Workspace</th>
-                    <th className="px-4 py-3 font-normal">Slug</th>
+                    <th className="px-4 py-3 font-normal">Nama Akun / Studio</th>
+                    <th className="px-4 py-3 font-normal">Tautan</th>
                     <th className="px-4 py-3 font-normal">Undangan</th>
                     <th className="px-4 py-3 font-normal">Dibuat</th>
                   </tr>

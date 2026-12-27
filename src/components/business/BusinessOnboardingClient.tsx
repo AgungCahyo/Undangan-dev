@@ -362,8 +362,8 @@ export function BusinessOnboardingClient({
         </h1>
         <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed max-w-[65ch]">
           Tanpa pengajuan maupun menunggu persetujuan manual. Pilih paket poin prabayar, selesaikan
-          pembayaran, dan workspace reseller Anda akan langsung aktif otomatis bersama saldo poin
-          siap pakai. Workspace Personal Anda tetap terpisah dan bisa diakses kapan saja.
+          pembayaran, dan akun reseller Anda akan langsung aktif otomatis bersama saldo poin
+          siap pakai. Akun Personal Anda tetap terpisah dan bisa diakses kapan saja.
         </p>
 
         {/* Simple 4-step flow indicator */}
@@ -404,7 +404,7 @@ export function BusinessOnboardingClient({
                 Akses Reseller Aktif
               </p>
               <h2 className="font-display text-2xl font-light text-[var(--text-primary)]">
-                Workspace reseller Anda sudah siap digunakan.
+                Akun reseller Anda sudah siap digunakan.
               </h2>
               <p className="font-body text-sm text-[var(--text-secondary)]">
                 Saldo poin telah dikreditkan sesuai paket yang dibayar. Anda dapat mulai membuat
@@ -639,7 +639,7 @@ export function BusinessOnboardingClient({
                               className="text-[var(--accent)] shrink-0 mt-0.5"
                               aria-hidden="true"
                             />
-                            <span>Aktivasi workspace reseller otomatis setelah bayar</span>
+                            <span>Akses reseller aktif otomatis setelah bayar</span>
                           </li>
                           <li className="flex items-start gap-2">
                             <Check

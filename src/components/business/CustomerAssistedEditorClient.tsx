@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Check, Lock, Upload } from "lucide-react";
 import { BRAND_NAME } from "@/src/config/brand";
 import { useToast } from "@/src/components/ui/Toast";
@@ -35,12 +35,19 @@ export interface AssistedEditorBranding {
   tenantType: "personal" | "reseller" | "whitelabel";
 }
 
+export interface AssistedEditorGalleryItem {
+  id: string;
+  src: string;
+  alt: string;
+}
+
 export interface AssistedEditorMediaState {
   coverUrl: string;
   bridePhotoUrl: string;
   groomPhotoUrl: string;
   hasGallery: boolean;
   galleryCount: number;
+  galleryItems?: AssistedEditorGalleryItem[];
 }
 
 interface CustomerAssistedEditorClientProps {
@@ -48,10 +55,14 @@ interface CustomerAssistedEditorClientProps {
   title: string;
   expiresAt: string;
   branding?: AssistedEditorBranding | null;
+  designLabel?: string;
+  designPreviewImage?: string;
   allowMedia?: boolean;
   initialMedia?: AssistedEditorMediaState;
   initialFields: AssistedEditorFields;
 }
+
+const MAX_ASSISTED_GALLERY_COUNT = 12;
 
 function formatExpiry(iso: string): string {
   const date = new Date(iso);
@@ -61,6 +72,14 @@ function formatExpiry(iso: string): string {
     month: "long",
     year: "numeric",
   });
+}
+
+function normalizeFields(raw: AssistedEditorFields): AssistedEditorFields {
+  return {
+    ...raw,
+    brideParents: [raw.brideParents[0] ?? "", raw.brideParents[1] ?? ""],
+    groomParents: [raw.groomParents[0] ?? "", raw.groomParents[1] ?? ""],
+  };
 }
 
 /**
@@ -73,22 +92,17 @@ export function CustomerAssistedEditorClient({
   title,
   expiresAt,
   branding,
+  designLabel,
+  designPreviewImage,
   allowMedia = false,
   initialMedia,
   initialFields,
 }: CustomerAssistedEditorClientProps) {
   const toast = useToast();
-  const [fields, setFields] = useState<AssistedEditorFields>({
-    ...initialFields,
-    brideParents: [
-      initialFields.brideParents[0] ?? "",
-      initialFields.brideParents[1] ?? "",
-    ],
-    groomParents: [
-      initialFields.groomParents[0] ?? "",
-      initialFields.groomParents[1] ?? "",
-    ],
-  });
+  const [fields, setFields] = useState<AssistedEditorFields>(() => normalizeFields(initialFields));
+  const [lastSavedSnapshot, setLastSavedSnapshot] = useState<string>(() =>
+    JSON.stringify(normalizeFields(initialFields))
+  );
   const [media, setMedia] = useState<AssistedEditorMediaState>(
     initialMedia ?? {
       coverUrl: "",
@@ -96,18 +110,36 @@ export function CustomerAssistedEditorClient({
       groomPhotoUrl: "",
       hasGallery: false,
       galleryCount: 0,
+      galleryItems: [],
     }
   );
-  const [uploadingSlot, setUploadingSlot] = useState<"cover" | "bride" | "groom" | "gallery" | null>(null);
-  const [mediaNotice, setMediaNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const [uploadingSlot, setUploadingSlot] = useState<"cover" | "bride" | "groom" | "gallery" | null>(
+    null
+  );
+  const [mediaNotice, setMediaNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(
+    null
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<string | null>(null);
 
+  const isDirty = JSON.stringify(fields) !== lastSavedSnapshot;
   const partnerName = branding?.displayName?.trim() || "";
+  const partnerLabel = partnerName || "tim undangan Anda";
   const accentColor = branding?.accentColor ?? "var(--accent)";
   const hidePlatformCredit =
     branding?.tenantType === "whitelabel" && branding.hidePlatformBadge;
+  const galleryItems = media.galleryItems ?? [];
+
+  useEffect(() => {
+    if (!isDirty) return;
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [isDirty]);
 
   function updateEventField(index: number, patch: Partial<AssistedEditorEventField>) {
     setFields((prev) => ({
@@ -116,7 +148,10 @@ export function CustomerAssistedEditorClient({
     }));
   }
 
-  async function handlePhotoUpload(slot: "cover" | "bride" | "groom" | "gallery", file: File | null) {
+  async function handlePhotoUpload(
+    slot: "cover" | "bride" | "groom" | "gallery",
+    file: File | null
+  ) {
     if (!file) return;
     setMediaNotice(null);
     if (file.size > 5 * 1024 * 1024) {
@@ -138,17 +173,30 @@ export function CustomerAssistedEditorClient({
         setMediaNotice({ tone: "error", text: json.error ?? "Gagal mengunggah foto." });
         return;
       }
+      const nextUrl = json.publicUrl;
       setMedia((prev) => ({
         ...prev,
-        ...(slot === "cover" ? { coverUrl: json.publicUrl! } : {}),
-        ...(slot === "bride" ? { bridePhotoUrl: json.publicUrl! } : {}),
-        ...(slot === "groom" ? { groomPhotoUrl: json.publicUrl! } : {}),
-        ...(slot === "gallery" ? { galleryCount: prev.galleryCount + 1 } : {}),
+        ...(slot === "cover" ? { coverUrl: nextUrl } : {}),
+        ...(slot === "bride" ? { bridePhotoUrl: nextUrl } : {}),
+        ...(slot === "groom" ? { groomPhotoUrl: nextUrl } : {}),
+        ...(slot === "gallery"
+          ? {
+              galleryCount: prev.galleryCount + 1,
+              galleryItems: [
+                ...(prev.galleryItems ?? []),
+                {
+                  id: `uploaded-${Date.now()}`,
+                  src: nextUrl,
+                  alt: "Foto galeri undangan",
+                },
+              ],
+            }
+          : {}),
       }));
       const msg =
         slot === "gallery"
-          ? "Foto berhasil ditambahkan ke galeri draft."
-          : "Foto berhasil diperbarui pada draft undangan.";
+          ? "Foto berhasil ditambahkan ke galeri undangan."
+          : "Foto berhasil diperbarui pada undangan.";
       setMediaNotice({ tone: "ok", text: msg });
       toast.success(msg);
     } catch {
@@ -197,11 +245,12 @@ export function CustomerAssistedEditorClient({
       });
       const json = (await res.json().catch(() => ({}))) as { error?: string; updatedAt?: string };
       if (!res.ok) {
-        setError(json.error ?? "Gagal menyimpan perubahan draft.");
+        setError(json.error ?? "Gagal menyimpan perubahan data undangan.");
         return;
       }
+      setLastSavedSnapshot(JSON.stringify(fields));
       setSavedAt(json.updatedAt ?? new Date().toISOString());
-      toast.success("Data draft undangan berhasil disimpan.");
+      toast.success("Data undangan berhasil disimpan.");
     } catch {
       setError("Koneksi terputus saat menyimpan. Silakan coba kembali.");
     } finally {
@@ -211,50 +260,76 @@ export function CustomerAssistedEditorClient({
 
   return (
     <div
-      className="min-h-screen bg-[var(--bg-primary)] py-10 px-4 sm:px-6 flex flex-col"
+      className="min-h-screen bg-[var(--bg-primary)] py-8 sm:py-12 px-4 sm:px-6 flex flex-col"
       style={partnerName ? { borderTop: `3px solid ${accentColor}` } : undefined}
     >
-      <div className="max-w-2xl w-full mx-auto space-y-6 flex-1">
-        <header className="border-b border-[var(--border-subtle)] pb-5 space-y-3">
-          {partnerName ? (
-            <div className="flex items-center gap-2.5">
-              {branding?.logoUrl ? (
-                /* eslint-disable-next-line @next/next/no-img-element */
+      <div className="max-w-3xl w-full mx-auto space-y-6 flex-1">
+        <header className="border-b border-[var(--border)] pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-5">
+          <div className="space-y-3 min-w-0">
+            {partnerName ? (
+              <div className="flex items-center gap-2.5">
+                {branding?.logoUrl ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={branding.logoUrl}
+                    alt={`Logo ${partnerName}`}
+                    referrerPolicy="no-referrer"
+                    className="h-7 w-auto max-w-[120px] object-contain"
+                  />
+                ) : null}
+                <span className="font-display text-xl font-light text-[var(--text-primary)]">
+                  {partnerName}
+                </span>
+              </div>
+            ) : null}
+            <div
+              className="inline-flex items-center gap-2 font-body text-xs tracking-[0.12em]"
+              style={{ color: accentColor }}
+            >
+              <Lock size={13} aria-hidden="true" />
+              <span>Formulir Data Undangan</span>
+            </div>
+            <h1 className="font-display text-3xl sm:text-4xl font-light text-[var(--text-primary)]">
+              {title}
+            </h1>
+            <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed max-w-[58ch]">
+              Lengkapi cerita dan detail acara pernikahan Anda di bawah ini. Data akan ditinjau oleh{" "}
+              {partnerLabel} sebelum undangan ditayangkan. Tautan berlaku hingga{" "}
+              <strong className="font-medium text-[var(--text-primary)]">
+                {formatExpiry(expiresAt)}
+              </strong>
+              .
+            </p>
+          </div>
+
+          {designPreviewImage ? (
+            <div className="shrink-0 flex sm:flex-col items-center sm:items-end gap-3">
+              <div className="w-20 sm:w-24 aspect-[3/4] overflow-hidden border border-[var(--border)] bg-[var(--bg-secondary)]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={branding.logoUrl}
-                  alt={`Logo ${partnerName}`}
-                  className="h-7 w-auto max-w-[120px] object-contain"
+                  src={designPreviewImage}
+                  alt={designLabel ? `Desain ${designLabel}` : "Desain undangan pilihan"}
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-cover"
                 />
+              </div>
+              {designLabel ? (
+                <div className="sm:text-right">
+                  <p className="font-body text-[11px] text-[var(--text-tertiary)]">
+                    Desain Pilihan
+                  </p>
+                  <p className="font-display text-base text-[var(--text-primary)] leading-tight">
+                    {designLabel}
+                  </p>
+                </div>
               ) : null}
-              <span className="font-display text-xl font-light text-[var(--text-primary)]">
-                {partnerName}
-              </span>
             </div>
           ) : null}
-          <div
-            className="inline-flex items-center gap-2 font-body text-[11px] tracking-[0.16em] uppercase"
-            style={{ color: accentColor }}
-          >
-            <Lock size={12} aria-hidden="true" />
-            <span>Formulir Isi Data Undangan</span>
-          </div>
-          <h1 className="font-display text-3xl sm:text-4xl font-light text-[var(--text-primary)]">
-            {title}
-          </h1>
-          <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
-            Lengkapi data utama undangan Anda di bawah ini. Perubahan tersimpan sebagai draft
-            untuk ditinjau {partnerName || "penyedia layanan Anda"} sebelum dipublikasikan. Tautan
-            ini berlaku hingga{" "}
-            <strong className="font-medium text-[var(--text-primary)]">
-              {formatExpiry(expiresAt)}
-            </strong>
-            .
-          </p>
         </header>
 
         <form
           onSubmit={handleSubmit}
-          className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-8 space-y-6"
+          className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 sm:p-8 space-y-8"
         >
           {error ? (
             <div
@@ -265,21 +340,21 @@ export function CustomerAssistedEditorClient({
             </div>
           ) : null}
 
-          {savedAt ? (
+          {savedAt && !isDirty ? (
             <div
               role="status"
-              className="border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-4 py-3 font-body text-sm text-[var(--status-success)] flex items-center gap-2"
+              className="border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-4 py-3 font-body text-sm text-[var(--status-success)] flex items-start gap-2.5"
             >
-              <Check size={16} aria-hidden="true" />
+              <Check size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
               <span>
-                Data draft berhasil disimpan. Anda dapat menutup halaman ini atau memperbaruinya
+                Data undangan berhasil disimpan. Anda dapat menutup halaman ini atau memperbaruinya
                 kembali selama tautan masih aktif.
               </span>
             </div>
           ) : null}
 
           <fieldset className="space-y-4">
-            <legend className="font-body text-xs uppercase tracking-[0.14em] text-[var(--text-primary)] border-b border-[var(--border-subtle)] pb-2 w-full">
+            <legend className="font-display text-xl font-light text-[var(--text-primary)] border-b border-[var(--border-subtle)] pb-2 w-full">
               Data Mempelai Wanita
             </legend>
             <div className="grid sm:grid-cols-3 gap-4">
@@ -296,7 +371,7 @@ export function CustomerAssistedEditorClient({
                   maxLength={80}
                   value={fields.brideFullName}
                   onChange={(e) => setFields((p) => ({ ...p, brideFullName: e.target.value }))}
-                  className="w-full min-h-[42px] border border-[var(--border)] bg-[var(--bg-primary)] px-3.5 py-2 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
+                  className="input-box min-h-[44px]"
                 />
               </div>
               <div className="space-y-1.5">
@@ -312,7 +387,7 @@ export function CustomerAssistedEditorClient({
                   maxLength={40}
                   value={fields.brideShortName}
                   onChange={(e) => setFields((p) => ({ ...p, brideShortName: e.target.value }))}
-                  className="w-full min-h-[42px] border border-[var(--border)] bg-[var(--bg-primary)] px-3.5 py-2 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
+                  className="input-box min-h-[44px]"
                 />
               </div>
             </div>
@@ -336,7 +411,7 @@ export function CustomerAssistedEditorClient({
                     }))
                   }
                   placeholder="Bapak ..."
-                  className="w-full min-h-[42px] border border-[var(--border)] bg-[var(--bg-primary)] px-3.5 py-2 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
+                  className="input-box min-h-[44px]"
                 />
               </div>
               <div className="space-y-1.5">
@@ -358,14 +433,14 @@ export function CustomerAssistedEditorClient({
                     }))
                   }
                   placeholder="Ibu ..."
-                  className="w-full min-h-[42px] border border-[var(--border)] bg-[var(--bg-primary)] px-3.5 py-2 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
+                  className="input-box min-h-[44px]"
                 />
               </div>
             </div>
           </fieldset>
 
           <fieldset className="space-y-4">
-            <legend className="font-body text-xs uppercase tracking-[0.14em] text-[var(--text-primary)] border-b border-[var(--border-subtle)] pb-2 w-full">
+            <legend className="font-display text-xl font-light text-[var(--text-primary)] border-b border-[var(--border-subtle)] pb-2 w-full">
               Data Mempelai Pria
             </legend>
             <div className="grid sm:grid-cols-3 gap-4">
@@ -382,7 +457,7 @@ export function CustomerAssistedEditorClient({
                   maxLength={80}
                   value={fields.groomFullName}
                   onChange={(e) => setFields((p) => ({ ...p, groomFullName: e.target.value }))}
-                  className="w-full min-h-[42px] border border-[var(--border)] bg-[var(--bg-primary)] px-3.5 py-2 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
+                  className="input-box min-h-[44px]"
                 />
               </div>
               <div className="space-y-1.5">
@@ -398,7 +473,7 @@ export function CustomerAssistedEditorClient({
                   maxLength={40}
                   value={fields.groomShortName}
                   onChange={(e) => setFields((p) => ({ ...p, groomShortName: e.target.value }))}
-                  className="w-full min-h-[42px] border border-[var(--border)] bg-[var(--bg-primary)] px-3.5 py-2 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
+                  className="input-box min-h-[44px]"
                 />
               </div>
             </div>
@@ -422,7 +497,7 @@ export function CustomerAssistedEditorClient({
                     }))
                   }
                   placeholder="Bapak ..."
-                  className="w-full min-h-[42px] border border-[var(--border)] bg-[var(--bg-primary)] px-3.5 py-2 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
+                  className="input-box min-h-[44px]"
                 />
               </div>
               <div className="space-y-1.5">
@@ -444,40 +519,37 @@ export function CustomerAssistedEditorClient({
                     }))
                   }
                   placeholder="Ibu ..."
-                  className="w-full min-h-[42px] border border-[var(--border)] bg-[var(--bg-primary)] px-3.5 py-2 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
+                  className="input-box min-h-[44px]"
                 />
               </div>
             </div>
           </fieldset>
 
-          <div className="space-y-1.5">
-            <label
-              htmlFor="edit-wedding-date"
-              className="block font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]"
-            >
-              Tanggal Pernikahan Utama
-            </label>
-            <input
-              id="edit-wedding-date"
-              type="date"
-              value={fields.weddingDate}
-              onChange={(e) => setFields((p) => ({ ...p, weddingDate: e.target.value }))}
-              className="w-full sm:w-64 min-h-[42px] border border-[var(--border)] bg-[var(--bg-primary)] px-3.5 py-2 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
-            />
-          </div>
+          <fieldset className="space-y-4">
+            <legend className="font-display text-xl font-light text-[var(--text-primary)] border-b border-[var(--border-subtle)] pb-2 w-full">
+              Jadwal &amp; Lokasi Acara
+            </legend>
+            <div className="space-y-1.5">
+              <label
+                htmlFor="edit-wedding-date"
+                className="block font-body text-xs text-[var(--text-secondary)]"
+              >
+                Tanggal Pernikahan Utama
+              </label>
+              <input
+                id="edit-wedding-date"
+                type="date"
+                value={fields.weddingDate}
+                onChange={(e) => setFields((p) => ({ ...p, weddingDate: e.target.value }))}
+                className="input-box sm:w-64 min-h-[44px]"
+              />
+            </div>
 
-          {fields.events.length > 0 ? (
-            <fieldset className="space-y-4">
-              <legend className="font-body text-xs uppercase tracking-[0.14em] text-[var(--text-primary)] border-b border-[var(--border-subtle)] pb-2 w-full">
-                Detail Acara
-              </legend>
-              <div className="space-y-4">
+            {fields.events.length > 0 ? (
+              <div className="divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
                 {fields.events.map((ev, idx) => (
-                  <div
-                    key={ev.id}
-                    className="border border-[var(--border-subtle)] bg-[var(--bg-primary)]/50 p-4 space-y-3"
-                  >
-                    <div className="grid sm:grid-cols-2 gap-3">
+                  <div key={ev.id} className="py-5 space-y-3 first:pt-4 last:pb-1">
+                    <div className="grid sm:grid-cols-2 gap-3.5">
                       <div className="space-y-1">
                         <label
                           htmlFor={`edit-ev-title-${ev.id}`}
@@ -491,7 +563,7 @@ export function CustomerAssistedEditorClient({
                           maxLength={120}
                           value={ev.title}
                           onChange={(e) => updateEventField(idx, { title: e.target.value })}
-                          className="w-full min-h-[40px] border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 font-body text-sm text-[var(--text-primary)]"
+                          className="input-box min-h-[44px]"
                         />
                       </div>
                       <div className="space-y-1">
@@ -506,7 +578,7 @@ export function CustomerAssistedEditorClient({
                           type="date"
                           value={ev.dateISO}
                           onChange={(e) => updateEventField(idx, { dateISO: e.target.value })}
-                          className="w-full min-h-[40px] border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 font-body text-sm text-[var(--text-primary)]"
+                          className="input-box min-h-[44px]"
                         />
                       </div>
                       <div className="space-y-1">
@@ -522,7 +594,7 @@ export function CustomerAssistedEditorClient({
                           maxLength={60}
                           value={ev.timeText}
                           onChange={(e) => updateEventField(idx, { timeText: e.target.value })}
-                          className="w-full min-h-[40px] border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 font-body text-sm text-[var(--text-primary)]"
+                          className="input-box min-h-[44px]"
                         />
                       </div>
                       <div className="space-y-1">
@@ -538,7 +610,7 @@ export function CustomerAssistedEditorClient({
                           maxLength={160}
                           value={ev.venue}
                           onChange={(e) => updateEventField(idx, { venue: e.target.value })}
-                          className="w-full min-h-[40px] border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 font-body text-sm text-[var(--text-primary)]"
+                          className="input-box min-h-[44px]"
                         />
                       </div>
                     </div>
@@ -555,79 +627,87 @@ export function CustomerAssistedEditorClient({
                         maxLength={400}
                         value={ev.address}
                         onChange={(e) => updateEventField(idx, { address: e.target.value })}
-                        className="w-full border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 font-body text-sm text-[var(--text-primary)]"
+                        className="input-box py-2.5"
                       />
                     </div>
                   </div>
                 ))}
               </div>
-            </fieldset>
-          ) : null}
+            ) : null}
+          </fieldset>
 
-          <div className="space-y-1.5">
-            <label
-              htmlFor="edit-quote"
-              className="block font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]"
-            >
-              Kutipan Pembuka (Opsional)
-            </label>
-            <textarea
-              id="edit-quote"
-              rows={3}
-              maxLength={500}
-              value={fields.openingQuote}
-              onChange={(e) => setFields((p) => ({ ...p, openingQuote: e.target.value }))}
-              className="w-full border border-[var(--border)] bg-[var(--bg-primary)] px-3.5 py-2.5 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
-            />
-            <p className="font-body text-[11px] text-[var(--text-tertiary)] text-right">
-              {fields.openingQuote.length}/500
-            </p>
-          </div>
+          <fieldset className="space-y-4">
+            <legend className="font-display text-xl font-light text-[var(--text-primary)] border-b border-[var(--border-subtle)] pb-2 w-full">
+              Pesan &amp; Kutipan
+            </legend>
+            <div className="space-y-1.5">
+              <label
+                htmlFor="edit-quote"
+                className="block font-body text-xs text-[var(--text-secondary)]"
+              >
+                Kutipan Pembuka (Opsional)
+              </label>
+              <textarea
+                id="edit-quote"
+                rows={3}
+                maxLength={500}
+                value={fields.openingQuote}
+                onChange={(e) => setFields((p) => ({ ...p, openingQuote: e.target.value }))}
+                className="input-box py-2.5"
+              />
+              <p className="font-body text-xs text-[var(--text-tertiary)] text-right tabular-nums">
+                {fields.openingQuote.length} / 500
+              </p>
+            </div>
 
-          <div className="space-y-1.5">
-            <label
-              htmlFor="edit-closing"
-              className="block font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]"
-            >
-              Pesan Penutup (Opsional)
-            </label>
-            <textarea
-              id="edit-closing"
-              rows={3}
-              maxLength={400}
-              value={fields.closingMessage}
-              onChange={(e) => setFields((p) => ({ ...p, closingMessage: e.target.value }))}
-              className="w-full border border-[var(--border)] bg-[var(--bg-primary)] px-3.5 py-2.5 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
-            />
-            <p className="font-body text-[11px] text-[var(--text-tertiary)] text-right">
-              {fields.closingMessage.length}/400
-            </p>
-          </div>
+            <div className="space-y-1.5">
+              <label
+                htmlFor="edit-closing"
+                className="block font-body text-xs text-[var(--text-secondary)]"
+              >
+                Pesan Penutup (Opsional)
+              </label>
+              <textarea
+                id="edit-closing"
+                rows={3}
+                maxLength={400}
+                value={fields.closingMessage}
+                onChange={(e) => setFields((p) => ({ ...p, closingMessage: e.target.value }))}
+                className="input-box py-2.5"
+              />
+              <p className="font-body text-xs text-[var(--text-tertiary)] text-right tabular-nums">
+                {fields.closingMessage.length} / 400
+              </p>
+            </div>
+          </fieldset>
 
-          <div className="pt-3 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <p className="font-body text-xs text-[var(--text-tertiary)]">
-              Hanya memperbarui draft. Publikasi dilakukan oleh{" "}
-              {partnerName || "penyedia layanan Anda"}.
-            </p>
+          <div className="pt-4 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-0.5">
+              <p className="font-body text-xs text-[var(--text-secondary)]">
+                {isDirty
+                  ? "Ada perubahan yang belum disimpan."
+                  : `Perubahan akan ditinjau oleh ${partnerLabel} sebelum tayang.`}
+              </p>
+            </div>
             <button
               type="submit"
               disabled={saving}
-              className="btn-editorial-filled !w-auto !py-2.5 !px-6 min-h-[44px] whitespace-nowrap disabled:opacity-60"
+              className="btn-editorial-filled !w-auto !py-3 !px-6 min-h-[48px] whitespace-nowrap disabled:opacity-60"
             >
-              {saving ? "Menyimpan..." : "Simpan Data Draft"}
+              {saving ? "Menyimpan..." : "Simpan Data Undangan"}
             </button>
           </div>
         </form>
 
         {allowMedia ? (
-          <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-8 space-y-5">
-            <div className="space-y-1 border-b border-[var(--border-subtle)] pb-3">
+          <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 sm:p-8 space-y-6">
+            <div className="space-y-1.5 border-b border-[var(--border-subtle)] pb-3">
               <h2 className="font-display text-2xl font-light text-[var(--text-primary)]">
-                Unggah Foto Undangan
+                Foto Undangan
               </h2>
-              <p className="font-body text-xs text-[var(--text-secondary)]">
-                Format JPG, PNG, atau WebP (maksimal 5 MB per foto). Foto langsung tersimpan ke
-                draft untuk ditinjau {partnerName || "penyedia layanan Anda"}.
+              <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
+                Gunakan format JPG, PNG, atau WebP dengan ukuran maksimal 5 MB per foto. Foto akan
+                langsung ditinjau oleh {partnerLabel}.
               </p>
             </div>
 
@@ -654,7 +734,7 @@ export function CustomerAssistedEditorClient({
               ).map((item) => (
                 <div
                   key={item.slot}
-                  className="border border-[var(--border-subtle)] bg-[var(--bg-primary)]/50 p-3 space-y-3 flex flex-col justify-between"
+                  className="border border-[var(--border-subtle)] bg-[var(--bg-primary)]/50 p-3.5 space-y-3 flex flex-col justify-between"
                 >
                   <div className="space-y-2">
                     <p className="font-body text-xs font-medium text-[var(--text-primary)]">
@@ -666,19 +746,28 @@ export function CustomerAssistedEditorClient({
                         <img
                           src={item.url}
                           alt={item.label}
+                          referrerPolicy="no-referrer"
                           className="h-full w-full object-cover"
                         />
                       </div>
-                    ) : null}
+                    ) : (
+                      <div className="aspect-[4/3] border border-dashed border-[var(--border)] bg-[var(--bg-primary)] flex items-center justify-center font-body text-xs text-[var(--text-tertiary)]">
+                        Belum ada foto
+                      </div>
+                    )}
                   </div>
                   <label
                     htmlFor={`share-photo-${item.slot}`}
-                    className={`min-h-[38px] border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 font-body text-xs text-[var(--text-primary)] inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[var(--bg-primary)] ${
+                    className={`min-h-[44px] border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 font-body text-xs text-[var(--text-primary)] inline-flex items-center justify-center gap-1.5 cursor-pointer hover:border-[var(--text-primary)] transition-colors ${
                       uploadingSlot === item.slot ? "opacity-60 pointer-events-none" : ""
                     }`}
                   >
-                    <Upload size={12} aria-hidden="true" />
-                    {uploadingSlot === item.slot ? "Mengunggah..." : "Ganti Foto"}
+                    <Upload size={13} aria-hidden="true" />
+                    {uploadingSlot === item.slot
+                      ? "Mengunggah..."
+                      : item.url
+                        ? "Ganti Foto"
+                        : "Pilih Foto"}
                   </label>
                   <input
                     id={`share-photo-${item.slot}`}
@@ -697,33 +786,68 @@ export function CustomerAssistedEditorClient({
             </div>
 
             {media.hasGallery ? (
-              <div className="pt-3 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <p className="font-body text-xs text-[var(--text-secondary)]">
-                  Galeri foto saat ini: <strong className="text-[var(--text-primary)]">{media.galleryCount}</strong> / 12 foto.
-                </p>
-                <label
-                  htmlFor="share-photo-gallery"
-                  className={`min-h-[40px] border border-[var(--border)] bg-[var(--bg-primary)] px-4 py-2 font-body text-xs text-[var(--text-primary)] inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[var(--bg-elevated)] ${
-                    uploadingSlot === "gallery" || media.galleryCount >= 12
-                      ? "opacity-60 pointer-events-none"
-                      : ""
-                  }`}
-                >
-                  <Upload size={12} aria-hidden="true" />
-                  {uploadingSlot === "gallery" ? "Mengunggah..." : "Tambah ke Galeri"}
-                </label>
-                <input
-                  id="share-photo-gallery"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  className="sr-only"
-                  disabled={uploadingSlot !== null || media.galleryCount >= 12}
-                  onChange={(e) => {
-                    const chosen = e.target.files?.[0] ?? null;
-                    e.target.value = "";
-                    void handlePhotoUpload("gallery", chosen);
-                  }}
-                />
+              <div className="pt-5 border-t border-[var(--border-subtle)] space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="space-y-0.5">
+                    <p className="font-body text-sm font-medium text-[var(--text-primary)]">
+                      Galeri Foto ({media.galleryCount} / {MAX_ASSISTED_GALLERY_COUNT})
+                    </p>
+                    <p className="font-body text-xs text-[var(--text-secondary)]">
+                      Tautan ini mendukung hingga {MAX_ASSISTED_GALLERY_COUNT} foto galeri. Untuk
+                      menghapus atau menyusun ulang foto, hubungi {partnerLabel}.
+                    </p>
+                  </div>
+                  <label
+                    htmlFor="share-photo-gallery"
+                    className={`min-h-[44px] border border-[var(--border)] bg-[var(--bg-primary)] px-4 py-2 font-body text-xs font-medium text-[var(--text-primary)] inline-flex items-center justify-center gap-1.5 cursor-pointer hover:border-[var(--text-primary)] whitespace-nowrap shrink-0 transition-colors ${
+                      uploadingSlot === "gallery" ||
+                      media.galleryCount >= MAX_ASSISTED_GALLERY_COUNT
+                        ? "opacity-60 pointer-events-none"
+                        : ""
+                    }`}
+                  >
+                    <Upload size={13} aria-hidden="true" />
+                    {uploadingSlot === "gallery" ? "Mengunggah..." : "Tambah ke Galeri"}
+                  </label>
+                  <input
+                    id="share-photo-gallery"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="sr-only"
+                    disabled={
+                      uploadingSlot !== null || media.galleryCount >= MAX_ASSISTED_GALLERY_COUNT
+                    }
+                    onChange={(e) => {
+                      const chosen = e.target.files?.[0] ?? null;
+                      e.target.value = "";
+                      void handlePhotoUpload("gallery", chosen);
+                    }}
+                  />
+                </div>
+
+                {galleryItems.length > 0 ? (
+                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2.5">
+                    {galleryItems.map((photo, idx) => (
+                      <div
+                        key={`${photo.id}-${idx}`}
+                        className="aspect-square overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-primary)]"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={photo.src}
+                          alt={photo.alt || `Foto galeri ${idx + 1}`}
+                          loading="lazy"
+                          referrerPolicy="no-referrer"
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="font-body text-xs text-[var(--text-tertiary)]">
+                    Belum ada foto di galeri. Tambahkan foto kenangan favorit Anda di atas.
+                  </p>
+                )}
               </div>
             ) : null}
           </section>

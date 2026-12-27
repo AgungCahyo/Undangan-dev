@@ -636,7 +636,7 @@ export function LoadingRows({ rows = 4 }: { rows?: number }) {
   );
 }
 
-/* ── Consistent SaaS Section Block Header ── */
+/* ── Shared Editorial Section Header ── */
 export function SectionBlockHeader({
   eyebrow,
   title,
@@ -649,10 +649,14 @@ export function SectionBlockHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
-      <div className="space-y-1 max-w-2xl">
-        {eyebrow ? <p className="eyebrow text-[var(--accent)]">{eyebrow}</p> : null}
-        <h2 className="font-display text-2xl sm:text-3xl font-light text-[var(--text-primary)]">
+    <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
+      <div className="space-y-1.5 max-w-2xl">
+        {eyebrow ? (
+          <p className="font-body text-xs tracking-[0.14em] text-[var(--accent)]">
+            {eyebrow}
+          </p>
+        ) : null}
+        <h2 className="font-display text-2xl sm:text-3xl font-light tracking-tight text-[var(--text-primary)]">
           {title}
         </h2>
         {description ? (

@@ -88,7 +88,7 @@ export function PublicFooter() {
           <span>
             &copy; {year} {BRAND_NAME}. Dirancang untuk perayaan pernikahan di Indonesia.
           </span>
-          <span>Coba gratis · Aktif 12 bulan sejak tayang</span>
+          <span>Coba gratis · Tanpa langganan bulanan</span>
         </div>
       </div>
     </footer>

@@ -56,7 +56,7 @@ export default async function ShareEditPage({ params }: ShareEditPageProps) {
   const galleryItems =
     gallerySec && gallerySec.type === "gallery"
       ? gallerySec.props.items.map((item) => ({
-          id: item.id,
+          id: String(item.id),
           src: item.src,
           alt: item.alt || "Foto galeri undangan",
         }))

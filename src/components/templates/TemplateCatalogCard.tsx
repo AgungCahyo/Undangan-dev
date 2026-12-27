@@ -40,9 +40,9 @@ interface TemplateCatalogCardProps {
 }
 
 /**
- * Single shared editorial template card used by both public `/templates` and
- * authenticated `/dashboard` template discovery. Renders real preview images
- * sourced directly from TEMPLATE_CATALOG with consistent 4:3 framing.
+ * Shared borderless gallery specimen plate used by both public `/templates`
+ * and authenticated `/dashboard`. Lets the invitation artwork lead while
+ * keeping metadata quiet and unboxed.
  */
 export const TemplateCatalogCard = memo(function TemplateCatalogCard({
   item,
@@ -50,7 +50,7 @@ export const TemplateCatalogCard = memo(function TemplateCatalogCard({
   selected = false,
   selectedBadgeLabel = "Dipilih",
   showPairOverlay = false,
-  showTierBadge = true,
+  showTierBadge = false,
   tierHint,
   onPreview,
   actions,
@@ -64,15 +64,15 @@ export const TemplateCatalogCard = memo(function TemplateCatalogCard({
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={imgSrc}
-        alt={`Sampul template ${item.label}`}
+        alt={`Sampul desain ${item.label}`}
         width={640}
         height={480}
         loading={priority ? "eager" : "lazy"}
         fetchPriority={priority ? "high" : undefined}
         decoding="async"
         referrerPolicy="no-referrer"
-        className={`h-full w-full object-cover object-center ${
-          onPreview ? "transition-transform duration-300 group-hover:scale-[1.02]" : ""
+        className={`h-full w-full object-cover object-center transition-transform duration-500 ${
+          onPreview ? "group-hover:scale-[1.03]" : "hover:scale-[1.02]"
         }`}
       />
       {showPairOverlay ? (
@@ -86,7 +86,7 @@ export const TemplateCatalogCard = memo(function TemplateCatalogCard({
         </div>
       ) : null}
       {selected ? (
-        <span className="absolute top-3 right-3 bg-[var(--text-primary)] text-[var(--bg-primary)] px-2.5 py-1 font-body text-[11px] font-medium">
+        <span className="absolute top-3 right-3 bg-[var(--surface-ink)] text-[var(--surface-ink-fg)] px-2.5 py-1 font-body text-[11px] font-medium">
           {selectedBadgeLabel}
         </span>
       ) : null}
@@ -94,36 +94,34 @@ export const TemplateCatalogCard = memo(function TemplateCatalogCard({
   );
 
   return (
-    <article
-      className={`border bg-[var(--bg-elevated)] flex flex-col justify-between transition-colors ${
-        selected
-          ? "border-[var(--text-primary)] ring-1 ring-[var(--text-primary)]/20"
-          : "border-[var(--border)] hover:border-[var(--accent)]"
-      }`}
-    >
-      <div>
+    <article className="flex flex-col justify-between pb-5 border-b border-[var(--border)] group">
+      <div className="space-y-4">
         {onPreview ? (
           <button
             type="button"
             onClick={() => onPreview(item)}
-            aria-label={`Lihat pratinjau template ${item.label}`}
-            className="group block w-full text-left relative aspect-[4/3] overflow-hidden border-b border-[var(--border-subtle)] cursor-pointer"
+            aria-label={`Lihat pratinjau desain ${item.label}`}
+            className={`block w-full text-left relative aspect-[4/3] overflow-hidden cursor-pointer transition-all ${
+              selected ? "ring-2 ring-[var(--text-primary)] ring-offset-2 ring-offset-[var(--bg-primary)]" : ""
+            }`}
             style={{ backgroundColor: palette.bgSecondary }}
           >
             {thumbnailContent}
           </button>
         ) : (
           <div
-            className="relative aspect-[4/3] overflow-hidden border-b border-[var(--border-subtle)]"
+            className={`relative aspect-[4/3] overflow-hidden ${
+              selected ? "ring-2 ring-[var(--text-primary)] ring-offset-2 ring-offset-[var(--bg-primary)]" : ""
+            }`}
             style={{ backgroundColor: palette.bgSecondary }}
           >
             {thumbnailContent}
           </div>
         )}
 
-        <div className="p-5 space-y-2">
+        <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2 font-body text-xs text-[var(--text-tertiary)]">
-            <span>
+            <span className="truncate">
               {showTierBadge ? (
                 <>
                   <span
@@ -153,21 +151,24 @@ export const TemplateCatalogCard = memo(function TemplateCatalogCard({
               />
             </span>
           </div>
-          <h2 className="font-display text-2xl text-[var(--text-primary)] leading-snug">
+
+          <h2 className="font-display text-2xl sm:text-[1.7rem] font-light text-[var(--text-primary)] leading-snug">
             {item.label}
           </h2>
+
           <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed line-clamp-2">
             {item.description}
           </p>
+
           {tierHint ? (
-            <p className="font-body text-[11px] text-[var(--text-tertiary)]">{tierHint}</p>
+            <p className="font-body text-xs text-[var(--text-tertiary)]">{tierHint}</p>
           ) : item.fontPairing ? (
             <p className="font-body text-xs text-[var(--text-tertiary)]">{item.fontPairing}</p>
           ) : null}
         </div>
       </div>
 
-      <div className="px-5 py-4 border-t border-[var(--border-subtle)] flex items-center justify-between gap-3">
+      <div className="pt-4 mt-2 flex flex-wrap items-center justify-between gap-3">
         {actions}
       </div>
     </article>

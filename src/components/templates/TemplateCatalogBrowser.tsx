@@ -38,8 +38,8 @@ interface TemplateCatalogBrowserProps {
 }
 
 /**
- * Shared filterable/searchable template catalog grid reused identically by
- * public `/templates` and authenticated `/dashboard`.
+ * Shared curated catalog browser with editorial underline filter rail
+ * reused across public `/templates` and authenticated `/dashboard`.
  */
 export function TemplateCatalogBrowser({
   items,
@@ -76,12 +76,12 @@ export function TemplateCatalogBrowser({
     category !== "all" || (showTierControls && tierFilter !== "all") || query.trim().length > 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <section
-        aria-label="Filter dan pencarian template"
-        className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4"
+        aria-label="Filter dan pencarian desain"
+        className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-[var(--border)] pb-0"
       >
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-5 sm:gap-7 overflow-x-auto no-scrollbar">
           {CATEGORIES.map((cat) => {
             const isSelected = category === cat.key;
             return (
@@ -90,10 +90,10 @@ export function TemplateCatalogBrowser({
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => setCategory(cat.key)}
-                className={`whitespace-nowrap shrink-0 px-3 py-1.5 min-h-[38px] font-body text-xs font-medium border transition-colors ${
+                className={`whitespace-nowrap shrink-0 pb-3.5 min-h-[44px] inline-flex items-end font-body text-sm border-b-2 transition-colors ${
                   isSelected
-                    ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                    : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border)] hover:text-[var(--text-primary)]"
+                    ? "border-[var(--text-primary)] text-[var(--text-primary)] font-medium"
+                    : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 {cat.label}
@@ -102,43 +102,34 @@ export function TemplateCatalogBrowser({
           })}
 
           {showTierControls ? (
-            <>
-              <span
-                aria-hidden="true"
-                className="hidden sm:inline-block h-5 w-px bg-[var(--border)] mx-1"
-              />
-
-              <div
-                role="group"
-                aria-label="Filter tingkat template"
-                className="inline-flex border border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
-              >
-                {TIER_FILTERS.map((tf, idx) => {
-                  const isSelected = tierFilter === tf.key;
-                  return (
-                    <button
-                      key={tf.key}
-                      type="button"
-                      aria-pressed={isSelected}
-                      onClick={() => setTierFilter(tf.key)}
-                      className={`whitespace-nowrap shrink-0 px-3 py-1.5 min-h-[38px] font-body text-xs transition-colors ${
-                        idx > 0 ? "border-l border-[var(--border-subtle)]" : ""
-                      } ${
-                        isSelected
-                          ? "bg-[var(--accent)] text-white font-medium"
-                          : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                      }`}
-                    >
-                      {tf.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </>
+            <div
+              role="group"
+              aria-label="Filter jenis desain"
+              className="inline-flex items-center gap-3 pl-4 ml-1 border-l border-[var(--border)] shrink-0 pb-3.5"
+            >
+              {TIER_FILTERS.map((tf) => {
+                const isSelected = tierFilter === tf.key;
+                return (
+                  <button
+                    key={tf.key}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => setTierFilter(tf.key)}
+                    className={`whitespace-nowrap shrink-0 font-body text-xs transition-colors ${
+                      isSelected
+                        ? "text-[var(--accent)] font-medium underline underline-offset-4"
+                        : "text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    {tf.label}
+                  </button>
+                );
+              })}
+            </div>
           ) : null}
         </div>
 
-        <div className="flex items-center gap-3 w-full lg:w-auto">
+        <div className="flex items-center gap-3 w-full lg:w-auto pb-3">
           <div className="relative flex-1 lg:w-64">
             <Search
               size={15}
@@ -149,9 +140,9 @@ export function TemplateCatalogBrowser({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Cari gaya, warna, atau fitur..."
-              aria-label="Cari template"
-              className="input-box pl-9 pr-8"
+              placeholder="Cari gaya atau warna..."
+              aria-label="Cari desain"
+              className="input-box pl-9 pr-8 min-h-[42px]"
             />
             {query ? (
               <button
@@ -173,8 +164,8 @@ export function TemplateCatalogBrowser({
       {filtered.length === 0 ? (
         <EmptyState
           eyebrow="Tidak ditemukan"
-          title="Tidak ada template yang cocok"
-          description="Coba ubah kata kunci pencarian atau tampilkan semua kategori template untuk melihat pilihan lain."
+          title="Tidak ada desain yang cocok"
+          description="Coba ubah kata kunci atau pilih kategori lain."
           action={
             hasActiveFilter ? (
               <button
@@ -184,7 +175,7 @@ export function TemplateCatalogBrowser({
                   setTierFilter("all");
                   setQuery("");
                 }}
-                className="btn-editorial-sm"
+                className="btn-editorial-sm min-h-[44px]"
               >
                 Reset Filter
               </button>
@@ -192,7 +183,7 @@ export function TemplateCatalogBrowser({
           }
         />
       ) : (
-        <div className="grid gap-6 sm:gap-7 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-x-7 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
           {filtered.map((item, idx) => (
             <TemplateCatalogCard
               key={item.slug}

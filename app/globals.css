@@ -62,6 +62,13 @@
   --status-info-bg: #eff6ff;
   --status-info-border: #bfdbfe;
 
+  /* Editorial Romance contrast surfaces (scoped to platform UI, never overrides templates) */
+  --surface-linen: #efeae1;
+  --surface-ink: #1c1713;
+  --surface-ink-fg: #f8f4ed;
+  --surface-ink-muted: #c2b6a6;
+  --surface-ink-border: #332a23;
+
   /* Admin surface differentiation */
   --admin-bar-bg: #1c1917;
   --admin-bar-fg: #fafaf9;

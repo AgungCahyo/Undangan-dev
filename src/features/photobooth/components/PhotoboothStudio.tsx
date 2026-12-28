@@ -22,9 +22,14 @@ import { usePhotoboothPerformance } from "../hooks/usePhotoboothPerformance";
 import { getLayoutPreset } from "../presets/layout-presets";
 import {
   buildPhotoboothMetadata,
+  extractCoupleMonogram,
   resolveEffectiveFrameId,
   resolvePhotoboothTheme,
 } from "../presets/template-presets";
+import {
+  getSealBorderRadius,
+  resolvePhotoboothModalChrome,
+} from "../presets/modal-chrome";
 import { acquireBodyScrollLock } from "../utils/scroll-lock";
 import type {
   CapturedSlot,
@@ -101,6 +106,12 @@ export function PhotoboothStudio({
       metaTitle,
       runtime.metaTitle,
     ]
+  );
+
+  const modalChrome = useMemo(() => resolvePhotoboothModalChrome(theme), [theme]);
+  const coupleMonogram = useMemo(
+    () => extractCoupleMonogram(metadata.coupleNames),
+    [metadata.coupleNames]
   );
 
   const performance = usePhotoboothPerformance();
@@ -601,7 +612,8 @@ export function PhotoboothStudio({
       exit={{ opacity: 0 }}
       transition={{ duration: performance.reducedMotion ? 0.08 : 0.2, ease: "easeOut" }}
       onClick={handleBackdropClick}
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/72 md:p-5"
+      className="fixed inset-0 z-[100] flex items-center justify-center md:p-5 backdrop-blur-[2px]"
+      style={{ backgroundColor: modalChrome.backdropColor }}
     >
       <motion.div
         role="dialog"
@@ -611,6 +623,7 @@ export function PhotoboothStudio({
         data-render-mode={effectiveRenderMode}
         data-template-id={theme.templateId}
         data-template-version={theme.templateVersion}
+        data-composition-id={modalChrome.compositionId}
         data-view-state={viewKey}
         initial={
           performance.reducedMotion ? { opacity: 1 } : { opacity: 0, scale: 0.985, y: 10 }
@@ -621,13 +634,85 @@ export function PhotoboothStudio({
         }
         transition={{ duration: performance.reducedMotion ? 0.08 : 0.24, ease: [0.22, 1, 0.36, 1] }}
         onClick={(e) => e.stopPropagation()}
-        className="flex h-[100dvh] w-full flex-col overflow-hidden md:h-[min(86dvh,800px)] md:w-[min(94vw,960px)] md:border md:shadow-2xl"
-        style={{
-          backgroundColor: theme.backgroundColor,
-          color: theme.textColor,
-          borderColor: theme.borderColor,
-        }}
+        className="relative flex h-[100dvh] w-full flex-col overflow-hidden rounded-none md:h-[min(86dvh,800px)] md:w-[min(94vw,960px)] md:rounded-[var(--pb-dialog-radius)] md:border md:shadow-2xl"
+        style={
+          {
+            backgroundColor: theme.backgroundColor,
+            color: theme.textColor,
+            borderColor: theme.borderColor,
+            "--pb-dialog-radius": modalChrome.dialogBorderRadius,
+          } as React.CSSProperties
+        }
       >
+        {/* Subtle desktop template-native corner ornaments on modal frame */}
+        {modalChrome.cornerOrnament === "crop-marks" && (
+          <div aria-hidden className="pointer-events-none hidden md:block">
+            <span className="absolute left-2 top-2 z-40 h-3.5 w-3.5 border-l-2 border-t-2" style={{ borderColor: theme.accentColor }} />
+            <span className="absolute right-2 top-2 z-40 h-3.5 w-3.5 border-r-2 border-t-2" style={{ borderColor: theme.accentColor }} />
+            <span className="absolute bottom-2 left-2 z-40 h-3.5 w-3.5 border-b-2 border-l-2" style={{ borderColor: theme.accentColor }} />
+            <span className="absolute bottom-2 right-2 z-40 h-3.5 w-3.5 border-b-2 border-r-2" style={{ borderColor: theme.accentColor }} />
+          </div>
+        )}
+        {modalChrome.cornerOrnament === "heritage-brackets" && (
+          <div aria-hidden className="pointer-events-none hidden md:block">
+            <span className="absolute left-1.5 top-1.5 z-40 h-5 w-5 border-l-2 border-t-2" style={{ borderColor: theme.accentColor }} />
+            <span className="absolute right-1.5 top-1.5 z-40 h-5 w-5 border-r-2 border-t-2" style={{ borderColor: theme.accentColor }} />
+            <span className="absolute bottom-1.5 left-1.5 z-40 h-5 w-5 border-b-2 border-l-2" style={{ borderColor: theme.accentColor }} />
+            <span className="absolute bottom-1.5 right-1.5 z-40 h-5 w-5 border-b-2 border-r-2" style={{ borderColor: theme.accentColor }} />
+          </div>
+        )}
+        {modalChrome.cornerOrnament === "dashed-postcard" && (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-1.5 z-40 hidden border border-dashed md:block"
+            style={{ borderColor: theme.accentColor, opacity: 0.42 }}
+          />
+        )}
+        {modalChrome.cornerOrnament === "cinema-sprockets" && (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-y-12 left-1 z-40 hidden w-1 flex-col justify-between md:flex"
+          >
+            {Array.from({ length: 8 }).map((_, i) => (
+              <span key={i} className="h-2.5 w-1 opacity-25" style={{ backgroundColor: theme.accentColor }} />
+            ))}
+          </div>
+        )}
+        {modalChrome.cornerOrnament === "double-rule" && (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-1.5 z-40 hidden border md:block"
+            style={{ borderColor: theme.accentColor, opacity: 0.35 }}
+          />
+        )}
+        {modalChrome.cornerOrnament === "diamond-pins" && (
+          <div aria-hidden className="pointer-events-none hidden md:block">
+            <span className="absolute left-2 top-2 z-40 h-2 w-2 rotate-45 opacity-55" style={{ backgroundColor: theme.accentColor }} />
+            <span className="absolute right-2 top-2 z-40 h-2 w-2 rotate-45 opacity-55" style={{ backgroundColor: theme.accentColor }} />
+            <span className="absolute bottom-2 left-2 z-40 h-2 w-2 rotate-45 opacity-55" style={{ backgroundColor: theme.accentColor }} />
+            <span className="absolute bottom-2 right-2 z-40 h-2 w-2 rotate-45 opacity-55" style={{ backgroundColor: theme.accentColor }} />
+          </div>
+        )}
+        {modalChrome.cornerOrnament === "arch-top" && (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-10 top-1 z-40 hidden h-0.5 rounded-full opacity-45 md:block"
+            style={{ backgroundColor: theme.accentColor }}
+          />
+        )}
+        {modalChrome.cornerOrnament === "wax-seal-line" && (
+          <div aria-hidden className="pointer-events-none hidden md:block">
+            <span
+              className="absolute inset-x-6 bottom-1.5 z-40 h-px opacity-40"
+              style={{ backgroundColor: theme.accentColor }}
+            />
+            <span
+              className="absolute bottom-0.5 left-1/2 z-40 h-2.5 w-2.5 -translate-x-1/2 rounded-full opacity-65"
+              style={{ backgroundColor: theme.accentColor }}
+            />
+          </div>
+        )}
+
         {/* Hidden local file input for gallery fallback (never uploaded anywhere) */}
         <input
           ref={fileInputRef}
@@ -638,29 +723,60 @@ export function PhotoboothStudio({
           onChange={handleGalleryFileChange}
         />
 
-        {/* Editorial Studio Header with top safe-area support */}
+        {/* Editorial Studio Header adapted to template identity + top safe-area support */}
         <header
-          className="flex min-h-[56px] shrink-0 items-center justify-between border-b px-3.5 pt-[env(safe-area-inset-top)] sm:px-5"
+          className={`flex min-h-[60px] shrink-0 items-center justify-between px-3.5 pt-[env(safe-area-inset-top)] sm:px-5 ${
+            modalChrome.headerBorderStyle === "double" ? "border-b-4 border-double" : "border-b"
+          } ${modalChrome.headerBorderStyle === "dashed" ? "border-dashed" : ""}`}
           style={{
             borderColor: theme.borderColor,
             backgroundColor: theme.surfaceColor,
           }}
         >
-          <div className="min-w-0 pr-2 py-2">
-            <p
-              className="truncate text-[11px] font-medium uppercase tracking-[0.18em]"
-              style={{ color: theme.accentColor }}
+          <div className="flex min-w-0 flex-1 items-center gap-3 py-2 pr-2">
+            {modalChrome.headerAlignment !== "split" && (
+              <span
+                aria-hidden
+                className="flex h-8 w-8 shrink-0 items-center justify-center border text-[10px] font-semibold tracking-wider"
+                style={{
+                  borderColor: theme.accentColor,
+                  backgroundColor:
+                    modalChrome.sealShape === "wax"
+                      ? theme.accentColor
+                      : theme.accentSoftColor,
+                  color:
+                    modalChrome.sealShape === "wax"
+                      ? theme.isDarkTheme
+                        ? "#141210"
+                        : "#FFFDF9"
+                      : theme.accentColor,
+                  borderRadius: getSealBorderRadius(modalChrome.sealShape),
+                  fontFamily: theme.headingFont,
+                }}
+              >
+                {coupleMonogram}
+              </span>
+            )}
+            <div
+              className={`min-w-0 flex-1 ${
+                modalChrome.headerAlignment === "centered" ? "text-center pr-2" : "text-left"
+              }`}
             >
-              {effectiveRenderMode === "editor"
-                ? "Simulasi Editor · Photobooth"
-                : "Photobooth Studio"}
-            </p>
-            <p
-              className="truncate text-sm font-medium leading-tight"
-              style={{ fontFamily: theme.headingFont }}
-            >
-              {metadata.coupleNames}
-            </p>
+              <p
+                className="truncate text-[10px] font-medium uppercase tracking-[0.2em]"
+                style={{ color: theme.accentColor }}
+              >
+                {effectiveRenderMode === "editor"
+                  ? `Simulasi · ${modalChrome.eyebrowLabel}`
+                  : modalChrome.eyebrowLabel}
+              </p>
+              <p
+                className="truncate text-sm font-medium leading-tight sm:text-[15px]"
+                style={{ fontFamily: theme.headingFont }}
+              >
+                {metadata.coupleNames}
+              </p>
+            </div>
           </div>
 
           <button
@@ -674,6 +790,7 @@ export function PhotoboothStudio({
               borderColor: theme.borderColor,
               color: theme.textColor,
               backgroundColor: theme.surfaceElevatedColor,
+              borderRadius: modalChrome.controlBorderRadius,
             }}
           >
             <X size={19} strokeWidth={1.7} />

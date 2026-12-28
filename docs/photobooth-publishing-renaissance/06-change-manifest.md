@@ -39,10 +39,23 @@ tar -xzf /tmp/kalanikah-backup-20261228T030220Z/workspace-target-snapshot.tar.gz
 | `src/components/dashboard/builder/BuilderPersonalizationStep.tsx` | `35cf2f51cb102cf282fac96ebfc9a727f6ea35a260fca73d1ab9f65564c20c99` | `f10faeb8a7aae84031810ed76a439b4a5d440bc6fb356da9e09ca27e041d173a` | Mount `BuilderPhotoboothPreview` inside PhotoBooth Tamu card (`doc.wedding.date`) |
 | `src/features/photobooth/photobooth.test.ts` | `ba842ac9cb05ee35d068bdaf9d14d0ef4e7fcf4a2645112a3646f698cc878b21` | `f733ffc12c0d614472c422139e36da9dc1552a7fdab4bd5f31db800dd988f7f5` | Tests verifying 15 unique compositions, override fallback, and preview privacy |
 
-## Verification Results (After Batch 2)
-- **Vitest (focused):** `npx --no-install vitest run src/features/photobooth/photobooth.test.ts src/features/photobooth/wall-integration.test.ts` → **2 files passed, 25 tests passed** (17 in `photobooth.test.ts`, 8 in `wall-integration.test.ts`). Expected stderr: `Missing Supabase credentials`.
+## Batch 3 — Photobooth Modal Shell & Inner UI Chrome Adaptation
+
+| File | Before SHA-256 | After SHA-256 | Purpose |
+| --- | --- | --- | --- |
+| `src/features/photobooth/presets/modal-chrome.ts` | *(new file)* | `841e76bc5ef1b015dcc81a747395305c93515658d8f111a68ecfdd447dbc1fbf` | Template-native modal chrome tokens for all 15 `compositionId`s + `getSealBorderRadius` |
+| `src/features/photobooth/components/PhotoboothStudio.tsx` | `0df643978e7793da9a1b02135bd8005889254c3d41d33951705a572188395778` | `5c0465eec71b9c4c90c58017a7550005b56738eb5b9c326a84a2166319253ee1` | Adaptive backdrop, desktop-only corner ornaments (all 8 ornament types), `rounded-none md:rounded-[var(--pb-dialog-radius)]`, monogram seal header, `eyebrowLabel`, button radius |
+| `src/features/photobooth/components/PhotoboothPermissionState.tsx` | *(pre-edit in backup)* | `1e6571fe145f9a43cc231eee503116f498147322a5d16e0e30690fe626153619` | Template-shaped seal badge, `eyebrowLabel`, `themeName`, `compositionSummary`, adaptive CTA typography & radius |
+| `src/features/photobooth/components/PhotoboothErrorState.tsx` | *(pre-edit in backup)* | `8db8d3ddf29b490e692dbb3116fcb2504565caffda3f4438d28c2315a3b3c2f2` | Seal-shaped alert badge + adaptive hint box and button border radii |
+| `src/features/photobooth/components/PhotoboothFramePicker.tsx` | *(pre-edit in backup)* | `b1e019c5dce91a54f339e64e2757da654da3e77dd9e5282eddfefaa29b5350e9` | Template-specific mini SVG frame previews, `(Tema)` / `Tema` indicator, adaptive control radii |
+| `src/features/photobooth/components/PhotoboothToolbar.tsx` | *(pre-edit in backup)* | `264150281cd12521aa6816299ea129c844075679b2f6f2015b715489ebc7f507` | Adaptive `controlBorderRadius` on gallery, timer, switch-camera, and desktop capture controls |
+| `src/features/photobooth/components/PhotoboothResult.tsx` | *(pre-edit in backup)* | `1b0106c8f72012750aaf254284ecdd9503ae19cd2cb8e14efb7a882b66e6f21a` | Adaptive `controlBorderRadius` on wall submit, download, retake, and close buttons |
+| `src/features/photobooth/photobooth.test.ts` | `f733ffc12c0d614472c422139e36da9dc1552a7fdab4bd5f31db800dd988f7f5` | `69809116db09228e46bee8ff8c8e95362649493005829ad517e561d19e76fd50` | Added test covering modal chrome tokens, eyebrows, ornaments, and radii across all 15 templates |
+
+## Verification Results (After Batch 3)
+- **Vitest (focused):** `npx --no-install vitest run src/features/photobooth/photobooth.test.ts src/features/photobooth/wall-integration.test.ts` → **2 files passed, 26 tests passed** (18 in `photobooth.test.ts`, 8 in `wall-integration.test.ts`). Expected stderr: `Missing Supabase credentials`.
 - **TypeScript:** `npx --no-install tsc --noEmit` → **exit 0 (`TSC_OK`)**.
-- **ESLint (Batch 2 files):** `npx --no-install eslint ...` → **exit 0 (`ESLINT_OK`)**.
+- **ESLint (Batch 3 files):** `npx --no-install eslint ...` → **exit 0 (`ESLINT_OK`)**.
 - **Not executed / unavailable in container:**
   - Live Supabase DB queries & RLS enforcement (missing credentials)
   - Live Midtrans Snap checkout / webhook verification (missing credentials)
@@ -51,5 +64,5 @@ tar -xzf /tmp/kalanikah-backup-20261228T030220Z/workspace-target-snapshot.tar.gz
   - Real-device camera hardware & actual Canvas export inspection
 
 ## Remaining External-Environment Verification Only
-- Visual browser screenshot review across all 15 rendered Photobooth outputs once Playwright Chromium / staging environment is available.
+- Visual browser screenshot review across all 15 rendered Photobooth modal states and outputs once Playwright Chromium / staging environment is available.
 - Live authenticated end-to-end tests against Supabase, Midtrans Sandbox, and reseller point ledger.

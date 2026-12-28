@@ -17,6 +17,7 @@ import {
   resolveEffectiveFrameId,
   resolvePhotoboothTheme,
 } from "./presets/template-presets";
+import { resolvePhotoboothModalChrome } from "./presets/modal-chrome";
 import {
   buildCameraConstraintsList,
   buildCameraError,
@@ -226,6 +227,24 @@ describe("KalaNikah Photobooth Studio — Presets & Contracts", () => {
     expect(previewSrc).not.toContain("uploadPhoto");
     expect(previewSrc).not.toContain("supabase.storage");
     expect(previewSrc).toContain("resolvePhotoboothTheme");
+  });
+
+  it("adapts modal chrome tokens and eyebrow masthead for all 15 templates", () => {
+    const distinctOrnaments = new Set<string>();
+    const distinctRadii = new Set<string>();
+
+    for (const id of REGISTERED_PHOTOBOOTH_TEMPLATE_IDS) {
+      const theme = resolvePhotoboothTheme({ templateId: id });
+      const chrome = resolvePhotoboothModalChrome(theme);
+      expect(chrome.compositionId).toBe(theme.compositionId);
+      expect(chrome.eyebrowLabel).toBe(theme.mastheadLabel);
+      expect(chrome.backdropColor).toContain("rgba(");
+      distinctOrnaments.add(chrome.cornerOrnament);
+      distinctRadii.add(chrome.dialogBorderRadius);
+    }
+
+    expect(distinctOrnaments.size).toBeGreaterThanOrEqual(6);
+    expect(distinctRadii.size).toBeGreaterThanOrEqual(4);
   });
 });
 

@@ -20,6 +20,7 @@ import type {
   PhotoboothFrameId,
   PhotoboothThemeTokens,
 } from "../types";
+import { resolvePhotoboothModalChrome } from "../presets/modal-chrome";
 import { PhotoboothFilterPicker } from "./PhotoboothFilterPicker";
 import { PhotoboothFramePicker } from "./PhotoboothFramePicker";
 
@@ -69,6 +70,7 @@ export function PhotoboothResult({
   const [downloaded, setDownloaded] = useState(false);
   const [pickerMode, setPickerMode] = useState<"frame" | "filter">("frame");
   const canShare = canUseNativeShare(result);
+  const chrome = resolvePhotoboothModalChrome(theme);
 
   const isWallSending = wallSendState === "sending";
   const isWallSubmitted =
@@ -311,6 +313,7 @@ export function PhotoboothResult({
                     backgroundColor:
                       isWallSubmitted ? "transparent" : theme.backgroundColor,
                     color: isWallSubmitted ? theme.accentColor : theme.textColor,
+                    borderRadius: chrome.controlBorderRadius,
                   }}
                 >
                   {isWallSending ? (
@@ -381,6 +384,7 @@ export function PhotoboothResult({
               style={{
                 backgroundColor: theme.accentColor,
                 color: theme.isDarkTheme ? "#141210" : "#FFFFFF",
+                borderRadius: chrome.controlBorderRadius,
               }}
             >
               {downloaded ? <Check size={15} /> : <Download size={15} />}
@@ -415,6 +419,7 @@ export function PhotoboothResult({
                   borderColor: theme.borderColor,
                   color: theme.textColor,
                   backgroundColor: theme.surfaceElevatedColor,
+                  borderRadius: chrome.controlBorderRadius,
                 }}
               >
                 <RotateCcw size={14} />
@@ -429,6 +434,7 @@ export function PhotoboothResult({
                 style={{
                   borderColor: theme.borderColor,
                   color: theme.mutedTextColor,
+                  borderRadius: chrome.controlBorderRadius,
                 }}
               >
                 Tutup

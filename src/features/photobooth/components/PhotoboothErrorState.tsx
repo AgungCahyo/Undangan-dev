@@ -2,6 +2,10 @@
 
 import { AlertCircle, ExternalLink, ImagePlus, RotateCcw } from "lucide-react";
 import { tryOpenExternalBrowser } from "@/src/lib/photobooth/in-app-browser";
+import {
+  getSealBorderRadius,
+  resolvePhotoboothModalChrome,
+} from "../presets/modal-chrome";
 import type { PhotoboothErrorInfo, PhotoboothThemeTokens } from "../types";
 
 export function PhotoboothErrorState({
@@ -17,6 +21,8 @@ export function PhotoboothErrorState({
   onPickGallery: () => void;
   onClose: () => void;
 }) {
+  const chrome = resolvePhotoboothModalChrome(theme);
+
   return (
     <div
       role="alert"
@@ -34,6 +40,7 @@ export function PhotoboothErrorState({
           borderColor: theme.borderColor,
           backgroundColor: theme.accentSoftColor,
           color: theme.accentColor,
+          borderRadius: getSealBorderRadius(chrome.sealShape),
         }}
       >
         <AlertCircle size={26} strokeWidth={1.6} />
@@ -60,6 +67,7 @@ export function PhotoboothErrorState({
             borderColor: theme.borderColor,
             backgroundColor: theme.surfaceElevatedColor,
             color: theme.textColor,
+            borderRadius: chrome.controlBorderRadius,
           }}
         >
           <p>{error.hint}</p>
@@ -85,6 +93,7 @@ export function PhotoboothErrorState({
             style={{
               backgroundColor: theme.accentColor,
               color: theme.isDarkTheme ? "#141210" : "#FFFFFF",
+              borderRadius: chrome.controlBorderRadius,
             }}
           >
             <RotateCcw size={16} />
@@ -101,6 +110,7 @@ export function PhotoboothErrorState({
             style={{
               borderColor: theme.borderColor,
               color: theme.textColor,
+              borderRadius: chrome.controlBorderRadius,
             }}
           >
             <ImagePlus size={16} />

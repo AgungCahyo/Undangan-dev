@@ -8,6 +8,7 @@ import type {
   PhotoboothLayoutId,
   PhotoboothThemeTokens,
 } from "../types";
+import { resolvePhotoboothModalChrome } from "../presets/modal-chrome";
 import { PhotoboothFilterPicker } from "./PhotoboothFilterPicker";
 import { PhotoboothFramePicker } from "./PhotoboothFramePicker";
 import { PhotoboothLayoutPicker } from "./PhotoboothLayoutPicker";
@@ -53,6 +54,7 @@ export const PhotoboothToolbar = memo(function PhotoboothToolbar({
   isSimulated: boolean;
   theme: PhotoboothThemeTokens;
 }) {
+  const chrome = resolvePhotoboothModalChrome(theme);
   const tabs: Array<{ id: StudioPickerTab; label: string }> = [
     { id: "filter", label: "Filter" },
     { id: "frame", label: "Bingkai" },
@@ -184,6 +186,7 @@ export const PhotoboothToolbar = memo(function PhotoboothToolbar({
                 borderColor: theme.borderColor,
                 color: theme.textColor,
                 backgroundColor: theme.surfaceElevatedColor,
+                borderRadius: chrome.controlBorderRadius,
               }}
             >
               <ImagePlus size={18} strokeWidth={1.6} />
@@ -201,6 +204,7 @@ export const PhotoboothToolbar = memo(function PhotoboothToolbar({
                 borderColor: timerSeconds > 0 ? theme.accentColor : theme.borderColor,
                 color: timerSeconds > 0 ? theme.accentColor : theme.textColor,
                 backgroundColor: timerSeconds > 0 ? theme.accentSoftColor : theme.surfaceElevatedColor,
+                borderRadius: chrome.controlBorderRadius,
               }}
             >
               <Timer size={15} strokeWidth={1.6} />
@@ -248,6 +252,7 @@ export const PhotoboothToolbar = memo(function PhotoboothToolbar({
                   borderColor: theme.borderColor,
                   color: theme.textColor,
                   backgroundColor: theme.surfaceElevatedColor,
+                  borderRadius: chrome.controlBorderRadius,
                 }}
               >
                 <SwitchCamera size={18} strokeWidth={1.6} />
@@ -317,6 +322,7 @@ export const PhotoboothToolbar = memo(function PhotoboothToolbar({
             style={{
               backgroundColor: theme.accentColor,
               color: theme.isDarkTheme ? "#141210" : "#FFFFFF",
+              borderRadius: chrome.controlBorderRadius,
             }}
           >
             <Camera size={19} strokeWidth={1.8} />

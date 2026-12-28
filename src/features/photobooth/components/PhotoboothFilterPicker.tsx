@@ -3,6 +3,7 @@
 import { memo } from "react";
 import { Check } from "lucide-react";
 import { PHOTOBOOTH_FILTER_PRESETS } from "../presets/filter-presets";
+import { resolvePhotoboothModalChrome } from "../presets/modal-chrome";
 import type { PhotoboothFilterId, PhotoboothThemeTokens } from "../types";
 
 export const PhotoboothFilterPicker = memo(function PhotoboothFilterPicker({
@@ -16,6 +17,8 @@ export const PhotoboothFilterPicker = memo(function PhotoboothFilterPicker({
   layoutMode?: "scroll" | "grid";
   onSelect: (id: PhotoboothFilterId) => void;
 }) {
+  const chrome = resolvePhotoboothModalChrome(theme);
+
   return (
     <div
       role="radiogroup"
@@ -44,6 +47,7 @@ export const PhotoboothFilterPicker = memo(function PhotoboothFilterPicker({
             }
             style={{
               outlineColor: theme.accentColor,
+              borderRadius: layoutMode === "grid" ? chrome.controlBorderRadius : undefined,
               borderColor: layoutMode === "grid" ? (selected ? theme.accentColor : theme.borderColor) : "transparent",
               backgroundColor:
                 layoutMode === "grid"
@@ -56,6 +60,7 @@ export const PhotoboothFilterPicker = memo(function PhotoboothFilterPicker({
             <span
               className="relative flex h-11 w-14 items-center justify-center overflow-hidden border transition-[border-color]"
               style={{
+                borderRadius: chrome.controlBorderRadius,
                 background: preset.swatchGradient,
                 filter: preset.previewFilter,
                 borderColor: selected ? theme.accentColor : theme.borderColor,

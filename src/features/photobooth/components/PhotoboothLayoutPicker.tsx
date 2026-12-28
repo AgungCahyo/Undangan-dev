@@ -3,6 +3,7 @@
 import { memo } from "react";
 import { Check } from "lucide-react";
 import { PHOTOBOOTH_LAYOUT_PRESETS } from "../presets/layout-presets";
+import { resolvePhotoboothModalChrome } from "../presets/modal-chrome";
 import type { PhotoboothLayoutId, PhotoboothThemeTokens } from "../types";
 
 export const PhotoboothLayoutPicker = memo(function PhotoboothLayoutPicker({
@@ -18,6 +19,8 @@ export const PhotoboothLayoutPicker = memo(function PhotoboothLayoutPicker({
   layoutMode?: "scroll" | "grid";
   onSelect: (id: PhotoboothLayoutId) => void;
 }) {
+  const chrome = resolvePhotoboothModalChrome(theme);
+
   return (
     <div
       role="radiogroup"
@@ -48,6 +51,7 @@ export const PhotoboothLayoutPicker = memo(function PhotoboothLayoutPicker({
             }
             style={{
               outlineColor: theme.accentColor,
+              borderRadius: layoutMode === "grid" ? chrome.controlBorderRadius : undefined,
               borderColor: layoutMode === "grid" ? (selected ? theme.accentColor : theme.borderColor) : "transparent",
               backgroundColor:
                 layoutMode === "grid"
@@ -60,6 +64,7 @@ export const PhotoboothLayoutPicker = memo(function PhotoboothLayoutPicker({
             <span
               className="relative flex h-11 w-12 items-center justify-center border p-1.5 transition-[border-color]"
               style={{
+                borderRadius: chrome.controlBorderRadius,
                 borderColor: selected ? theme.accentColor : theme.borderColor,
                 borderWidth: selected ? 2 : 1,
                 backgroundColor: selected ? theme.accentSoftColor : theme.surfaceElevatedColor,

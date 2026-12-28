@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, RotateCcw } from "lucide-react";
+import { resolvePhotoboothModalChrome } from "../presets/modal-chrome";
 import type { CapturedSlot, PhotoboothThemeTokens } from "../types";
 
 export function PhotoboothSlotStrip({
@@ -22,6 +23,7 @@ export function PhotoboothSlotStrip({
 }) {
   if (totalSlots <= 1) return null;
 
+  const chrome = resolvePhotoboothModalChrome(theme);
   const slotMap = new Map(slots.map((s) => [s.slotIndex, s]));
   const allFilled = slots.length >= totalSlots;
 
@@ -54,6 +56,7 @@ export function PhotoboothSlotStrip({
               title={captured ? "Ketuk untuk ulangi foto ini" : `Foto ${idx + 1}`}
               className="group relative flex h-12 w-10 shrink-0 items-center justify-center overflow-hidden border transition cursor-pointer disabled:cursor-default"
               style={{
+                borderRadius: chrome.controlBorderRadius,
                 borderColor: isTarget || captured ? theme.accentColor : theme.borderColor,
                 borderWidth: isTarget ? 2 : 1,
                 backgroundColor: theme.surfaceElevatedColor,
@@ -89,6 +92,7 @@ export function PhotoboothSlotStrip({
             onClick={onComposeReady}
             className="flex min-h-[40px] items-center gap-1.5 px-3.5 py-2 text-xs font-medium whitespace-nowrap transition hover:brightness-110 cursor-pointer disabled:opacity-50"
             style={{
+              borderRadius: chrome.controlBorderRadius,
               backgroundColor: theme.accentColor,
               color: theme.isDarkTheme ? "#141210" : "#FFFFFF",
             }}

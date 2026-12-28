@@ -466,4 +466,40 @@ describe("KalaNikah Photobooth Studio — Modal Rendering Refinement", () => {
     expect(cameraSrc).toContain("photobooth-composing-overlay");
     expect(cameraSrc).toContain("object-cover");
   });
+
+  it("adapts standalone /booth, tenant booth canvas, and remaining booth controls to template identity", () => {
+    const boothPageSrc = readFileSync(path.join(ROOT, "app/booth/page.tsx"), "utf8");
+    expect(boothPageSrc).toContain("resolvePhotoboothTheme");
+    expect(boothPageSrc).toContain("resolvePhotoboothModalChrome");
+    expect(boothPageSrc).toContain('params.get("template")');
+    expect(boothPageSrc).toContain('params.get("version")');
+    expect(boothPageSrc).toContain("templateId={templateId}");
+    expect(boothPageSrc).toContain("templateVersion={templateVersion}");
+    expect(boothPageSrc).toContain('data-testid="standalone-booth-canvas"');
+
+    const tenantBoothSrc = readFileSync(
+      path.join(ROOT, "src/components/invitation/TenantBoothClient.tsx"),
+      "utf8"
+    );
+    expect(tenantBoothSrc).toContain("resolvePhotoboothTheme");
+    expect(tenantBoothSrc).toContain("resolvePhotoboothModalChrome");
+    expect(tenantBoothSrc).toContain('data-testid="tenant-booth-canvas"');
+
+    for (const rel of [
+      "src/features/photobooth/components/PhotoboothLayoutPicker.tsx",
+      "src/features/photobooth/components/PhotoboothFilterPicker.tsx",
+      "src/features/photobooth/components/PhotoboothSlotStrip.tsx",
+    ]) {
+      const src = readFileSync(path.join(ROOT, rel), "utf8");
+      expect(src).toContain("resolvePhotoboothModalChrome");
+      expect(src).toContain("chrome.controlBorderRadius");
+    }
+
+    const countdownSrc = readFileSync(
+      path.join(ROOT, "src/features/photobooth/components/PhotoboothCountdown.tsx"),
+      "utf8"
+    );
+    expect(countdownSrc).toContain("getSealBorderRadius");
+    expect(countdownSrc).toContain("controlBorderRadius");
+  });
 });

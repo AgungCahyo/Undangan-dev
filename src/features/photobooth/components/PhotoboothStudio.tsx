@@ -916,6 +916,9 @@ export function PhotoboothStudio({
                       completedCount={capture.progress.completedCount}
                       reducedMotion={performance.reducedMotion}
                       accentColor={theme.accentColor}
+                      sealShape={modalChrome.sealShape}
+                      controlBorderRadius={modalChrome.controlBorderRadius}
+                      headingFont={theme.headingFont}
                     />
                   </div>
 

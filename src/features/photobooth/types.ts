@@ -133,6 +133,29 @@ export interface PhotoboothLayoutPreset {
   slotAspect: number;
 }
 
+export type PhotoboothCompositionId =
+  | "sage-herbarium"
+  | "gold-atelier-frame"
+  | "ivory-gallery-mat"
+  | "terracotta-sun-arch"
+  | "navy-maritime-crest"
+  | "burgundy-crest-velvet"
+  | "signature-estate"
+  | "heritage-kawung-gold"
+  | "magazine-cover-issue"
+  | "garden-conservatory"
+  | "riviera-postcard"
+  | "letter-wax-seal"
+  | "atelier-proof-sheet"
+  | "noir-cinema-frame"
+  | "celebration-confetti-arch";
+
+export type PhotoboothThemeResolutionSource =
+  | "exact-version"
+  | "default-version"
+  | "legacy-v1"
+  | "fallback";
+
 export interface PhotoboothThemeTokens {
   templateId: string;
   templateVersion: string;
@@ -154,6 +177,10 @@ export interface PhotoboothThemeTokens {
   defaultFrame: PhotoboothFrameId;
   ornamentStyle: PhotoboothOrnamentStyle;
   isDarkTheme: boolean;
+  compositionId?: PhotoboothCompositionId;
+  mastheadLabel?: string;
+  compositionSummary?: string;
+  resolutionSource?: PhotoboothThemeResolutionSource;
 }
 
 export interface PhotoboothMetadata {

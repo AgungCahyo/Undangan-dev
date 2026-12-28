@@ -983,22 +983,15 @@ export function InvitationBuilder({
                     Edit Undangan
                   </button>
                   <Link
-                    href={
-                      isResellerWorkspace
-                        ? "/business/dashboard?tab=points"
-                        : `/dashboard/billing?invitation=${invitationId}`
-                    }
+                    href={`/dashboard/${invitationId}/publish`}
                     onClick={(e) =>
-                      handleGuardedLinkClick(
-                        e,
-                        isResellerWorkspace
-                          ? "/business/dashboard?tab=points"
-                          : `/dashboard/billing?invitation=${invitationId}`
-                      )
+                      handleGuardedLinkClick(e, `/dashboard/${invitationId}/publish`)
                     }
                     className="min-h-[40px] px-3.5 inline-flex items-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)]"
                   >
-                    {isResellerWorkspace ? "Riwayat Poin Reseller" : "Status Paket & Masa Aktif"}
+                    {isResellerWorkspace
+                      ? "Kelola Publikasi & Layanan Tambahan"
+                      : "Kelola Status & Layanan Tambahan"}
                   </Link>
                 </div>
               </section>
@@ -1117,6 +1110,33 @@ export function InvitationBuilder({
                   </li>
                 ))}
               </ul>
+
+              {doc.features?.photoBooth && !photoBoothEntitled && (
+                <div className="flex flex-wrap items-center justify-between gap-3 border border-[var(--border-subtle)] bg-[var(--bg-primary)]/70 px-4 py-3">
+                  <div className="space-y-0.5 min-w-0">
+                    <p className="font-body text-xs font-medium text-[var(--text-primary)]">
+                      PhotoBooth Tamu dipilih di draft undangan ini
+                    </p>
+                    <p className="font-body text-[11px] text-[var(--text-secondary)]">
+                      {isResellerWorkspace
+                        ? "Aktifkan layanan tambahan PhotoBooth menggunakan saldo poin reseller Anda langsung di halaman publikasi."
+                        : "Pilihan PhotoBooth akan otomatis terbawa saat Anda melanjutkan ke halaman publikasi & pembayaran."}
+                    </p>
+                  </div>
+                  <Link
+                    href={`/dashboard/${invitationId}/publish?addon=photobooth`}
+                    onClick={(e) =>
+                      handleGuardedLinkClick(
+                        e,
+                        `/dashboard/${invitationId}/publish?addon=photobooth`
+                      )
+                    }
+                    className="font-body text-xs font-medium text-[var(--accent)] underline underline-offset-4 hover:opacity-80 whitespace-nowrap shrink-0"
+                  >
+                    Atur di Halaman Publikasi
+                  </Link>
+                </div>
+              )}
 
               {canEdit && (
                 <div className="pt-2 flex flex-col sm:flex-row gap-3">

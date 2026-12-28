@@ -1,0 +1,55 @@
+# 06 — Change Manifest (Living Log)
+
+> **Status:** Unverified Non-Git Development Workspace (`/app/applet`)
+> **Baseline Timestamp (UTC):** `20261228T030220Z`
+> **External Backup Archive:** `/tmp/kalanikah-backup-20261228T030220Z/workspace-target-snapshot.tar.gz`
+> **Backup SHA-256:** `d28aa505b83996fb67563fa521882949c0eb29080709f24af50c65df7ae2121b`
+
+## Rollback Procedure
+Restore any modified file from the verified backup archive:
+```bash
+tar -xzf /tmp/kalanikah-backup-20261228T030220Z/workspace-target-snapshot.tar.gz -C /app/applet <relative-path>
+```
+
+## Batch 1 — Contextual Publishing & Photobooth Batch A (Completed Locally)
+
+| File | Before SHA-256 | After SHA-256 | Purpose |
+| --- | --- | --- | --- |
+| `src/components/dashboard/builder/BuilderPersonalizationStep.tsx` | `485fae939f1c498957b4cf6c7f40984d87eb027962287abf42dd897762803add` | `35cf2f51cb102cf282fac96ebfc9a727f6ea35a260fca73d1ab9f65564c20c99` | Contextual `/dashboard/[invitationId]/publish?addon=photobooth` link |
+| `src/components/dashboard/builder/InvitationBuilder.tsx` | `4188343f38def477065231393c4f993f92f7a97d7a308d15025aef433704a7b0` | `c075db353f58c5e5ba2fcc27347fe1c0ded9a84543c9379c8b3f50c0b91c3887` | Contextual publish/add-on link & PhotoBooth draft status note in step 6 |
+| `src/components/dashboard/operations/InvitationOperationsPanel.tsx` | `1d920026877f494e1d5299c7bfc0d195584ecfbf39891abf586e539121736ea8` | `a31a01400b5fd78a9ea70efc96efcc738c660c05ced7717bb0de95d9e2b340de` | Contextual link to invitation publish/add-on hub + natural Indonesian copy |
+| `app/dashboard/[invitationId]/publish/page.tsx` | `f66d422e471a0e5a6098d0a59ddd07d5ee6407e036d33cacd27bc52f6bd8a1b2` | `79a374676241dcee0cbcbdf2b8fad54d916a2b4e9236d471b51bf4006347cf81` | Read `?addon=photobooth` & draft `features.photoBooth` flag |
+| `src/components/dashboard/billing/PublishConfirmationClient.tsx` | `7799dff1cf10e6c70e21f9e2acaae1abd68d5b601370315ead41a8b9b6a3feef` | `2c6845eaa3f60ad81e8a86b27a59fef9abfe480e4aa47167c6619a2031dd6063` | Pre-select PhotoBooth add-on when requested & eligible (no auto-charge) |
+| `src/components/business/ResellerPhotoAddonsPanel.tsx` | `f4a6573a9275e521924700fab6168f243ac4d084750734eb3532ca262049f727` | `83a7cc2f1a2b250c270f6dfc71e3960da4e499e7e17beb0ee2e04dba3d246394` | Locked single-invitation mode, live point balance callback & natural copy |
+| `src/components/business/ResellerPublishPageClient.tsx` | `fae080272b3f577d9c259e11b2da76f9a429df654b3483a84236fc3cdcc776c4` | `6e2011d2ffaaa400fd2b5173f994abf2597a492b90829d32b8eba0fc16624890` | Inline invitation-scoped `ResellerPhotoAddonsPanel` + secondary balance link |
+| `src/features/photobooth/types.ts` | `0d9a9f69dfb0591b8d5aa44be1dfe510cd162021fc641178bc41b0ebaa3b40f3` | `38641c176542e1d271265d4692e0b2e4a0bdbdbc985603a6aa6104d22c45457e` | `PhotoboothThemeResolutionSource` & optional `resolutionSource` field |
+| `src/features/photobooth/presets/template-presets.ts` | `305f8a83da0602906ec80cf18d6a9ef745a1190c4f1627f5c419616a6915d427` | `fa52b21aa773adecfa9f6da00699fa46270551ed55a9af9b360320b772dc1360` | Explicit version-aware lookup (`exact-version`, `default-version`, `legacy-v1`, `fallback`) + `resolveEffectiveFrameId` |
+| `src/features/photobooth/components/PhotoboothStudio.tsx` | `635b282b26543e4090ed43977c1903b7461bb850f9b06608b6b5be2916d7b4d` | `0df643978e7793da9a1b02135bd8005889254c3d41d33951705a572188395778` | Template-keyed frame selection prevents stale default frame on template switch |
+| `src/features/photobooth/photobooth.test.ts` | `eecbad106acfa30791021266202212eb92195754baeecb3865f7b8cc04503c55` | `ba842ac9cb05ee35d068bdaf9d14d0ef4e7fcf4a2645112a3646f698cc878b21` | Unit tests for version provenance, archived v1, fallback & frame sync helper |
+
+## Batch 2 — Photobooth Batches B–D (15 Template-Native Compositions) & Inline Builder Preview
+
+| File | Before SHA-256 | After SHA-256 | Purpose |
+| --- | --- | --- | --- |
+| `src/features/photobooth/types.ts` | `38641c176542e1d271265d4692e0b2e4a0bdbdbc985603a6aa6104d22c45457e` | `170968699d0084a33943948ea37a5395778d47a1da0fdf513230d8e3f3acaee2` | `PhotoboothCompositionId` union + composition metadata fields |
+| `src/features/photobooth/presets/template-presets.ts` | `fa52b21aa773adecfa9f6da00699fa46270551ed55a9af9b360320b772dc1360` | `bd0a084e436ec38cebdd6a30e41f795ecb306c3dfb2fb475f76451d8b334486d` | Unique `compositionId`, `mastheadLabel`, and `compositionSummary` for all 15 templates |
+| `src/features/photobooth/engine/frames.ts` | *(pre-edit in backup)* | `a750b2927f8c0b24f468234138d9f587c9187fef5705fdca94e18273bdd07a42` | 15 bespoke Canvas 2D stationery compositions + `resolveActiveCompositionId` |
+| `src/features/photobooth/components/PhotoboothCamera.tsx` | *(pre-edit in backup)* | `35faccb73e7b34a1dbf744a049412b0c54113daf830896be1dece2a9e84d063e` | Live non-interactive overlay reflecting real `mastheadLabel` & framing cues |
+| `src/components/dashboard/builder/BuilderPhotoboothPreview.tsx` | *(new file)* | `c41472851b427c1272e289e4d037d8a3fb223954fc1b5b6ab5e90618981db483` | Zero-camera, zero-upload inline Builder Photobooth specimen preview |
+| `src/components/dashboard/builder/BuilderPersonalizationStep.tsx` | `35cf2f51cb102cf282fac96ebfc9a727f6ea35a260fca73d1ab9f65564c20c99` | `f10faeb8a7aae84031810ed76a439b4a5d440bc6fb356da9e09ca27e041d173a` | Mount `BuilderPhotoboothPreview` inside PhotoBooth Tamu card (`doc.wedding.date`) |
+| `src/features/photobooth/photobooth.test.ts` | `ba842ac9cb05ee35d068bdaf9d14d0ef4e7fcf4a2645112a3646f698cc878b21` | `f733ffc12c0d614472c422139e36da9dc1552a7fdab4bd5f31db800dd988f7f5` | Tests verifying 15 unique compositions, override fallback, and preview privacy |
+
+## Verification Results (After Batch 2)
+- **Vitest (focused):** `npx --no-install vitest run src/features/photobooth/photobooth.test.ts src/features/photobooth/wall-integration.test.ts` → **2 files passed, 25 tests passed** (17 in `photobooth.test.ts`, 8 in `wall-integration.test.ts`). Expected stderr: `Missing Supabase credentials`.
+- **TypeScript:** `npx --no-install tsc --noEmit` → **exit 0 (`TSC_OK`)**.
+- **ESLint (Batch 2 files):** `npx --no-install eslint ...` → **exit 0 (`ESLINT_OK`)**.
+- **Not executed / unavailable in container:**
+  - Live Supabase DB queries & RLS enforcement (missing credentials)
+  - Live Midtrans Snap checkout / webhook verification (missing credentials)
+  - Live reseller point deduction via `/api/business/points/addons` (missing credentials)
+  - Playwright Chromium visual screenshot QA across all 15 templates (binary absent)
+  - Real-device camera hardware & actual Canvas export inspection
+
+## Remaining External-Environment Verification Only
+- Visual browser screenshot review across all 15 rendered Photobooth outputs once Playwright Chromium / staging environment is available.
+- Live authenticated end-to-end tests against Supabase, Midtrans Sandbox, and reseller point ledger.

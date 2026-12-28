@@ -1,4 +1,5 @@
 import type {
+  PhotoboothCompositionId,
   PhotoboothFrameId,
   PhotoboothMetadata,
   PhotoboothOrnamentStyle,
@@ -24,6 +25,9 @@ interface TemplateSkinSeed {
   defaultFrame: PhotoboothFrameId;
   ornamentStyle: PhotoboothOrnamentStyle;
   isDarkTheme: boolean;
+  compositionId: PhotoboothCompositionId;
+  mastheadLabel: string;
+  compositionSummary: string;
 }
 
 const DEFAULT_SKIN: TemplateSkinSeed = {
@@ -45,6 +49,9 @@ const DEFAULT_SKIN: TemplateSkinSeed = {
   defaultFrame: "classic-monogram",
   ornamentStyle: "monogram",
   isDarkTheme: true,
+  compositionId: "gold-atelier-frame",
+  mastheadLabel: "FINE WEDDING EDITION",
+  compositionSummary: "Bingkai ganda emas bersudut siku dengan medali monogram oktagonal.",
 };
 
 const TEMPLATE_SKIN_MAP: Record<string, TemplateSkinSeed> = {
@@ -67,6 +74,9 @@ const TEMPLATE_SKIN_MAP: Record<string, TemplateSkinSeed> = {
     defaultFrame: "botanical-floral",
     ornamentStyle: "botanical",
     isDarkTheme: true,
+    compositionId: "sage-herbarium",
+    mastheadLabel: "BOTANICAL ARCHIVE",
+    compositionSummary: "Ranting eukaliptus halus dengan garis lengkung herbarium lembut.",
   },
   "editorial-gold": DEFAULT_SKIN,
   "minimal-ivory": {
@@ -88,6 +98,9 @@ const TEMPLATE_SKIN_MAP: Record<string, TemplateSkinSeed> = {
     defaultFrame: "clean-minimal",
     ornamentStyle: "minimal",
     isDarkTheme: false,
+    compositionId: "ivory-gallery-mat",
+    mastheadLabel: "GALLERY PRINT",
+    compositionSummary: "Mat galeri museum berjarak lega dengan lis bevel tipis dan aksen tenang.",
   },
   "rose-terracotta": {
     themeName: "Rose Terracotta",
@@ -108,6 +121,9 @@ const TEMPLATE_SKIN_MAP: Record<string, TemplateSkinSeed> = {
     defaultFrame: "romantic-terracotta",
     ornamentStyle: "terracotta",
     isDarkTheme: true,
+    compositionId: "terracotta-sun-arch",
+    mastheadLabel: "SUNLIT CELEBRATION",
+    compositionSummary: "Lengkung hangat bernuansa terakota dengan siluet matahari dan cap bulat.",
   },
   "coastal-navy": {
     themeName: "Coastal Navy",
@@ -128,6 +144,9 @@ const TEMPLATE_SKIN_MAP: Record<string, TemplateSkinSeed> = {
     defaultFrame: "classic-monogram",
     ornamentStyle: "monogram",
     isDarkTheme: true,
+    compositionId: "navy-maritime-crest",
+    mastheadLabel: "COASTAL SOIRÉE",
+    compositionSummary: "Garis ganda pesisir biru tua dengan aksen sudut dan bintang kompas.",
   },
   "classic-burgundy": {
     themeName: "Classic Burgundy",
@@ -148,6 +167,9 @@ const TEMPLATE_SKIN_MAP: Record<string, TemplateSkinSeed> = {
     defaultFrame: "heritage-ornamental",
     ornamentStyle: "heritage",
     isDarkTheme: true,
+    compositionId: "burgundy-crest-velvet",
+    mastheadLabel: "ROYAL KEEPSAKE",
+    compositionSummary: "Ornamen sudut klasik burgundy dengan segel ganda dan sayap garis tipis.",
   },
   "classic-signature": {
     themeName: "Classic Signature",
@@ -168,6 +190,9 @@ const TEMPLATE_SKIN_MAP: Record<string, TemplateSkinSeed> = {
     defaultFrame: "classic-monogram",
     ornamentStyle: "monogram",
     isDarkTheme: true,
+    compositionId: "signature-estate",
+    mastheadLabel: "SIGNATURE EDITION",
+    compositionSummary: "Lis kertas korespondensi persegi sudut dengan monogram serif miring.",
   },
   "the-heritage": {
     themeName: "The Heritage",
@@ -188,6 +213,9 @@ const TEMPLATE_SKIN_MAP: Record<string, TemplateSkinSeed> = {
     defaultFrame: "heritage-ornamental",
     ornamentStyle: "heritage",
     isDarkTheme: true,
+    compositionId: "heritage-kawung-gold",
+    mastheadLabel: "WARISAN & DOA RESTU",
+    compositionSummary: "Roset sudut geometris terinspirasi kawung dengan bingkai kuningan ganda.",
   },
   "the-magazine": {
     themeName: "The Magazine",
@@ -208,6 +236,9 @@ const TEMPLATE_SKIN_MAP: Record<string, TemplateSkinSeed> = {
     defaultFrame: "editorial-magazine",
     ornamentStyle: "editorial",
     isDarkTheme: true,
+    compositionId: "magazine-cover-issue",
+    mastheadLabel: "ISSUE 01  ·  SPECIAL EDITION",
+    compositionSummary: "Tata letak sampul majalah tegas dengan garis masthead dan blok tanggal.",
   },
   "the-garden": {
     themeName: "The Garden",
@@ -228,6 +259,9 @@ const TEMPLATE_SKIN_MAP: Record<string, TemplateSkinSeed> = {
     defaultFrame: "botanical-floral",
     ornamentStyle: "botanical",
     isDarkTheme: true,
+    compositionId: "garden-conservatory",
+    mastheadLabel: "CONSERVATORY GARDEN",
+    compositionSummary: "Rangka lengkung rumah kaca dengan kluster dedaunan dan karangan monogram.",
   },
   "the-riviera": {
     themeName: "The Riviera",
@@ -248,6 +282,9 @@ const TEMPLATE_SKIN_MAP: Record<string, TemplateSkinSeed> = {
     defaultFrame: "clean-minimal",
     ornamentStyle: "minimal",
     isDarkTheme: true,
+    compositionId: "riviera-postcard",
+    mastheadLabel: "POSTCARD FROM THE RIVIERA",
+    compositionSummary: "Kartu pos pesisir bergaris putus halus lengkap dengan kotak perangko tanggal.",
   },
   "the-letter": {
     themeName: "The Letter",
@@ -268,6 +305,9 @@ const TEMPLATE_SKIN_MAP: Record<string, TemplateSkinSeed> = {
     defaultFrame: "classic-monogram",
     ornamentStyle: "monogram",
     isDarkTheme: false,
+    compositionId: "letter-wax-seal",
+    mastheadLabel: "A LOVE LETTER",
+    compositionSummary: "Lembar surat linen bernuansa hangat dengan cap lilin dan tanda tangan.",
   },
   "the-atelier": {
     themeName: "The Atelier",
@@ -288,6 +328,9 @@ const TEMPLATE_SKIN_MAP: Record<string, TemplateSkinSeed> = {
     defaultFrame: "editorial-magazine",
     ornamentStyle: "editorial",
     isDarkTheme: true,
+    compositionId: "atelier-proof-sheet",
+    mastheadLabel: "ATELIER PROOF  ·  NO. 01",
+    compositionSummary: "Lembar bukti studio dengan tanda potong sudut (crop marks) arsitektural.",
   },
   "the-noir": {
     themeName: "The Noir",
@@ -308,6 +351,9 @@ const TEMPLATE_SKIN_MAP: Record<string, TemplateSkinSeed> = {
     defaultFrame: "editorial-magazine",
     ornamentStyle: "editorial",
     isDarkTheme: true,
+    compositionId: "noir-cinema-frame",
+    mastheadLabel: "NOIR CINÉMA  ·  35MM",
+    compositionSummary: "Bingkai obsidian kontras tinggi dengan perforasi film halus di tepi samping.",
   },
   "the-celebration": {
     themeName: "The Celebration",
@@ -328,6 +374,9 @@ const TEMPLATE_SKIN_MAP: Record<string, TemplateSkinSeed> = {
     defaultFrame: "romantic-terracotta",
     ornamentStyle: "terracotta",
     isDarkTheme: true,
+    compositionId: "celebration-confetti-arch",
+    mastheadLabel: "TOAST & CELEBRATION",
+    compositionSummary: "Lengkung perayaan dengan kilau bintang tipis dan aksen sampanye hangat.",
   },
 };
 
@@ -335,18 +384,118 @@ export const REGISTERED_PHOTOBOOTH_TEMPLATE_IDS = Object.keys(
   TEMPLATE_SKIN_MAP
 ) as readonly string[];
 
+export const DEFAULT_PHOTOBOOTH_TEMPLATE_VERSIONS: Record<string, string> = {
+  "botanical-sage": "2.0.0",
+  "editorial-gold": "1.0.0",
+  "minimal-ivory": "1.0.0",
+  "rose-terracotta": "2.0.0",
+  "coastal-navy": "1.0.0",
+  "classic-burgundy": "2.0.0",
+  "classic-signature": "2.0.0",
+  "the-heritage": "1.0.0",
+  "the-magazine": "1.0.0",
+  "the-garden": "1.0.0",
+  "the-riviera": "1.0.0",
+  "the-letter": "1.0.0",
+  "the-atelier": "1.0.0",
+  "the-noir": "1.0.0",
+  "the-celebration": "1.0.0",
+};
+
+const LEGACY_V1_SKIN_OVERRIDES: Record<string, Partial<TemplateSkinSeed>> = {
+  "botanical-sage@1.0.0": {
+    themeName: "Botanical Sage (v1)",
+  },
+  "rose-terracotta@1.0.0": {
+    themeName: "Rose Terracotta (v1)",
+  },
+  "classic-burgundy@1.0.0": {
+    themeName: "Classic Burgundy (v1)",
+  },
+  "classic-signature@1.0.0": {
+    themeName: "Classic Signature (v1)",
+  },
+};
+
+export const REGISTERED_PHOTOBOOTH_ARCHIVED_KEYS = Object.keys(
+  LEGACY_V1_SKIN_OVERRIDES
+) as readonly string[];
+
+function parseTemplateRequest(input: {
+  templateId?: string;
+  templateVersion?: string;
+}): { baseId: string; requestedVersion: string | null } {
+  const raw = (input.templateId ?? "editorial-gold").trim().toLowerCase();
+  const atIndex = raw.indexOf("@");
+  const baseId = (atIndex >= 0 ? raw.slice(0, atIndex) : raw).trim() || "editorial-gold";
+  const inlineVersion = atIndex >= 0 ? raw.slice(atIndex + 1).trim() : "";
+  const explicitVersion = input.templateVersion?.trim() ?? "";
+  const requestedVersion = explicitVersion || inlineVersion || null;
+  return { baseId, requestedVersion };
+}
+
 export function resolvePhotoboothTheme(input: {
   templateId?: string;
   templateVersion?: string;
 }): PhotoboothThemeTokens {
-  const normalizedId = (input.templateId ?? "editorial-gold").trim().toLowerCase();
-  const baseId = normalizedId.replace(/@.*$/, "");
-  const seed = TEMPLATE_SKIN_MAP[baseId] ?? DEFAULT_SKIN;
+  const { baseId, requestedVersion } = parseTemplateRequest(input);
+  const baseSeed = TEMPLATE_SKIN_MAP[baseId];
+
+  if (!baseSeed) {
+    return {
+      templateId: baseId,
+      templateVersion: requestedVersion || "active",
+      ...DEFAULT_SKIN,
+      resolutionSource: "fallback",
+    };
+  }
+
+  const defaultVersion = DEFAULT_PHOTOBOOTH_TEMPLATE_VERSIONS[baseId] ?? "1.0.0";
+
+  if (requestedVersion && requestedVersion !== "active") {
+    const versionKey = `${baseId}@${requestedVersion}`;
+    const legacyOverride = LEGACY_V1_SKIN_OVERRIDES[versionKey];
+    if (legacyOverride) {
+      return {
+        templateId: baseId,
+        templateVersion: requestedVersion,
+        ...baseSeed,
+        ...legacyOverride,
+        resolutionSource: "legacy-v1",
+      };
+    }
+
+    if (requestedVersion === defaultVersion) {
+      return {
+        templateId: baseId,
+        templateVersion: defaultVersion,
+        ...baseSeed,
+        resolutionSource: "exact-version",
+      };
+    }
+  }
+
   return {
-    templateId: baseId || "editorial-gold",
-    templateVersion: input.templateVersion?.trim() || "active",
-    ...seed,
+    templateId: baseId,
+    templateVersion: defaultVersion,
+    ...baseSeed,
+    resolutionSource: "default-version",
   };
+}
+
+/**
+ * Pure frame synchronization helper: preserves a user's manual frame override
+ * while they remain on the same template/version key, and resets cleanly to
+ * the new template's defaultFrame whenever templateId or version changes.
+ */
+export function resolveEffectiveFrameId(input: {
+  selection: { templateKey: string; frameId: PhotoboothFrameId };
+  currentTemplateKey: string;
+  defaultFrame: PhotoboothFrameId;
+}): PhotoboothFrameId {
+  return input.selection.templateKey === input.currentTemplateKey
+    ? input.selection.frameId
+    : input.defaultFrame;
 }
 
 export function buildPhotoboothMetadata(input: {

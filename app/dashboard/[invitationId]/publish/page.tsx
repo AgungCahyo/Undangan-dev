@@ -34,10 +34,20 @@ export const metadata: Metadata = {
 
 export default async function DashboardInvitationPublishPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ invitationId: string }>;
+  searchParams?: Promise<{ addon?: string | string[] }>;
 }) {
   const { invitationId } = await params;
+  const resolvedSearch = (await searchParams) ?? {};
+  const requestedAddon = Array.isArray(resolvedSearch.addon)
+    ? resolvedSearch.addon[0]
+    : resolvedSearch.addon;
+  const normalizedAddon = (requestedAddon ?? "").trim().toLowerCase();
+  const requestedPhotoBooth = normalizedAddon === "photobooth";
+  const initialWantPhotoBooth =
+    requestedPhotoBooth || false;
 
   if (!UUID_RE.test(invitationId)) {
     notFound();
@@ -98,6 +108,9 @@ export default async function DashboardInvitationPublishPage({
         preview={preview}
         readiness={readiness}
         pointSnapshot={pointRes.ok ? pointRes.data : null}
+        highlightPhotoAddons={
+          initialWantPhotoBooth || Boolean(draftDocument.features?.photoBooth)
+        }
       />
     );
   }
@@ -139,6 +152,9 @@ export default async function DashboardInvitationPublishPage({
       photoAddons={photoAddons}
       customDomainAddon={customDomainAddon}
       midtransConfig={getMidtransPublicClientConfig()}
+      initialWantPhotoBooth={
+        initialWantPhotoBooth || Boolean(draftDocument.features?.photoBooth)
+      }
     />
   );
 }

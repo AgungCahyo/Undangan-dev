@@ -1355,8 +1355,8 @@ export function InvitationOperationsPanel({
                 {photoCounts.total} foto · {photoCounts.approved} tampil · {photoCounts.hidden} tersembunyi
               </p>
               <p className="font-body text-xs text-[var(--text-tertiary)]">
-                PhotoBooth: {photoBoothEntitled ? "Aktif" : "Add-on belum aktif"} · PhotoWall:{" "}
-                {photoWallEntitled ? "Aktif" : "Add-on belum aktif"}
+                PhotoBooth: {photoBoothEntitled ? "Aktif" : "Belum aktif"} · PhotoWall:{" "}
+                {photoWallEntitled ? "Aktif" : "Belum aktif"}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2.5">
@@ -1384,14 +1384,12 @@ export function InvitationOperationsPanel({
               ) : null}
               {(!photoBoothEntitled || !photoWallEntitled) && (
                 <Link
-                  href={
-                    isResellerWorkspace
-                      ? "/business/dashboard?tab=points"
-                      : `/dashboard/billing?invitation=${encodeURIComponent(invitationId)}`
-                  }
+                  href={`/dashboard/${encodeURIComponent(invitationId)}/publish?addon=photobooth`}
                   className="btn-editorial-sm whitespace-nowrap shrink-0"
                 >
-                  {isResellerWorkspace ? "Kelola Add-on Poin" : "Lihat Add-on"}
+                  {isResellerWorkspace
+                    ? "Aktifkan dengan Poin"
+                    : "Atur Layanan Tambahan"}
                 </Link>
               )}
             </div>
@@ -1402,8 +1400,8 @@ export function InvitationOperationsPanel({
               kind="info"
               message={
                 isResellerWorkspace
-                  ? "PhotoBooth dan PhotoWall merupakan add-on terpisah yang dibeli menggunakan saldo poin reseller yang sama. Undangan lama yang sudah memiliki akses tetap aktif tanpa pengurangan poin."
-                  : "PhotoBooth dan PhotoWall tersedia sebagai add-on opsional yang mengikuti masa aktif undangan. Pelanggan lama yang sudah memiliki akses tetap dapat menggunakannya."
+                  ? "PhotoBooth dan PhotoWall merupakan layanan tambahan terpisah yang dapat diaktifkan langsung di halaman publikasi undangan ini menggunakan saldo poin reseller yang sama. Undangan lama yang sudah memiliki akses tetap aktif tanpa pengurangan poin."
+                  : "PhotoBooth dan PhotoWall tersedia sebagai layanan tambahan opsional di halaman publikasi undangan ini dan mengikuti masa aktif undangan. Pelanggan lama yang sudah memiliki akses tetap dapat menggunakannya."
               }
             />
           )}

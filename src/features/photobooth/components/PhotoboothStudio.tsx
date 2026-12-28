@@ -20,7 +20,11 @@ import { upsertCapturedSlot, usePhotoboothCapture } from "../hooks/usePhotobooth
 import { usePhotoboothKeyboard } from "../hooks/usePhotoboothKeyboard";
 import { usePhotoboothPerformance } from "../hooks/usePhotoboothPerformance";
 import { getLayoutPreset } from "../presets/layout-presets";
-import { buildPhotoboothMetadata, resolvePhotoboothTheme } from "../presets/template-presets";
+import {
+  buildPhotoboothMetadata,
+  resolveEffectiveFrameId,
+  resolvePhotoboothTheme,
+} from "../presets/template-presets";
 import { acquireBodyScrollLock } from "../utils/scroll-lock";
 import type {
   CapturedSlot,
@@ -103,8 +107,20 @@ export function PhotoboothStudio({
   const camera = usePhotoboothCamera(performance.quality);
   const capture = usePhotoboothCapture();
 
+  const currentTemplateKey = `${theme.templateId}@${theme.templateVersion}`;
   const [filterId, setFilterId] = useState<PhotoboothFilterId>("original");
-  const [frameId, setFrameId] = useState<PhotoboothFrameId>(theme.defaultFrame);
+  const [frameSelection, setFrameSelection] = useState<{
+    templateKey: string;
+    frameId: PhotoboothFrameId;
+  }>(() => ({
+    templateKey: currentTemplateKey,
+    frameId: theme.defaultFrame,
+  }));
+  const frameId = resolveEffectiveFrameId({
+    selection: frameSelection,
+    currentTemplateKey,
+    defaultFrame: theme.defaultFrame,
+  });
   const [layoutId, setLayoutId] = useState<PhotoboothLayoutId>("single");
   const [activeTab, setActiveTab] = useState<StudioPickerTab>("filter");
   const [timerSeconds, setTimerSeconds] = useState<number>(3);
@@ -206,13 +222,22 @@ export function PhotoboothStudio({
   const handleFrameChange = useCallback(
     (nextFrameId: PhotoboothFrameId) => {
       if (wallSendState === "sending") return;
-      setFrameId(nextFrameId);
+      setFrameSelection({ templateKey: currentTemplateKey, frameId: nextFrameId });
       if (result && slots.length > 0) {
         resetWallFeedback();
         void runComposition(slots, layoutId, nextFrameId, filterId);
       }
     },
-    [wallSendState, result, slots, layoutId, filterId, runComposition, resetWallFeedback]
+    [
+      wallSendState,
+      currentTemplateKey,
+      result,
+      slots,
+      layoutId,
+      filterId,
+      runComposition,
+      resetWallFeedback,
+    ]
   );
 
   const handleFilterChange = useCallback(
@@ -585,6 +610,7 @@ export function PhotoboothStudio({
         data-testid="photobooth-studio"
         data-render-mode={effectiveRenderMode}
         data-template-id={theme.templateId}
+        data-template-version={theme.templateVersion}
         data-view-state={viewKey}
         initial={
           performance.reducedMotion ? { opacity: 1 } : { opacity: 0, scale: 0.985, y: 10 }

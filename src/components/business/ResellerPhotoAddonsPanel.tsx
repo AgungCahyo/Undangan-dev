@@ -19,6 +19,9 @@ interface ResellerPhotoAddonsPanelProps {
   accountStatus: "active" | "suspended";
   invitations: SimpleResellerInvitation[];
   availablePoints: number;
+  lockedInvitationId?: string;
+  highlighted?: boolean;
+  onPointsUpdated?: (availablePoints: number) => void;
   onUpdated?: () => Promise<void> | void;
 }
 
@@ -47,10 +50,15 @@ export function ResellerPhotoAddonsPanel({
   accountStatus,
   invitations,
   availablePoints,
+  lockedInvitationId,
+  highlighted = false,
+  onPointsUpdated,
   onUpdated,
 }: ResellerPhotoAddonsPanelProps) {
   const toast = useToast();
-  const [selectedInvId, setSelectedInvId] = useState<string>(invitations[0]?.id ?? "");
+  const [selectedInvId, setSelectedInvId] = useState<string>(
+    lockedInvitationId ?? invitations[0]?.id ?? ""
+  );
   const [schemaReady, setSchemaReady] = useState(true);
   const [addons, setAddons] = useState<ResellerAddonConfigRow[]>([]);
   const [entitlements, setEntitlements] = useState<{
@@ -62,8 +70,9 @@ export function ResellerPhotoAddonsPanel({
   const [error, setError] = useState<string | null>(null);
   const [confirmAddon, setConfirmAddon] = useState<ResellerAddonConfigRow | null>(null);
 
-  const effectiveInvId =
-    selectedInvId && invitations.some((i) => i.id === selectedInvId)
+  const effectiveInvId = lockedInvitationId
+    ? lockedInvitationId
+    : selectedInvId && invitations.some((i) => i.id === selectedInvId)
       ? selectedInvId
       : (invitations[0]?.id ?? "");
 
@@ -82,19 +91,22 @@ export function ResellerPhotoAddonsPanel({
         });
         const body = (await res.json().catch(() => ({}))) as AddonsApiResponse;
         if (!res.ok) {
-          setError(body.error ?? "Gagal memuat status add-on PhotoBooth & PhotoWall.");
+          setError(body.error ?? "Gagal memuat status layanan tambahan PhotoBooth & PhotoWall.");
           return;
         }
         setSchemaReady(Boolean(body.schemaReady ?? true));
         setAddons(body.addons ?? []);
         setEntitlements(body.entitlements ?? null);
+        if (typeof body.availablePoints === "number") {
+          onPointsUpdated?.(body.availablePoints);
+        }
       } catch {
-        setError("Koneksi gagal saat memuat daftar add-on.");
+        setError("Koneksi gagal saat memuat daftar layanan tambahan.");
       } finally {
         setLoading(false);
       }
     },
-    [workspaceId]
+    [workspaceId, onPointsUpdated]
   );
 
   useEffect(() => {
@@ -108,15 +120,18 @@ export function ResellerPhotoAddonsPanel({
         const body = (await res.json().catch(() => ({}))) as AddonsApiResponse;
         if (!active) return;
         if (!res.ok) {
-          setError(body.error ?? "Gagal memuat status add-on PhotoBooth & PhotoWall.");
+          setError(body.error ?? "Gagal memuat status layanan tambahan PhotoBooth & PhotoWall.");
           return;
         }
         setSchemaReady(Boolean(body.schemaReady ?? true));
         setAddons(body.addons ?? []);
         setEntitlements(body.entitlements ?? null);
+        if (typeof body.availablePoints === "number") {
+          onPointsUpdated?.(body.availablePoints);
+        }
       })
       .catch(() => {
-        if (active) setError("Koneksi gagal saat memuat daftar add-on.");
+        if (active) setError("Koneksi gagal saat memuat daftar layanan tambahan.");
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -124,7 +139,7 @@ export function ResellerPhotoAddonsPanel({
     return () => {
       active = false;
     };
-  }, [workspaceId, effectiveInvId]);
+  }, [workspaceId, effectiveInvId, onPointsUpdated]);
 
   const isAddonAlreadyActive = (addon: ResellerAddonConfigRow): boolean => {
     if (!entitlements) return false;
@@ -160,7 +175,10 @@ export function ResellerPhotoAddonsPanel({
         error?: string;
       };
       if (!res.ok || !json.ok) {
-        throw new Error(json.error || "Gagal mengaktifkan add-on.");
+        throw new Error(json.error || "Gagal mengaktifkan layanan tambahan.");
+      }
+      if (typeof json.availablePoints === "number") {
+        onPointsUpdated?.(json.availablePoints);
       }
       await fetchAddons(selectedInvitation.id);
       await onUpdated?.();
@@ -170,21 +188,25 @@ export function ResellerPhotoAddonsPanel({
           : `${addon.name} berhasil diaktifkan untuk "${selectedInvitation.title}".`
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal mengaktifkan add-on.");
+      setError(err instanceof Error ? err.message : "Gagal mengaktifkan layanan tambahan.");
     } finally {
       setPurchasingCode(null);
     }
   };
 
   return (
-    <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-5">
+    <div
+      className={`border bg-[var(--bg-elevated)] p-5 sm:p-6 space-y-5 ${
+        highlighted ? "border-2 border-[var(--accent)]" : "border-[var(--border)]"
+      }`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
         <div className="space-y-1">
           <h2 className="font-display text-2xl font-light text-[var(--text-primary)]">
-            Add-on PhotoBooth &amp; PhotoWall (Per Undangan)
+            Layanan Tambahan PhotoBooth &amp; PhotoWall
           </h2>
           <p className="font-body text-xs text-[var(--text-secondary)]">
-            Gunakan saldo poin reseller yang sama. Add-on terikat pada undangan terpilih dan tetap
+            Gunakan saldo poin reseller yang sama. Layanan terikat pada undangan ini dan tetap
             aktif tanpa biaya ulang saat undangan diaktifkan kembali.
           </p>
         </div>
@@ -202,7 +224,7 @@ export function ResellerPhotoAddonsPanel({
       {!schemaReady && (
         <InlineFeedback
           kind="info"
-          message="Konfigurasi add-on PhotoBooth & PhotoWall (migrasi 036) belum dijalankan di database."
+          message="Konfigurasi layanan tambahan PhotoBooth & PhotoWall (migrasi 036) belum dijalankan di database."
         />
       )}
 
@@ -212,30 +234,46 @@ export function ResellerPhotoAddonsPanel({
 
       {invitations.length === 0 ? (
         <p className="font-body text-sm text-[var(--text-secondary)]">
-          Buat undangan terlebih dahulu untuk mengelola add-on PhotoBooth atau PhotoWall.
+          Buat undangan terlebih dahulu untuk mengelola layanan tambahan PhotoBooth atau PhotoWall.
         </p>
       ) : (
         <div className="space-y-5">
           <div className="grid md:grid-cols-12 gap-4 items-end">
             <div className="md:col-span-7 space-y-1.5">
-              <label
-                htmlFor="rp-addon-invitation"
-                className="block font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]"
-              >
-                Pilih Undangan Klien
-              </label>
-              <select
-                id="rp-addon-invitation"
-                value={effectiveInvId}
-                onChange={(e) => setSelectedInvId(e.target.value)}
-                className="w-full min-h-[42px] border border-[var(--border)] bg-[var(--bg-primary)] px-3 py-2 font-body text-sm text-[var(--text-primary)]"
-              >
-                {invitations.map((inv) => (
-                  <option key={inv.id} value={inv.id}>
-                    {inv.title} (/i/{inv.slug})
-                  </option>
-                ))}
-              </select>
+              {lockedInvitationId && selectedInvitation ? (
+                <div className="border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3.5 py-2.5">
+                  <p className="font-body text-[11px] uppercase tracking-[0.12em] text-[var(--text-tertiary)]">
+                    Undangan Terpilih
+                  </p>
+                  <p className="font-body text-sm font-medium text-[var(--text-primary)] truncate">
+                    {selectedInvitation.title}{" "}
+                    <span className="font-mono text-xs text-[var(--text-secondary)]">
+                      (/i/{selectedInvitation.slug})
+                    </span>
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <label
+                    htmlFor="rp-addon-invitation"
+                    className="block font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]"
+                  >
+                    Pilih Undangan Klien
+                  </label>
+                  <select
+                    id="rp-addon-invitation"
+                    value={effectiveInvId}
+                    onChange={(e) => setSelectedInvId(e.target.value)}
+                    className="w-full min-h-[42px] border border-[var(--border)] bg-[var(--bg-primary)] px-3 py-2 font-body text-sm text-[var(--text-primary)]"
+                  >
+                    {invitations.map((inv) => (
+                      <option key={inv.id} value={inv.id}>
+                        {inv.title} (/i/{inv.slug})
+                      </option>
+                    ))}
+                  </select>
+                </>
+              )}
             </div>
             <div className="md:col-span-5 grid grid-cols-2 gap-3 border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-2.5">
               <div className="space-y-0.5">
@@ -272,12 +310,12 @@ export function ResellerPhotoAddonsPanel({
           {addons.length === 0 ? (
             <div className="border border-dashed border-[var(--border)] bg-[var(--bg-primary)] p-5 space-y-1.5">
               <p className="font-body text-sm font-medium text-[var(--text-primary)]">
-                Tarif poin add-on belum diaktifkan oleh admin platform.
+                Tarif poin layanan tambahan belum diaktifkan oleh admin platform.
               </p>
               <p className="font-body text-xs text-[var(--text-secondary)]">
-                Add-on PhotoBooth, PhotoWall, dan bundel akan dapat diaktifkan di sini menggunakan
-                saldo poin yang sama setelah biaya poin resmi disetujui. Undangan lama yang sudah
-                memiliki akses tetap aktif tanpa pengurangan poin.
+                Layanan tambahan PhotoBooth, PhotoWall, dan bundel akan dapat diaktifkan di sini
+                menggunakan saldo poin yang sama setelah biaya poin resmi disetujui. Undangan lama
+                yang sudah memiliki akses tetap aktif tanpa pengurangan poin.
               </p>
             </div>
           ) : (
@@ -341,7 +379,7 @@ export function ResellerPhotoAddonsPanel({
 
       <ConfirmDialog
         open={confirmAddon !== null && selectedInvitation !== null}
-        title={confirmAddon ? `Aktifkan ${confirmAddon.name}?` : "Aktifkan Add-on"}
+        title={confirmAddon ? `Aktifkan ${confirmAddon.name}?` : "Aktifkan Layanan Tambahan"}
         description={
           confirmAddon && selectedInvitation
             ? `Poin akan dipotong dari saldo reseller Anda untuk mengaktifkan ${confirmAddon.name} pada undangan "${selectedInvitation.title}". Fitur ini mengikuti masa aktif undangan dan tidak menagih ulang saat aktivasi ulang.`
@@ -376,7 +414,7 @@ export function ResellerPhotoAddonsPanel({
               </dd>
             </div>
             <div className="py-2.5 flex justify-between gap-4">
-              <dt className="text-[var(--text-tertiary)]">Biaya Add-on</dt>
+              <dt className="text-[var(--text-tertiary)]">Biaya Layanan Tambahan</dt>
               <dd className="tabular-nums text-[var(--text-primary)]">
                 − {formatPoints(confirmAddon.pointCost)}
               </dd>

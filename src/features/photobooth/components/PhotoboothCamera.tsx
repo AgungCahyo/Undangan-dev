@@ -159,53 +159,132 @@ export const PhotoboothCamera = memo(function PhotoboothCamera({
 
           {/* Non-interactive frame ornament overlay */}
           <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3">
-            <div className="flex items-start justify-between">
-              {frame.ornamentStyle === "heritage" && (
+            <div className="flex items-start justify-between gap-2">
+              {theme.compositionId === "atelier-proof-sheet" && frame.id === theme.defaultFrame ? (
+                <>
+                  <span className="h-4 w-4 border-l-2 border-t-2" style={{ borderColor: palette.accent }} />
+                  <span
+                    className="truncate pt-0.5 text-[8px] font-semibold uppercase tracking-[0.22em]"
+                    style={{ color: "rgba(255,255,255,0.88)", textShadow: "0 1px 4px rgba(0,0,0,0.7)" }}
+                  >
+                    {theme.mastheadLabel}
+                  </span>
+                  <span className="h-4 w-4 border-r-2 border-t-2" style={{ borderColor: palette.accent }} />
+                </>
+              ) : theme.compositionId === "riviera-postcard" && frame.id === theme.defaultFrame ? (
+                <>
+                  <span
+                    className="absolute inset-2 border border-dashed"
+                    style={{ borderColor: palette.accent, opacity: 0.72 }}
+                  />
+                  <span
+                    className="truncate pl-1 text-[8px] font-semibold uppercase tracking-[0.2em]"
+                    style={{ color: "rgba(255,255,255,0.92)", textShadow: "0 1px 4px rgba(0,0,0,0.7)" }}
+                  >
+                    {theme.mastheadLabel}
+                  </span>
+                  <span
+                    className="mr-0.5 border border-dashed px-1.5 py-0.5 text-[8px] font-semibold uppercase tracking-[0.14em]"
+                    style={{
+                      borderColor: palette.accent,
+                      color: "rgba(255,255,255,0.92)",
+                      textShadow: "0 1px 4px rgba(0,0,0,0.7)",
+                    }}
+                  >
+                    {displayDate ? displayDate.slice(-4) : "POST"}
+                  </span>
+                </>
+              ) : frame.ornamentStyle === "heritage" ? (
                 <>
                   <span
                     className="h-5 w-5 border-l-2 border-t-2"
                     style={{ borderColor: palette.accent }}
                   />
                   <span
+                    className="truncate pt-0.5 text-[8px] font-semibold uppercase tracking-[0.22em]"
+                    style={{ color: "rgba(255,255,255,0.9)", textShadow: "0 1px 4px rgba(0,0,0,0.7)" }}
+                  >
+                    {frame.id === theme.defaultFrame && theme.mastheadLabel
+                      ? theme.mastheadLabel
+                      : "The Wedding Celebration"}
+                  </span>
+                  <span
                     className="h-5 w-5 border-r-2 border-t-2"
                     style={{ borderColor: palette.accent }}
                   />
                 </>
-              )}
-              {frame.ornamentStyle === "monogram" && (
-                <span
-                  className="absolute inset-2 border"
-                  style={{ borderColor: palette.accent, opacity: 0.55 }}
-                />
-              )}
-              {frame.ornamentStyle === "terracotta" && (
-                <span
-                  className="absolute inset-2 rounded-2xl border"
-                  style={{ borderColor: palette.accent, opacity: 0.65 }}
-                />
-              )}
-              {frame.ornamentStyle === "botanical" && (
-                <svg viewBox="0 0 80 40" className="h-6 w-12 opacity-85" aria-hidden>
-                  <path
-                    d="M4 34 Q24 14 58 8"
-                    fill="none"
-                    stroke={palette.accent}
-                    strokeWidth="2"
+              ) : frame.ornamentStyle === "monogram" ? (
+                <>
+                  <span
+                    className="absolute inset-2 border"
+                    style={{ borderColor: palette.accent, opacity: 0.55 }}
                   />
-                  <ellipse cx="22" cy="18" rx="6" ry="3" transform="rotate(-32 22 18)" fill={palette.accent} opacity="0.5" />
-                  <ellipse cx="38" cy="13" rx="5.5" ry="2.5" transform="rotate(-18 38 13)" fill={palette.accent} opacity="0.45" />
-                </svg>
-              )}
-              {frame.ornamentStyle === "editorial" && (
+                  <span
+                    className="w-full pt-0.5 text-center text-[8px] font-medium uppercase tracking-[0.24em]"
+                    style={{ color: "rgba(255,255,255,0.88)", textShadow: "0 1px 4px rgba(0,0,0,0.68)" }}
+                  >
+                    {frame.id === theme.defaultFrame && theme.mastheadLabel
+                      ? theme.mastheadLabel
+                      : "The Wedding Celebration"}
+                  </span>
+                </>
+              ) : frame.ornamentStyle === "terracotta" ? (
+                <>
+                  <span
+                    className="absolute inset-2 rounded-2xl border"
+                    style={{ borderColor: palette.accent, opacity: 0.65 }}
+                  />
+                  <span
+                    className="w-full pt-0.5 text-center text-[8px] font-medium uppercase tracking-[0.24em]"
+                    style={{ color: "rgba(255,255,255,0.9)", textShadow: "0 1px 4px rgba(0,0,0,0.68)" }}
+                  >
+                    {frame.id === theme.defaultFrame && theme.mastheadLabel
+                      ? theme.mastheadLabel
+                      : "Sunlit Celebration"}
+                  </span>
+                </>
+              ) : frame.ornamentStyle === "botanical" ? (
+                <>
+                  <svg viewBox="0 0 80 40" className="h-6 w-12 opacity-85" aria-hidden>
+                    <path
+                      d="M4 34 Q24 14 58 8"
+                      fill="none"
+                      stroke={palette.accent}
+                      strokeWidth="2"
+                    />
+                    <ellipse cx="22" cy="18" rx="6" ry="3" transform="rotate(-32 22 18)" fill={palette.accent} opacity="0.5" />
+                    <ellipse cx="38" cy="13" rx="5.5" ry="2.5" transform="rotate(-18 38 13)" fill={palette.accent} opacity="0.45" />
+                  </svg>
+                  <span
+                    className="truncate pr-1 pt-0.5 text-[8px] font-medium uppercase tracking-[0.22em]"
+                    style={{ color: "rgba(255,255,255,0.9)", textShadow: "0 1px 4px rgba(0,0,0,0.68)" }}
+                  >
+                    {frame.id === theme.defaultFrame && theme.mastheadLabel
+                      ? theme.mastheadLabel
+                      : "Botanical Archive"}
+                  </span>
+                </>
+              ) : frame.ornamentStyle === "editorial" ? (
                 <span
-                  className="w-full border-t pt-1 text-center text-[9px] font-semibold uppercase tracking-[0.28em]"
+                  className="w-full border-t pt-1 text-center text-[9px] font-semibold uppercase tracking-[0.24em]"
                   style={{
                     borderColor: "rgba(255,255,255,0.45)",
-                    color: "rgba(255,255,255,0.9)",
+                    color: "rgba(255,255,255,0.92)",
                     textShadow: "0 1px 4px rgba(0,0,0,0.65)",
                   }}
                 >
-                  Special Edition
+                  {frame.id === theme.defaultFrame && theme.mastheadLabel
+                    ? theme.mastheadLabel
+                    : "Special Edition"}
+                </span>
+              ) : (
+                <span
+                  className="w-full pt-0.5 text-center text-[8px] font-medium uppercase tracking-[0.24em]"
+                  style={{ color: "rgba(255,255,255,0.88)", textShadow: "0 1px 4px rgba(0,0,0,0.65)" }}
+                >
+                  {frame.id === theme.defaultFrame && theme.mastheadLabel
+                    ? theme.mastheadLabel
+                    : "Gallery Print"}
                 </span>
               )}
             </div>
@@ -220,7 +299,8 @@ export const PhotoboothCamera = memo(function PhotoboothCamera({
               )}
             </div>
 
-            {frame.ornamentStyle === "heritage" && (
+            {(frame.ornamentStyle === "heritage" ||
+              (theme.compositionId === "atelier-proof-sheet" && frame.id === theme.defaultFrame)) && (
               <div className="pointer-events-none flex items-end justify-between">
                 <span
                   className="h-5 w-5 border-b-2 border-l-2"

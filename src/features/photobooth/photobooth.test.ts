@@ -9,9 +9,12 @@ import {
 import { PHOTOBOOTH_FRAME_PRESETS, getFramePreset } from "./presets/frame-presets";
 import { PHOTOBOOTH_LAYOUT_PRESETS, getLayoutPreset } from "./presets/layout-presets";
 import {
+  DEFAULT_PHOTOBOOTH_TEMPLATE_VERSIONS,
+  REGISTERED_PHOTOBOOTH_ARCHIVED_KEYS,
   REGISTERED_PHOTOBOOTH_TEMPLATE_IDS,
   buildPhotoboothMetadata,
   extractCoupleMonogram,
+  resolveEffectiveFrameId,
   resolvePhotoboothTheme,
 } from "./presets/template-presets";
 import {
@@ -21,7 +24,7 @@ import {
   shouldMirrorStream,
 } from "./engine/camera";
 import { computeCoverCrop } from "./engine/capture";
-import { resolveFramePalette } from "./engine/frames";
+import { resolveActiveCompositionId, resolveFramePalette } from "./engine/frames";
 import {
   buildPhotoboothFilename,
   formatFilenameTimestamp,
@@ -113,6 +116,116 @@ describe("KalaNikah Photobooth Studio — Presets & Contracts", () => {
     expect(extractCoupleMonogram("Alya & Raka")).toBe("A&R");
     expect(extractCoupleMonogram("Nadia dan Dimas")).toBe("N&D");
     expect(extractCoupleMonogram("KalaNikah")).toBe("KA");
+  });
+
+  it("distinguishes exact-version, default-version, legacy-v1, and fallback resolution sources", () => {
+    // All 4 archived v1 snapshots resolve with legacy-v1 provenance.
+    expect(REGISTERED_PHOTOBOOTH_ARCHIVED_KEYS).toHaveLength(4);
+    for (const archivedKey of REGISTERED_PHOTOBOOTH_ARCHIVED_KEYS) {
+      const legacy = resolvePhotoboothTheme({ templateId: archivedKey });
+      expect(legacy.resolutionSource).toBe("legacy-v1");
+      expect(legacy.templateVersion).toBe("1.0.0");
+      expect(legacy.themeName).toContain("(v1)");
+    }
+
+    // Active v2 default matches exact-version and differs from legacy v1 metadata.
+    const sageV2 = resolvePhotoboothTheme({
+      templateId: "botanical-sage",
+      templateVersion: "2.0.0",
+    });
+    const sageV1 = resolvePhotoboothTheme({
+      templateId: "botanical-sage",
+      templateVersion: "1.0.0",
+    });
+    expect(sageV2.resolutionSource).toBe("exact-version");
+    expect(sageV2.templateVersion).toBe("2.0.0");
+    expect(sageV2.themeName).not.toBe(sageV1.themeName);
+
+    // Unversioned lookup resolves to the registered default version.
+    const unversioned = resolvePhotoboothTheme({ templateId: "classic-burgundy" });
+    expect(unversioned.resolutionSource).toBe("default-version");
+    expect(unversioned.templateVersion).toBe(
+      DEFAULT_PHOTOBOOTH_TEMPLATE_VERSIONS["classic-burgundy"]
+    );
+
+    // Unknown template IDs safely fall back to Editorial Gold skin.
+    const unknown = resolvePhotoboothTheme({ templateId: "non-existent-template" });
+    expect(unknown.resolutionSource).toBe("fallback");
+    expect(unknown.themeName).toBe("Editorial Gold");
+  });
+
+  it("prevents stale default frame selection when switching templates while preserving manual overrides", () => {
+    const manualOnGold = {
+      templateKey: "editorial-gold@1.0.0",
+      frameId: "editorial-magazine" as const,
+    };
+
+    // Staying on the same template preserves the user's manual choice.
+    expect(
+      resolveEffectiveFrameId({
+        selection: manualOnGold,
+        currentTemplateKey: "editorial-gold@1.0.0",
+        defaultFrame: "classic-monogram",
+      })
+    ).toBe("editorial-magazine");
+
+    // Switching template or version updates cleanly to the new template's defaultFrame.
+    expect(
+      resolveEffectiveFrameId({
+        selection: manualOnGold,
+        currentTemplateKey: "botanical-sage@2.0.0",
+        defaultFrame: "botanical-floral",
+      })
+    ).toBe("botanical-floral");
+
+    expect(
+      resolveEffectiveFrameId({
+        selection: {
+          templateKey: "botanical-sage@1.0.0",
+          frameId: "clean-minimal",
+        },
+        currentTemplateKey: "botanical-sage@2.0.0",
+        defaultFrame: "botanical-floral",
+      })
+    ).toBe("botanical-floral");
+  });
+
+  it("assigns 15 unique bespoke compositionIds and mastheads across all registered templates", () => {
+    const compositionIds = new Set<string>();
+    const mastheads = new Set<string>();
+
+    for (const id of REGISTERED_PHOTOBOOTH_TEMPLATE_IDS) {
+      const theme = resolvePhotoboothTheme({ templateId: id });
+      expect(theme.compositionId).toBeTruthy();
+      expect(theme.mastheadLabel?.trim().length).toBeGreaterThan(0);
+      expect(theme.compositionSummary?.trim().length).toBeGreaterThan(0);
+      compositionIds.add(theme.compositionId!);
+      mastheads.add(theme.mastheadLabel!);
+
+      const defaultPreset = getFramePreset(theme.defaultFrame);
+      expect(resolveActiveCompositionId(defaultPreset, theme)).toBe(theme.compositionId);
+
+      // Manual frame override to a different family falls back to generic frame style.
+      const altId =
+        theme.defaultFrame === "clean-minimal" ? "classic-monogram" : "clean-minimal";
+      const altPreset = getFramePreset(altId);
+      expect(resolveActiveCompositionId(altPreset, theme)).toBeNull();
+    }
+
+    expect(compositionIds.size).toBe(15);
+    expect(mastheads.size).toBe(15);
+  });
+
+  it("keeps inline BuilderPhotoboothPreview free of camera, upload, and localStorage calls", () => {
+    const previewSrc = readFileSync(
+      path.join(ROOT, "src/components/dashboard/builder/BuilderPhotoboothPreview.tsx"),
+      "utf8"
+    );
+    expect(previewSrc).not.toContain("getUserMedia");
+    expect(previewSrc).not.toContain("localStorage");
+    expect(previewSrc).not.toContain("uploadPhoto");
+    expect(previewSrc).not.toContain("supabase.storage");
+    expect(previewSrc).toContain("resolvePhotoboothTheme");
   });
 });
 

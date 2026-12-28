@@ -77,6 +77,7 @@ export interface PublishConfirmationProps {
   photoAddons?: PackageCatalogItem[];
   customDomainAddon: PackageCatalogItem | null;
   midtransConfig: MidtransClientConfig;
+  initialWantPhotoBooth?: boolean;
 }
 
 export function PublishConfirmationClient({
@@ -93,13 +94,14 @@ export function PublishConfirmationClient({
   photoAddons = [],
   customDomainAddon,
   midtransConfig,
+  initialWantPhotoBooth = false,
 }: PublishConfirmationProps) {
   const router = useRouter();
   const toast = useToast();
   const [invitation, setInvitation] = useState(initialInvitation);
   const [entitlements, setEntitlements] = useState(initialEntitlements);
   const [orders, setOrders] = useState<OrderRecord[]>(initialOrders);
-  const [wantPhotoBooth, setWantPhotoBooth] = useState(false);
+  const [wantPhotoBooth, setWantPhotoBooth] = useState(() => Boolean(initialWantPhotoBooth));
   const [wantPhotoWall, setWantPhotoWall] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [creatingPayment, setCreatingPayment] = useState(false);
@@ -940,6 +942,13 @@ export function PublishConfirmationClient({
                       </button>
                     )}
                   </div>
+
+                  {initialWantPhotoBooth && canBuyPhotoBooth && wantPhotoBooth && (
+                    <InlineFeedback
+                      kind="info"
+                      message="PhotoBooth otomatis dipilih sesuai pengaturan di Editor Undangan Anda. Tidak ada biaya yang ditagih sebelum Anda mengonfirmasi pembayaran."
+                    />
+                  )}
 
                   <div className="grid gap-3 md:grid-cols-2">
                     {canBuyPhotoBooth && photoBoothPkg && (

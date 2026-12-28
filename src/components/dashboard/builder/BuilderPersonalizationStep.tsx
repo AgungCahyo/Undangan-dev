@@ -45,6 +45,7 @@ import {
   type CachedMediaAsset,
 } from "@/src/lib/media-library-cache";
 import { formatIndonesianDisplayDate } from "./builder-helpers";
+import { BuilderPhotoboothPreview } from "./BuilderPhotoboothPreview";
 
 interface UploadedAudioAsset {
   id: string;
@@ -1140,36 +1141,38 @@ export function BuilderPersonalizationStep({
             }))
           }
         >
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             <p className="font-body text-xs text-[var(--text-secondary)]">
               Tombol PhotoBooth akan tersedia pada undangan agar tamu dapat mengambil foto dengan
               bingkai bertema {doc.couple.displayPair || "acara Anda"}.
             </p>
+            <BuilderPhotoboothPreview
+              templateId={doc.template?.id}
+              templateVersion={doc.template?.version}
+              coupleNames={doc.couple.displayPair}
+              displayDate={formatIndonesianDisplayDate(doc.wedding.date || "")}
+            />
             {!photoBoothEntitled && (
               <div className="flex flex-wrap items-center justify-between gap-2 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-2.5">
                 <p className="font-body text-[11px] text-[var(--text-secondary)] leading-relaxed">
                   {isResellerWorkspace
-                    ? "Fitur ini merupakan layanan tambahan opsional. Aktifkan dengan saldo poin reseller agar terbuka untuk tamu."
-                    : "Fitur ini merupakan layanan tambahan opsional yang mengikuti masa aktif undangan. Aktifkan melalui halaman pembayaran agar terbuka untuk tamu."}
+                    ? "Fitur ini adalah layanan tambahan opsional. Aktifkan langsung dengan saldo poin reseller di halaman publikasi undangan ini — tanpa kehilangan perubahan draft."
+                    : "Fitur ini adalah layanan tambahan opsional yang mengikuti masa aktif undangan. Aktifkan langsung di halaman publikasi undangan ini — pilihan Anda ikut terbawa."}
                 </p>
                 <Link
-                  href={
-                    isResellerWorkspace
-                      ? "/business/dashboard?tab=points"
-                      : `/dashboard/billing?invitation=${encodeURIComponent(invitationId)}`
-                  }
+                  href={`/dashboard/${encodeURIComponent(invitationId)}/publish?addon=photobooth`}
                   onClick={(e) => {
                     if (!onNavigateInternal) return;
                     e.preventDefault();
                     onNavigateInternal(
-                      isResellerWorkspace
-                        ? "/business/dashboard?tab=points"
-                        : `/dashboard/billing?invitation=${encodeURIComponent(invitationId)}`
+                      `/dashboard/${encodeURIComponent(invitationId)}/publish?addon=photobooth`
                     );
                   }}
                   className="font-body text-xs font-medium text-[var(--accent)] underline underline-offset-4 hover:opacity-80 whitespace-nowrap shrink-0"
                 >
-                  {isResellerWorkspace ? "Kelola Tambahan Poin" : "Lihat Layanan Tambahan"}
+                  {isResellerWorkspace
+                    ? "Aktifkan di Halaman Publikasi"
+                    : "Atur & Aktifkan Saat Terbit"}
                 </Link>
               </div>
             )}

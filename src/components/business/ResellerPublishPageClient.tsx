@@ -36,6 +36,7 @@ import {
   ResellerPublishDialog,
   type ResellerPublishReceipt,
 } from "./ResellerPublishDialog";
+import { ResellerPhotoAddonsPanel } from "./ResellerPhotoAddonsPanel";
 
 interface ResellerPublishPageClientProps {
   workspaceId: string;
@@ -58,6 +59,7 @@ interface ResellerPublishPageClientProps {
   };
   readiness: PublicationReadinessResult;
   pointSnapshot: ResellerPointSnapshot | null;
+  highlightPhotoAddons?: boolean;
 }
 
 export function ResellerPublishPageClient({
@@ -69,6 +71,7 @@ export function ResellerPublishPageClient({
   preview,
   readiness,
   pointSnapshot,
+  highlightPhotoAddons = false,
 }: ResellerPublishPageClientProps) {
   const router = useRouter();
   const toast = useToast();
@@ -146,12 +149,12 @@ export function ResellerPublishPageClient({
             <ArrowLeft size={14} aria-hidden="true" />
             Kembali ke Editor Undangan
           </Link>
-          <Link
-            href="/business/dashboard?tab=points"
-            className="inline-flex items-center font-body text-xs text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)] min-h-[44px]"
+          <a
+            href="#layanan-tambahan"
+            className="inline-flex items-center font-body text-xs text-[var(--accent)] underline underline-offset-4 hover:opacity-80 min-h-[44px]"
           >
-            Kelola Poin Reseller
-          </Link>
+            Layanan Tambahan Undangan Ini
+          </a>
         </div>
 
         <header className="space-y-2 border-b border-[var(--border-subtle)] pb-5">
@@ -377,6 +380,27 @@ export function ResellerPublishPageClient({
                 </div>
               </section>
             )}
+
+            <section id="layanan-tambahan" className="scroll-mt-24">
+              <ResellerPhotoAddonsPanel
+                workspaceId={workspaceId}
+                accountStatus={isSuspendedWorkspace ? "suspended" : "active"}
+                invitations={[
+                  {
+                    id: invitation.id,
+                    title: invitation.title,
+                    slug: invitation.slug,
+                    status: receipt ? "published" : invitation.status,
+                    primaryEventDate: null,
+                  },
+                ]}
+                lockedInvitationId={invitation.id}
+                highlighted={highlightPhotoAddons}
+                availablePoints={availablePoints}
+                onPointsUpdated={(nextPoints) => setAvailablePoints(nextPoints)}
+                onUpdated={() => router.refresh()}
+              />
+            </section>
           </div>
 
           {/* Right Points Summary Card */}
@@ -419,15 +443,15 @@ export function ResellerPublishPageClient({
             </div>
 
             <p className="font-body text-xs text-[var(--text-secondary)] leading-relaxed pt-2 border-t border-[var(--border-subtle)]">
-              Draft dan revisi gratis. Pembelian paket poin tambahan dilakukan melalui Dashboard
-              Reseller.
+              Draft dan revisi gratis. Pembelian paket poin tambahan atau riwayat transaksi poin
+              dilakukan di Dashboard Reseller.
             </p>
 
             <Link
               href="/business/dashboard?tab=points"
               className="btn-editorial-sm min-h-[44px] w-full justify-center"
             >
-              Kelola &amp; Beli Poin
+              Beli &amp; Riwayat Poin
             </Link>
           </aside>
         </div>

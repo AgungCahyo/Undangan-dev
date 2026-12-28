@@ -111,7 +111,7 @@ export function GuestImportModal({
     >
       <div className="space-y-5">
         <div className="flex flex-wrap items-center gap-3">
-          <label className="btn-editorial-sm !min-h-[44px] inline-flex items-center gap-1.5 cursor-pointer">
+          <label className="ws-btn-secondary min-h-[44px] px-4 inline-flex items-center gap-1.5 cursor-pointer text-xs font-medium">
             <FileUp size={14} aria-hidden="true" />
             Pilih File CSV
             <input
@@ -128,7 +128,7 @@ export function GuestImportModal({
           <button
             type="button"
             onClick={handleDownloadTemplate}
-            className="btn-editorial-sm !min-h-[44px] inline-flex items-center gap-1.5"
+            className="ws-btn-secondary min-h-[44px] px-4 inline-flex items-center gap-1.5 text-xs font-medium"
           >
             <Download size={14} aria-hidden="true" />
             Unduh Template CSV
@@ -136,7 +136,7 @@ export function GuestImportModal({
         </div>
 
         <label className="block space-y-1.5">
-          <span className="eyebrow block">Atau Tempel Data CSV</span>
+          <span className="font-body text-xs font-medium text-[var(--text-secondary)] block">Atau Tempel Data CSV</span>
           <textarea
             rows={5}
             value={rawCsv}
@@ -145,13 +145,13 @@ export function GuestImportModal({
               setError(null);
             }}
             placeholder={"Nama,Nomor WA,Grup,Pihak,Relasi,Kuota Tamu,Catatan\nBudi Santoso,081234567890,Keluarga,pria,Paman,2,"}
-            className="input-editorial font-mono text-xs resize-y"
+            className="ws-input font-mono text-xs resize-y"
           />
         </label>
 
         {preview && (
           <div className="space-y-4 border-t border-[var(--border-subtle)] pt-4">
-            <div className="grid grid-cols-2 sm:grid-cols-4 border border-[var(--border)] bg-[var(--bg-primary)] divide-x divide-y sm:divide-y-0 divide-[var(--border-subtle)]">
+            <div className="grid grid-cols-2 sm:grid-cols-4 ws-card-soft overflow-hidden divide-x divide-y sm:divide-y-0 divide-[var(--border-subtle)]">
               <div className="p-3">
                 <p className="font-body text-[11px] text-[var(--text-tertiary)]">Pemisah</p>
                 <p className="font-mono text-sm text-[var(--text-primary)]">
@@ -160,19 +160,19 @@ export function GuestImportModal({
               </div>
               <div className="p-3">
                 <p className="font-body text-[11px] text-[var(--text-tertiary)]">Siap Impor</p>
-                <p className="font-display text-xl tabular-nums text-[var(--status-success)]">
+                <p className="font-body text-xl font-semibold tabular-nums text-[var(--status-success)]">
                   {preview.validRows.length}
                 </p>
               </div>
               <div className="p-3">
                 <p className="font-body text-[11px] text-[var(--text-tertiary)]">Nama Duplikat</p>
-                <p className="font-display text-xl tabular-nums text-[var(--status-warning)]">
+                <p className="font-body text-xl font-semibold tabular-nums text-[var(--status-warning)]">
                   {dupCount}
                 </p>
               </div>
               <div className="p-3">
                 <p className="font-body text-[11px] text-[var(--text-tertiary)]">Perlu Diperbaiki</p>
-                <p className="font-display text-xl tabular-nums text-[var(--status-error)]">
+                <p className="font-body text-xl font-semibold tabular-nums text-[var(--status-error)]">
                   {preview.issues.length}
                 </p>
               </div>
@@ -209,7 +209,7 @@ export function GuestImportModal({
             )}
 
             {preview.issues.length > 0 && (
-              <div className="border border-[var(--status-error-border)] bg-[var(--status-error-bg)] p-3 space-y-1 max-h-32 overflow-y-auto">
+              <div className="rounded-xl border border-[var(--status-error-border)] bg-[var(--status-error-bg)] p-3 space-y-1 max-h-32 overflow-y-auto">
                 <p className="font-body text-xs font-medium text-[var(--status-error)] inline-flex items-center gap-1.5">
                   <AlertCircle size={13} aria-hidden="true" />
                   Baris bermasalah dilewati otomatis:
@@ -225,7 +225,7 @@ export function GuestImportModal({
             )}
 
             {preview.validRows.length > 0 && (
-              <div className="border border-[var(--border-subtle)] overflow-x-auto max-h-48 overflow-y-auto">
+              <div className="rounded-xl border border-[var(--border-subtle)] overflow-x-auto max-h-48 overflow-y-auto">
                 <table className="w-full text-left font-body text-xs">
                   <thead className="bg-[var(--bg-secondary)] border-b border-[var(--border-subtle)] text-[var(--text-tertiary)] sticky top-0">
                     <tr>
@@ -268,7 +268,7 @@ export function GuestImportModal({
             type="button"
             disabled={submitting}
             onClick={onClose}
-            className="btn-editorial-sm !min-h-[44px]"
+            className="ws-btn-secondary min-h-[44px] px-4"
           >
             Batal
           </button>
@@ -276,7 +276,7 @@ export function GuestImportModal({
             type="button"
             disabled={submitting || !preview || preview.validRows.length === 0}
             onClick={() => void handleSubmit()}
-            className="btn-editorial-filled !w-auto !px-6 min-h-[44px] inline-flex items-center gap-1.5 disabled:opacity-50"
+            className="ws-btn-primary px-6 min-h-[44px] inline-flex items-center gap-1.5 disabled:opacity-50"
           >
             <Upload size={14} aria-hidden="true" />
             {submitting

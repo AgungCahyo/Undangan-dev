@@ -463,9 +463,9 @@ export function WhiteLabelSettingsPanel({
       ) : null}
 
       {isPersonal ? (
-        <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="ws-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <p className="font-body text-xs uppercase tracking-[0.14em] text-[var(--accent)]">
+            <p className="font-body text-xs font-semibold text-[var(--accent-text)]">
               Khusus Akun Mitra
             </p>
             <p className="font-body text-sm text-[var(--text-primary)]">
@@ -474,7 +474,7 @@ export function WhiteLabelSettingsPanel({
           </div>
           <Link
             href="/business/onboarding"
-            className="btn-editorial-filled inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 !w-auto !py-2.5 !px-5 min-h-[44px]"
+            className="ws-btn-primary inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 px-5 min-h-[44px]"
           >
             Aktifkan Akun Mitra
             <ArrowRight size={14} aria-hidden="true" />
@@ -485,7 +485,7 @@ export function WhiteLabelSettingsPanel({
       {notice ? (
         <div
           role={notice.tone === "error" ? "alert" : "status"}
-          className={`border px-4 py-3 font-body text-sm flex items-center justify-between gap-3 ${
+          className={`rounded-xl border px-4 py-3 font-body text-sm flex items-center justify-between gap-3 ${
             notice.tone === "error"
               ? "border-red-300 bg-red-50 text-red-800"
               : "border-emerald-300 bg-emerald-50 text-emerald-900"
@@ -495,7 +495,7 @@ export function WhiteLabelSettingsPanel({
           <button
             type="button"
             onClick={() => setNotice(null)}
-            className="font-body text-xs uppercase tracking-[0.1em] underline shrink-0"
+            className="font-body text-xs font-medium underline shrink-0"
           >
             Tutup
           </button>
@@ -503,13 +503,13 @@ export function WhiteLabelSettingsPanel({
       ) : null}
 
       {/* SECTION 1: Domain Kustom */}
-      <div className="grid lg:grid-cols-12 gap-8 items-start">
+      <div className="grid lg:grid-cols-12 gap-6 items-start">
         <form
           onSubmit={handleRegisterDomain}
-          className="lg:col-span-4 border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4"
+          className="lg:col-span-4 ws-card p-6 space-y-4"
         >
           <div className="space-y-1">
-            <h2 className="font-display text-2xl font-light text-[var(--text-primary)]">
+            <h2 className="font-body text-lg font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
               Tambah Domain Kustom
             </h2>
             <p className="font-body text-xs text-[var(--text-secondary)]">
@@ -520,7 +520,7 @@ export function WhiteLabelSettingsPanel({
           <div className="space-y-1">
             <label
               htmlFor="wl-hostname"
-              className="block font-body text-xs text-[var(--text-secondary)]"
+              className="block font-body text-xs font-medium text-[var(--text-secondary)]"
             >
               Nama Domain *
             </label>
@@ -532,14 +532,14 @@ export function WhiteLabelSettingsPanel({
               value={newHostname}
               onChange={(e) => setNewHostname(e.target.value)}
               placeholder="undangan.studiousaha.com"
-              className="w-full min-h-[40px] border border-[var(--border)] bg-[var(--bg-primary)] px-3 py-2 font-body text-sm text-[var(--text-primary)]"
+              className="ws-input !text-base sm:!text-sm min-h-[44px]"
             />
           </div>
 
           <div className="space-y-1">
             <label
               htmlFor="wl-kind"
-              className="block font-body text-xs text-[var(--text-secondary)]"
+              className="block font-body text-xs font-medium text-[var(--text-secondary)]"
             >
               Peruntukan Domain
             </label>
@@ -547,7 +547,7 @@ export function WhiteLabelSettingsPanel({
               id="wl-kind"
               value={newKind}
               onChange={(e) => setNewKind(e.target.value as SelectableDomainKind)}
-              className="w-full min-h-[40px] border border-[var(--border)] bg-[var(--bg-primary)] px-3 py-2 font-body text-sm text-[var(--text-primary)]"
+              className="ws-input !text-base sm:!text-sm min-h-[44px]"
             >
               <option value="white_label">{DOMAIN_KIND_LABELS.white_label}</option>
               <option value="reseller">{DOMAIN_KIND_LABELS.reseller}</option>
@@ -558,22 +558,22 @@ export function WhiteLabelSettingsPanel({
           <button
             type="submit"
             disabled={registering || !schemaReady || isPersonal}
-            className="btn-editorial-filled w-full min-h-[44px] inline-flex items-center justify-center gap-2 !py-2.5 disabled:opacity-60"
+            className="ws-btn-primary w-full min-h-[44px] inline-flex items-center justify-center gap-2 disabled:opacity-60"
           >
             <Globe size={14} aria-hidden="true" />
             {registering ? "Mendaftarkan..." : "Daftarkan Domain"}
           </button>
         </form>
 
-        <div className="lg:col-span-8 border border-[var(--border)] bg-[var(--bg-elevated)]">
+        <div className="lg:col-span-8 ws-card overflow-hidden">
           <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3">
-            <h2 className="font-display text-2xl font-light text-[var(--text-primary)]">
+            <h2 className="font-body text-lg font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
               Domain Terdaftar ({domains.length})
             </h2>
             <button
               type="button"
               onClick={loadSettings}
-              className="btn-editorial-sm inline-flex items-center gap-1.5 min-h-[36px]"
+              className="ws-btn-secondary inline-flex items-center gap-1.5 min-h-[38px] px-3.5 text-xs"
             >
               <RefreshCw size={12} aria-hidden="true" />
               Muat Ulang
@@ -723,10 +723,10 @@ export function WhiteLabelSettingsPanel({
       {/* SECTION 2: Identitas Merek */}
       <form
         onSubmit={handleSaveBranding}
-        className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-8 space-y-5"
+        className="ws-card p-6 sm:p-8 space-y-5"
       >
         <div className="space-y-1 border-b border-[var(--border-subtle)] pb-4">
-          <h2 className="font-display text-2xl font-light text-[var(--text-primary)]">
+          <h2 className="font-body text-lg font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
             Identitas Merek
           </h2>
           <p className="font-body text-xs text-[var(--text-secondary)]">
@@ -867,7 +867,7 @@ export function WhiteLabelSettingsPanel({
         <button
           type="submit"
           disabled={savingBranding}
-          className="btn-editorial-filled !w-auto !px-6 !py-2.5 min-h-[44px] disabled:opacity-60"
+          className="ws-btn-primary px-6 min-h-[44px] disabled:opacity-60"
         >
           {savingBranding ? "Menyimpan..." : "Simpan Identitas Merek"}
         </button>
@@ -876,11 +876,11 @@ export function WhiteLabelSettingsPanel({
       {/* SECTION 3: Katalog Desain Partner */}
       <form
         onSubmit={handleSaveCatalog}
-        className="border border-[var(--border)] bg-[var(--bg-elevated)] overflow-hidden"
+        className="ws-card overflow-hidden"
       >
         <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-0.5">
-            <h2 className="font-display text-2xl font-light text-[var(--text-primary)]">
+            <h2 className="font-body text-lg font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
               Katalog Desain Partner
             </h2>
             <p className="font-body text-xs text-[var(--text-secondary)]">
@@ -891,7 +891,7 @@ export function WhiteLabelSettingsPanel({
           <button
             type="submit"
             disabled={savingCatalog || !schemaReady}
-            className="btn-editorial-filled !w-auto !px-5 !py-2 min-h-[40px] shrink-0 disabled:opacity-60"
+            className="ws-btn-primary px-5 min-h-[42px] shrink-0 disabled:opacity-60"
           >
             {savingCatalog ? "Menyimpan..." : "Simpan Katalog"}
           </button>

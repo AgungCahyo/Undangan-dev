@@ -1028,7 +1028,7 @@ export function InvitationWorkspaceClient({
               </Link>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <h1 className="font-display text-xl md:text-2xl truncate text-[var(--text-primary)]">
+                  <h1 className="font-body text-lg md:text-xl font-semibold tracking-[-0.015em] truncate text-[var(--text-primary)]">
                     {draftDoc.meta.title}
                   </h1>
                   <StatusText
@@ -1069,11 +1069,11 @@ export function InvitationWorkspaceClient({
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              <div className="inline-flex border border-[var(--border)] overflow-x-auto max-w-full">
+              <div className="inline-flex rounded-[10px] border border-[var(--border)] bg-[var(--ws-soft)] p-0.5 overflow-x-auto max-w-full">
                 <button
                   type="button"
                   onClick={() => setViewMode("builder")}
-                  className="inline-flex items-center gap-1.5 min-h-[40px] whitespace-nowrap shrink-0 px-3.5 py-2 font-body text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  className="inline-flex items-center gap-1.5 min-h-[36px] rounded-[8px] whitespace-nowrap shrink-0 px-3 py-1.5 font-body text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
                 >
                   <Pencil size={13} />
                   Edit Undangan
@@ -1081,9 +1081,9 @@ export function InvitationWorkspaceClient({
                 <button
                   type="button"
                   onClick={() => setViewMode("operations")}
-                  className={`inline-flex items-center gap-1.5 min-h-[40px] whitespace-nowrap shrink-0 px-3.5 py-2 font-body text-xs border-l border-[var(--border)] ${
+                  className={`inline-flex items-center gap-1.5 min-h-[36px] rounded-[8px] whitespace-nowrap shrink-0 px-3 py-1.5 font-body text-xs font-medium transition-colors ${
                     viewMode === "operations"
-                      ? "bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
+                      ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-sm"
                       : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   }`}
                 >
@@ -1095,10 +1095,10 @@ export function InvitationWorkspaceClient({
               <button
                 type="button"
                 onClick={() => setViewMode("preview")}
-                className={`inline-flex items-center gap-1.5 min-h-[40px] whitespace-nowrap shrink-0 px-3.5 py-2 font-body text-xs border ${
+                className={`inline-flex items-center gap-1.5 min-h-[40px] rounded-[10px] whitespace-nowrap shrink-0 px-3.5 py-2 font-body text-xs font-medium border transition-colors ${
                   viewMode === "preview"
-                    ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
-                    : "border-[var(--border)] text-[var(--text-primary)] hover:border-[var(--text-primary)]"
+                    ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
+                    : "border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:border-[var(--text-primary)]"
                 }`}
               >
                 <Eye size={13} />
@@ -1112,7 +1112,7 @@ export function InvitationWorkspaceClient({
                       type="button"
                       onClick={() => void handleSaveDraft()}
                       disabled={saving || !dirty}
-                      className="btn-editorial inline-flex items-center gap-1.5 min-h-[40px] !w-auto !py-2 !px-4"
+                      className="ws-btn-secondary inline-flex items-center gap-1.5 min-h-[40px] px-4 text-xs"
                     >
                       <Save size={13} />
                       {saving ? "Menyimpan..." : "Simpan"}
@@ -1122,7 +1122,7 @@ export function InvitationWorkspaceClient({
                     type="button"
                     onClick={() => void handlePublish()}
                     disabled={publishing}
-                    className="btn-editorial-filled inline-flex items-center gap-1.5 min-h-[40px] !w-auto !py-2 !px-4"
+                    className="ws-btn-primary inline-flex items-center gap-1.5 min-h-[40px] px-4 text-xs"
                   >
                     <Send size={13} />
                     {publishing ? "Menayangkan..." : "Tayangkan"}

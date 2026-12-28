@@ -74,10 +74,10 @@ export function GuestMessagePanel({
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 sm:p-6 space-y-4">
+      <div className="ws-card p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <p className="eyebrow text-[var(--accent)]">Template Pesan Undangan</p>
+            <p className="font-body text-sm font-semibold text-[var(--text-primary)]">Template Pesan Undangan</p>
             <p className="font-body text-xs text-[var(--text-secondary)] mt-0.5">
               Satu template berlaku untuk seluruh tamu pada undangan ini dan tetap tersimpan saat
               desain diubah.
@@ -99,7 +99,7 @@ export function GuestMessagePanel({
                 type="button"
                 disabled={!canEdit || !schemaSupportsExtended}
                 onClick={() => handleInsertPlaceholder(item.key)}
-                className="border border-[var(--border)] bg-[var(--bg-primary)] px-2.5 py-1.5 min-h-[36px] font-mono text-xs text-[var(--text-primary)] hover:border-[var(--text-primary)] disabled:opacity-50"
+                className="rounded-lg border border-[var(--border)] bg-[var(--bg-primary)] px-2.5 py-1.5 min-h-[36px] font-mono text-xs text-[var(--text-primary)] hover:border-[var(--text-primary)] disabled:opacity-50"
               >
                 {item.key}
               </button>
@@ -117,7 +117,7 @@ export function GuestMessagePanel({
             setDraft(e.target.value);
             setFeedback(null);
           }}
-          className="input-editorial resize-y font-body text-sm leading-relaxed"
+          className="ws-input resize-y font-body !text-base sm:!text-sm leading-relaxed"
         />
 
         <div className="flex items-center justify-between gap-3 text-xs font-body text-[var(--text-tertiary)]">
@@ -140,7 +140,7 @@ export function GuestMessagePanel({
         {feedback && (
           <p
             role={feedback.kind === "err" ? "alert" : "status"}
-            className={`font-body text-xs border px-3 py-2 ${
+            className={`rounded-xl font-body text-xs border px-3 py-2 ${
               feedback.kind === "err"
                 ? "border-[var(--status-error-border)] bg-[var(--status-error-bg)] text-[var(--status-error)]"
                 : "border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]"
@@ -156,7 +156,7 @@ export function GuestMessagePanel({
               type="button"
               disabled={saving || !isDirty || !schemaSupportsExtended}
               onClick={() => void handleSave()}
-              className="btn-editorial-filled !w-auto !px-5 min-h-[44px] inline-flex items-center gap-1.5 disabled:opacity-50"
+              className="ws-btn-primary px-5 min-h-[44px] inline-flex items-center gap-1.5 disabled:opacity-50"
             >
               <Save size={14} aria-hidden="true" />
               {saving ? "Menyimpan..." : "Simpan Template"}
@@ -165,14 +165,14 @@ export function GuestMessagePanel({
         )}
       </div>
 
-      <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 sm:p-6 space-y-4">
+      <div className="ws-card p-5 sm:p-6 space-y-4">
         <div>
-          <p className="eyebrow text-[var(--text-tertiary)]">Pratinjau Pesan WhatsApp</p>
+          <p className="font-body text-sm font-semibold text-[var(--text-primary)]">Pratinjau Pesan WhatsApp</p>
           <p className="font-body text-xs text-[var(--text-secondary)] mt-0.5">
             Contoh tampilan untuk tamu <strong className="font-medium text-[var(--text-primary)]">{sampleGuestName}</strong>.
           </p>
         </div>
-        <div className="border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-4 whitespace-pre-wrap break-words font-body text-sm leading-relaxed text-[var(--text-primary)]">
+        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-4 whitespace-pre-wrap break-words font-body text-sm leading-relaxed text-[var(--text-primary)]">
           {previewText}
         </div>
         <p className="font-body text-xs text-[var(--text-tertiary)] leading-relaxed">

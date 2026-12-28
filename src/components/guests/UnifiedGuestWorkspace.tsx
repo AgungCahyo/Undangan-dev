@@ -603,10 +603,10 @@ export function UnifiedGuestWorkspace({
       ) : (
         <>
           <div className="space-y-2">
-            <div className="grid grid-cols-2 lg:grid-cols-5 border border-[var(--border)] bg-[var(--bg-elevated)] divide-x divide-y lg:divide-y-0 divide-[var(--border-subtle)]">
+            <div className="grid grid-cols-2 lg:grid-cols-5 ws-card overflow-hidden divide-x divide-y lg:divide-y-0 divide-[var(--border-subtle)]">
               <div className="p-4">
-                <p className="eyebrow text-[var(--text-tertiary)]">Total Tamu</p>
-                <p className="font-display text-2xl sm:text-3xl tabular-nums text-[var(--text-primary)] mt-1">
+                <p className="font-body text-xs font-medium text-[var(--text-tertiary)]">Total Tamu</p>
+                <p className="font-body text-2xl sm:text-3xl font-semibold tabular-nums text-[var(--text-primary)] mt-1">
                   {summary.totalGuests}
                 </p>
                 <p className="font-body text-[11px] tabular-nums text-[var(--text-tertiary)] mt-0.5">
@@ -614,8 +614,8 @@ export function UnifiedGuestWorkspace({
                 </p>
               </div>
               <div className="p-4">
-                <p className="eyebrow text-[var(--text-tertiary)]">Tautan Dibuka</p>
-                <p className="font-display text-2xl sm:text-3xl tabular-nums text-[var(--text-primary)] mt-1">
+                <p className="font-body text-xs font-medium text-[var(--text-tertiary)]">Tautan Dibuka</p>
+                <p className="font-body text-2xl sm:text-3xl font-semibold tabular-nums text-[var(--text-primary)] mt-1">
                   {summary.openedCount}
                 </p>
                 <p className="font-body text-[11px] tabular-nums text-[var(--text-tertiary)] mt-0.5">
@@ -623,8 +623,8 @@ export function UnifiedGuestWorkspace({
                 </p>
               </div>
               <div className="p-4">
-                <p className="eyebrow text-[var(--text-tertiary)]">RSVP Hadir</p>
-                <p className="font-display text-2xl sm:text-3xl tabular-nums text-[var(--status-success)] mt-1">
+                <p className="font-body text-xs font-medium text-[var(--text-tertiary)]">RSVP Hadir</p>
+                <p className="font-body text-2xl sm:text-3xl font-semibold tabular-nums text-[var(--status-success)] mt-1">
                   {capabilities.canViewRsvp ? summary.attending : "—"}
                 </p>
                 {capabilities.canViewRsvp && (
@@ -634,8 +634,8 @@ export function UnifiedGuestWorkspace({
                 )}
               </div>
               <div className="p-4">
-                <p className="eyebrow text-[var(--text-tertiary)]">Belum Konfirmasi</p>
-                <p className="font-display text-2xl sm:text-3xl tabular-nums text-[var(--text-primary)] mt-1">
+                <p className="font-body text-xs font-medium text-[var(--text-tertiary)]">Belum Konfirmasi</p>
+                <p className="font-body text-2xl sm:text-3xl font-semibold tabular-nums text-[var(--text-primary)] mt-1">
                   {capabilities.canViewRsvp ? summary.unconfirmed : "—"}
                 </p>
                 {capabilities.canViewRsvp && summary.notAttending > 0 && (
@@ -645,8 +645,8 @@ export function UnifiedGuestWorkspace({
                 )}
               </div>
               <div className="p-4 col-span-2 lg:col-span-1">
-                <p className="eyebrow text-[var(--text-tertiary)]">Check-in Aktual</p>
-                <p className="font-display text-2xl sm:text-3xl tabular-nums text-[var(--text-primary)] mt-1">
+                <p className="font-body text-xs font-medium text-[var(--text-tertiary)]">Check-in Aktual</p>
+                <p className="font-body text-2xl sm:text-3xl font-semibold tabular-nums text-[var(--text-primary)] mt-1">
                   {shareSummary.attended}
                 </p>
                 <p className="font-body text-[11px] tabular-nums text-[var(--text-tertiary)] mt-0.5">
@@ -661,9 +661,9 @@ export function UnifiedGuestWorkspace({
           </div>
 
           {capabilities.canWriteGuests && (
-            <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-4">
+            <div className="ws-card p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="eyebrow text-[var(--accent)]">Tambah Tamu</p>
+                <p className="font-body text-sm font-semibold text-[var(--text-primary)]">Tambah Tamu</p>
                 <div className="flex flex-wrap items-center gap-3 text-xs font-body">
                   <button
                     type="button"
@@ -694,12 +694,12 @@ export function UnifiedGuestWorkspace({
                       value={quickName}
                       onChange={(e) => setQuickName(e.target.value)}
                       placeholder="Nama tamu (mis. Budi Santoso & Keluarga)"
-                      className="input-editorial flex-1 min-h-[44px]"
+                      className="ws-input !text-base sm:!text-sm flex-1 min-h-[44px]"
                     />
                     <button
                       type="submit"
                       disabled={adding || !quickName.trim()}
-                      className="btn-editorial-filled !w-auto !px-5 min-h-[44px] inline-flex items-center justify-center gap-1.5 whitespace-nowrap disabled:opacity-50"
+                      className="ws-btn-primary px-5 min-h-[44px] inline-flex items-center justify-center gap-1.5 whitespace-nowrap disabled:opacity-50"
                     >
                       <UserPlus size={14} aria-hidden="true" />
                       {adding ? "Menambah..." : "Simpan & Tambah Lagi"}
@@ -794,7 +794,7 @@ export function UnifiedGuestWorkspace({
                     <button
                       type="submit"
                       disabled={adding || !bulkInput.trim()}
-                      className="btn-editorial-filled !w-auto !px-5 min-h-[44px] inline-flex items-center gap-1.5 disabled:opacity-50"
+                      className="ws-btn-primary px-5 min-h-[44px] inline-flex items-center gap-1.5 disabled:opacity-50"
                     >
                       <UserPlus size={14} aria-hidden="true" />
                       {adding ? "Menambah..." : "Buat Tautan Tamu"}
@@ -805,7 +805,7 @@ export function UnifiedGuestWorkspace({
             </div>
           )}
 
-          <div className="border border-[var(--border)] bg-[var(--bg-elevated)]">
+          <div className="ws-card overflow-hidden">
             <div className="p-4 sm:p-5 border-b border-[var(--border-subtle)] space-y-3">
               <div className="flex flex-wrap items-center gap-2.5">
                 <div className="relative flex-1 min-w-[200px]">
@@ -819,7 +819,7 @@ export function UnifiedGuestWorkspace({
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Cari nama, nomor WA, grup, atau relasi..."
-                    className="w-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] pl-9 pr-3 py-2 min-h-[42px] font-body text-sm text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none focus:border-[var(--text-primary)]"
+                    className="w-full rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-primary)] pl-9 pr-3 py-2 min-h-[42px] font-body !text-base sm:!text-sm text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none focus:border-[var(--text-primary)]"
                   />
                 </div>
                 {availableGroups.length > 0 && (
@@ -827,7 +827,7 @@ export function UnifiedGuestWorkspace({
                     aria-label="Filter grup tamu"
                     value={groupFilter}
                     onChange={(e) => setGroupFilter(e.target.value)}
-                    className="border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 min-h-[42px] font-body text-xs"
+                    className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 min-h-[42px] font-body text-xs"
                   >
                     <option value="all">Semua Grup</option>
                     {availableGroups.map((grp) => (
@@ -841,7 +841,7 @@ export function UnifiedGuestWorkspace({
                   aria-label="Filter pihak keluarga"
                   value={sideFilter}
                   onChange={(e) => setSideFilter(e.target.value as "all" | "groom" | "bride")}
-                  className="border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 min-h-[42px] font-body text-xs"
+                  className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 min-h-[42px] font-body text-xs"
                 >
                   <option value="all">Semua Pihak</option>
                   <option value="groom">Pihak Pria</option>
@@ -851,7 +851,7 @@ export function UnifiedGuestWorkspace({
                   aria-label="Filter status berbagi"
                   value={shareFilter}
                   onChange={(e) => setShareFilter(e.target.value as "all" | GuestShareState)}
-                  className="border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 min-h-[42px] font-body text-xs"
+                  className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 min-h-[42px] font-body text-xs"
                 >
                   <option value="all">Semua Berbagi</option>
                   <option value="not_shared">Belum dibagikan</option>
@@ -863,7 +863,7 @@ export function UnifiedGuestWorkspace({
                     type="button"
                     disabled={guests.length === 0}
                     onClick={handleExportCsv}
-                    className="btn-editorial-sm !min-h-[42px] inline-flex items-center gap-1.5 disabled:opacity-40"
+                    className="ws-btn-secondary min-h-[42px] px-3.5 text-xs inline-flex items-center gap-1.5 disabled:opacity-40"
                   >
                     <Download size={13} aria-hidden="true" />
                     Ekspor CSV
@@ -872,7 +872,7 @@ export function UnifiedGuestWorkspace({
                 <button
                   type="button"
                   onClick={() => void loadGuests()}
-                  className="btn-editorial-sm !min-h-[42px] inline-flex items-center gap-1.5"
+                  className="ws-btn-secondary min-h-[42px] px-3.5 text-xs inline-flex items-center gap-1.5"
                 >
                   <RefreshCw size={13} aria-hidden="true" />
                   Muat Ulang
@@ -982,10 +982,10 @@ export function UnifiedGuestWorkspace({
                               </td>
                             )}
                             <td className="px-4 py-3 align-top">
-                              <p className="font-display text-base text-[var(--text-primary)] leading-snug">
+                              <p className="font-body text-sm font-semibold text-[var(--text-primary)] leading-snug">
                                 {guest.name}
                                 {guest.is_featured && (
-                                  <span className="font-body text-[11px] text-[var(--accent)] ml-1.5">
+                                  <span className="font-body text-[11px] font-medium text-[var(--accent-text)] ml-1.5">
                                     · Khusus
                                   </span>
                                 )}
@@ -1127,7 +1127,7 @@ export function UnifiedGuestWorkspace({
                       <article key={idKey} className="p-4 space-y-3">
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
-                            <p className="font-display text-lg text-[var(--text-primary)] leading-snug">
+                            <p className="font-body text-base font-semibold text-[var(--text-primary)] leading-snug">
                               {guest.name}
                             </p>
                             <p className="font-body text-xs text-[var(--text-tertiary)] tabular-nums mt-0.5">

@@ -392,7 +392,18 @@ function ContentLibrarySheetBody({
                     {pack.description}
                   </p>
 
-                  {isExpanded && (
+                  {!isExpanded ? (
+                    <div className="rounded-xl bg-[var(--ws-surface)] border border-[var(--ws-border-subtle)] px-3.5 py-2.5 text-xs text-[var(--ws-text-secondary)] space-y-1">
+                      <p className="line-clamp-2 leading-relaxed">
+                        <span className="font-semibold text-[var(--ws-text)]">Pembukaan:</span>{" "}
+                        &ldquo;{pack.entries.openingQuote.text}&rdquo;
+                      </p>
+                      <p className="line-clamp-1 text-[var(--ws-text-muted)]">
+                        <span className="font-medium text-[var(--ws-text-secondary)]">Penutup:</span>{" "}
+                        &ldquo;{pack.entries.closingMessage.text}&rdquo;
+                      </p>
+                    </div>
+                  ) : (
                     <div className="rounded-xl bg-[var(--ws-surface)] border border-[var(--ws-border-subtle)] p-3.5 space-y-2.5 text-xs">
                       <div>
                         <p className="font-semibold text-[var(--ws-text)]">Pembukaan</p>
@@ -408,6 +419,30 @@ function ContentLibrarySheetBody({
                           </p>
                         )}
                       </div>
+                      {pack.entries.eventIntro && (
+                        <div className="pt-2 border-t border-[var(--ws-border-subtle)]">
+                          <p className="font-semibold text-[var(--ws-text)]">Pengantar Acara</p>
+                          <p className="text-[var(--ws-text-secondary)] mt-0.5 leading-relaxed">
+                            &ldquo;{pack.entries.eventIntro.text}&rdquo;
+                          </p>
+                        </div>
+                      )}
+                      {pack.entries.storyIntro && (
+                        <div className="pt-2 border-t border-[var(--ws-border-subtle)]">
+                          <p className="font-semibold text-[var(--ws-text)]">Cerita Perjalanan</p>
+                          <p className="text-[var(--ws-text-secondary)] mt-0.5 leading-relaxed">
+                            &ldquo;{pack.entries.storyIntro.text}&rdquo;
+                          </p>
+                        </div>
+                      )}
+                      {pack.entries.thanksNote && (
+                        <div className="pt-2 border-t border-[var(--ws-border-subtle)]">
+                          <p className="font-semibold text-[var(--ws-text)]">Ucapan Terima Kasih</p>
+                          <p className="text-[var(--ws-text-secondary)] mt-0.5 leading-relaxed">
+                            &ldquo;{pack.entries.thanksNote.text}&rdquo;
+                          </p>
+                        </div>
+                      )}
                       <div className="pt-2 border-t border-[var(--ws-border-subtle)]">
                         <p className="font-semibold text-[var(--ws-text)]">Penutup</p>
                         <p className="text-[var(--ws-text-secondary)] mt-0.5 leading-relaxed">
@@ -421,9 +456,9 @@ function ContentLibrarySheetBody({
                     <button
                       type="button"
                       onClick={() => setPreviewPack(isExpanded ? null : pack)}
-                      className="min-h-[40px] text-xs font-medium text-[var(--ws-text-secondary)] underline underline-offset-4 hover:text-[var(--ws-text)]"
+                      className="min-h-[44px] text-xs font-medium text-[var(--ws-text-secondary)] underline underline-offset-4 hover:text-[var(--ws-text)]"
                     >
-                      {isExpanded ? "Sembunyikan contoh" : "Lihat contoh isi"}
+                      {isExpanded ? "Sembunyikan isi lengkap" : "Lihat isi lengkap"}
                     </button>
                     <button
                       type="button"

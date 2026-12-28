@@ -1,22 +1,26 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import dynamic from "next/dynamic";
 import {
   AlertTriangle,
   BookOpen,
   CalendarCheck2,
   Check,
   CheckCircle2,
+  Eye,
   FileText,
   Lock,
   MessageSquareText,
   RefreshCw,
   Upload,
   Users,
+  X,
 } from "lucide-react";
 import { BRAND_NAME } from "@/src/config/brand";
 import { canUseEditLinkScope, hasAnyGuestScope } from "@/src/modules/reseller/edit-link-scopes";
 import { DEFAULT_INVITATION_MESSAGE_TEMPLATE, buildGuestInviteUrl } from "@/src/modules/guests/message-template";
+import type { InvitationDocumentV1 } from "@/src/modules/invitations/schema";
 import type {
   GuestWorkspaceCapabilities,
   InvitationGuestSettingsPayload,
@@ -33,6 +37,11 @@ import type {
   ContentLibraryEntry,
   CopyPack,
 } from "@/src/modules/content-library/catalog";
+
+const DocumentRenderer = dynamic(
+  () => import("@/src/components/invitation/DocumentRenderer").then((m) => m.DocumentRenderer),
+  { ssr: false, loading: () => <div className="p-6"><LoadingRows rows={6} /></div> }
+);
 
 export interface AssistedEditorEventField {
   id: string;
@@ -86,6 +95,7 @@ interface CustomerAssistedEditorClientProps {
   title: string;
   expiresAt: string;
   initialRevisionNumber?: number;
+  initialDocument?: InvitationDocumentV1 | null;
   branding?: AssistedEditorBranding | null;
   designLabel?: string;
   designPreviewImage?: string;
@@ -116,6 +126,130 @@ function normalizeFields(raw: AssistedEditorFields): AssistedEditorFields {
   };
 }
 
+function mergeAssistedFieldsIntoDocument(
+  base: InvitationDocumentV1,
+  fields: AssistedEditorFields,
+  media: AssistedEditorMediaState
+): InvitationDocumentV1 {
+  const brideShort = fields.brideShortName.trim() || fields.brideFullName.trim();
+  const groomShort = fields.groomShortName.trim() || fields.groomFullName.trim();
+  const displayPair =
+    [brideShort, groomShort].filter(Boolean).join(" & ") || base.couple.displayPair;
+
+  return {
+    ...base,
+    cover: {
+      ...base.cover,
+      image: media.coverUrl || base.cover.image,
+    },
+    wedding: {
+      ...base.wedding,
+      date: fields.weddingDate || base.wedding.date,
+    },
+    couple: {
+      ...base.couple,
+      displayPair,
+      bride: {
+        ...base.couple.bride,
+        fullName: fields.brideFullName,
+        shortName: fields.brideShortName,
+        parents: fields.brideParents.map((p) => p.trim()).filter(Boolean),
+        photo: media.bridePhotoUrl || base.couple.bride.photo,
+      },
+      groom: {
+        ...base.couple.groom,
+        fullName: fields.groomFullName,
+        shortName: fields.groomShortName,
+        parents: fields.groomParents.map((p) => p.trim()).filter(Boolean),
+        photo: media.groomPhotoUrl || base.couple.groom.photo,
+      },
+    },
+    sections: base.sections.map((section) => {
+      if (section.type === "quote") {
+        return {
+          ...section,
+          props: {
+            ...section.props,
+            text: fields.openingQuote,
+          },
+        };
+      }
+      if (section.type === "closing") {
+        return {
+          ...section,
+          props: {
+            ...section.props,
+            message: fields.closingMessage,
+          },
+        };
+      }
+      if (section.type === "events") {
+        return {
+          ...section,
+          props: {
+            ...section.props,
+            items: fields.events.map((ev, idx) => {
+              const existing = section.props.items[idx];
+              const baseTimes = existing?.times ?? [];
+              const nextTimes = ev.timeText.trim()
+                ? [
+                    {
+                      label: baseTimes[0]?.label ?? "Waktu",
+                      value: ev.timeText,
+                    },
+                    ...baseTimes.slice(1),
+                  ]
+                : baseTimes;
+              return {
+                ...(existing ?? {
+                  id: ev.id,
+                  title: ev.title,
+                  dateISO: ev.dateISO,
+                  dayLabel: "",
+                  dateLabel: "",
+                  times: [],
+                  venue: ev.venue,
+                  address: ev.address,
+                  mapsUrl: "",
+                  dressCode: "",
+                  notes: "",
+                }),
+                id: ev.id,
+                title: ev.title,
+                dateISO: ev.dateISO,
+                times: nextTimes,
+                venue: ev.venue,
+                address: ev.address,
+              };
+            }),
+          },
+        };
+      }
+      if (section.type === "gallery" && media.galleryItems) {
+        return {
+          ...section,
+          props: {
+            ...section.props,
+            items: media.galleryItems.map((img, idx) => ({
+              ...(section.props.items[idx] ?? {
+                id: img.id,
+                src: img.src,
+                alt: img.alt,
+                caption: "",
+                layout: "auto" as const,
+              }),
+              id: img.id,
+              src: img.src,
+              alt: img.alt,
+            })),
+          },
+        };
+      }
+      return section;
+    }),
+  };
+}
+
 /**
  * Restricted Customer-Assisted draft content form (Model 2).
  * Saves couple, parents, event details, and editorial texts to the bound invitation draft.
@@ -128,6 +262,7 @@ export function CustomerAssistedEditorClient({
   title,
   expiresAt,
   initialRevisionNumber,
+  initialDocument = null,
   branding,
   designLabel,
   designPreviewImage,
@@ -199,8 +334,24 @@ export function CustomerAssistedEditorClient({
   const [libraryCategory, setLibraryCategory] = useState<ContentCategoryId | "all">("all");
   const [libraryTarget, setLibraryTarget] = useState<"openingQuote" | "closingMessage">("openingQuote");
   const [submittedAt, setSubmittedAt] = useState<string | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewScreen, setPreviewScreen] = useState<"cover" | "content">("content");
   const mountedRef = useRef(true);
   const saveInFlightRef = useRef(false);
+
+  const previewDocument = useMemo<InvitationDocumentV1 | null>(() => {
+    if (!initialDocument || !previewOpen) return null;
+    return mergeAssistedFieldsIntoDocument(initialDocument, fields, media);
+  }, [initialDocument, previewOpen, fields, media]);
+
+  useEffect(() => {
+    if (!previewOpen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPreviewOpen(false);
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [previewOpen]);
 
   // Standalone message template state (when client has message_edit without guests_read)
   const [standaloneTemplate, setStandaloneTemplate] = useState(DEFAULT_INVITATION_MESSAGE_TEMPLATE);
@@ -564,6 +715,18 @@ export function CustomerAssistedEditorClient({
               </strong>
               .
             </p>
+            {initialDocument ? (
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => setPreviewOpen(true)}
+                  className="ws-btn-secondary !min-h-[42px] px-4 inline-flex items-center gap-2 text-xs font-medium"
+                >
+                  <Eye size={14} aria-hidden="true" />
+                  Lihat Pratinjau Undangan
+                </button>
+              </div>
+            ) : null}
           </div>
 
           {designPreviewImage ? (
@@ -1188,6 +1351,16 @@ export function CustomerAssistedEditorClient({
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              {initialDocument ? (
+                <button
+                  type="button"
+                  onClick={() => setPreviewOpen(true)}
+                  className="ws-btn-secondary px-4 min-h-[46px] inline-flex items-center gap-1.5"
+                >
+                  <Eye size={15} aria-hidden="true" />
+                  Pratinjau
+                </button>
+              ) : null}
               <button
                 type="submit"
                 disabled={saving || conflictDetected}
@@ -1379,6 +1552,72 @@ export function CustomerAssistedEditorClient({
         onSelectEntry={handleSelectLibraryEntry}
         onSelectCopyPack={handleSelectCopyPack}
       />
+
+      {previewOpen && previewDocument ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Pratinjau langsung undangan"
+          className="fixed inset-0 z-50 flex flex-col bg-black/65 backdrop-blur-[2px] p-3 sm:p-6"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPreviewOpen(false);
+          }}
+        >
+          <div className="mx-auto w-full max-w-md flex-1 min-h-0 flex flex-col rounded-2xl bg-[var(--ws-surface)] overflow-hidden shadow-2xl">
+            <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-[var(--ws-border-subtle)] bg-[var(--ws-surface)]">
+              <div className="inline-flex rounded-[10px] bg-[var(--ws-soft)] p-0.5">
+                <button
+                  type="button"
+                  aria-pressed={previewScreen === "cover"}
+                  onClick={() => setPreviewScreen("cover")}
+                  className={`px-3 py-1.5 rounded-[8px] text-xs font-medium transition-colors ${
+                    previewScreen === "cover"
+                      ? "bg-[var(--ws-surface)] text-[var(--ws-text)] shadow-sm"
+                      : "text-[var(--ws-text-secondary)]"
+                  }`}
+                >
+                  Sampul
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={previewScreen === "content"}
+                  onClick={() => setPreviewScreen("content")}
+                  className={`px-3 py-1.5 rounded-[8px] text-xs font-medium transition-colors ${
+                    previewScreen === "content"
+                      ? "bg-[var(--ws-surface)] text-[var(--ws-text)] shadow-sm"
+                      : "text-[var(--ws-text-secondary)]"
+                  }`}
+                >
+                  Isi Undangan
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewOpen(false)}
+                aria-label="Tutup pratinjau"
+                className="inline-flex items-center justify-center h-9 w-9 rounded-lg text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)] hover:text-[var(--ws-text)]"
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+            <div className="flex-1 min-h-0 overflow-y-auto bg-[var(--bg-primary)]">
+              <DocumentRenderer
+                key={`client-preview-${previewScreen}`}
+                document={previewDocument}
+                invitationSlug={invitationSlug || "pratinjau"}
+                guestName="Tamu Undangan"
+                photoBoothPlacement="outside"
+                renderMode="preview"
+                previewViewport="mobile"
+                showHiddenSections={false}
+                skipOpening={previewScreen === "content"}
+                isPreview
+                containedInFrame
+              />
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

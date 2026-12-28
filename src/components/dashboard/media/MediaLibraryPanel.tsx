@@ -201,10 +201,10 @@ export function MediaLibraryPanel({
 
   return (
     <div className="space-y-6">
-      <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4">
+      <div className="ws-card p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="eyebrow text-[var(--accent)]">
+            <p className="font-body text-sm font-semibold text-[var(--text-primary)]">
               {onSelectUrl ? "Pilih atau Unggah Foto" : "Perpustakaan Media Undangan"}
             </p>
             <p className="font-body text-xs text-[var(--text-tertiary)] mt-0.5">
@@ -216,7 +216,7 @@ export function MediaLibraryPanel({
               type="button"
               onClick={onClose}
               aria-label="Tutup pemilih media"
-              className="border border-[var(--border-subtle)] p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              className="rounded-lg border border-[var(--border-subtle)] p-2 min-h-[38px] min-w-[38px] inline-flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--ws-soft)]"
             >
               <X size={15} />
             </button>
@@ -226,14 +226,14 @@ export function MediaLibraryPanel({
         {canEdit && (
           <div className="grid gap-3 sm:grid-cols-[1fr_auto] items-end pt-1">
             <div>
-              <label className="eyebrow block mb-1">Keterangan Foto (Opsional)</label>
+              <label className="font-body text-xs font-medium text-[var(--text-secondary)] block mb-1">Keterangan Foto (Opsional)</label>
               <input
                 type="text"
                 value={altText}
                 onChange={(e) => setAltText(e.target.value)}
                 placeholder="Mis. Foto Prewedding Utama"
                 maxLength={120}
-                className="input-editorial"
+                className="ws-input !text-base sm:!text-sm min-h-[44px]"
               />
             </div>
             <div>
@@ -248,7 +248,7 @@ export function MediaLibraryPanel({
                 type="button"
                 disabled={uploading}
                 onClick={() => fileInputRef.current?.click()}
-                className="btn-editorial-filled inline-flex items-center gap-2 whitespace-nowrap shrink-0 !w-auto !py-2.5 !px-4"
+                className="ws-btn-primary inline-flex items-center gap-2 whitespace-nowrap shrink-0 min-h-[44px] px-5"
               >
                 <Upload size={14} />
                 {uploading ? "Mengunggah..." : "Unggah Foto"}
@@ -258,15 +258,15 @@ export function MediaLibraryPanel({
         )}
 
         {error && (
-          <p role="alert" className="font-body text-xs text-red-700 border border-red-200 bg-red-50 px-3 py-2">
+          <p role="alert" className="rounded-xl font-body text-xs text-red-700 border border-red-200 bg-red-50 px-3 py-2">
             {error}
           </p>
         )}
       </div>
 
-      <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4">
+      <div className="ws-card p-5 sm:p-6 space-y-4">
         <div className="flex items-center justify-between gap-2">
-          <p className="eyebrow text-[var(--accent)]">Foto Unggahan Anda</p>
+          <p className="font-body text-sm font-semibold text-[var(--text-primary)]">Foto Unggahan Anda</p>
           <span className="font-body text-xs tabular-nums text-[var(--text-tertiary)]">
             {assets.length} berkas · {formatKb(assets.reduce((sum, asset) => sum + asset.byteSize, 0))}
           </span>
@@ -357,8 +357,8 @@ export function MediaLibraryPanel({
         )}
       </div>
 
-      <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4">
-        <p className="eyebrow text-[var(--accent)]">Koleksi Foto Bawaan</p>
+      <div className="ws-card p-5 sm:p-6 space-y-4">
+        <p className="font-body text-sm font-semibold text-[var(--text-primary)]">Koleksi Foto Bawaan</p>
         <div className="grid gap-3 grid-cols-3 sm:grid-cols-5">
           {CURATED_STUDIO_MEDIA.map((item) => {
             const active = selectedUrl === item.url;
@@ -367,7 +367,7 @@ export function MediaLibraryPanel({
                 key={item.id}
                 type="button"
                 onClick={() => void handleCopyOrPick(item.url)}
-                className={`group border text-left transition-colors ${
+                className={`group rounded-xl overflow-hidden border text-left transition-colors ${
                   active
                     ? "border-[var(--accent)] bg-[var(--bg-secondary)]"
                     : "border-[var(--border-subtle)] hover:border-[var(--border)]"

@@ -173,23 +173,23 @@ export function InvitationRundownTab({ invitationId, canEdit }: InvitationRundow
       {canEdit && (
         <form
           onSubmit={(e) => void handleAdd(e)}
-          className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4"
+          className="ws-card p-5 sm:p-6 space-y-4"
         >
-          <p className="eyebrow text-[var(--accent)]">Tambah Agenda Rundown</p>
+          <p className="font-body text-sm font-semibold text-[var(--text-primary)]">Tambah Agenda Rundown</p>
           <div className="grid gap-4 sm:grid-cols-12">
             <div className="sm:col-span-3">
-              <label className="eyebrow block mb-1">Sesi</label>
+              <label className="font-body text-xs font-medium text-[var(--text-secondary)] block mb-1">Sesi</label>
               <select
                 value={side}
                 onChange={(e) => setSide(e.target.value as RundownSide)}
-                className="input-editorial"
+                className="ws-input !text-base sm:!text-sm min-h-[44px]"
               >
                 <option value="groom">{RUNDOWN_SIDE_LABELS.groom}</option>
                 <option value="bride">{RUNDOWN_SIDE_LABELS.bride}</option>
               </select>
             </div>
             <div className="sm:col-span-3">
-              <label className="eyebrow block mb-1">Waktu</label>
+              <label className="font-body text-xs font-medium text-[var(--text-secondary)] block mb-1">Waktu</label>
               <input
                 type="text"
                 required
@@ -197,11 +197,11 @@ export function InvitationRundownTab({ invitationId, canEdit }: InvitationRundow
                 value={timeLabel}
                 onChange={(e) => setTimeLabel(e.target.value)}
                 placeholder="08:00 - 09:30"
-                className="input-editorial tabular-nums"
+                className="ws-input !text-base sm:!text-sm min-h-[44px] tabular-nums"
               />
             </div>
             <div className="sm:col-span-6">
-              <label className="eyebrow block mb-1">Judul Agenda</label>
+              <label className="font-body text-xs font-medium text-[var(--text-secondary)] block mb-1">Judul Agenda</label>
               <input
                 type="text"
                 required
@@ -209,18 +209,18 @@ export function InvitationRundownTab({ invitationId, canEdit }: InvitationRundow
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Akad Nikah & Ijab Kabul"
-                className="input-editorial"
+                className="ws-input !text-base sm:!text-sm min-h-[44px]"
               />
             </div>
             <div className="sm:col-span-12">
-              <label className="eyebrow block mb-1">Catatan (Opsional)</label>
+              <label className="font-body text-xs font-medium text-[var(--text-secondary)] block mb-1">Catatan (Opsional)</label>
               <input
                 type="text"
                 maxLength={300}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="PIC, lokasi ruang, atau kebutuhan teknis."
-                className="input-editorial"
+                className="ws-input !text-base sm:!text-sm min-h-[44px]"
               />
             </div>
           </div>
@@ -228,7 +228,7 @@ export function InvitationRundownTab({ invitationId, canEdit }: InvitationRundow
             <button
               type="submit"
               disabled={submitting || !timeLabel.trim() || !title.trim()}
-              className="btn-editorial-filled inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 !w-auto !py-2 !px-4"
+              className="ws-btn-primary inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 min-h-[44px] px-5 disabled:opacity-50"
             >
               <Plus size={14} />
               {submitting ? "Menyimpan..." : "Tambah Agenda"}
@@ -237,7 +237,7 @@ export function InvitationRundownTab({ invitationId, canEdit }: InvitationRundow
         </form>
       )}
 
-      <div className="border border-[var(--border)] bg-[var(--bg-elevated)] divide-y divide-[var(--border-subtle)]">
+      <div className="ws-card overflow-hidden divide-y divide-[var(--border-subtle)]">
         {loading ? (
           <div className="p-4 sm:p-5">
             <LoadingRows rows={3} />
@@ -252,7 +252,7 @@ export function InvitationRundownTab({ invitationId, canEdit }: InvitationRundow
             if (group.length === 0) return null;
             return (
               <div key={groupSide} className="p-5 space-y-3">
-                <p className="eyebrow text-[var(--accent)]">
+                <p className="font-body text-xs font-semibold text-[var(--accent-text)]">
                   {RUNDOWN_SIDE_LABELS[groupSide]} ·{" "}
                   <span className="tabular-nums">{group.length}</span> agenda
                 </p>
@@ -266,7 +266,7 @@ export function InvitationRundownTab({ invitationId, canEdit }: InvitationRundow
                             <p className="font-body text-xs text-[var(--text-tertiary)] tabular-nums">
                               {item.time_label}
                             </p>
-                            <p className="font-display text-xl text-[var(--text-primary)]">
+                            <p className="font-body text-base font-semibold text-[var(--text-primary)]">
                               {item.title}
                             </p>
                             {item.note && (
@@ -282,7 +282,7 @@ export function InvitationRundownTab({ invitationId, canEdit }: InvitationRundow
                                 onClick={() =>
                                   isEditing ? setEditingId(null) : startEdit(item)
                                 }
-                                className="inline-flex items-center gap-1 border border-[var(--border-subtle)] px-2.5 py-1 font-body text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] whitespace-nowrap"
+                                className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] min-h-[34px] px-3 py-1 font-body text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] whitespace-nowrap"
                               >
                                 <Pencil size={11} />
                                 {isEditing ? "Tutup" : "Edit"}
@@ -293,9 +293,9 @@ export function InvitationRundownTab({ invitationId, canEdit }: InvitationRundow
                                   setDeleteTarget({ id: item.id, title: item.title })
                                 }
                                 aria-label={`Hapus ${item.title}`}
-                                className="border border-[var(--border-subtle)] p-1.5 text-[var(--text-tertiary)] hover:text-[var(--status-error)] hover:border-[var(--status-error)]/40"
+                                className="rounded-lg border border-[var(--border-subtle)] min-h-[34px] min-w-[34px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--status-error)] hover:border-[var(--status-error)]/40"
                               >
-                                <Trash2 size={12} />
+                                <Trash2 size={13} />
                               </button>
                             </div>
                           )}
@@ -307,7 +307,7 @@ export function InvitationRundownTab({ invitationId, canEdit }: InvitationRundow
                               <select
                                 value={editSide}
                                 onChange={(e) => setEditSide(e.target.value as RundownSide)}
-                                className="input-editorial"
+                                className="ws-input !text-base sm:!text-sm min-h-[42px]"
                               >
                                 <option value="groom">{RUNDOWN_SIDE_LABELS.groom}</option>
                                 <option value="bride">{RUNDOWN_SIDE_LABELS.bride}</option>
@@ -318,7 +318,7 @@ export function InvitationRundownTab({ invitationId, canEdit }: InvitationRundow
                                 type="text"
                                 value={editTimeLabel}
                                 onChange={(e) => setEditTimeLabel(e.target.value)}
-                                className="input-editorial tabular-nums"
+                                className="ws-input !text-base sm:!text-sm min-h-[42px] tabular-nums"
                               />
                             </div>
                             <div className="sm:col-span-6">
@@ -326,7 +326,7 @@ export function InvitationRundownTab({ invitationId, canEdit }: InvitationRundow
                                 type="text"
                                 value={editTitle}
                                 onChange={(e) => setEditTitle(e.target.value)}
-                                className="input-editorial"
+                                className="ws-input !text-base sm:!text-sm min-h-[42px]"
                               />
                             </div>
                             <div className="sm:col-span-12">
@@ -335,21 +335,21 @@ export function InvitationRundownTab({ invitationId, canEdit }: InvitationRundow
                                 value={editNote}
                                 onChange={(e) => setEditNote(e.target.value)}
                                 placeholder="Catatan"
-                                className="input-editorial"
+                                className="ws-input !text-base sm:!text-sm min-h-[42px]"
                               />
                             </div>
                             <div className="sm:col-span-12 flex justify-end gap-2">
                               <button
                                 type="button"
                                 onClick={() => setEditingId(null)}
-                                className="btn-editorial !w-auto !py-1.5 !px-3.5"
+                                className="ws-btn-secondary min-h-[38px] px-4 text-xs"
                               >
                                 Batal
                               </button>
                               <button
                                 type="button"
                                 onClick={() => void handleSaveEdit(item.id)}
-                                className="btn-editorial-filled !w-auto !py-1.5 !px-4"
+                                className="ws-btn-primary min-h-[38px] px-4 text-xs"
                               >
                                 Simpan
                               </button>

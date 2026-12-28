@@ -249,15 +249,15 @@ export function LoginFormClient({
           </p>
           <div className="grid grid-cols-3 gap-4 border-t border-white/20 pt-5 font-body text-xs text-[var(--surface-ink-muted)]">
             <div>
-              <p className="font-display text-xl font-light text-[var(--surface-ink-fg)]">Gratis</p>
+              <p className="font-body text-lg font-semibold text-[var(--surface-ink-fg)]">Gratis</p>
               <p className="mt-0.5">Susun draft</p>
             </div>
             <div>
-              <p className="font-display text-xl font-light text-[var(--surface-ink-fg)]">12 bln</p>
+              <p className="font-body text-lg font-semibold text-[var(--surface-ink-fg)]">12 bln</p>
               <p className="mt-0.5">Masa aktif</p>
             </div>
             <div>
-              <p className="font-display text-xl font-light text-[var(--surface-ink-fg)]">Bebas</p>
+              <p className="font-body text-lg font-semibold text-[var(--surface-ink-fg)]">Bebas</p>
               <p className="mt-0.5">Ubah desain</p>
             </div>
           </div>
@@ -328,7 +328,7 @@ export function LoginFormClient({
             <form onSubmit={handleSubmit} className="space-y-4" noValidate>
               {mode === "signup" && allowSignUp && (
                 <div>
-                  <label htmlFor="auth-fullname" className="eyebrow block mb-1.5">
+                  <label htmlFor="auth-fullname" className="block text-xs font-medium text-[var(--ws-text-secondary)] mb-1.5">
                     Nama Lengkap
                   </label>
                   <input
@@ -340,14 +340,14 @@ export function LoginFormClient({
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="Mis. Nadia Putri"
                     maxLength={100}
-                    className="input-box"
+                    className="ws-input !text-base sm:!text-sm"
                     disabled={loading}
                   />
                 </div>
               )}
 
               <div>
-                <label htmlFor="auth-email" className="eyebrow block mb-1.5">
+                <label htmlFor="auth-email" className="block text-xs font-medium text-[var(--ws-text-secondary)] mb-1.5">
                   Email
                 </label>
                 <input
@@ -361,7 +361,7 @@ export function LoginFormClient({
                   onChange={(e) => setEmail(e.target.value)}
                   onBlur={() => setEmailTouched(true)}
                   placeholder="nama@email.com"
-                  className="input-box"
+                  className="ws-input !text-base sm:!text-sm"
                   disabled={loading}
                 />
                 {emailInvalid ? (
@@ -372,7 +372,7 @@ export function LoginFormClient({
               </div>
 
               <div>
-                <label htmlFor="auth-password" className="eyebrow block mb-1.5">
+                <label htmlFor="auth-password" className="block text-xs font-medium text-[var(--ws-text-secondary)] mb-1.5">
                   Kata Sandi
                 </label>
                 <div className="relative">
@@ -389,14 +389,14 @@ export function LoginFormClient({
                         ? `Minimal ${MIN_PASSWORD_LENGTH} karakter`
                         : "Masukkan kata sandi"
                     }
-                    className="input-box pr-11"
+                    className="ws-input !text-base sm:!text-sm pr-11"
                     disabled={loading}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
                     aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-                    className="absolute right-0 top-0 h-full px-3 flex items-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+                    className="absolute right-0 top-0 h-full px-3 flex items-center text-[var(--ws-text-muted)] hover:text-[var(--ws-text)]"
                   >
                     {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
                   </button>
@@ -406,7 +406,7 @@ export function LoginFormClient({
 
               {mode === "signup" && allowSignUp && (
                 <div>
-                  <label htmlFor="auth-confirm-password" className="eyebrow block mb-1.5">
+                  <label htmlFor="auth-confirm-password" className="block text-xs font-medium text-[var(--ws-text-secondary)] mb-1.5">
                     Konfirmasi Kata Sandi
                   </label>
                   <div className="relative">
@@ -421,7 +421,7 @@ export function LoginFormClient({
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="Ulangi kata sandi Anda"
-                      className="input-box pr-11"
+                      className="ws-input !text-base sm:!text-sm pr-11"
                       disabled={loading}
                     />
                     <button
@@ -432,7 +432,7 @@ export function LoginFormClient({
                           ? "Sembunyikan konfirmasi kata sandi"
                           : "Tampilkan konfirmasi kata sandi"
                       }
-                      className="absolute right-0 top-0 h-full px-3 flex items-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+                      className="absolute right-0 top-0 h-full px-3 flex items-center text-[var(--ws-text-muted)] hover:text-[var(--ws-text)]"
                     >
                       {showConfirm ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
                     </button>
@@ -491,7 +491,7 @@ export function LoginFormClient({
                   type="button"
                   disabled={resending}
                   onClick={() => void handleResendVerification()}
-                  className="w-full btn-editorial-sm min-h-[40px]"
+                  className="ws-btn-secondary w-full !min-h-[44px]"
                 >
                   {resending ? "Mengirim ulang..." : "Kirim ulang email verifikasi"}
                 </button>
@@ -501,7 +501,7 @@ export function LoginFormClient({
               <button
                 type="submit"
                 disabled={submitDisabled}
-                className="btn-editorial-filled w-full min-h-[44px] inline-flex items-center justify-center gap-2"
+                className="ws-btn-primary w-full !min-h-[44px] inline-flex items-center justify-center gap-2"
               >
                 {loading ? (
                   <>

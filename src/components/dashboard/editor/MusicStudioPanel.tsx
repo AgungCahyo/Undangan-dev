@@ -483,11 +483,11 @@ export function MusicStudioPanel({
         <div className="flex flex-wrap items-center justify-between gap-1.5">
           <div className="flex items-center gap-1.5 min-w-0">
             <Music size={14} className="text-[var(--accent)] shrink-0" />
-            <p className="eyebrow text-[var(--accent)]">Musik Undangan</p>
+            <p className="font-body text-xs font-semibold text-[var(--accent-text)]">Musik Undangan</p>
           </div>
         </div>
 
-        <label className="flex items-center justify-between gap-3 min-h-[44px] border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 cursor-pointer">
+        <label className="flex items-center justify-between gap-3 min-h-[44px] rounded-xl border border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] px-3 py-2 cursor-pointer">
           <div className="min-w-0">
             <span className="block font-body text-xs font-medium text-[var(--text-primary)] truncate">
               {isMusicEnabled
@@ -600,14 +600,14 @@ export function MusicStudioPanel({
           </div>
 
           {filteredLibraryTracks.length === 0 ? (
-            <div className="border border-dashed border-[var(--border)] bg-[var(--bg-primary)] p-4 text-center space-y-2.5">
-              <p className="font-body text-xs text-[var(--text-secondary)] leading-relaxed">
+            <div className="rounded-xl border border-dashed border-[var(--ws-border)] bg-[var(--ws-surface)] p-4 text-center space-y-2.5">
+              <p className="font-body text-xs text-[var(--ws-text-secondary)] leading-relaxed">
                 Belum ada lagu bawaan pada kategori ini. Punya lagu favorit sendiri?
               </p>
               <button
                 type="button"
                 onClick={() => setSourceTab("upload")}
-                className="btn-editorial-sm min-h-[44px] inline-flex items-center gap-1.5"
+                className="ws-btn-secondary !min-h-[44px] !text-xs inline-flex items-center gap-1.5"
               >
                 <Upload size={13} />
                 Unggah Lagu Pilihan Sendiri
@@ -775,7 +775,9 @@ export function MusicStudioPanel({
           </p>
 
           <div className="space-y-2">
-            <p className="eyebrow">Lagu Anda ({audioAssets.length})</p>
+            <p className="font-body text-xs font-semibold text-[var(--ws-text-secondary)]">
+              Lagu Anda ({audioAssets.length})
+            </p>
             {loadingAssets ? (
               <p className="font-body text-xs text-[var(--text-tertiary)]">Memuat daftar audio...</p>
             ) : audioAssets.length === 0 ? (
@@ -854,8 +856,10 @@ export function MusicStudioPanel({
           {/* Visual Presets */}
           <div className="space-y-2">
             <div className="flex items-center gap-1.5">
-              <Disc3 size={13} className="text-[var(--accent)]" />
-              <p className="eyebrow">Tampilan Pemutar Musik</p>
+              <Disc3 size={13} className="text-[var(--accent-text)]" />
+              <p className="font-body text-xs font-semibold text-[var(--ws-text-secondary)]">
+                Tampilan Pemutar Musik
+              </p>
             </div>
             <div className="grid grid-cols-2 gap-2">
               {PRESET_CARDS.map((preset) => {

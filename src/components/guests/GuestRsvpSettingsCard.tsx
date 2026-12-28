@@ -61,10 +61,10 @@ export function GuestRsvpSettingsCard({
   };
 
   return (
-    <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 sm:p-6 space-y-4">
+    <div className="ws-card p-5 sm:p-6 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="eyebrow text-[var(--accent)]">Pengaturan RSVP</p>
+          <p className="font-body text-sm font-semibold text-[var(--text-primary)]">Pengaturan RSVP</p>
           <p className="font-body text-xs text-[var(--text-secondary)] mt-0.5">
             Aturan ini langsung berlaku pada halaman undangan publik tanpa perlu mengubah desain.
           </p>
@@ -106,7 +106,7 @@ export function GuestRsvpSettingsCard({
         </label>
 
         <label className="block space-y-1">
-          <span className="eyebrow block">Batas Tanggal RSVP (Opsional)</span>
+          <span className="font-body text-xs font-medium text-[var(--text-secondary)] block">Batas Tanggal RSVP (Opsional)</span>
           <input
             type="date"
             disabled={!schemaSupportsExtended}
@@ -115,12 +115,12 @@ export function GuestRsvpSettingsCard({
               setDeadlineDate(e.target.value);
               setFeedback(null);
             }}
-            className="input-editorial min-h-[44px] text-base sm:text-sm"
+            className="ws-input min-h-[44px] !text-base sm:!text-sm"
           />
         </label>
 
         <label className="block space-y-1">
-          <span className="eyebrow block">Maks. Jumlah Tamu per Respons</span>
+          <span className="font-body text-xs font-medium text-[var(--text-secondary)] block">Maks. Jumlah Tamu per Respons</span>
           <input
             type="number"
             min={1}
@@ -131,12 +131,12 @@ export function GuestRsvpSettingsCard({
               setMaxGuests(e.target.value);
               setFeedback(null);
             }}
-            className="input-editorial min-h-[44px] tabular-nums text-base sm:text-sm"
+            className="ws-input min-h-[44px] tabular-nums !text-base sm:!text-sm"
           />
         </label>
 
         <label className="sm:col-span-2 block space-y-1">
-          <span className="eyebrow block">Catatan Batas Waktu di Formulir</span>
+          <span className="font-body text-xs font-medium text-[var(--text-secondary)] block">Catatan Batas Waktu di Formulir</span>
           <input
             type="text"
             maxLength={200}
@@ -147,7 +147,7 @@ export function GuestRsvpSettingsCard({
               setFeedback(null);
             }}
             placeholder="Mis. Mohon konfirmasi kehadiran sebelum 12 Agustus 2026"
-            className="input-editorial min-h-[44px] text-base sm:text-sm"
+            className="ws-input min-h-[44px] !text-base sm:!text-sm"
           />
         </label>
       </div>
@@ -155,7 +155,7 @@ export function GuestRsvpSettingsCard({
       {feedback && (
         <p
           role={feedback.kind === "err" ? "alert" : "status"}
-          className={`font-body text-xs border px-3 py-2 ${
+          className={`rounded-xl font-body text-xs border px-3 py-2 ${
             feedback.kind === "err"
               ? "border-[var(--status-error-border)] bg-[var(--status-error-bg)] text-[var(--status-error)]"
               : "border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]"
@@ -170,7 +170,7 @@ export function GuestRsvpSettingsCard({
           type="button"
           disabled={saving || !isDirty || !schemaSupportsExtended}
           onClick={() => void handleSave()}
-          className="btn-editorial-filled !w-auto !py-2 !px-5 min-h-[44px] inline-flex items-center gap-1.5 disabled:opacity-50"
+          className="ws-btn-primary px-5 min-h-[44px] inline-flex items-center gap-1.5 disabled:opacity-50"
         >
           <Save size={14} aria-hidden="true" />
           {saving ? "Menyimpan..." : "Simpan Pengaturan RSVP"}

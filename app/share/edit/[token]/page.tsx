@@ -70,6 +70,7 @@ export default async function ShareEditPage({ params }: ShareEditPageProps) {
       title={resolved.data.title}
       expiresAt={resolved.data.expiresAt}
       initialRevisionNumber={resolved.data.revisionNumber}
+      initialDocument={doc}
       branding={resolved.data.branding}
       designLabel={templateMeta?.label}
       designPreviewImage={templateMeta?.previewImage}

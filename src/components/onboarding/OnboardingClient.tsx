@@ -142,17 +142,17 @@ export function OnboardingClient({
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Mis. Nadia Putri"
-                className="input-box"
+                className="ws-input !text-base sm:!text-sm"
                 disabled={loading}
               />
             </div>
 
             {createFirst && (
               <>
-                <div className="border-t border-[var(--border-subtle)] pt-5 space-y-3">
+                <div className="border-t border-[var(--ws-border-subtle)] pt-5 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-16 aspect-[4/3] shrink-0 overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-secondary)]">
+                      <div className="w-16 aspect-[4/3] shrink-0 overflow-hidden rounded-lg border border-[var(--ws-border-subtle)] bg-[var(--ws-soft)]">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={resolvePreviewImageUrl(selectedTemplate.previewImage, 384)}
@@ -164,11 +164,11 @@ export function OnboardingClient({
                         />
                       </div>
                       <div className="min-w-0">
-                        <p className="eyebrow !mb-0 text-[var(--accent-text)]">Desain Terpilih</p>
-                        <p className="font-display text-xl text-[var(--text-primary)] leading-tight truncate">
+                        <p className="text-xs font-medium text-[var(--accent-text)]">Desain Terpilih</p>
+                        <p className="text-base font-semibold text-[var(--ws-text)] leading-tight truncate">
                           {selectedTemplate.label}
                         </p>
-                        <p className="font-body text-[11px] text-[var(--text-tertiary)]">
+                        <p className="text-xs text-[var(--ws-text-muted)]">
                           {selectedTemplate.categoryLabel}
                         </p>
                       </div>
@@ -195,13 +195,13 @@ export function OnboardingClient({
                               setStarterKey(tpl.key);
                               setShowTemplatePicker(false);
                             }}
-                            className={`text-left border overflow-hidden transition-colors ${
+                            className={`text-left rounded-xl border overflow-hidden transition-colors ${
                               active
-                                ? "border-[var(--text-primary)] bg-[var(--bg-secondary)]"
-                                : "border-[var(--border-subtle)] bg-[var(--bg-primary)] hover:border-[var(--border)]"
+                                ? "border-[var(--ws-primary)] bg-[var(--ws-soft)] ring-1 ring-[var(--ws-primary)]"
+                                : "border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] hover:border-[var(--ws-border)]"
                             }`}
                           >
-                            <div className="aspect-[4/3] w-full overflow-hidden bg-[var(--bg-secondary)] border-b border-[var(--border-subtle)] relative">
+                            <div className="aspect-[4/3] w-full overflow-hidden bg-[var(--ws-soft)] border-b border-[var(--ws-border-subtle)] relative">
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img
                                 src={resolvePreviewImageUrl(tpl.previewImage, 640)}
@@ -213,16 +213,16 @@ export function OnboardingClient({
                                 className="h-full w-full object-cover object-[50%_22%]"
                               />
                               {active ? (
-                                <span className="absolute top-2 right-2 bg-[var(--text-primary)] text-[var(--bg-primary)] p-1">
+                                <span className="absolute top-2 right-2 rounded-lg bg-[var(--ws-primary)] text-white p-1">
                                   <Check size={12} aria-hidden="true" />
                                 </span>
                               ) : null}
                             </div>
                             <div className="p-2.5">
-                              <p className="font-display text-base text-[var(--text-primary)] leading-snug truncate">
+                              <p className="text-sm font-semibold text-[var(--ws-text)] leading-snug truncate">
                                 {tpl.label}
                               </p>
-                              <p className="font-body text-[11px] text-[var(--text-tertiary)]">
+                              <p className="text-xs text-[var(--ws-text-muted)]">
                                 {tpl.categoryLabel}
                               </p>
                             </div>
@@ -233,9 +233,9 @@ export function OnboardingClient({
                   )}
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-2 border-t border-[var(--border-subtle)] pt-5">
+                <div className="grid gap-4 sm:grid-cols-2 border-t border-[var(--ws-border-subtle)] pt-5">
                   <div>
-                    <label htmlFor="onboard-title" className="eyebrow block mb-1.5">
+                    <label htmlFor="onboard-title" className="block text-xs font-medium text-[var(--ws-text-secondary)] mb-1.5">
                       Judul Undangan
                     </label>
                     <input
@@ -246,12 +246,12 @@ export function OnboardingClient({
                       value={invitationTitle}
                       onChange={(e) => handleTitleChange(e.target.value)}
                       placeholder="Mis. Rina & Bagas"
-                      className="input-box"
+                      className="ws-input !text-base sm:!text-sm"
                       disabled={loading}
                     />
                   </div>
                   <div>
-                    <label htmlFor="onboard-slug" className="eyebrow block mb-1.5">
+                    <label htmlFor="onboard-slug" className="block text-xs font-medium text-[var(--ws-text-secondary)] mb-1.5">
                       Alamat Link Undangan
                     </label>
                     <input
@@ -265,15 +265,15 @@ export function OnboardingClient({
                         setInvitationSlug(e.target.value.toLowerCase());
                       }}
                       placeholder="rina-bagas"
-                      className="input-box font-mono text-sm"
+                      className="ws-input !text-base sm:!text-sm font-mono"
                       disabled={loading}
                     />
-                    <p className="mt-1 font-mono text-[11px] text-[var(--text-tertiary)] truncate">
+                    <p className="mt-1 font-mono text-[11px] text-[var(--ws-text-muted)] truncate">
                       Link Anda: /i/{previewSlug}
                     </p>
                   </div>
                   <div>
-                    <label htmlFor="onboard-bride" className="eyebrow block mb-1.5">
+                    <label htmlFor="onboard-bride" className="block text-xs font-medium text-[var(--ws-text-secondary)] mb-1.5">
                       Panggilan Mempelai Wanita
                     </label>
                     <input
@@ -283,12 +283,12 @@ export function OnboardingClient({
                       value={brideName}
                       onChange={(e) => setBrideName(e.target.value)}
                       placeholder="Rina"
-                      className="input-box"
+                      className="ws-input !text-base sm:!text-sm"
                       disabled={loading}
                     />
                   </div>
                   <div>
-                    <label htmlFor="onboard-groom" className="eyebrow block mb-1.5">
+                    <label htmlFor="onboard-groom" className="block text-xs font-medium text-[var(--ws-text-secondary)] mb-1.5">
                       Panggilan Mempelai Pria
                     </label>
                     <input
@@ -298,12 +298,12 @@ export function OnboardingClient({
                       value={groomName}
                       onChange={(e) => setGroomName(e.target.value)}
                       placeholder="Bagas"
-                      className="input-box"
+                      className="ws-input !text-base sm:!text-sm"
                       disabled={loading}
                     />
                   </div>
                   <div>
-                    <label htmlFor="onboard-date" className="eyebrow block mb-1.5">
+                    <label htmlFor="onboard-date" className="block text-xs font-medium text-[var(--ws-text-secondary)] mb-1.5">
                       Tanggal Acara Utama
                     </label>
                     <input
@@ -311,7 +311,7 @@ export function OnboardingClient({
                       type="date"
                       value={weddingDate}
                       onChange={(e) => setWeddingDate(e.target.value)}
-                      className="input-box"
+                      className="ws-input !text-base sm:!text-sm"
                       disabled={loading}
                     />
                   </div>
@@ -343,7 +343,7 @@ export function OnboardingClient({
             <button
               type="submit"
               disabled={loading || !profileDone}
-              className="btn-editorial-filled !w-full sm:!w-auto !px-7 min-h-[46px]"
+              className="ws-btn-primary !w-full sm:!w-auto !px-7 !min-h-[46px]"
             >
               {loading
                 ? "Menyiapkan..."

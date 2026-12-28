@@ -132,11 +132,11 @@ export function EmptyState({
 }) {
   return (
     <div
-      className={`rounded-[var(--radius-surface)] border border-dashed border-[var(--border)] bg-[var(--bg-elevated)] px-6 py-12 text-center space-y-3 ${className}`}
+      className={`rounded-2xl border border-dashed border-[var(--border)] bg-[var(--bg-elevated)] px-6 py-12 text-center space-y-3 ${className}`}
     >
-      {eyebrow ? <p className="eyebrow text-[var(--accent-text)]">{eyebrow}</p> : null}
-      <h3 className="font-display text-2xl font-light text-[var(--text-primary)]">{title}</h3>
-      <p className="font-body text-sm text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed">
+      {eyebrow ? <p className="text-xs font-medium text-[var(--accent-text)]">{eyebrow}</p> : null}
+      <h3 className="text-lg sm:text-xl font-semibold tracking-[-0.015em] text-[var(--text-primary)]">{title}</h3>
+      <p className="text-sm text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed">
         {description}
       </p>
       {action ? <div className="pt-2 flex flex-wrap justify-center gap-3">{action}</div> : null}
@@ -265,23 +265,23 @@ export function ModalDialog({
       <div
         ref={panelRef}
         tabIndex={-1}
-        className={`w-full ${MODAL_WIDTH[size]} rounded-t-[var(--radius-surface)] sm:rounded-[var(--radius-surface)] border-t sm:border border-[var(--border)] bg-[var(--bg-elevated)] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6 sm:pb-6 space-y-5 max-h-[92dvh] overflow-y-auto overscroll-contain shadow-[var(--shadow-soft)] focus:outline-none`}
+        className={`w-full ${MODAL_WIDTH[size]} rounded-t-2xl sm:rounded-2xl border-t sm:border border-[var(--border)] bg-[var(--bg-elevated)] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6 sm:pb-6 space-y-5 max-h-[92dvh] overflow-y-auto overscroll-contain shadow-[var(--shadow-soft)] focus:outline-none`}
       >
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1.5 min-w-0">
             {eyebrow ? (
-              <p className="eyebrow text-[var(--accent)] !mb-0">{eyebrow}</p>
+              <p className="text-xs font-medium text-[var(--accent-text)]">{eyebrow}</p>
             ) : null}
             <h2
               id={titleId}
-              className="font-display text-2xl font-light text-[var(--text-primary)] leading-tight"
+              className="text-xl font-semibold tracking-[-0.015em] text-[var(--text-primary)] leading-tight"
             >
               {title}
             </h2>
             {description ? (
               <p
                 id={descId}
-                className="font-body text-sm text-[var(--text-secondary)] leading-relaxed"
+                className="text-sm text-[var(--text-secondary)] leading-relaxed"
               >
                 {description}
               </p>
@@ -293,7 +293,7 @@ export function ModalDialog({
               type="button"
               onClick={onClose}
               aria-label="Tutup dialog"
-              className="shrink-0 min-h-[44px] min-w-[44px] inline-flex items-center justify-center -mr-2 -mt-2 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-colors"
+              className="shrink-0 min-h-[44px] min-w-[44px] rounded-[11px] inline-flex items-center justify-center -mr-2 -mt-2 text-[var(--text-tertiary)] hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)] transition-colors"
             >
               <X size={18} aria-hidden="true" />
             </button>
@@ -469,7 +469,7 @@ export function PaginationBar({
           onClick={() => onPageChange(Math.max(1, page - 1))}
           disabled={page <= 1}
           aria-label="Halaman sebelumnya"
-          className="inline-flex items-center gap-1 border border-[var(--border)] px-3 py-1.5 min-h-[36px] text-[var(--text-primary)] hover:border-[var(--text-primary)] disabled:opacity-40 disabled:cursor-not-allowed"
+          className="inline-flex items-center gap-1 rounded-[10px] border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 min-h-[38px] text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         >
           <ChevronLeft size={14} aria-hidden="true" />
           Sebelumnya
@@ -482,7 +482,7 @@ export function PaginationBar({
           onClick={() => onPageChange(Math.min(totalPages, page + 1))}
           disabled={page >= totalPages}
           aria-label="Halaman berikutnya"
-          className="inline-flex items-center gap-1 border border-[var(--border)] px-3 py-1.5 min-h-[36px] text-[var(--text-primary)] hover:border-[var(--text-primary)] disabled:opacity-40 disabled:cursor-not-allowed"
+          className="inline-flex items-center gap-1 rounded-[10px] border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 min-h-[38px] text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         >
           Berikutnya
           <ChevronRight size={14} aria-hidden="true" />
@@ -513,13 +513,13 @@ export function SummaryStripSkeleton({ cols = 3 }: { cols?: 2 | 3 | 4 }) {
     <div
       aria-busy="true"
       aria-label="Memuat ringkasan"
-      className={`grid grid-cols-1 ${gridCols} border border-[var(--border)] bg-[var(--bg-elevated)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--border)]`}
+      className={`grid grid-cols-2 ${gridCols} gap-3`}
     >
       {Array.from({ length: cols }).map((_, i) => (
-        <div key={i} className="px-5 py-4 space-y-2.5 animate-pulse">
-          <div className="h-2.5 w-24 bg-[var(--bg-secondary)]" />
-          <div className="h-6 w-28 bg-[var(--muted)]" />
-          <div className="h-2.5 w-36 bg-[var(--bg-secondary)]" />
+        <div key={i} className="ws-card px-4 py-4 space-y-2.5 animate-pulse">
+          <div className="h-3 w-20 rounded bg-[var(--bg-secondary)]" />
+          <div className="h-7 w-16 rounded-md bg-[var(--muted)]" />
+          <div className="h-2.5 w-28 rounded bg-[var(--bg-secondary)]" />
         </div>
       ))}
     </div>
@@ -528,20 +528,20 @@ export function SummaryStripSkeleton({ cols = 3 }: { cols?: 2 | 3 | 4 }) {
 
 export function ListCardsSkeleton({ cards = 3 }: { cards?: number }) {
   return (
-    <div aria-busy="true" aria-label="Memuat daftar" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+    <div aria-busy="true" aria-label="Memuat daftar" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
       {Array.from({ length: cards }).map((_, i) => (
         <div
           key={i}
-          className="border border-[var(--border)] bg-[var(--bg-elevated)] overflow-hidden animate-pulse"
+          className="ws-card overflow-hidden animate-pulse"
         >
           <div className="aspect-[16/10] bg-[var(--bg-secondary)]" />
           <div className="p-5 space-y-3">
-            <div className="h-3 w-20 bg-[var(--bg-secondary)]" />
-            <div className="h-5 w-2/3 bg-[var(--muted)]" />
-            <div className="h-3 w-1/2 bg-[var(--bg-secondary)]" />
+            <div className="h-3 w-20 rounded bg-[var(--bg-secondary)]" />
+            <div className="h-5 w-2/3 rounded bg-[var(--muted)]" />
+            <div className="h-3 w-1/2 rounded bg-[var(--bg-secondary)]" />
             <div className="pt-3 border-t border-[var(--border-subtle)] flex gap-2">
-              <div className="h-9 flex-1 bg-[var(--muted)]" />
-              <div className="h-9 w-24 bg-[var(--bg-secondary)]" />
+              <div className="h-9 flex-1 rounded-[10px] bg-[var(--muted)]" />
+              <div className="h-9 w-24 rounded-[10px] bg-[var(--bg-secondary)]" />
             </div>
           </div>
         </div>
@@ -555,11 +555,11 @@ export function TableSkeleton({ rows = 5, cols = 4 }: { rows?: number; cols?: nu
     <div
       aria-busy="true"
       aria-label="Memuat tabel"
-      className="border border-[var(--border)] bg-[var(--bg-elevated)] divide-y divide-[var(--border-subtle)]"
+      className="ws-card overflow-hidden divide-y divide-[var(--border-subtle)]"
     >
-      <div className="px-4 py-3 bg-[var(--bg-secondary)] flex items-center gap-4 animate-pulse">
+      <div className="px-4 py-3 bg-[var(--bg-secondary)]/60 flex items-center gap-4 animate-pulse">
         {Array.from({ length: cols }).map((_, i) => (
-          <div key={i} className="h-3 flex-1 bg-[var(--muted)]" />
+          <div key={i} className="h-3 flex-1 rounded bg-[var(--muted)]" />
         ))}
       </div>
       {Array.from({ length: rows }).map((_, rowIdx) => (
@@ -567,7 +567,7 @@ export function TableSkeleton({ rows = 5, cols = 4 }: { rows?: number; cols?: nu
           {Array.from({ length: cols }).map((_, colIdx) => (
             <div
               key={colIdx}
-              className={`h-3.5 flex-1 ${colIdx === 0 ? "bg-[var(--muted)]" : "bg-[var(--bg-secondary)]"}`}
+              className={`h-3.5 flex-1 rounded ${colIdx === 0 ? "bg-[var(--muted)]" : "bg-[var(--bg-secondary)]"}`}
             />
           ))}
         </div>
@@ -630,21 +630,21 @@ export function WorkspacePageSkeleton({ variant = "cards" }: { variant?: "cards"
 
 export function LoadingRows({ rows = 4 }: { rows?: number }) {
   return (
-    <div className="divide-y divide-[var(--border-subtle)] border border-[var(--border)] bg-[var(--bg-elevated)]" aria-busy="true" aria-label="Memuat data">
+    <div className="rounded-2xl divide-y divide-[var(--border-subtle)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)]" aria-busy="true" aria-label="Memuat data">
       {Array.from({ length: rows }).map((_, i) => (
         <div key={i} className="px-4 py-3.5 flex items-center justify-between gap-4 animate-pulse">
           <div className="space-y-2 flex-1">
-            <div className="h-3.5 w-1/3 bg-[var(--muted)]" />
-            <div className="h-2.5 w-1/2 bg-[var(--bg-secondary)]" />
+            <div className="h-3.5 w-1/3 rounded bg-[var(--muted)]" />
+            <div className="h-2.5 w-1/2 rounded bg-[var(--bg-secondary)]" />
           </div>
-          <div className="h-7 w-20 bg-[var(--muted)] shrink-0" />
+          <div className="h-7 w-20 rounded-lg bg-[var(--muted)] shrink-0" />
         </div>
       ))}
     </div>
   );
 }
 
-/* ── Shared Editorial Section Header ── */
+/* ── Shared Section Header ── */
 export function SectionBlockHeader({
   eyebrow,
   title,
@@ -657,18 +657,18 @@ export function SectionBlockHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
-      <div className="space-y-1.5 max-w-2xl">
+    <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
+      <div className="space-y-1 max-w-2xl">
         {eyebrow ? (
-          <p className="font-body text-xs tracking-[0.14em] text-[var(--accent)]">
+          <p className="text-xs font-medium text-[var(--accent-text)]">
             {eyebrow}
           </p>
         ) : null}
-        <h2 className="font-display text-2xl sm:text-3xl font-light tracking-tight text-[var(--text-primary)]">
+        <h2 className="text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
           {title}
         </h2>
         {description ? (
-          <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
+          <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
             {description}
           </p>
         ) : null}

@@ -508,10 +508,10 @@ export function BillingClient({
         ) : null}
 
         {fallbackPayLink && isSafeMidtransUrl(fallbackPayLink.url) ? (
-          <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-4 flex flex-wrap items-center justify-between gap-3">
-            <p className="font-body text-xs text-[var(--text-secondary)]">
+          <div className="ws-card p-4 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-[var(--ws-text-secondary)]">
               Lanjutkan pembayaran transaksi{" "}
-              <span className="font-mono text-[var(--text-primary)]">
+              <span className="font-mono text-[var(--ws-text)]">
                 {fallbackPayLink.orderCode}
               </span>
               :
@@ -520,25 +520,25 @@ export function BillingClient({
               href={fallbackPayLink.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn-editorial-sm whitespace-nowrap min-h-[40px]"
+              className="ws-btn-secondary !min-h-[40px] !text-xs"
             >
-              Buka Halaman Pembayaran
+              Buka halaman pembayaran
             </a>
           </div>
         ) : null}
 
         {!isReseller && showEmptyBillingState ? (
-          <section className="border border-[var(--border)] bg-[var(--bg-elevated)] rounded-[var(--radius-surface)] shadow-[var(--shadow-soft)] p-6 sm:p-10">
+          <section className="ws-card p-6 sm:p-10">
             <EmptyState
-              eyebrow="Belum Ada Transaksi"
+              eyebrow="Belum ada transaksi"
               title="Kamu belum memiliki pembayaran"
               description="Menyusun draft undangan di KalaNikah sepenuhnya gratis. Saat salah satu undanganmu siap dibagikan ke tamu, pilih paket langsung dari undangan tersebut."
               action={
                 <Link
                   href="/dashboard?view=templates"
-                  className="btn-editorial-filled !w-auto !py-2.5 !px-6 min-h-[44px] inline-flex items-center gap-2"
+                  className="ws-btn-primary px-6"
                 >
-                  Pilih Template Undangan
+                  Pilih desain undangan
                 </Link>
               }
             />
@@ -548,56 +548,56 @@ export function BillingClient({
             {/* 1. Ringkasan Pembayaran */}
             <section
               aria-label="Ringkasan pembayaran"
-              className="grid grid-cols-2 lg:grid-cols-4 gap-5 border-b border-[var(--border-subtle)] pb-7"
+              className="grid grid-cols-2 lg:grid-cols-4 gap-3"
             >
-              <div className="space-y-1">
-                <p className="eyebrow">Undangan Berbayar</p>
-                <p className="font-display text-3xl text-[var(--text-primary)] tabular-nums">
+              <div className="ws-card p-4 sm:p-5 space-y-1">
+                <p className="text-xs font-medium text-[var(--ws-text-muted)]">Undangan aktif berbayar</p>
+                <p className="text-2xl sm:text-[28px] font-semibold tracking-[-0.02em] text-[var(--ws-text)] tabular-nums">
                   {summaryStats.activePaid}
                 </p>
-                <p className="font-body text-xs text-[var(--text-tertiary)]">
-                  Dari {invitations.length} undangan aktif
+                <p className="text-xs text-[var(--ws-text-muted)]">
+                  Dari {invitations.length} undangan
                 </p>
               </div>
-              <div className="space-y-1">
-                <p className="eyebrow">Menunggu Pembayaran</p>
+              <div className="ws-card p-4 sm:p-5 space-y-1">
+                <p className="text-xs font-medium text-[var(--ws-text-muted)]">Menunggu bayar</p>
                 <p
-                  className={`font-display text-3xl tabular-nums ${
+                  className={`text-2xl sm:text-[28px] font-semibold tracking-[-0.02em] tabular-nums ${
                     summaryStats.pendingCount > 0
                       ? "text-[var(--status-warning)]"
-                      : "text-[var(--text-primary)]"
+                      : "text-[var(--ws-text)]"
                   }`}
                 >
                   {summaryStats.pendingCount}
                 </p>
-                <p className="font-body text-xs text-[var(--text-tertiary)]">
+                <p className="text-xs text-[var(--ws-text-muted)]">
                   {summaryStats.pendingCount > 0 ? "Perlu diselesaikan" : "Tidak ada tertunda"}
                 </p>
               </div>
-              <div className="space-y-1">
-                <p className="eyebrow">Total Pembayaran Berhasil</p>
-                <p className="font-display text-3xl text-[var(--text-primary)] tabular-nums">
+              <div className="ws-card p-4 sm:p-5 space-y-1">
+                <p className="text-xs font-medium text-[var(--ws-text-muted)]">Total transaksi lunas</p>
+                <p className="text-xl sm:text-[26px] font-semibold tracking-[-0.02em] text-[var(--ws-text)] tabular-nums">
                   {summaryStats.totalPaidIdr > 0
                     ? formatIdr(summaryStats.totalPaidIdr)
                     : "Rp0"}
                 </p>
-                <p className="font-body text-xs text-[var(--text-tertiary)]">
-                  Akumulasi transaksi lunas
+                <p className="text-xs text-[var(--ws-text-muted)]">
+                  Akumulasi pembayaran
                 </p>
               </div>
-              <div className="space-y-1">
-                <p className="eyebrow">Perlu Perpanjangan</p>
+              <div className="ws-card p-4 sm:p-5 space-y-1">
+                <p className="text-xs font-medium text-[var(--ws-text-muted)]">Perlu perpanjangan</p>
                 <p
-                  className={`font-display text-3xl tabular-nums ${
+                  className={`text-2xl sm:text-[28px] font-semibold tracking-[-0.02em] tabular-nums ${
                     summaryStats.attentionCount > 0
                       ? "text-[var(--status-warning)]"
-                      : "text-[var(--text-primary)]"
+                      : "text-[var(--ws-text)]"
                   }`}
                 >
                   {summaryStats.attentionCount}
                 </p>
-                <p className="font-body text-xs text-[var(--text-tertiary)]">
-                  Akan berakhir atau kedaluwarsa
+                <p className="text-xs text-[var(--ws-text-muted)]">
+                  Akan berakhir / lewat
                 </p>
               </div>
             </section>
@@ -612,34 +612,34 @@ export function BillingClient({
                   return (
                     <div
                       key={pending.id}
-                      className="border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-5 flex flex-wrap items-center justify-between gap-4"
+                      className="rounded-2xl border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-5 flex flex-wrap items-center justify-between gap-4"
                     >
                       <div className="space-y-1 max-w-2xl">
-                        <p className="eyebrow text-[var(--status-warning)] inline-flex items-center gap-1.5">
-                          <CalendarClock size={13} aria-hidden="true" />
-                          Menunggu Pembayaran · {pending.orderCode}
+                        <p className="text-xs font-medium text-[var(--status-warning)] inline-flex items-center gap-1.5">
+                          <CalendarClock size={14} aria-hidden="true" />
+                          Menunggu pembayaran · {pending.orderCode}
                         </p>
-                        <p className="font-display text-xl text-[var(--text-primary)]">
+                        <p className="text-base sm:text-lg font-semibold text-[var(--ws-text)]">
                           {pending.packageName} untuk &ldquo;{invTitle}&rdquo; —{" "}
                           <span className="tabular-nums">{formatIdr(pending.finalAmountIdr)}</span>
                         </p>
-                        <p className="font-body text-xs text-[var(--text-secondary)]">
+                        <p className="text-xs text-[var(--ws-text-secondary)]">
                           Selesaikan pembayaran atau periksa status apabila sudah melakukan transfer.
                         </p>
                       </div>
                       {midtransConfig?.configured ? (
-                        <div className="flex flex-wrap gap-2.5 shrink-0">
+                        <div className="flex flex-wrap gap-2 shrink-0">
                           <button
                             type="button"
                             disabled={
                               payingOrderId === pending.id || syncingOrderId === pending.id
                             }
                             onClick={() => void handlePayWithMidtrans(pending)}
-                            className="btn-editorial-filled !w-auto !py-2.5 !px-4 min-h-[42px]"
+                            className="ws-btn-primary !min-h-[42px] !text-xs"
                           >
                             {payingOrderId === pending.id
                               ? "Membuka..."
-                              : "Lanjutkan Pembayaran"}
+                              : "Lanjutkan pembayaran"}
                           </button>
                           <button
                             type="button"
@@ -647,14 +647,14 @@ export function BillingClient({
                               syncingOrderId === pending.id || payingOrderId === pending.id
                             }
                             onClick={() => void handleSyncOrderStatus(pending)}
-                            className="btn-editorial-sm min-h-[42px] !px-3.5 inline-flex items-center gap-1.5"
+                            className="ws-btn-secondary !min-h-[42px] !text-xs"
                           >
                             <RefreshCw
                               size={13}
                               className={syncingOrderId === pending.id ? "animate-spin" : ""}
                               aria-hidden="true"
                             />
-                            {syncingOrderId === pending.id ? "Memeriksa..." : "Cek Status"}
+                            {syncingOrderId === pending.id ? "Memeriksa..." : "Cek status"}
                           </button>
                         </div>
                       ) : null}
@@ -669,19 +669,16 @@ export function BillingClient({
         {/* 3. Paket & Masa Aktif per Undangan */}
         {!isReseller && invitations.length > 0 && (
           <section className="space-y-4">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <h2 className="font-display text-2xl text-[var(--text-primary)]">
-                  Paket &amp; Masa Aktif per Undangan
-                </h2>
-                <p className="font-body text-xs sm:text-sm text-[var(--text-secondary)]">
-                  Setiap undangan dikelola terpisah. Perpanjangan hanya tersedia untuk undangan
-                  yang sudah diterbitkan.
-                </p>
-              </div>
+            <div>
+              <h2 className="text-lg sm:text-xl font-semibold tracking-[-0.015em] text-[var(--ws-text)]">
+                Paket &amp; masa aktif per undangan
+              </h2>
+              <p className="text-xs sm:text-sm text-[var(--ws-text-secondary)] mt-0.5">
+                Setiap undangan dikelola terpisah. Perpanjangan tersedia untuk undangan yang sudah diterbitkan.
+              </p>
             </div>
 
-            <div className="grid gap-4">
+            <div className="grid gap-3">
               {invitationRows.map(({ invitation: inv, summary }) => {
                 const isPublishedLifecycle =
                   summary.statusKey === "active" ||
@@ -691,10 +688,10 @@ export function BillingClient({
                 return (
                   <article
                     key={inv.id}
-                    className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                    className="ws-card p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
                   >
-                    <div className="space-y-1.5 min-w-0">
-                      <div className="flex flex-wrap items-center gap-3">
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                         <StatusText
                           tone={summary.tone}
                           label={
@@ -703,17 +700,18 @@ export function BillingClient({
                               : summary.statusLabel
                           }
                         />
-                        <span className="font-mono text-xs text-[var(--text-tertiary)]">
+                        <span aria-hidden="true" className="text-xs text-[var(--ws-text-muted)]">·</span>
+                        <span className="font-mono text-xs text-[var(--ws-text-muted)]">
                           /i/{inv.slug}
                         </span>
                       </div>
-                      <h3 className="font-display text-2xl text-[var(--text-primary)]">
+                      <h3 className="text-base sm:text-lg font-semibold text-[var(--ws-text)]">
                         {inv.title}
                       </h3>
-                      <p className="font-body text-xs sm:text-sm text-[var(--text-secondary)]">
+                      <p className="text-xs sm:text-sm text-[var(--ws-text-secondary)]">
                         {summary.hasPaidPlan ? (
                           <>
-                            <span className="font-medium text-[var(--text-primary)]">
+                            <span className="font-medium text-[var(--ws-text)]">
                               Paket {summary.packageLabel}
                             </span>
                             {summary.hasCustomDomainAddon ? " · Domain Pribadi Aktif" : ""}
@@ -852,11 +850,11 @@ export function BillingClient({
             </div>
 
             {!hasAnyActivePhotoAddon && (
-              <div className="border border-dashed border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-1">
-                <p className="font-body text-sm font-medium text-[var(--text-primary)]">
+              <div className="rounded-2xl border border-dashed border-[var(--ws-border)] bg-[var(--ws-surface)] p-5 space-y-1">
+                <p className="text-sm font-medium text-[var(--ws-text)]">
                   Add-on PhotoBooth &amp; PhotoWall
                 </p>
-                <p className="font-body text-xs text-[var(--text-secondary)]">
+                <p className="text-xs text-[var(--ws-text-secondary)]">
                   Katalog add-on PhotoBooth dan PhotoWall saat ini belum dimuat dari server.
                   Pelanggan lama yang sudah memiliki akses tetap dapat menggunakannya tanpa biaya
                   tambahan.
@@ -870,8 +868,8 @@ export function BillingClient({
         {orders.length > 0 && (
           <section className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="font-display text-2xl text-[var(--text-primary)]">
-                Riwayat Transaksi
+              <h2 className="text-lg sm:text-xl font-semibold tracking-[-0.015em] text-[var(--ws-text)]">
+                Riwayat transaksi
               </h2>
               <div className="flex flex-wrap items-center gap-2.5">
                 {invitations.length > 1 && (
@@ -879,9 +877,9 @@ export function BillingClient({
                     aria-label="Filter riwayat berdasarkan undangan"
                     value={filterInvId}
                     onChange={(e) => setFilterInvId(e.target.value)}
-                    className="input-editorial !w-auto min-h-[38px] text-xs"
+                    className="ws-input !w-auto !min-h-[40px] !py-1.5 text-xs"
                   >
-                    <option value="all">Semua Undangan</option>
+                    <option value="all">Semua undangan</option>
                     {invitations.map((inv) => (
                       <option key={inv.id} value={inv.id}>
                         {inv.title}
@@ -893,41 +891,91 @@ export function BillingClient({
                   <button
                     type="button"
                     onClick={() => setDomainModalOpen(true)}
-                    className="btn-editorial-sm min-h-[38px] inline-flex items-center gap-1.5"
+                    className="ws-btn-secondary !min-h-[40px] !text-xs"
                   >
                     <Globe size={13} aria-hidden="true" />
-                    Cek Format Domain
+                    Cek format domain
                   </button>
                 )}
               </div>
             </div>
 
-            <div className="border border-[var(--border)] bg-[var(--bg-elevated)] overflow-x-auto">
-              <table className="w-full text-left font-body text-sm">
-                <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
+            {/* Mobile card list */}
+            <div className="md:hidden space-y-3">
+              {filteredOrders.map((order) => (
+                <article key={order.id} className="ws-card p-4 space-y-2.5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-[var(--ws-text)] truncate">
+                        {order.packageName}
+                      </p>
+                      <p className="text-xs text-[var(--ws-text-secondary)] truncate">
+                        {(order.invitationId && invitationTitleById.get(order.invitationId)) || "—"}
+                      </p>
+                    </div>
+                    <p className="text-sm font-semibold tabular-nums text-[var(--ws-text)] shrink-0">
+                      {formatIdr(order.finalAmountIdr)}
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <StatusText
+                      tone={ORDER_STATUS_TONE[order.status]}
+                      label={ORDER_STATUS_LABELS[order.status]}
+                    />
+                    <span className="tabular-nums text-[var(--ws-text-muted)]">
+                      {new Date(order.createdAt).toLocaleDateString("id-ID")}
+                    </span>
+                  </div>
+                  <div className="pt-2.5 border-t border-[var(--ws-border-subtle)] flex items-center gap-2">
+                    {!isReseller && order.status === "pending" && midtransConfig?.configured ? (
+                      <button
+                        type="button"
+                        disabled={payingOrderId === order.id || syncingOrderId === order.id}
+                        onClick={() => void handlePayWithMidtrans(order)}
+                        className="ws-btn-primary flex-1 !min-h-[40px] !text-xs"
+                      >
+                        {payingOrderId === order.id ? "Membuka..." : "Bayar"}
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => setDetailOrder(order)}
+                      className="ws-btn-secondary flex-1 !min-h-[40px] !text-xs"
+                    >
+                      <Eye size={13} aria-hidden="true" />
+                      Detail
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            {/* Desktop table */}
+            <div className="hidden md:block ws-card overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-[var(--ws-border-subtle)] bg-[var(--ws-soft)]/50 text-xs text-[var(--ws-text-muted)]">
                   <tr>
                     <th className="px-4 py-3 font-medium">Tanggal</th>
-                    <th className="px-4 py-3 font-medium">Nama Undangan</th>
+                    <th className="px-4 py-3 font-medium">Undangan</th>
                     <th className="px-4 py-3 font-medium">Produk / Paket</th>
                     <th className="px-4 py-3 font-medium text-right">Nominal</th>
                     <th className="px-4 py-3 font-medium">Status</th>
                     <th className="px-4 py-3 font-medium text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--border-subtle)]">
+                <tbody className="divide-y divide-[var(--ws-border-subtle)]">
                   {filteredOrders.map((order) => (
-                    <tr key={order.id} className="hover:bg-[var(--bg-secondary)]/40">
-                      <td className="px-4 py-3 text-xs tabular-nums text-[var(--text-secondary)] whitespace-nowrap">
+                    <tr key={order.id} className="hover:bg-[var(--ws-soft)]/30 transition-colors">
+                      <td className="px-4 py-3 text-xs tabular-nums text-[var(--ws-text-secondary)] whitespace-nowrap">
                         {new Date(order.createdAt).toLocaleDateString("id-ID")}
                       </td>
-                      <td className="px-4 py-3 text-[var(--text-primary)] whitespace-nowrap">
-                        {(order.invitationId && invitationTitleById.get(order.invitationId)) ||
-                          "—"}
+                      <td className="px-4 py-3 text-[var(--ws-text)] whitespace-nowrap">
+                        {(order.invitationId && invitationTitleById.get(order.invitationId)) || "—"}
                       </td>
-                      <td className="px-4 py-3 text-[var(--text-primary)] whitespace-nowrap">
+                      <td className="px-4 py-3 text-[var(--ws-text)] whitespace-nowrap">
                         {order.packageName}
                       </td>
-                      <td className="px-4 py-3 text-right tabular-nums text-[var(--text-primary)] whitespace-nowrap">
+                      <td className="px-4 py-3 text-right tabular-nums font-medium text-[var(--ws-text)] whitespace-nowrap">
                         {formatIdr(order.finalAmountIdr)}
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
@@ -941,11 +989,9 @@ export function BillingClient({
                           {!isReseller && order.status === "pending" && midtransConfig?.configured ? (
                             <button
                               type="button"
-                              disabled={
-                                payingOrderId === order.id || syncingOrderId === order.id
-                              }
+                              disabled={payingOrderId === order.id || syncingOrderId === order.id}
                               onClick={() => void handlePayWithMidtrans(order)}
-                              className="btn-editorial-sm min-h-[36px] !px-3 text-xs whitespace-nowrap"
+                              className="ws-btn-primary !min-h-[34px] !px-3 !text-xs"
                             >
                               {payingOrderId === order.id ? "Membuka..." : "Bayar"}
                             </button>
@@ -953,10 +999,10 @@ export function BillingClient({
                           <button
                             type="button"
                             onClick={() => setDetailOrder(order)}
-                            className="inline-flex items-center gap-1 min-h-[36px] px-2.5 font-body text-xs text-[var(--accent)] hover:underline whitespace-nowrap"
+                            className="inline-flex items-center gap-1 min-h-[34px] px-2.5 text-xs font-medium text-[var(--ws-accent)] hover:underline whitespace-nowrap"
                           >
                             <Eye size={13} aria-hidden="true" />
-                            Detail Transaksi
+                            Detail
                           </button>
                         </div>
                       </td>

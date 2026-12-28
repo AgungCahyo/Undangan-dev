@@ -545,10 +545,10 @@ export function PublishConfirmationClient({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             href={`/dashboard/${invitation.id}`}
-            className="inline-flex items-center gap-1.5 font-body text-xs uppercase tracking-[0.14em] text-[var(--text-secondary)] hover:text-[var(--text-primary)] min-h-[44px]"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] min-h-[40px] transition-colors"
           >
-            <ArrowLeft size={14} aria-hidden="true" />
-            Kembali ke Editor
+            <ArrowLeft size={15} aria-hidden="true" />
+            Kembali ke editor
           </Link>
           <StatusText
             tone={customerStatus.tone}
@@ -563,8 +563,8 @@ export function PublishConfirmationClient({
         <FlowProgressStepper steps={flowSteps} ariaLabel="Tahapan publikasi undangan" />
 
         {/* Invitation mini summary */}
-        <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-4 sm:p-6 flex flex-col sm:flex-row gap-4 sm:gap-5 items-start sm:items-center">
-          <div className="w-24 h-24 shrink-0 bg-[var(--bg-secondary)] border border-[var(--border-subtle)] overflow-hidden">
+        <section className="ws-card p-4 sm:p-5 flex flex-col sm:flex-row gap-4 sm:gap-5 items-start sm:items-center">
+          <div className="w-24 h-24 rounded-[12px] shrink-0 bg-[var(--ws-soft)] overflow-hidden">
             {preview.coverImage ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -573,19 +573,19 @@ export function PublishConfirmationClient({
                 className="h-full w-full object-cover"
               />
             ) : (
-              <div className="h-full w-full flex items-center justify-center p-2 text-center font-display text-sm text-[var(--text-secondary)]">
+              <div className="h-full w-full flex items-center justify-center p-2 text-center font-editorial-specimen text-sm text-[var(--ws-text-secondary)]">
                 {preview.coupleLabel || invitation.title || "Draft Undangan"}
               </div>
             )}
           </div>
           <div className="space-y-1 flex-1 min-w-0">
-            <p className="eyebrow text-[var(--accent)]">Konfirmasi Publikasi Undangan</p>
-            <h1 className="font-display text-2xl sm:text-3xl font-light text-[var(--text-primary)] break-words">
+            <p className="text-xs font-medium text-[var(--ws-accent)]">Konfirmasi publikasi undangan</p>
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-[var(--ws-text)] break-words">
               {invitation.title || preview.coupleLabel || "Draft Undangan"}
             </h1>
-            <p className="font-body text-xs sm:text-sm text-[var(--text-secondary)] break-words">
+            <p className="text-xs sm:text-sm text-[var(--ws-text-secondary)] break-words">
               Tautan:{" "}
-              <span className="font-mono text-[var(--text-primary)] break-all">
+              <span className="font-mono text-[var(--ws-text)] break-all">
                 /i/{invitation.slug}
               </span>{" "}
               · Desain {preview.templateLabel}
@@ -602,10 +602,10 @@ export function PublishConfirmationClient({
         ) : null}
 
         {fallbackPayLink && isSafeMidtransUrl(fallbackPayLink.url) ? (
-          <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <p className="font-body text-xs text-[var(--text-secondary)] min-w-0 break-words">
+          <div className="ws-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p className="text-xs text-[var(--ws-text-secondary)] min-w-0 break-words">
               Selesaikan pembayaran pesanan{" "}
-              <span className="font-mono text-[var(--text-primary)] break-all">
+              <span className="font-mono text-[var(--ws-text)] break-all">
                 {fallbackPayLink.orderCode}
               </span>{" "}
               di halaman Midtrans:
@@ -614,35 +614,35 @@ export function PublishConfirmationClient({
               href={fallbackPayLink.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn-editorial-sm min-h-[44px] w-full sm:w-auto justify-center whitespace-normal text-center"
+              className="ws-btn-secondary w-full sm:w-auto"
             >
-              Buka Halaman Pembayaran
+              Buka halaman pembayaran
             </a>
           </div>
         ) : null}
 
         {/* Published Success State */}
         {showPublishedCard && (
-          <section className="border-2 border-[var(--accent)] bg-[var(--bg-elevated)] p-4 sm:p-6 space-y-5">
+          <section className="ws-card p-5 sm:p-6 space-y-5 border-[var(--ws-accent)]/40">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="space-y-1.5 max-w-2xl min-w-0">
-                <p className="eyebrow text-[var(--accent)] inline-flex items-center gap-1.5">
-                  <CheckCircle2 size={13} aria-hidden="true" />
-                  Publikasi Aktif
+                <p className="text-xs font-medium text-[var(--status-success)] inline-flex items-center gap-1.5">
+                  <CheckCircle2 size={14} aria-hidden="true" />
+                  Publikasi aktif
                 </p>
-                <h2 className="font-display text-2xl sm:text-3xl font-light text-[var(--text-primary)]">
+                <h2 className="text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-[var(--ws-text)]">
                   Selamat! Undanganmu sudah diterbitkan.
                 </h2>
-                <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
+                <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed">
                   Undangan sudah online untuk semua tamu. Selama masa aktif berjalan, kamu bebas
                   mengubah teks, foto, musik, atau mengganti desain kapan saja tanpa biaya tambahan.
                 </p>
               </div>
-              <div className="border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-3 text-left sm:text-right shrink-0">
-                <p className="font-body text-[11px] text-[var(--text-tertiary)]">
+              <div className="rounded-[12px] bg-[var(--ws-soft)] px-4 py-3 text-left sm:text-right shrink-0">
+                <p className="text-[11px] text-[var(--ws-text-muted)]">
                   Paket {customerStatus.packageLabel}
                 </p>
-                <p className="font-body text-sm font-medium text-[var(--text-primary)] tabular-nums">
+                <p className="text-sm font-semibold text-[var(--ws-text)] tabular-nums">
                   {invitation.expiresAt
                     ? `Aktif s.d. ${formatIndonesianDate(invitation.expiresAt)}`
                     : "Aktif 12 bulan sejak terbit"}
@@ -656,15 +656,15 @@ export function PublishConfirmationClient({
                 readOnly
                 aria-label="Tautan undangan publik"
                 value={publicUrl}
-                className="input-box !min-h-[44px] font-mono !text-base sm:!text-xs flex-1 min-w-0"
+                className="ws-input font-mono !text-xs flex-1 min-w-0"
               />
               <button
                 type="button"
                 onClick={() => void handleCopyPublicUrl()}
-                className="min-h-[44px] w-full sm:w-auto px-4 inline-flex items-center justify-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)] whitespace-nowrap"
+                className="ws-btn-secondary w-full sm:w-auto"
               >
-                {copiedLink ? <Check size={14} className="text-[var(--accent)]" /> : <Copy size={14} />}
-                {copiedLink ? "Link Tersalin" : "Salin Link"}
+                {copiedLink ? <Check size={14} className="text-[var(--ws-accent)]" /> : <Copy size={14} />}
+                {copiedLink ? "Tautan tersalin" : "Salin tautan"}
               </button>
             </div>
 
@@ -673,7 +673,7 @@ export function PublishConfirmationClient({
                 href={waShareUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[44px] w-full sm:w-auto px-5 inline-flex items-center justify-center gap-2 bg-[#1f7a4c] text-white font-body text-xs font-medium hover:bg-[#19663f] transition-colors whitespace-normal text-center"
+                className="min-h-[44px] w-full sm:w-auto px-5 rounded-[11px] inline-flex items-center justify-center gap-2 bg-[#1f7a4c] text-white text-sm font-medium hover:bg-[#19663f] transition-colors whitespace-nowrap"
               >
                 <MessageCircle size={15} aria-hidden="true" className="shrink-0" />
                 Bagikan ke WhatsApp
@@ -682,17 +682,17 @@ export function PublishConfirmationClient({
                 href={`/i/${invitation.slug}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[44px] w-full sm:w-auto px-4 inline-flex items-center justify-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)] whitespace-normal text-center"
+                className="ws-btn-secondary w-full sm:w-auto"
               >
                 <ExternalLink size={14} aria-hidden="true" className="shrink-0" />
-                Lihat Undangan
+                Lihat undangan
               </Link>
               <Link
                 href={`/dashboard/${invitation.id}`}
-                className="min-h-[44px] w-full sm:w-auto px-4 inline-flex items-center justify-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)] whitespace-normal text-center"
+                className="ws-btn-secondary w-full sm:w-auto"
               >
                 <Pencil size={14} aria-hidden="true" className="shrink-0" />
-                Edit Undangan
+                Edit undangan
               </Link>
             </div>
           </section>
@@ -700,7 +700,7 @@ export function PublishConfirmationClient({
 
         {/* Readiness checklist summary */}
         {!readiness.ready && !showPublishedCard && (
-          <section className="border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-4 sm:p-5 space-y-3 font-body text-xs text-[var(--text-primary)]">
+          <section className="rounded-2xl border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-4 sm:p-5 space-y-3 text-xs text-[var(--ws-text)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="font-semibold inline-flex items-center gap-1.5 text-sm text-[var(--status-warning)] min-w-0">
                 <AlertCircle size={15} className="shrink-0" aria-hidden="true" />
@@ -708,12 +708,12 @@ export function PublishConfirmationClient({
               </p>
               <Link
                 href={`/dashboard/${invitation.id}`}
-                className="inline-flex items-center min-h-[40px] underline font-medium text-[var(--text-primary)] hover:text-[var(--accent)]"
+                className="inline-flex items-center min-h-[38px] font-medium text-[var(--ws-text)] underline underline-offset-4 hover:text-[var(--ws-accent)]"
               >
-                Lengkapi di Editor
+                Lengkapi di editor
               </Link>
             </div>
-            <ul className="divide-y divide-[var(--border-subtle)] border border-[var(--status-warning-border)]/40 bg-[var(--bg-elevated)]/70">
+            <ul className="rounded-[12px] divide-y divide-[var(--ws-border-subtle)] border border-[var(--status-warning-border)]/50 bg-[var(--ws-surface)]/85 overflow-hidden">
               {readiness.checks
                 .filter((c) => !c.passed)
                 .map((c) => (
@@ -722,16 +722,16 @@ export function PublishConfirmationClient({
                     className="px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3"
                   >
                     <div className="min-w-0">
-                      <p className="font-medium text-[var(--text-primary)]">{c.label}</p>
+                      <p className="font-medium text-[var(--ws-text)]">{c.label}</p>
                       {c.hint ? (
-                        <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+                        <p className="text-[11px] text-[var(--ws-text-secondary)] mt-0.5">
                           {c.hint}
                         </p>
                       ) : null}
                     </div>
                     <Link
                       href={buildBuilderTargetHref(invitation.id, c.key)}
-                      className="shrink-0 inline-flex items-center min-h-[40px] font-medium text-[var(--accent)] underline underline-offset-4 hover:opacity-80"
+                      className="shrink-0 inline-flex items-center min-h-[36px] font-medium text-[var(--ws-accent)] hover:underline"
                     >
                       Lengkapi
                     </Link>
@@ -743,19 +743,19 @@ export function PublishConfirmationClient({
 
         {/* Paid Ready State */}
         {customerStatus.statusKey === "paid_ready" && !showPublishedCard && (
-          <section className="border-2 border-[var(--accent)] bg-[var(--bg-elevated)] p-4 sm:p-6 space-y-5">
+          <section className="ws-card p-5 sm:p-6 space-y-5 border-[var(--ws-accent)]/40">
             <div className="space-y-1.5">
-              <p className="eyebrow text-[var(--accent)] inline-flex items-center gap-1.5">
-                <CheckCircle2 size={13} aria-hidden="true" />
-                Pembayaran Lunas
+              <p className="text-xs font-medium text-[var(--status-success)] inline-flex items-center gap-1.5">
+                <CheckCircle2 size={14} aria-hidden="true" />
+                Pembayaran lunas
               </p>
-              <h2 className="font-display text-2xl sm:text-3xl font-light text-[var(--text-primary)]">
+              <h2 className="text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-[var(--ws-text)]">
                 Pembayaran berhasil! Undanganmu siap diterbitkan.
               </h2>
-              <p className="font-body text-sm text-[var(--text-secondary)]">
+              <p className="text-sm text-[var(--ws-text-secondary)]">
                 Paket <strong>{customerStatus.packageLabel}</strong> sudah aktif untuk undangan ini.
                 Masa aktif 12 bulan baru akan dimulai saat Anda menekan tombol{" "}
-                <strong>Terbitkan Undangan</strong>.
+                <strong>Terbitkan undangan</strong>.
               </p>
             </div>
 
@@ -767,26 +767,26 @@ export function PublishConfirmationClient({
               />
             ) : null}
 
-            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5">
               <button
                 type="button"
                 disabled={publishing || !readiness.ready}
                 onClick={() => void handlePublishNow()}
-                className="btn-editorial-filled w-full sm:!w-auto !py-3 !px-6 min-h-[46px] inline-flex items-center justify-center gap-2 whitespace-normal text-center disabled:opacity-50"
+                className="ws-btn-primary w-full sm:w-auto px-6 min-h-[46px]"
               >
                 {publishing ? (
                   <Loader2 size={15} className="animate-spin shrink-0" aria-hidden="true" />
                 ) : (
                   <Send size={15} className="shrink-0" aria-hidden="true" />
                 )}
-                {publishing ? "Menerbitkan Undangan..." : "Terbitkan Undangan"}
+                {publishing ? "Menerbitkan undangan..." : "Terbitkan undangan"}
               </button>
               <Link
                 href={`/dashboard/${invitation.id}`}
-                className="btn-editorial-sm w-full sm:w-auto min-h-[46px] !px-4 inline-flex items-center justify-center gap-1.5"
+                className="ws-btn-secondary w-full sm:w-auto min-h-[46px]"
               >
                 <Pencil size={14} aria-hidden="true" className="shrink-0" />
-                Edit Undangan
+                Edit undangan
               </Link>
             </div>
           </section>
@@ -794,47 +794,47 @@ export function PublishConfirmationClient({
 
         {/* Pending Payment State */}
         {pendingOrder && !showPublishedCard && (
-          <section className="border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-4 sm:p-6 space-y-4">
+          <section className="rounded-2xl border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-5 sm:p-6 space-y-4">
             <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
               <div className="space-y-1 max-w-xl min-w-0">
-                <p className="eyebrow text-[var(--status-warning)] inline-flex items-center gap-1.5">
-                  <CalendarClock size={13} aria-hidden="true" className="shrink-0" />
-                  Menunggu Pembayaran
+                <p className="text-xs font-medium text-[var(--status-warning)] inline-flex items-center gap-1.5">
+                  <CalendarClock size={14} aria-hidden="true" className="shrink-0" />
+                  Menunggu pembayaran
                 </p>
-                <h2 className="font-display text-2xl text-[var(--text-primary)] break-words">
+                <h2 className="text-lg sm:text-xl font-semibold text-[var(--ws-text)] break-words">
                   {pendingOrder.packageName} ({pendingOrder.orderCode})
                 </h2>
-                <p className="font-body text-xs sm:text-sm text-[var(--text-secondary)]">
+                <p className="text-xs sm:text-sm text-[var(--ws-text-secondary)]">
                   Total{" "}
-                  <strong className="tabular-nums text-[var(--text-primary)]">
+                  <strong className="tabular-nums text-[var(--ws-text)]">
                     {formatIdr(pendingOrder.finalAmountIdr)}
                   </strong>
-                  . Jika sudah membayar via QRIS / Virtual Account, tekan Cek Status Pembayaran.
+                  . Jika sudah membayar via QRIS / Virtual Account, tekan Cek status pembayaran.
                 </p>
               </div>
-              <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2.5 shrink-0">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2 shrink-0">
                 {midtransConfig.configured ? (
                   <>
                     <button
                       type="button"
                       disabled={payingOrderId === pendingOrder.id || syncingOrderId === pendingOrder.id}
                       onClick={() => void openSnapForOrder(pendingOrder)}
-                      className="btn-editorial-filled w-full sm:!w-auto !py-2.5 !px-5 min-h-[44px] justify-center whitespace-normal text-center"
+                      className="ws-btn-primary w-full sm:w-auto"
                     >
-                      {payingOrderId === pendingOrder.id ? "Membuka..." : "Lanjutkan Pembayaran"}
+                      {payingOrderId === pendingOrder.id ? "Membuka..." : "Lanjutkan pembayaran"}
                     </button>
                     <button
                       type="button"
                       disabled={syncingOrderId === pendingOrder.id || payingOrderId === pendingOrder.id}
                       onClick={() => void syncOrderStatus(pendingOrder)}
-                      className="btn-editorial-sm w-full sm:w-auto min-h-[44px] !px-4 inline-flex items-center justify-center gap-1.5 whitespace-normal text-center"
+                      className="ws-btn-secondary w-full sm:w-auto"
                     >
                       <RefreshCw
                         size={13}
                         className={`shrink-0 ${syncingOrderId === pendingOrder.id ? "animate-spin" : ""}`}
                         aria-hidden="true"
                       />
-                      {syncingOrderId === pendingOrder.id ? "Memeriksa..." : "Cek Status Pembayaran"}
+                      {syncingOrderId === pendingOrder.id ? "Memeriksa..." : "Cek status pembayaran"}
                     </button>
                   </>
                 ) : null}
@@ -850,12 +850,12 @@ export function PublishConfirmationClient({
           customerStatus.statusKey !== "expired" &&
           !pendingOrder &&
           chosenPlan && (
-            <section className="space-y-6">
+            <section className="space-y-5">
               <div className="space-y-1">
-                <h2 className="font-display text-2xl sm:text-3xl font-light text-[var(--text-primary)]">
-                  Aktifkan {chosenPlan.name} untuk Menerbitkan Undangan
+                <h2 className="text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-[var(--ws-text)]">
+                  Aktifkan {chosenPlan.name} untuk menerbitkan undangan
                 </h2>
-                <p className="font-body text-sm text-[var(--text-secondary)]">
+                <p className="text-sm text-[var(--ws-text-secondary)]">
                   Satu paket Personal transparan untuk 12 bulan masa aktif. Bebas edit isi, foto,
                   musik &amp; ganti template kapan saja tanpa biaya ulang.
                 </p>
@@ -868,20 +868,19 @@ export function PublishConfirmationClient({
                 />
               )}
 
-              {/* Main Personal Plan Card */}
-              <div className="border-2 border-[var(--text-primary)] bg-[var(--bg-elevated)] p-4 sm:p-6 space-y-5">
-                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
+              <div className="ws-card p-5 sm:p-6 space-y-5 border-[var(--ws-primary)]/30">
+                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--ws-border-subtle)] pb-4">
                   <div>
-                    <p className="eyebrow text-[var(--accent)]">Paket Utama Personal</p>
-                    <h3 className="font-display text-2xl sm:text-3xl text-[var(--text-primary)] mt-1">
+                    <p className="text-xs font-medium text-[var(--ws-accent)]">Paket utama Personal</p>
+                    <h3 className="text-xl sm:text-2xl font-semibold text-[var(--ws-text)] mt-0.5">
                       {chosenPlan.name}
                     </h3>
                   </div>
                   <div className="sm:text-right">
-                    <p className="font-display text-3xl sm:text-4xl tabular-nums text-[var(--text-primary)]">
+                    <p className="text-2xl sm:text-3xl font-semibold tabular-nums text-[var(--ws-text)]">
                       {formatIdr(chosenPlan.priceIdr)}
                     </p>
-                    <p className="font-body text-xs text-[var(--text-tertiary)] mt-0.5">
+                    <p className="text-xs text-[var(--ws-text-muted)] mt-0.5">
                       aktif 12 bulan sejak terbit · per undangan
                     </p>
                   </div>
@@ -898,15 +897,15 @@ export function PublishConfirmationClient({
                   ].map((feat) => (
                     <li
                       key={feat}
-                      className="flex items-start gap-2 font-body text-xs sm:text-sm text-[var(--text-secondary)]"
+                      className="flex items-start gap-2 text-xs sm:text-sm text-[var(--ws-text-secondary)]"
                     >
-                      <Check size={14} className="mt-0.5 shrink-0 text-[var(--accent)]" />
+                      <Check size={14} className="mt-0.5 shrink-0 text-[var(--ws-accent)]" />
                       <span>{feat}</span>
                     </li>
                   ))}
                 </ul>
 
-                <p className="font-body text-[11px] text-[var(--text-tertiary)] border-t border-[var(--border-subtle)] pt-3">
+                <p className="text-xs text-[var(--ws-text-muted)] border-t border-[var(--ws-border-subtle)] pt-3">
                   Undangan Personal menampilkan label halus &ldquo;Made with KalaNikah&rdquo; di
                   kaki undangan.
                 </p>
@@ -914,14 +913,14 @@ export function PublishConfirmationClient({
 
               {/* Optional PhotoBooth & PhotoWall Add-ons */}
               {(canBuyPhotoBooth || canBuyPhotoWall) && (
-                <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-4 sm:p-6 space-y-4">
+                <div className="ws-card p-5 sm:p-6 space-y-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="eyebrow text-[var(--accent)]">Layanan Tambahan Opsional</p>
-                      <h3 className="font-display text-xl sm:text-2xl text-[var(--text-primary)] mt-0.5">
+                      <p className="text-xs font-medium text-[var(--ws-accent)]">Layanan tambahan opsional</p>
+                      <h3 className="text-lg sm:text-xl font-semibold text-[var(--ws-text)] mt-0.5">
                         Tambahkan PhotoBooth &amp; PhotoWall Venue
                       </h3>
-                      <p className="font-body text-xs text-[var(--text-secondary)] mt-1 max-w-2xl">
+                      <p className="text-xs text-[var(--ws-text-secondary)] mt-1 max-w-2xl">
                         Kuota penyimpanan PhotoBooth &amp; PhotoWall terpisah dari media undangan
                         (maks. 300 foto atau 250 MB, maks. 2 MB/foto). PhotoWall memakai foto
                         PhotoBooth yang sama tanpa kuota penyimpanan tambahan.
@@ -934,9 +933,9 @@ export function PublishConfirmationClient({
                           setWantPhotoBooth(true);
                           setWantPhotoWall(true);
                         }}
-                        className="btn-editorial-sm min-h-[44px] w-full sm:w-auto justify-center !px-3.5 text-xs whitespace-normal text-center"
+                        className="ws-btn-soft !min-h-[40px] !text-xs w-full sm:w-auto"
                       >
-                        Pilih Bundel Hemat ({formatIdr(photoBundlePkg.priceIdr)})
+                        Pilih bundel hemat ({formatIdr(photoBundlePkg.priceIdr)})
                       </button>
                     )}
                   </div>
@@ -954,25 +953,25 @@ export function PublishConfirmationClient({
                         type="button"
                         aria-pressed={wantPhotoBooth}
                         onClick={() => setWantPhotoBooth((v) => !v)}
-                        className={`text-left border p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3 min-w-0 transition-colors ${
+                        className={`text-left rounded-[14px] border p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3 min-w-0 transition-colors ${
                           wantPhotoBooth
-                            ? "border-2 border-[var(--text-primary)] bg-[var(--bg-primary)]"
-                            : "border-[var(--border)] bg-[var(--bg-primary)]/60 hover:border-[var(--text-primary)]/60"
+                            ? "border-[var(--ws-primary)] bg-[var(--ws-accent-soft)]/50"
+                            : "border-[var(--ws-border)] bg-[var(--ws-canvas)] hover:border-[var(--ws-text-muted)]"
                         }`}
                       >
                         <div className="space-y-1 min-w-0">
-                          <p className="font-display text-lg text-[var(--text-primary)]">
+                          <p className="text-base font-semibold text-[var(--ws-text)]">
                             {photoBoothPkg.name}
                           </p>
-                          <p className="font-body text-xs text-[var(--text-secondary)] leading-relaxed">
+                          <p className="text-xs text-[var(--ws-text-secondary)] leading-relaxed">
                             Kamera PhotoBooth interaktif untuk tamu langsung dari undangan.
                           </p>
                         </div>
                         <div className="flex items-center justify-between w-full sm:w-auto sm:block sm:text-right shrink-0 sm:space-y-1">
-                          <p className="font-body text-sm font-medium tabular-nums text-[var(--text-primary)]">
+                          <p className="text-sm font-semibold tabular-nums text-[var(--ws-text)]">
                             +{formatIdr(photoBoothPkg.priceIdr)}
                           </p>
-                          <span className="inline-block font-body text-[11px] text-[var(--accent)]">
+                          <span className="inline-block text-[11px] font-medium text-[var(--ws-accent)]">
                             {wantPhotoBooth ? "Dipilih" : "Tambah"}
                           </span>
                         </div>
@@ -984,25 +983,25 @@ export function PublishConfirmationClient({
                         type="button"
                         aria-pressed={wantPhotoWall}
                         onClick={() => setWantPhotoWall((v) => !v)}
-                        className={`text-left border p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3 min-w-0 transition-colors ${
+                        className={`text-left rounded-[14px] border p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3 min-w-0 transition-colors ${
                           wantPhotoWall
-                            ? "border-2 border-[var(--text-primary)] bg-[var(--bg-primary)]"
-                            : "border-[var(--border)] bg-[var(--bg-primary)]/60 hover:border-[var(--text-primary)]/60"
+                            ? "border-[var(--ws-primary)] bg-[var(--ws-accent-soft)]/50"
+                            : "border-[var(--ws-border)] bg-[var(--ws-canvas)] hover:border-[var(--ws-text-muted)]"
                         }`}
                       >
                         <div className="space-y-1 min-w-0">
-                          <p className="font-display text-lg text-[var(--text-primary)]">
+                          <p className="text-base font-semibold text-[var(--ws-text)]">
                             {photoWallPkg.name}
                           </p>
-                          <p className="font-body text-xs text-[var(--text-secondary)] leading-relaxed">
+                          <p className="text-xs text-[var(--ws-text-secondary)] leading-relaxed">
                             Layar live galeri foto tamu untuk proyektor/TV di lokasi acara.
                           </p>
                         </div>
                         <div className="flex items-center justify-between w-full sm:w-auto sm:block sm:text-right shrink-0 sm:space-y-1">
-                          <p className="font-body text-sm font-medium tabular-nums text-[var(--text-primary)]">
+                          <p className="text-sm font-semibold tabular-nums text-[var(--ws-text)]">
                             +{formatIdr(photoWallPkg.priceIdr)}
                           </p>
-                          <span className="inline-block font-body text-[11px] text-[var(--accent)]">
+                          <span className="inline-block text-[11px] font-medium text-[var(--ws-accent)]">
                             {wantPhotoWall ? "Dipilih" : "Tambah"}
                           </span>
                         </div>
@@ -1021,33 +1020,33 @@ export function PublishConfirmationClient({
 
               {/* Contextual Custom Domain Info */}
               {customDomainAddon && !domainAlreadyOwned && (
-                <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-4 sm:p-5 space-y-1">
+                <div className="ws-card-soft p-4 sm:p-5 space-y-1">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="font-display text-lg text-[var(--text-primary)]">
-                      Butuh Domain Pribadi (Custom Domain)?
+                    <span className="text-sm font-semibold text-[var(--ws-text)]">
+                      Butuh domain pribadi (custom domain)?
                     </span>
-                    <span className="font-body text-xs font-medium tabular-nums text-[var(--text-secondary)]">
+                    <span className="text-xs font-medium tabular-nums text-[var(--ws-text-secondary)]">
                       +{formatIdr(customDomainAddon.priceIdr)} / tahun
                     </span>
                   </div>
-                  <p className="font-body text-xs text-[var(--text-secondary)] leading-relaxed break-words">
+                  <p className="text-xs text-[var(--ws-text-secondary)] leading-relaxed break-words">
                     Tautan <span className="font-mono break-all">/i/{invitation.slug}</span> sudah
                     termasuk di {chosenPlan.name}. Tambahan domain pribadi dapat dibeli terpisah
-                    melalui halaman Pembayaran setelah undangan aktif.
+                    melalui halaman Paket setelah undangan aktif.
                   </p>
                 </div>
               )}
 
               {/* Total & Submit Bar */}
-              <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="ws-card p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-0.5 min-w-0">
-                  <p className="font-body text-xs text-[var(--text-tertiary)] break-words">
-                    Ringkasan Pembayaran untuk &ldquo;{invitation.title}&rdquo;
+                  <p className="text-xs text-[var(--ws-text-muted)] break-words">
+                    Ringkasan pembayaran untuk &ldquo;{invitation.title}&rdquo;
                   </p>
-                  <p className="font-display text-2xl sm:text-3xl tabular-nums text-[var(--text-primary)]">
+                  <p className="text-2xl sm:text-3xl font-semibold tabular-nums text-[var(--ws-text)]">
                     {formatIdr(selectedTotalIdr)}
                   </p>
-                  <p className="font-body text-xs text-[var(--text-secondary)]">
+                  <p className="text-xs text-[var(--ws-text-secondary)]">
                     {chosenPlan.name} (12 bulan)
                     {selectedAddons.length > 0
                       ? ` + ${selectedAddons.map((a) => a.name).join(" + ")}`
@@ -1059,9 +1058,9 @@ export function PublishConfirmationClient({
                   type="button"
                   disabled={creatingPayment}
                   onClick={() => setConfirmOpen(true)}
-                  className="btn-editorial-filled w-full sm:!w-auto !py-3 !px-6 min-h-[48px] inline-flex items-center justify-center gap-2 whitespace-normal text-center shrink-0"
+                  className="ws-btn-primary w-full sm:w-auto px-6 min-h-[46px] shrink-0"
                 >
-                  <span>{creatingPayment ? "Memproses..." : "Lanjut ke Pembayaran"}</span>
+                  <span>{creatingPayment ? "Memproses..." : "Lanjut ke pembayaran"}</span>
                   <ArrowRight size={15} aria-hidden="true" className="shrink-0" />
                 </button>
               </div>

@@ -105,52 +105,52 @@ export default async function KalaNikahHomePage() {
   const leadPalette = themes[leadTemplate.theme];
 
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col">
+    <div className="kn-workspace min-h-screen bg-[var(--ws-canvas)] text-[var(--ws-text)] flex flex-col">
       <PublicHeader active="home" />
 
       <main className="flex-1">
-        {/* 1. Hero — Editorial Studio Masthead */}
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-14 md:pt-16 md:pb-20">
+        {/* 1. Hero — Warm Workspace Masthead */}
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-14 md:pt-14 md:pb-20">
           <div className="grid gap-10 lg:grid-cols-12 items-stretch">
-            <div className="lg:col-span-6 flex flex-col justify-center space-y-6">
-              <p className="font-body text-xs font-medium tracking-[0.06em] text-[var(--accent-text)]">
+            <div className="lg:col-span-6 flex flex-col justify-center space-y-5">
+              <p className="text-xs font-medium text-[var(--accent-text)]">
                 Studio Undangan Pernikahan Digital
               </p>
               <h1
-                className="font-display font-light tracking-tight leading-[1.05] text-[var(--text-primary)] max-w-xl"
+                className="font-semibold tracking-[-0.03em] leading-[1.08] text-[var(--ws-text)] max-w-xl"
                 style={{
-                  fontSize: "clamp(2.5rem, 4.8vw, 4rem)",
+                  fontSize: "clamp(2.25rem, 4.4vw, 3.5rem)",
                   textWrap: "balance",
                 }}
               >
                 Rangkai undangan pernikahan yang terasa personal sejak pandangan pertama.
               </h1>
-              <p className="font-body text-base text-[var(--text-secondary)] leading-relaxed max-w-[50ch]">
+              <p className="text-base text-[var(--ws-text-secondary)] leading-relaxed max-w-[50ch]">
                 Setiap pasangan membawa cerita yang berbeda. Susun undangan gratis bersama pasangan,
                 lengkapi foto dan musik pilihan, lalu bagikan saat semuanya terasa tepat.
               </p>
               <div className="pt-2 flex flex-wrap items-center gap-3">
                 <Link
                   href="/templates"
-                  className="btn-editorial-filled inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 !w-auto !py-3 !px-7 min-h-[48px]"
+                  className="ws-btn-primary min-h-[48px] px-6 whitespace-nowrap shrink-0"
                 >
                   Mulai Buat Gratis
-                  <ArrowRight size={15} strokeWidth={1.6} aria-hidden="true" />
+                  <ArrowRight size={15} strokeWidth={1.8} aria-hidden="true" />
                 </Link>
                 <Link
                   href="/i/nadia-dimas"
-                  className="btn-editorial-sm min-h-[48px] !px-5 whitespace-nowrap shrink-0"
+                  className="ws-btn-secondary min-h-[48px] px-5 whitespace-nowrap shrink-0"
                 >
                   Lihat Contoh Live
                 </Link>
               </div>
-              <p className="pt-5 border-t border-[var(--border-subtle)] font-body text-xs text-[var(--text-tertiary)] max-w-lg">
+              <p className="pt-5 border-t border-[var(--ws-border-subtle)] text-xs text-[var(--ws-text-muted)] max-w-lg">
                 Coba gratis tanpa batas waktu · Tanpa langganan bulanan · Aktif 12 bulan sejak tayang
               </p>
             </div>
 
-            <div className="lg:col-span-6 grid grid-cols-12 gap-3 sm:gap-4 items-stretch min-h-[340px] lg:min-h-[500px]">
-              <div className="col-span-8 relative overflow-hidden rounded-[var(--radius-surface)] bg-[var(--bg-secondary)]">
+            <div className="lg:col-span-6 grid grid-cols-12 gap-3 sm:gap-4 items-stretch min-h-[340px] lg:min-h-[480px]">
+              <div className="col-span-8 relative overflow-hidden rounded-2xl bg-[var(--ws-soft)] shadow-[var(--ws-shadow-card)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={resolvePreviewImageUrl("/images/gallery-0.jpg", 828)}
@@ -163,15 +163,15 @@ export default async function KalaNikahHomePage() {
                   className="h-full w-full object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-end p-5 sm:p-6 text-white">
-                  <p className="font-body text-xs opacity-85">
+                  <p className="text-xs opacity-85">
                     Contoh Langsung · Botanical Sage
                   </p>
-                  <p className="font-display italic text-3xl sm:text-4xl leading-tight mt-0.5">
+                  <p className="font-editorial-specimen italic text-3xl sm:text-4xl leading-tight mt-0.5">
                     Nadia &amp; Dimas
                   </p>
                   <Link
                     href="/i/nadia-dimas"
-                    className="mt-2 inline-flex items-center min-h-[36px] font-body text-xs underline underline-offset-4 hover:opacity-80 w-fit whitespace-nowrap"
+                    className="mt-2 inline-flex items-center min-h-[36px] text-xs font-medium underline underline-offset-4 hover:opacity-80 w-fit whitespace-nowrap"
                   >
                     Buka undangan contoh
                   </Link>
@@ -181,7 +181,7 @@ export default async function KalaNikahHomePage() {
               <div className="col-span-4 grid grid-rows-2 gap-3 sm:gap-4">
                 <Link
                   href="/templates/editorial-gold"
-                  className="group relative overflow-hidden rounded-[var(--radius-control)] bg-[var(--bg-secondary)] block"
+                  className="group relative overflow-hidden rounded-2xl bg-[var(--ws-soft)] shadow-[var(--ws-shadow-card)] block"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
@@ -194,14 +194,14 @@ export default async function KalaNikahHomePage() {
                     className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                   />
                   <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent px-3 py-2.5 text-white">
-                    <span className="font-body text-[11px] leading-tight block truncate">
+                    <span className="text-xs font-medium leading-tight block truncate">
                       Editorial Gold
                     </span>
                   </div>
                 </Link>
                 <Link
                   href="/templates/the-letter"
-                  className="group relative overflow-hidden rounded-[var(--radius-control)] bg-[var(--bg-secondary)] block"
+                  className="group relative overflow-hidden rounded-2xl bg-[var(--ws-soft)] shadow-[var(--ws-shadow-card)] block"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
@@ -214,7 +214,7 @@ export default async function KalaNikahHomePage() {
                     className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                   />
                   <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent px-3 py-2.5 text-white">
-                    <span className="font-body text-[11px] leading-tight block truncate">
+                    <span className="text-xs font-medium leading-tight block truncate">
                       The Letter
                     </span>
                   </div>
@@ -224,36 +224,36 @@ export default async function KalaNikahHomePage() {
           </div>
         </section>
 
-        {/* 2. Curated Lookbook — Asymmetric 3-Tier Editorial Hierarchy */}
+        {/* 2. Curated Lookbook — Soft Rounded Workspace Cards */}
         <section
           id="templates"
-          className="border-t border-[var(--border)] bg-[var(--bg-elevated)]"
+          className="border-t border-[var(--ws-border-subtle)] bg-[var(--ws-surface)]"
         >
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 md:py-20 space-y-12">
-            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 md:py-20 space-y-10">
+            <div className="flex flex-wrap items-end justify-between gap-4">
               <div className="space-y-1.5 max-w-xl">
-                <p className="font-body text-xs tracking-[0.14em] text-[var(--accent)]">
+                <p className="text-xs font-medium text-[var(--accent-text)]">
                   Koleksi Pilihan
                 </p>
-                <h2 className="font-display text-3xl md:text-4xl font-light text-[var(--text-primary)]">
+                <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-[-0.025em] text-[var(--ws-text)]">
                   Setiap desain dirancang dengan karakter tersendiri.
                 </h2>
               </div>
               <Link
                 href="/templates"
-                className="inline-flex items-center gap-1.5 min-h-[44px] font-body text-sm text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent)] whitespace-nowrap shrink-0"
+                className="ws-btn-secondary !min-h-[40px] !px-4 whitespace-nowrap shrink-0"
               >
                 Jelajahi {TEMPLATE_CATALOG.length} desain
                 <ArrowRight size={14} aria-hidden="true" />
               </Link>
             </div>
 
-            {/* Lead Edition + 2 Stacked Secondary Editions */}
-            <div className="grid gap-10 lg:grid-cols-12 items-start">
-              <article className="lg:col-span-7 group space-y-5">
+            {/* Lead Edition + Secondary Editions */}
+            <div className="grid gap-6 lg:grid-cols-12 items-stretch">
+              <article className="lg:col-span-7 ws-card overflow-hidden flex flex-col group">
                 <Link
                   href={`/templates/${leadTemplate.slug}`}
-                  className="block relative aspect-[4/3] overflow-hidden bg-[var(--bg-secondary)]"
+                  className="block relative aspect-[4/3] overflow-hidden bg-[var(--ws-soft)]"
                   style={{ backgroundColor: leadPalette.bgSecondary }}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -268,39 +268,41 @@ export default async function KalaNikahHomePage() {
                     className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.02]"
                   />
                 </Link>
-                <div className="space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2 font-body text-xs text-[var(--text-tertiary)]">
-                    <span>
-                      Edisi Unggulan · {TEMPLATE_CATEGORY_LABELS[leadTemplate.category]} · {leadPalette.label}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 shrink-0" aria-hidden="true">
-                      <span
-                        className="h-3 w-3 border border-[var(--border)]"
-                        style={{ backgroundColor: leadPalette.bgPrimary }}
-                      />
-                      <span
-                        className="h-3 w-3 border border-[var(--border)]"
-                        style={{ backgroundColor: leadPalette.accent }}
-                      />
-                    </span>
+                <div className="p-6 flex flex-col flex-1 justify-between gap-5">
+                  <div className="space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ws-text-muted)]">
+                      <span>
+                        Edisi Unggulan · {TEMPLATE_CATEGORY_LABELS[leadTemplate.category]} · {leadPalette.label}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 shrink-0" aria-hidden="true">
+                        <span
+                          className="h-3 w-3 rounded-full border border-[var(--ws-border)]"
+                          style={{ backgroundColor: leadPalette.bgPrimary }}
+                        />
+                        <span
+                          className="h-3 w-3 rounded-full border border-[var(--ws-border)]"
+                          style={{ backgroundColor: leadPalette.accent }}
+                        />
+                      </span>
+                    </div>
+                    <h3 className="text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[var(--ws-text)] leading-tight">
+                      {leadTemplate.label}
+                    </h3>
+                    <p className="text-sm sm:text-base text-[var(--ws-text-secondary)] leading-relaxed max-w-[58ch]">
+                      {leadTemplate.description}
+                    </p>
                   </div>
-                  <h3 className="font-display text-3xl sm:text-4xl font-light text-[var(--text-primary)] leading-tight">
-                    {leadTemplate.label}
-                  </h3>
-                  <p className="font-body text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed max-w-[58ch]">
-                    {leadTemplate.description}
-                  </p>
-                  <div className="pt-2 flex flex-wrap items-center gap-4">
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
                     <Link
                       href={`/dashboard?template=${encodeURIComponent(leadTemplate.slug)}`}
-                      className="btn-editorial-filled !w-auto !py-2.5 !px-6 min-h-[44px] inline-flex items-center gap-2 whitespace-nowrap"
+                      className="ws-btn-primary whitespace-nowrap"
                     >
                       Pilih Desain Ini
                       <ArrowRight size={14} aria-hidden="true" />
                     </Link>
                     <Link
                       href={`/templates/${leadTemplate.slug}`}
-                      className="inline-flex items-center min-h-[44px] font-body text-sm text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent)] whitespace-nowrap"
+                      className="ws-btn-secondary whitespace-nowrap"
                     >
                       Lihat pratinjau penuh
                     </Link>
@@ -308,14 +310,17 @@ export default async function KalaNikahHomePage() {
                 </div>
               </article>
 
-              <div className="lg:col-span-5 divide-y divide-[var(--border-subtle)] border-t border-b border-[var(--border-subtle)]">
+              <div className="lg:col-span-5 flex flex-col gap-4">
                 {secondaryTemplates.map((item) => {
                   const palette = themes[item.theme];
                   return (
-                    <article key={item.slug} className="group py-6 flex gap-4 sm:gap-5 items-start">
+                    <article
+                      key={item.slug}
+                      className="ws-card p-4 flex gap-4 items-start group"
+                    >
                       <Link
                         href={`/templates/${item.slug}`}
-                        className="w-28 sm:w-32 aspect-[3/4] shrink-0 overflow-hidden bg-[var(--bg-secondary)] block"
+                        className="w-24 sm:w-28 aspect-[3/4] shrink-0 overflow-hidden rounded-xl bg-[var(--ws-soft)] block"
                         style={{ backgroundColor: palette.bgSecondary }}
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -330,26 +335,26 @@ export default async function KalaNikahHomePage() {
                           className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.03]"
                         />
                       </Link>
-                      <div className="min-w-0 flex-1 space-y-2">
-                        <p className="font-body text-xs text-[var(--text-tertiary)]">
+                      <div className="min-w-0 flex-1 space-y-2 py-0.5">
+                        <p className="text-xs text-[var(--ws-text-muted)]">
                           {TEMPLATE_CATEGORY_LABELS[item.category]} · {palette.label}
                         </p>
-                        <h3 className="font-display text-2xl font-light text-[var(--text-primary)] leading-snug">
+                        <h3 className="text-lg font-semibold text-[var(--ws-text)] leading-snug">
                           {item.label}
                         </h3>
-                        <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed line-clamp-2">
+                        <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed line-clamp-2">
                           {item.description}
                         </p>
-                        <div className="pt-1 flex flex-wrap items-center gap-4 font-body text-xs">
+                        <div className="pt-1 flex flex-wrap items-center gap-3 text-xs font-medium">
                           <Link
                             href={`/templates/${item.slug}`}
-                            className="inline-flex items-center min-h-[36px] text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent)] whitespace-nowrap"
+                            className="inline-flex items-center min-h-[36px] text-[var(--ws-text)] hover:text-[var(--accent-text)] underline underline-offset-4 whitespace-nowrap"
                           >
                             Lihat contoh
                           </Link>
                           <Link
                             href={`/dashboard?template=${encodeURIComponent(item.slug)}`}
-                            className="inline-flex items-center min-h-[36px] text-[var(--accent)] font-medium hover:underline whitespace-nowrap"
+                            className="inline-flex items-center min-h-[36px] text-[var(--accent-text)] hover:underline whitespace-nowrap"
                           >
                             Pakai desain
                           </Link>
@@ -359,11 +364,11 @@ export default async function KalaNikahHomePage() {
                   );
                 })}
 
-                <div className="py-6 space-y-2">
-                  <p className="font-display italic text-xl text-[var(--text-primary)]">
+                <div className="ws-card-soft p-5 space-y-1.5 mt-auto">
+                  <p className="text-sm font-semibold text-[var(--ws-text)]">
                     Belum yakin memilih?
                   </p>
-                  <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
+                  <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed">
                     Semua data yang Anda isi tetap aman saat mengganti desain kapan saja di dalam studio.
                   </p>
                 </div>
@@ -372,21 +377,21 @@ export default async function KalaNikahHomePage() {
 
             {/* Quiet Gallery Strip — Additional Editions */}
             {stripTemplates.length > 0 ? (
-              <div className="pt-8 border-t border-[var(--border-subtle)] space-y-5">
-                <p className="font-body text-xs tracking-[0.12em] text-[var(--text-tertiary)]">
+              <div className="pt-4 space-y-4">
+                <p className="text-xs font-medium text-[var(--ws-text-muted)]">
                   Lainnya dari koleksi kami
                 </p>
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
                   {stripTemplates.map((item) => {
                     const palette = themes[item.theme];
                     return (
                       <Link
                         key={item.slug}
                         href={`/templates/${item.slug}`}
-                        className="group block space-y-2.5"
+                        className="group ws-card overflow-hidden block transition-transform duration-200 hover:-translate-y-0.5"
                       >
                         <div
-                          className="aspect-[4/3] overflow-hidden bg-[var(--bg-secondary)]"
+                          className="aspect-[4/3] overflow-hidden bg-[var(--ws-soft)]"
                           style={{ backgroundColor: palette.bgSecondary }}
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -401,11 +406,11 @@ export default async function KalaNikahHomePage() {
                             className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.03]"
                           />
                         </div>
-                        <div className="flex items-baseline justify-between gap-2">
-                          <span className="font-display text-xl font-light text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors truncate">
+                        <div className="p-3.5 flex items-baseline justify-between gap-2">
+                          <span className="text-sm font-semibold text-[var(--ws-text)] group-hover:text-[var(--accent-text)] transition-colors truncate">
                             {item.label}
                           </span>
-                          <span className="font-body text-[11px] text-[var(--text-tertiary)] shrink-0">
+                          <span className="text-xs text-[var(--ws-text-muted)] shrink-0">
                             {TEMPLATE_CATEGORY_LABELS[item.category]}
                           </span>
                         </div>
@@ -418,29 +423,32 @@ export default async function KalaNikahHomePage() {
           </div>
         </section>
 
-        {/* 3. Espresso-Ink Craft Band — Intentional Contrast Breaking Cream Monotony */}
+        {/* 3. Espresso-Ink Craft Band — Warm Contrast Chapter */}
         <section className="bg-[var(--surface-ink)] text-[var(--surface-ink-fg)]">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 md:py-24 grid gap-12 lg:grid-cols-12 items-center">
-            <div className="lg:col-span-7 space-y-8">
-              <div className="space-y-3 max-w-xl">
-                <p className="font-body text-xs tracking-[0.16em] text-[var(--accent-muted)]">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 md:py-20 grid gap-10 lg:grid-cols-12 items-center">
+            <div className="lg:col-span-7 space-y-6">
+              <div className="space-y-2.5 max-w-xl">
+                <p className="text-xs font-medium text-[var(--accent-muted)]">
                   Dirancang dengan Teliti
                 </p>
-                <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-light leading-[1.1] text-[var(--surface-ink-fg)]">
+                <h2 className="text-3xl sm:text-4xl font-semibold tracking-[-0.025em] leading-[1.12] text-[var(--surface-ink-fg)]">
                   Detail kecil yang membuat undangan terasa hidup.
                 </h2>
               </div>
 
-              <div className="divide-y divide-[var(--surface-ink-border)] border-t border-b border-[var(--surface-ink-border)]">
+              <div className="grid sm:grid-cols-2 gap-4">
                 {CRAFT_PILLARS.map((item) => (
-                  <div key={item.index} className="py-5 grid sm:grid-cols-12 gap-2 sm:gap-4 items-baseline">
-                    <span className="sm:col-span-1 font-display text-lg text-[var(--accent-muted)] tabular-nums">
+                  <div
+                    key={item.index}
+                    className="rounded-2xl border border-[var(--surface-ink-border)] bg-white/[0.03] p-5 space-y-2"
+                  >
+                    <span className="text-xs font-semibold text-[var(--accent-muted)] tabular-nums block">
                       {item.index}
                     </span>
-                    <h3 className="sm:col-span-4 font-display text-xl font-light text-[var(--surface-ink-fg)]">
+                    <h3 className="text-base font-semibold text-[var(--surface-ink-fg)] leading-snug">
                       {item.title}
                     </h3>
-                    <p className="sm:col-span-7 font-body text-sm text-[var(--surface-ink-muted)] leading-relaxed">
+                    <p className="text-sm text-[var(--surface-ink-muted)] leading-relaxed">
                       {item.description}
                     </p>
                   </div>
@@ -450,7 +458,7 @@ export default async function KalaNikahHomePage() {
 
             <div className="lg:col-span-5">
               <figure className="space-y-3">
-                <div className="aspect-[4/5] overflow-hidden bg-[var(--surface-ink-border)]">
+                <div className="aspect-[4/5] overflow-hidden rounded-2xl bg-[var(--surface-ink-border)]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={resolvePreviewImageUrl("/images/gallery-2.jpg", 750)}
@@ -463,7 +471,7 @@ export default async function KalaNikahHomePage() {
                     className="h-full w-full object-cover"
                   />
                 </div>
-                <figcaption className="font-body text-xs text-[var(--surface-ink-muted)]">
+                <figcaption className="text-xs text-[var(--surface-ink-muted)] leading-relaxed">
                   Galeri foto, kutipan pembuka, dan cerita perjalanan pasangan terbingkai rapi di setiap ukuran layar.
                 </figcaption>
               </figure>
@@ -471,28 +479,28 @@ export default async function KalaNikahHomePage() {
           </div>
         </section>
 
-        {/* 4. How It Works — Warm Linen Editorial Rhythm */}
-        <section className="bg-[var(--surface-linen)] border-b border-[var(--border)]">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 md:py-20 space-y-10">
+        {/* 4. How It Works — Warm Soft Surface with Cards */}
+        <section className="bg-[var(--ws-soft)] border-b border-[var(--ws-border-subtle)]">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 md:py-20 space-y-8">
             <div className="max-w-xl space-y-1.5">
-              <p className="font-body text-xs tracking-[0.14em] text-[var(--accent)]">
+              <p className="text-xs font-medium text-[var(--accent-text)]">
                 Alur Pembuatan
               </p>
-              <h2 className="font-display text-3xl md:text-4xl font-light text-[var(--text-primary)]">
+              <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-[-0.025em] text-[var(--ws-text)]">
                 Tiga langkah tenang sampai siap dibagikan.
               </h2>
             </div>
 
-            <ol className="grid gap-8 md:grid-cols-3">
+            <ol className="grid gap-5 md:grid-cols-3">
               {WORKFLOW_STEPS.map((item) => (
-                <li key={item.step} className="border-t border-[var(--text-primary)]/20 pt-5 space-y-2.5">
-                  <p className="font-display text-2xl font-light text-[var(--accent)] tabular-nums">
-                    {item.step}
+                <li key={item.step} className="ws-card p-6 space-y-2.5">
+                  <p className="text-xs font-semibold text-[var(--accent-text)] tabular-nums">
+                    Langkah {item.step.replace(".", "")}
                   </p>
-                  <h3 className="font-display text-2xl font-light text-[var(--text-primary)]">
+                  <h3 className="text-xl font-semibold text-[var(--ws-text)]">
                     {item.title}
                   </h3>
-                  <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
+                  <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed">
                     {item.description}
                   </p>
                 </li>
@@ -501,47 +509,49 @@ export default async function KalaNikahHomePage() {
           </div>
         </section>
 
-        {/* 5. Pricing — Clean Hairline-Ruled Ledger (No Nested Boxes) */}
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14 md:py-20 space-y-10">
-          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
+        {/* 5. Pricing — Rounded Workspace Cards */}
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14 md:py-20 space-y-8">
+          <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="space-y-1.5 max-w-xl">
-              <p className="font-body text-xs tracking-[0.14em] text-[var(--accent)]">
+              <p className="text-xs font-medium text-[var(--accent-text)]">
                 Harga Transparan
               </p>
-              <h2 className="font-display text-3xl md:text-4xl font-light text-[var(--text-primary)]">
+              <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-[-0.025em] text-[var(--ws-text)]">
                 Susun gratis. Bayar saat siap ditayangkan.
               </h2>
             </div>
             <Link
               href="/pricing"
-              className="inline-flex items-center gap-1.5 min-h-[44px] font-body text-sm text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent)] whitespace-nowrap shrink-0"
+              className="ws-btn-secondary !min-h-[40px] !px-4 whitespace-nowrap shrink-0"
             >
               Bandingkan rincian paket
               <ArrowRight size={14} aria-hidden="true" />
             </Link>
           </div>
 
-          <div className="grid gap-10 lg:grid-cols-12 items-start">
+          <div className="grid gap-6 lg:grid-cols-12 items-stretch">
             {freePlan ? (
-              <div className="lg:col-span-5 border-t border-[var(--border)] pt-6 space-y-4">
-                <p className="font-body text-xs tracking-[0.12em] text-[var(--text-tertiary)]">
-                  Sebelum Terbit
-                </p>
-                <div className="flex items-baseline justify-between gap-3">
-                  <h3 className="font-display text-3xl font-light text-[var(--text-primary)]">
-                    {freePlan.name}
-                  </h3>
-                  <span className="font-display text-2xl font-light text-[var(--text-primary)] tabular-nums">
-                    {formatIdr(freePlan.priceIdr)}
-                  </span>
+              <div className="lg:col-span-5 ws-card-soft p-6 sm:p-7 flex flex-col justify-between gap-5">
+                <div className="space-y-3">
+                  <p className="text-xs font-medium text-[var(--ws-text-muted)]">
+                    Sebelum Terbit
+                  </p>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <h3 className="text-2xl font-semibold text-[var(--ws-text)]">
+                      {freePlan.name}
+                    </h3>
+                    <span className="text-2xl font-semibold text-[var(--ws-text)] tabular-nums">
+                      {formatIdr(freePlan.priceIdr)}
+                    </span>
+                  </div>
+                  <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed">
+                    Buat konsep undangan, unggah foto, pilih lagu, dan lihat pratinjau tampilan tamu
+                    tanpa batas waktu sebelum memutuskan menerbitkan.
+                  </p>
                 </div>
-                <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
-                  Buat konsep undangan, unggah foto, pilih lagu, dan lihat pratinjau tampilan tamu
-                  tanpa batas waktu sebelum memutuskan menerbitkan.
-                </p>
                 <Link
                   href="/templates"
-                  className="inline-flex items-center gap-2 min-h-[44px] font-body text-sm text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent)]"
+                  className="ws-btn-secondary w-fit whitespace-nowrap"
                 >
                   Mulai Buat Gratis
                   <ArrowRight size={14} aria-hidden="true" />
@@ -549,46 +559,48 @@ export default async function KalaNikahHomePage() {
               </div>
             ) : null}
 
-            <div className={`${freePlan ? "lg:col-span-7" : "lg:col-span-12"} space-y-6`}>
+            <div className={`${freePlan ? "lg:col-span-7" : "lg:col-span-12"} space-y-5`}>
               {paidPlans.map((pkg) => (
                 <article
                   key={pkg.code}
-                  className="border-t-2 border-[var(--text-primary)] pt-6 space-y-5"
+                  className="ws-card p-6 sm:p-7 h-full flex flex-col justify-between gap-6 border-[var(--ws-primary)]/20"
                 >
-                  <div className="flex flex-wrap items-baseline justify-between gap-4">
-                    <div>
-                      <p className="font-body text-xs tracking-[0.12em] text-[var(--accent)]">
-                        Siap Dibagikan ke Tamu
-                      </p>
-                      <h3 className="font-display text-3xl sm:text-4xl font-light text-[var(--text-primary)] mt-1">
-                        {pkg.name}
-                      </h3>
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                      <div>
+                        <p className="text-xs font-medium text-[var(--accent-text)]">
+                          Siap Dibagikan ke Tamu
+                        </p>
+                        <h3 className="text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[var(--ws-text)] mt-1">
+                          {pkg.name}
+                        </h3>
+                      </div>
+                      <div className="sm:text-right">
+                        <p className="text-3xl sm:text-4xl font-semibold tracking-[-0.02em] text-[var(--ws-text)] tabular-nums">
+                          {formatIdr(pkg.priceIdr)}
+                        </p>
+                        <p className="text-xs text-[var(--ws-text-muted)] mt-1">
+                          {getBillingCycleLabel(pkg.billingCycle, pkg.kind, pkg.code)}
+                        </p>
+                      </div>
                     </div>
-                    <div className="sm:text-right">
-                      <p className="font-display text-4xl sm:text-5xl font-light text-[var(--text-primary)] tabular-nums">
-                        {formatIdr(pkg.priceIdr)}
-                      </p>
-                      <p className="font-body text-xs text-[var(--text-tertiary)] mt-1">
-                        {getBillingCycleLabel(pkg.billingCycle, pkg.kind, pkg.code)}
-                      </p>
-                    </div>
+                    <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed max-w-[60ch]">
+                      Mencakup seluruh desain standar, musik latar, lirik tersinkron, daftar tamu &amp;
+                      RSVP tak terbatas, ruang simpan media 200 MB, serta bebas edit selama masa aktif.
+                      Layanan PhotoBooth, PhotoWall, dan domain sendiri tersedia terpisah bila dibutuhkan.
+                    </p>
                   </div>
-                  <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed max-w-[60ch]">
-                    Mencakup seluruh desain standar, musik latar, lirik tersinkron, daftar tamu &amp;
-                    RSVP tak terbatas, ruang simpan media 200 MB, serta bebas edit selama masa aktif.
-                    Layanan PhotoBooth, PhotoWall, dan domain sendiri tersedia terpisah bila dibutuhkan.
-                  </p>
                   <div className="flex flex-wrap items-center gap-4">
                     <Link
                       href="/templates"
-                      className="btn-editorial-filled !w-auto !py-3 !px-7 min-h-[46px] inline-flex items-center gap-2 whitespace-nowrap"
+                      className="ws-btn-primary min-h-[46px] px-6 whitespace-nowrap"
                     >
                       Mulai dengan {pkg.name}
                       <ArrowRight size={14} aria-hidden="true" />
                     </Link>
                     <Link
                       href="/business"
-                      className="font-body text-xs text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)] whitespace-nowrap"
+                      className="text-xs font-medium text-[var(--ws-text-secondary)] underline underline-offset-4 hover:text-[var(--ws-text)] whitespace-nowrap"
                     >
                       Kelola banyak undangan klien (Reseller / WO) →
                     </Link>
@@ -599,31 +611,31 @@ export default async function KalaNikahHomePage() {
           </div>
         </section>
 
-        {/* 6. Short FAQ — Quiet Hairline Accordion */}
-        <section id="faq" className="border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 py-14 md:py-20 space-y-8">
+        {/* 6. Short FAQ — Rounded Accordion Card */}
+        <section id="faq" className="border-t border-[var(--ws-border-subtle)] bg-[var(--ws-surface)]">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 py-14 md:py-20 space-y-6">
             <div className="space-y-1.5 max-w-xl">
-              <p className="font-body text-xs tracking-[0.14em] text-[var(--accent)]">
+              <p className="text-xs font-medium text-[var(--accent-text)]">
                 Pertanyaan Umum
               </p>
-              <h2 className="font-display text-3xl md:text-4xl font-light text-[var(--text-primary)]">
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.025em] text-[var(--ws-text)]">
                 Hal yang sering ditanyakan.
               </h2>
             </div>
 
-            <div className="divide-y divide-[var(--border)] border-y border-[var(--border)]">
+            <div className="ws-card overflow-hidden divide-y divide-[var(--ws-border-subtle)]">
               {FAQ_ITEMS.map((item) => (
-                <details key={item.q} className="group">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 min-h-[52px] font-body text-sm sm:text-base font-medium text-[var(--text-primary)] hover:text-[var(--accent)] transition-colors">
+                <details key={item.q} className="group px-5 sm:px-6">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 min-h-[56px] text-sm sm:text-base font-medium text-[var(--ws-text)] hover:text-[var(--accent-text)] transition-colors">
                     <span>{item.q}</span>
                     <span
                       aria-hidden="true"
-                      className="font-body text-xl font-light text-[var(--text-tertiary)] shrink-0 transition-transform duration-200 group-open:rotate-45"
+                      className="text-xl font-light text-[var(--ws-text-muted)] shrink-0 transition-transform duration-200 group-open:rotate-45"
                     >
                       +
                     </span>
                   </summary>
-                  <p className="pb-5 font-body text-sm text-[var(--text-secondary)] leading-relaxed max-w-[66ch]">
+                  <p className="pb-5 text-sm text-[var(--ws-text-secondary)] leading-relaxed max-w-[66ch]">
                     {item.a}
                   </p>
                 </details>
@@ -632,11 +644,11 @@ export default async function KalaNikahHomePage() {
           </div>
         </section>
 
-        {/* 7. Closing Editorial Invitation */}
-        <section className="border-t border-[var(--border)] bg-[var(--bg-primary)]">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 md:py-20 grid gap-10 md:grid-cols-12 items-center">
+        {/* 7. Closing Invitation Card */}
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14 md:py-20">
+          <div className="ws-card p-6 sm:p-8 md:p-10 grid gap-8 md:grid-cols-12 items-center">
             <div className="md:col-span-4 hidden md:block">
-              <div className="aspect-[4/3] overflow-hidden bg-[var(--bg-secondary)]">
+              <div className="aspect-[4/3] overflow-hidden rounded-xl bg-[var(--ws-soft)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={resolvePreviewImageUrl("/images/gallery-4.jpg", 640)}
@@ -652,19 +664,19 @@ export default async function KalaNikahHomePage() {
             </div>
             <div className="md:col-span-8 flex flex-col md:flex-row md:items-end justify-between gap-6">
               <div className="space-y-2 max-w-xl">
-                <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-light text-[var(--text-primary)] leading-tight">
+                <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-[-0.025em] text-[var(--ws-text)] leading-tight">
                   Siap merangkai undangan untuk hari baik Anda?
                 </h2>
-                <p className="font-body text-sm sm:text-base text-[var(--text-secondary)]">
+                <p className="text-sm sm:text-base text-[var(--ws-text-secondary)]">
                   Pilih satu desain yang paling dekat dengan cerita Anda dan mulai gratis hari ini.
                 </p>
               </div>
               <Link
                 href="/templates"
-                className="btn-editorial-filled inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 !w-auto !py-3 !px-7 min-h-[48px]"
+                className="ws-btn-primary min-h-[48px] px-6 whitespace-nowrap shrink-0"
               >
                 Mulai Buat Gratis
-                <ArrowRight size={15} strokeWidth={1.6} aria-hidden="true" />
+                <ArrowRight size={15} strokeWidth={1.8} aria-hidden="true" />
               </Link>
             </div>
           </div>

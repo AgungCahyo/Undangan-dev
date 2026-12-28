@@ -13,21 +13,21 @@ export const metadata: Metadata = {
 
 export default function BusinessLandingPage() {
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col">
+    <div className="kn-workspace min-h-screen bg-[var(--ws-canvas)] text-[var(--ws-text)] flex flex-col">
       <PublicHeader active="business" />
 
       <main className="flex-1">
-        {/* Espresso-ink editorial hero */}
+        {/* Warm Espresso Hero */}
         <section className="bg-[var(--surface-ink)] text-[var(--surface-ink-fg)] border-b border-[var(--surface-ink-border)]">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 md:py-24 grid gap-10 md:grid-cols-12 items-end">
-            <div className="md:col-span-8 space-y-5">
-              <p className="font-body text-xs tracking-[0.06em] text-[var(--surface-ink-muted)]">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 md:py-20 grid gap-10 md:grid-cols-12 items-end">
+            <div className="md:col-span-8 space-y-4">
+              <p className="text-xs font-medium text-[var(--accent-muted)]">
                 Program Reseller {BRAND_NAME}
               </p>
-              <h1 className="font-display text-4xl sm:text-5xl md:text-6xl font-light leading-[1.06] tracking-[-0.015em] text-[var(--surface-ink-fg)]">
+              <h1 className="text-3xl sm:text-4xl md:text-5xl font-semibold leading-[1.1] tracking-[-0.025em] text-[var(--surface-ink-fg)]">
                 Sistem poin prabayar untuk menerbitkan undangan klien.
               </h1>
-              <p className="font-body text-base md:text-lg text-[var(--surface-ink-muted)] leading-relaxed max-w-[60ch]">
+              <p className="text-base text-[var(--surface-ink-muted)] leading-relaxed max-w-[60ch]">
                 Susun draft undangan secara gratis dengan seluruh pilihan desain dan fitur standar
                 terbuka. Gunakan 1 poin hanya saat menerbitkan atau mengaktifkan ulang undangan
                 untuk masa aktif {RESELLER_POINT_POLICY.publicationMonths} bulan, dan tentukan
@@ -37,14 +37,14 @@ export default function BusinessLandingPage() {
             <div className="md:col-span-4 flex flex-col sm:flex-row md:flex-col gap-3 md:items-end">
               <Link
                 href="/business/onboarding"
-                className="inline-flex items-center justify-center gap-2 min-h-[46px] px-7 py-3 rounded-[var(--radius-control)] bg-[var(--surface-ink-fg)] text-[var(--surface-ink)] font-body text-sm font-medium hover:opacity-90 transition-opacity whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-2 min-h-[46px] px-6 py-3 rounded-[11px] bg-[var(--surface-ink-fg)] text-[var(--surface-ink)] text-sm font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
               >
                 Aktifkan Reseller
                 <ArrowRight size={15} aria-hidden="true" />
               </Link>
               <Link
                 href="/business/dashboard"
-                className="inline-flex items-center justify-center min-h-[44px] px-6 py-2.5 rounded-[var(--radius-control)] border border-[var(--surface-ink-border)] text-[var(--surface-ink-fg)] font-body text-sm hover:border-[var(--surface-ink-muted)] transition-colors whitespace-nowrap"
+                className="inline-flex items-center justify-center min-h-[44px] px-6 py-2.5 rounded-[11px] border border-[var(--surface-ink-border)] text-[var(--surface-ink-fg)] text-sm font-medium hover:border-[var(--surface-ink-muted)] transition-colors whitespace-nowrap"
               >
                 Dashboard Reseller
               </Link>
@@ -52,34 +52,34 @@ export default function BusinessLandingPage() {
           </div>
         </section>
 
-        {/* Prepaid Points Ledger */}
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-16 md:py-20 space-y-10">
-          <div className="max-w-2xl space-y-3">
-            <p className="font-body text-xs font-medium text-[var(--accent-text)]">
+        {/* Prepaid Points Cards */}
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14 md:py-20 space-y-8">
+          <div className="max-w-2xl space-y-2.5">
+            <p className="text-xs font-medium text-[var(--accent-text)]">
               Sistem Poin Reseller
             </p>
-            <h2 className="font-display text-3xl sm:text-4xl font-light text-[var(--text-primary)] leading-tight">
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-[-0.025em] text-[var(--ws-text)] leading-tight">
               Satu poin per publikasi atau aktivasi ulang, tanpa pembedaan paket.
             </h2>
-            <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
+            <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed">
               Pelanggan membayar langsung kepada Anda. {BRAND_NAME} hanya memotong saldo poin
               ketika undangan diterbitkan pertama kali atau diaktifkan kembali setelah masa aktif{" "}
               {RESELLER_POINT_POLICY.publicationMonths} bulan berakhir.
             </p>
           </div>
 
-          <div className="grid md:grid-cols-2 border-y border-[var(--border)] divide-y md:divide-y-0 md:divide-x divide-[var(--border)]">
-            <article className="py-8 md:pr-10 space-y-6">
-              <p className="font-body text-xs font-medium text-[var(--accent-text)]">
+          <div className="grid gap-6 md:grid-cols-2">
+            <article className="ws-card p-6 sm:p-8 space-y-5 border-[var(--ws-primary)]/25">
+              <p className="text-xs font-medium text-[var(--accent-text)]">
                 Publikasi &amp; Aktivasi Ulang
               </p>
-              <p className="font-display text-5xl font-light tabular-nums text-[var(--text-primary)] leading-none">
+              <p className="text-4xl sm:text-5xl font-semibold tracking-[-0.025em] tabular-nums text-[var(--ws-text)] leading-none">
                 {RESELLER_POINT_POLICY.pointsPerPublish} Poin
-                <span className="block sm:inline font-body text-sm text-[var(--text-tertiary)] sm:ml-2 mt-2 sm:mt-0">
+                <span className="block sm:inline text-sm font-normal text-[var(--ws-text-muted)] sm:ml-2 mt-2 sm:mt-0">
                   / {RESELLER_POINT_POLICY.publicationMonths} bulan masa aktif
                 </span>
               </p>
-              <ul className="space-y-3 font-body text-sm text-[var(--text-secondary)]">
+              <ul className="space-y-3 text-sm text-[var(--ws-text-secondary)]">
                 {[
                   "1 poin = 1 kali publikasi atau 1 kali aktivasi ulang undangan",
                   `Masa aktif penuh ${RESELLER_POINT_POLICY.publicationMonths} bulan sejak aktivasi berhasil`,
@@ -88,24 +88,24 @@ export default function BusinessLandingPage() {
                   "Tidak ada pemotongan poin otomatis saat masa aktif berakhir",
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
-                    <Check size={15} className="text-[var(--accent)] shrink-0 mt-0.5" aria-hidden="true" />
+                    <Check size={15} className="text-[var(--ws-accent)] shrink-0 mt-0.5" aria-hidden="true" />
                     <span>{item}</span>
                   </li>
                 ))}
               </ul>
             </article>
 
-            <article className="py-8 md:pl-10 space-y-6">
-              <p className="font-body text-xs font-medium text-[var(--text-tertiary)]">
+            <article className="ws-card-soft p-6 sm:p-8 space-y-5">
+              <p className="text-xs font-medium text-[var(--ws-text-muted)]">
                 Gratis Tanpa Batas di Dashboard
               </p>
-              <p className="font-display text-5xl font-light text-[var(--text-primary)] leading-none">
+              <p className="text-4xl sm:text-5xl font-semibold tracking-[-0.025em] text-[var(--ws-text)] leading-none tabular-nums">
                 0 Poin
-                <span className="block sm:inline font-body text-sm text-[var(--text-tertiary)] sm:ml-2 mt-2 sm:mt-0">
+                <span className="block sm:inline text-sm font-normal text-[var(--ws-text-muted)] sm:ml-2 mt-2 sm:mt-0">
                   untuk draft, pratinjau &amp; edit
                 </span>
               </p>
-              <ul className="space-y-3 font-body text-sm text-[var(--text-secondary)]">
+              <ul className="space-y-3 text-sm text-[var(--ws-text-secondary)]">
                 {[
                   "Membuat dan mengedit draft undangan klien tanpa memotong poin",
                   "Bebas ganti desain, ubah foto, musik, maupun mini game selama aktif",
@@ -113,7 +113,7 @@ export default function BusinessLandingPage() {
                   "Data tamu, RSVP, ucapan, dan tautan undangan tetap tersimpan bila ingin diaktifkan kembali",
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
-                    <Check size={15} className="text-[var(--accent)] shrink-0 mt-0.5" aria-hidden="true" />
+                    <Check size={15} className="text-[var(--ws-accent)] shrink-0 mt-0.5" aria-hidden="true" />
                     <span>{item}</span>
                   </li>
                 ))}
@@ -122,37 +122,37 @@ export default function BusinessLandingPage() {
           </div>
         </section>
 
-        {/* Warm linen workflow chapter band */}
-        <section className="border-y border-[var(--border)] bg-[var(--surface-linen)]">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 md:py-20 grid sm:grid-cols-3 gap-10">
-            <div className="space-y-3">
-              <p className="font-mono text-xs text-[var(--accent)]">01.</p>
-              <h3 className="font-display text-2xl font-light text-[var(--text-primary)]">
+        {/* Soft surface workflow band */}
+        <section className="border-y border-[var(--ws-border-subtle)] bg-[var(--ws-soft)]">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 md:py-20 grid sm:grid-cols-3 gap-5">
+            <div className="ws-card p-6 space-y-2.5">
+              <p className="text-xs font-semibold text-[var(--accent-text)] tabular-nums">Langkah 01</p>
+              <h3 className="text-lg font-semibold text-[var(--ws-text)]">
                 Pilih Paket Poin &amp; Bayar
               </h3>
-              <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
+              <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed">
                 Aktifkan akses reseller langsung dari dashboard Anda dengan memilih paket poin
                 prabayar dan menyelesaikan pembayaran secara aman.
               </p>
             </div>
-            <div className="space-y-3">
-              <p className="font-mono text-xs text-[var(--accent)]">02.</p>
-              <h3 className="font-display text-2xl font-light text-[var(--text-primary)]">
+            <div className="ws-card p-6 space-y-2.5">
+              <p className="text-xs font-semibold text-[var(--accent-text)] tabular-nums">Langkah 02</p>
+              <h3 className="text-lg font-semibold text-[var(--ws-text)]">
                 Langsung Masuk Dashboard Reseller
               </h3>
-              <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
+              <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed">
                 Begitu pembayaran terverifikasi, dashboard reseller langsung aktif beserta saldo
                 poin sesuai paket. Pembelian berikutnya otomatis menambah saldo Anda.
               </p>
             </div>
-            <div className="space-y-3">
-              <p className="font-mono text-xs text-[var(--accent)] inline-flex items-center gap-1.5">
-                <Lock size={12} aria-hidden="true" /> 03.
+            <div className="ws-card p-6 space-y-2.5">
+              <p className="text-xs font-semibold text-[var(--accent-text)] inline-flex items-center gap-1.5 tabular-nums">
+                <Lock size={12} aria-hidden="true" /> Langkah 03
               </p>
-              <h3 className="font-display text-2xl font-light text-[var(--text-primary)]">
+              <h3 className="text-lg font-semibold text-[var(--ws-text)]">
                 Tautan Isi Data Klien Gratis
               </h3>
-              <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
+              <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed">
                 Bagikan tautan sementara agar pasangan dapat melengkapi teks atau foto draft tanpa
                 melihat informasi saldo poin maupun biaya platform.
               </p>
@@ -160,17 +160,17 @@ export default function BusinessLandingPage() {
           </div>
         </section>
 
-        {/* Quiet hairline FAQ */}
-        <section className="max-w-4xl mx-auto px-4 sm:px-6 py-16 md:py-20 space-y-8">
-          <div className="space-y-2">
-            <p className="font-body text-xs font-medium text-[var(--accent-text)]">
+        {/* Rounded FAQ Card */}
+        <section className="max-w-4xl mx-auto px-4 sm:px-6 py-14 md:py-20 space-y-6">
+          <div className="space-y-1.5">
+            <p className="text-xs font-medium text-[var(--accent-text)]">
               Tanya Jawab
             </p>
-            <h2 className="font-display text-3xl sm:text-4xl font-light text-[var(--text-primary)]">
+            <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.025em] text-[var(--ws-text)]">
               Pertanyaan Umum
             </h2>
           </div>
-          <div className="divide-y divide-[var(--border)] border-y border-[var(--border)]">
+          <div className="ws-card overflow-hidden divide-y divide-[var(--ws-border-subtle)]">
             {[
               {
                 q: "Apakah saya perlu menunggu persetujuan admin untuk menjadi reseller?",
@@ -189,34 +189,34 @@ export default function BusinessLandingPage() {
                 a: "Tidak ada. Anda bebas menentukan harga jual sendiri, dan pelanggan membayar langsung kepada Anda.",
               },
             ].map((item) => (
-              <details key={item.q} className="group py-5">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-body text-sm sm:text-base font-medium text-[var(--text-primary)]">
+              <details key={item.q} className="group px-5 sm:px-6">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 min-h-[56px] text-sm sm:text-base font-medium text-[var(--ws-text)] hover:text-[var(--accent-text)] transition-colors">
                   <span>{item.q}</span>
                   <span
                     aria-hidden="true"
-                    className="text-xl font-light text-[var(--text-tertiary)] group-open:rotate-45 transition-transform shrink-0"
+                    className="text-xl font-light text-[var(--ws-text-muted)] group-open:rotate-45 transition-transform shrink-0"
                   >
                     +
                   </span>
                 </summary>
-                <p className="pt-3 font-body text-sm text-[var(--text-secondary)] leading-relaxed max-w-[66ch]">
+                <p className="pb-5 text-sm text-[var(--ws-text-secondary)] leading-relaxed max-w-[66ch]">
                   {item.a}
                 </p>
               </details>
             ))}
           </div>
 
-          <div className="pt-4 flex flex-wrap items-center gap-4">
+          <div className="pt-4 flex flex-wrap items-center gap-3">
             <Link
               href="/business/onboarding"
-              className="btn-editorial-filled inline-flex items-center justify-center gap-2 min-h-[46px] !w-auto !py-3 !px-7 whitespace-nowrap"
+              className="ws-btn-primary min-h-[46px] px-6 whitespace-nowrap"
             >
               Aktifkan Reseller
               <ArrowRight size={14} aria-hidden="true" />
             </Link>
             <Link
               href="/templates"
-              className="font-body text-sm font-medium text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent-text)]"
+              className="ws-btn-secondary min-h-[46px] px-5 whitespace-nowrap"
             >
               Lihat Koleksi Desain
             </Link>

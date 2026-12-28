@@ -76,39 +76,42 @@ export function PublicHeader({ active }: PublicHeaderProps) {
         : { href: "/login", label: "Masuk" };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
+    <header className="sticky top-0 z-40 border-b border-[var(--ws-border-subtle)] bg-[var(--ws-surface)]/95 backdrop-blur-md">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3 sm:gap-8">
         <Link
           href="/"
-          className="font-display text-2xl font-light tracking-tight text-[var(--text-primary)] whitespace-nowrap shrink-0"
+          className="text-lg font-semibold tracking-[-0.025em] text-[var(--ws-text)] whitespace-nowrap shrink-0"
         >
           {BRAND_NAME}
         </Link>
 
         <nav
           aria-label="Navigasi utama"
-          className="hidden md:flex items-center gap-6 font-body text-sm text-[var(--text-secondary)]"
+          className="hidden md:flex items-center gap-1 text-sm text-[var(--ws-text-secondary)]"
         >
-          {NAV_LINKS.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              aria-current={link.key && active === link.key ? "page" : undefined}
-              className={`whitespace-nowrap shrink-0 hover:text-[var(--text-primary)] transition-colors ${
-                link.key && active === link.key
-                  ? "text-[var(--text-primary)] underline underline-offset-4"
-                  : ""
-              }`}
-            >
-              {link.label}
-            </Link>
-          ))}
+          {NAV_LINKS.map((link) => {
+            const isActive = Boolean(link.key && active === link.key);
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                aria-current={isActive ? "page" : undefined}
+                className={`whitespace-nowrap shrink-0 rounded-[10px] px-3 py-2 transition-colors ${
+                  isActive
+                    ? "bg-[var(--ws-soft)] text-[var(--ws-text)] font-medium"
+                    : "hover:bg-[var(--ws-soft)]/60 hover:text-[var(--ws-text)]"
+                }`}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
         </nav>
 
         <div className="flex items-center gap-2 shrink-0">
           <Link
             href={primaryCta.href}
-            className="hidden sm:inline-flex items-center justify-center btn-editorial-filled whitespace-nowrap shrink-0 !w-auto !py-2 !px-4 min-h-[40px]"
+            className="hidden sm:inline-flex ws-btn-primary !min-h-[40px] !px-4 !text-sm whitespace-nowrap shrink-0"
           >
             {primaryCta.label}
           </Link>
@@ -118,7 +121,7 @@ export function PublicHeader({ active }: PublicHeaderProps) {
             aria-expanded={menuOpen}
             aria-controls="public-mobile-nav"
             aria-label={menuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
-            className="md:hidden inline-flex items-center justify-center h-11 w-11 border border-[var(--border)] text-[var(--text-primary)] hover:border-[var(--text-primary)]"
+            className="md:hidden inline-flex items-center justify-center h-11 w-11 rounded-[11px] border border-[var(--ws-border)] bg-[var(--ws-surface)] text-[var(--ws-text)] hover:bg-[var(--ws-soft)] transition-colors"
           >
             {menuOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
           </button>
@@ -129,29 +132,32 @@ export function PublicHeader({ active }: PublicHeaderProps) {
         <nav
           id="public-mobile-nav"
           aria-label="Navigasi seluler"
-          className="md:hidden border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-4 space-y-1"
+          className="md:hidden border-t border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] px-4 py-4 space-y-1 shadow-[var(--ws-shadow-card)]"
         >
-          {NAV_LINKS.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              onClick={() => setMenuOpen(false)}
-              aria-current={link.key && active === link.key ? "page" : undefined}
-              className={`flex items-center min-h-[44px] px-3 font-body text-sm border-b border-[var(--border-subtle)] last:border-b-0 ${
-                link.key && active === link.key
-                  ? "text-[var(--text-primary)] font-medium"
-                  : "text-[var(--text-secondary)]"
-              }`}
-            >
-              {link.label}
-            </Link>
-          ))}
+          {NAV_LINKS.map((link) => {
+            const isActive = Boolean(link.key && active === link.key);
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                onClick={() => setMenuOpen(false)}
+                aria-current={isActive ? "page" : undefined}
+                className={`flex items-center min-h-[44px] px-3 rounded-[11px] text-sm transition-colors ${
+                  isActive
+                    ? "bg-[var(--ws-soft)] text-[var(--ws-text)] font-medium"
+                    : "text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)]/60 hover:text-[var(--ws-text)]"
+                }`}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
           {sessionState === "personal" || sessionState === "reseller" ? (
             <div className="pt-3">
               <Link
                 href={primaryCta.href}
                 onClick={() => setMenuOpen(false)}
-                className="btn-editorial-filled !w-full !py-2.5 !px-3 min-h-[44px] flex items-center justify-center whitespace-nowrap"
+                className="ws-btn-primary w-full min-h-[44px]"
               >
                 {primaryCta.label}
               </Link>
@@ -161,14 +167,14 @@ export function PublicHeader({ active }: PublicHeaderProps) {
               <Link
                 href="/login"
                 onClick={() => setMenuOpen(false)}
-                className="btn-editorial-sm min-h-[44px] justify-center"
+                className="ws-btn-secondary w-full min-h-[44px]"
               >
                 Masuk
               </Link>
               <Link
                 href="/register"
                 onClick={() => setMenuOpen(false)}
-                className="btn-editorial-filled !w-auto !py-2.5 !px-3 !tracking-[0.14em] min-h-[44px] flex items-center justify-center text-center whitespace-nowrap"
+                className="ws-btn-primary w-full min-h-[44px]"
               >
                 Daftar Gratis
               </Link>

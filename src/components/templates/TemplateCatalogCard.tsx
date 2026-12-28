@@ -82,11 +82,11 @@ export const TemplateCatalogCard = memo(function TemplateCatalogCard({
             background: `linear-gradient(to top, ${palette.overlay}d9 0%, ${palette.overlay}40 45%, transparent 75%)`,
           }}
         >
-          <p className="font-display text-2xl italic leading-tight">{item.displayPair}</p>
+          <p className="font-editorial-specimen text-2xl italic leading-tight">{item.displayPair}</p>
         </div>
       ) : null}
       {selected ? (
-        <span className="absolute top-3 right-3 bg-[var(--surface-ink)] text-[var(--surface-ink-fg)] px-2.5 py-1 font-body text-[11px] font-medium">
+        <span className="absolute top-3 right-3 rounded-lg bg-[var(--ws-primary)] text-white px-2.5 py-1 text-[11px] font-medium shadow-sm">
           {selectedBadgeLabel}
         </span>
       ) : null}
@@ -94,15 +94,15 @@ export const TemplateCatalogCard = memo(function TemplateCatalogCard({
   );
 
   return (
-    <article className="flex flex-col justify-between pb-5 border-b border-[var(--border)] group">
-      <div className="space-y-4">
+    <article className="ws-card overflow-hidden flex flex-col justify-between group transition-shadow duration-200 hover:shadow-[0_4px_24px_rgba(36,30,26,0.08)]">
+      <div>
         {onPreview ? (
           <button
             type="button"
             onClick={() => onPreview(item)}
             aria-label={`Lihat pratinjau desain ${item.label}`}
-            className={`block w-full text-left relative aspect-[4/3] overflow-hidden rounded-[var(--radius-control)] cursor-pointer transition-all ${
-              selected ? "ring-2 ring-[var(--text-primary)] ring-offset-2 ring-offset-[var(--bg-primary)]" : ""
+            className={`block w-full text-left relative aspect-[4/3] overflow-hidden cursor-pointer ${
+              selected ? "ring-2 ring-inset ring-[var(--ws-primary)]" : ""
             }`}
             style={{ backgroundColor: palette.bgSecondary }}
           >
@@ -110,8 +110,8 @@ export const TemplateCatalogCard = memo(function TemplateCatalogCard({
           </button>
         ) : (
           <div
-            className={`relative aspect-[4/3] overflow-hidden rounded-[var(--radius-control)] ${
-              selected ? "ring-2 ring-[var(--text-primary)] ring-offset-2 ring-offset-[var(--bg-primary)]" : ""
+            className={`relative aspect-[4/3] overflow-hidden ${
+              selected ? "ring-2 ring-inset ring-[var(--ws-primary)]" : ""
             }`}
             style={{ backgroundColor: palette.bgSecondary }}
           >
@@ -119,16 +119,16 @@ export const TemplateCatalogCard = memo(function TemplateCatalogCard({
           </div>
         )}
 
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-2 font-body text-xs text-[var(--text-tertiary)]">
+        <div className="p-4 sm:p-5 pb-3 space-y-2">
+          <div className="flex items-center justify-between gap-2 text-xs text-[var(--ws-text-muted)]">
             <span className="truncate">
               {showTierBadge ? (
                 <>
                   <span
                     className={
                       item.tier === "premium"
-                        ? "text-[var(--accent-text)] font-medium"
-                        : "text-[var(--text-secondary)] font-medium"
+                        ? "text-[var(--ws-accent)] font-medium"
+                        : "text-[var(--ws-text-secondary)] font-medium"
                     }
                   >
                     {item.tier === "premium" ? "Premium" : "Gratis"}
@@ -142,33 +142,33 @@ export const TemplateCatalogCard = memo(function TemplateCatalogCard({
             </span>
             <span className="inline-flex items-center gap-1 shrink-0" aria-hidden="true">
               <span
-                className="h-2.5 w-2.5 border border-[var(--border)]"
+                className="h-2.5 w-2.5 rounded-full border border-[var(--ws-border)]"
                 style={{ backgroundColor: palette.bgPrimary }}
               />
               <span
-                className="h-2.5 w-2.5 border border-[var(--border)]"
+                className="h-2.5 w-2.5 rounded-full border border-[var(--ws-border)]"
                 style={{ backgroundColor: palette.accent }}
               />
             </span>
           </div>
 
-          <h2 className="font-display text-2xl sm:text-[1.7rem] font-light text-[var(--text-primary)] leading-snug">
+          <h2 className="text-lg font-semibold tracking-[-0.015em] text-[var(--ws-text)] leading-snug">
             {item.label}
           </h2>
 
-          <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed line-clamp-2">
+          <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed line-clamp-2">
             {item.description}
           </p>
 
           {tierHint ? (
-            <p className="font-body text-xs text-[var(--text-tertiary)]">{tierHint}</p>
+            <p className="text-xs text-[var(--ws-text-muted)]">{tierHint}</p>
           ) : item.fontPairing ? (
-            <p className="font-body text-xs text-[var(--text-tertiary)]">{item.fontPairing}</p>
+            <p className="text-xs text-[var(--ws-text-muted)]">{item.fontPairing}</p>
           ) : null}
         </div>
       </div>
 
-      <div className="pt-4 mt-2 flex flex-wrap items-center justify-between gap-3">
+      <div className="px-4 sm:px-5 py-3.5 border-t border-[var(--ws-border-subtle)] flex flex-wrap items-center justify-between gap-3">
         {actions}
       </div>
     </article>

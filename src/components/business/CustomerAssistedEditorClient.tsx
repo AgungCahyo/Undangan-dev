@@ -405,12 +405,12 @@ export function CustomerAssistedEditorClient({
 
   return (
     <div
-      className="min-h-screen bg-[var(--bg-primary)] py-8 sm:py-12 px-4 sm:px-6 flex flex-col"
+      className="kn-workspace min-h-screen py-6 sm:py-10 px-4 sm:px-6 flex flex-col"
       style={partnerName ? { borderTop: `3px solid ${accentColor}` } : undefined}
     >
-      <div className={`${activeTab === "guests" ? "max-w-5xl" : "max-w-3xl"} w-full mx-auto space-y-6 flex-1`}>
-        <header className="border-b border-[var(--border)] pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-5">
-          <div className="space-y-3 min-w-0">
+      <div className={`${activeTab === "guests" ? "max-w-5xl" : "max-w-3xl"} w-full mx-auto space-y-5 flex-1`}>
+        <header className="ws-card p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+          <div className="space-y-2 min-w-0">
             {partnerName ? (
               <div className="flex items-center gap-2.5">
                 {branding?.logoUrl ? (
@@ -422,25 +422,25 @@ export function CustomerAssistedEditorClient({
                     className="h-7 w-auto max-w-[120px] object-contain"
                   />
                 ) : null}
-                <span className="font-display text-xl font-light text-[var(--text-primary)]">
+                <span className="text-sm font-semibold text-[var(--ws-text)]">
                   {partnerName}
                 </span>
               </div>
             ) : null}
             <div
-              className="inline-flex items-center gap-2 font-body text-xs tracking-[0.12em]"
+              className="inline-flex items-center gap-1.5 text-xs font-medium"
               style={{ color: accentColor }}
             >
               <Lock size={13} aria-hidden="true" />
-              <span>Ruang Persiapan Undangan</span>
+              <span>Ruang persiapan undangan</span>
             </div>
-            <h1 className="font-display text-3xl sm:text-4xl font-light text-[var(--text-primary)]">
+            <h1 className="text-2xl sm:text-[26px] font-semibold tracking-[-0.02em] text-[var(--ws-text)] leading-tight">
               {title}
             </h1>
-            <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed max-w-[58ch]">
+            <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed max-w-[58ch]">
               Lengkapi cerita dan detail acara pernikahan Anda di bawah ini. Data akan ditinjau oleh{" "}
               {partnerLabel} sebelum undangan ditayangkan. Tautan berlaku hingga{" "}
-              <strong className="font-medium text-[var(--text-primary)]">
+              <strong className="font-semibold text-[var(--ws-text)]">
                 {formatExpiry(expiresAt)}
               </strong>
               .
@@ -449,7 +449,7 @@ export function CustomerAssistedEditorClient({
 
           {designPreviewImage ? (
             <div className="shrink-0 flex sm:flex-col items-center sm:items-end gap-3">
-              <div className="w-20 sm:w-24 aspect-[3/4] overflow-hidden rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-secondary)]">
+              <div className="w-20 sm:w-24 aspect-[3/4] overflow-hidden rounded-[12px] bg-[var(--ws-soft)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={designPreviewImage}
@@ -460,10 +460,10 @@ export function CustomerAssistedEditorClient({
               </div>
               {designLabel ? (
                 <div className="sm:text-right">
-                  <p className="font-body text-[11px] text-[var(--text-tertiary)]">
-                    Desain Pilihan
+                  <p className="text-[11px] text-[var(--ws-text-muted)]">
+                    Desain pilihan
                   </p>
-                  <p className="font-display text-base text-[var(--text-primary)] leading-tight">
+                  <p className="text-sm font-semibold text-[var(--ws-text)] leading-tight">
                     {designLabel}
                   </p>
                 </div>
@@ -475,7 +475,7 @@ export function CustomerAssistedEditorClient({
         {showTabs && availableTabs.length > 1 && (
           <nav
             aria-label="Ruang kerja tautan klien"
-            className="flex items-center gap-5 sm:gap-7 overflow-x-auto no-scrollbar border-b border-[var(--border)]"
+            className="inline-flex items-center gap-1 rounded-[12px] bg-[var(--ws-soft)] p-1 overflow-x-auto no-scrollbar max-w-full"
           >
             {availableTabs.map(({ key, label, Icon }) => {
               const isActive = activeTab === key;
@@ -485,13 +485,13 @@ export function CustomerAssistedEditorClient({
                   type="button"
                   aria-current={isActive ? "page" : undefined}
                   onClick={() => setActiveTab(key)}
-                  className={`inline-flex items-center gap-2 whitespace-nowrap shrink-0 pb-3.5 min-h-[44px] font-body text-sm border-b-2 transition-colors ${
+                  className={`inline-flex items-center gap-2 whitespace-nowrap shrink-0 px-3.5 min-h-[38px] rounded-[9px] text-[13px] transition-colors ${
                     isActive
-                      ? "border-[var(--text-primary)] text-[var(--text-primary)] font-medium"
-                      : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
+                      : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] font-medium"
                   }`}
                 >
-                  <Icon size={15} strokeWidth={1.6} aria-hidden="true" />
+                  <Icon size={15} strokeWidth={1.7} aria-hidden="true" />
                   {label}
                 </button>
               );
@@ -548,42 +548,42 @@ export function CustomerAssistedEditorClient({
         )}
 
         {activeTab === "rsvp" && canRsvpRead && (
-          <section className="space-y-6">
-            <div className="grid grid-cols-2 sm:grid-cols-4 border border-[var(--border)] bg-[var(--bg-elevated)] divide-x divide-y sm:divide-y-0 divide-[var(--border-subtle)]">
-              <div className="p-4 sm:p-5">
-                <p className="eyebrow text-[var(--text-tertiary)]">Total Respons</p>
-                <p className="font-display text-2xl sm:text-3xl tabular-nums text-[var(--text-primary)] mt-1">
+          <section className="space-y-5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="ws-card p-4 sm:p-5">
+                <p className="text-xs font-medium text-[var(--ws-text-muted)]">Total respons</p>
+                <p className="text-2xl sm:text-[28px] font-semibold tabular-nums text-[var(--ws-text)] mt-1">
                   {rsvpStats.total}
                 </p>
               </div>
-              <div className="p-4 sm:p-5">
-                <p className="eyebrow text-[var(--text-tertiary)]">Akan Hadir</p>
-                <p className="font-display text-2xl sm:text-3xl tabular-nums text-[var(--status-success)] mt-1">
+              <div className="ws-card p-4 sm:p-5">
+                <p className="text-xs font-medium text-[var(--ws-text-muted)]">Akan hadir</p>
+                <p className="text-2xl sm:text-[28px] font-semibold tabular-nums text-[var(--status-success)] mt-1">
                   {rsvpStats.attending}
                 </p>
               </div>
-              <div className="p-4 sm:p-5">
-                <p className="eyebrow text-[var(--text-tertiary)]">Berhalangan</p>
-                <p className="font-display text-2xl sm:text-3xl tabular-nums text-[var(--text-secondary)] mt-1">
+              <div className="ws-card p-4 sm:p-5">
+                <p className="text-xs font-medium text-[var(--ws-text-muted)]">Berhalangan</p>
+                <p className="text-2xl sm:text-[28px] font-semibold tabular-nums text-[var(--ws-text-secondary)] mt-1">
                   {rsvpStats.notAttending}
                 </p>
               </div>
-              <div className="p-4 sm:p-5">
-                <p className="eyebrow text-[var(--text-tertiary)]">Estimasi Tamu</p>
-                <p className="font-display text-2xl sm:text-3xl tabular-nums text-[var(--text-primary)] mt-1">
+              <div className="ws-card p-4 sm:p-5">
+                <p className="text-xs font-medium text-[var(--ws-text-muted)]">Estimasi tamu</p>
+                <p className="text-2xl sm:text-[28px] font-semibold tabular-nums text-[var(--ws-text)] mt-1">
                   {rsvpStats.totalGuests}
                 </p>
               </div>
             </div>
 
-            <div className="border border-[var(--border)] bg-[var(--bg-elevated)]">
-              <div className="p-4 sm:p-5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3">
-                <p className="font-body text-xs text-[var(--text-secondary)]">
+            <div className="ws-card overflow-hidden">
+              <div className="p-4 sm:p-5 border-b border-[var(--ws-border-subtle)] flex items-center justify-between gap-3">
+                <p className="text-xs font-medium text-[var(--ws-text-secondary)]">
                   Ringkasan konfirmasi kehadiran (hanya baca)
                 </p>
               </div>
               {rsvpError && (
-                <p className="p-5 font-body text-sm text-[var(--status-error)] border-b border-[var(--border-subtle)]">
+                <p className="p-5 text-sm text-[var(--status-error)] border-b border-[var(--ws-border-subtle)]">
                   {rsvpError}
                 </p>
               )}
@@ -592,24 +592,24 @@ export function CustomerAssistedEditorClient({
                   <LoadingRows rows={3} />
                 </div>
               ) : rsvps.length === 0 ? (
-                <p className="p-10 text-center font-body text-sm text-[var(--text-secondary)]">
+                <p className="p-10 text-center text-sm text-[var(--ws-text-secondary)]">
                   Belum ada konfirmasi RSVP yang masuk.
                 </p>
               ) : (
-                <div className="divide-y divide-[var(--border-subtle)]">
+                <div className="divide-y divide-[var(--ws-border-subtle)]">
                   {rsvps.map((row) => {
                     const attending = row.attendance === "attending";
                     return (
                       <div key={row.id} className="p-4 sm:p-5 space-y-1">
-                        <p className="font-display text-lg text-[var(--text-primary)]">{row.name}</p>
-                        <p className="font-body text-xs tabular-nums text-[var(--text-tertiary)]">
+                        <p className="text-base font-semibold text-[var(--ws-text)]">{row.name}</p>
+                        <p className="text-xs tabular-nums text-[var(--ws-text-muted)]">
                           <span className={attending ? "text-[var(--status-success)] font-medium" : ""}>
                             {attending ? "Hadir" : "Berhalangan"}
                           </span>
                           {attending ? ` · ${row.guest_count ?? 1} tamu` : ""}
                         </p>
                         {row.message && (
-                          <p className="font-body text-sm text-[var(--text-secondary)] pt-1">
+                          <p className="text-sm text-[var(--ws-text-secondary)] pt-1">
                             {row.message}
                           </p>
                         )}
@@ -625,12 +625,12 @@ export function CustomerAssistedEditorClient({
         {activeTab === "content" && canEditContent && (
         <form
           onSubmit={handleSubmit}
-          className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 sm:p-8 space-y-8"
+          className="ws-card p-5 sm:p-7 space-y-7"
         >
           {error ? (
             <div
               role="alert"
-              className="border border-[var(--status-error-border)] bg-[var(--status-error-bg)] px-4 py-3 font-body text-sm text-[var(--status-error)]"
+              className="rounded-[12px] border border-[var(--status-error-border)] bg-[var(--status-error-bg)] px-4 py-3 text-sm text-[var(--status-error)]"
             >
               {error}
             </div>
@@ -639,7 +639,7 @@ export function CustomerAssistedEditorClient({
           {savedAt && !isDirty ? (
             <div
               role="status"
-              className="border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-4 py-3 font-body text-sm text-[var(--status-success)] flex items-start gap-2.5"
+              className="rounded-[12px] border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-4 py-3 text-sm text-[var(--status-success)] flex items-start gap-2.5"
             >
               <Check size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
               <span>
@@ -650,8 +650,8 @@ export function CustomerAssistedEditorClient({
           ) : null}
 
           <fieldset className="space-y-4">
-            <legend className="font-display text-xl font-light text-[var(--text-primary)] border-b border-[var(--border-subtle)] pb-2 w-full">
-              Data Mempelai Wanita
+            <legend className="text-base font-semibold text-[var(--ws-text)] border-b border-[var(--ws-border-subtle)] pb-2 w-full">
+              Data mempelai wanita
             </legend>
             <div className="grid sm:grid-cols-3 gap-4">
               <div className="sm:col-span-2 space-y-1.5">
@@ -736,8 +736,8 @@ export function CustomerAssistedEditorClient({
           </fieldset>
 
           <fieldset className="space-y-4">
-            <legend className="font-display text-xl font-light text-[var(--text-primary)] border-b border-[var(--border-subtle)] pb-2 w-full">
-              Data Mempelai Pria
+            <legend className="text-base font-semibold text-[var(--ws-text)] border-b border-[var(--ws-border-subtle)] pb-2 w-full">
+              Data mempelai pria
             </legend>
             <div className="grid sm:grid-cols-3 gap-4">
               <div className="sm:col-span-2 space-y-1.5">
@@ -822,8 +822,8 @@ export function CustomerAssistedEditorClient({
           </fieldset>
 
           <fieldset className="space-y-4">
-            <legend className="font-display text-xl font-light text-[var(--text-primary)] border-b border-[var(--border-subtle)] pb-2 w-full">
-              Jadwal &amp; Lokasi Acara
+            <legend className="text-base font-semibold text-[var(--ws-text)] border-b border-[var(--ws-border-subtle)] pb-2 w-full">
+              Jadwal &amp; lokasi acara
             </legend>
             <div className="space-y-1.5">
               <label
@@ -933,8 +933,8 @@ export function CustomerAssistedEditorClient({
           </fieldset>
 
           <fieldset className="space-y-4">
-            <legend className="font-display text-xl font-light text-[var(--text-primary)] border-b border-[var(--border-subtle)] pb-2 w-full">
-              Pesan &amp; Kutipan
+            <legend className="text-base font-semibold text-[var(--ws-text)] border-b border-[var(--ws-border-subtle)] pb-2 w-full">
+              Pesan &amp; kutipan
             </legend>
             <div className="space-y-1.5">
               <label
@@ -977,9 +977,9 @@ export function CustomerAssistedEditorClient({
             </div>
           </fieldset>
 
-          <div className="pt-4 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="pt-4 border-t border-[var(--ws-border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-0.5">
-              <p className="font-body text-xs text-[var(--text-secondary)]">
+              <p className="text-xs text-[var(--ws-text-secondary)]">
                 {isDirty
                   ? "Ada perubahan yang belum disimpan."
                   : `Perubahan akan ditinjau oleh ${partnerLabel} sebelum tayang.`}
@@ -988,21 +988,21 @@ export function CustomerAssistedEditorClient({
             <button
               type="submit"
               disabled={saving}
-              className="btn-editorial-filled !w-auto !py-3 !px-6 min-h-[48px] whitespace-nowrap disabled:opacity-60"
+              className="ws-btn-primary px-6 min-h-[46px]"
             >
-              {saving ? "Menyimpan..." : "Simpan Data Undangan"}
+              {saving ? "Menyimpan..." : "Simpan data undangan"}
             </button>
           </div>
         </form>
         )}
 
         {activeTab === "content" && allowMedia ? (
-          <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 sm:p-8 space-y-6">
-            <div className="space-y-1.5 border-b border-[var(--border-subtle)] pb-3">
-              <h2 className="font-display text-2xl font-light text-[var(--text-primary)]">
-                Foto Undangan
+          <section className="ws-card p-5 sm:p-7 space-y-6">
+            <div className="space-y-1 border-b border-[var(--ws-border-subtle)] pb-3">
+              <h2 className="text-lg font-semibold text-[var(--ws-text)]">
+                Foto undangan
               </h2>
-              <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
+              <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed">
                 Gunakan format JPG, PNG, atau WebP dengan ukuran maksimal 5 MB per foto. Foto akan
                 langsung ditinjau oleh {partnerLabel}.
               </p>
@@ -1011,7 +1011,7 @@ export function CustomerAssistedEditorClient({
             {mediaNotice ? (
               <div
                 role={mediaNotice.tone === "error" ? "alert" : "status"}
-                className={`border px-4 py-3 font-body text-sm ${
+                className={`rounded-[12px] border px-4 py-3 text-sm ${
                   mediaNotice.tone === "error"
                     ? "border-[var(--status-error-border)] bg-[var(--status-error-bg)] text-[var(--status-error)]"
                     : "border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]"
@@ -1031,14 +1031,14 @@ export function CustomerAssistedEditorClient({
               ).map((item) => (
                 <div
                   key={item.slot}
-                  className="border border-[var(--border-subtle)] bg-[var(--bg-primary)]/50 p-3.5 space-y-3 flex flex-col justify-between"
+                  className="rounded-[14px] border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-3.5 space-y-3 flex flex-col justify-between"
                 >
                   <div className="space-y-2">
-                    <p className="font-body text-xs font-medium text-[var(--text-primary)]">
+                    <p className="text-xs font-semibold text-[var(--ws-text)]">
                       {item.label}
                     </p>
                     {item.url ? (
-                      <div className="aspect-[4/3] overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-primary)]">
+                      <div className="aspect-[4/3] overflow-hidden rounded-[10px] bg-[var(--ws-soft)]">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={item.url}
@@ -1048,14 +1048,14 @@ export function CustomerAssistedEditorClient({
                         />
                       </div>
                     ) : (
-                      <div className="aspect-[4/3] border border-dashed border-[var(--border)] bg-[var(--bg-primary)] flex items-center justify-center font-body text-xs text-[var(--text-tertiary)]">
+                      <div className="aspect-[4/3] rounded-[10px] border border-dashed border-[var(--ws-border)] bg-[var(--ws-surface)] flex items-center justify-center text-xs text-[var(--ws-text-muted)]">
                         Belum ada foto
                       </div>
                     )}
                   </div>
                   <label
                     htmlFor={`share-photo-${item.slot}`}
-                    className={`min-h-[44px] border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 font-body text-xs text-[var(--text-primary)] inline-flex items-center justify-center gap-1.5 cursor-pointer hover:border-[var(--text-primary)] transition-colors ${
+                    className={`ws-btn-secondary w-full !min-h-[42px] !text-xs cursor-pointer ${
                       uploadingSlot === item.slot ? "opacity-60 pointer-events-none" : ""
                     }`}
                   >
@@ -1063,8 +1063,8 @@ export function CustomerAssistedEditorClient({
                     {uploadingSlot === item.slot
                       ? "Mengunggah..."
                       : item.url
-                        ? "Ganti Foto"
-                        : "Pilih Foto"}
+                        ? "Ganti foto"
+                        : "Pilih foto"}
                   </label>
                   <input
                     id={`share-photo-${item.slot}`}
@@ -1083,20 +1083,20 @@ export function CustomerAssistedEditorClient({
             </div>
 
             {media.hasGallery ? (
-              <div className="pt-5 border-t border-[var(--border-subtle)] space-y-4">
+              <div className="pt-5 border-t border-[var(--ws-border-subtle)] space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="space-y-0.5">
-                    <p className="font-body text-sm font-medium text-[var(--text-primary)]">
-                      Galeri Foto ({media.galleryCount} / {MAX_ASSISTED_GALLERY_COUNT})
+                    <p className="text-sm font-semibold text-[var(--ws-text)]">
+                      Galeri foto ({media.galleryCount} / {MAX_ASSISTED_GALLERY_COUNT})
                     </p>
-                    <p className="font-body text-xs text-[var(--text-secondary)]">
+                    <p className="text-xs text-[var(--ws-text-secondary)]">
                       Tautan ini mendukung hingga {MAX_ASSISTED_GALLERY_COUNT} foto galeri. Untuk
                       menghapus atau menyusun ulang foto, hubungi {partnerLabel}.
                     </p>
                   </div>
                   <label
                     htmlFor="share-photo-gallery"
-                    className={`min-h-[44px] border border-[var(--border)] bg-[var(--bg-primary)] px-4 py-2 font-body text-xs font-medium text-[var(--text-primary)] inline-flex items-center justify-center gap-1.5 cursor-pointer hover:border-[var(--text-primary)] whitespace-nowrap shrink-0 transition-colors ${
+                    className={`ws-btn-secondary !min-h-[42px] !text-xs cursor-pointer shrink-0 ${
                       uploadingSlot === "gallery" ||
                       media.galleryCount >= MAX_ASSISTED_GALLERY_COUNT
                         ? "opacity-60 pointer-events-none"
@@ -1104,7 +1104,7 @@ export function CustomerAssistedEditorClient({
                     }`}
                   >
                     <Upload size={13} aria-hidden="true" />
-                    {uploadingSlot === "gallery" ? "Mengunggah..." : "Tambah ke Galeri"}
+                    {uploadingSlot === "gallery" ? "Mengunggah..." : "Tambah ke galeri"}
                   </label>
                   <input
                     id="share-photo-gallery"
@@ -1127,7 +1127,7 @@ export function CustomerAssistedEditorClient({
                     {galleryItems.map((photo, idx) => (
                       <div
                         key={`${photo.id}-${idx}`}
-                        className="aspect-square overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-primary)]"
+                        className="aspect-square overflow-hidden rounded-[10px] border border-[var(--ws-border-subtle)] bg-[var(--ws-soft)]"
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
@@ -1141,7 +1141,7 @@ export function CustomerAssistedEditorClient({
                     ))}
                   </div>
                 ) : (
-                  <p className="font-body text-xs text-[var(--text-tertiary)]">
+                  <p className="text-xs text-[var(--ws-text-muted)]">
                     Belum ada foto di galeri. Tambahkan foto kenangan favorit Anda di atas.
                   </p>
                 )}
@@ -1151,7 +1151,7 @@ export function CustomerAssistedEditorClient({
         ) : null}
 
         {!hidePlatformCredit ? (
-          <footer className="text-center font-body text-xs text-[var(--text-tertiary)] pt-2">
+          <footer className="text-center text-xs text-[var(--ws-text-muted)] pt-2">
             Didukung oleh {BRAND_NAME}
           </footer>
         ) : null}

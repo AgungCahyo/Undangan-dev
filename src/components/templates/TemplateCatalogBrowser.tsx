@@ -76,36 +76,38 @@ export function TemplateCatalogBrowser({
     category !== "all" || (showTierControls && tierFilter !== "all") || query.trim().length > 0;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <section
         aria-label="Filter dan pencarian desain"
-        className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-[var(--border)] pb-0"
+        className="flex flex-col lg:flex-row lg:items-center justify-between gap-3"
       >
-        <div className="flex items-center gap-5 sm:gap-7 overflow-x-auto no-scrollbar">
-          {CATEGORIES.map((cat) => {
-            const isSelected = category === cat.key;
-            return (
-              <button
-                key={cat.key}
-                type="button"
-                aria-pressed={isSelected}
-                onClick={() => setCategory(cat.key)}
-                className={`whitespace-nowrap shrink-0 pb-3.5 min-h-[44px] inline-flex items-end font-body text-sm border-b-2 transition-colors ${
-                  isSelected
-                    ? "border-[var(--text-primary)] text-[var(--text-primary)] font-medium"
-                    : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                }`}
-              >
-                {cat.label}
-              </button>
-            );
-          })}
+        <div className="flex flex-wrap items-center gap-3 min-w-0">
+          <div className="inline-flex items-center gap-1 rounded-[12px] bg-[var(--ws-soft)] p-1 overflow-x-auto no-scrollbar max-w-full">
+            {CATEGORIES.map((cat) => {
+              const isSelected = category === cat.key;
+              return (
+                <button
+                  key={cat.key}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => setCategory(cat.key)}
+                  className={`whitespace-nowrap shrink-0 px-3.5 min-h-[36px] rounded-[9px] text-[13px] transition-colors ${
+                    isSelected
+                      ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
+                      : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] font-medium"
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              );
+            })}
+          </div>
 
           {showTierControls ? (
             <div
               role="group"
               aria-label="Filter jenis desain"
-              className="inline-flex items-center gap-3 pl-4 ml-1 border-l border-[var(--border)] shrink-0 pb-3.5"
+              className="inline-flex items-center gap-1 rounded-[12px] bg-[var(--ws-soft)] p-1 shrink-0"
             >
               {TIER_FILTERS.map((tf) => {
                 const isSelected = tierFilter === tf.key;
@@ -115,10 +117,10 @@ export function TemplateCatalogBrowser({
                     type="button"
                     aria-pressed={isSelected}
                     onClick={() => setTierFilter(tf.key)}
-                    className={`whitespace-nowrap shrink-0 font-body text-xs transition-colors ${
+                    className={`whitespace-nowrap shrink-0 px-3 min-h-[36px] rounded-[9px] text-xs transition-colors ${
                       isSelected
-                        ? "text-[var(--accent)] font-medium underline underline-offset-4"
-                        : "text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+                        ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
+                        : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] font-medium"
                     }`}
                   >
                     {tf.label}
@@ -129,12 +131,12 @@ export function TemplateCatalogBrowser({
           ) : null}
         </div>
 
-        <div className="flex items-center gap-3 w-full lg:w-auto pb-3">
+        <div className="flex items-center gap-3 w-full lg:w-auto shrink-0">
           <div className="relative flex-1 lg:w-64">
             <Search
               size={15}
               aria-hidden="true"
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)]"
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--ws-text-muted)]"
             />
             <input
               type="search"
@@ -142,20 +144,20 @@ export function TemplateCatalogBrowser({
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Cari gaya atau warna..."
               aria-label="Cari desain"
-              className="input-box pl-9 pr-8 min-h-[42px]"
+              className="w-full min-h-[42px] rounded-[11px] border border-[var(--ws-border)] bg-[var(--ws-surface)] pl-9 pr-8 text-sm text-[var(--ws-text)] placeholder:text-[var(--ws-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--ws-accent)]/25"
             />
             {query ? (
               <button
                 type="button"
                 onClick={() => setQuery("")}
                 aria-label="Hapus pencarian"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--ws-text-muted)] hover:text-[var(--ws-text)]"
               >
                 <X size={14} aria-hidden="true" />
               </button>
             ) : null}
           </div>
-          <span className="font-body text-xs text-[var(--text-tertiary)] tabular-nums whitespace-nowrap shrink-0">
+          <span className="text-xs text-[var(--ws-text-muted)] tabular-nums whitespace-nowrap shrink-0">
             {filtered.length} desain
           </span>
         </div>
@@ -175,15 +177,15 @@ export function TemplateCatalogBrowser({
                   setTierFilter("all");
                   setQuery("");
                 }}
-                className="btn-editorial-sm min-h-[44px]"
+                className="ws-btn-secondary"
               >
-                Reset Filter
+                Reset filter
               </button>
             ) : null
           }
         />
       ) : (
-        <div className="grid gap-x-7 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {filtered.map((item, idx) => (
             <TemplateCatalogCard
               key={item.slug}

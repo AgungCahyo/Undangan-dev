@@ -483,7 +483,17 @@ body {
   --text-tertiary: var(--ws-text-muted);
   --border: var(--ws-border);
   --border-subtle: var(--ws-border-subtle);
-  --radius-control: 10px;
+  --accent: var(--ws-accent);
+  --accent-text: #7a462f;
+  --accent-bg: var(--ws-accent-soft);
+  --accent-muted: #d6c5b5;
+  --surface-linen: var(--ws-soft);
+  --surface-ink: #2b1e1a;
+  --surface-ink-fg: #faf6f2;
+  --surface-ink-muted: #cbbeb2;
+  --surface-ink-border: #42312b;
+  --shadow-soft: var(--ws-shadow-card);
+  --radius-control: 11px;
   --radius-surface: 16px;
   font-family: var(--font-jakarta), var(--font-dm-sans), system-ui, sans-serif;
   background-color: var(--ws-canvas);
@@ -505,6 +515,61 @@ body {
   font-family: var(--font-cormorant), Georgia, "Times New Roman", serif;
 }
 
+.kn-workspace .eyebrow {
+  font-family: var(--font-jakarta), var(--font-dm-sans), system-ui, sans-serif;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--ws-text-muted);
+}
+
+.kn-workspace .input-box {
+  border-radius: 11px;
+  border-color: var(--ws-border);
+  background-color: var(--ws-surface);
+  font-family: var(--font-jakarta), var(--font-dm-sans), system-ui, sans-serif;
+}
+
+.kn-workspace .input-box:focus {
+  border-color: var(--ws-accent);
+  box-shadow: 0 0 0 3px rgba(143, 87, 60, 0.14);
+}
+
+.kn-workspace .btn-editorial-filled {
+  border-radius: 11px;
+  background-color: var(--ws-primary);
+  border-color: var(--ws-primary);
+  color: #ffffff;
+  font-family: var(--font-jakarta), var(--font-dm-sans), system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.kn-workspace .btn-editorial-filled:hover:not(:disabled) {
+  background-color: var(--ws-primary-hover);
+  border-color: var(--ws-primary-hover);
+}
+
+.kn-workspace .btn-editorial-sm {
+  border-radius: 11px;
+  border-color: var(--ws-border);
+  background-color: var(--ws-surface);
+  color: var(--ws-text);
+  font-family: var(--font-jakarta), var(--font-dm-sans), system-ui, sans-serif;
+  font-weight: 500;
+}
+
+.kn-workspace .btn-editorial-sm:hover:not(:disabled) {
+  background-color: var(--ws-soft);
+  border-color: #d6ccc0;
+}
+
+.kn-workspace .btn-editorial-danger {
+  border-radius: 11px;
+  font-family: var(--font-jakarta), var(--font-dm-sans), system-ui, sans-serif;
+  font-weight: 500;
+}
+
 .ws-card {
   background-color: var(--ws-surface);
   border: 1px solid var(--ws-border-subtle);
@@ -516,6 +581,28 @@ body {
   background-color: var(--ws-soft);
   border: 1px solid var(--ws-border-subtle);
   border-radius: 16px;
+}
+
+.ws-input {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 11px;
+  border: 1px solid var(--ws-border);
+  background-color: var(--ws-surface);
+  padding: 0.5rem 0.875rem;
+  font-size: 0.9375rem;
+  color: var(--ws-text);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.ws-input::placeholder {
+  color: var(--ws-text-muted);
+}
+
+.ws-input:focus {
+  outline: none;
+  border-color: var(--ws-accent);
+  box-shadow: 0 0 0 3px rgba(143, 87, 60, 0.14);
 }
 
 .ws-btn-primary {

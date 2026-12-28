@@ -26,14 +26,14 @@ export function TemplatesGalleryClient({
       <>
         <Link
           href={`/templates/${item.slug}`}
-          className="inline-flex items-center gap-1.5 min-h-[44px] font-body text-sm text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent)] whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 min-h-[40px] text-sm font-medium text-[var(--ws-text)] hover:text-[var(--accent-text)] whitespace-nowrap transition-colors"
         >
           <Eye size={14} aria-hidden="true" />
           Lihat contoh
         </Link>
         <Link
           href={`/dashboard?template=${encodeURIComponent(item.slug)}`}
-          className="inline-flex items-center gap-1.5 min-h-[44px] font-body text-sm font-medium text-[var(--accent-text)] hover:text-[var(--text-primary)] whitespace-nowrap transition-colors"
+          className="inline-flex items-center gap-1.5 min-h-[40px] text-sm font-semibold text-[var(--accent-text)] hover:text-[var(--ws-text)] whitespace-nowrap transition-colors"
         >
           Pilih desain
           <ArrowRight size={13} aria-hidden="true" />
@@ -44,33 +44,33 @@ export function TemplatesGalleryClient({
   );
 
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col">
+    <div className="kn-workspace min-h-screen bg-[var(--ws-canvas)] text-[var(--ws-text)] flex flex-col">
       <PublicHeader active="templates" />
 
       <main className="flex-1">
-        {/* Curatorial Collection Masthead */}
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-12 md:pt-14 md:pb-16 space-y-10">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[var(--border)] pb-8">
-            <div className="space-y-2.5 max-w-2xl">
-              <p className="font-body text-xs tracking-[0.16em] text-[var(--accent)]">
+        {/* Collection Masthead */}
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-10 md:pt-12 md:pb-12 space-y-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 pb-6 border-b border-[var(--ws-border-subtle)]">
+            <div className="space-y-2 max-w-2xl">
+              <p className="text-xs font-medium text-[var(--accent-text)]">
                 Katalog Desain KalaNikah
               </p>
-              <h1 className="font-display text-4xl sm:text-5xl font-light tracking-tight leading-[1.08] text-[var(--text-primary)]">
+              <h1 className="text-3xl sm:text-4xl font-semibold tracking-[-0.025em] leading-[1.12] text-[var(--ws-text)]">
                 Koleksi desain yang dirancang untuk dikenang.
               </h1>
             </div>
-            <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed max-w-sm">
+            <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed max-w-sm">
               Coba seluruh desain secara gratis. Warna, foto, dan lagu tetap bisa diganti kapan saja
               tanpa kehilangan data.
             </p>
           </div>
 
-          {/* Editorial Spotlight Plate */}
+          {/* Spotlight Card */}
           {featured && featuredPalette ? (
-            <div className="grid gap-8 lg:grid-cols-12 items-center rounded-[var(--radius-surface)] bg-[var(--surface-linen)] p-5 sm:p-8 lg:p-10">
+            <div className="ws-card grid gap-7 lg:grid-cols-12 items-center p-5 sm:p-7">
               <Link
                 href={`/templates/${featured.slug}`}
-                className="lg:col-span-7 block group overflow-hidden rounded-[var(--radius-control)] aspect-[4/3] bg-[var(--bg-secondary)]"
+                className="lg:col-span-7 block group overflow-hidden rounded-xl aspect-[4/3] bg-[var(--ws-soft)]"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -86,43 +86,43 @@ export function TemplatesGalleryClient({
               </Link>
 
               <div className="lg:col-span-5 space-y-4">
-                <div className="flex items-center justify-between gap-2 font-body text-xs text-[var(--text-tertiary)]">
+                <div className="flex items-center justify-between gap-2 text-xs text-[var(--ws-text-muted)]">
                   <span>
                     Sorotan · {TEMPLATE_CATEGORY_LABELS[featured.category]} · {featuredPalette.label}
                   </span>
                   <span className="inline-flex items-center gap-1.5" aria-hidden="true">
                     <span
-                      className="h-3 w-3 border border-[var(--border)]"
+                      className="h-3 w-3 rounded-full border border-[var(--ws-border)]"
                       style={{ backgroundColor: featuredPalette.bgPrimary }}
                     />
                     <span
-                      className="h-3 w-3 border border-[var(--border)]"
+                      className="h-3 w-3 rounded-full border border-[var(--ws-border)]"
                       style={{ backgroundColor: featuredPalette.accent }}
                     />
                   </span>
                 </div>
-                <h2 className="font-display text-3xl sm:text-4xl font-light text-[var(--text-primary)] leading-tight">
+                <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[var(--ws-text)] leading-tight">
                   {featured.label}
                 </h2>
-                <p className="font-body text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
+                <p className="text-sm sm:text-base text-[var(--ws-text-secondary)] leading-relaxed">
                   {featured.description}
                 </p>
                 {featured.fontPairing ? (
-                  <p className="font-body text-xs text-[var(--text-tertiary)]">
+                  <p className="text-xs text-[var(--ws-text-muted)]">
                     Tipografi: {featured.fontPairing}
                   </p>
                 ) : null}
-                <div className="pt-2 flex flex-wrap items-center gap-4">
+                <div className="pt-2 flex flex-wrap items-center gap-3">
                   <Link
                     href={`/dashboard?template=${encodeURIComponent(featured.slug)}`}
-                    className="btn-editorial-filled !w-auto !py-2.5 !px-6 min-h-[46px] inline-flex items-center gap-2 whitespace-nowrap"
+                    className="ws-btn-primary whitespace-nowrap"
                   >
                     Pilih Desain Ini
                     <ArrowRight size={14} aria-hidden="true" />
                   </Link>
                   <Link
                     href={`/templates/${featured.slug}`}
-                    className="inline-flex items-center min-h-[44px] font-body text-sm text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent)] whitespace-nowrap"
+                    className="ws-btn-secondary whitespace-nowrap"
                   >
                     Lihat pratinjau penuh
                   </Link>

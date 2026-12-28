@@ -196,21 +196,17 @@ export function DashboardClient({
           <button
             type="button"
             onClick={() => setPreviewTemplate(item)}
-            className="inline-flex items-center gap-1.5 min-h-[44px] font-body text-xs text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)] whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 min-h-[40px] text-xs font-medium text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] whitespace-nowrap transition-colors"
           >
-            <Eye size={13} strokeWidth={1.7} aria-hidden="true" />
-            Lihat Contoh
+            <Eye size={14} strokeWidth={1.7} aria-hidden="true" />
+            Lihat contoh
           </button>
           <button
             type="button"
             onClick={() => handleSelectTemplate(item.key)}
-            className={`${
-              isSelected
-                ? "btn-editorial-sm border-[var(--text-primary)] text-[var(--text-primary)]"
-                : "btn-editorial-filled !w-auto !py-2.5 !px-4"
-            } inline-flex items-center justify-center min-h-[44px] whitespace-nowrap`}
+            className={isSelected ? "ws-btn-secondary !min-h-[40px] !px-4 !text-xs" : "ws-btn-primary !min-h-[40px] !px-4 !text-xs"}
           >
-            {isSelected ? "Dipilih" : "Pilih Desain"}
+            {isSelected ? "Dipilih" : "Pilih desain"}
           </button>
         </>
       );
@@ -473,11 +469,11 @@ export function DashboardClient({
                   <section
                     ref={createPanelRef}
                     aria-label="Buat draft undangan dari desain"
-                    className="scroll-mt-24 rounded-[var(--radius-surface)] border border-[var(--border)] bg-[var(--surface-linen)] p-5 sm:p-8 space-y-6"
+                    className="scroll-mt-24 ws-card p-5 sm:p-7 space-y-6"
                   >
-                    <div className="flex items-start justify-between gap-4 border-b border-[var(--border)] pb-5">
+                    <div className="flex items-start justify-between gap-4 border-b border-[var(--ws-border-subtle)] pb-5">
                       <div className="flex items-center gap-4 sm:gap-5 min-w-0">
-                        <div className="w-24 sm:w-28 aspect-[4/3] shrink-0 overflow-hidden rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-secondary)]">
+                        <div className="w-24 sm:w-28 aspect-[4/3] shrink-0 overflow-hidden rounded-[12px] bg-[var(--ws-soft)]">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={selectedImgSrc}
@@ -489,18 +485,18 @@ export function DashboardClient({
                           />
                         </div>
                         <div className="min-w-0 space-y-1">
-                          <p className="font-body text-xs font-medium text-[var(--accent-text)]">
-                            Buat Draft dari Desain
+                          <p className="text-xs font-medium text-[var(--ws-accent)]">
+                            Buat draft dari desain
                           </p>
-                          <h2 className="font-display text-2xl sm:text-3xl font-light text-[var(--text-primary)] leading-tight truncate">
+                          <h2 className="text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-[var(--ws-text)] leading-tight truncate">
                             {selectedLabel}
                           </h2>
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-body text-xs text-[var(--text-secondary)]">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--ws-text-secondary)]">
                             {selectedPalette ? (
                               <span className="inline-flex items-center gap-1.5">
                                 <span
                                   aria-hidden="true"
-                                  className="h-2.5 w-2.5 border border-[var(--border)] shrink-0"
+                                  className="h-2.5 w-2.5 rounded-full border border-[var(--ws-border)] shrink-0"
                                   style={{ backgroundColor: selectedPalette.accent }}
                                 />
                                 {selectedPalette.label}
@@ -511,137 +507,137 @@ export function DashboardClient({
                               <button
                                 type="button"
                                 onClick={() => setPreviewTemplate(selectedTemplate)}
-                                className="inline-flex items-center gap-1 underline underline-offset-4 hover:text-[var(--text-primary)] whitespace-nowrap"
+                                className="inline-flex items-center gap-1 font-medium text-[var(--ws-accent)] hover:underline whitespace-nowrap"
                               >
                                 Lihat pratinjau penuh
-                                <Eye size={11} aria-hidden="true" />
+                                <Eye size={12} aria-hidden="true" />
                               </button>
                             ) : (
                               <Link
                                 href={`/templates/${selectedSlug}?from=dashboard`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 underline underline-offset-4 hover:text-[var(--text-primary)] whitespace-nowrap"
+                                className="inline-flex items-center gap-1 font-medium text-[var(--ws-accent)] hover:underline whitespace-nowrap"
                               >
                                 Lihat pratinjau penuh
-                                <ExternalLink size={11} aria-hidden="true" />
+                                <ExternalLink size={12} aria-hidden="true" />
                               </Link>
                             )}
                           </div>
                         </div>
                       </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowCreate(false)}
+                        aria-label="Tutup form pembuatan undangan"
+                        className="min-h-[44px] min-w-[44px] rounded-[11px] inline-flex items-center justify-center -mr-2 text-[var(--ws-text-muted)] hover:bg-[var(--ws-soft)] hover:text-[var(--ws-text)] shrink-0 transition-colors"
+                      >
+                        <X size={18} aria-hidden="true" />
+                      </button>
+                    </div>
+
+                    <form onSubmit={handleCreate} className="space-y-5">
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <div>
+                          <label htmlFor="create-title" className="block text-xs font-medium text-[var(--ws-text-secondary)] mb-1.5">
+                            Judul undangan
+                          </label>
+                          <input
+                            id="create-title"
+                            type="text"
+                            required
+                            value={title}
+                            onChange={(e) => handleTitleChange(e.target.value)}
+                            placeholder="Mis. Rina & Bagas Wedding"
+                            maxLength={120}
+                            className="ws-input"
+                          />
+                        </div>
+                        <div>
+                          <label htmlFor="create-slug" className="block text-xs font-medium text-[var(--ws-text-secondary)] mb-1.5">
+                            Tautan undangan
+                          </label>
+                          <input
+                            id="create-slug"
+                            type="text"
+                            required
+                            value={slug}
+                            onChange={(e) => {
+                              setSlugTouched(true);
+                              setSlug(e.target.value.toLowerCase());
+                            }}
+                            placeholder="rina-bagas"
+                            maxLength={81}
+                            className="ws-input font-mono text-sm"
+                          />
+                          <p className="mt-1.5 font-mono text-[11px] text-[var(--ws-text-muted)] truncate">
+                            Pratinjau tautan: /i/{previewSlug}
+                          </p>
+                        </div>
+                        <div>
+                          <label htmlFor="create-bride" className="block text-xs font-medium text-[var(--ws-text-secondary)] mb-1.5">
+                            Nama panggilan mempelai wanita
+                          </label>
+                          <input
+                            id="create-bride"
+                            type="text"
+                            value={brideName}
+                            onChange={(e) => setBrideName(e.target.value)}
+                            placeholder="Rina"
+                            maxLength={40}
+                            className="ws-input"
+                          />
+                        </div>
+                        <div>
+                          <label htmlFor="create-groom" className="block text-xs font-medium text-[var(--ws-text-secondary)] mb-1.5">
+                            Nama panggilan mempelai pria
+                          </label>
+                          <input
+                            id="create-groom"
+                            type="text"
+                            value={groomName}
+                            onChange={(e) => setGroomName(e.target.value)}
+                            placeholder="Bagas"
+                            maxLength={40}
+                            className="ws-input"
+                          />
+                        </div>
+                        <div>
+                          <label htmlFor="create-date" className="block text-xs font-medium text-[var(--ws-text-secondary)] mb-1.5">
+                            Tanggal acara utama
+                          </label>
+                          <input
+                            id="create-date"
+                            type="date"
+                            value={weddingDate}
+                            onChange={(e) => setWeddingDate(e.target.value)}
+                            className="ws-input"
+                          />
+                        </div>
+                      </div>
+
+                      {error ? (
+                        <InlineFeedback kind="error" message={error} onDismiss={() => setError(null)} />
+                      ) : null}
+
+                      <div className="flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t border-[var(--ws-border-subtle)]">
                         <button
                           type="button"
                           onClick={() => setShowCreate(false)}
-                          aria-label="Tutup form pembuatan undangan"
-                          className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center -mr-2 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] shrink-0"
+                          className="ws-btn-secondary"
                         >
-                          <X size={18} aria-hidden="true" />
+                          Batal
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={submitting || !title.trim() || !slug.trim()}
+                          className="ws-btn-primary px-6"
+                        >
+                          {submitting ? "Membuat draft..." : "Buat draft undangan"}
                         </button>
                       </div>
-
-                      <form onSubmit={handleCreate} className="space-y-5">
-                        <div className="grid gap-4 sm:grid-cols-2">
-                          <div>
-                            <label htmlFor="create-title" className="eyebrow block mb-1.5">
-                              Judul Undangan
-                            </label>
-                            <input
-                              id="create-title"
-                              type="text"
-                              required
-                              value={title}
-                              onChange={(e) => handleTitleChange(e.target.value)}
-                              placeholder="Mis. Rina & Bagas Wedding"
-                              maxLength={120}
-                              className="input-box bg-[var(--bg-elevated)]"
-                            />
-                          </div>
-                          <div>
-                            <label htmlFor="create-slug" className="eyebrow block mb-1.5">
-                              Tautan Undangan
-                            </label>
-                            <input
-                              id="create-slug"
-                              type="text"
-                              required
-                              value={slug}
-                              onChange={(e) => {
-                                setSlugTouched(true);
-                                setSlug(e.target.value.toLowerCase());
-                              }}
-                              placeholder="rina-bagas"
-                              maxLength={81}
-                              className="input-box bg-[var(--bg-elevated)] font-mono"
-                            />
-                            <p className="mt-1.5 font-mono text-[11px] text-[var(--text-tertiary)] truncate">
-                              Pratinjau tautan: /i/{previewSlug}
-                            </p>
-                          </div>
-                          <div>
-                            <label htmlFor="create-bride" className="eyebrow block mb-1.5">
-                              Nama Panggilan Mempelai Wanita
-                            </label>
-                            <input
-                              id="create-bride"
-                              type="text"
-                              value={brideName}
-                              onChange={(e) => setBrideName(e.target.value)}
-                              placeholder="Rina"
-                              maxLength={40}
-                              className="input-box bg-[var(--bg-elevated)]"
-                            />
-                          </div>
-                          <div>
-                            <label htmlFor="create-groom" className="eyebrow block mb-1.5">
-                              Nama Panggilan Mempelai Pria
-                            </label>
-                            <input
-                              id="create-groom"
-                              type="text"
-                              value={groomName}
-                              onChange={(e) => setGroomName(e.target.value)}
-                              placeholder="Bagas"
-                              maxLength={40}
-                              className="input-box bg-[var(--bg-elevated)]"
-                            />
-                          </div>
-                          <div>
-                            <label htmlFor="create-date" className="eyebrow block mb-1.5">
-                              Tanggal Acara Utama
-                            </label>
-                            <input
-                              id="create-date"
-                              type="date"
-                              value={weddingDate}
-                              onChange={(e) => setWeddingDate(e.target.value)}
-                              className="input-box bg-[var(--bg-elevated)]"
-                            />
-                          </div>
-                        </div>
-
-                        {error ? (
-                          <InlineFeedback kind="error" message={error} onDismiss={() => setError(null)} />
-                        ) : null}
-
-                        <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-[var(--border)]">
-                          <button
-                            type="button"
-                            onClick={() => setShowCreate(false)}
-                            className="btn-editorial-sm min-h-[44px] whitespace-nowrap"
-                          >
-                            Batal
-                          </button>
-                          <button
-                            type="submit"
-                            disabled={submitting || !title.trim() || !slug.trim()}
-                            className="btn-editorial-filled !w-auto !py-2.5 !px-6 min-h-[44px] whitespace-nowrap"
-                          >
-                            {submitting ? "Membuat Draft..." : "Buat Draft Undangan"}
-                          </button>
-                        </div>
-                      </form>
-                    </section>
+                    </form>
+                  </section>
                   ) : null}
 
                 {templates.length > 0 ? (
@@ -726,9 +722,9 @@ export function DashboardClient({
                       <button
                         type="button"
                         onClick={() => setActiveView("templates")}
-                        className="btn-editorial-filled !w-auto !py-2.5 !px-6 min-h-[44px]"
+                        className="ws-btn-primary px-6"
                       >
-                        Lihat Koleksi Desain
+                        Lihat koleksi desain
                       </button>
                     }
                   />
@@ -743,9 +739,9 @@ export function DashboardClient({
                           setSearch("");
                           setStatusFilter("all");
                         }}
-                        className="btn-editorial-sm min-h-[44px]"
+                        className="ws-btn-secondary"
                       >
-                        Reset Filter
+                        Reset filter
                       </button>
                     }
                   />
@@ -789,12 +785,12 @@ export function DashboardClient({
                                 className="h-full w-full object-cover object-[50%_22%]"
                               />
                             ) : (
-                              <div className="h-full w-full flex flex-col items-center justify-center p-5 text-center bg-[var(--surface-linen)]">
+                              <div className="h-full w-full flex flex-col items-center justify-center p-5 text-center bg-[var(--ws-soft)]">
                                 <span
-                                  className="h-3 w-3 mb-2.5 border border-[var(--border)]"
-                                  style={{ backgroundColor: preview?.accentColor ?? "var(--accent)" }}
+                                  className="h-3 w-3 rounded-full mb-2.5 border border-[var(--ws-border)]"
+                                  style={{ backgroundColor: preview?.accentColor ?? "var(--ws-accent)" }}
                                 />
-                                <span className="font-display text-xl font-light text-[var(--text-primary)] line-clamp-2">
+                                <span className="font-editorial-specimen text-xl text-[var(--ws-text)] line-clamp-2">
                                   {preview?.coupleLabel ?? inv.title}
                                 </span>
                               </div>
@@ -806,19 +802,19 @@ export function DashboardClient({
                             <div className="space-y-2.5">
                               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                                 <StatusText tone={statusTone} label={statusLabel} />
-                                <span className="font-mono text-xs text-[var(--text-tertiary)] truncate">
+                                <span className="font-mono text-xs text-[var(--ws-text-muted)] truncate">
                                   {`/i/${inv.slug}`}
                                 </span>
                               </div>
 
                               <div>
-                                <h2 className="font-display text-2xl sm:text-3xl font-light text-[var(--text-primary)] leading-snug">
+                                <h2 className="text-lg sm:text-xl font-semibold tracking-[-0.015em] text-[var(--ws-text)] leading-snug">
                                   {inv.title}
                                 </h2>
-                                <p className="font-body text-xs sm:text-sm text-[var(--text-secondary)] mt-1.5">
+                                <p className="text-xs sm:text-sm text-[var(--ws-text-secondary)] mt-1">
                                   {customerStatus.hasPaidPlan ? (
                                     <>
-                                      <span className="font-medium text-[var(--text-primary)]">
+                                      <span className="font-medium text-[var(--ws-text)]">
                                         Paket {customerStatus.packageLabel}
                                       </span>
                                       {customerStatus.hasCustomDomainAddon ? " + Domain Pribadi" : ""}
@@ -833,14 +829,14 @@ export function DashboardClient({
                                   )}
                                 </p>
                                 {inv.primaryEventDate ? (
-                                  <p className="font-body text-xs text-[var(--text-tertiary)] mt-1">
+                                  <p className="text-xs text-[var(--ws-text-muted)] mt-1">
                                     Acara: {inv.primaryEventDate}
                                     {customerStatus.statusKey !== "free_draft"
                                       ? ` · ${customerStatus.nextActionHint}`
                                       : ""}
                                   </p>
                                 ) : customerStatus.statusKey !== "free_draft" ? (
-                                  <p className="font-body text-xs text-[var(--text-tertiary)] mt-1">
+                                  <p className="text-xs text-[var(--ws-text-muted)] mt-1">
                                     {customerStatus.nextActionHint}
                                   </p>
                                 ) : null}
@@ -852,13 +848,13 @@ export function DashboardClient({
                                     e.preventDefault();
                                     void handleSaveSlug(inv);
                                   }}
-                                  className="pt-3 space-y-2 border-t border-[var(--border-subtle)]"
+                                  className="pt-3 space-y-2 border-t border-[var(--ws-border-subtle)]"
                                 >
                                   <label
                                     htmlFor={`slug-edit-${inv.id}`}
-                                    className="eyebrow block text-[10px]"
+                                    className="block text-xs font-medium text-[var(--ws-text-secondary)]"
                                   >
-                                    Tautan Undangan Baru (/i/...)
+                                    Tautan undangan baru (/i/...)
                                   </label>
                                   <div className="flex flex-wrap items-center gap-2">
                                     <input
@@ -868,12 +864,12 @@ export function DashboardClient({
                                       onChange={(e) => setSlugDraft(e.target.value.toLowerCase())}
                                       maxLength={81}
                                       placeholder="nama-pasangan"
-                                      className="input-box font-mono w-full sm:w-auto sm:flex-1 sm:min-w-[180px]"
+                                      className="ws-input font-mono text-sm w-full sm:w-auto sm:flex-1 sm:min-w-[180px]"
                                     />
                                     <button
                                       type="submit"
                                       disabled={savingSlugId === inv.id || !slugDraft.trim()}
-                                      className="btn-editorial-filled !w-auto !py-2 !px-4 min-h-[44px] text-xs whitespace-nowrap"
+                                      className="ws-btn-primary !min-h-[42px] !text-xs"
                                     >
                                       {savingSlugId === inv.id ? "Menyimpan..." : "Simpan"}
                                     </button>
@@ -884,13 +880,13 @@ export function DashboardClient({
                                         setEditingSlugId(null);
                                         setSlugDraft("");
                                       }}
-                                      className="btn-editorial-sm min-h-[44px] !px-4 text-xs whitespace-nowrap"
+                                      className="ws-btn-secondary !min-h-[42px] !text-xs"
                                     >
                                       Batal
                                     </button>
                                   </div>
                                   {inv.status === "published" ? (
-                                    <p className="font-body text-[11px] text-[var(--text-tertiary)]">
+                                    <p className="text-[11px] text-[var(--ws-text-muted)]">
                                       Tautan lama /i/{inv.slug} akan dialihkan otomatis ke tautan baru.
                                     </p>
                                   ) : null}
@@ -898,34 +894,33 @@ export function DashboardClient({
                               ) : null}
                             </div>
 
-                            <div className="flex flex-wrap items-center gap-2.5 pt-3 border-t border-[var(--border-subtle)]">
+                            <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-[var(--ws-border-subtle)]">
                               {inv.status === "archived" ? (
                                 <button
                                   type="button"
                                   disabled={restoringId === inv.id}
                                   onClick={() => void handleRestore(inv)}
-                                  className="btn-editorial-filled !w-auto !py-2.5 !px-5 inline-flex items-center gap-1.5 min-h-[44px] whitespace-nowrap"
+                                  className="ws-btn-primary !min-h-[40px] !text-xs"
                                 >
-                                  <RotateCcw size={13} strokeWidth={1.7} aria-hidden="true" />
-                                  {restoringId === inv.id ? "Memulihkan..." : "Buka Kembali"}
+                                  <RotateCcw size={14} strokeWidth={1.7} aria-hidden="true" />
+                                  {restoringId === inv.id ? "Memulihkan..." : "Buka kembali"}
                                 </button>
                               ) : (
                                 <>
-                                  {/* Primary CTA per exact status rule */}
                                   {customerStatus.statusKey === "pending_payment" ? (
                                     <Link
                                       href={`/dashboard/${inv.id}/publish`}
-                                      className="btn-editorial-filled !w-auto !py-2.5 !px-5 inline-flex items-center gap-1.5 min-h-[44px] whitespace-nowrap"
+                                      className="ws-btn-primary !min-h-[40px] !text-xs"
                                     >
-                                      Lanjutkan Pembayaran
+                                      Lanjutkan pembayaran
                                     </Link>
                                   ) : customerStatus.statusKey === "paid_ready" ? (
                                     <Link
                                       href={`/dashboard/${inv.id}/publish`}
-                                      className="btn-editorial-filled !w-auto !py-2.5 !px-5 inline-flex items-center gap-1.5 min-h-[44px] whitespace-nowrap"
+                                      className="ws-btn-primary !min-h-[40px] !text-xs"
                                     >
                                       <Send size={13} strokeWidth={1.7} aria-hidden="true" />
-                                      Terbitkan Undangan
+                                      Terbitkan undangan
                                     </Link>
                                   ) : customerStatus.statusKey === "expiring_soon" ? (
                                     <Link
@@ -934,11 +929,11 @@ export function DashboardClient({
                                           ? `/dashboard/${inv.id}/publish`
                                           : `/dashboard/billing?invitation=${inv.id}`
                                       }
-                                      className="btn-editorial-filled !w-auto !py-2.5 !px-5 inline-flex items-center gap-1.5 min-h-[44px] whitespace-nowrap"
+                                      className="ws-btn-primary !min-h-[40px] !text-xs"
                                     >
                                       {tenantType !== "personal"
-                                        ? "Kelola Masa Aktif"
-                                        : "Perpanjang Masa Aktif"}
+                                        ? "Kelola masa aktif"
+                                        : "Perpanjang masa aktif"}
                                     </Link>
                                   ) : customerStatus.statusKey === "expired" ? (
                                     <Link
@@ -947,36 +942,35 @@ export function DashboardClient({
                                           ? `/dashboard/${inv.id}/publish`
                                           : `/dashboard/billing?invitation=${inv.id}`
                                       }
-                                      className="btn-editorial-filled !w-auto !py-2.5 !px-5 inline-flex items-center gap-1.5 min-h-[44px] whitespace-nowrap"
+                                      className="ws-btn-primary !min-h-[40px] !text-xs"
                                     >
-                                      Aktifkan Kembali
+                                      Aktifkan kembali
                                     </Link>
                                   ) : customerStatus.statusKey === "active" ? (
                                     <Link
                                       href={`/dashboard/${inv.id}`}
-                                      className="btn-editorial-filled !w-auto !py-2.5 !px-5 inline-flex items-center gap-1.5 min-h-[44px] whitespace-nowrap"
+                                      className="ws-btn-primary !min-h-[40px] !text-xs"
                                     >
                                       <Pencil size={13} strokeWidth={1.7} aria-hidden="true" />
-                                      Kelola Undangan
+                                      Kelola undangan
                                     </Link>
                                   ) : (
                                     <Link
                                       href={`/dashboard/${inv.id}`}
-                                      className="btn-editorial-filled !w-auto !py-2.5 !px-5 inline-flex items-center gap-1.5 min-h-[44px] whitespace-nowrap"
+                                      className="ws-btn-primary !min-h-[40px] !text-xs"
                                     >
                                       <Pencil size={13} strokeWidth={1.7} aria-hidden="true" />
-                                      Lanjutkan Edit
+                                      Lanjutkan edit
                                     </Link>
                                   )}
 
-                                  {/* Contextual secondary CTAs */}
                                   {customerStatus.statusKey === "free_draft" && (
                                     <Link
                                       href={`/dashboard/${inv.id}/publish`}
-                                      className="btn-editorial-sm min-h-[44px] text-[var(--accent)] border-[var(--accent)]/50 whitespace-nowrap"
+                                      className="ws-btn-soft !min-h-[40px] !text-xs"
                                     >
                                       <Send size={13} strokeWidth={1.7} aria-hidden="true" />
-                                      Terbitkan Undangan
+                                      Terbitkan
                                     </Link>
                                   )}
 
@@ -986,10 +980,10 @@ export function DashboardClient({
                                     customerStatus.statusKey === "expired") && (
                                     <Link
                                       href={`/dashboard/${inv.id}`}
-                                      className="btn-editorial-sm min-h-[44px] whitespace-nowrap"
+                                      className="ws-btn-secondary !min-h-[40px] !text-xs"
                                     >
                                       <Pencil size={13} strokeWidth={1.7} aria-hidden="true" />
-                                      Edit Undangan
+                                      Edit undangan
                                     </Link>
                                   )}
 
@@ -998,16 +992,16 @@ export function DashboardClient({
                                       href={`/i/${inv.slug}`}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="btn-editorial-sm min-h-[44px] whitespace-nowrap"
+                                      className="ws-btn-secondary !min-h-[40px] !text-xs"
                                     >
                                       <ExternalLink size={13} strokeWidth={1.7} aria-hidden="true" />
-                                      Lihat Undangan
+                                      Lihat undangan
                                     </Link>
                                   )}
 
                                   <Link
                                     href={`/dashboard/${inv.id}?tab=operations`}
-                                    className="btn-editorial-sm min-h-[44px] whitespace-nowrap"
+                                    className="ws-btn-secondary !min-h-[40px] !text-xs"
                                   >
                                     <Users size={13} strokeWidth={1.7} aria-hidden="true" />
                                     Tamu &amp; RSVP
@@ -1016,12 +1010,12 @@ export function DashboardClient({
                                   <details className="relative sm:ml-auto">
                                     <summary
                                       aria-label="Aksi lainnya"
-                                      className="list-none cursor-pointer btn-editorial-sm min-h-[44px] !px-3.5 inline-flex items-center gap-1 whitespace-nowrap"
+                                      className="list-none cursor-pointer ws-btn-secondary !min-h-[40px] !px-3 !text-xs"
                                     >
                                       <MoreVertical size={14} aria-hidden="true" />
                                       <span>Lainnya</span>
                                     </summary>
-                                    <div className="absolute left-0 sm:left-auto sm:right-0 mt-1.5 z-20 w-56 max-w-[calc(100vw-2rem)] border border-[var(--border)] bg-[var(--bg-elevated)] shadow-md py-1.5 flex flex-col">
+                                    <div className="absolute left-0 sm:left-auto sm:right-0 mt-1.5 z-20 w-56 max-w-[calc(100vw-2rem)] rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] shadow-[var(--ws-shadow-popover)] p-1.5 flex flex-col">
                                       {inv.status === "published" ? (
                                         <button
                                           type="button"

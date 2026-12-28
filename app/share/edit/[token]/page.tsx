@@ -30,15 +30,15 @@ export default async function ShareEditPage({ params }: ShareEditPageProps) {
 
   if (!resolved.ok) {
     return (
-      <div className="min-h-screen bg-[var(--bg-primary)] flex items-center justify-center px-4 py-16">
-        <div className="max-w-md w-full border border-[var(--border)] bg-[var(--bg-elevated)] p-8 space-y-4 text-center">
-          <div className="mx-auto inline-flex items-center justify-center h-11 w-11 border border-[var(--border)] text-[var(--text-tertiary)]">
-            <Lock size={18} aria-hidden="true" />
+      <div className="kn-workspace min-h-screen flex items-center justify-center px-4 py-16">
+        <div className="ws-card max-w-md w-full p-8 space-y-4 text-center">
+          <div className="mx-auto inline-flex items-center justify-center h-12 w-12 rounded-2xl bg-[var(--ws-soft)] text-[var(--ws-accent)]">
+            <Lock size={20} aria-hidden="true" />
           </div>
-          <h1 className="font-display text-2xl font-light text-[var(--text-primary)]">
-            Tautan Tidak Tersedia
+          <h1 className="text-xl font-semibold tracking-[-0.02em] text-[var(--ws-text)]">
+            Tautan tidak tersedia
           </h1>
-          <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
+          <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed">
             {resolved.error} Silakan hubungi tim undangan Anda untuk meminta tautan baru.
           </p>
         </div>

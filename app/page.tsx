@@ -113,7 +113,7 @@ export default async function KalaNikahHomePage() {
         <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-14 md:pt-16 md:pb-20">
           <div className="grid gap-10 lg:grid-cols-12 items-stretch">
             <div className="lg:col-span-6 flex flex-col justify-center space-y-6">
-              <p className="font-body text-xs tracking-[0.16em] text-[var(--accent)]">
+              <p className="font-body text-xs font-medium tracking-[0.06em] text-[var(--accent-text)]">
                 Studio Undangan Pernikahan Digital
               </p>
               <h1
@@ -150,7 +150,7 @@ export default async function KalaNikahHomePage() {
             </div>
 
             <div className="lg:col-span-6 grid grid-cols-12 gap-3 sm:gap-4 items-stretch min-h-[340px] lg:min-h-[500px]">
-              <div className="col-span-8 relative overflow-hidden bg-[var(--bg-secondary)]">
+              <div className="col-span-8 relative overflow-hidden rounded-[var(--radius-surface)] bg-[var(--bg-secondary)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={resolvePreviewImageUrl("/images/gallery-0.jpg", 828)}
@@ -181,7 +181,7 @@ export default async function KalaNikahHomePage() {
               <div className="col-span-4 grid grid-rows-2 gap-3 sm:gap-4">
                 <Link
                   href="/templates/editorial-gold"
-                  className="group relative overflow-hidden bg-[var(--bg-secondary)] block"
+                  className="group relative overflow-hidden rounded-[var(--radius-control)] bg-[var(--bg-secondary)] block"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
@@ -201,7 +201,7 @@ export default async function KalaNikahHomePage() {
                 </Link>
                 <Link
                   href="/templates/the-letter"
-                  className="group relative overflow-hidden bg-[var(--bg-secondary)] block"
+                  className="group relative overflow-hidden rounded-[var(--radius-control)] bg-[var(--bg-secondary)] block"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img

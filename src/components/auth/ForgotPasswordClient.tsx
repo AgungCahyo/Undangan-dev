@@ -79,7 +79,7 @@ export function ForgotPasswordClient({ isConfigured }: { isConfigured: boolean }
           >
             {BRAND_NAME}
           </Link>
-          <span className="font-body text-[11px] uppercase tracking-[0.2em] text-[var(--surface-ink-muted)]">
+          <span className="font-body text-xs tracking-[0.04em] text-[var(--surface-ink-muted)]">
             Pemulihan Akun
           </span>
         </div>
@@ -103,7 +103,7 @@ export function ForgotPasswordClient({ isConfigured }: { isConfigured: boolean }
             >
               {BRAND_NAME}
             </Link>
-            <p className="hidden lg:block font-body text-[11px] uppercase tracking-[0.2em] text-[var(--accent)]">
+            <p className="hidden lg:block font-body text-xs font-medium tracking-[0.04em] text-[var(--accent-text)]">
               Pemulihan Sandi
             </p>
             <h1 className="font-display text-3xl sm:text-4xl font-light text-[var(--text-primary)]">
@@ -118,7 +118,7 @@ export function ForgotPasswordClient({ isConfigured }: { isConfigured: boolean }
         {!isConfigured ? (
           <InlineFeedback
             kind="warning"
-            message="Supabase belum dikonfigurasi pada environment aplikasi ini."
+            message="Layanan pemulihan kata sandi sedang belum tersedia pada lingkungan ini."
           />
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>

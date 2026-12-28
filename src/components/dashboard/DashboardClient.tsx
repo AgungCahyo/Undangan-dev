@@ -410,43 +410,43 @@ export function DashboardClient({
       {!schemaError ? (
         <section
           aria-label="Ringkasan studio undangan"
-          className="bg-[var(--surface-ink)] text-[var(--surface-ink-fg)] border-b border-[var(--surface-ink-border)]"
+          className="bg-[var(--surface-linen)] text-[var(--text-primary)] border-b border-[var(--border)]"
         >
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-11 flex flex-col md:flex-row md:items-end justify-between gap-6">
-            <div className="space-y-2.5 max-w-2xl">
-              <p className="font-body text-[11px] uppercase tracking-[0.22em] text-[var(--surface-ink-muted)]">
+            <div className="space-y-2 max-w-2xl">
+              <p className="font-body text-xs font-medium tracking-[0.06em] text-[var(--accent-text)]">
                 {tenantType === "personal"
-                  ? "Studio Pasangan"
+                  ? "Ruang Undangan Anda"
                   : activeWorkspace?.name || "Studio Undangan"}
               </p>
-              <h1 className="font-display text-3xl sm:text-5xl font-light tracking-[-0.01em] text-[var(--surface-ink-fg)] leading-[1.08]">
+              <h1 className="font-display text-3xl sm:text-5xl font-light tracking-[-0.01em] text-[var(--text-primary)] leading-[1.08]">
                 {activeView === "templates" ? "Pilih Desain" : "Undangan Saya"}
               </h1>
-              <p className="font-body text-sm text-[var(--surface-ink-muted)] leading-relaxed">
+              <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
                 {activeView === "templates"
                   ? "Coba semua desain gratis di draft — pilih paket dan bayar hanya saat undangan siap diterbitkan."
-                  : "Kelola undangan aktif, lanjutkan draft, atau pantau konfirmasi tamu Anda."}
+                  : "Lanjutkan penyusunan, pantau tamu & RSVP, atau bagikan tautan undangan Anda."}
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-x-6 gap-y-4 shrink-0">
               {invitations.length > 0 ? (
-                <div className="flex items-center gap-5 font-body text-xs text-[var(--surface-ink-muted)] tabular-nums border-r border-[var(--surface-ink-border)] pr-5">
+                <div className="flex items-center gap-5 font-body text-xs text-[var(--text-secondary)] tabular-nums border-r border-[var(--border)] pr-5">
                   <span>
-                    <strong className="font-display text-2xl font-light text-[var(--surface-ink-fg)] mr-1.5 align-middle">
+                    <strong className="font-display text-2xl font-light text-[var(--text-primary)] mr-1.5 align-middle">
                       {publishedCount}
                     </strong>
                     Aktif
                   </span>
                   <span>
-                    <strong className="font-display text-2xl font-light text-[var(--surface-ink-fg)] mr-1.5 align-middle">
+                    <strong className="font-display text-2xl font-light text-[var(--text-primary)] mr-1.5 align-middle">
                       {draftCount}
                     </strong>
                     Draft
                   </span>
                 </div>
               ) : (
-                <span className="font-body text-xs text-[var(--surface-ink-muted)] tabular-nums">
+                <span className="font-body text-xs text-[var(--text-secondary)] tabular-nums">
                   {templates.length} desain tersedia
                 </span>
               )}
@@ -455,7 +455,7 @@ export function DashboardClient({
                 <button
                   type="button"
                   onClick={() => setActiveView("templates")}
-                  className="inline-flex items-center justify-center gap-2 whitespace-nowrap min-h-[44px] px-5 py-2.5 bg-[var(--surface-ink-fg)] text-[var(--surface-ink)] font-body text-xs uppercase tracking-[0.14em] font-medium hover:opacity-90 transition-opacity"
+                  className="btn-editorial-filled !w-auto inline-flex items-center justify-center gap-2 whitespace-nowrap min-h-[44px] px-5 py-2.5"
                 >
                   <Plus size={15} strokeWidth={1.8} aria-hidden="true" />
                   Pilih Desain
@@ -464,7 +464,7 @@ export function DashboardClient({
                 <button
                   type="button"
                   onClick={() => setActiveView("invitations")}
-                  className="inline-flex items-center justify-center gap-2 whitespace-nowrap min-h-[44px] px-5 py-2.5 border border-[var(--surface-ink-border)] text-[var(--surface-ink-fg)] font-body text-xs uppercase tracking-[0.14em] hover:border-[var(--surface-ink-muted)] transition-colors"
+                  className="btn-editorial-sm inline-flex items-center justify-center gap-2 whitespace-nowrap min-h-[44px] px-5 py-2.5"
                 >
                   Lihat Undangan Saya
                 </button>
@@ -476,7 +476,10 @@ export function DashboardClient({
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 md:py-10 space-y-8">
         {schemaError ? (
-          <InlineFeedback kind="warning" message={`Konfigurasi database diperlukan: ${schemaError}`} />
+          <InlineFeedback
+            kind="warning"
+            message="Data undangan belum dapat dimuat saat ini. Silakan muat ulang beberapa saat lagi atau hubungi tim KalaNikah."
+          />
         ) : (
           <>
             {/* Editorial underline navigation rail matching catalog */}
@@ -524,11 +527,11 @@ export function DashboardClient({
                   <section
                     ref={createPanelRef}
                     aria-label="Buat draft undangan dari desain"
-                    className="scroll-mt-24 border border-[var(--border)] bg-[var(--surface-linen)] p-5 sm:p-8 space-y-6"
+                    className="scroll-mt-24 rounded-[var(--radius-surface)] border border-[var(--border)] bg-[var(--surface-linen)] p-5 sm:p-8 space-y-6"
                   >
                     <div className="flex items-start justify-between gap-4 border-b border-[var(--border)] pb-5">
                       <div className="flex items-center gap-4 sm:gap-5 min-w-0">
-                        <div className="w-24 sm:w-28 aspect-[4/3] shrink-0 overflow-hidden border border-[var(--border)] bg-[var(--bg-secondary)]">
+                        <div className="w-24 sm:w-28 aspect-[4/3] shrink-0 overflow-hidden rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-secondary)]">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={selectedImgSrc}
@@ -540,7 +543,7 @@ export function DashboardClient({
                           />
                         </div>
                         <div className="min-w-0 space-y-1">
-                          <p className="font-body text-[11px] uppercase tracking-[0.18em] text-[var(--accent)]">
+                          <p className="font-body text-xs font-medium text-[var(--accent-text)]">
                             Buat Draft dari Desain
                           </p>
                           <h2 className="font-display text-2xl sm:text-3xl font-light text-[var(--text-primary)] leading-tight truncate">
@@ -830,7 +833,7 @@ export function DashboardClient({
                           className="py-7 sm:py-8 first:pt-2 overflow-visible flex flex-col sm:flex-row gap-6 sm:gap-8"
                         >
                           {/* Specimen artwork plate */}
-                          <div className="sm:w-56 md:w-64 shrink-0 bg-[var(--bg-secondary)] border border-[var(--border-subtle)] relative aspect-[16/10] sm:aspect-[4/3] overflow-hidden self-start w-full">
+                          <div className="sm:w-56 md:w-64 shrink-0 rounded-[var(--radius-control)] bg-[var(--bg-secondary)] border border-[var(--border-subtle)] relative aspect-[16/10] sm:aspect-[4/3] overflow-hidden self-start w-full">
                             {preview?.coverImage ? (
                               // eslint-disable-next-line @next/next/no-img-element
                               <img

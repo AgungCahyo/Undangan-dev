@@ -343,25 +343,25 @@ export function BusinessOnboardingClient({
 
   return (
     <div className="min-h-screen bg-[var(--bg-primary)]">
-      {/* Espresso-ink reseller activation masthead */}
-      <section className="bg-[var(--surface-ink)] text-[var(--surface-ink-fg)] border-b border-[var(--surface-ink-border)]">
+      {/* Warm linen reseller activation masthead */}
+      <section className="bg-[var(--surface-linen)] text-[var(--text-primary)] border-b border-[var(--border)]">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-11 space-y-5">
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-1.5 min-h-[36px] font-body text-xs text-[var(--surface-ink-muted)] hover:text-[var(--surface-ink-fg)] transition-colors"
+            className="inline-flex items-center gap-1.5 min-h-[36px] font-body text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
           >
             <ArrowLeft size={14} aria-hidden="true" />
             Kembali ke Dashboard Personal
           </Link>
 
           <div className="space-y-2.5 max-w-2xl">
-            <p className="font-body text-[11px] uppercase tracking-[0.22em] text-[var(--surface-ink-muted)]">
+            <p className="font-body text-xs font-medium tracking-[0.04em] text-[var(--accent-text)]">
               Aktivasi Reseller Mandiri
             </p>
-            <h1 className="font-display text-3xl sm:text-5xl font-light tracking-[-0.01em] text-[var(--surface-ink-fg)] leading-[1.08]">
+            <h1 className="font-display text-3xl sm:text-5xl font-light tracking-[-0.01em] text-[var(--text-primary)] leading-[1.08]">
               Aktifkan Akun Reseller dengan Paket Poin
             </h1>
-            <p className="font-body text-sm text-[var(--surface-ink-muted)] leading-relaxed">
+            <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
               Tanpa pengajuan maupun menunggu persetujuan manual. Pilih paket poin prabayar,
               selesaikan pembayaran, dan akun reseller Anda langsung aktif otomatis. Akun Personal
               Anda tetap terpisah dan dapat diakses kapan saja.
@@ -459,7 +459,7 @@ export function BusinessOnboardingClient({
           {!snapshot.schemaReady && (
             <InlineFeedback
               kind="warning"
-              message="Skema paket poin reseller belum tersedia di database. Silakan hubungi admin platform."
+              message="Paket poin reseller belum tersedia saat ini. Silakan hubungi tim KalaNikah untuk bantuan."
             />
           )}
 

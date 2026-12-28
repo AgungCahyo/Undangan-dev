@@ -46,7 +46,12 @@ import { MusicStudioPanel } from "./editor/MusicStudioPanel";
 import { InvitationBuilder, type AutosaveState } from "./builder/InvitationBuilder";
 import type { BuilderStepId, FormSectionKey } from "./builder/builder-helpers";
 import { flushSaveLoop } from "@/src/modules/editor/autosave-flush";
-import { LoadingRows, ModalDialog, WorkspacePageSkeleton } from "@/src/components/ui/primitives";
+import {
+  LoadingRows,
+  ModalDialog,
+  StatusText,
+  WorkspacePageSkeleton,
+} from "@/src/components/ui/primitives";
 import { useToast } from "@/src/components/ui/Toast";
 
 const DocumentRenderer = dynamic(
@@ -1016,21 +1021,30 @@ export function InvitationWorkspaceClient({
                   e.preventDefault();
                   void requestInternalNavigate(dashboardHomeHref);
                 }}
-                className="inline-flex items-center gap-1.5 font-body text-xs uppercase tracking-[0.14em] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                className="inline-flex items-center gap-1.5 font-body text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] whitespace-nowrap"
               >
                 <ArrowLeft size={14} strokeWidth={1.6} />
                 Dashboard
               </Link>
               <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <h1 className="font-display text-xl md:text-2xl truncate text-[var(--text-primary)]">
                     {draftDoc.meta.title}
                   </h1>
-                  <span className="border border-[var(--border)] px-2 py-0.5 font-body text-[10px] uppercase tracking-[0.14em] text-[var(--text-secondary)] whitespace-nowrap shrink-0">
-                    {lifecycleStatus === "published" && (dirty || invitation.hasUnpublishedChanges)
-                      ? `${lifecycleLabel} · Ada perubahan belum ditayangkan`
-                      : lifecycleLabel}
-                  </span>
+                  <StatusText
+                    tone={
+                      lifecycleStatus === "published" && (dirty || invitation.hasUnpublishedChanges)
+                        ? "warning"
+                        : lifecycleStatus === "published"
+                          ? "success"
+                          : "neutral"
+                    }
+                    label={
+                      lifecycleStatus === "published" && (dirty || invitation.hasUnpublishedChanges)
+                        ? `${lifecycleLabel} · Ada perubahan belum tayang`
+                        : lifecycleLabel
+                    }
+                  />
                 </div>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
                   <p className="font-body text-xs text-[var(--text-tertiary)] truncate">
@@ -1788,14 +1802,10 @@ export function InvitationWorkspaceClient({
                         </span>
                         <span className="eyebrow">{kindLabel}</span>
                         {isDraft && (
-                          <span className="border border-[var(--border)] px-2 py-0.5 text-[10px] font-body uppercase tracking-[0.14em]">
-                            Sedang Diedit
-                          </span>
+                          <StatusText tone="neutral" label="Sedang Diedit" />
                         )}
                         {isPublished && (
-                          <span className="border border-[var(--status-success)]/35 bg-[var(--status-success-bg)] text-[var(--status-success)] px-2 py-0.5 text-[10px] font-body uppercase tracking-[0.14em]">
-                            Versi Terbit
-                          </span>
+                          <StatusText tone="success" label="Versi Terbit" />
                         )}
                       </div>
                       <p className="font-body text-xs text-[var(--text-tertiary)]">

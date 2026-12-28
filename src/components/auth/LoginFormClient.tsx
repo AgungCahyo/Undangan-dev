@@ -234,7 +234,7 @@ export function LoginFormClient({
           >
             {BRAND_NAME}
           </Link>
-          <span className="font-body text-[11px] uppercase tracking-[0.2em] text-[var(--surface-ink-muted)]">
+          <span className="font-body text-xs tracking-[0.06em] text-[var(--surface-ink-muted)]">
             Studio Undangan
           </span>
         </div>
@@ -275,7 +275,7 @@ export function LoginFormClient({
             >
               {BRAND_NAME}
             </Link>
-            <p className="hidden lg:block font-body text-[11px] uppercase tracking-[0.2em] text-[var(--accent)]">
+            <p className="hidden lg:block font-body text-xs font-medium text-[var(--accent-text)]">
               {mode === "signup" ? "Mulai Gratis" : "Akses Akun"}
             </p>
             <h1 className="font-display text-3xl sm:text-4xl font-light text-[var(--text-primary)] leading-tight">

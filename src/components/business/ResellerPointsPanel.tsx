@@ -380,15 +380,15 @@ export function ResellerPointsPanel({
       {snapshot && !snapshot.schemaReady && (
         <InlineFeedback
           kind="info"
-          message="Skema sistem poin reseller (migrasi 035) belum dijalankan di database. Jalankan migrasi 035 pada Supabase SQL Editor."
+          message="Informasi poin reseller sedang belum tersedia saat ini. Silakan hubungi tim KalaNikah atau coba kembali beberapa saat lagi."
         />
       )}
 
       {/* Balance summary */}
-      <div className="grid sm:grid-cols-3 border border-[var(--border)] bg-[var(--bg-elevated)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)]">
+      <div className="grid sm:grid-cols-3 border border-[var(--border)] bg-[var(--bg-elevated)] rounded-[var(--radius-surface)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)]">
         <div className="p-6 space-y-1">
-          <p className="font-body text-[11px] uppercase tracking-[0.14em] text-[var(--text-tertiary)] flex items-center gap-1.5">
-            <Coins size={13} aria-hidden="true" />
+          <p className="font-body text-xs text-[var(--text-tertiary)] flex items-center gap-1.5">
+            <Coins size={14} aria-hidden="true" />
             Poin Tersedia
           </p>
           <p className="font-display text-3xl font-light text-[var(--text-primary)] tabular-nums">
@@ -404,7 +404,7 @@ export function ResellerPointsPanel({
         </div>
 
         <div className="p-6 space-y-1">
-          <p className="font-body text-[11px] uppercase tracking-[0.14em] text-[var(--text-tertiary)]">
+          <p className="font-body text-xs text-[var(--text-tertiary)]">
             Poin Tertahan
           </p>
           <p className="font-display text-3xl font-light text-[var(--text-primary)] tabular-nums">
@@ -420,7 +420,7 @@ export function ResellerPointsPanel({
         </div>
 
         <div className="p-6 space-y-1.5">
-          <p className="font-body text-[11px] uppercase tracking-[0.14em] text-[var(--text-tertiary)]">
+          <p className="font-body text-xs text-[var(--text-tertiary)]">
             Aturan Pemakaian Poin
           </p>
           <p className="font-display text-2xl font-light tabular-nums text-[var(--text-primary)]">

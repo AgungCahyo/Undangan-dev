@@ -22,7 +22,7 @@ const STATUS_STYLE: Record<StatusTone, string> = {
   warning: "text-[var(--status-warning)]",
   error: "text-[var(--status-error)]",
   info: "text-[var(--status-info)]",
-  accent: "text-[var(--accent)]",
+  accent: "text-[var(--accent-text)]",
 };
 
 export function StatusText({
@@ -93,7 +93,7 @@ export function InlineFeedback({
     <div
       role={kind === "error" ? "alert" : "status"}
       aria-live={kind === "error" ? "assertive" : "polite"}
-      className={`border px-4 py-3 flex items-start justify-between gap-3 font-body text-xs sm:text-sm ${palette} ${className}`}
+      className={`rounded-[var(--radius-control)] border px-4 py-3 flex items-start justify-between gap-3 font-body text-xs sm:text-sm ${palette} ${className}`}
     >
       <div className="flex items-start gap-2.5 min-w-0">
         <Icon size={16} strokeWidth={1.8} aria-hidden="true" className="mt-0.5 shrink-0" />
@@ -132,9 +132,9 @@ export function EmptyState({
 }) {
   return (
     <div
-      className={`border border-dashed border-[var(--border)] bg-[var(--bg-elevated)] px-6 py-10 text-center space-y-3 ${className}`}
+      className={`rounded-[var(--radius-surface)] border border-dashed border-[var(--border)] bg-[var(--bg-elevated)] px-6 py-12 text-center space-y-3 ${className}`}
     >
-      {eyebrow ? <p className="eyebrow text-[var(--accent)]">{eyebrow}</p> : null}
+      {eyebrow ? <p className="eyebrow text-[var(--accent-text)]">{eyebrow}</p> : null}
       <h3 className="font-display text-2xl font-light text-[var(--text-primary)]">{title}</h3>
       <p className="font-body text-sm text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed">
         {description}
@@ -265,7 +265,7 @@ export function ModalDialog({
       <div
         ref={panelRef}
         tabIndex={-1}
-        className={`w-full ${MODAL_WIDTH[size]} border-t sm:border border-[var(--border)] bg-[var(--bg-elevated)] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6 sm:pb-6 space-y-5 max-h-[92dvh] overflow-y-auto overscroll-contain shadow-lg focus:outline-none`}
+        className={`w-full ${MODAL_WIDTH[size]} rounded-t-[var(--radius-surface)] sm:rounded-[var(--radius-surface)] border-t sm:border border-[var(--border)] bg-[var(--bg-elevated)] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6 sm:pb-6 space-y-5 max-h-[92dvh] overflow-y-auto overscroll-contain shadow-[var(--shadow-soft)] focus:outline-none`}
       >
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1.5 min-w-0">
@@ -352,7 +352,7 @@ export function ConfirmDialog({
               type="button"
               disabled={busy}
               onClick={onCancel}
-              className="px-4 py-2 font-body text-xs border border-[var(--border)] text-[var(--text-primary)] hover:border-[var(--text-primary)] disabled:opacity-50 min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center whitespace-normal text-center"
+              className="rounded-[var(--radius-control)] px-4 py-2 font-body text-sm font-medium border border-[var(--border)] text-[var(--text-primary)] hover:border-[var(--text-secondary)] disabled:opacity-50 min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center whitespace-normal text-center"
             >
               {cancelLabel}
             </button>
@@ -361,7 +361,7 @@ export function ConfirmDialog({
             type="button"
             disabled={busy}
             onClick={onConfirm}
-            className={`px-4 py-2 font-body text-xs font-medium uppercase tracking-[0.14em] disabled:opacity-50 min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center whitespace-normal text-center ${
+            className={`rounded-[var(--radius-control)] px-5 py-2 font-body text-sm font-medium disabled:opacity-50 min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center whitespace-normal text-center transition-opacity ${
               destructive
                 ? "bg-[var(--status-error)] text-white border border-[var(--status-error)] hover:opacity-90"
                 : "bg-[var(--text-primary)] text-[var(--bg-primary)] border border-[var(--text-primary)] hover:opacity-90"
@@ -405,9 +405,9 @@ export function FlowProgressStepper({
             >
               <span
                 aria-hidden="true"
-                className={`h-6 w-6 shrink-0 inline-flex items-center justify-center border font-body text-[11px] tabular-nums ${
+                className={`h-6 w-6 shrink-0 inline-flex items-center justify-center rounded-full border font-body text-xs tabular-nums ${
                   isDone
-                    ? "border-[var(--accent)] bg-[var(--accent)] text-white"
+                    ? "border-[var(--accent-text)] bg-[var(--accent-text)] text-white"
                     : isCurrent
                       ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
                       : "border-[var(--border)] text-[var(--text-tertiary)]"

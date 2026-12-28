@@ -84,8 +84,8 @@ export function GuestMessagePanel({
             </p>
           </div>
           {!schemaSupportsExtended && (
-            <span className="font-body text-[11px] text-[var(--status-warning)]">
-              Mode baca-saja (migrasi 047 belum aktif)
+            <span className="font-body text-xs text-[var(--status-warning)]">
+              Mode baca-saja sementara
             </span>
           )}
         </div>

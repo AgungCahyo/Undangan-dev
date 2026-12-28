@@ -349,32 +349,27 @@ export function BusinessDashboardClient({
 
   return (
     <div className="min-h-screen bg-[var(--bg-primary)]">
-      {/* Espresso-ink reseller studio masthead */}
+      {/* Warm linen reseller studio masthead */}
       <section
         aria-label="Ringkasan dashboard reseller"
-        className="bg-[var(--surface-ink)] text-[var(--surface-ink-fg)] border-b border-[var(--surface-ink-border)]"
+        className="bg-[var(--surface-linen)] text-[var(--text-primary)] border-b border-[var(--border)]"
       >
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div className="space-y-2">
-            <p className="font-body text-[11px] uppercase tracking-[0.22em] text-[var(--surface-ink-muted)]">
-              Dashboard Reseller
+            <p className="font-body text-xs font-medium tracking-[0.04em] text-[var(--accent-text)]">
+              Studio Reseller
             </p>
-            <h1 className="font-display text-3xl sm:text-5xl font-light tracking-[-0.01em] text-[var(--surface-ink-fg)] leading-[1.08]">
+            <h1 className="font-display text-3xl sm:text-5xl font-light tracking-[-0.01em] text-[var(--text-primary)] leading-[1.08]">
               {workspace.name}
             </h1>
             <div className="flex flex-wrap items-center gap-3 pt-1">
-              <span className="inline-flex items-center gap-2 font-body text-xs text-[var(--surface-ink-muted)]">
-                <span
-                  aria-hidden="true"
-                  className={`h-2 w-2 rounded-full ${
-                    isSuspended ? "bg-[var(--status-error)]" : "bg-[var(--status-success)]"
-                  }`}
-                />
-                {isSuspended ? "Akun Ditangguhkan" : "Akun Aktif"}
-              </span>
-              <span aria-hidden="true" className="text-[var(--surface-ink-border)]">·</span>
-              <span className="font-body text-xs text-[var(--surface-ink-muted)] tabular-nums">
-                Saldo: <strong className="text-[var(--surface-ink-fg)] font-medium">{formatPoints(availablePoints)} poin</strong>
+              <StatusText
+                tone={isSuspended ? "error" : "success"}
+                label={isSuspended ? "Akun Ditangguhkan" : "Akun Aktif"}
+              />
+              <span aria-hidden="true" className="text-[var(--border)]">·</span>
+              <span className="font-body text-xs text-[var(--text-secondary)] tabular-nums">
+                Saldo: <strong className="text-[var(--text-primary)] font-medium">{formatPoints(availablePoints)} poin</strong>
               </span>
             </div>
           </div>
@@ -384,15 +379,15 @@ export function BusinessDashboardClient({
               type="button"
               disabled={loading}
               onClick={() => void refreshOverview()}
-              className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 border border-[var(--surface-ink-border)] text-[var(--surface-ink-fg)] font-body text-xs uppercase tracking-[0.12em] hover:border-[var(--surface-ink-muted)] transition-colors whitespace-nowrap"
+              className="btn-editorial-sm min-h-[44px] inline-flex items-center gap-1.5 whitespace-nowrap"
             >
-              <RefreshCw size={13} className={loading ? "animate-spin" : ""} aria-hidden="true" />
+              <RefreshCw size={14} className={loading ? "animate-spin" : ""} aria-hidden="true" />
               Muat Ulang
             </button>
             <button
               type="button"
               onClick={() => setTab("create")}
-              className="inline-flex items-center gap-1.5 min-h-[44px] px-5 py-2 bg-[var(--surface-ink-fg)] text-[var(--surface-ink)] font-body text-xs uppercase tracking-[0.12em] font-medium hover:opacity-90 transition-opacity whitespace-nowrap"
+              className="btn-editorial-filled !w-auto min-h-[44px] inline-flex items-center gap-1.5 whitespace-nowrap"
             >
               <Plus size={14} aria-hidden="true" />
               Buat Undangan
@@ -450,38 +445,38 @@ export function BusinessDashboardClient({
         <section className="space-y-8">
           <div className="grid sm:grid-cols-2 lg:grid-cols-5 border-y border-[var(--border)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)]">
             <div className="py-6 sm:px-5 first:sm:pl-0 space-y-1">
-              <p className="font-body text-xs uppercase tracking-[0.12em] text-[var(--text-tertiary)]">Poin Tersedia</p>
+              <p className="font-body text-xs text-[var(--text-tertiary)]">Poin Tersedia</p>
               <p className="font-display text-4xl font-light tabular-nums text-[var(--text-primary)]">
                 {formatPoints(availablePoints)}
               </p>
             </div>
             <div className="py-6 sm:px-5 space-y-1">
-              <p className="font-body text-xs uppercase tracking-[0.12em] text-[var(--text-tertiary)]">Poin Terpakai</p>
+              <p className="font-body text-xs text-[var(--text-tertiary)]">Poin Terpakai</p>
               <p className="font-display text-4xl font-light tabular-nums text-[var(--text-primary)]">
                 {formatPoints(pointsUsed)}
               </p>
             </div>
             <div className="py-6 sm:px-5 space-y-1">
-              <p className="font-body text-xs uppercase tracking-[0.12em] text-[var(--text-tertiary)]">Undangan Aktif</p>
+              <p className="font-body text-xs text-[var(--text-tertiary)]">Undangan Aktif</p>
               <p className="font-display text-4xl font-light tabular-nums text-[var(--text-primary)]">
                 {activeCount}
               </p>
             </div>
             <div className="py-6 sm:px-5 space-y-1">
-              <p className="font-body text-xs uppercase tracking-[0.12em] text-[var(--text-tertiary)]">Aktivasi Ulang</p>
+              <p className="font-body text-xs text-[var(--text-tertiary)]">Aktivasi Ulang</p>
               <p className="font-display text-4xl font-light tabular-nums text-[var(--text-primary)]">
                 {expiredCount}
               </p>
             </div>
             <div className="py-6 sm:px-5 last:sm:pr-0 space-y-1">
-              <p className="font-body text-xs uppercase tracking-[0.12em] text-[var(--text-tertiary)]">Draft Tersimpan</p>
+              <p className="font-body text-xs text-[var(--text-tertiary)]">Draft Tersimpan</p>
               <p className="font-display text-4xl font-light tabular-nums text-[var(--text-primary)]">
                 {draftCount}
               </p>
             </div>
           </div>
 
-          <div className="bg-[var(--surface-linen)] border border-[var(--border)] p-6 sm:p-8 flex flex-wrap items-center justify-between gap-5">
+          <div className="bg-[var(--surface-linen)] border border-[var(--border)] rounded-[var(--radius-surface)] p-6 sm:p-8 flex flex-wrap items-center justify-between gap-5">
             <div className="space-y-1.5 max-w-xl">
               <h2 className="font-display text-2xl font-light text-[var(--text-primary)]">
                 Langkah Cepat

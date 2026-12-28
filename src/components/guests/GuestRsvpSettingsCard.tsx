@@ -70,8 +70,8 @@ export function GuestRsvpSettingsCard({
           </p>
         </div>
         {!schemaSupportsExtended && (
-          <span className="font-body text-[11px] text-[var(--status-warning)]">
-            Membutuhkan pembaruan skema (migrasi 047)
+          <span className="font-body text-xs text-[var(--status-warning)]">
+            Pengaturan belum tersedia sementara
           </span>
         )}
       </div>

@@ -21,7 +21,7 @@ export default function BusinessLandingPage() {
         <section className="bg-[var(--surface-ink)] text-[var(--surface-ink-fg)] border-b border-[var(--surface-ink-border)]">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 md:py-24 grid gap-10 md:grid-cols-12 items-end">
             <div className="md:col-span-8 space-y-5">
-              <p className="font-body text-[11px] tracking-[0.22em] uppercase text-[var(--surface-ink-muted)]">
+              <p className="font-body text-xs tracking-[0.06em] text-[var(--surface-ink-muted)]">
                 Program Reseller {BRAND_NAME}
               </p>
               <h1 className="font-display text-4xl sm:text-5xl md:text-6xl font-light leading-[1.06] tracking-[-0.015em] text-[var(--surface-ink-fg)]">
@@ -37,14 +37,14 @@ export default function BusinessLandingPage() {
             <div className="md:col-span-4 flex flex-col sm:flex-row md:flex-col gap-3 md:items-end">
               <Link
                 href="/business/onboarding"
-                className="inline-flex items-center justify-center gap-2 min-h-[46px] px-7 py-3 bg-[var(--surface-ink-fg)] text-[var(--surface-ink)] font-body text-xs uppercase tracking-[0.14em] font-medium hover:opacity-90 transition-opacity whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-2 min-h-[46px] px-7 py-3 rounded-[var(--radius-control)] bg-[var(--surface-ink-fg)] text-[var(--surface-ink)] font-body text-sm font-medium hover:opacity-90 transition-opacity whitespace-nowrap"
               >
                 Aktifkan Reseller
                 <ArrowRight size={15} aria-hidden="true" />
               </Link>
               <Link
                 href="/business/dashboard"
-                className="inline-flex items-center justify-center min-h-[44px] px-6 py-2.5 border border-[var(--surface-ink-border)] text-[var(--surface-ink-fg)] font-body text-xs uppercase tracking-[0.14em] hover:border-[var(--surface-ink-muted)] transition-colors whitespace-nowrap"
+                className="inline-flex items-center justify-center min-h-[44px] px-6 py-2.5 rounded-[var(--radius-control)] border border-[var(--surface-ink-border)] text-[var(--surface-ink-fg)] font-body text-sm hover:border-[var(--surface-ink-muted)] transition-colors whitespace-nowrap"
               >
                 Dashboard Reseller
               </Link>
@@ -55,7 +55,7 @@ export default function BusinessLandingPage() {
         {/* Prepaid Points Ledger */}
         <section className="max-w-6xl mx-auto px-4 sm:px-6 py-16 md:py-20 space-y-10">
           <div className="max-w-2xl space-y-3">
-            <p className="font-body text-[11px] tracking-[0.2em] uppercase text-[var(--accent)]">
+            <p className="font-body text-xs font-medium text-[var(--accent-text)]">
               Sistem Poin Reseller
             </p>
             <h2 className="font-display text-3xl sm:text-4xl font-light text-[var(--text-primary)] leading-tight">
@@ -70,7 +70,7 @@ export default function BusinessLandingPage() {
 
           <div className="grid md:grid-cols-2 border-y border-[var(--border)] divide-y md:divide-y-0 md:divide-x divide-[var(--border)]">
             <article className="py-8 md:pr-10 space-y-6">
-              <p className="font-body text-[11px] uppercase tracking-[0.18em] text-[var(--accent)]">
+              <p className="font-body text-xs font-medium text-[var(--accent-text)]">
                 Publikasi &amp; Aktivasi Ulang
               </p>
               <p className="font-display text-5xl font-light tabular-nums text-[var(--text-primary)] leading-none">
@@ -96,7 +96,7 @@ export default function BusinessLandingPage() {
             </article>
 
             <article className="py-8 md:pl-10 space-y-6">
-              <p className="font-body text-[11px] uppercase tracking-[0.18em] text-[var(--text-tertiary)]">
+              <p className="font-body text-xs font-medium text-[var(--text-tertiary)]">
                 Gratis Tanpa Batas di Dashboard
               </p>
               <p className="font-display text-5xl font-light text-[var(--text-primary)] leading-none">
@@ -163,7 +163,7 @@ export default function BusinessLandingPage() {
         {/* Quiet hairline FAQ */}
         <section className="max-w-4xl mx-auto px-4 sm:px-6 py-16 md:py-20 space-y-8">
           <div className="space-y-2">
-            <p className="font-body text-[11px] uppercase tracking-[0.2em] text-[var(--accent)]">
+            <p className="font-body text-xs font-medium text-[var(--accent-text)]">
               Tanya Jawab
             </p>
             <h2 className="font-display text-3xl sm:text-4xl font-light text-[var(--text-primary)]">
@@ -216,7 +216,7 @@ export default function BusinessLandingPage() {
             </Link>
             <Link
               href="/templates"
-              className="font-body text-xs uppercase tracking-[0.16em] text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent)]"
+              className="font-body text-sm font-medium text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent-text)]"
             >
               Lihat Koleksi Desain
             </Link>

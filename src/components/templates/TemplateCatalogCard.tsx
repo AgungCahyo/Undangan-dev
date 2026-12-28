@@ -101,7 +101,7 @@ export const TemplateCatalogCard = memo(function TemplateCatalogCard({
             type="button"
             onClick={() => onPreview(item)}
             aria-label={`Lihat pratinjau desain ${item.label}`}
-            className={`block w-full text-left relative aspect-[4/3] overflow-hidden cursor-pointer transition-all ${
+            className={`block w-full text-left relative aspect-[4/3] overflow-hidden rounded-[var(--radius-control)] cursor-pointer transition-all ${
               selected ? "ring-2 ring-[var(--text-primary)] ring-offset-2 ring-offset-[var(--bg-primary)]" : ""
             }`}
             style={{ backgroundColor: palette.bgSecondary }}
@@ -110,7 +110,7 @@ export const TemplateCatalogCard = memo(function TemplateCatalogCard({
           </button>
         ) : (
           <div
-            className={`relative aspect-[4/3] overflow-hidden ${
+            className={`relative aspect-[4/3] overflow-hidden rounded-[var(--radius-control)] ${
               selected ? "ring-2 ring-[var(--text-primary)] ring-offset-2 ring-offset-[var(--bg-primary)]" : ""
             }`}
             style={{ backgroundColor: palette.bgSecondary }}
@@ -127,7 +127,7 @@ export const TemplateCatalogCard = memo(function TemplateCatalogCard({
                   <span
                     className={
                       item.tier === "premium"
-                        ? "text-[var(--accent)] font-medium"
+                        ? "text-[var(--accent-text)] font-medium"
                         : "text-[var(--text-secondary)] font-medium"
                     }
                   >

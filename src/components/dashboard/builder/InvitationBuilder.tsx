@@ -115,12 +115,12 @@ const BUILDER_STEPS: ReadonlyArray<{
   shortLabel: string;
   Icon: typeof LayoutTemplate;
 }> = [
-  { id: "template", stepNum: 1, label: "Pilih Desain", shortLabel: "Desain", Icon: LayoutTemplate },
-  { id: "content", stepNum: 2, label: "Isi Cerita", shortLabel: "Cerita", Icon: FileText },
-  { id: "photos", stepNum: 3, label: "Tambah Foto", shortLabel: "Foto", Icon: ImagePlus },
-  { id: "personalization", stepNum: 4, label: "Percantik", shortLabel: "Tampilan", Icon: Sparkles },
-  { id: "preview", stepNum: 5, label: "Lihat Hasil", shortLabel: "Pratinjau", Icon: Eye },
-  { id: "publish", stepNum: 6, label: "Terbitkan", shortLabel: "Terbitkan", Icon: Send },
+  { id: "template", stepNum: 1, label: "Desain", shortLabel: "Desain", Icon: LayoutTemplate },
+  { id: "content", stepNum: 2, label: "Informasi", shortLabel: "Informasi", Icon: FileText },
+  { id: "photos", stepNum: 3, label: "Foto", shortLabel: "Foto", Icon: ImagePlus },
+  { id: "personalization", stepNum: 4, label: "Personalisasi", shortLabel: "Personalisasi", Icon: Sparkles },
+  { id: "preview", stepNum: 5, label: "Pratinjau", shortLabel: "Pratinjau", Icon: Eye },
+  { id: "publish", stepNum: 6, label: "Tinjau & Terbitkan", shortLabel: "Terbitkan", Icon: Send },
 ];
 
 const BuilderTemplateCard = memo(function BuilderTemplateCard({
@@ -449,9 +449,9 @@ export function InvitationBuilder({
 
   return (
     <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col">
-      {/* Editorial Studio Sticky Header + 6-Step Progress Rail */}
-      <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--surface-ink)] text-[var(--surface-ink-fg)]">
-        <div className="max-w-6xl mx-auto px-3 sm:px-6 h-13 sm:h-14 flex items-center justify-between gap-3">
+      {/* Calm Ivory Studio Sticky Header + Progress Rail */}
+      <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--text-primary)]">
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-3">
           {/* Left: Back + Project Title + Quiet Autosave Status */}
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <Link
@@ -459,28 +459,28 @@ export function InvitationBuilder({
               onClick={(e) => handleGuardedLinkClick(e, dashboardHomeHref)}
               aria-label="Kembali ke Dashboard"
               aria-disabled={flushingNav || undefined}
-              className={`min-h-[40px] min-w-[40px] sm:min-w-0 sm:px-2.5 inline-flex items-center justify-center gap-1.5 text-[var(--surface-ink-muted)] hover:text-[var(--surface-ink-fg)] font-body text-xs transition-colors shrink-0 ${
+              className={`min-h-[40px] min-w-[40px] sm:min-w-0 sm:px-2.5 inline-flex items-center justify-center gap-1.5 rounded-[var(--radius-control)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] font-body text-xs font-medium transition-colors shrink-0 ${
                 flushingNav ? "opacity-60 pointer-events-none" : ""
               }`}
             >
               {flushingNav ? <Loader2 size={14} className="animate-spin" /> : <ArrowLeft size={15} />}
               <span className="hidden sm:inline">Dashboard</span>
             </Link>
-            <span aria-hidden="true" className="hidden sm:inline text-[var(--surface-ink-border)]">
+            <span aria-hidden="true" className="hidden sm:inline text-[var(--border)]">
               /
             </span>
             <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-2.5 min-w-0">
-              <h1 className="font-display text-base sm:text-xl font-light leading-tight truncate text-[var(--surface-ink-fg)]">
+              <h1 className="font-display text-lg sm:text-xl font-normal leading-tight truncate text-[var(--text-primary)]">
                 {doc.meta.title || doc.couple.displayPair || "Undangan Baru"}
               </h1>
               <span
                 role="status"
                 aria-live="polite"
                 title={autosaveError ?? autosaveLabel}
-                className={`font-body text-[11px] leading-tight whitespace-nowrap shrink-0 ${
+                className={`font-body text-xs leading-tight whitespace-nowrap shrink-0 ${
                   autosaveState === "error" || autosaveState === "conflict"
-                    ? "text-[#f2a399] font-medium"
-                    : "text-[var(--surface-ink-muted)]"
+                    ? "text-[var(--status-error)] font-medium"
+                    : "text-[var(--text-tertiary)]"
                 }`}
               >
                 <span className="hidden sm:inline">· </span>
@@ -489,15 +489,15 @@ export function InvitationBuilder({
             </div>
           </div>
 
-          {/* Right: Quick Lihat Hasil & Tamu shortcut */}
+          {/* Right: Always-accessible Pratinjau & Tamu shortcut */}
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => goToStep("preview")}
-              className="hidden sm:inline-flex min-h-[38px] px-3.5 items-center gap-1.5 border border-[var(--surface-ink-border)] text-[var(--surface-ink-fg)] hover:border-[var(--surface-ink-muted)] font-body text-xs whitespace-nowrap transition-colors"
+              className="hidden sm:inline-flex min-h-[38px] px-3.5 items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-primary)] hover:border-[var(--text-secondary)] font-body text-xs font-medium whitespace-nowrap transition-colors"
             >
               <Eye size={13} aria-hidden="true" />
-              Lihat Hasil
+              Pratinjau
             </button>
             <button
               type="button"
@@ -505,7 +505,7 @@ export function InvitationBuilder({
                 stopAllActiveAudio({ resetTime: true });
                 onOpenOperations();
               }}
-              className="min-h-[38px] px-2.5 sm:px-3 inline-flex items-center gap-1.5 text-[var(--surface-ink-muted)] hover:text-[var(--surface-ink-fg)] font-body text-xs whitespace-nowrap transition-colors shrink-0"
+              className="min-h-[38px] px-2.5 sm:px-3 inline-flex items-center gap-1.5 rounded-[var(--radius-control)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] font-body text-xs font-medium whitespace-nowrap transition-colors shrink-0"
             >
               <Users size={13} aria-hidden="true" />
               <span className="hidden sm:inline">Tamu &amp; RSVP</span>
@@ -514,12 +514,12 @@ export function InvitationBuilder({
           </div>
         </div>
 
-        {/* Responsive 6-Step Progress Navigation */}
+        {/* Responsive Progress Navigation */}
         <nav
           aria-label="Langkah pembuatan undangan"
-          className="border-t border-[var(--surface-ink-border)] bg-[var(--surface-linen)] text-[var(--text-primary)]"
+          className="border-t border-[var(--border-subtle)] bg-[var(--surface-linen)] text-[var(--text-primary)]"
         >
-          {/* Desktop 6-Stage Horizontal Stepper */}
+          {/* Desktop Horizontal Stepper */}
           <div className="hidden sm:grid max-w-6xl mx-auto px-4 sm:px-6 grid-cols-6">
             {BUILDER_STEPS.map((item) => {
               const active = step === item.id;
@@ -533,19 +533,19 @@ export function InvitationBuilder({
                   onClick={() => goToStep(item.id)}
                   className={`min-h-[46px] px-2 flex items-center justify-center gap-2 border-b-2 font-body transition-colors ${
                     active
-                      ? "border-[var(--surface-ink)] text-[var(--text-primary)] bg-[var(--bg-primary)] font-medium"
+                      ? "border-[var(--text-primary)] text-[var(--text-primary)] bg-[var(--bg-primary)] font-medium"
                       : passed
-                        ? "border-[var(--accent)]/60 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                        ? "border-[var(--accent)]/70 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                         : "border-transparent text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
                   }`}
                 >
                   <span
                     aria-hidden="true"
-                    className={`h-5 w-5 shrink-0 inline-flex items-center justify-center border text-[11px] tabular-nums ${
+                    className={`h-5 w-5 shrink-0 inline-flex items-center justify-center rounded-full border text-[11px] tabular-nums ${
                       active
-                        ? "border-[var(--surface-ink)] bg-[var(--surface-ink)] text-[var(--surface-ink-fg)] font-medium"
+                        ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
                         : passed
-                          ? "border-[var(--accent)] bg-[var(--accent)] text-white"
+                          ? "border-[var(--accent-text)] bg-[var(--accent-text)] text-white"
                           : "border-[var(--border)] text-[var(--text-tertiary)]"
                     }`}
                   >

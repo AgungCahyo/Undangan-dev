@@ -77,9 +77,9 @@ function PlanLedger({ pkg }: { pkg: PackageCatalogItem }) {
 
   return (
     <article
-      className={`min-w-0 flex flex-col bg-[var(--bg-elevated)] border-x border-b border-[var(--border)] p-7 md:p-9 ${
+      className={`min-w-0 flex flex-col rounded-[var(--radius-surface)] bg-[var(--bg-elevated)] border-x border-b border-[var(--border)] p-7 md:p-9 ${
         pkg.isFeatured
-          ? "border-t-2 border-t-[var(--surface-ink)]"
+          ? "border-t-2 border-t-[var(--text-primary)] shadow-[var(--shadow-soft)]"
           : "border-t border-t-[var(--border)]"
       }`}
     >
@@ -89,7 +89,7 @@ function PlanLedger({ pkg }: { pkg: PackageCatalogItem }) {
             {pkg.name}
           </h2>
           {pkg.isFeatured && (
-            <span className="font-body text-[11px] uppercase tracking-[0.18em] text-[var(--accent)]">
+            <span className="font-body text-xs font-medium text-[var(--accent-text)]">
               Rekomendasi
             </span>
           )}
@@ -113,7 +113,7 @@ function PlanLedger({ pkg }: { pkg: PackageCatalogItem }) {
 
         <dl className="flex items-center gap-5 font-body text-xs text-[var(--text-secondary)] tabular-nums">
           <div>
-            <dt className="text-[10px] uppercase tracking-[0.16em] text-[var(--text-tertiary)]">
+            <dt className="text-xs text-[var(--text-tertiary)]">
               Masa Aktif
             </dt>
             <dd className="font-display text-xl font-light text-[var(--text-primary)] mt-0.5">
@@ -121,7 +121,7 @@ function PlanLedger({ pkg }: { pkg: PackageCatalogItem }) {
             </dd>
           </div>
           <div className="border-l border-[var(--border-subtle)] pl-5">
-            <dt className="text-[10px] uppercase tracking-[0.16em] text-[var(--text-tertiary)]">
+            <dt className="text-xs text-[var(--text-tertiary)]">
               Media
             </dt>
             <dd className="font-display text-xl font-light text-[var(--text-primary)] mt-0.5">
@@ -180,7 +180,7 @@ function AddonLedgerRow({ pkg }: { pkg: PackageCatalogItem }) {
           <h3 className="font-display text-2xl sm:text-3xl font-light text-[var(--text-primary)]">
             {pkg.name}
           </h3>
-          <span className="font-body text-[11px] uppercase tracking-[0.16em] text-[var(--accent)]">
+          <span className="font-body text-xs font-medium text-[var(--accent-text)]">
             Opsional
           </span>
         </div>
@@ -237,8 +237,8 @@ export default async function PricingPage() {
       <section className="bg-[var(--surface-ink)] text-[var(--surface-ink-fg)] border-b border-[var(--surface-ink-border)]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16 grid gap-8 md:grid-cols-12 items-end">
           <div className="md:col-span-8 space-y-3">
-            <p className="font-body text-[11px] uppercase tracking-[0.22em] text-[var(--surface-ink-muted)]">
-              Harga Transparan · Tanpa Langganan Bulanan
+            <p className="font-body text-xs tracking-[0.06em] text-[var(--surface-ink-muted)]">
+              Harga transparan · Tanpa langganan bulanan
             </p>
             <h1 className="font-display text-4xl sm:text-5xl md:text-6xl font-light leading-[1.06] tracking-[-0.015em] text-[var(--surface-ink-fg)]">
               Rancang gratis. Bayar per undangan saat siap ditayangkan.
@@ -435,7 +435,7 @@ export default async function PricingPage() {
         {addons.length > 0 && (
           <section aria-label="Tambahan opsional" className="space-y-4">
             <div className="space-y-2 border-b border-[var(--border)] pb-5 max-w-3xl">
-              <p className="font-body text-[11px] uppercase tracking-[0.2em] text-[var(--accent)]">
+              <p className="font-body text-xs font-medium text-[var(--accent-text)]">
                 Opsional
               </p>
               <h2 className="font-display text-3xl sm:text-4xl font-light text-[var(--text-primary)]">

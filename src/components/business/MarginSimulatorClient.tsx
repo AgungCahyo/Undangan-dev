@@ -36,18 +36,18 @@ export function MarginSimulatorClient() {
   }, [sellPrice, platformCost, monthlyOrders]);
 
   return (
-    <div className="border border-[var(--border)] bg-[var(--bg-elevated)]">
+    <div className="border border-[var(--border)] bg-[var(--bg-elevated)] rounded-[var(--radius-surface)]">
       <div className="border-b border-[var(--border-subtle)] px-6 py-4 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="font-body text-[11px] tracking-[0.16em] uppercase text-[var(--accent)]">
+          <p className="font-body text-xs font-medium text-[var(--accent-text)]">
             Simulasi Contoh
           </p>
           <h3 className="font-display text-2xl font-light text-[var(--text-primary)]">
             Kalkulator Ilustrasi Margin
           </h3>
         </div>
-        <span className="border border-[var(--border)] px-2.5 py-1 font-body text-[10px] tracking-[0.12em] uppercase text-[var(--text-secondary)]">
-          Bukan Tarif Final
+        <span className="font-body text-xs text-[var(--text-tertiary)]">
+          Bukan tarif final
         </span>
       </div>
 

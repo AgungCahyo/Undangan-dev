@@ -33,7 +33,7 @@ export function TemplatesGalleryClient({
         </Link>
         <Link
           href={`/dashboard?template=${encodeURIComponent(item.slug)}`}
-          className="inline-flex items-center gap-1.5 min-h-[44px] font-body text-xs font-medium tracking-[0.1em] uppercase text-[var(--accent)] hover:text-[var(--text-primary)] whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 min-h-[44px] font-body text-sm font-medium text-[var(--accent-text)] hover:text-[var(--text-primary)] whitespace-nowrap transition-colors"
         >
           Pilih desain
           <ArrowRight size={13} aria-hidden="true" />
@@ -67,10 +67,10 @@ export function TemplatesGalleryClient({
 
           {/* Editorial Spotlight Plate */}
           {featured && featuredPalette ? (
-            <div className="grid gap-8 lg:grid-cols-12 items-center bg-[var(--surface-linen)] p-5 sm:p-8 lg:p-10">
+            <div className="grid gap-8 lg:grid-cols-12 items-center rounded-[var(--radius-surface)] bg-[var(--surface-linen)] p-5 sm:p-8 lg:p-10">
               <Link
                 href={`/templates/${featured.slug}`}
-                className="lg:col-span-7 block group overflow-hidden aspect-[4/3] bg-[var(--bg-secondary)]"
+                className="lg:col-span-7 block group overflow-hidden rounded-[var(--radius-control)] aspect-[4/3] bg-[var(--bg-secondary)]"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img

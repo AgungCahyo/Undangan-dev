@@ -128,7 +128,7 @@ export function OnboardingClient({
         </header>
 
         <form onSubmit={handleSubmit} className="space-y-6">
-          <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 sm:p-7 space-y-5">
+          <section className="rounded-[var(--radius-surface)] border border-[var(--border)] bg-[var(--bg-elevated)] p-5 sm:p-8 shadow-[var(--shadow-soft)] space-y-5">
             <div>
               <label htmlFor="onboard-fullname" className="eyebrow block mb-1.5">
                 Nama Lengkap Anda
@@ -164,7 +164,7 @@ export function OnboardingClient({
                         />
                       </div>
                       <div className="min-w-0">
-                        <p className="eyebrow !mb-0 text-[var(--accent)]">Desain Terpilih</p>
+                        <p className="eyebrow !mb-0 text-[var(--accent-text)]">Desain Terpilih</p>
                         <p className="font-display text-xl text-[var(--text-primary)] leading-tight truncate">
                           {selectedTemplate.label}
                         </p>

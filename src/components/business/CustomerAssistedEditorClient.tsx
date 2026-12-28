@@ -432,7 +432,7 @@ export function CustomerAssistedEditorClient({
               style={{ color: accentColor }}
             >
               <Lock size={13} aria-hidden="true" />
-              <span>Formulir Data Undangan</span>
+              <span>Ruang Persiapan Undangan</span>
             </div>
             <h1 className="font-display text-3xl sm:text-4xl font-light text-[var(--text-primary)]">
               {title}
@@ -449,7 +449,7 @@ export function CustomerAssistedEditorClient({
 
           {designPreviewImage ? (
             <div className="shrink-0 flex sm:flex-col items-center sm:items-end gap-3">
-              <div className="w-20 sm:w-24 aspect-[3/4] overflow-hidden border border-[var(--border)] bg-[var(--bg-secondary)]">
+              <div className="w-20 sm:w-24 aspect-[3/4] overflow-hidden rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-secondary)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={designPreviewImage}
@@ -475,23 +475,27 @@ export function CustomerAssistedEditorClient({
         {showTabs && availableTabs.length > 1 && (
           <nav
             aria-label="Ruang kerja tautan klien"
-            className="flex items-center gap-2 overflow-x-auto border-b border-[var(--border-subtle)] pb-3"
+            className="flex items-center gap-5 sm:gap-7 overflow-x-auto no-scrollbar border-b border-[var(--border)]"
           >
-            {availableTabs.map(({ key, label, Icon }) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setActiveTab(key)}
-                className={`inline-flex items-center gap-2 whitespace-nowrap shrink-0 px-4 py-2 font-body text-xs uppercase tracking-[0.14em] border transition-colors ${
-                  activeTab === key
-                    ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                    : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border)]"
-                }`}
-              >
-                <Icon size={13} strokeWidth={1.6} aria-hidden="true" />
-                {label}
-              </button>
-            ))}
+            {availableTabs.map(({ key, label, Icon }) => {
+              const isActive = activeTab === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  aria-current={isActive ? "page" : undefined}
+                  onClick={() => setActiveTab(key)}
+                  className={`inline-flex items-center gap-2 whitespace-nowrap shrink-0 pb-3.5 min-h-[44px] font-body text-sm border-b-2 transition-colors ${
+                    isActive
+                      ? "border-[var(--text-primary)] text-[var(--text-primary)] font-medium"
+                      : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  <Icon size={15} strokeWidth={1.6} aria-hidden="true" />
+                  {label}
+                </button>
+              );
+            })}
           </nav>
         )}
 

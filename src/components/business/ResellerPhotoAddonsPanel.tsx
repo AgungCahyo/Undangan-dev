@@ -224,7 +224,7 @@ export function ResellerPhotoAddonsPanel({
       {!schemaReady && (
         <InlineFeedback
           kind="info"
-          message="Konfigurasi layanan tambahan PhotoBooth & PhotoWall (migrasi 036) belum dijalankan di database."
+          message="Layanan tambahan PhotoBooth & PhotoWall belum tersedia saat ini. Silakan coba kembali beberapa saat lagi atau hubungi tim KalaNikah."
         />
       )}
 

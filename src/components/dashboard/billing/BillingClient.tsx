@@ -500,7 +500,7 @@ export function BillingClient({
         {!schemaReady ? (
           <InlineFeedback
             kind="info"
-            message="Ringkasan pembayaran membutuhkan koneksi database yang aktif untuk memuat data transaksi."
+            message="Ringkasan pembayaran sedang belum dapat dimuat saat ini. Silakan muat ulang halaman beberapa saat lagi."
           />
         ) : null}
 
@@ -533,7 +533,7 @@ export function BillingClient({
         ) : null}
 
         {!isReseller && showEmptyBillingState ? (
-          <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-10">
+          <section className="border border-[var(--border)] bg-[var(--bg-elevated)] rounded-[var(--radius-surface)] shadow-[var(--shadow-soft)] p-6 sm:p-10">
             <EmptyState
               eyebrow="Belum Ada Transaksi"
               title="Kamu belum memiliki pembayaran"
@@ -556,7 +556,7 @@ export function BillingClient({
               className="grid grid-cols-2 lg:grid-cols-4 gap-5 border-b border-[var(--border-subtle)] pb-7"
             >
               <div className="space-y-1">
-                <p className="eyebrow text-[10px]">Undangan Berbayar</p>
+                <p className="eyebrow">Undangan Berbayar</p>
                 <p className="font-display text-3xl text-[var(--text-primary)] tabular-nums">
                   {summaryStats.activePaid}
                 </p>
@@ -565,7 +565,7 @@ export function BillingClient({
                 </p>
               </div>
               <div className="space-y-1">
-                <p className="eyebrow text-[10px]">Menunggu Pembayaran</p>
+                <p className="eyebrow">Menunggu Pembayaran</p>
                 <p
                   className={`font-display text-3xl tabular-nums ${
                     summaryStats.pendingCount > 0
@@ -580,7 +580,7 @@ export function BillingClient({
                 </p>
               </div>
               <div className="space-y-1">
-                <p className="eyebrow text-[10px]">Total Pembayaran Berhasil</p>
+                <p className="eyebrow">Total Pembayaran Berhasil</p>
                 <p className="font-display text-3xl text-[var(--text-primary)] tabular-nums">
                   {summaryStats.totalPaidIdr > 0
                     ? formatIdr(summaryStats.totalPaidIdr)
@@ -591,7 +591,7 @@ export function BillingClient({
                 </p>
               </div>
               <div className="space-y-1">
-                <p className="eyebrow text-[10px]">Perlu Perpanjangan</p>
+                <p className="eyebrow">Perlu Perpanjangan</p>
                 <p
                   className={`font-display text-3xl tabular-nums ${
                     summaryStats.attentionCount > 0

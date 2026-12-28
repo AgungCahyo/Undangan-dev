@@ -60,23 +60,60 @@ export function ForgotPasswordClient({ isConfigured }: { isConfigured: boolean }
   };
 
   return (
-    <main className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex items-center justify-center px-4 sm:px-6 py-10 sm:py-16">
-      <div className="w-full max-w-md border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-9 space-y-6">
-        <header className="space-y-2 text-center">
+    <main className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] grid lg:grid-cols-12">
+      <aside className="hidden lg:flex lg:col-span-5 xl:col-span-6 relative flex-col justify-between overflow-hidden bg-[var(--surface-ink)] text-[var(--surface-ink-fg)] p-10 xl:p-14 border-r border-[var(--surface-ink-border)]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/images/gallery-3.jpg"
+          alt="KalaNikah Studio Undangan Pernikahan"
+          className="absolute inset-0 h-full w-full object-cover object-center opacity-40"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-t from-[var(--surface-ink)] via-[var(--surface-ink)]/60 to-[var(--surface-ink)]/70"
+        />
+        <div className="relative z-10 flex items-center justify-between gap-4">
           <Link
             href="/"
-            className="font-display text-2xl font-light text-[var(--text-primary)] hover:text-[var(--accent)] inline-block"
+            className="font-display text-2xl font-light tracking-tight text-[var(--surface-ink-fg)] hover:opacity-85 transition-opacity"
           >
             {BRAND_NAME}
           </Link>
-          <h1 className="font-display text-3xl font-light text-[var(--text-primary)]">
-            Pulihkan Kata Sandi
-          </h1>
-          <p className="font-body text-sm text-[var(--text-secondary)]">
-            Masukkan email akun Anda. Kami akan mengirimkan tautan aman untuk mengatur ulang kata
-            sandi.
+          <span className="font-body text-[11px] uppercase tracking-[0.2em] text-[var(--surface-ink-muted)]">
+            Pemulihan Akun
+          </span>
+        </div>
+        <div className="relative z-10 space-y-4 max-w-md">
+          <h2 className="font-display text-4xl font-light leading-[1.1] text-[var(--surface-ink-fg)]">
+            Akses kembali draft dan cerita undangan Anda dengan aman.
+          </h2>
+          <p className="font-body text-sm text-[var(--surface-ink-muted)] leading-relaxed">
+            Kami akan mengirimkan tautan pemulihan sekali pakai ke alamat email yang terdaftar pada
+            akun Anda.
           </p>
-        </header>
+        </div>
+      </aside>
+
+      <div className="lg:col-span-7 xl:col-span-6 flex items-center justify-center px-5 sm:px-8 py-12 sm:py-16">
+        <div className="w-full max-w-md space-y-7">
+          <header className="space-y-2.5 text-center lg:text-left">
+            <Link
+              href="/"
+              className="lg:hidden font-display text-2xl font-light text-[var(--text-primary)] hover:text-[var(--accent)] inline-block"
+            >
+              {BRAND_NAME}
+            </Link>
+            <p className="hidden lg:block font-body text-[11px] uppercase tracking-[0.2em] text-[var(--accent)]">
+              Pemulihan Sandi
+            </p>
+            <h1 className="font-display text-3xl sm:text-4xl font-light text-[var(--text-primary)]">
+              Pulihkan Kata Sandi
+            </h1>
+            <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
+              Masukkan email akun Anda. Kami akan mengirimkan tautan aman untuk mengatur ulang kata
+              sandi.
+            </p>
+          </header>
 
         {!isConfigured ? (
           <InlineFeedback
@@ -147,7 +184,8 @@ export function ForgotPasswordClient({ isConfigured }: { isConfigured: boolean }
           <Link href="/login" className="hover:text-[var(--text-primary)] underline underline-offset-4">
             Kembali ke halaman masuk
           </Link>
-        </footer>
+          </footer>
+        </div>
       </div>
     </main>
   );

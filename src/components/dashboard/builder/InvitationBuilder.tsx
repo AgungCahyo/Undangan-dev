@@ -145,43 +145,43 @@ const BuilderTemplateCard = memo(function BuilderTemplateCard({
   return (
     <article
       data-testid={`template-card-${tpl.id}`}
-      className={`border bg-[var(--bg-elevated)] flex flex-col transition-colors ${
-        isSelected
-          ? "border-[var(--text-primary)] ring-1 ring-[var(--text-primary)]/20"
-          : "border-[var(--border)] hover:border-[var(--text-secondary)]"
-      }`}
+      className="group flex flex-col border-b border-[var(--border)] pb-5"
     >
       <button
         type="button"
         onClick={() => onPreview(tpl.id)}
-        aria-label={`Lihat contoh template ${tpl.displayName}`}
-        className="group relative aspect-[4/3] w-full overflow-hidden bg-[var(--bg-secondary)] border-b border-[var(--border-subtle)] text-left cursor-pointer"
+        aria-label={`Lihat contoh desain ${tpl.displayName}`}
+        className={`relative aspect-[4/3] w-full overflow-hidden bg-[var(--bg-secondary)] border text-left cursor-pointer transition-colors ${
+          isSelected
+            ? "border-[var(--text-primary)] ring-1 ring-[var(--text-primary)]/20"
+            : "border-[var(--border-subtle)] group-hover:border-[var(--text-secondary)]"
+        }`}
       >
         {catalog?.previewImage ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={resolvePreviewImageUrl(catalog.previewImage, 640)}
-            alt={`Pratinjau template ${tpl.displayName}`}
+            alt={`Pratinjau desain ${tpl.displayName}`}
             width={640}
             height={480}
             loading={priority ? "eager" : "lazy"}
             decoding="async"
             referrerPolicy="no-referrer"
-            className="h-full w-full object-cover object-[50%_22%] transition-transform duration-300 group-hover:scale-[1.03]"
+            className="h-full w-full object-cover object-[50%_22%] transition-transform duration-500 group-hover:scale-[1.03]"
           />
         ) : null}
 
         {isSelected && (
-          <div className="absolute top-3 right-3 inline-flex items-center gap-1 bg-[var(--text-primary)] text-[var(--bg-primary)] px-2.5 py-1 font-body text-[11px] font-medium shadow-xs">
+          <div className="absolute top-3 right-3 inline-flex items-center gap-1 bg-[var(--surface-ink)] text-[var(--surface-ink-fg)] px-2.5 py-1 font-body text-[11px] font-medium">
             <Check size={12} aria-hidden="true" />
             Dipilih
           </div>
         )}
       </button>
 
-      <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
-        <div className="space-y-2">
-          <div className="flex items-center justify-between gap-2 font-body text-[11px] text-[var(--text-tertiary)]">
+      <div className="pt-4 flex-1 flex flex-col justify-between gap-4">
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2 font-body text-[11px] uppercase tracking-[0.14em] text-[var(--text-tertiary)]">
             <span>{categoryLabel}</span>
             <span className="inline-flex items-center gap-1 shrink-0">
               <span
@@ -198,29 +198,29 @@ const BuilderTemplateCard = memo(function BuilderTemplateCard({
           </div>
 
           <div>
-            <h3 className="font-display text-2xl text-[var(--text-primary)] leading-snug">
+            <h3 className="font-display text-2xl font-light text-[var(--text-primary)] leading-snug">
               {tpl.displayName}
             </h3>
-            <p className="font-body text-xs text-[var(--text-secondary)] font-medium mt-0.5">
+            <p className="font-body text-xs text-[var(--text-secondary)] mt-0.5">
               {tpl.tagline}
             </p>
           </div>
 
-          <p className="font-body text-xs text-[var(--text-secondary)] leading-relaxed line-clamp-2">
+          <p className="font-body text-xs text-[var(--text-tertiary)] leading-relaxed line-clamp-2 pt-0.5">
             {tpl.description}
           </p>
         </div>
 
-        <div className="flex items-center gap-2 pt-3 border-t border-[var(--border-subtle)]">
+        <div className="flex items-center gap-3 pt-2">
           <button
             type="button"
             disabled={!canEdit}
             aria-pressed={isSelected}
             onClick={() => onSelect(tpl.id)}
-            className={`min-h-[42px] flex-1 px-3 inline-flex items-center justify-center gap-1.5 font-body text-xs font-medium border transition-colors ${
+            className={`min-h-[44px] flex-1 px-4 inline-flex items-center justify-center gap-1.5 font-body text-xs uppercase tracking-[0.12em] font-medium border transition-colors ${
               isSelected
-                ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                : "border-[var(--text-primary)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--text-primary)] hover:text-[var(--bg-primary)]"
+                ? "border-[var(--surface-ink)] bg-[var(--surface-ink)] text-[var(--surface-ink-fg)]"
+                : "border-[var(--text-primary)] bg-transparent text-[var(--text-primary)] hover:bg-[var(--surface-ink)] hover:text-[var(--surface-ink-fg)]"
             }`}
           >
             {isSelected ? (
@@ -235,7 +235,7 @@ const BuilderTemplateCard = memo(function BuilderTemplateCard({
           <button
             type="button"
             onClick={() => onPreview(tpl.id)}
-            className="min-h-[42px] px-3.5 inline-flex items-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--text-primary)] transition-colors whitespace-nowrap"
+            className="min-h-[44px] px-2 inline-flex items-center gap-1.5 font-body text-xs text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)] transition-colors whitespace-nowrap"
           >
             <Eye size={13} aria-hidden="true" />
             Lihat Contoh
@@ -449,9 +449,9 @@ export function InvitationBuilder({
 
   return (
     <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col">
-      {/* Simplified Sticky Header + 5-Step Progress Navigation */}
-      <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg-elevated)]">
-        <div className="max-w-6xl mx-auto px-3 sm:px-6 h-12 sm:h-14 flex items-center justify-between gap-3">
+      {/* Editorial Studio Sticky Header + 6-Step Progress Rail */}
+      <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--surface-ink)] text-[var(--surface-ink-fg)]">
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 h-13 sm:h-14 flex items-center justify-between gap-3">
           {/* Left: Back + Project Title + Quiet Autosave Status */}
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <Link
@@ -459,18 +459,18 @@ export function InvitationBuilder({
               onClick={(e) => handleGuardedLinkClick(e, dashboardHomeHref)}
               aria-label="Kembali ke Dashboard"
               aria-disabled={flushingNav || undefined}
-              className={`min-h-[40px] min-w-[40px] sm:min-w-0 sm:px-2.5 inline-flex items-center justify-center gap-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-body text-xs transition-colors shrink-0 ${
+              className={`min-h-[40px] min-w-[40px] sm:min-w-0 sm:px-2.5 inline-flex items-center justify-center gap-1.5 text-[var(--surface-ink-muted)] hover:text-[var(--surface-ink-fg)] font-body text-xs transition-colors shrink-0 ${
                 flushingNav ? "opacity-60 pointer-events-none" : ""
               }`}
             >
               {flushingNav ? <Loader2 size={14} className="animate-spin" /> : <ArrowLeft size={15} />}
               <span className="hidden sm:inline">Dashboard</span>
             </Link>
-            <span aria-hidden="true" className="hidden sm:inline text-[var(--border)]">
+            <span aria-hidden="true" className="hidden sm:inline text-[var(--surface-ink-border)]">
               /
             </span>
             <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-2.5 min-w-0">
-              <h1 className="font-display text-base sm:text-lg font-medium leading-tight truncate text-[var(--text-primary)]">
+              <h1 className="font-display text-base sm:text-xl font-light leading-tight truncate text-[var(--surface-ink-fg)]">
                 {doc.meta.title || doc.couple.displayPair || "Undangan Baru"}
               </h1>
               <span
@@ -479,8 +479,8 @@ export function InvitationBuilder({
                 title={autosaveError ?? autosaveLabel}
                 className={`font-body text-[11px] leading-tight whitespace-nowrap shrink-0 ${
                   autosaveState === "error" || autosaveState === "conflict"
-                    ? "text-[var(--status-error)] font-medium"
-                    : "text-[var(--text-tertiary)]"
+                    ? "text-[#f2a399] font-medium"
+                    : "text-[var(--surface-ink-muted)]"
                 }`}
               >
                 <span className="hidden sm:inline">· </span>
@@ -490,14 +490,14 @@ export function InvitationBuilder({
           </div>
 
           {/* Right: Quick Lihat Hasil & Tamu shortcut */}
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => goToStep("preview")}
-              className="hidden sm:inline-flex min-h-[38px] px-3 items-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-primary)] hover:border-[var(--text-primary)] font-body text-xs whitespace-nowrap transition-colors"
+              className="hidden sm:inline-flex min-h-[38px] px-3.5 items-center gap-1.5 border border-[var(--surface-ink-border)] text-[var(--surface-ink-fg)] hover:border-[var(--surface-ink-muted)] font-body text-xs whitespace-nowrap transition-colors"
             >
               <Eye size={13} aria-hidden="true" />
-              Lihat
+              Lihat Hasil
             </button>
             <button
               type="button"
@@ -505,7 +505,7 @@ export function InvitationBuilder({
                 stopAllActiveAudio({ resetTime: true });
                 onOpenOperations();
               }}
-              className="min-h-[38px] px-2.5 sm:px-3 inline-flex items-center gap-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-body text-xs whitespace-nowrap transition-colors shrink-0"
+              className="min-h-[38px] px-2.5 sm:px-3 inline-flex items-center gap-1.5 text-[var(--surface-ink-muted)] hover:text-[var(--surface-ink-fg)] font-body text-xs whitespace-nowrap transition-colors shrink-0"
             >
               <Users size={13} aria-hidden="true" />
               <span className="hidden sm:inline">Tamu &amp; RSVP</span>
@@ -517,7 +517,7 @@ export function InvitationBuilder({
         {/* Responsive 6-Step Progress Navigation */}
         <nav
           aria-label="Langkah pembuatan undangan"
-          className="border-t border-[var(--border-subtle)] bg-[var(--bg-primary)]"
+          className="border-t border-[var(--surface-ink-border)] bg-[var(--surface-linen)] text-[var(--text-primary)]"
         >
           {/* Desktop 6-Stage Horizontal Stepper */}
           <div className="hidden sm:grid max-w-6xl mx-auto px-4 sm:px-6 grid-cols-6">
@@ -533,7 +533,7 @@ export function InvitationBuilder({
                   onClick={() => goToStep(item.id)}
                   className={`min-h-[46px] px-2 flex items-center justify-center gap-2 border-b-2 font-body transition-colors ${
                     active
-                      ? "border-[var(--text-primary)] text-[var(--text-primary)] bg-[var(--bg-elevated)] font-semibold"
+                      ? "border-[var(--surface-ink)] text-[var(--text-primary)] bg-[var(--bg-primary)] font-medium"
                       : passed
                         ? "border-[var(--accent)]/60 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                         : "border-transparent text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
@@ -543,7 +543,7 @@ export function InvitationBuilder({
                     aria-hidden="true"
                     className={`h-5 w-5 shrink-0 inline-flex items-center justify-center border text-[11px] tabular-nums ${
                       active
-                        ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
+                        ? "border-[var(--surface-ink)] bg-[var(--surface-ink)] text-[var(--surface-ink-fg)] font-medium"
                         : passed
                           ? "border-[var(--accent)] bg-[var(--accent)] text-white"
                           : "border-[var(--border)] text-[var(--text-tertiary)]"

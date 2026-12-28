@@ -342,50 +342,57 @@ export function BusinessOnboardingClient({
   const pendingOrders = snapshot.orders.filter((o) => o.status === "pending");
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 space-y-8">
-      <div className="flex items-center justify-between gap-4">
-        <Link
-          href="/dashboard"
-          className="inline-flex items-center gap-1.5 font-body text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-        >
-          <ArrowLeft size={14} aria-hidden="true" />
-          Kembali ke Dashboard Personal
-        </Link>
-      </div>
+    <div className="min-h-screen bg-[var(--bg-primary)]">
+      {/* Espresso-ink reseller activation masthead */}
+      <section className="bg-[var(--surface-ink)] text-[var(--surface-ink-fg)] border-b border-[var(--surface-ink-border)]">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-11 space-y-5">
+          <Link
+            href="/dashboard"
+            className="inline-flex items-center gap-1.5 min-h-[36px] font-body text-xs text-[var(--surface-ink-muted)] hover:text-[var(--surface-ink-fg)] transition-colors"
+          >
+            <ArrowLeft size={14} aria-hidden="true" />
+            Kembali ke Dashboard Personal
+          </Link>
 
-      <header className="space-y-3 border-b border-[var(--border-subtle)] pb-6">
-        <p className="font-body text-xs uppercase tracking-[0.18em] text-[var(--accent)]">
-          Aktivasi Reseller Mandiri
-        </p>
-        <h1 className="font-display text-3xl md:text-4xl font-light text-[var(--text-primary)]">
-          Aktifkan Akun Reseller dengan Paket Poin
-        </h1>
-        <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed max-w-[65ch]">
-          Tanpa pengajuan maupun menunggu persetujuan manual. Pilih paket poin prabayar, selesaikan
-          pembayaran, dan akun reseller Anda akan langsung aktif otomatis bersama saldo poin
-          siap pakai. Akun Personal Anda tetap terpisah dan bisa diakses kapan saja.
-        </p>
+          <div className="space-y-2.5 max-w-2xl">
+            <p className="font-body text-[11px] uppercase tracking-[0.22em] text-[var(--surface-ink-muted)]">
+              Aktivasi Reseller Mandiri
+            </p>
+            <h1 className="font-display text-3xl sm:text-5xl font-light tracking-[-0.01em] text-[var(--surface-ink-fg)] leading-[1.08]">
+              Aktifkan Akun Reseller dengan Paket Poin
+            </h1>
+            <p className="font-body text-sm text-[var(--surface-ink-muted)] leading-relaxed">
+              Tanpa pengajuan maupun menunggu persetujuan manual. Pilih paket poin prabayar,
+              selesaikan pembayaran, dan akun reseller Anda langsung aktif otomatis. Akun Personal
+              Anda tetap terpisah dan dapat diakses kapan saja.
+            </p>
+          </div>
+        </div>
+      </section>
 
-        {/* Simple 4-step flow indicator */}
-        <ol className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 font-body text-xs">
+      {/* Warm linen 4-step flow indicator */}
+      <section className="bg-[var(--surface-linen)] border-b border-[var(--border)]">
+        <ol className="max-w-4xl mx-auto px-4 sm:px-6 py-4 grid grid-cols-2 sm:grid-cols-4 gap-3 font-body text-xs">
           {[
-            { num: "1", label: "Pilih Paket Poin" },
-            { num: "2", label: "Bayar via Midtrans" },
-            { num: "3", label: "Aktif Otomatis" },
-            { num: "4", label: "Dashboard Reseller" },
+            { num: "01", label: "Pilih Paket Poin" },
+            { num: "02", label: "Bayar via Midtrans" },
+            { num: "03", label: "Aktif Otomatis" },
+            { num: "04", label: "Dashboard Reseller" },
           ].map((step) => (
             <li
               key={step.num}
-              className="flex items-center gap-2 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2.5 text-[var(--text-secondary)]"
+              className="flex items-center gap-2.5 text-[var(--text-primary)]"
             >
-              <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center border border-[var(--border)] font-mono text-[11px] text-[var(--text-primary)]">
+              <span className="font-mono text-[11px] text-[var(--accent)] shrink-0">
                 {step.num}
               </span>
               <span className="truncate">{step.label}</span>
             </li>
           ))}
         </ol>
-      </header>
+      </section>
+
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 space-y-8">
 
       {error && <InlineFeedback kind="error" message={error} onDismiss={() => setError(null)} />}
       {info && <InlineFeedback kind="info" message={info} onDismiss={() => setInfo(null)} />}
@@ -684,6 +691,7 @@ export function BusinessOnboardingClient({
           </section>
         </>
       )}
+      </div>
     </div>
   );
 }

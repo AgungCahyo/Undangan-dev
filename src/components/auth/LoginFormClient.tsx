@@ -213,25 +213,80 @@ export function LoginFormClient({
     (mode === "signup" && (!fullName.trim() || !confirmPassword));
 
   return (
-    <main className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex items-center justify-center px-4 sm:px-6 py-10 sm:py-16">
-      <div className="w-full max-w-md border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-9 space-y-6">
-        {/* 1. Identity + 2. Title & short description */}
-        <header className="space-y-2 text-center">
+    <main className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] grid lg:grid-cols-12">
+      {/* Editorial studio visual panel (desktop) */}
+      <aside className="hidden lg:flex lg:col-span-5 xl:col-span-6 relative flex-col justify-between overflow-hidden bg-[var(--surface-ink)] text-[var(--surface-ink-fg)] p-10 xl:p-14 border-r border-[var(--surface-ink-border)]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/images/gallery-1.jpg"
+          alt="Inspirasi fotografi pernikahan KalaNikah"
+          className="absolute inset-0 h-full w-full object-cover object-center opacity-45"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-t from-[var(--surface-ink)] via-[var(--surface-ink)]/55 to-[var(--surface-ink)]/70"
+        />
+
+        <div className="relative z-10 flex items-center justify-between gap-4">
           <Link
             href="/"
-            className="font-display text-2xl font-light tracking-tight text-[var(--text-primary)] hover:text-[var(--accent)] transition-colors inline-block"
+            className="font-display text-2xl font-light tracking-tight text-[var(--surface-ink-fg)] hover:opacity-85 transition-opacity"
           >
             {BRAND_NAME}
           </Link>
-          <h1 className="font-display text-3xl font-light text-[var(--text-primary)]">
-            {mode === "signup" ? "Buat Akun Baru" : "Selamat Datang Kembali"}
-          </h1>
-          <p className="font-body text-sm text-[var(--text-secondary)]">
-            {mode === "signup"
-              ? "Daftar gratis untuk mulai menyusun dan menyimpan draft undangan pernikahan Anda."
-              : "Masuk untuk melanjutkan pengelolaan undangan Anda."}
+          <span className="font-body text-[11px] uppercase tracking-[0.2em] text-[var(--surface-ink-muted)]">
+            Studio Undangan
+          </span>
+        </div>
+
+        <div className="relative z-10 space-y-6 max-w-md">
+          <h2 className="font-display text-4xl xl:text-5xl font-light leading-[1.08] tracking-[-0.01em] text-[var(--surface-ink-fg)]">
+            Dirangkai dengan rasa tenang seperti edisi cetak pilihan.
+          </h2>
+          <p className="font-body text-sm text-[var(--surface-ink-muted)] leading-relaxed">
+            Susun cerita, galeri foto, jadwal acara, dan daftar tamu dalam satu ruang yang hangat —
+            tanpa biaya sebelum undangan siap ditayangkan.
           </p>
-        </header>
+          <div className="grid grid-cols-3 gap-4 border-t border-white/20 pt-5 font-body text-xs text-[var(--surface-ink-muted)]">
+            <div>
+              <p className="font-display text-xl font-light text-[var(--surface-ink-fg)]">Gratis</p>
+              <p className="mt-0.5">Susun draft</p>
+            </div>
+            <div>
+              <p className="font-display text-xl font-light text-[var(--surface-ink-fg)]">12 bln</p>
+              <p className="mt-0.5">Masa aktif</p>
+            </div>
+            <div>
+              <p className="font-display text-xl font-light text-[var(--surface-ink-fg)]">Bebas</p>
+              <p className="mt-0.5">Ubah desain</p>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      {/* Form canvas */}
+      <div className="lg:col-span-7 xl:col-span-6 flex items-center justify-center px-5 sm:px-8 py-12 sm:py-16">
+        <div className="w-full max-w-md space-y-7">
+          {/* 1. Identity + 2. Title & short description */}
+          <header className="space-y-2.5 text-center lg:text-left">
+            <Link
+              href="/"
+              className="lg:hidden font-display text-2xl font-light tracking-tight text-[var(--text-primary)] hover:text-[var(--accent)] transition-colors inline-block"
+            >
+              {BRAND_NAME}
+            </Link>
+            <p className="hidden lg:block font-body text-[11px] uppercase tracking-[0.2em] text-[var(--accent)]">
+              {mode === "signup" ? "Mulai Gratis" : "Akses Akun"}
+            </p>
+            <h1 className="font-display text-3xl sm:text-4xl font-light text-[var(--text-primary)] leading-tight">
+              {mode === "signup" ? "Buat Akun Baru" : "Selamat Datang Kembali"}
+            </h1>
+            <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
+              {mode === "signup"
+                ? "Daftar gratis untuk mulai menyusun dan menyimpan draft undangan pernikahan Anda."
+                : "Masuk untuk melanjutkan pengelolaan undangan Anda."}
+            </p>
+          </header>
 
         {selectedTemplate ? (
           <InlineFeedback
@@ -500,7 +555,8 @@ export function LoginFormClient({
           >
             Lihat Contoh Undangan →
           </Link>
-        </footer>
+          </footer>
+        </div>
       </div>
     </main>
   );

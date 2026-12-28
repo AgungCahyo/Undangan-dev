@@ -917,7 +917,7 @@ export function PublishConfirmationClient({
                 <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-4 sm:p-6 space-y-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="eyebrow text-[var(--accent)]">Add-on Acara Opsional</p>
+                      <p className="eyebrow text-[var(--accent)]">Layanan Tambahan Opsional</p>
                       <h3 className="font-display text-xl sm:text-2xl text-[var(--text-primary)] mt-0.5">
                         Tambahkan PhotoBooth &amp; PhotoWall Venue
                       </h3>
@@ -1065,7 +1065,7 @@ export function PublishConfirmationClient({
       <ConfirmDialog
         open={confirmOpen && chosenPlan !== null}
         title="Konfirmasi Pembayaran Undangan"
-        description="Periksa kembali detail paket dan add-on yang akan dibayar dalam satu transaksi."
+        description="Periksa kembali detail paket dan layanan tambahan yang akan dibayar dalam satu transaksi."
         confirmLabel={midtransConfig.configured ? "Bayar Sekarang" : "Buat Pesanan"}
         cancelLabel="Kembali"
         busy={creatingPayment}

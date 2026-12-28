@@ -32,7 +32,6 @@ import {
   StatusText,
   TableSkeleton,
 } from "@/src/components/ui/primitives";
-import { SectionTabs } from "@/src/components/ui/SectionTabs";
 import { useToast } from "@/src/components/ui/Toast";
 import type { SimpleResellerInvitation } from "./ResellerPointsPanel";
 import { ResellerPublishDialog, type ResellerPublishTarget } from "./ResellerPublishDialog";
@@ -339,34 +338,60 @@ export function BusinessDashboardClient({
     .reduce((sum, entry) => sum + entry.points, 0);
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-      {/* Header */}
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
-        <div className="space-y-1">
-          <p className="font-body text-xs uppercase tracking-[0.18em] text-[var(--accent)]">
-            Dashboard Reseller
-          </p>
-          <h1 className="font-display text-3xl md:text-4xl font-light text-[var(--text-primary)]">
-            {workspace.name}
-          </h1>
-          <div className="flex items-center gap-3 pt-1">
-            <StatusText
-              tone={isSuspended ? "error" : "success"}
-              label={isSuspended ? "Akun Ditangguhkan" : "Akun Aktif"}
-            />
+    <div className="min-h-screen bg-[var(--bg-primary)]">
+      {/* Espresso-ink reseller studio masthead */}
+      <section
+        aria-label="Ringkasan dashboard reseller"
+        className="bg-[var(--surface-ink)] text-[var(--surface-ink-fg)] border-b border-[var(--surface-ink-border)]"
+      >
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
+          <div className="space-y-2">
+            <p className="font-body text-[11px] uppercase tracking-[0.22em] text-[var(--surface-ink-muted)]">
+              Dashboard Reseller
+            </p>
+            <h1 className="font-display text-3xl sm:text-5xl font-light tracking-[-0.01em] text-[var(--surface-ink-fg)] leading-[1.08]">
+              {workspace.name}
+            </h1>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <span className="inline-flex items-center gap-2 font-body text-xs text-[var(--surface-ink-muted)]">
+                <span
+                  aria-hidden="true"
+                  className={`h-2 w-2 rounded-full ${
+                    isSuspended ? "bg-[var(--status-error)]" : "bg-[var(--status-success)]"
+                  }`}
+                />
+                {isSuspended ? "Akun Ditangguhkan" : "Akun Aktif"}
+              </span>
+              <span aria-hidden="true" className="text-[var(--surface-ink-border)]">·</span>
+              <span className="font-body text-xs text-[var(--surface-ink-muted)] tabular-nums">
+                Saldo: <strong className="text-[var(--surface-ink-fg)] font-medium">{formatPoints(availablePoints)} poin</strong>
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => void refreshOverview()}
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 border border-[var(--surface-ink-border)] text-[var(--surface-ink-fg)] font-body text-xs uppercase tracking-[0.12em] hover:border-[var(--surface-ink-muted)] transition-colors whitespace-nowrap"
+            >
+              <RefreshCw size={13} className={loading ? "animate-spin" : ""} aria-hidden="true" />
+              Muat Ulang
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("create")}
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-5 py-2 bg-[var(--surface-ink-fg)] text-[var(--surface-ink)] font-body text-xs uppercase tracking-[0.12em] font-medium hover:opacity-90 transition-opacity whitespace-nowrap"
+            >
+              <Plus size={14} aria-hidden="true" />
+              Buat Undangan
+            </button>
           </div>
         </div>
-        <button
-          type="button"
-          disabled={loading}
-          onClick={() => void refreshOverview()}
-          className="btn-editorial-sm inline-flex items-center gap-1.5"
-        >
-          <RefreshCw size={13} className={loading ? "animate-spin" : ""} aria-hidden="true" />
-          Muat Ulang
-        </button>
-      </header>
+      </section>
 
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
       {isSuspended && (
         <div className="border border-[var(--status-error-border)] bg-[var(--bg-elevated)] px-4 py-3 flex items-start gap-2.5 font-body text-sm text-[var(--status-error)]">
           <ShieldAlert size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
@@ -385,66 +410,83 @@ export function BusinessDashboardClient({
         />
       )}
 
-      {/* Exact 6 Reseller Navigation Menus */}
-      <SectionTabs
-        ariaLabel="Navigasi Reseller"
-        items={RESELLER_NAV}
-        activeKey={tab}
-        onChange={setTab}
-      />
+      {/* Editorial underline reseller navigation rail */}
+      <nav
+        aria-label="Navigasi Reseller"
+        className="flex items-center gap-5 sm:gap-7 border-b border-[var(--border)] overflow-x-auto no-scrollbar"
+      >
+        {RESELLER_NAV.map((item) => {
+          const isActive = tab === item.key;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              aria-current={isActive ? "page" : undefined}
+              onClick={() => setTab(item.key)}
+              className={`whitespace-nowrap shrink-0 pb-3.5 min-h-[44px] inline-flex items-end font-body text-sm border-b-2 transition-colors ${
+                isActive
+                  ? "border-[var(--text-primary)] text-[var(--text-primary)] font-medium"
+                  : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              {item.label}
+            </button>
+          );
+        })}
+      </nav>
 
       {/* 1. Ringkasan */}
       {tab === "summary" && (
-        <section className="space-y-6">
-          <div className="grid sm:grid-cols-2 lg:grid-cols-5 border border-[var(--border)] bg-[var(--bg-elevated)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)]">
-            <div className="p-6 space-y-1">
-              <p className="font-body text-xs text-[var(--text-tertiary)]">Poin Tersedia</p>
-              <p className="font-display text-3xl tabular-nums text-[var(--text-primary)]">
+        <section className="space-y-8">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-5 border-y border-[var(--border)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)]">
+            <div className="py-6 sm:px-5 first:sm:pl-0 space-y-1">
+              <p className="font-body text-xs uppercase tracking-[0.12em] text-[var(--text-tertiary)]">Poin Tersedia</p>
+              <p className="font-display text-4xl font-light tabular-nums text-[var(--text-primary)]">
                 {formatPoints(availablePoints)}
               </p>
             </div>
-            <div className="p-6 space-y-1">
-              <p className="font-body text-xs text-[var(--text-tertiary)]">Poin Terpakai</p>
-              <p className="font-display text-3xl tabular-nums text-[var(--text-primary)]">
+            <div className="py-6 sm:px-5 space-y-1">
+              <p className="font-body text-xs uppercase tracking-[0.12em] text-[var(--text-tertiary)]">Poin Terpakai</p>
+              <p className="font-display text-4xl font-light tabular-nums text-[var(--text-primary)]">
                 {formatPoints(pointsUsed)}
               </p>
             </div>
-            <div className="p-6 space-y-1">
-              <p className="font-body text-xs text-[var(--text-tertiary)]">Undangan Aktif</p>
-              <p className="font-display text-3xl tabular-nums text-[var(--text-primary)]">
+            <div className="py-6 sm:px-5 space-y-1">
+              <p className="font-body text-xs uppercase tracking-[0.12em] text-[var(--text-tertiary)]">Undangan Aktif</p>
+              <p className="font-display text-4xl font-light tabular-nums text-[var(--text-primary)]">
                 {activeCount}
               </p>
             </div>
-            <div className="p-6 space-y-1">
-              <p className="font-body text-xs text-[var(--text-tertiary)]">Perlu Aktivasi Ulang</p>
-              <p className="font-display text-3xl tabular-nums text-[var(--text-primary)]">
+            <div className="py-6 sm:px-5 space-y-1">
+              <p className="font-body text-xs uppercase tracking-[0.12em] text-[var(--text-tertiary)]">Aktivasi Ulang</p>
+              <p className="font-display text-4xl font-light tabular-nums text-[var(--text-primary)]">
                 {expiredCount}
               </p>
             </div>
-            <div className="p-6 space-y-1">
-              <p className="font-body text-xs text-[var(--text-tertiary)]">Draft Tersimpan</p>
-              <p className="font-display text-3xl tabular-nums text-[var(--text-primary)]">
+            <div className="py-6 sm:px-5 last:sm:pr-0 space-y-1">
+              <p className="font-body text-xs uppercase tracking-[0.12em] text-[var(--text-tertiary)]">Draft Tersimpan</p>
+              <p className="font-display text-4xl font-light tabular-nums text-[var(--text-primary)]">
                 {draftCount}
               </p>
             </div>
           </div>
 
-          <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 flex flex-wrap items-center justify-between gap-4">
-            <div className="space-y-1">
-              <h2 className="font-display text-xl font-light text-[var(--text-primary)]">
+          <div className="bg-[var(--surface-linen)] border border-[var(--border)] p-6 sm:p-8 flex flex-wrap items-center justify-between gap-5">
+            <div className="space-y-1.5 max-w-xl">
+              <h2 className="font-display text-2xl font-light text-[var(--text-primary)]">
                 Langkah Cepat
               </h2>
-              <p className="font-body text-xs text-[var(--text-secondary)]">
-                Membuat draft, mengganti template, dan mengedit konten gratis. 1 poin hanya digunakan
+              <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
+                Membuat draft, mengganti desain, dan mengedit konten gratis. 1 poin hanya digunakan
                 saat publikasi atau aktivasi ulang selama {RESELLER_POINT_POLICY.publicationMonths}{" "}
                 bulan.
               </p>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-3">
               <button
                 type="button"
                 onClick={() => setTab("create")}
-                className="btn-editorial-filled !w-auto inline-flex items-center gap-1.5"
+                className="btn-editorial-filled !w-auto min-h-[44px] inline-flex items-center gap-1.5 whitespace-nowrap"
               >
                 <Plus size={14} aria-hidden="true" />
                 Buat Undangan
@@ -452,7 +494,7 @@ export function BusinessDashboardClient({
               <button
                 type="button"
                 onClick={() => setTab("points")}
-                className="btn-editorial-sm"
+                className="btn-editorial-sm min-h-[44px] whitespace-nowrap"
               >
                 Kelola &amp; Beli Poin
               </button>
@@ -465,9 +507,9 @@ export function BusinessDashboardClient({
       {tab === "invitations" && (
         <section className="space-y-6">
           {invitations.length > 0 && (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--border)]">
               <div
-                className="flex flex-wrap items-center gap-1.5"
+                className="flex items-center gap-5 sm:gap-7 overflow-x-auto no-scrollbar"
                 role="group"
                 aria-label="Filter status undangan reseller"
               >
@@ -478,36 +520,39 @@ export function BusinessDashboardClient({
                     ["draft", "Draft"],
                     ["expired", "Kedaluwarsa"],
                   ] as const
-                ).map(([key, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    aria-pressed={invFilter === key}
-                    onClick={() => setInvFilter(key)}
-                    className={`px-3 py-1.5 min-h-[38px] font-body text-xs border transition-colors ${
-                      invFilter === key
-                        ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                        : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border)]"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
+                ).map(([key, label]) => {
+                  const isSelected = invFilter === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => setInvFilter(key)}
+                      className={`whitespace-nowrap shrink-0 pb-3 min-h-[44px] inline-flex items-end font-body text-sm border-b-2 transition-colors ${
+                        isSelected
+                          ? "border-[var(--text-primary)] text-[var(--text-primary)] font-medium"
+                          : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
               </div>
               {invitations.length > 1 && (
-                <div className="relative w-full sm:w-64">
+                <div className="relative w-full sm:w-64 pb-3">
                   <Search
-                    size={14}
+                    size={15}
                     aria-hidden="true"
-                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)]"
+                    className="pointer-events-none absolute left-3 top-[calc(50%-6px)] -translate-y-1/2 text-[var(--text-tertiary)]"
                   />
                   <input
                     type="search"
                     value={invSearch}
                     onChange={(e) => setInvSearch(e.target.value)}
-                    placeholder="Cari nama klien atau tautan undangan..."
+                    placeholder="Cari nama klien atau tautan..."
                     aria-label="Cari undangan klien"
-                    className="input-box pl-9"
+                    className="input-box pl-9 min-h-[44px]"
                   />
                 </div>
               )}
@@ -644,7 +689,7 @@ export function BusinessDashboardClient({
                                 onClick={() => setTab("points")}
                                 className="font-body text-xs text-[var(--text-tertiary)] underline underline-offset-4 hover:text-[var(--text-primary)]"
                               >
-                                Add-on belum aktif
+                                Layanan tambahan belum aktif
                               </button>
                             );
                           })()}
@@ -994,7 +1039,7 @@ export function BusinessDashboardClient({
               <ul className="space-y-2 font-body text-sm text-[var(--text-secondary)]">
                 <li>Berlaku sama untuk publikasi pertama dan aktivasi ulang</li>
                 <li>Seluruh template dan fitur standar terbuka (musik, lirik, mini game)</li>
-                <li>PhotoBooth &amp; PhotoWall tersedia sebagai add-on opsional dengan saldo poin yang sama</li>
+                <li>PhotoBooth &amp; PhotoWall tersedia sebagai layanan tambahan opsional dengan saldo poin yang sama</li>
                 <li>Jumlah tamu tidak dibatasi</li>
                 <li>Tidak ada pemotongan poin otomatis saat masa aktif berakhir</li>
               </ul>
@@ -1236,6 +1281,7 @@ export function BusinessDashboardClient({
           if (target) void handleRevokeLink(target);
         }}
       />
+      </div>
     </div>
   );
 }

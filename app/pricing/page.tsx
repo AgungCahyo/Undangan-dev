@@ -34,7 +34,7 @@ const FEATURE_ROWS: ReadonlyArray<{
   { key: "canPublish", label: "Terbitkan undangan online (tautan KalaNikah)" },
   {
     key: "premiumTemplates",
-    label: "Semua template desain standar (termasuk Editorial Gold)",
+    label: "Semua desain standar (termasuk Editorial Gold)",
     alwaysIncluded: true,
   },
   {
@@ -56,7 +56,7 @@ const FEATURE_ROWS: ReadonlyArray<{
   { key: "photoWall", label: "Layar PhotoWall langsung di lokasi acara (tambahan)" },
 ];
 
-function PlanCard({ pkg }: { pkg: PackageCatalogItem }) {
+function PlanLedger({ pkg }: { pkg: PackageCatalogItem }) {
   const isFree = pkg.priceIdr <= 0;
   const ctaHref = "/templates";
   const ctaLabel = isFree ? "Mulai Buat Gratis" : `Pilih ${pkg.name}`;
@@ -68,8 +68,8 @@ function PlanCard({ pkg }: { pkg: PackageCatalogItem }) {
         "Pratinjau tampilan tamu sebelum membayar",
       ]
     : [
-        "Jumlah tamu & link tamu tidak dibatasi",
-        "Bebas edit konten, foto & ganti template selama masa aktif",
+        "Jumlah tamu & tautan tamu tidak dibatasi",
+        "Bebas edit konten, foto & ganti desain selama masa aktif",
         ...FEATURE_ROWS.filter(
           (row) => row.alwaysIncluded || Boolean(pkg.entitlements[row.key])
         ).map((row) => row.label),
@@ -77,56 +77,73 @@ function PlanCard({ pkg }: { pkg: PackageCatalogItem }) {
 
   return (
     <article
-      className={`min-w-0 flex flex-col border bg-[var(--bg-elevated)] p-6 md:p-7 lg:p-8 ${
-        pkg.isFeatured ? "border-[var(--text-primary)]" : "border-[var(--border)]"
+      className={`min-w-0 flex flex-col bg-[var(--bg-elevated)] border-x border-b border-[var(--border)] p-7 md:p-9 ${
+        pkg.isFeatured
+          ? "border-t-2 border-t-[var(--surface-ink)]"
+          : "border-t border-t-[var(--border)]"
       }`}
     >
       <div className="space-y-2 pb-6 border-b border-[var(--border-subtle)]">
-        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-          <h2 className="font-display text-3xl text-[var(--text-primary)] min-w-0">{pkg.name}</h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <h2 className="font-display text-3xl sm:text-4xl font-light text-[var(--text-primary)] min-w-0">
+            {pkg.name}
+          </h2>
           {pkg.isFeatured && (
-            <span className="eyebrow text-[var(--accent)] pt-1.5 leading-tight">
-              Paling Populer
+            <span className="font-body text-[11px] uppercase tracking-[0.18em] text-[var(--accent)]">
+              Rekomendasi
             </span>
           )}
         </div>
-        <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed min-h-[40px]">
+        <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed min-h-[42px]">
           {pkg.tagline}
         </p>
       </div>
 
-      <div className="py-6 border-b border-[var(--border-subtle)]">
-        <p className="font-display text-4xl text-[var(--text-primary)] tabular-nums">
-          {formatIdr(pkg.priceIdr)}
-        </p>
-        <p className="font-body text-xs text-[var(--text-tertiary)] mt-1">
-          {isFree ? "Tanpa biaya · bayar per undangan saat siap terbit" : getBillingCycleLabel(pkg.billingCycle, pkg.kind, pkg.code)}
-        </p>
+      <div className="py-7 border-b border-[var(--border-subtle)] flex flex-wrap items-baseline justify-between gap-4">
+        <div>
+          <p className="font-display text-4xl sm:text-5xl font-light text-[var(--text-primary)] tabular-nums leading-none">
+            {formatIdr(pkg.priceIdr)}
+          </p>
+          <p className="font-body text-xs text-[var(--text-tertiary)] mt-2">
+            {isFree
+              ? "Tanpa biaya · bayar per undangan saat siap terbit"
+              : getBillingCycleLabel(pkg.billingCycle, pkg.kind, pkg.code)}
+          </p>
+        </div>
+
+        <dl className="flex items-center gap-5 font-body text-xs text-[var(--text-secondary)] tabular-nums">
+          <div>
+            <dt className="text-[10px] uppercase tracking-[0.16em] text-[var(--text-tertiary)]">
+              Masa Aktif
+            </dt>
+            <dd className="font-display text-xl font-light text-[var(--text-primary)] mt-0.5">
+              {isFree ? "Draft" : "12 bln"}
+            </dd>
+          </div>
+          <div className="border-l border-[var(--border-subtle)] pl-5">
+            <dt className="text-[10px] uppercase tracking-[0.16em] text-[var(--text-tertiary)]">
+              Media
+            </dt>
+            <dd className="font-display text-xl font-light text-[var(--text-primary)] mt-0.5">
+              {pkg.entitlements.maxStorageMb ?? 25} MB
+            </dd>
+          </div>
+        </dl>
       </div>
 
-      <dl className="py-5 border-b border-[var(--border-subtle)] grid grid-cols-2 gap-3 text-center">
-        <div>
-          <dt className="eyebrow text-[10px]">Masa Aktif</dt>
-          <dd className="font-display text-2xl text-[var(--text-primary)] tabular-nums mt-0.5">
-            {isFree ? "Draft" : "12 bln"}
-          </dd>
-        </div>
-        <div className="border-l border-[var(--border-subtle)]">
-          <dt className="eyebrow text-[10px]">Media Foto &amp; Lagu</dt>
-          <dd className="font-display text-2xl text-[var(--text-primary)] tabular-nums mt-0.5">
-            {pkg.entitlements.maxStorageMb ?? 25} MB
-          </dd>
-        </div>
-      </dl>
-
-      <div className="py-5 space-y-3 flex-1">
-        <ul className="space-y-2.5">
+      <div className="py-6 space-y-4 flex-1">
+        <ul className="space-y-3">
           {highlights.slice(0, 7).map((label) => (
             <li
               key={label}
               className="flex items-start gap-2.5 font-body text-sm text-[var(--text-primary)]"
             >
-              <Check size={15} strokeWidth={1.8} className="mt-0.5 shrink-0 text-[var(--accent)]" />
+              <Check
+                size={15}
+                strokeWidth={1.7}
+                className="mt-0.5 shrink-0 text-[var(--accent)]"
+                aria-hidden="true"
+              />
               <span>{label}</span>
             </li>
           ))}
@@ -135,7 +152,7 @@ function PlanCard({ pkg }: { pkg: PackageCatalogItem }) {
           href="#detail-fitur"
           className="inline-flex items-center min-h-[36px] font-body text-xs text-[var(--text-tertiary)] underline underline-offset-4 hover:text-[var(--text-primary)]"
         >
-          Lihat detail fitur
+          Lihat detail perbandingan
         </a>
       </div>
 
@@ -143,38 +160,42 @@ function PlanCard({ pkg }: { pkg: PackageCatalogItem }) {
         href={ctaHref}
         className={`${
           pkg.isFeatured ? "btn-editorial-filled" : "btn-editorial"
-        } inline-flex items-center justify-center gap-2 min-h-[46px] !py-3 whitespace-nowrap`}
+        } inline-flex items-center justify-center gap-2 min-h-[48px] !py-3 whitespace-nowrap`}
       >
         {ctaLabel}
-        <ArrowRight size={14} strokeWidth={1.6} />
+        <ArrowRight size={14} strokeWidth={1.6} aria-hidden="true" />
       </Link>
     </article>
   );
 }
 
-function AddonRow({ pkg }: { pkg: PackageCatalogItem }) {
+function AddonLedgerRow({ pkg }: { pkg: PackageCatalogItem }) {
   const isCustomDomain = pkg.code === "addon-custom-domain";
   const isRenewal = pkg.code === "renewal-12m";
 
   return (
-    <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
+    <div className="py-7 flex flex-col md:flex-row md:items-center justify-between gap-6">
       <div className="space-y-2 max-w-2xl">
         <div className="flex flex-wrap items-baseline gap-3">
-          <h3 className="font-display text-2xl text-[var(--text-primary)]">{pkg.name}</h3>
-          <span className="eyebrow text-[var(--accent)]">Opsional</span>
+          <h3 className="font-display text-2xl sm:text-3xl font-light text-[var(--text-primary)]">
+            {pkg.name}
+          </h3>
+          <span className="font-body text-[11px] uppercase tracking-[0.16em] text-[var(--accent)]">
+            Opsional
+          </span>
         </div>
         <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
           {pkg.tagline}
         </p>
         {isCustomDomain && (
-          <p className="font-body text-xs text-[var(--text-tertiary)]">
+          <p className="font-body text-xs text-[var(--text-tertiary)] leading-relaxed">
             Setiap undangan sudah termasuk tautan KalaNikah (contoh: /i/nama-pasangan). Jika ingin
             memakai alamat website sendiri, layanan domain dapat ditambahkan terpisah dengan masa
             aktif 1 tahun.
           </p>
         )}
         {isRenewal && (
-          <p className="font-body text-xs text-[var(--text-tertiary)]">
+          <p className="font-body text-xs text-[var(--text-tertiary)] leading-relaxed">
             Menambah 12 bulan masa aktif publikasi untuk undangan yang sudah pernah diterbitkan.
           </p>
         )}
@@ -182,7 +203,7 @@ function AddonRow({ pkg }: { pkg: PackageCatalogItem }) {
 
       <div className="flex flex-col sm:flex-row md:flex-col items-start sm:items-center md:items-end gap-3 shrink-0">
         <div className="md:text-right">
-          <p className="font-display text-3xl text-[var(--text-primary)] tabular-nums">
+          <p className="font-display text-3xl font-light text-[var(--text-primary)] tabular-nums">
             {formatIdr(pkg.priceIdr)}
           </p>
           <p className="font-body text-xs text-[var(--text-tertiary)]">
@@ -191,7 +212,7 @@ function AddonRow({ pkg }: { pkg: PackageCatalogItem }) {
         </div>
         <Link
           href="/dashboard?view=invitations"
-          className="btn-editorial !w-auto min-h-[44px] !py-2.5 !px-4 inline-flex items-center justify-center whitespace-nowrap shrink-0"
+          className="btn-editorial !w-auto min-h-[44px] !py-2.5 !px-5 inline-flex items-center justify-center whitespace-nowrap shrink-0"
         >
           Kelola di Undangan Saya
         </Link>
@@ -212,28 +233,46 @@ export default async function PricingPage() {
     <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col">
       <PublicHeader active="pricing" />
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 md:py-16 space-y-14 sm:space-y-16">
-        <section className="max-w-2xl space-y-4">
-          <p className="eyebrow text-[var(--accent)]">Harga Transparan</p>
-          <h1 className="font-display text-4xl md:text-5xl font-light tracking-tight leading-[1.1]">
-            Coba &amp; rancang gratis. Bayar per undangan saat siap dibagikan.
-          </h1>
-          <p className="font-body text-sm md:text-base text-[var(--text-secondary)] leading-relaxed">
-            Satu akun bebas membuat banyak draft undangan. Setiap undangan memiliki paket dan
-            masa aktif sendiri selama 12 bulan sejak publikasi berhasil, serta bebas diedit selama
-            masa aktif tanpa membayar ulang.
-          </p>
-        </section>
+      {/* Espresso-ink editorial masthead */}
+      <section className="bg-[var(--surface-ink)] text-[var(--surface-ink-fg)] border-b border-[var(--surface-ink-border)]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16 grid gap-8 md:grid-cols-12 items-end">
+          <div className="md:col-span-8 space-y-3">
+            <p className="font-body text-[11px] uppercase tracking-[0.22em] text-[var(--surface-ink-muted)]">
+              Harga Transparan · Tanpa Langganan Bulanan
+            </p>
+            <h1 className="font-display text-4xl sm:text-5xl md:text-6xl font-light leading-[1.06] tracking-[-0.015em] text-[var(--surface-ink-fg)]">
+              Rancang gratis. Bayar per undangan saat siap ditayangkan.
+            </h1>
+          </div>
+          <div className="md:col-span-4 space-y-4">
+            <p className="font-body text-sm text-[var(--surface-ink-muted)] leading-relaxed">
+              Satu akun bebas membuat banyak draft. Setiap undangan memiliki masa aktif 12 bulan
+              sejak publikasi berhasil dan bebas diedit tanpa biaya ulang.
+            </p>
+            <Link
+              href="/templates"
+              className="inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 bg-[var(--surface-ink-fg)] text-[var(--surface-ink)] font-body text-xs uppercase tracking-[0.14em] font-medium hover:opacity-90 transition-opacity whitespace-nowrap"
+            >
+              Mulai Pilih Desain
+              <ArrowRight size={14} aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+      </section>
 
-        {freePlan && (
-          <section
-            aria-label="Draft gratis sebelum publikasi"
-            className="border border-[var(--border)] bg-[var(--bg-secondary)] p-6 md:p-7 flex flex-col md:flex-row md:items-center justify-between gap-5"
-          >
-            <div className="space-y-2 max-w-2xl">
+      {/* Warm linen free-draft ribbon */}
+      {freePlan && (
+        <section
+          aria-label="Draft gratis sebelum publikasi"
+          className="bg-[var(--surface-linen)] border-b border-[var(--border)]"
+        >
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-7 flex flex-col md:flex-row md:items-center justify-between gap-5">
+            <div className="space-y-1.5 max-w-2xl">
               <div className="flex flex-wrap items-baseline gap-3">
-                <span className="eyebrow text-[var(--accent)]">{freePlan.name}</span>
-                <span className="font-display text-2xl text-[var(--text-primary)] tabular-nums">
+                <span className="font-body text-[11px] uppercase tracking-[0.18em] text-[var(--accent)]">
+                  {freePlan.name}
+                </span>
+                <span className="font-display text-2xl font-light text-[var(--text-primary)] tabular-nums">
                   {formatIdr(freePlan.priceIdr)}
                 </span>
               </div>
@@ -248,36 +287,36 @@ export default async function PricingPage() {
               href="/templates"
               className="btn-editorial !w-auto min-h-[44px] !px-5 inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
             >
-              Mulai Buat Gratis
+              Coba Desain Gratis
               <ArrowRight size={14} strokeWidth={1.6} aria-hidden="true" />
             </Link>
-          </section>
-        )}
+          </div>
+        </section>
+      )}
 
-        <section
-          aria-label="Daftar paket publikasi"
-          className="space-y-4"
-        >
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-12 md:py-16 space-y-16">
+        <section aria-label="Daftar paket publikasi" className="space-y-6">
           <div
             className={
               paidPlans.length === 1
-                ? "grid gap-6 max-w-2xl mx-auto"
-                : "grid gap-6 md:grid-cols-2"
+                ? "grid gap-8 max-w-2xl mx-auto"
+                : "grid gap-8 md:grid-cols-2"
             }
           >
             {paidPlans.map((pkg) => (
-              <PlanCard key={pkg.code} pkg={pkg} />
+              <PlanLedger key={pkg.code} pkg={pkg} />
             ))}
           </div>
-          <div className="border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-5 py-4 flex flex-wrap items-center justify-between gap-3 font-body text-xs text-[var(--text-secondary)]">
-            <span>
+
+          <div className="border-t border-b border-[var(--border)] py-5 flex flex-wrap items-center justify-between gap-4 font-body text-xs sm:text-sm text-[var(--text-secondary)]">
+            <span className="max-w-3xl leading-relaxed">
               Untuk Wedding Organizer, freelancer, atau vendor yang menerbitkan banyak undangan klien
               dengan sistem poin prabayar reseller (1 poin per publikasi atau aktivasi ulang 6 bulan,
-              seluruh template &amp; fitur standar terbuka).
+              seluruh desain &amp; fitur standar terbuka).
             </span>
             <Link
               href="/business"
-              className="text-[var(--accent)] underline underline-offset-4 hover:opacity-80 font-medium whitespace-nowrap"
+              className="text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent)] font-medium whitespace-nowrap"
             >
               Pelajari Program Reseller &rarr;
             </Link>
@@ -291,139 +330,146 @@ export default async function PricingPage() {
             aria-label="Perbandingan fitur paket"
             className="scroll-mt-24"
           >
-            <details className="group border border-[var(--border)] bg-[var(--bg-elevated)]">
-              <summary className="cursor-pointer list-none min-h-[52px] px-5 py-3.5 flex items-center justify-between gap-4 font-body text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]/50 transition-colors">
-                <span>Lihat detail fitur &amp; perbandingan lengkap</span>
+            <details className="group border-y border-[var(--border)]">
+              <summary className="cursor-pointer list-none min-h-[56px] py-4 flex items-center justify-between gap-4 font-display text-2xl font-light text-[var(--text-primary)] hover:text-[var(--accent)] transition-colors">
+                <span>Detail fitur &amp; perbandingan lengkap</span>
                 <span
                   aria-hidden="true"
-                  className="font-body text-lg font-light text-[var(--text-tertiary)] shrink-0 transition-transform group-open:rotate-45"
+                  className="font-body text-xl font-light text-[var(--text-tertiary)] shrink-0 transition-transform group-open:rotate-45"
                 >
                   +
                 </span>
               </summary>
-              <div className="border-t border-[var(--border-subtle)] overflow-x-auto">
+              <div className="border-t border-[var(--border-subtle)] overflow-x-auto pb-4">
                 <table className="w-full min-w-[600px] border-collapse font-body text-sm">
-                <thead>
-                  <tr className="border-b border-[var(--border)] bg-[var(--bg-secondary)]">
-                    <th scope="col" className="px-4 py-3 text-left font-medium text-[var(--text-primary)]">
-                      Fitur / Kapasitas
-                    </th>
-                    {plans.map((pkg) => (
+                  <thead>
+                    <tr className="border-b border-[var(--border)]">
                       <th
-                        key={pkg.code}
                         scope="col"
-                        className="px-4 py-3 text-right font-medium text-[var(--text-primary)] whitespace-nowrap"
+                        className="py-3.5 pr-4 text-left font-medium text-[var(--text-primary)]"
                       >
-                        {pkg.name}
+                        Fitur / Kapasitas
                       </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--border-subtle)]">
-                  <tr>
-                    <th scope="row" className="px-4 py-3 text-left font-normal text-[var(--text-secondary)]">
-                      Masa aktif publikasi
-                    </th>
-                    {plans.map((pkg) => (
-                      <td key={pkg.code} className="px-4 py-3 text-right tabular-nums text-[var(--text-primary)]">
-                        {pkg.priceIdr <= 0 ? "Draft gratis" : "12 bulan sejak terbit"}
-                      </td>
-                    ))}
-                  </tr>
-                  <tr>
-                    <th scope="row" className="px-4 py-3 text-left font-normal text-[var(--text-secondary)]">
-                      Jumlah tamu &amp; RSVP
-                    </th>
-                    {plans.map((pkg) => (
-                      <td key={pkg.code} className="px-4 py-3 text-right text-[var(--text-primary)]">
-                        {pkg.priceIdr <= 0 ? "Bebas dicoba di draft" : "Tidak dibatasi"}
-                      </td>
-                    ))}
-                  </tr>
-                  <tr>
-                    <th scope="row" className="px-4 py-3 text-left font-normal text-[var(--text-secondary)]">
-                      Edit konten &amp; ganti template selama masa aktif
-                    </th>
-                    {plans.map((pkg) => (
-                      <td key={pkg.code} className="px-4 py-3 text-right text-[var(--status-success)] font-medium">
-                        Gratis sepuasnya
-                      </td>
-                    ))}
-                  </tr>
-                  <tr>
-                    <th scope="row" className="px-4 py-3 text-left font-normal text-[var(--text-secondary)]">
-                      Penyimpanan foto &amp; audio
-                    </th>
-                    {plans.map((pkg) => (
-                      <td key={pkg.code} className="px-4 py-3 text-right tabular-nums text-[var(--text-primary)]">
-                        {pkg.entitlements.maxStorageMb ?? 25} MB
-                      </td>
-                    ))}
-                  </tr>
-                  {FEATURE_ROWS.map((row) => (
-                    <tr key={row.key}>
-                      <th scope="row" className="px-4 py-3 text-left font-normal text-[var(--text-secondary)]">
-                        {row.label}
-                      </th>
-                      {plans.map((pkg) => {
-                        const enabled = row.alwaysIncluded || Boolean(pkg.entitlements[row.key]);
-                        return (
-                          <td key={pkg.code} className="px-4 py-3 text-right whitespace-nowrap">
-                            <span
-                              className={
-                                enabled
-                                  ? "font-medium text-[var(--status-success)]"
-                                  : "text-[var(--text-tertiary)]"
-                              }
-                            >
-                              {enabled ? "Tersedia" : "Tidak termasuk"}
-                            </span>
-                          </td>
-                        );
-                      })}
+                      {plans.map((pkg) => (
+                        <th
+                          key={pkg.code}
+                          scope="col"
+                          className="px-4 py-3.5 text-right font-medium text-[var(--text-primary)] whitespace-nowrap"
+                        >
+                          {pkg.name}
+                        </th>
+                      ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border-subtle)]">
+                    <tr>
+                      <th scope="row" className="py-3.5 pr-4 text-left font-normal text-[var(--text-secondary)]">
+                        Masa aktif publikasi
+                      </th>
+                      {plans.map((pkg) => (
+                        <td key={pkg.code} className="px-4 py-3.5 text-right tabular-nums text-[var(--text-primary)]">
+                          {pkg.priceIdr <= 0 ? "Draft gratis" : "12 bulan sejak terbit"}
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <th scope="row" className="py-3.5 pr-4 text-left font-normal text-[var(--text-secondary)]">
+                        Jumlah tamu &amp; RSVP
+                      </th>
+                      {plans.map((pkg) => (
+                        <td key={pkg.code} className="px-4 py-3.5 text-right text-[var(--text-primary)]">
+                          {pkg.priceIdr <= 0 ? "Bebas dicoba di draft" : "Tidak dibatasi"}
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <th scope="row" className="py-3.5 pr-4 text-left font-normal text-[var(--text-secondary)]">
+                        Edit konten &amp; ganti desain selama masa aktif
+                      </th>
+                      {plans.map((pkg) => (
+                        <td key={pkg.code} className="px-4 py-3.5 text-right text-[var(--status-success)] font-medium">
+                          Gratis sepuasnya
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <th scope="row" className="py-3.5 pr-4 text-left font-normal text-[var(--text-secondary)]">
+                        Penyimpanan foto &amp; audio
+                      </th>
+                      {plans.map((pkg) => (
+                        <td key={pkg.code} className="px-4 py-3.5 text-right tabular-nums text-[var(--text-primary)]">
+                          {pkg.entitlements.maxStorageMb ?? 25} MB
+                        </td>
+                      ))}
+                    </tr>
+                    {FEATURE_ROWS.map((row) => (
+                      <tr key={row.key}>
+                        <th scope="row" className="py-3.5 pr-4 text-left font-normal text-[var(--text-secondary)]">
+                          {row.label}
+                        </th>
+                        {plans.map((pkg) => {
+                          const enabled = row.alwaysIncluded || Boolean(pkg.entitlements[row.key]);
+                          return (
+                            <td key={pkg.code} className="px-4 py-3.5 text-right whitespace-nowrap">
+                              <span
+                                className={
+                                  enabled
+                                    ? "font-medium text-[var(--status-success)]"
+                                    : "text-[var(--text-tertiary)]"
+                                }
+                              >
+                                {enabled ? "Tersedia" : "Tidak termasuk"}
+                              </span>
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </details>
           </section>
         )}
 
         {addons.length > 0 && (
-          <section aria-label="Tambahan opsional" className="space-y-6">
-            <div className="space-y-1 border-b border-[var(--border-subtle)] pb-4">
-              <p className="eyebrow text-[var(--accent)]">Opsional</p>
-              <h2 className="font-display text-3xl text-[var(--text-primary)]">
+          <section aria-label="Tambahan opsional" className="space-y-4">
+            <div className="space-y-2 border-b border-[var(--border)] pb-5 max-w-3xl">
+              <p className="font-body text-[11px] uppercase tracking-[0.2em] text-[var(--accent)]">
+                Opsional
+              </p>
+              <h2 className="font-display text-3xl sm:text-4xl font-light text-[var(--text-primary)]">
                 Tambahan &amp; Perpanjangan Opsional
               </h2>
-              <p className="font-body text-sm text-[var(--text-secondary)]">
+              <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
                 Semua undangan Personal sudah termasuk tautan KalaNikah dengan keterangan halus
                 &ldquo;Made with KalaNikah&rdquo;. Layanan tambahan PhotoBooth dan PhotoWall
                 memiliki ruang simpan terpisah hingga 300 foto (250 MB, maksimal 2 MB per foto), dan
                 foto PhotoBooth otomatis tampil di layar PhotoWall.
               </p>
             </div>
-            <div className="space-y-4">
+            <div className="divide-y divide-[var(--border)] border-b border-[var(--border)]">
               {addons.map((pkg) => (
-                <AddonRow key={pkg.code} pkg={pkg} />
+                <AddonLedgerRow key={pkg.code} pkg={pkg} />
               ))}
             </div>
           </section>
         )}
 
-        <section className="border-t border-[var(--border-subtle)] pt-10 grid gap-8 md:grid-cols-3">
+        <section className="grid gap-10 md:grid-cols-3 pt-4">
           <div className="space-y-2">
-            <h3 className="font-display text-2xl text-[var(--text-primary)]">
+            <p className="font-mono text-xs text-[var(--accent)]">01</p>
+            <h3 className="font-display text-2xl font-light text-[var(--text-primary)]">
               Aman Sebelum Ditayangkan
             </h3>
             <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
               Setiap perubahan tersimpan otomatis dan belum terlihat oleh tamu sampai Anda menekan
-              tombol Tayangkan.
+              tombol Terbitkan.
             </p>
           </div>
           <div className="space-y-2">
-            <h3 className="font-display text-2xl text-[var(--text-primary)]">
+            <p className="font-mono text-xs text-[var(--accent)]">02</p>
+            <h3 className="font-display text-2xl font-light text-[var(--text-primary)]">
               Pembayaran Terverifikasi
             </h3>
             <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
@@ -431,13 +477,14 @@ export default async function PricingPage() {
             </p>
           </div>
           <div className="space-y-2">
-            <h3 className="font-display text-2xl text-[var(--text-primary)]">
+            <p className="font-mono text-xs text-[var(--accent)]">03</p>
+            <h3 className="font-display text-2xl font-light text-[var(--text-primary)]">
               Lihat Contoh Langsung
             </h3>
             <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
               Coba buka undangan contoh atau telusuri semua pilihan desain sebelum membuat akun.
             </p>
-            <div className="pt-2 flex flex-wrap gap-4">
+            <div className="pt-2 flex flex-wrap gap-5">
               <Link
                 href="/templates"
                 className="inline-flex items-center min-h-[36px] font-body text-xs uppercase tracking-[0.16em] text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent)]"

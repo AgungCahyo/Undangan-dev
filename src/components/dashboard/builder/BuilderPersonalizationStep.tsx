@@ -558,7 +558,7 @@ export function BuilderPersonalizationStep({
             Personalisasi
           </h2>
           <p className="font-body text-sm text-[var(--text-secondary)]">
-            Atur musik latar, lirik tersinkron, mini game, hitung mundur, dan add-on untuk memperkaya pengalaman tamu.
+            Atur musik latar, lirik tersinkron, mini game, hitung mundur, dan layanan tambahan untuk memperkaya pengalaman tamu.
           </p>
         </div>
         <p className="font-body text-xs text-[var(--text-tertiary)] shrink-0 tabular-nums">
@@ -1130,7 +1130,7 @@ export function BuilderPersonalizationStep({
           icon={<Camera size={17} />}
           title="PhotoBooth Tamu"
           description="Sediakan bingkai foto digital agar tamu dapat berswafoto dan menyimpan kenangan di hari acara."
-          tierLabel={photoBoothEntitled ? "Add-on Aktif" : "Add-on Opsional"}
+          tierLabel={photoBoothEntitled ? "Tambahan Aktif" : "Tambahan Opsional"}
           enabled={isPhotoBoothEnabled}
           disabled={!canEdit}
           onToggle={(next) =>
@@ -1149,8 +1149,8 @@ export function BuilderPersonalizationStep({
               <div className="flex flex-wrap items-center justify-between gap-2 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-2.5">
                 <p className="font-body text-[11px] text-[var(--text-secondary)] leading-relaxed">
                   {isResellerWorkspace
-                    ? "Fitur ini merupakan add-on opsional. Aktifkan dengan saldo poin reseller agar terbuka untuk tamu."
-                    : "Fitur ini merupakan add-on opsional yang mengikuti masa aktif undangan. Aktifkan melalui halaman pembayaran agar terbuka untuk tamu."}
+                    ? "Fitur ini merupakan layanan tambahan opsional. Aktifkan dengan saldo poin reseller agar terbuka untuk tamu."
+                    : "Fitur ini merupakan layanan tambahan opsional yang mengikuti masa aktif undangan. Aktifkan melalui halaman pembayaran agar terbuka untuk tamu."}
                 </p>
                 <Link
                   href={
@@ -1169,7 +1169,7 @@ export function BuilderPersonalizationStep({
                   }}
                   className="font-body text-xs font-medium text-[var(--accent)] underline underline-offset-4 hover:opacity-80 whitespace-nowrap shrink-0"
                 >
-                  {isResellerWorkspace ? "Kelola Add-on Poin" : "Lihat Add-on"}
+                  {isResellerWorkspace ? "Kelola Tambahan Poin" : "Lihat Layanan Tambahan"}
                 </Link>
               </div>
             )}

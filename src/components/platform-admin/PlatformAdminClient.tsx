@@ -22,7 +22,6 @@ import {
   StatusText,
   type StatusTone,
 } from "@/src/components/ui/primitives";
-import { SectionTabs } from "@/src/components/ui/SectionTabs";
 import { useToast } from "@/src/components/ui/Toast";
 import { ResellerAdminTab } from "./ResellerAdminTab";
 import { ReconciliationAdminTab } from "./ReconciliationAdminTab";
@@ -58,6 +57,26 @@ const ORDER_STATUS_LABELS: Record<OrderRecord["status"], string> = {
   failed: "Gagal",
   refunded: "Refund",
 };
+
+const INVITATION_STATUS_LABELS: Record<string, string> = {
+  draft: "Draft",
+  published: "Terbit",
+  archived: "Diarsipkan",
+  suspended: "Ditangguhkan",
+};
+
+const ADMIN_TABS = [
+  { key: "orders", label: "Pesanan" },
+  { key: "resellers", label: "Reseller & Poin" },
+  { key: "packages", label: "Paket & Harga" },
+  { key: "invitations", label: "Undangan" },
+  { key: "workspaces", label: "Akun & Studio" },
+  { key: "customers", label: "Pengguna" },
+  { key: "entitlements", label: "Hak Akses" },
+  { key: "music", label: "Koleksi Musik" },
+  { key: "audit", label: "Log Audit" },
+  { key: "reconciliation", label: "Rekonsiliasi" },
+] as const;
 
 export function PlatformAdminClient({
   initialOverview,
@@ -240,33 +259,35 @@ export function PlatformAdminClient({
 
   return (
     <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)]">
-      {/* Visually distinct dark ink header separating platform administration from customer workspaces */}
-      <header className="border-b border-[var(--admin-bar-border)] bg-[var(--admin-bar-bg)] text-[var(--admin-bar-fg)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-4 min-w-0">
+      {/* Espresso-ink platform admin header separating operations from customer studios */}
+      <header className="border-b border-[var(--surface-ink-border)] bg-[var(--surface-ink)] text-[var(--surface-ink-fg)]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5 min-w-0">
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 font-body text-xs text-[var(--admin-bar-muted)] hover:text-white transition-colors min-h-[36px]"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 font-body text-xs text-[var(--surface-ink-muted)] hover:text-[var(--surface-ink-fg)] transition-colors min-h-[40px]"
             >
               <ArrowLeft size={14} strokeWidth={1.6} aria-hidden="true" />
               Dashboard
             </Link>
-            <span aria-hidden="true" className="text-white/20">
+            <span aria-hidden="true" className="text-[var(--surface-ink-border)]">
               /
             </span>
-            <h1 className="font-display text-xl md:text-2xl truncate text-white">
-              Konsol Platform Admin
-            </h1>
+            <div className="min-w-0">
+              <h1 className="font-display text-2xl font-light truncate text-[var(--surface-ink-fg)]">
+                Konsol Platform Admin
+              </h1>
+            </div>
           </div>
           <div className="flex items-center gap-3">
-            <span className="font-body text-xs text-[var(--admin-bar-muted)] hidden md:inline">
+            <span className="font-body text-xs text-[var(--surface-ink-muted)] hidden md:inline">
               {adminEmail}
             </span>
             <button
               type="button"
               disabled={busyId === "refresh"}
               onClick={() => void refreshOverview()}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 border border-white/20 px-3 py-1.5 min-h-[36px] font-body text-xs text-white hover:border-white/50 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 border border-[var(--surface-ink-border)] px-3.5 py-2 min-h-[40px] font-body text-xs text-[var(--surface-ink-fg)] hover:border-[var(--surface-ink-muted)] disabled:opacity-50 transition-colors"
             >
               <RefreshCw
                 size={12}
@@ -279,7 +300,7 @@ export function PlatformAdminClient({
               type="button"
               disabled={signingOut}
               onClick={() => void handleSignOut()}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 border border-white/20 px-3 py-1.5 min-h-[36px] font-body text-xs text-white hover:border-white/50 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 border border-[var(--surface-ink-border)] px-3.5 py-2 min-h-[40px] font-body text-xs text-[var(--surface-ink-fg)] hover:border-[var(--surface-ink-muted)] disabled:opacity-50 transition-colors"
             >
               <LogOut size={12} aria-hidden="true" />
               {signingOut ? "Keluar..." : "Keluar"}
@@ -288,7 +309,7 @@ export function PlatformAdminClient({
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6 sm:space-y-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
         {!overview.schemaReady && (
           <InlineFeedback
             kind="info"
@@ -304,57 +325,90 @@ export function PlatformAdminClient({
           />
         )}
 
-        <section className="grid grid-cols-2 lg:grid-cols-5 border border-[var(--border)] bg-[var(--bg-elevated)] divide-y lg:divide-y-0 lg:divide-x divide-[var(--border-subtle)]">
-          <div className="p-5 space-y-1">
-            <p className="font-body text-xs text-[var(--text-tertiary)]">Total Undangan</p>
-            <p className="font-display text-3xl tabular-nums">{overview.stats.totalInvitations}</p>
+        <section className="grid grid-cols-2 lg:grid-cols-5 border-y border-[var(--border)] divide-y lg:divide-y-0 lg:divide-x divide-[var(--border-subtle)]">
+          <div className="py-5 lg:px-5 first:lg:pl-0 space-y-1">
+            <p className="font-body text-[11px] uppercase tracking-[0.14em] text-[var(--text-tertiary)]">Total Undangan</p>
+            <p className="font-display text-3xl sm:text-4xl font-light tabular-nums">
+              {overview.stats.totalInvitations}
+            </p>
           </div>
-          <div className="p-5 space-y-1">
-            <p className="font-body text-xs text-[var(--text-tertiary)]">Undangan Terbit</p>
-            <p className="font-display text-3xl tabular-nums">
+          <div className="py-5 lg:px-5 space-y-1">
+            <p className="font-body text-[11px] uppercase tracking-[0.14em] text-[var(--text-tertiary)]">Undangan Terbit</p>
+            <p className="font-display text-3xl sm:text-4xl font-light tabular-nums">
               {overview.stats.publishedInvitations}
             </p>
           </div>
-          <div className="p-5 space-y-1">
-            <p className="font-body text-xs text-[var(--text-tertiary)]">Total Pesanan</p>
-            <p className="font-display text-3xl tabular-nums">{overview.stats.totalOrders}</p>
+          <div className="py-5 lg:px-5 space-y-1">
+            <p className="font-body text-[11px] uppercase tracking-[0.14em] text-[var(--text-tertiary)]">Total Pesanan</p>
+            <p className="font-display text-3xl sm:text-4xl font-light tabular-nums">
+              {overview.stats.totalOrders}
+            </p>
           </div>
-          <div className="p-5 space-y-1">
-            <p className="font-body text-xs text-[var(--text-tertiary)]">Menunggu Verifikasi</p>
-            <p className="font-display text-3xl tabular-nums">{overview.stats.pendingOrders}</p>
+          <div className="py-5 lg:px-5 space-y-1">
+            <p className="font-body text-[11px] uppercase tracking-[0.14em] text-[var(--text-tertiary)]">Menunggu Verifikasi</p>
+            <p className="font-display text-3xl sm:text-4xl font-light tabular-nums">
+              {overview.stats.pendingOrders}
+            </p>
           </div>
-          <div className="p-5 space-y-1 col-span-2 lg:col-span-1">
-            <p className="font-body text-xs text-[var(--text-tertiary)]">Pendapatan Lunas</p>
-            <p className="font-display text-2xl tabular-nums pt-1">
+          <div className="py-5 lg:px-5 last:lg:pr-0 space-y-1 col-span-2 lg:col-span-1">
+            <p className="font-body text-[11px] uppercase tracking-[0.14em] text-[var(--text-tertiary)]">Pendapatan Lunas</p>
+            <p className="font-display text-2xl sm:text-3xl font-light tabular-nums pt-0.5">
               {formatIdr(overview.stats.paidRevenueIdr)}
             </p>
           </div>
         </section>
 
-        <div className="space-y-2">
-          <SectionTabs
-            ariaLabel="Navigasi Platform Admin"
-            activeKey={tab}
-            onChange={(key) => {
-              setTab(key);
-              setPage(1);
-            }}
-            items={[
-              { key: "orders", label: "Pesanan", count: overview.orders.length },
-              { key: "resellers", label: "Reseller & Poin" },
-              { key: "packages", label: "Paket & Harga", count: overview.packages.length },
-              { key: "invitations", label: "Undangan", count: overview.invitations.length },
-              { key: "workspaces", label: "Akun & Studio", count: overview.workspaces.length },
-              { key: "customers", label: "Pengguna", count: overview.customers.length },
-              { key: "entitlements", label: "Hak Akses", count: overview.entitlements.length },
-              { key: "music", label: "Koleksi Musik" },
-              { key: "audit", label: "Log Audit", count: overview.auditLogs.length },
-              { key: "reconciliation", label: "Rekonsiliasi" },
-            ]}
-          />
+        <div className="space-y-4">
+          <nav
+            aria-label="Navigasi Platform Admin"
+            className="flex items-center gap-5 sm:gap-6 border-b border-[var(--border)] overflow-x-auto no-scrollbar"
+          >
+            {ADMIN_TABS.map((item) => {
+              const count =
+                item.key === "orders"
+                  ? overview.orders.length
+                  : item.key === "packages"
+                    ? overview.packages.length
+                    : item.key === "invitations"
+                      ? overview.invitations.length
+                      : item.key === "workspaces"
+                        ? overview.workspaces.length
+                        : item.key === "customers"
+                          ? overview.customers.length
+                          : item.key === "entitlements"
+                            ? overview.entitlements.length
+                            : item.key === "audit"
+                              ? overview.auditLogs.length
+                              : undefined;
+              const isActive = tab === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  aria-current={isActive ? "page" : undefined}
+                  onClick={() => {
+                    setTab(item.key);
+                    setPage(1);
+                  }}
+                  className={`whitespace-nowrap shrink-0 pb-3.5 min-h-[44px] inline-flex items-end gap-1.5 font-body text-sm border-b-2 transition-colors ${
+                    isActive
+                      ? "border-[var(--text-primary)] text-[var(--text-primary)] font-medium"
+                      : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  <span>{item.label}</span>
+                  {typeof count === "number" ? (
+                    <span className="font-mono text-[11px] text-[var(--text-tertiary)] tabular-nums">
+                      {count}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </nav>
 
           {(tab === "orders" || tab === "invitations") && (
-            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
               {tab === "orders" && (
                 <select
                   aria-label="Filter status pesanan"
@@ -363,7 +417,7 @@ export function PlatformAdminClient({
                     setOrderStatusFilter(e.target.value as "all" | OrderRecord["status"]);
                     setPage(1);
                   }}
-                  className="input-box !w-auto min-w-[140px]"
+                  className="input-box !w-auto min-w-[150px] min-h-[44px]"
                 >
                   <option value="all">Semua Status</option>
                   <option value="pending">Menunggu</option>
@@ -381,7 +435,7 @@ export function PlatformAdminClient({
                   setPage(1);
                 }}
                 placeholder="Cari kode pesanan, judul, atau tautan..."
-                className="input-box flex-1 sm:w-64"
+                className="input-box flex-1 sm:w-72 min-h-[44px]"
               />
             </div>
           )}
@@ -529,7 +583,7 @@ export function PlatformAdminClient({
                       </p>
                     </td>
                     <td className="px-4 py-3 text-xs text-[var(--text-secondary)] whitespace-nowrap">
-                      {pkg.kind === "addon" ? "Add-on" : "Paket Utama"}
+                      {pkg.kind === "addon" ? "Layanan Tambahan" : "Paket Utama"}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <input
@@ -603,8 +657,7 @@ export function PlatformAdminClient({
                                     ? "error"
                                     : "neutral"
                               }
-                              label={inv.status}
-                              className="capitalize"
+                              label={INVITATION_STATUS_LABELS[inv.status] ?? inv.status}
                             />
                           </td>
                           <td className="px-4 py-3 text-right whitespace-nowrap space-x-2">

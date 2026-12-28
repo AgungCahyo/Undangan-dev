@@ -21,6 +21,7 @@ import type {
   PhotoboothThemeTokens,
 } from "../types";
 import { resolvePhotoboothModalChrome } from "../presets/modal-chrome";
+import { resolveGuestExperienceTheme } from "@/src/lib/guest-experience-theme";
 import { PhotoboothFilterPicker } from "./PhotoboothFilterPicker";
 import { PhotoboothFramePicker } from "./PhotoboothFramePicker";
 
@@ -137,6 +138,7 @@ export function PhotoboothResult({
                 borderColor: theme.borderColor,
                 backgroundColor: theme.surfaceColor,
                 color: theme.textColor,
+                borderRadius: chrome.controlBorderRadius,
               }}
             >
               Memperbarui bingkai...
@@ -278,6 +280,7 @@ export function PhotoboothResult({
                     borderColor: theme.borderColor,
                     backgroundColor: theme.backgroundColor,
                     color: theme.textColor,
+                    borderRadius: chrome.controlBorderRadius,
                   }}
                 />
 
@@ -335,7 +338,7 @@ export function PhotoboothResult({
                     style={{
                       color:
                         wallSendState === "error"
-                          ? "#dc2626"
+                          ? resolveGuestExperienceTheme({ templateId: theme.templateId }).errorColor
                           : isWallSubmitted
                             ? theme.accentColor
                             : theme.mutedTextColor,
@@ -383,7 +386,7 @@ export function PhotoboothResult({
               className="flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-medium whitespace-nowrap transition hover:brightness-110 cursor-pointer sm:gap-2 sm:px-4 sm:text-sm md:flex-none"
               style={{
                 backgroundColor: theme.accentColor,
-                color: theme.isDarkTheme ? "#141210" : "#FFFFFF",
+                color: resolveGuestExperienceTheme({ templateId: theme.templateId }).accentInk,
                 borderRadius: chrome.controlBorderRadius,
               }}
             >
@@ -403,6 +406,7 @@ export function PhotoboothResult({
                     borderColor: theme.borderColor,
                     color: theme.textColor,
                     backgroundColor: theme.surfaceElevatedColor,
+                    borderRadius: chrome.controlBorderRadius,
                   }}
                 >
                   <Share2 size={16} />

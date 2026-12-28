@@ -9,6 +9,7 @@ import type {
   PhotoboothThemeTokens,
 } from "../types";
 import { resolvePhotoboothModalChrome } from "../presets/modal-chrome";
+import { resolveGuestExperienceTheme } from "@/src/lib/guest-experience-theme";
 import { PhotoboothFilterPicker } from "./PhotoboothFilterPicker";
 import { PhotoboothFramePicker } from "./PhotoboothFramePicker";
 import { PhotoboothLayoutPicker } from "./PhotoboothLayoutPicker";
@@ -222,7 +223,7 @@ export const PhotoboothToolbar = memo(function PhotoboothToolbar({
             style={{
               borderColor: theme.accentColor,
               backgroundColor: theme.accentColor,
-              color: theme.isDarkTheme ? "#141210" : "#FFFFFF",
+              color: resolveGuestExperienceTheme({ templateId: theme.templateId }).accentInk,
             }}
           >
             <span
@@ -275,6 +276,7 @@ export const PhotoboothToolbar = memo(function PhotoboothToolbar({
                 borderColor: theme.borderColor,
                 color: theme.textColor,
                 backgroundColor: theme.surfaceElevatedColor,
+                borderRadius: chrome.controlBorderRadius,
               }}
             >
               <ImagePlus size={16} strokeWidth={1.6} />
@@ -290,6 +292,7 @@ export const PhotoboothToolbar = memo(function PhotoboothToolbar({
                 borderColor: timerSeconds > 0 ? theme.accentColor : theme.borderColor,
                 color: timerSeconds > 0 ? theme.accentColor : theme.textColor,
                 backgroundColor: timerSeconds > 0 ? theme.accentSoftColor : theme.surfaceElevatedColor,
+                borderRadius: chrome.controlBorderRadius,
               }}
             >
               <Timer size={16} strokeWidth={1.6} />
@@ -305,6 +308,7 @@ export const PhotoboothToolbar = memo(function PhotoboothToolbar({
                 borderColor: theme.borderColor,
                 color: theme.textColor,
                 backgroundColor: theme.surfaceElevatedColor,
+                borderRadius: chrome.controlBorderRadius,
               }}
             >
               <SwitchCamera size={16} strokeWidth={1.6} />
@@ -321,7 +325,7 @@ export const PhotoboothToolbar = memo(function PhotoboothToolbar({
             className="flex min-h-[52px] w-full items-center justify-center gap-2.5 px-5 py-3 text-sm font-medium tracking-wide transition hover:brightness-110 active:scale-[0.99] cursor-pointer disabled:opacity-50"
             style={{
               backgroundColor: theme.accentColor,
-              color: theme.isDarkTheme ? "#141210" : "#FFFFFF",
+              color: resolveGuestExperienceTheme({ templateId: theme.templateId }).accentInk,
               borderRadius: chrome.controlBorderRadius,
             }}
           >

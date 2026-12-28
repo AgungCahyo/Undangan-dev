@@ -24,6 +24,7 @@ import { useGuestEvents } from "@/src/hooks/useGuestEvents";
 import { resolveFeatureAdapter } from "./feature-adapters";
 import { normalizeEventsList } from "./normalization";
 import { getErrorMessage } from "@/src/lib/errors";
+import { resolveGuestExperienceTheme } from "@/src/lib/guest-experience-theme";
 import { easeOut, scaleIn } from "@/src/lib/motion";
 import { OPEN_PHOTOBOOTH_EVENT, scrollToInvitationTarget } from "@/src/lib/floating-bar";
 import {
@@ -400,6 +401,11 @@ export function TemplateGalleryLightbox({
   onPrev: () => void;
   onNext: () => void;
 }) {
+  const runtime = useInvitationRuntime();
+  const guestTheme = resolveGuestExperienceTheme({
+    templateId: runtime.templateId,
+    templateVersion: runtime.templateVersion,
+  });
   const touchStartX = useRef<number | null>(null);
   const isClient = useSyncExternalStore(
     emptySubscribe,
@@ -409,28 +415,69 @@ export function TemplateGalleryLightbox({
 
   if (!isClient) return null;
 
+  const isPoster = guestTheme.compositionKind === "poster-ticket";
+  const isPostcard = guestTheme.compositionKind === "riviera-postcard";
+  const isCinema = guestTheme.compositionKind === "cinema-35mm";
+  const isDouble =
+    guestTheme.compositionKind === "heritage-ceremonial" ||
+    guestTheme.compositionKind === "velvet-crest" ||
+    guestTheme.compositionKind === "maritime-double" ||
+    guestTheme.compositionKind === "estate-linen";
+  const isCrop = guestTheme.compositionKind === "proof-crop";
+  const activeItem = selectedIndex !== null ? gallery[selectedIndex] : undefined;
+
   return createPortal(
     <AnimatePresence>
-      {selectedIndex !== null && gallery[selectedIndex]?.src?.trim() && (
+      {selectedIndex !== null && activeItem?.src?.trim() && (
         <motion.div
+          data-kn-gallery-lightbox={guestTheme.templateId}
+          data-kn-polarity={guestTheme.polarity}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.25 }}
           onClick={onClose}
-          className="fixed inset-0 bg-[color-mix(in_srgb,var(--overlay,#0a0a0a)_96%,transparent)] z-[100] flex flex-col items-center justify-center p-3 pt-[max(3.5rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] md:p-10"
+          style={{
+            ...guestTheme.portalCssVars,
+            backgroundColor: guestTheme.overlayBg,
+            color: guestTheme.overlayInk,
+          }}
+          className="fixed inset-0 z-[100] flex flex-col items-center justify-center p-3 pt-[max(4rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] md:p-10"
           role="dialog"
           aria-modal="true"
           aria-label="Pratinjau foto galeri"
         >
-          <button
-            type="button"
-            onClick={onClose}
-            className="fixed top-[max(0.75rem,env(safe-area-inset-top))] right-[max(0.75rem,env(safe-area-inset-right))] z-[101] min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full bg-black/55 text-[var(--background,#f7f3ee)] hover:bg-black/75 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-            aria-label="Tutup galeri"
-          >
-            <X size={24} strokeWidth={1.5} />
-          </button>
+          {/* Template-aware top bar eyebrow + close button */}
+          <div className="fixed top-[max(0.75rem,env(safe-area-inset-top))] inset-x-[max(0.75rem,env(safe-area-inset-right))] z-[101] flex items-center justify-between gap-3 pointer-events-none">
+            <span
+              className="text-[10px] uppercase tracking-[0.26em] font-medium px-2.5 py-1 pointer-events-auto"
+              style={{
+                color: guestTheme.accent,
+                backgroundColor: guestTheme.overlayControlBg,
+                border: `1px solid ${guestTheme.overlayControlBorder}`,
+                borderRadius: guestTheme.badgeRadius,
+              }}
+            >
+              {guestTheme.eyebrowLabel}
+            </span>
+            <button
+              type="button"
+              onClick={onClose}
+              style={{
+                backgroundColor: guestTheme.overlayControlBg,
+                color: guestTheme.overlayInk,
+                borderColor: guestTheme.overlayControlBorder,
+                borderWidth: guestTheme.borderWidth,
+                borderRadius: guestTheme.controlRadius,
+                boxShadow: isPoster ? `3px 3px 0 ${guestTheme.ink}` : undefined,
+              }}
+              className="pointer-events-auto min-h-[44px] min-w-[44px] inline-flex items-center justify-center border transition-opacity hover:opacity-80 focus-visible:outline focus-visible:outline-2"
+              aria-label="Tutup galeri"
+            >
+              <X size={20} strokeWidth={1.6} />
+            </button>
+          </div>
+
           <motion.div
             initial="hidden"
             animate="visible"
@@ -452,38 +499,96 @@ export function TemplateGalleryLightbox({
             }}
             className="relative w-full max-w-4xl"
           >
-            <div className="relative w-full aspect-[4/5] md:aspect-[3/2] max-h-[68vh] sm:max-h-[75vh] bg-transparent">
-              <Image
-                src={gallery[selectedIndex].src}
-                alt={gallery[selectedIndex].alt || "Foto galeri"}
-                fill
-                unoptimized={shouldUseUnoptimizedImage(gallery[selectedIndex].src)}
-                style={buildMediaStyleCss(gallery[selectedIndex].mediaStyle).imgStyle}
-                className="object-contain"
-                sizes="90vw"
-                priority
-              />
+            <div
+              className="relative p-2 sm:p-3"
+              style={{
+                backgroundColor: guestTheme.surface,
+                borderColor: guestTheme.border,
+                borderStyle: isPostcard ? "dashed" : isDouble ? "double" : "solid",
+                borderWidth: isDouble ? "3px" : guestTheme.borderWidth,
+                borderRadius: guestTheme.dialogRadius,
+                boxShadow: isPoster
+                  ? `7px 7px 0 ${guestTheme.ink}`
+                  : guestTheme.polarity === "dark"
+                    ? "0 24px 68px -20px rgba(0,0,0,0.8)"
+                    : "0 18px 50px -24px rgba(0,0,0,0.22)",
+              }}
+            >
+              {isCrop && (
+                <>
+                  <span className="pointer-events-none absolute -top-1.5 -left-1.5 w-3.5 h-3.5 border-t border-l" style={{ borderColor: guestTheme.ink }} aria-hidden="true" />
+                  <span className="pointer-events-none absolute -top-1.5 -right-1.5 w-3.5 h-3.5 border-t border-r" style={{ borderColor: guestTheme.ink }} aria-hidden="true" />
+                  <span className="pointer-events-none absolute -bottom-1.5 -left-1.5 w-3.5 h-3.5 border-b border-l" style={{ borderColor: guestTheme.ink }} aria-hidden="true" />
+                  <span className="pointer-events-none absolute -bottom-1.5 -right-1.5 w-3.5 h-3.5 border-b border-r" style={{ borderColor: guestTheme.ink }} aria-hidden="true" />
+                </>
+              )}
+              <div className="relative w-full aspect-[4/5] md:aspect-[3/2] max-h-[62vh] sm:max-h-[68vh] bg-transparent overflow-hidden">
+                <Image
+                  src={activeItem.src}
+                  alt={activeItem.alt || "Foto galeri"}
+                  fill
+                  unoptimized={shouldUseUnoptimizedImage(activeItem.src)}
+                  style={buildMediaStyleCss(activeItem.mediaStyle).imgStyle}
+                  className="object-contain"
+                  sizes="90vw"
+                  priority
+                />
+              </div>
+              {activeItem.alt && activeItem.alt.trim() !== "" && (
+                <p
+                  className="mt-2.5 text-center text-xs sm:text-[13px] truncate px-2"
+                  style={{
+                    color: guestTheme.inkSoft,
+                    fontFamily: isCinema || guestTheme.compositionKind === "magazine-masthead"
+                      ? guestTheme.fontBody
+                      : guestTheme.fontDisplay,
+                  }}
+                >
+                  {activeItem.alt}
+                </p>
+              )}
             </div>
-            <div className="flex items-center justify-between mt-4 md:mt-6 gap-2 sm:gap-4">
+
+            <div className="flex items-center justify-between mt-4 md:mt-5 gap-2 sm:gap-4">
               <button
                 type="button"
                 onClick={onPrev}
-                className="inline-flex items-center gap-1.5 min-h-[44px] px-3 text-xs uppercase tracking-[0.2em] text-[var(--background,#f7f3ee)]/90 hover:text-[var(--background,#f7f3ee)] transition-colors"
+                style={{
+                  backgroundColor: guestTheme.overlayControlBg,
+                  color: guestTheme.overlayInk,
+                  borderColor: guestTheme.overlayControlBorder,
+                  borderWidth: guestTheme.borderWidth,
+                  borderRadius: guestTheme.controlRadius,
+                  boxShadow: isPoster ? `3px 3px 0 ${guestTheme.ink}` : undefined,
+                }}
+                className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 border text-[11px] uppercase tracking-[0.18em] transition-opacity hover:opacity-80"
               >
-                <ChevronLeft size={16} strokeWidth={1.5} />
-                Sebelumnya
+                <ChevronLeft size={16} strokeWidth={1.6} />
+                <span className="hidden sm:inline">Sebelumnya</span>
               </button>
-              <span className="text-[11px] uppercase tracking-[0.25em] text-[var(--background,#f7f3ee)]/80 tabular-nums">
+              <span
+                className="text-[11px] uppercase tracking-[0.24em] tabular-nums font-medium"
+                style={{ color: guestTheme.overlayInkMuted }}
+              >
+                {isCinema ? "FRAME " : ""}
                 {String(selectedIndex + 1).padStart(2, "0")} /{" "}
                 {String(gallery.length).padStart(2, "0")}
               </span>
               <button
                 type="button"
                 onClick={onNext}
-                className="inline-flex items-center gap-1.5 min-h-[44px] px-3 text-xs uppercase tracking-[0.2em] text-[var(--background,#f7f3ee)]/90 hover:text-[var(--background,#f7f3ee)] transition-colors"
+                style={{
+                  backgroundColor: guestTheme.overlayControlBg,
+                  color: guestTheme.overlayInk,
+                  borderColor: guestTheme.overlayControlBorder,
+                  borderWidth: guestTheme.borderWidth,
+                  borderRadius: guestTheme.controlRadius,
+                  boxShadow: isPoster ? `3px 3px 0 ${guestTheme.ink}` : undefined,
+                }}
+                className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 border text-[11px] uppercase tracking-[0.18em] transition-opacity hover:opacity-80"
               >
-                Berikutnya
-                <ChevronRight size={16} strokeWidth={1.5} />
+                <span className="hidden sm:inline">Berikutnya</span>
+                <ChevronRight size={16} strokeWidth={1.6} />
               </button>
             </div>
           </motion.div>

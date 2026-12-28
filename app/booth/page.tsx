@@ -111,7 +111,7 @@ export default function BoothPage() {
       fallback={
         <div
           className="min-h-[100dvh] w-full"
-          style={{ backgroundColor: "#141210" }}
+          style={{ backgroundColor: "var(--bg-primary, #faf8f3)" }}
         />
       }
     >

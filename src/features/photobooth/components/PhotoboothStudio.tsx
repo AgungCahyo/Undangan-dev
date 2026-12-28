@@ -30,6 +30,7 @@ import {
   getSealBorderRadius,
   resolvePhotoboothModalChrome,
 } from "../presets/modal-chrome";
+import { resolveGuestExperienceTheme } from "@/src/lib/guest-experience-theme";
 import { acquireBodyScrollLock } from "../utils/scroll-lock";
 import type {
   CapturedSlot,
@@ -746,9 +747,7 @@ export function PhotoboothStudio({
                       : theme.accentSoftColor,
                   color:
                     modalChrome.sealShape === "wax"
-                      ? theme.isDarkTheme
-                        ? "#141210"
-                        : "#FFFDF9"
+                      ? resolveGuestExperienceTheme({ templateId: theme.templateId }).accentInk
                       : theme.accentColor,
                   borderRadius: getSealBorderRadius(modalChrome.sealShape),
                   fontFamily: theme.headingFont,

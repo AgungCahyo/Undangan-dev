@@ -10,6 +10,8 @@ import {
 } from "@/src/data/theme";
 import { useTheme } from "@/src/hooks/useTheme";
 import { BAR_BUTTON } from "@/src/lib/floating-bar";
+import { useInvitationRuntime } from "@/src/context/InvitationRuntimeContext";
+import { resolveGuestExperienceTheme } from "@/src/lib/guest-experience-theme";
 
 /** Isi panel: tombol "Otomatis" + kisi warna. Dipakai di bar tamu dan di admin. */
 function ThemePanel() {
@@ -28,7 +30,7 @@ function ThemePanel() {
           type="button"
           onClick={setAuto}
           aria-pressed={mode === "auto"}
-          className={`flex items-center justify-between gap-3 border px-3 py-2.5 mb-4 text-left transition-colors ${
+          className={`flex items-center justify-between gap-3 border px-3 py-2.5 mb-4 text-left transition-colors w-full ${
             mode === "auto"
               ? "border-[var(--accent)] text-[var(--text-primary)]"
               : "border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--accent)]"
@@ -36,6 +38,7 @@ function ThemePanel() {
         >
           <span className="flex items-center gap-2 font-body text-xs">
             <Shuffle size={14} strokeWidth={1.5} />
+            <span>Otomatis</span>
           </span>
         </button>
       )}
@@ -69,6 +72,11 @@ function ThemePanel() {
 export function ThemeMenuButton() {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const runtime = useInvitationRuntime();
+  const guestTheme = resolveGuestExperienceTheme({
+    templateId: runtime.templateId,
+    templateVersion: runtime.templateVersion,
+  });
 
   useEffect(() => {
     if (!open) return;
@@ -102,7 +110,19 @@ export function ThemeMenuButton() {
         <div
           role="dialog"
           aria-label="Pilihan tema"
-          className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 w-[min(19rem,calc(100vw-2rem))] border border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-primary)] p-4 shadow-[0_12px_30px_-14px_rgba(0,0,0,0.35)] z-50"
+          data-kn-theme-popover={guestTheme.templateId}
+          style={{
+            backgroundColor: guestTheme.surface,
+            color: guestTheme.ink,
+            borderColor: guestTheme.border,
+            borderWidth: guestTheme.borderWidth,
+            borderRadius: guestTheme.dialogRadius,
+            fontFamily: guestTheme.fontBody,
+            boxShadow: guestTheme.hardShadow
+              ? `5px 5px 0 ${guestTheme.ink}`
+              : "0 12px 30px -14px rgba(0,0,0,0.35)",
+          }}
+          className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 w-[min(19rem,calc(100vw-2rem))] border p-4 z-50"
         >
           <ThemePanel />
         </div>

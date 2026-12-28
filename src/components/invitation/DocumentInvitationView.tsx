@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { DocumentRenderer } from "./DocumentRenderer";
 import type { InvitationDocumentV1 } from "@/src/modules/invitations/schema";
+import type { InvitationEntitlementFlags } from "@/src/templates/shared/capabilities";
 
 export function DocumentInvitationView({
   document,
@@ -11,6 +12,7 @@ export function DocumentInvitationView({
   guestName,
   welcomeSection,
   photoBoothPlacement = "outside",
+  entitlements,
 }: {
   document: InvitationDocumentV1;
   invitationSlug?: string;
@@ -18,6 +20,7 @@ export function DocumentInvitationView({
   guestName?: string;
   welcomeSection?: ReactNode;
   photoBoothPlacement?: "outside" | "inside";
+  entitlements?: InvitationEntitlementFlags | null;
 }) {
   return (
     <DocumentRenderer
@@ -27,6 +30,7 @@ export function DocumentInvitationView({
       guestName={guestName}
       welcomeSection={welcomeSection}
       photoBoothPlacement={photoBoothPlacement}
+      entitlements={entitlements}
       renderMode="published"
       applyDocumentTheme
     />

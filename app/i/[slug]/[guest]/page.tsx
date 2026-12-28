@@ -93,6 +93,10 @@ export default async function TenantGuestInvitationPage({
       invitationSlug={resolved.slug}
       invitationId={resolved.id ?? undefined}
       guestSegment={guest}
+      entitlements={{
+        photoBooth: resolved.photoBoothEntitled,
+        photoWall: resolved.photoWallEntitled,
+      }}
     />
   );
 }

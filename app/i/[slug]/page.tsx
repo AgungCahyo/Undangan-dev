@@ -83,6 +83,10 @@ export default async function PublishedInvitationPage({ params }: PageProps) {
       document={resolved.document}
       invitationSlug={resolved.slug}
       invitationId={resolved.id ?? undefined}
+      entitlements={{
+        photoBooth: resolved.photoBoothEntitled,
+        photoWall: resolved.photoWallEntitled,
+      }}
     />
   );
 }

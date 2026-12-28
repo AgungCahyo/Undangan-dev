@@ -425,7 +425,7 @@ export function PhotoWall({
             type="button"
             onClick={() => void reconcile(true)}
             disabled={isRefreshing}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--pw-border)] px-3 py-1 text-xs font-medium text-[var(--pw-ink)] hover:border-[var(--pw-accent)] disabled:opacity-60"
+            className={`inline-flex min-h-[36px] items-center gap-1.5 px-3 py-1 text-xs font-medium transition disabled:opacity-60 ${theme.buttonSecondaryClass}`}
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin" : ""}`} />
             Coba Lagi
@@ -435,7 +435,7 @@ export function PhotoWall({
 
       {notConfigured ? (
         <CenteredPanel theme={theme}>
-          <div className="w-16 h-16 mx-auto mb-6 rounded-full border border-[var(--pw-accent)]/45 bg-[var(--pw-surface)] flex items-center justify-center text-[var(--pw-accent)]">
+          <div className={`w-16 h-16 mx-auto mb-6 flex items-center justify-center text-[var(--pw-accent)] ${theme.badgeClass}`}>
             <Camera size={26} strokeWidth={1.3} />
           </div>
           <p className={`${EYEBROW} text-[var(--pw-accent)] mb-3`}>
@@ -465,7 +465,7 @@ export function PhotoWall({
         <LoadingSkeleton theme={theme} coupleDisplay={coupleDisplay} displayDate={displayDate} />
       ) : isErrorOnly ? (
         <CenteredPanel theme={theme}>
-          <div className="w-16 h-16 mx-auto mb-6 rounded-full border border-[var(--pw-accent)]/45 bg-[var(--pw-surface)] flex items-center justify-center text-[var(--pw-accent)]">
+          <div className={`w-16 h-16 mx-auto mb-6 flex items-center justify-center text-[var(--pw-accent)] ${theme.badgeClass}`}>
             <AlertCircle size={28} strokeWidth={1.3} />
           </div>
           <p className={`${EYEBROW} text-[var(--pw-accent)] mb-3`}>
@@ -499,7 +499,7 @@ export function PhotoWall({
         </CenteredPanel>
       ) : isEmpty ? (
         <CenteredPanel theme={theme}>
-          <div className="w-20 h-20 mx-auto mb-7 rounded-full border border-[var(--pw-accent)]/45 bg-[var(--pw-surface)]/90 flex items-center justify-center text-[var(--pw-accent)] shadow-sm">
+          <div className={`w-20 h-20 mx-auto mb-7 flex items-center justify-center text-[var(--pw-accent)] ${theme.badgeClass}`}>
             <Camera size={30} strokeWidth={1.2} />
           </div>
           <p className={`${EYEBROW} text-[var(--pw-accent)] mb-3`}>
@@ -927,8 +927,14 @@ function CenteredPanel({
           theme.frameKind === "poster"
             ? "rounded-2xl border-2 border-[var(--pw-ink)] bg-[var(--pw-surface)] shadow-[6px_6px_0_var(--pw-ink)]"
             : theme.frameKind === "double-rule"
-              ? "border-2 border-double border-[var(--pw-frame-border)] bg-[var(--pw-surface)]/92"
-              : "rounded-2xl border border-[var(--pw-border)] bg-[var(--pw-surface)]/85 backdrop-blur-sm"
+              ? "border-2 border-double border-[var(--pw-frame-border)] bg-[var(--pw-surface)]/94"
+              : theme.frameKind === "sharp-grid" || theme.frameKind === "cinema"
+                ? "border border-[var(--pw-frame-border)] bg-[var(--pw-surface)]/96"
+                : theme.frameKind === "postcard"
+                  ? "rounded-md border border-dashed border-[var(--pw-frame-border)] bg-[var(--pw-surface)]/96"
+                  : theme.frameKind === "arch"
+                    ? "rounded-t-[4rem] rounded-b-xl border border-[var(--pw-frame-border)] bg-[var(--pw-surface)]/92 pt-14"
+                    : "border border-[var(--pw-border)] bg-[var(--pw-surface)]/92 backdrop-blur-sm"
         }`}
       >
         {children}
@@ -1229,7 +1235,7 @@ function PhotoLightbox({
               href={downloadHref}
               download={photoFileName(photo)}
               aria-label="Unduh foto"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-black/45 text-white hover:bg-black/70 transition"
+              className={`inline-flex h-11 w-11 items-center justify-center transition ${theme.buttonSecondaryClass}`}
             >
               <Download className="w-4 h-4" />
             </a>
@@ -1239,7 +1245,7 @@ function PhotoLightbox({
             type="button"
             onClick={onClose}
             aria-label="Tutup pratinjau foto"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-black/45 text-white hover:bg-black/70 transition"
+            className={`inline-flex h-11 w-11 items-center justify-center transition ${theme.buttonSecondaryClass}`}
           >
             <X className="w-5 h-5" />
           </button>
@@ -1256,7 +1262,7 @@ function PhotoLightbox({
             type="button"
             onClick={onPrev}
             aria-label="Foto sebelumnya"
-            className="hidden sm:inline-flex mr-3 h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/25 bg-black/45 text-white hover:bg-black/70 transition"
+            className={`hidden sm:inline-flex mr-3 h-12 w-12 shrink-0 items-center justify-center transition ${theme.buttonSecondaryClass}`}
           >
             <ChevronLeft className="w-6 h-6" />
           </button>
@@ -1285,7 +1291,7 @@ function PhotoLightbox({
             type="button"
             onClick={onNext}
             aria-label="Foto berikutnya"
-            className="hidden sm:inline-flex ml-3 h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/25 bg-black/45 text-white hover:bg-black/70 transition"
+            className={`hidden sm:inline-flex ml-3 h-12 w-12 shrink-0 items-center justify-center transition ${theme.buttonSecondaryClass}`}
           >
             <ChevronRight className="w-6 h-6" />
           </button>
@@ -1302,7 +1308,7 @@ function PhotoLightbox({
             type="button"
             onClick={onPrev}
             aria-label="Foto sebelumnya"
-            className="inline-flex h-11 min-w-[112px] items-center justify-center gap-1 rounded-full border border-white/25 bg-black/45 px-4 text-xs font-medium text-white"
+            className={`inline-flex h-11 min-w-[112px] items-center justify-center gap-1 px-4 text-xs font-medium transition ${theme.buttonSecondaryClass}`}
           >
             <ChevronLeft className="w-4 h-4" />
             Sebelumnya
@@ -1311,7 +1317,7 @@ function PhotoLightbox({
             type="button"
             onClick={onNext}
             aria-label="Foto berikutnya"
-            className="inline-flex h-11 min-w-[112px] items-center justify-center gap-1 rounded-full border border-white/25 bg-black/45 px-4 text-xs font-medium text-white"
+            className={`inline-flex h-11 min-w-[112px] items-center justify-center gap-1 px-4 text-xs font-medium transition ${theme.buttonSecondaryClass}`}
           >
             Berikutnya
             <ChevronRight className="w-4 h-4" />

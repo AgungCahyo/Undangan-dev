@@ -13,6 +13,7 @@ import { CATCH_LOVE_BEST_KEY, CATCH_LOVE_NAME_KEY } from "@/src/constants/storag
 import { getErrorMessage } from "@/src/lib/errors";
 import { GAME, basketTop, createGame, stepGame, type GameState } from "@/src/lib/catch-love";
 import { resolveCatchLoveTheme, type CatchLoveThemeConfig } from "@/src/lib/catch-love-themes";
+import { resolveGuestExperienceTheme } from "@/src/lib/guest-experience-theme";
 import { useInvitationRuntime } from "@/src/context/InvitationRuntimeContext";
 
 const BEST_KEY = CATCH_LOVE_BEST_KEY;
@@ -1047,7 +1048,9 @@ export function CatchTheLove({
                   className="flex items-baseline gap-4 py-3 px-3 border-b last:border-b-0"
                   style={{
                     borderColor: theme.borderColor,
-                    backgroundColor: mine ? "rgba(0,0,0,0.04)" : "transparent",
+                    backgroundColor: mine
+                      ? resolveGuestExperienceTheme({ templateId: theme.id }).subtleRowTint
+                      : "transparent",
                   }}
                 >
                   <span

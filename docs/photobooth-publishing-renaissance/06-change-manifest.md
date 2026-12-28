@@ -79,3 +79,38 @@ tar -xzf /tmp/kalanikah-backup-20261228T030220Z/workspace-target-snapshot.tar.gz
 ## Remaining External-Environment Verification Only
 - Visual browser screenshot review across all 15 rendered Photobooth modal states, `/booth`, `/i/[slug]/booth`, and outputs once Playwright Chromium / staging environment is available.
 - Live authenticated end-to-end tests against Supabase, Midtrans Sandbox, and reseller point ledger.
+
+## Batch 5 — Complete Guest Experience Theming (T0–T7)
+
+- **Workspace Status**: Controlled non-Git development workspace `/app/applet`. Authoritative Git repo, Playwright Chromium, live Supabase, live Midtrans, and real-device camera unavailable.
+- **T0 Documentation Created** (under `docs/guest-experience-theming/`):
+  - `00-t0-photo-button-trace.md`
+  - `01-guest-surface-inventory.md`
+  - `02-template-theme-propagation-audit.md`
+  - `03-completion-matrix.md`
+- **Verification**:
+  - `npx --no-install vitest run src/features/photobooth/photobooth.test.ts src/features/photobooth/wall-integration.test.ts src/lib/guest-experience-theme.test.ts`: **32/32 passed** (3 test files).
+  - `npx --no-install tsc --noEmit`: **exit 0**.
+  - `npx --no-install eslint <modified files>`: **0 errors** (2 existing `@next/next/no-img-element` warnings in `PhotoWall.tsx`).
+- **Files Created / Modified & SHA-256**:
+  - `04524228442af2aeff423e7a15d95e7d0d8ff947cfe2f2662d73346ce822c4b1` `src/lib/guest-experience-theme.ts`
+  - `390aa7cebd6571beb184b0540af91edf604603e18c3567110e53c813570760c4` `src/lib/guest-experience-theme.test.ts`
+  - `d9b5746848f4dc9fe869b24b225faf7a942f763445cd11fde4c1d52bb681b7ad` `src/components/invitation/GuestExperienceWelcome.tsx`
+  - `668060c69b1b0f773868a68a8dfd4f8bb01dca5e1dbb2aeb9ced66490b3a6352` `src/components/invitation/DocumentGuestInvitationView.tsx`
+  - `5e1a45c84bdd74042bb4d9356a2f5819f5303f8bf25a335f8163026ce779c415` `src/components/invitation/DocumentInvitationView.tsx`
+  - `26991737a3a3a08882c46a181e2f5efc368dbedb762d2dbf4ac45cc3ce5d95a8` `src/components/invitation/LegacyRootGuestView.tsx`
+  - `dde5a6b036d5d200a08059fa7ffd093b9a0b381ddfd043a4d509bd89300ceae5` `src/components/LyricsRail.tsx`
+  - `ee3a77451aa16320fe6f2781cd0c04827e8c3b5c31ce0943441a2c043927240e` `src/components/ThemeSwitcher.tsx`
+  - `e77a8e0e8a248957cd3bc8c33a03965977b9d58cd91c869209b51cbc7e4fbe56` `src/components/PhotoBooth.tsx`
+  - `3f301eb36ae667b5e0095fbb1b17be73c66e556b95b4205ab1674d0fbe0bd6c` `src/components/photobooth/PhotoWall.tsx`
+  - `8d774d550d08fb28f88c40771dec20fdbd13d97e7c83e4065bfb84e97d69e9b2` `src/components/CatchTheLove.tsx`
+  - `43036504cc6e5af9bf952eaa49f0c82a05ad3d9f128806baf81d74d6b92b4f82` `src/templates/shared/hooks.tsx`
+  - `722b189d7875227fdbc0a7a13c0f41372586a5e2daad9314b31b36936c298ee8` `src/features/photobooth/components/PhotoboothToolbar.tsx`
+  - `83821e4a1cfa286f29161dad29eef38fdecf347fa9198279f08eb3526669464c` `src/features/photobooth/components/PhotoboothResult.tsx`
+  - `c93809719f08701777012fd7200d9a447acc8ecc6615b5c79e24bfef30008896` `src/features/photobooth/components/PhotoboothPermissionState.tsx`
+  - `e4c13b41d9a1150ecfce1790c45d16081cc20981d9a0c431bbd043fce8d5a751` `src/features/photobooth/components/PhotoboothErrorState.tsx`
+  - `7eddd80300a9aa5903088569909cf9ff9d47ed36a50579c256e01878a12f7335` `src/features/photobooth/components/PhotoboothStudio.tsx`
+  - `d9cd28e3273bbab20a013afcb6c8028b981d1a2fc77dc2b2e64cb28874c27b63` `app/booth/page.tsx`
+  - `6e74a9695bdb172eed6df7894faf4804c14706f4a34120e78be342af26332293` `app/photowall/page.tsx`
+  - `83db2de930d2a197577b48cd428f60f068b9b643f281f9f32c6028c47816fd35` `app/i/[slug]/page.tsx`
+  - `c18de8ed599b6909982b79b7606ca3b1df299ba43740df957b604a1486a09177` `app/i/[slug]/[guest]/page.tsx`

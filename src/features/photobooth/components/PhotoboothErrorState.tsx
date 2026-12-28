@@ -6,6 +6,7 @@ import {
   getSealBorderRadius,
   resolvePhotoboothModalChrome,
 } from "../presets/modal-chrome";
+import { resolveGuestExperienceTheme } from "@/src/lib/guest-experience-theme";
 import type { PhotoboothErrorInfo, PhotoboothThemeTokens } from "../types";
 
 export function PhotoboothErrorState({
@@ -22,6 +23,7 @@ export function PhotoboothErrorState({
   onClose: () => void;
 }) {
   const chrome = resolvePhotoboothModalChrome(theme);
+  const guestTheme = resolveGuestExperienceTheme({ templateId: theme.templateId });
 
   return (
     <div
@@ -37,9 +39,9 @@ export function PhotoboothErrorState({
       <div
         className="mb-5 flex h-14 w-14 items-center justify-center border"
         style={{
-          borderColor: theme.borderColor,
-          backgroundColor: theme.accentSoftColor,
-          color: theme.accentColor,
+          borderColor: guestTheme.errorColor,
+          backgroundColor: guestTheme.errorBg,
+          color: guestTheme.errorColor,
           borderRadius: getSealBorderRadius(chrome.sealShape),
         }}
       >
@@ -92,7 +94,7 @@ export function PhotoboothErrorState({
             className="flex min-h-[46px] w-full items-center justify-center gap-2 px-5 py-2.5 text-sm font-medium transition hover:brightness-110 cursor-pointer"
             style={{
               backgroundColor: theme.accentColor,
-              color: theme.isDarkTheme ? "#141210" : "#FFFFFF",
+              color: guestTheme.accentInk,
               borderRadius: chrome.controlBorderRadius,
             }}
           >

@@ -1,8 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { motion } from "motion/react";
-import { Flourish } from "@/src/components/ui/Flourish";
 import {
   fetchGuestLinkBySlug,
   recordGuestView,
@@ -10,7 +8,9 @@ import {
 } from "@/src/lib/guest-link-service";
 import { splitGuestSegment } from "@/src/lib/guest-token";
 import type { InvitationDocumentV1 } from "@/src/modules/invitations/schema";
+import type { InvitationEntitlementFlags } from "@/src/templates/shared/capabilities";
 import { DocumentInvitationView } from "./DocumentInvitationView";
+import { GuestExperienceWelcome } from "./GuestExperienceWelcome";
 
 function safeDecode(value: string): string {
   try {
@@ -25,11 +25,13 @@ export function DocumentGuestInvitationView({
   invitationSlug,
   invitationId,
   guestSegment,
+  entitlements,
 }: {
   document: InvitationDocumentV1;
   invitationSlug: string;
   invitationId?: string;
   guestSegment: string;
+  entitlements?: InvitationEntitlementFlags | null;
 }) {
   const { slug: nameSlug, token: accessToken } = splitGuestSegment(guestSegment);
   const decoded = nameSlug ? safeDecode(nameSlug) : "";
@@ -47,39 +49,14 @@ export function DocumentGuestInvitationView({
   }, [nameSlug, invitationSlug, accessToken]);
 
   const welcomeSection = (
-    <motion.section
-      initial={{ opacity: 0, y: 24 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.7, delay: 0.2, ease: [0.25, 0.1, 0.25, 1] }}
-      className="flex flex-col items-center px-6 pt-20 pb-6 md:pt-28 md:pb-10 text-center max-w-md mx-auto"
-    >
-      <p className="eyebrow mb-6">{document.cover.guestGreetingLabel}</p>
-
-      <h1 className="font-display capitalize italic text-[clamp(1.75rem,5vw,2.5rem)] leading-tight text-[var(--text-primary)] mb-2">
-        {guestTouch?.name || guestName}
-      </h1>
-
-      {guestTouch?.relation ? (
-        <p className="text-xs text-[var(--text-tertiary)] font-body italic mb-6">
-          {guestTouch.relation}
-        </p>
-      ) : (
-        <div className="mb-6" />
-      )}
-
-      <Flourish className="mx-auto mb-8 text-[var(--accent-muted)]" />
-
-      {guestTouch?.personal_note ? (
-        <p className="font-display italic text-base md:text-lg text-[var(--text-primary)] leading-relaxed border-l-2 border-[var(--accent)] pl-4 text-left max-w-xs mx-auto">
-          {guestTouch.personal_note}
-        </p>
-      ) : (
-        <p className="font-body text-sm md:text-[0.95rem] text-[var(--text-secondary)] leading-relaxed">
-          Dengan hormat kami mengundang Bapak/Ibu/Saudara/i untuk hadir
-          dan memberikan doa restu pada pernikahan kami.
-        </p>
-      )}
-    </motion.section>
+    <GuestExperienceWelcome
+      templateId={document.template?.id}
+      templateVersion={document.template?.version}
+      greetingLabel={document.cover.guestGreetingLabel}
+      guestName={guestTouch?.name || guestName}
+      relation={guestTouch?.relation}
+      personalNote={guestTouch?.personal_note}
+    />
   );
 
   return (
@@ -90,6 +67,7 @@ export function DocumentGuestInvitationView({
       guestName={guestTouch?.name || guestName}
       welcomeSection={welcomeSection}
       photoBoothPlacement="inside"
+      entitlements={entitlements}
     />
   );
 }

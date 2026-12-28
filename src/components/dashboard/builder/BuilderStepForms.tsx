@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDown, ArrowUp, Check, ChevronDown, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, BookOpen, Check, ChevronDown, Plus, Trash2 } from "lucide-react";
 import type {
   EventItemData,
   GiftMethodData,
@@ -20,6 +20,8 @@ import {
   type FormSectionStatusState,
 } from "./builder-helpers";
 
+import type { ContentCategoryId } from "@/src/modules/content-library/catalog";
+
 interface BuilderStepFormsProps {
   doc: InvitationDocumentV1;
   canEdit: boolean;
@@ -29,6 +31,7 @@ interface BuilderStepFormsProps {
     updater: (prev: InvitationDocumentV1) => InvitationDocumentV1,
     coalesceKey?: string
   ) => void;
+  onOpenContentLibrary?: (category: ContentCategoryId | "all") => void;
 }
 
 const SECTION_META: ReadonlyArray<{
@@ -265,6 +268,7 @@ export function BuilderStepForms({
   openSection,
   onToggleSection,
   onUpdateDocument,
+  onOpenContentLibrary,
 }: BuilderStepFormsProps) {
   const quoteSection = doc.sections.find((s) => s.type === "quote");
   const eventsSection = doc.sections.find((s) => s.type === "events");
@@ -1335,9 +1339,24 @@ export function BuilderStepForms({
                                     </div>
                                   </div>
                                   <div>
-                                    <FieldLabel htmlFor={`b-story-${item.id}-desc`}>
-                                      Cerita Singkat
-                                    </FieldLabel>
+                                    <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                                      <label
+                                        htmlFor={`b-story-${item.id}-desc`}
+                                        className="font-body text-xs font-medium text-[var(--text-primary)]"
+                                      >
+                                        Cerita Singkat
+                                      </label>
+                                      {canEdit && onOpenContentLibrary && (
+                                        <button
+                                          type="button"
+                                          onClick={() => onOpenContentLibrary("story")}
+                                          className="inline-flex items-center gap-1 min-h-[32px] px-2 rounded-lg font-body text-xs font-medium text-[var(--accent-text)] hover:bg-[var(--bg-secondary)] transition-colors"
+                                        >
+                                          <BookOpen size={13} aria-hidden="true" />
+                                          Pilih cerita
+                                        </button>
+                                      )}
+                                    </div>
                                     <textarea
                                       id={`b-story-${item.id}-desc`}
                                       rows={2}
@@ -1354,7 +1373,7 @@ export function BuilderStepForms({
                                           `builder:story:${item.id}:desc`
                                         )
                                       }
-                                      className="input-box resize-none"
+                                      className="input-box !text-base sm:!text-sm resize-none"
                                     />
                                   </div>
                                 </div>
@@ -1794,7 +1813,24 @@ export function BuilderStepForms({
                             </label>
                           </div>
                           <div>
-                            <FieldLabel htmlFor="b-quote-text">Teks Kutipan</FieldLabel>
+                            <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                              <label
+                                htmlFor="b-quote-text"
+                                className="font-body text-xs font-medium text-[var(--text-primary)]"
+                              >
+                                Teks Kutipan
+                              </label>
+                              {canEdit && onOpenContentLibrary && (
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenContentLibrary("scripture")}
+                                  className="inline-flex items-center gap-1 min-h-[32px] px-2 rounded-lg font-body text-xs font-medium text-[var(--accent-text)] hover:bg-[var(--bg-secondary)] transition-colors"
+                                >
+                                  <BookOpen size={13} aria-hidden="true" />
+                                  Pilih ayat / doa
+                                </button>
+                              )}
+                            </div>
                             <textarea
                               id="b-quote-text"
                               rows={2}
@@ -1813,7 +1849,7 @@ export function BuilderStepForms({
                                   "builder:quote:text"
                                 )
                               }
-                              className="input-box resize-none"
+                              className="input-box !text-base sm:!text-sm resize-none"
                             />
                           </div>
                           <div>
@@ -1842,7 +1878,7 @@ export function BuilderStepForms({
                                   "builder:quote:trans"
                                 )
                               }
-                              className="input-box resize-none"
+                              className="input-box !text-base sm:!text-sm resize-none"
                             />
                           </div>
                         </div>
@@ -1854,7 +1890,24 @@ export function BuilderStepForms({
                             Pesan Penutup
                           </p>
                           <div>
-                            <FieldLabel htmlFor="b-closing-msg">Ucapan Terima Kasih</FieldLabel>
+                            <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                              <label
+                                htmlFor="b-closing-msg"
+                                className="font-body text-xs font-medium text-[var(--text-primary)]"
+                              >
+                                Ucapan Terima Kasih
+                              </label>
+                              {canEdit && onOpenContentLibrary && (
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenContentLibrary("closing")}
+                                  className="inline-flex items-center gap-1 min-h-[32px] px-2 rounded-lg font-body text-xs font-medium text-[var(--accent-text)] hover:bg-[var(--bg-secondary)] transition-colors"
+                                >
+                                  <BookOpen size={13} aria-hidden="true" />
+                                  Pilih penutup
+                                </button>
+                              )}
+                            </div>
                             <textarea
                               id="b-closing-msg"
                               rows={3}
@@ -1877,7 +1930,7 @@ export function BuilderStepForms({
                                   "builder:closing:msg"
                                 )
                               }
-                              className="input-box resize-none"
+                              className="input-box !text-base sm:!text-sm resize-none"
                             />
                           </div>
                           <div className="grid gap-3.5 sm:grid-cols-2">

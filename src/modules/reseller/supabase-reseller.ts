@@ -720,6 +720,7 @@ export async function resolveInvitationByEditToken(
     title: string;
     slug: string;
     expiresAt: string;
+    revisionNumber: number;
     scopes: EditLinkScope[];
     document: InvitationDocumentV1;
     branding: {
@@ -770,7 +771,7 @@ export async function resolveInvitationByEditToken(
   const [{ data: rev }, tenant] = await Promise.all([
     db
       .from("invitation_revisions")
-      .select("document")
+      .select("document, revision_number")
       .eq("id", inv.draft_revision_id)
       .eq("invitation_id", inv.id)
       .maybeSingle(),
@@ -791,6 +792,7 @@ export async function resolveInvitationByEditToken(
       title: String(inv.title),
       slug: String(inv.slug),
       expiresAt,
+      revisionNumber: Number((rev as { revision_number?: number }).revision_number ?? 1),
       scopes: sanitizeEditLinkScopes(Array.isArray(link.scopes) ? link.scopes.map(String) : ["content"]),
       document: validated.document,
       branding:
@@ -815,6 +817,7 @@ export async function resolveInvitationByEditToken(
 export async function saveContentDraftViaEditToken(
   rawToken: string,
   patch: {
+    expectedRevisionNumber?: number;
     brideFullName?: string;
     brideShortName?: string;
     brideParents?: string[];
@@ -971,7 +974,20 @@ export async function saveContentDraftViaEditToken(
       .limit(1)
       .maybeSingle();
 
-    const nextNumber = ((latestRev?.revision_number as number | undefined) ?? 0) + 1;
+    const latestNumber = (latestRev?.revision_number as number | undefined) ?? 0;
+    if (
+      typeof patch.expectedRevisionNumber === "number" &&
+      latestNumber !== patch.expectedRevisionNumber
+    ) {
+      return {
+        ok: false,
+        status: 409,
+        error:
+          "Data undangan baru saja diperbarui dari perangkat lain. Muat ulang halaman agar perubahan terbaru tidak tertimpa.",
+      };
+    }
+
+    const nextNumber = latestNumber + 1;
     const { data: inserted, error: insErr } = await db
       .from("invitation_revisions")
       .insert({

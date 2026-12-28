@@ -60,7 +60,7 @@ export function ForgotPasswordClient({ isConfigured }: { isConfigured: boolean }
   };
 
   return (
-    <main className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] grid lg:grid-cols-12">
+    <main className="kn-workspace min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] grid lg:grid-cols-12">
       <aside className="hidden lg:flex lg:col-span-5 xl:col-span-6 relative flex-col justify-between overflow-hidden bg-[var(--surface-ink)] text-[var(--surface-ink-fg)] p-10 xl:p-14 border-r border-[var(--surface-ink-border)]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -75,7 +75,7 @@ export function ForgotPasswordClient({ isConfigured }: { isConfigured: boolean }
         <div className="relative z-10 flex items-center justify-between gap-4">
           <Link
             href="/"
-            className="font-display text-2xl font-light tracking-tight text-[var(--surface-ink-fg)] hover:opacity-85 transition-opacity"
+            className="font-body text-xl font-semibold tracking-tight text-[var(--surface-ink-fg)] hover:opacity-85 transition-opacity"
           >
             {BRAND_NAME}
           </Link>
@@ -84,7 +84,7 @@ export function ForgotPasswordClient({ isConfigured }: { isConfigured: boolean }
           </span>
         </div>
         <div className="relative z-10 space-y-4 max-w-md">
-          <h2 className="font-display text-4xl font-light leading-[1.1] text-[var(--surface-ink-fg)]">
+          <h2 className="font-body text-3xl xl:text-4xl font-semibold tracking-[-0.02em] leading-[1.18] text-[var(--surface-ink-fg)]">
             Akses kembali draft dan cerita undangan Anda dengan aman.
           </h2>
           <p className="font-body text-sm text-[var(--surface-ink-muted)] leading-relaxed">
@@ -99,14 +99,14 @@ export function ForgotPasswordClient({ isConfigured }: { isConfigured: boolean }
           <header className="space-y-2.5 text-center lg:text-left">
             <Link
               href="/"
-              className="lg:hidden font-display text-2xl font-light text-[var(--text-primary)] hover:text-[var(--accent)] inline-block"
+              className="lg:hidden font-body text-xl font-semibold tracking-tight text-[var(--text-primary)] hover:text-[var(--accent)] inline-block"
             >
               {BRAND_NAME}
             </Link>
-            <p className="hidden lg:block font-body text-xs font-medium tracking-[0.04em] text-[var(--accent-text)]">
+            <p className="hidden lg:block font-body text-xs font-semibold tracking-[0.04em] text-[var(--accent-text)]">
               Pemulihan Sandi
             </p>
-            <h1 className="font-display text-3xl sm:text-4xl font-light text-[var(--text-primary)]">
+            <h1 className="font-body text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
               Pulihkan Kata Sandi
             </h1>
             <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
@@ -123,7 +123,7 @@ export function ForgotPasswordClient({ isConfigured }: { isConfigured: boolean }
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
             <div>
-              <label htmlFor="forgot-email" className="eyebrow block mb-1.5">
+              <label htmlFor="forgot-email" className="font-body text-xs font-medium text-[var(--text-secondary)] block mb-1.5">
                 Email Terdaftar
               </label>
               <input
@@ -137,7 +137,7 @@ export function ForgotPasswordClient({ isConfigured }: { isConfigured: boolean }
                 onChange={(e) => setEmail(e.target.value)}
                 onBlur={() => setTouched(true)}
                 placeholder="nama@email.com"
-                className="input-box"
+                className="ws-input !text-base sm:!text-sm min-h-[44px]"
                 disabled={loading}
               />
               {emailInvalid ? (
@@ -166,7 +166,7 @@ export function ForgotPasswordClient({ isConfigured }: { isConfigured: boolean }
             <button
               type="submit"
               disabled={loading || !email.trim() || emailInvalid}
-              className="btn-editorial-filled w-full min-h-[44px] inline-flex items-center justify-center gap-2"
+              className="ws-btn-primary w-full min-h-[44px] inline-flex items-center justify-center gap-2 disabled:opacity-50"
             >
               {loading ? (
                 <>

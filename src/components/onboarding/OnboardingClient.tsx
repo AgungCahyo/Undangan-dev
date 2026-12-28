@@ -114,23 +114,23 @@ export function OnboardingClient({
   const previewSlug = invitationSlug.trim().toLowerCase() || "nama-pasangan";
 
   return (
-    <main className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] px-4 sm:px-6 py-10 md:py-14">
-      <div className="max-w-2xl mx-auto space-y-8">
-        <header className="space-y-2 border-b border-[var(--border-subtle)] pb-6">
-          <p className="eyebrow text-[var(--accent)]">{BRAND_NAME}</p>
-          <h1 className="font-display text-3xl md:text-4xl font-light text-[var(--text-primary)]">
+    <main className="kn-workspace min-h-screen bg-[var(--ws-canvas)] text-[var(--ws-text)] px-4 sm:px-6 py-10 md:py-14">
+      <div className="max-w-2xl mx-auto space-y-6">
+        <header className="space-y-2 border-b border-[var(--ws-border-subtle)] pb-5">
+          <p className="text-xs font-medium text-[var(--accent-text)]">{BRAND_NAME}</p>
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[var(--ws-text)]">
             Mulai Undangan Pertama Anda
           </h1>
-          <p className="font-body text-sm text-[var(--text-secondary)]">
-            Masuk sebagai <span className="font-medium text-[var(--text-primary)]">{userEmail}</span>.
+          <p className="text-sm text-[var(--ws-text-secondary)]">
+            Masuk sebagai <span className="font-medium text-[var(--ws-text)]">{userEmail}</span>.
             Isi beberapa info dasar di bawah—semuanya tetap bisa diubah nanti.
           </p>
         </header>
 
         <form onSubmit={handleSubmit} className="space-y-6">
-          <section className="rounded-[var(--radius-surface)] border border-[var(--border)] bg-[var(--bg-elevated)] p-5 sm:p-8 shadow-[var(--shadow-soft)] space-y-5">
+          <section className="ws-card p-5 sm:p-7 space-y-5">
             <div>
-              <label htmlFor="onboard-fullname" className="eyebrow block mb-1.5">
+              <label htmlFor="onboard-fullname" className="block text-xs font-medium text-[var(--ws-text-secondary)] mb-1.5">
                 Nama Lengkap Anda
               </label>
               <input

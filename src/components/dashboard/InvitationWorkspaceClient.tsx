@@ -1003,8 +1003,8 @@ export function InvitationWorkspaceClient({
     <div
       className={
         viewMode === "preview"
-          ? "h-[100dvh] overflow-hidden bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col"
-          : "min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col"
+          ? "kn-workspace h-[100dvh] overflow-hidden bg-[var(--ws-canvas)] text-[var(--ws-text)] flex flex-col"
+          : "kn-workspace min-h-screen bg-[var(--ws-canvas)] text-[var(--ws-text)] flex flex-col"
       }
     >
       {viewMode !== "builder" && (
@@ -1226,12 +1226,12 @@ export function InvitationWorkspaceClient({
             activeKey={activeTab}
             onChange={setActiveTab}
             items={[
-              { key: "general", label: "Umum & Fitur" },
+              { key: "general", label: "Pengaturan" },
               { key: "music", label: "Musik" },
               { key: "couple", label: "Mempelai" },
-              { key: "sections", label: "Acara & Konten" },
-              { key: "media", label: "Media & Foto" },
-              { key: "revisions", label: "Riwayat", count: detail.revisions.length },
+              { key: "sections", label: "Acara & Cerita" },
+              { key: "media", label: "Foto" },
+              { key: "revisions", label: "Riwayat Simpanan", count: detail.revisions.length },
             ]}
           />
 

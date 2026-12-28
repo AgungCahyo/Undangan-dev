@@ -156,11 +156,11 @@ export function ResellerPublishPageClient({
         </div>
 
         <header className="space-y-2 border-b border-[var(--border-subtle)] pb-5">
-          <p className="eyebrow text-[var(--accent)]">
+          <p className="font-body text-xs font-semibold text-[var(--accent-text)]">
             {isExpired ? "Aktivasi Ulang Undangan Reseller" : "Publikasi Undangan Reseller"}
           </p>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h1 className="font-display text-3xl sm:text-4xl font-light text-[var(--text-primary)] min-w-0 break-words">
+            <h1 className="font-body text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[var(--text-primary)] min-w-0 break-words">
               {invitation.title}
             </h1>
             <StatusText
@@ -195,7 +195,7 @@ export function ResellerPublishPageClient({
         <FlowProgressStepper steps={steps} ariaLabel="Tahap aktivasi reseller" />
 
         {isSuspendedWorkspace && (
-          <div className="border border-[var(--status-error-border)] bg-[var(--bg-elevated)] px-4 py-3 flex items-start gap-2.5 font-body text-sm text-[var(--status-error)]">
+          <div className="rounded-xl border border-[var(--status-error-border)] bg-[var(--bg-elevated)] px-4 py-3 flex items-start gap-2.5 font-body text-sm text-[var(--status-error)]">
             <ShieldAlert size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
             <span>
               Akun reseller sedang ditangguhkan oleh admin platform. Publikasi poin sementara
@@ -207,9 +207,9 @@ export function ResellerPublishPageClient({
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
           {/* Main Column */}
           <div className="space-y-6">
-            <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-4 sm:p-5 flex flex-col sm:flex-row gap-4">
+            <section className="ws-card p-4 sm:p-5 flex flex-col sm:flex-row gap-4">
               {preview.coverImage ? (
-                <div className="w-full sm:w-32 aspect-[4/3] shrink-0 overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-secondary)]">
+                <div className="w-full sm:w-32 aspect-[4/3] shrink-0 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={preview.coverImage}
@@ -219,10 +219,10 @@ export function ResellerPublishPageClient({
                 </div>
               ) : null}
               <div className="space-y-1.5 min-w-0">
-                <p className="font-body text-[11px] uppercase tracking-[0.14em] text-[var(--text-tertiary)]">
+                <p className="font-body text-xs font-medium text-[var(--text-tertiary)]">
                   {preview.templateLabel}
                 </p>
-                <h2 className="font-display text-2xl font-light text-[var(--text-primary)] break-words min-w-0">
+                <h2 className="font-body text-xl font-semibold tracking-[-0.015em] text-[var(--text-primary)] break-words min-w-0">
                   {preview.coupleLabel}
                 </h2>
                 <p className="font-mono text-xs text-[var(--text-secondary)] break-all">
@@ -232,7 +232,7 @@ export function ResellerPublishPageClient({
             </section>
 
             {isActivePublished ? (
-              <section className="border border-[var(--status-success-border)] bg-[var(--bg-elevated)] p-4 sm:p-6 space-y-4">
+              <section className="ws-card !border-[var(--status-success-border)] p-4 sm:p-6 space-y-4">
                 <div className="flex items-start gap-3">
                   <CheckCircle2
                     size={20}
@@ -240,7 +240,7 @@ export function ResellerPublishPageClient({
                     aria-hidden="true"
                   />
                   <div className="space-y-1 min-w-0">
-                    <h2 className="font-display text-2xl font-light text-[var(--text-primary)] break-words">
+                    <h2 className="font-body text-lg font-semibold tracking-[-0.01em] text-[var(--text-primary)] break-words">
                       Undangan Aktif di <span className="break-all">{publicPath}</span>
                     </h2>
                     <p className="font-body text-sm text-[var(--text-secondary)]">
@@ -257,7 +257,7 @@ export function ResellerPublishPageClient({
                   <button
                     type="button"
                     onClick={() => void handleCopyPublicUrl()}
-                    className="btn-editorial-sm min-h-[44px] w-full sm:w-auto justify-center inline-flex items-center gap-1.5"
+                    className="ws-btn-secondary min-h-[44px] px-4 w-full sm:w-auto justify-center inline-flex items-center gap-1.5"
                   >
                     {copiedUrl ? (
                       <Check size={13} aria-hidden="true" />
@@ -272,7 +272,7 @@ export function ResellerPublishPageClient({
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="btn-editorial-sm min-h-[44px] w-full sm:w-auto justify-center inline-flex items-center gap-1.5"
+                    className="ws-btn-secondary min-h-[44px] px-4 w-full sm:w-auto justify-center inline-flex items-center gap-1.5"
                   >
                     <MessageCircle size={13} aria-hidden="true" />
                     Kirim ke WhatsApp
@@ -280,7 +280,7 @@ export function ResellerPublishPageClient({
                   <Link
                     href={publicPath}
                     target="_blank"
-                    className="btn-editorial-filled min-h-[44px] w-full sm:!w-auto !px-5 justify-center inline-flex items-center gap-1.5"
+                    className="ws-btn-primary min-h-[44px] px-5 w-full sm:w-auto justify-center inline-flex items-center gap-1.5"
                   >
                     <ExternalLink size={13} aria-hidden="true" />
                     Lihat Undangan
@@ -288,7 +288,7 @@ export function ResellerPublishPageClient({
                 </div>
               </section>
             ) : (
-              <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-4 sm:p-6 space-y-5">
+              <section className="ws-card p-4 sm:p-6 space-y-5">
                 {isExpired && (
                   <InlineFeedback
                     kind="warning"
@@ -301,7 +301,7 @@ export function ResellerPublishPageClient({
                 )}
 
                 <div className="space-y-1 border-b border-[var(--border-subtle)] pb-3">
-                  <h2 className="font-display text-2xl font-light text-[var(--text-primary)]">
+                  <h2 className="font-body text-lg font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
                     Kesiapan Konten Undangan
                   </h2>
                   <p className="font-body text-xs text-[var(--text-secondary)]">
@@ -311,7 +311,7 @@ export function ResellerPublishPageClient({
                   </p>
                 </div>
 
-                <ul className="divide-y divide-[var(--border-subtle)] border border-[var(--border-subtle)] bg-[var(--bg-primary)]/40">
+                <ul className="divide-y divide-[var(--border-subtle)] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)]/60 overflow-hidden">
                   {readiness.checks.map((item) => (
                     <li
                       key={item.key}
@@ -355,7 +355,7 @@ export function ResellerPublishPageClient({
                     type="button"
                     disabled={!readiness.ready || isSuspendedWorkspace}
                     onClick={() => setDialogOpen(true)}
-                    className="btn-editorial-filled w-full sm:!w-auto !px-7 min-h-[44px] inline-flex items-center justify-center gap-2 whitespace-normal text-center disabled:opacity-50"
+                    className="ws-btn-primary w-full sm:w-auto px-7 min-h-[44px] inline-flex items-center justify-center gap-2 whitespace-normal text-center disabled:opacity-50"
                   >
                     {isExpired ? (
                       <>
@@ -371,7 +371,7 @@ export function ResellerPublishPageClient({
                   </button>
                   <Link
                     href={`/dashboard/${invitation.id}`}
-                    className="btn-editorial-sm w-full sm:w-auto min-h-[44px] justify-center"
+                    className="ws-btn-secondary w-full sm:w-auto px-4 min-h-[44px] inline-flex items-center justify-center"
                   >
                     Ubah Data di Editor
                   </Link>
@@ -402,13 +402,13 @@ export function ResellerPublishPageClient({
           </div>
 
           {/* Right Points Summary Card */}
-          <aside className="border border-[var(--border)] bg-[var(--bg-elevated)] p-4 sm:p-6 space-y-4">
+          <aside className="ws-card p-4 sm:p-6 space-y-4">
             <div className="space-y-1 border-b border-[var(--border-subtle)] pb-3">
-              <p className="font-body text-[11px] uppercase tracking-[0.14em] text-[var(--text-tertiary)] flex items-center gap-1.5">
+              <p className="font-body text-xs font-medium text-[var(--text-tertiary)] flex items-center gap-1.5">
                 <Coins size={13} aria-hidden="true" />
                 Saldo Poin Reseller
               </p>
-              <p className="font-display text-3xl font-light tabular-nums text-[var(--text-primary)]">
+              <p className="font-body text-3xl font-semibold tracking-[-0.02em] tabular-nums text-[var(--text-primary)]">
                 {formatPoints(availablePoints)}
               </p>
               {reservedPoints > 0 && (
@@ -419,7 +419,7 @@ export function ResellerPublishPageClient({
             </div>
 
             <div className="space-y-2 font-body text-xs">
-              <p className="uppercase tracking-[0.12em] text-[var(--text-tertiary)]">
+              <p className="font-semibold text-[var(--text-tertiary)]">
                 Rincian Biaya Poin
               </p>
               <div className="flex items-center justify-between gap-3 text-[var(--text-secondary)]">
@@ -447,7 +447,7 @@ export function ResellerPublishPageClient({
 
             <Link
               href="/business/dashboard?tab=points"
-              className="btn-editorial-sm min-h-[44px] w-full justify-center"
+              className="ws-btn-secondary min-h-[44px] w-full inline-flex items-center justify-center"
             >
               Beli &amp; Riwayat Poin
             </Link>

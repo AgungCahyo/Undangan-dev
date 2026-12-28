@@ -39,6 +39,7 @@ const eventPatchSchema = z.object({
 });
 
 const contentPatchSchema = z.object({
+  expectedRevisionNumber: z.number().int().positive().optional(),
   brideFullName: z.string().trim().max(80).optional(),
   brideShortName: z.string().trim().max(40).optional(),
   brideParents: z.array(z.string().trim().max(120)).max(2).optional(),
@@ -74,6 +75,7 @@ export async function GET(req: Request, { params }: RouteContext) {
       title: resolved.data.title,
       slug: resolved.data.slug,
       expiresAt: resolved.data.expiresAt,
+      revisionNumber: resolved.data.revisionNumber,
       branding: resolved.data.branding,
       fields: {
         brideFullName: doc.couple.bride.fullName,

@@ -7,6 +7,7 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
+  BookOpen,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -57,6 +58,15 @@ import {
   type BuilderStepId,
   type FormSectionKey,
 } from "./builder-helpers";
+import { ContentLibrarySheet } from "@/src/components/content-library/ContentLibrarySheet";
+import {
+  CONTENT_CATEGORIES,
+  applyContentEntryToDocument,
+  applyCopyPackToDocument,
+  type ContentCategoryId,
+  type ContentLibraryEntry,
+  type CopyPack,
+} from "@/src/modules/content-library/catalog";
 
 const DocumentRenderer = dynamic(
   () => import("@/src/components/invitation/DocumentRenderer").then((m) => m.DocumentRenderer),
@@ -116,11 +126,11 @@ const BUILDER_STEPS: ReadonlyArray<{
   Icon: typeof LayoutTemplate;
 }> = [
   { id: "template", stepNum: 1, label: "Desain", shortLabel: "Desain", Icon: LayoutTemplate },
-  { id: "content", stepNum: 2, label: "Informasi", shortLabel: "Informasi", Icon: FileText },
+  { id: "content", stepNum: 2, label: "Isi Undangan", shortLabel: "Isi", Icon: FileText },
   { id: "photos", stepNum: 3, label: "Foto", shortLabel: "Foto", Icon: ImagePlus },
-  { id: "personalization", stepNum: 4, label: "Personalisasi", shortLabel: "Personalisasi", Icon: Sparkles },
-  { id: "preview", stepNum: 5, label: "Pratinjau", shortLabel: "Pratinjau", Icon: Eye },
-  { id: "publish", stepNum: 6, label: "Tinjau & Terbitkan", shortLabel: "Terbitkan", Icon: Send },
+  { id: "personalization", stepNum: 4, label: "Atur Tampilan", shortLabel: "Tampilan", Icon: Sparkles },
+  { id: "preview", stepNum: 5, label: "Lihat Hasil", shortLabel: "Hasil", Icon: Eye },
+  { id: "publish", stepNum: 6, label: "Terbitkan", shortLabel: "Terbitkan", Icon: Send },
 ];
 
 const BuilderTemplateCard = memo(function BuilderTemplateCard({
@@ -295,7 +305,42 @@ export function InvitationBuilder({
   const [templateModalScreen, setTemplateModalScreen] = useState<"content" | "cover">("content");
   const [templateNotice, setTemplateNotice] = useState<string | null>(null);
   const [photoEditorTarget, setPhotoEditorTarget] = useState<PhotoEditorTarget | null>(null);
+  const [contentLibraryOpen, setContentLibraryOpen] = useState(false);
+  const [contentLibraryCategory, setContentLibraryCategory] = useState<ContentCategoryId | "all">("all");
   const [copiedLink, setCopiedLink] = useState(false);
+
+  const hasExistingCopy = useMemo(() => {
+    const quoteSec = doc.sections.find((s) => s.type === "quote");
+    const closingSec = doc.sections.find((s) => s.type === "closing");
+    const hasQuote = quoteSec?.type === "quote" && String(quoteSec.props.text ?? "").trim().length > 0;
+    const hasClosing = closingSec?.type === "closing" && String(closingSec.props.message ?? "").trim().length > 0;
+    return hasQuote || hasClosing;
+  }, [doc.sections]);
+
+  const handleApplyLibraryEntry = useCallback(
+    (entry: ContentLibraryEntry) => {
+      if (!canEdit) return;
+      const categoryMeta = CONTENT_CATEGORIES.find((c) => c.id === entry.category);
+      const target = categoryMeta?.targetField ?? "openingQuote";
+      onUpdateDocument((prev) =>
+        applyContentEntryToDocument(prev, target, {
+          text: entry.text,
+          source: entry.source,
+        })
+      );
+      toast.success(`"${entry.title}" diterapkan. Anda tetap bisa mengubahnya kapan saja.`);
+    },
+    [canEdit, onUpdateDocument, toast]
+  );
+
+  const handleApplyCopyPack = useCallback(
+    (pack: CopyPack) => {
+      if (!canEdit) return;
+      onUpdateDocument((prev) => applyCopyPackToDocument(prev, pack));
+      toast.success(`Paket tulisan "${pack.name}" diterapkan ke undangan Anda.`);
+    },
+    [canEdit, onUpdateDocument, toast]
+  );
 
   const deferredPreviewDoc = useDeferredValue(doc);
   const activeTemplate = resolveTemplateDesignSystem(doc);
@@ -448,9 +493,9 @@ export function InvitationBuilder({
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col">
-      {/* Calm Ivory Studio Sticky Header + Progress Rail */}
-      <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--text-primary)]">
+    <div className="kn-workspace min-h-screen bg-[var(--ws-canvas)] text-[var(--ws-text)] flex flex-col">
+      {/* Calm Workspace Studio Sticky Header + Progress Rail */}
+      <header className="sticky top-0 z-40 border-b border-[var(--ws-border-subtle)] bg-[var(--ws-surface)]/95 backdrop-blur-md text-[var(--ws-text)]">
         <div className="max-w-6xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-3">
           {/* Left: Back + Project Title + Quiet Autosave Status */}
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
@@ -459,18 +504,18 @@ export function InvitationBuilder({
               onClick={(e) => handleGuardedLinkClick(e, dashboardHomeHref)}
               aria-label="Kembali ke Dashboard"
               aria-disabled={flushingNav || undefined}
-              className={`min-h-[40px] min-w-[40px] sm:min-w-0 sm:px-2.5 inline-flex items-center justify-center gap-1.5 rounded-[var(--radius-control)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] font-body text-xs font-medium transition-colors shrink-0 ${
+              className={`min-h-[40px] min-w-[40px] sm:min-w-0 sm:px-2.5 inline-flex items-center justify-center gap-1.5 rounded-[11px] text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] hover:bg-[var(--ws-soft)] text-xs font-medium transition-colors shrink-0 ${
                 flushingNav ? "opacity-60 pointer-events-none" : ""
               }`}
             >
               {flushingNav ? <Loader2 size={14} className="animate-spin" /> : <ArrowLeft size={15} />}
               <span className="hidden sm:inline">Dashboard</span>
             </Link>
-            <span aria-hidden="true" className="hidden sm:inline text-[var(--border)]">
+            <span aria-hidden="true" className="hidden sm:inline text-[var(--ws-border)]">
               /
             </span>
             <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-2.5 min-w-0">
-              <h1 className="font-display text-lg sm:text-xl font-normal leading-tight truncate text-[var(--text-primary)]">
+              <h1 className="text-base sm:text-lg font-semibold leading-tight truncate text-[var(--ws-text)]">
                 {doc.meta.title || doc.couple.displayPair || "Undangan Baru"}
               </h1>
               <span
@@ -701,31 +746,44 @@ export function InvitationBuilder({
             <div className="min-w-0 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3 pb-1">
                 <div>
-                  <h2 className="font-display text-2xl sm:text-3xl font-light text-[var(--text-primary)]">
-                    Lengkapi Data Undangan
+                  <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[var(--ws-text)]">
+                    Isi Undangan
                   </h2>
-                  <p className="font-body text-xs sm:text-sm text-[var(--text-secondary)] mt-0.5">
-                    Ketuk tiap bagian untuk mengisi informasi pasangan, acara, hingga buku tamu.
+                  <p className="text-xs sm:text-sm text-[var(--ws-text-secondary)] mt-0.5">
+                    Ketuk tiap bagian untuk melengkapi data pasangan, jadwal acara, hingga doa penutup.
                   </p>
                 </div>
 
-                {/* Desktop xl: toggles clean split preview; Mobile/Tablet: opens quick preview modal */}
-                <div className="flex items-center gap-2 shrink-0">
+                {/* Content Library + Preview shortcuts */}
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {canEdit && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setContentLibraryCategory("all");
+                        setContentLibraryOpen(true);
+                      }}
+                      className="ws-btn-soft !min-h-[42px] !px-3.5 !text-xs font-semibold"
+                    >
+                      <BookOpen size={14} aria-hidden="true" />
+                      Pilih Kata-kata
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => setShowContentSidePreview((prev) => !prev)}
-                    className="hidden xl:inline-flex min-h-[40px] px-3.5 items-center gap-1.5 border border-[var(--border)] bg-[var(--bg-elevated)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)] transition-colors"
+                    className="hidden xl:inline-flex ws-btn-secondary !min-h-[42px] !px-3.5 !text-xs"
                   >
                     <Eye size={14} aria-hidden="true" />
-                    {showContentSidePreview ? "Tutup Pratinjau" : "Lihat Pratinjau"}
+                    {showContentSidePreview ? "Tutup Hasil" : "Lihat Hasil"}
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowQuickPreviewModal(true)}
-                    className="xl:hidden min-h-[40px] px-3.5 inline-flex items-center gap-1.5 border border-[var(--border)] bg-[var(--bg-elevated)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)] transition-colors"
+                    className="xl:hidden ws-btn-secondary !min-h-[42px] !px-3.5 !text-xs"
                   >
                     <Eye size={14} aria-hidden="true" />
-                    Lihat Pratinjau
+                    Lihat Hasil
                   </button>
                 </div>
               </div>
@@ -736,6 +794,10 @@ export function InvitationBuilder({
                 openSection={openSection}
                 onToggleSection={(key) => setOpenSection(key)}
                 onUpdateDocument={onUpdateDocument}
+                onOpenContentLibrary={(cat) => {
+                  setContentLibraryCategory(cat);
+                  setContentLibraryOpen(true);
+                }}
               />
             </div>
 
@@ -1509,6 +1571,16 @@ export function InvitationBuilder({
           onClose={() => setPhotoEditorTarget(null)}
         />
       )}
+
+      {/* Shared Content Library & Copy Packs Sheet */}
+      <ContentLibrarySheet
+        open={contentLibraryOpen}
+        onClose={() => setContentLibraryOpen(false)}
+        initialCategory={contentLibraryCategory}
+        hasExistingText={hasExistingCopy}
+        onSelectEntry={handleApplyLibraryEntry}
+        onSelectCopyPack={handleApplyCopyPack}
+      />
     </div>
   );
 }

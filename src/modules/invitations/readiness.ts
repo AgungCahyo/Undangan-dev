@@ -55,7 +55,7 @@ export function evaluatePublicationReadiness(
       key: "slug",
       label: "Alamat tautan undangan sudah sesuai",
       passed: INVITATION_SLUG_RE.test(slug.trim().toLowerCase()),
-      hint: "Gunakan huruf kecil, angka, dan tanda hubung (2–81 karakter).",
+      hint: "Gunakan nama panggilan tanpa spasi, contoh: nadia-dimas.",
     },
     {
       key: "couple",

@@ -104,16 +104,16 @@ export function ResetPasswordClient({
   };
 
   return (
-    <main className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex items-center justify-center px-4 sm:px-6 py-10 sm:py-16">
-      <div className="w-full max-w-md border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-9 space-y-6">
+    <main className="kn-workspace min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex items-center justify-center px-4 sm:px-6 py-10 sm:py-16">
+      <div className="ws-card w-full max-w-md p-6 sm:p-9 space-y-6">
         <header className="space-y-2 text-center">
           <Link
             href="/"
-            className="font-display text-2xl font-light text-[var(--text-primary)] hover:text-[var(--accent)] inline-block"
+            className="font-body text-xl font-semibold tracking-tight text-[var(--text-primary)] hover:text-[var(--accent)] inline-block"
           >
             {BRAND_NAME}
           </Link>
-          <h1 className="font-display text-3xl font-light text-[var(--text-primary)]">
+          <h1 className="font-body text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
             Atur Ulang Kata Sandi
           </h1>
           <p className="font-body text-sm text-[var(--text-secondary)]">
@@ -139,7 +139,7 @@ export function ResetPasswordClient({
                 router.replace("/dashboard");
                 router.refresh();
               }}
-              className="btn-editorial-filled w-full min-h-[44px]"
+              className="ws-btn-primary w-full min-h-[44px] inline-flex items-center justify-center"
             >
               Lanjut ke Dashboard
             </button>
@@ -147,7 +147,7 @@ export function ResetPasswordClient({
               type="button"
               disabled={signingOut}
               onClick={() => void handleBackToLogin()}
-              className="btn-editorial-sm w-full min-h-[42px] justify-center"
+              className="ws-btn-secondary w-full min-h-[44px] inline-flex items-center justify-center"
             >
               {signingOut ? "Mengalihkan..." : "Masuk Ulang dengan Kata Sandi Baru"}
             </button>
@@ -163,7 +163,7 @@ export function ResetPasswordClient({
             />
             <Link
               href="/forgot-password"
-              className="btn-editorial-filled inline-flex items-center justify-center w-full min-h-[44px]"
+              className="ws-btn-primary inline-flex items-center justify-center w-full min-h-[44px]"
             >
               Minta Tautan Reset Baru
             </Link>
@@ -171,7 +171,7 @@ export function ResetPasswordClient({
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
             <div>
-              <label htmlFor="reset-password" className="eyebrow block mb-1.5">
+              <label htmlFor="reset-password" className="font-body text-xs font-medium text-[var(--text-secondary)] block mb-1.5">
                 Kata Sandi Baru
               </label>
               <div className="relative">
@@ -184,7 +184,7 @@ export function ResetPasswordClient({
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={`Minimal ${MIN_PASSWORD_LENGTH} karakter`}
-                  className="input-box pr-11"
+                  className="ws-input !text-base sm:!text-sm min-h-[44px] pr-11"
                   disabled={loading}
                 />
                 <button
@@ -200,7 +200,7 @@ export function ResetPasswordClient({
             </div>
 
             <div>
-              <label htmlFor="reset-confirm" className="eyebrow block mb-1.5">
+              <label htmlFor="reset-confirm" className="font-body text-xs font-medium text-[var(--text-secondary)] block mb-1.5">
                 Konfirmasi Kata Sandi Baru
               </label>
               <div className="relative">
@@ -214,7 +214,7 @@ export function ResetPasswordClient({
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Ulangi kata sandi baru"
-                  className="input-box pr-11"
+                  className="ws-input !text-base sm:!text-sm min-h-[44px] pr-11"
                   disabled={loading}
                 />
                 <button
@@ -242,7 +242,7 @@ export function ResetPasswordClient({
             <button
               type="submit"
               disabled={loading || !password || !confirmPassword || confirmMismatch}
-              className="btn-editorial-filled w-full min-h-[44px] inline-flex items-center justify-center gap-2"
+              className="ws-btn-primary w-full min-h-[44px] inline-flex items-center justify-center gap-2 disabled:opacity-50"
             >
               {loading ? (
                 <>

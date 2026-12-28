@@ -429,10 +429,10 @@ export function InvitationOperationsPanel({
   }, [photos]);
 
   return (
-    <div className="space-y-8">
+    <div className="kn-workspace space-y-6">
       <nav
         aria-label="Operasional undangan"
-        className="flex items-center gap-2 overflow-x-auto border-b border-[var(--border-subtle)] pb-4"
+        className="flex items-center gap-1.5 overflow-x-auto border-b border-[var(--border-subtle)] pb-3.5"
       >
         {(
           [
@@ -448,13 +448,13 @@ export function InvitationOperationsPanel({
             key={key}
             type="button"
             onClick={() => handleSelectTab(key)}
-            className={`inline-flex items-center gap-2 whitespace-nowrap shrink-0 px-4 py-2 font-body text-xs uppercase tracking-[0.16em] border transition-colors ${
+            className={`inline-flex items-center gap-2 whitespace-nowrap shrink-0 min-h-[40px] px-3.5 py-2 rounded-[10px] font-body text-xs font-medium border transition-colors ${
               tab === key
                 ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border)]"
+                : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border)]"
             }`}
           >
-            <Icon size={13} strokeWidth={1.6} />
+            <Icon size={14} strokeWidth={1.7} />
             {label}
           </button>
         ))}
@@ -480,34 +480,34 @@ export function InvitationOperationsPanel({
             schemaSupportsExtended={rsvpSettingsSchemaExtended}
             onSave={handleSaveRsvpSettings}
           />
-          <div className="grid grid-cols-2 sm:grid-cols-4 border border-[var(--border)] bg-[var(--bg-elevated)] divide-x divide-y sm:divide-y-0 divide-[var(--border-subtle)]">
+          <div className="grid grid-cols-2 sm:grid-cols-4 ws-card overflow-hidden divide-x divide-y sm:divide-y-0 divide-[var(--border-subtle)]">
             <div className="p-4 sm:p-5">
-              <p className="eyebrow text-[var(--text-tertiary)]">Total Respons</p>
-              <p className="font-display text-2xl sm:text-3xl tabular-nums text-[var(--text-primary)] mt-1">
+              <p className="font-body text-xs font-medium text-[var(--text-tertiary)]">Total Respons</p>
+              <p className="font-body text-2xl sm:text-3xl font-semibold tabular-nums text-[var(--text-primary)] mt-1">
                 {rsvpStats.total}
               </p>
             </div>
             <div className="p-4 sm:p-5">
-              <p className="eyebrow text-[var(--text-tertiary)]">Akan Hadir</p>
-              <p className="font-display text-2xl sm:text-3xl tabular-nums text-[var(--status-success)] mt-1">
+              <p className="font-body text-xs font-medium text-[var(--text-tertiary)]">Akan Hadir</p>
+              <p className="font-body text-2xl sm:text-3xl font-semibold tabular-nums text-[var(--status-success)] mt-1">
                 {rsvpStats.attending}
               </p>
             </div>
             <div className="p-4 sm:p-5">
-              <p className="eyebrow text-[var(--text-tertiary)]">Berhalangan</p>
-              <p className="font-display text-2xl sm:text-3xl tabular-nums text-[var(--text-secondary)] mt-1">
+              <p className="font-body text-xs font-medium text-[var(--text-tertiary)]">Berhalangan</p>
+              <p className="font-body text-2xl sm:text-3xl font-semibold tabular-nums text-[var(--text-secondary)] mt-1">
                 {rsvpStats.notAttending}
               </p>
             </div>
             <div className="p-4 sm:p-5">
-              <p className="eyebrow text-[var(--text-tertiary)]">Estimasi Tamu</p>
-              <p className="font-display text-2xl sm:text-3xl tabular-nums text-[var(--text-primary)] mt-1">
+              <p className="font-body text-xs font-medium text-[var(--text-tertiary)]">Estimasi Tamu</p>
+              <p className="font-body text-2xl sm:text-3xl font-semibold tabular-nums text-[var(--text-primary)] mt-1">
                 {rsvpStats.totalGuests}
               </p>
             </div>
           </div>
 
-          <div className="border border-[var(--border)] bg-[var(--bg-elevated)]">
+          <div className="ws-card overflow-hidden">
             <div className="p-4 sm:p-5 border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
                 {(
@@ -521,10 +521,10 @@ export function InvitationOperationsPanel({
                     key={key}
                     type="button"
                     onClick={() => setRsvpFilter(key)}
-                    className={`px-3 py-1.5 font-body text-xs border whitespace-nowrap shrink-0 ${
+                    className={`min-h-[36px] px-3 py-1.5 rounded-lg font-body text-xs font-medium border whitespace-nowrap shrink-0 transition-colors ${
                       rsvpFilter === key
                         ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                        : "border-[var(--border-subtle)] text-[var(--text-secondary)]"
+                        : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border)]"
                     }`}
                   >
                     {label}
@@ -542,7 +542,7 @@ export function InvitationOperationsPanel({
                     value={rsvpSearch}
                     onChange={(e) => setRsvpSearch(e.target.value)}
                     placeholder="Cari nama atau pesan..."
-                    className="w-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] pl-9 pr-3 py-1.5 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
+                    className="w-full rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-primary)] pl-9 pr-3 py-2 font-body !text-base sm:!text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
                   />
                 </div>
                 {canEdit && rsvps.length > 0 && (
@@ -567,7 +567,7 @@ export function InvitationOperationsPanel({
                       URL.revokeObjectURL(url);
                       toast.success("Rekap RSVP berhasil diunduh sebagai CSV.");
                     }}
-                    className="inline-flex items-center gap-1.5 border border-[var(--border)] px-3 py-1.5 font-body text-xs text-[var(--text-primary)] hover:border-[var(--text-primary)] whitespace-nowrap shrink-0"
+                    className="ws-btn-secondary min-h-[40px] px-3.5 inline-flex items-center gap-1.5 text-xs whitespace-nowrap shrink-0"
                   >
                     <Download size={13} />
                     Ekspor CSV
@@ -602,7 +602,7 @@ export function InvitationOperationsPanel({
                       className="p-4 sm:p-5 flex flex-wrap items-start justify-between gap-4"
                     >
                       <div className="space-y-1 min-w-0 flex-1">
-                        <p className="font-display text-lg text-[var(--text-primary)]">
+                        <p className="font-body text-base font-semibold text-[var(--text-primary)]">
                           {row.name}
                         </p>
                         <p className="font-body text-xs tabular-nums text-[var(--text-tertiary)]">
@@ -631,9 +631,9 @@ export function InvitationOperationsPanel({
                               })
                             }
                             aria-label={`Hapus RSVP ${row.name}`}
-                            className="whitespace-nowrap shrink-0 border border-[var(--border-subtle)] px-2.5 py-1.5 font-body text-xs text-[var(--text-tertiary)] hover:text-[var(--status-error)] hover:border-[var(--status-error)]/40"
+                            className="whitespace-nowrap shrink-0 rounded-lg border border-[var(--border-subtle)] min-h-[36px] min-w-[36px] inline-flex items-center justify-center font-body text-xs text-[var(--text-tertiary)] hover:text-[var(--status-error)] hover:border-[var(--status-error)]/40"
                           >
-                            <Trash2 size={12} />
+                            <Trash2 size={14} />
                           </button>
                         </div>
                       )}
@@ -648,7 +648,7 @@ export function InvitationOperationsPanel({
 
       {tab === "wishes" && (
         <section className="space-y-6">
-          <div className="border border-[var(--border)] bg-[var(--bg-elevated)]">
+          <div className="ws-card overflow-hidden">
             <div className="p-4 sm:p-5 border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
                 {(
@@ -663,10 +663,10 @@ export function InvitationOperationsPanel({
                     key={key}
                     type="button"
                     onClick={() => setWishFilter(key)}
-                    className={`px-3 py-1.5 font-body text-xs tabular-nums border whitespace-nowrap shrink-0 ${
+                    className={`min-h-[36px] px-3 py-1.5 rounded-lg font-body text-xs font-medium tabular-nums border whitespace-nowrap shrink-0 transition-colors ${
                       wishFilter === key
                         ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                        : "border-[var(--border-subtle)] text-[var(--text-secondary)]"
+                        : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border)]"
                     }`}
                   >
                     {label}
@@ -683,7 +683,7 @@ export function InvitationOperationsPanel({
                   value={wishSearch}
                   onChange={(e) => setWishSearch(e.target.value)}
                   placeholder="Cari pengirim atau isi ucapan..."
-                  className="w-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] pl-9 pr-3 py-1.5 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
+                  className="w-full rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-primary)] pl-9 pr-3 py-2 font-body !text-base sm:!text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
                 />
               </div>
             </div>
@@ -714,7 +714,7 @@ export function InvitationOperationsPanel({
                       className="p-4 sm:p-5 flex flex-wrap items-start justify-between gap-4"
                     >
                       <div className="space-y-1.5 min-w-0 flex-1">
-                        <p className="font-display text-lg text-[var(--text-primary)]">
+                        <p className="font-body text-base font-semibold text-[var(--text-primary)]">
                           {wish.name}
                         </p>
                         <p className="font-body text-xs tabular-nums text-[var(--text-tertiary)]">
@@ -744,7 +744,7 @@ export function InvitationOperationsPanel({
                                 status: isHidden ? "approved" : "hidden",
                               })
                             }
-                            className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 border border-[var(--border-subtle)] px-2.5 py-1.5 font-body text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                            className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 rounded-lg border border-[var(--border-subtle)] min-h-[36px] px-3 py-1.5 font-body text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border)]"
                           >
                             {isHidden ? <Eye size={12} /> : <EyeOff size={12} />}
                             {isHidden ? "Tampilkan" : "Sembunyikan"}
@@ -755,10 +755,10 @@ export function InvitationOperationsPanel({
                             onClick={() =>
                               void handleUpdateWish(wish.id, { is_pinned: !wish.is_pinned })
                             }
-                            className={`inline-flex items-center gap-1 whitespace-nowrap shrink-0 border px-2.5 py-1.5 font-body text-xs ${
+                            className={`inline-flex items-center gap-1 whitespace-nowrap shrink-0 rounded-lg border min-h-[36px] px-3 py-1.5 font-body text-xs font-medium transition-colors ${
                               wish.is_pinned
                                 ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                                : "border-[var(--border-subtle)] text-[var(--text-secondary)]"
+                                : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border)]"
                             }`}
                           >
                             <Pin size={12} />
@@ -775,9 +775,9 @@ export function InvitationOperationsPanel({
                               })
                             }
                             aria-label={`Hapus ucapan ${wish.name}`}
-                            className="whitespace-nowrap shrink-0 border border-[var(--border-subtle)] px-2.5 py-1.5 font-body text-xs text-[var(--text-tertiary)] hover:text-[var(--status-error)] hover:border-[var(--status-error)]/40"
+                            className="whitespace-nowrap shrink-0 rounded-lg border border-[var(--border-subtle)] min-h-[36px] min-w-[36px] inline-flex items-center justify-center font-body text-xs text-[var(--text-tertiary)] hover:text-[var(--status-error)] hover:border-[var(--status-error)]/40"
                           >
-                            <Trash2 size={12} />
+                            <Trash2 size={14} />
                           </button>
                         </div>
                       )}
@@ -792,9 +792,9 @@ export function InvitationOperationsPanel({
 
       {tab === "photos" && (
         <section className="space-y-6">
-          <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 flex flex-wrap items-center justify-between gap-4">
+          <div className="ws-card p-5 flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-1">
-              <p className="eyebrow text-[var(--accent)]">Layar Kiosk & PhotoWall Khusus Undangan Ini</p>
+              <p className="font-body text-xs font-semibold text-[var(--accent-text)]">Layar Kiosk &amp; PhotoWall Khusus Undangan Ini</p>
               <p className="font-body text-xs text-[var(--text-secondary)] tabular-nums">
                 {photoCounts.total} foto · {photoCounts.approved} tampil · {photoCounts.hidden} tersembunyi
               </p>
@@ -808,7 +808,7 @@ export function InvitationOperationsPanel({
                 <Link
                   href={`/i/${invitationSlug}/booth`}
                   target="_blank"
-                  className="btn-editorial inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 !w-auto !py-2 !px-3.5"
+                  className="ws-btn-secondary min-h-[40px] px-3.5 inline-flex items-center gap-1.5 text-xs whitespace-nowrap shrink-0"
                 >
                   <Camera size={13} />
                   Buka PhotoBooth
@@ -819,7 +819,7 @@ export function InvitationOperationsPanel({
                 <Link
                   href={`/i/${invitationSlug}/wall`}
                   target="_blank"
-                  className="btn-editorial-filled inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 !w-auto !py-2 !px-4"
+                  className="ws-btn-primary min-h-[40px] px-4 inline-flex items-center gap-1.5 text-xs whitespace-nowrap shrink-0"
                 >
                   <MonitorPlay size={13} />
                   Buka Live PhotoWall
@@ -829,7 +829,7 @@ export function InvitationOperationsPanel({
               {(!photoBoothEntitled || !photoWallEntitled) && (
                 <Link
                   href={`/dashboard/${encodeURIComponent(invitationId)}/publish?addon=photobooth`}
-                  className="btn-editorial-sm whitespace-nowrap shrink-0"
+                  className="ws-btn-secondary min-h-[40px] px-3.5 inline-flex items-center text-xs whitespace-nowrap shrink-0"
                 >
                   {isResellerWorkspace
                     ? "Aktifkan dengan Poin"
@@ -850,7 +850,7 @@ export function InvitationOperationsPanel({
             />
           )}
 
-          <div className="border border-[var(--border)] bg-[var(--bg-elevated)]">
+          <div className="ws-card overflow-hidden">
             <div className="p-4 sm:p-5 border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
                 {(
@@ -864,10 +864,10 @@ export function InvitationOperationsPanel({
                     key={key}
                     type="button"
                     onClick={() => setPhotoFilter(key)}
-                    className={`px-3 py-1.5 font-body text-xs border whitespace-nowrap shrink-0 ${
+                    className={`min-h-[36px] px-3 py-1.5 rounded-lg font-body text-xs font-medium border whitespace-nowrap shrink-0 transition-colors ${
                       photoFilter === key
                         ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                        : "border-[var(--border-subtle)] text-[var(--text-secondary)]"
+                        : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border)]"
                     }`}
                   >
                     {label}
@@ -877,7 +877,7 @@ export function InvitationOperationsPanel({
               <button
                 type="button"
                 onClick={() => void loadPhotos()}
-                className="btn-editorial whitespace-nowrap shrink-0 !w-auto !py-1.5 !px-3.5"
+                className="ws-btn-secondary min-h-[36px] px-3.5 text-xs whitespace-nowrap shrink-0"
               >
                 Muat Ulang
               </button>
@@ -906,7 +906,7 @@ export function InvitationOperationsPanel({
                   return (
                     <article
                       key={photo.id}
-                      className="border border-[var(--border-subtle)] bg-[var(--bg-primary)] flex flex-col"
+                      className="ws-card-soft overflow-hidden flex flex-col"
                     >
                       <div className="aspect-[3/4] bg-[var(--bg-secondary)] overflow-hidden flex items-center justify-center">
                         {photo.publicUrl ? (
@@ -925,7 +925,7 @@ export function InvitationOperationsPanel({
                       </div>
                       <div className="p-3.5 space-y-2.5 flex-1 flex flex-col justify-between">
                         <div>
-                          <p className="font-display text-base text-[var(--text-primary)] truncate">
+                          <p className="font-body text-sm font-semibold text-[var(--text-primary)] truncate">
                             {photo.guest_name || "Tamu Undangan"}
                           </p>
                           <p className="font-body text-xs tabular-nums text-[var(--text-tertiary)]">
@@ -952,7 +952,7 @@ export function InvitationOperationsPanel({
                                   isApproved ? "hidden" : "approved"
                                 )
                               }
-                              className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 border border-[var(--border-subtle)] px-2.5 py-1 font-body text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                              className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 rounded-lg border border-[var(--border-subtle)] min-h-[34px] px-2.5 py-1 font-body text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                             >
                               {isApproved ? <EyeOff size={12} /> : <Eye size={12} />}
                               {isApproved ? "Sembunyikan" : "Tampilkan"}
@@ -968,9 +968,9 @@ export function InvitationOperationsPanel({
                                 })
                               }
                               aria-label="Hapus foto"
-                              className="whitespace-nowrap shrink-0 border border-[var(--border-subtle)] px-2 py-1 font-body text-xs text-[var(--text-tertiary)] hover:text-[var(--status-error)]"
+                              className="whitespace-nowrap shrink-0 rounded-lg border border-[var(--border-subtle)] min-h-[34px] min-w-[34px] inline-flex items-center justify-center font-body text-xs text-[var(--text-tertiary)] hover:text-[var(--status-error)]"
                             >
-                              <Trash2 size={12} />
+                              <Trash2 size={13} />
                             </button>
                           </div>
                         )}

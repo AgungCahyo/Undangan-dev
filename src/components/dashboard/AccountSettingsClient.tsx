@@ -205,7 +205,7 @@ export function AccountSettingsClient({
                   onChange={(e) => setDisplayName(e.target.value)}
                   maxLength={80}
                   placeholder="Nama Anda"
-                  className="input-box"
+                  className="input-box !text-base sm:!text-sm"
                 />
               </div>
 
@@ -224,7 +224,7 @@ export function AccountSettingsClient({
                   onChange={(e) => setPhone(e.target.value)}
                   maxLength={32}
                   placeholder="08xxxxxxxxxx"
-                  className="input-box"
+                  className="input-box !text-base sm:!text-sm"
                 />
               </div>
             </div>
@@ -242,7 +242,7 @@ export function AccountSettingsClient({
                 type="email"
                 readOnly
                 value={userEmail}
-                className="input-box bg-[var(--ws-canvas)] text-[var(--ws-text-secondary)]"
+                className="input-box !text-base sm:!text-sm bg-[var(--ws-canvas)] text-[var(--ws-text-secondary)]"
               />
             </div>
 
@@ -286,7 +286,7 @@ export function AccountSettingsClient({
             type="button"
             disabled={signingOut}
             onClick={() => void handleSignOut()}
-            className="btn-editorial-danger min-h-[44px] px-5 shrink-0"
+            className="btn-editorial-danger rounded-[11px] min-h-[44px] px-5 shrink-0"
           >
             <LogOut size={15} aria-hidden="true" />
             {signingOut ? "Keluar..." : "Keluar"}

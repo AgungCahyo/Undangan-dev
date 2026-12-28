@@ -1,7 +1,19 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { CalendarCheck2, Check, FileText, Lock, MessageSquareText, Upload, Users } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import {
+  AlertTriangle,
+  BookOpen,
+  CalendarCheck2,
+  Check,
+  CheckCircle2,
+  FileText,
+  Lock,
+  MessageSquareText,
+  RefreshCw,
+  Upload,
+  Users,
+} from "lucide-react";
 import { BRAND_NAME } from "@/src/config/brand";
 import { canUseEditLinkScope, hasAnyGuestScope } from "@/src/modules/reseller/edit-link-scopes";
 import { DEFAULT_INVITATION_MESSAGE_TEMPLATE, buildGuestInviteUrl } from "@/src/modules/guests/message-template";
@@ -15,6 +27,12 @@ import { useToast } from "@/src/components/ui/Toast";
 import { LoadingRows } from "@/src/components/ui/primitives";
 import { UnifiedGuestWorkspace } from "@/src/components/guests/UnifiedGuestWorkspace";
 import { GuestMessagePanel } from "@/src/components/guests/GuestMessagePanel";
+import { ContentLibrarySheet } from "@/src/components/content-library/ContentLibrarySheet";
+import type {
+  ContentCategoryId,
+  ContentLibraryEntry,
+  CopyPack,
+} from "@/src/modules/content-library/catalog";
 
 export interface AssistedEditorEventField {
   id: string;
@@ -67,6 +85,7 @@ interface CustomerAssistedEditorClientProps {
   scopes?: string[];
   title: string;
   expiresAt: string;
+  initialRevisionNumber?: number;
   branding?: AssistedEditorBranding | null;
   designLabel?: string;
   designPreviewImage?: string;
@@ -108,6 +127,7 @@ export function CustomerAssistedEditorClient({
   scopes,
   title,
   expiresAt,
+  initialRevisionNumber,
   branding,
   designLabel,
   designPreviewImage,
@@ -170,8 +190,17 @@ export function CustomerAssistedEditorClient({
     null
   );
   const [saving, setSaving] = useState(false);
+  const [autosaving, setAutosaving] = useState(false);
+  const [conflictDetected, setConflictDetected] = useState(false);
+  const [revisionNumber, setRevisionNumber] = useState<number | undefined>(initialRevisionNumber);
   const [error, setError] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [libraryCategory, setLibraryCategory] = useState<ContentCategoryId | "all">("all");
+  const [libraryTarget, setLibraryTarget] = useState<"openingQuote" | "closingMessage">("openingQuote");
+  const [submittedAt, setSubmittedAt] = useState<string | null>(null);
+  const mountedRef = useRef(true);
+  const saveInFlightRef = useRef(false);
 
   // Standalone message template state (when client has message_edit without guests_read)
   const [standaloneTemplate, setStandaloneTemplate] = useState(DEFAULT_INVITATION_MESSAGE_TEMPLATE);
@@ -351,56 +380,146 @@ export function CustomerAssistedEditorClient({
     }
   }
 
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const persistDraft = useCallback(
+    async (snapshotFields: AssistedEditorFields, mode: "manual" | "auto"): Promise<boolean> => {
+      if (saveInFlightRef.current || conflictDetected) return false;
+      saveInFlightRef.current = true;
+      if (mode === "manual") {
+        setSaving(true);
+        setError(null);
+      } else {
+        setAutosaving(true);
+      }
+
+      try {
+        const brideParents = snapshotFields.brideParents.map((s) => s.trim()).filter(Boolean);
+        const groomParents = snapshotFields.groomParents.map((s) => s.trim()).filter(Boolean);
+        const res = await fetch(`/api/share/edit/${encodeURIComponent(token)}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            expectedRevisionNumber: revisionNumber,
+            brideFullName: snapshotFields.brideFullName.trim() || undefined,
+            brideShortName: snapshotFields.brideShortName.trim() || undefined,
+            brideParents: brideParents.length > 0 ? brideParents : undefined,
+            groomFullName: snapshotFields.groomFullName.trim() || undefined,
+            groomShortName: snapshotFields.groomShortName.trim() || undefined,
+            groomParents: groomParents.length > 0 ? groomParents : undefined,
+            weddingDate: /^\d{4}-\d{2}-\d{2}$/.test(snapshotFields.weddingDate)
+              ? snapshotFields.weddingDate
+              : undefined,
+            openingQuote: snapshotFields.openingQuote.trim() || undefined,
+            closingMessage: snapshotFields.closingMessage.trim() || undefined,
+            events:
+              snapshotFields.events.length > 0
+                ? snapshotFields.events.map((ev) => ({
+                    id: ev.id,
+                    title: ev.title.trim() || undefined,
+                    dateISO: /^\d{4}-\d{2}-\d{2}$/.test(ev.dateISO) ? ev.dateISO : undefined,
+                    timeText: ev.timeText.trim() || undefined,
+                    venue: ev.venue.trim(),
+                    address: ev.address.trim(),
+                  }))
+                : undefined,
+          }),
+        });
+        const json = (await res.json().catch(() => ({}))) as {
+          error?: string;
+          updatedAt?: string;
+          revisionNumber?: number;
+        };
+        if (!mountedRef.current) return false;
+        if (res.status === 409) {
+          setConflictDetected(true);
+          setError(
+            json.error ??
+              "Data undangan baru saja diperbarui dari perangkat lain. Muat ulang halaman agar tidak menimpa perubahan terbaru."
+          );
+          return false;
+        }
+        if (!res.ok) {
+          setError(json.error ?? "Gagal menyimpan perubahan data undangan.");
+          return false;
+        }
+        if (typeof json.revisionNumber === "number") {
+          setRevisionNumber(json.revisionNumber);
+        }
+        setLastSavedSnapshot(JSON.stringify(snapshotFields));
+        setSavedAt(json.updatedAt ?? new Date().toISOString());
+        setError(null);
+        if (mode === "manual") {
+          toast.success("Data undangan berhasil disimpan.");
+        }
+        return true;
+      } catch {
+        if (mountedRef.current && mode === "manual") {
+          setError("Koneksi terputus saat menyimpan. Silakan coba kembali.");
+        }
+        return false;
+      } finally {
+        saveInFlightRef.current = false;
+        if (mountedRef.current) {
+          setSaving(false);
+          setAutosaving(false);
+        }
+      }
+    },
+    [conflictDetected, revisionNumber, toast, token]
+  );
+
+  // Debounced autosave while client edits content
+  useEffect(() => {
+    if (!canEditContent || !isDirty || saving || autosaving || conflictDetected) return;
+    const timer = window.setTimeout(() => {
+      void persistDraft(fields, "auto");
+    }, 1800);
+    return () => window.clearTimeout(timer);
+  }, [autosaving, canEditContent, conflictDetected, fields, isDirty, persistDraft, saving]);
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    setError(null);
-    setSavedAt(null);
-    setSaving(true);
+    await persistDraft(fields, "manual");
+  }
 
-    try {
-      const brideParents = fields.brideParents.map((s) => s.trim()).filter(Boolean);
-      const groomParents = fields.groomParents.map((s) => s.trim()).filter(Boolean);
-      const res = await fetch(`/api/share/edit/${encodeURIComponent(token)}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          brideFullName: fields.brideFullName.trim() || undefined,
-          brideShortName: fields.brideShortName.trim() || undefined,
-          brideParents: brideParents.length > 0 ? brideParents : undefined,
-          groomFullName: fields.groomFullName.trim() || undefined,
-          groomShortName: fields.groomShortName.trim() || undefined,
-          groomParents: groomParents.length > 0 ? groomParents : undefined,
-          weddingDate: /^\d{4}-\d{2}-\d{2}$/.test(fields.weddingDate)
-            ? fields.weddingDate
-            : undefined,
-          openingQuote: fields.openingQuote.trim() || undefined,
-          closingMessage: fields.closingMessage.trim() || undefined,
-          events:
-            fields.events.length > 0
-              ? fields.events.map((ev) => ({
-                  id: ev.id,
-                  title: ev.title.trim() || undefined,
-                  dateISO: /^\d{4}-\d{2}-\d{2}$/.test(ev.dateISO) ? ev.dateISO : undefined,
-                  timeText: ev.timeText.trim() || undefined,
-                  venue: ev.venue.trim(),
-                  address: ev.address.trim(),
-                }))
-              : undefined,
-        }),
-      });
-      const json = (await res.json().catch(() => ({}))) as { error?: string; updatedAt?: string };
-      if (!res.ok) {
-        setError(json.error ?? "Gagal menyimpan perubahan data undangan.");
-        return;
-      }
-      setLastSavedSnapshot(JSON.stringify(fields));
-      setSavedAt(json.updatedAt ?? new Date().toISOString());
-      toast.success("Data undangan berhasil disimpan.");
-    } catch {
-      setError("Koneksi terputus saat menyimpan. Silakan coba kembali.");
-    } finally {
-      setSaving(false);
+  async function handleCompleteHandoff() {
+    if (isDirty) {
+      const ok = await persistDraft(fields, "manual");
+      if (!ok) return;
     }
+    const now = new Date().toISOString();
+    setSubmittedAt(now);
+    toast.success(`Data siap ditinjau oleh ${partnerLabel}.`);
+  }
+
+  function handleSelectLibraryEntry(entry: ContentLibraryEntry) {
+    if (libraryTarget === "closingMessage" || entry.category === "closing" || entry.category === "thanks") {
+      setFields((prev) => ({
+        ...prev,
+        closingMessage: entry.text.slice(0, 400),
+      }));
+    } else {
+      setFields((prev) => ({
+        ...prev,
+        openingQuote: entry.text.slice(0, 500),
+      }));
+    }
+    toast.success(`"${entry.title}" diterapkan. Anda tetap bisa mengeditnya.`);
+  }
+
+  function handleSelectCopyPack(pack: CopyPack) {
+    setFields((prev) => ({
+      ...prev,
+      openingQuote: pack.entries.openingQuote.text.slice(0, 500),
+      closingMessage: pack.entries.closingMessage.text.slice(0, 400),
+    }));
+    toast.success(`Paket tulisan "${pack.name}" diterapkan.`);
   }
 
   return (
@@ -933,65 +1052,159 @@ export function CustomerAssistedEditorClient({
           </fieldset>
 
           <fieldset className="space-y-4">
-            <legend className="text-base font-semibold text-[var(--ws-text)] border-b border-[var(--ws-border-subtle)] pb-2 w-full">
-              Pesan &amp; kutipan
-            </legend>
-            <div className="space-y-1.5">
-              <label
-                htmlFor="edit-quote"
-                className="block font-body text-xs text-[var(--text-secondary)]"
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ws-border-subtle)] pb-2 w-full">
+              <legend className="text-base font-semibold text-[var(--ws-text)]">
+                Pesan &amp; kutipan
+              </legend>
+              <button
+                type="button"
+                onClick={() => {
+                  setLibraryTarget("openingQuote");
+                  setLibraryCategory("all");
+                  setLibraryOpen(true);
+                }}
+                className="ws-btn-soft !min-h-[38px] !px-3 !text-xs font-semibold"
               >
-                Kutipan Pembuka (Opsional)
-              </label>
+                <BookOpen size={13} aria-hidden="true" />
+                Pilih Kata-kata
+              </button>
+            </div>
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="edit-quote"
+                  className="block text-xs font-medium text-[var(--ws-text-secondary)]"
+                >
+                  Kutipan Pembuka (Opsional)
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLibraryTarget("openingQuote");
+                    setLibraryCategory("scripture");
+                    setLibraryOpen(true);
+                  }}
+                  className="text-xs font-medium text-[var(--accent-text)] hover:underline"
+                >
+                  Pilih ayat / doa
+                </button>
+              </div>
               <textarea
                 id="edit-quote"
                 rows={3}
                 maxLength={500}
                 value={fields.openingQuote}
                 onChange={(e) => setFields((p) => ({ ...p, openingQuote: e.target.value }))}
-                className="input-box py-2.5"
+                className="ws-input !text-base sm:!text-sm py-2.5"
               />
-              <p className="font-body text-xs text-[var(--text-tertiary)] text-right tabular-nums">
+              <p className="text-xs text-[var(--ws-text-muted)] text-right tabular-nums">
                 {fields.openingQuote.length} / 500
               </p>
             </div>
 
             <div className="space-y-1.5">
-              <label
-                htmlFor="edit-closing"
-                className="block font-body text-xs text-[var(--text-secondary)]"
-              >
-                Pesan Penutup (Opsional)
-              </label>
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="edit-closing"
+                  className="block text-xs font-medium text-[var(--ws-text-secondary)]"
+                >
+                  Pesan Penutup (Opsional)
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLibraryTarget("closingMessage");
+                    setLibraryCategory("closing");
+                    setLibraryOpen(true);
+                  }}
+                  className="text-xs font-medium text-[var(--accent-text)] hover:underline"
+                >
+                  Pilih penutup
+                </button>
+              </div>
               <textarea
                 id="edit-closing"
                 rows={3}
                 maxLength={400}
                 value={fields.closingMessage}
                 onChange={(e) => setFields((p) => ({ ...p, closingMessage: e.target.value }))}
-                className="input-box py-2.5"
+                className="ws-input !text-base sm:!text-sm py-2.5"
               />
-              <p className="font-body text-xs text-[var(--text-tertiary)] text-right tabular-nums">
+              <p className="text-xs text-[var(--ws-text-muted)] text-right tabular-nums">
                 {fields.closingMessage.length} / 400
               </p>
             </div>
           </fieldset>
 
+          {conflictDetected && (
+            <div
+              role="alert"
+              className="rounded-2xl border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            >
+              <div className="flex items-start gap-2.5 text-sm text-[var(--ws-text)]">
+                <AlertTriangle size={18} className="shrink-0 mt-0.5 text-[var(--status-warning)]" aria-hidden="true" />
+                <p className="leading-relaxed">
+                  Data undangan baru saja diperbarui dari perangkat lain. Muat ulang halaman agar tidak menimpa perubahan terbaru.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="ws-btn-secondary !min-h-[40px] !px-4 !text-xs shrink-0"
+              >
+                <RefreshCw size={14} aria-hidden="true" />
+                Muat ulang
+              </button>
+            </div>
+          )}
+
+          {submittedAt && !isDirty && (
+            <div
+              role="status"
+              className="rounded-2xl border border-[var(--status-success-border)] bg-[var(--status-success-bg)] p-4 flex items-start gap-2.5"
+            >
+              <CheckCircle2 size={18} className="shrink-0 mt-0.5 text-[var(--status-success)]" aria-hidden="true" />
+              <div className="text-sm text-[var(--ws-text)] space-y-0.5">
+                <p className="font-semibold">Data Anda sudah tersimpan dan siap ditinjau</p>
+                <p className="text-xs text-[var(--ws-text-secondary)]">
+                  {partnerLabel} akan memeriksa kelengkapan undangan Anda. Anda tetap bisa mengubah data selama tautan ini aktif.
+                </p>
+              </div>
+            </div>
+          )}
+
           <div className="pt-4 border-t border-[var(--ws-border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-0.5">
-              <p className="text-xs text-[var(--ws-text-secondary)]">
-                {isDirty
-                  ? "Ada perubahan yang belum disimpan."
-                  : `Perubahan akan ditinjau oleh ${partnerLabel} sebelum tayang.`}
+              <p className="text-xs text-[var(--ws-text-secondary)]" role="status" aria-live="polite">
+                {conflictDetected
+                  ? "Menunggu muat ulang agar data tetap aman."
+                  : autosaving || saving
+                    ? "Menyimpan otomatis..."
+                    : isDirty
+                      ? "Ada perubahan yang belum tersimpan."
+                      : savedAt
+                        ? `Tersimpan otomatis · Akan ditinjau oleh ${partnerLabel}`
+                        : `Perubahan tersimpan otomatis dan ditinjau oleh ${partnerLabel}.`}
               </p>
             </div>
-            <button
-              type="submit"
-              disabled={saving}
-              className="ws-btn-primary px-6 min-h-[46px]"
-            >
-              {saving ? "Menyimpan..." : "Simpan data undangan"}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="submit"
+                disabled={saving || conflictDetected}
+                className="ws-btn-secondary px-5 min-h-[46px]"
+              >
+                {saving ? "Menyimpan..." : "Simpan sekarang"}
+              </button>
+              <button
+                type="button"
+                disabled={saving || conflictDetected}
+                onClick={() => void handleCompleteHandoff()}
+                className="ws-btn-primary px-5 min-h-[46px]"
+              >
+                <CheckCircle2 size={15} aria-hidden="true" />
+                Selesai &amp; Serahkan
+              </button>
+            </div>
           </div>
         </form>
         )}
@@ -1156,6 +1369,16 @@ export function CustomerAssistedEditorClient({
           </footer>
         ) : null}
       </div>
+
+      <ContentLibrarySheet
+        open={libraryOpen}
+        onClose={() => setLibraryOpen(false)}
+        initialCategory={libraryCategory}
+        allowedCategories={["scripture", "prayer", "opening", "quote", "thanks", "closing"]}
+        hasExistingText={Boolean(fields.openingQuote.trim() || fields.closingMessage.trim())}
+        onSelectEntry={handleSelectLibraryEntry}
+        onSelectCopyPack={handleSelectCopyPack}
+      />
     </div>
   );
 }

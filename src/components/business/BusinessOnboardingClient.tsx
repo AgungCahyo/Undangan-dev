@@ -342,23 +342,23 @@ export function BusinessOnboardingClient({
   const pendingOrders = snapshot.orders.filter((o) => o.status === "pending");
 
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)]">
+    <div className="kn-workspace min-h-screen bg-[var(--bg-primary)]">
       {/* Warm linen reseller activation masthead */}
       <section className="bg-[var(--surface-linen)] text-[var(--text-primary)] border-b border-[var(--border)]">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-11 space-y-5">
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-1.5 min-h-[36px] font-body text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+            className="inline-flex items-center gap-1.5 min-h-[44px] font-body text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
           >
             <ArrowLeft size={14} aria-hidden="true" />
             Kembali ke Dashboard Personal
           </Link>
 
           <div className="space-y-2.5 max-w-2xl">
-            <p className="font-body text-xs font-medium tracking-[0.04em] text-[var(--accent-text)]">
+            <p className="font-body text-xs font-semibold tracking-[0.04em] text-[var(--accent-text)]">
               Aktivasi Reseller Mandiri
             </p>
-            <h1 className="font-display text-3xl sm:text-5xl font-light tracking-[-0.01em] text-[var(--text-primary)] leading-[1.08]">
+            <h1 className="font-body text-3xl sm:text-4xl font-semibold tracking-[-0.025em] text-[var(--text-primary)] leading-[1.15]">
               Aktifkan Akun Reseller dengan Paket Poin
             </h1>
             <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
@@ -399,7 +399,7 @@ export function BusinessOnboardingClient({
 
       {/* Already activated after server verification */}
       {activated && (
-        <section className="border border-[var(--status-success-border)] bg-[var(--bg-elevated)] p-6 space-y-4">
+        <section className="ws-card !border-[var(--status-success-border)] p-6 space-y-4">
           <div className="flex items-start gap-3">
             <CheckCircle2
               size={22}
@@ -407,10 +407,10 @@ export function BusinessOnboardingClient({
               aria-hidden="true"
             />
             <div className="space-y-1">
-              <p className="font-body text-xs uppercase tracking-[0.14em] text-[var(--status-success)]">
+              <p className="font-body text-xs font-semibold text-[var(--status-success)]">
                 Akses Reseller Aktif
               </p>
-              <h2 className="font-display text-2xl font-light text-[var(--text-primary)]">
+              <h2 className="font-body text-xl font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
                 Akun reseller Anda sudah siap digunakan.
               </h2>
               <p className="font-body text-sm text-[var(--text-secondary)]">
@@ -421,7 +421,7 @@ export function BusinessOnboardingClient({
           </div>
           <Link
             href="/business/dashboard"
-            className="btn-editorial-filled inline-flex items-center gap-2 !w-auto !py-2.5 !px-6"
+            className="ws-btn-primary inline-flex items-center gap-2 min-h-[44px] px-6"
           >
             Masuk Dashboard Reseller
             <ArrowRight size={14} aria-hidden="true" />
@@ -431,7 +431,7 @@ export function BusinessOnboardingClient({
 
       {/* Suspended reseller account state */}
       {snapshot.hasSuspendedReseller && (
-        <section className="border border-[var(--status-error-border)] bg-[var(--bg-elevated)] p-6 space-y-3">
+        <section className="ws-card !border-[var(--status-error-border)] p-6 space-y-3">
           <div className="flex items-start gap-3">
             <ShieldAlert
               size={20}
@@ -439,10 +439,10 @@ export function BusinessOnboardingClient({
               aria-hidden="true"
             />
             <div className="space-y-1">
-              <p className="font-body text-xs uppercase tracking-[0.14em] text-[var(--status-error)]">
+              <p className="font-body text-xs font-semibold text-[var(--status-error)]">
                 Akun Reseller Ditangguhkan
               </p>
-              <h2 className="font-display text-2xl font-light text-[var(--text-primary)]">
+              <h2 className="font-body text-xl font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
                 Akses reseller Anda sedang ditangguhkan oleh admin.
               </h2>
               <p className="font-body text-sm text-[var(--text-secondary)]">
@@ -473,11 +473,11 @@ export function BusinessOnboardingClient({
           {/* Pending activation orders */}
           {pendingOrders.length > 0 && (
             <section className="space-y-3">
-              <h2 className="font-display text-xl text-[var(--text-primary)] flex items-center gap-2">
+              <h2 className="font-body text-lg font-semibold tracking-[-0.01em] text-[var(--text-primary)] flex items-center gap-2">
                 <Clock size={16} className="text-amber-700" aria-hidden="true" />
                 Menunggu Verifikasi Pembayaran
               </h2>
-              <div className="border border-[var(--border)] bg-[var(--bg-elevated)] divide-y divide-[var(--border-subtle)]">
+              <div className="ws-card overflow-hidden divide-y divide-[var(--border-subtle)]">
                 {pendingOrders.map((ord) => {
                   const meta = ORDER_STATUS_META[ord.status] ?? {
                     label: ord.status,
@@ -512,7 +512,7 @@ export function BusinessOnboardingClient({
                             type="button"
                             disabled={payingOrderId === ord.id}
                             onClick={() => void payOrderWithMidtrans(ord.id, ord.orderCode)}
-                            className="btn-editorial-filled !w-auto !py-2 !px-4 text-xs whitespace-nowrap"
+                            className="ws-btn-primary min-h-[40px] px-4 text-xs whitespace-nowrap"
                           >
                             {payingOrderId === ord.id ? "Membuka..." : "Lanjutkan Pembayaran"}
                           </button>
@@ -522,7 +522,7 @@ export function BusinessOnboardingClient({
                             href={redirectUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="btn-editorial-sm inline-flex items-center gap-1 text-xs"
+                            className="ws-btn-secondary min-h-[40px] px-3.5 inline-flex items-center gap-1 text-xs"
                           >
                             Halaman Bayar
                             <ExternalLink size={12} aria-hidden="true" />
@@ -532,7 +532,7 @@ export function BusinessOnboardingClient({
                           type="button"
                           disabled={syncingOrderId === ord.id}
                           onClick={() => void syncOrderStatus(ord.id)}
-                          className="btn-editorial-sm inline-flex items-center gap-1.5 text-xs whitespace-nowrap"
+                          className="ws-btn-secondary min-h-[40px] px-3.5 inline-flex items-center gap-1.5 text-xs whitespace-nowrap"
                         >
                           <RefreshCw
                             size={12}
@@ -553,7 +553,7 @@ export function BusinessOnboardingClient({
           <section className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
               <div className="space-y-1">
-                <h2 className="font-display text-2xl font-light text-[var(--text-primary)]">
+                <h2 className="font-body text-xl font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
                   Pilih Paket Poin Reseller
                 </h2>
                 <p className="font-body text-xs text-[var(--text-secondary)]">
@@ -574,7 +574,7 @@ export function BusinessOnboardingClient({
             <div className="max-w-md space-y-1.5">
               <label
                 htmlFor="reseller-activation-note"
-                className="font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)] block"
+                className="font-body text-xs font-medium text-[var(--text-secondary)] block"
               >
                 Nama Usaha / Catatan (Opsional)
               </label>
@@ -585,13 +585,13 @@ export function BusinessOnboardingClient({
                 value={businessNote}
                 onChange={(e) => setBusinessNote(e.target.value)}
                 placeholder="Contoh: Studio Undangan Harmoni · 0812xxxx"
-                className="input-box"
+                className="ws-input !text-base sm:!text-sm min-h-[44px]"
               />
             </div>
 
             {snapshot.packages.length === 0 ? (
-              <div className="border border-dashed border-[var(--border)] bg-[var(--bg-elevated)] p-6 text-center space-y-1">
-                <p className="font-display text-xl text-[var(--text-primary)]">
+              <div className="ws-card-soft border-dashed p-6 text-center space-y-1">
+                <p className="font-body text-base font-semibold text-[var(--text-primary)]">
                   Paket poin belum tersedia
                 </p>
                 <p className="font-body text-sm text-[var(--text-secondary)]">
@@ -610,20 +610,20 @@ export function BusinessOnboardingClient({
                   return (
                     <article
                       key={pkg.id}
-                      className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 flex flex-col justify-between gap-6"
+                      className="ws-card p-6 flex flex-col justify-between gap-6"
                     >
                       <div className="space-y-3">
                         <div className="space-y-1">
-                          <p className="font-body text-[11px] uppercase tracking-[0.16em] text-[var(--accent)]">
+                          <p className="font-body text-xs font-semibold text-[var(--accent-text)]">
                             {formatPoints(pkg.points)}
                           </p>
-                          <h3 className="font-display text-2xl font-light text-[var(--text-primary)]">
+                          <h3 className="font-body text-lg font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
                             {pkg.name}
                           </h3>
                         </div>
 
                         <div className="space-y-0.5">
-                          <p className="font-display text-3xl font-light tabular-nums text-[var(--text-primary)]">
+                          <p className="font-body text-2xl sm:text-3xl font-semibold tracking-[-0.02em] tabular-nums text-[var(--text-primary)]">
                             {pkg.priceIdr > 0 ? formatIdr(pkg.priceIdr) : "Hubungi Admin"}
                           </p>
                           {perPoint !== null && (
@@ -674,7 +674,7 @@ export function BusinessOnboardingClient({
                         type="button"
                         disabled={!canManage || busy || orderingPkgId !== null}
                         onClick={() => void handleSelectPackage(pkg)}
-                        className="btn-editorial-filled !py-2.5 !px-5 inline-flex items-center justify-center gap-2 disabled:opacity-50"
+                        className="ws-btn-primary min-h-[44px] px-5 inline-flex items-center justify-center gap-2 disabled:opacity-50"
                       >
                         {busy
                           ? "Memproses…"

@@ -194,7 +194,7 @@ function ResellerPublishDialogInner({
           <button
             type="button"
             onClick={onClose}
-            className="btn-editorial-filled min-h-[44px] w-full sm:!w-auto !px-6 justify-center"
+            className="ws-btn-primary min-h-[44px] w-full sm:w-auto px-6 inline-flex items-center justify-center"
           >
             Selesai
           </button>
@@ -204,7 +204,7 @@ function ResellerPublishDialogInner({
               type="button"
               onClick={onClose}
               disabled={publishing}
-              className="btn-editorial-sm min-h-[44px] w-full sm:w-auto justify-center disabled:opacity-50"
+              className="ws-btn-secondary min-h-[44px] px-4 w-full sm:w-auto inline-flex items-center justify-center disabled:opacity-50"
             >
               Batal
             </button>
@@ -212,7 +212,7 @@ function ResellerPublishDialogInner({
               type="button"
               onClick={() => void handleConfirmPublish()}
               disabled={publishing || isSuspended || insufficientPoints || !target}
-              className="btn-editorial-filled w-full sm:!w-auto !px-6 min-h-[44px] inline-flex items-center justify-center gap-2 whitespace-normal text-center disabled:opacity-50"
+              className="ws-btn-primary w-full sm:w-auto px-6 min-h-[44px] inline-flex items-center justify-center gap-2 whitespace-normal text-center disabled:opacity-50"
             >
               {isReactivate ? (
                 <RotateCw size={14} aria-hidden="true" className="shrink-0" />
@@ -231,7 +231,7 @@ function ResellerPublishDialogInner({
     >
       {receipt ? (
         <div className="space-y-4">
-          <div className="border border-[var(--status-success-border)] bg-[var(--status-success-bg)] p-4 flex items-start gap-3">
+          <div className="rounded-xl border border-[var(--status-success-border)] bg-[var(--status-success-bg)] p-4 flex items-start gap-3">
             <CheckCircle2
               size={18}
               className="shrink-0 mt-0.5 text-[var(--status-success)]"
@@ -253,18 +253,18 @@ function ResellerPublishDialogInner({
             </div>
           </div>
 
-          <div className="border border-[var(--border)] bg-[var(--bg-primary)] p-4 space-y-3">
-            <p className="font-body text-[11px] uppercase tracking-[0.14em] text-[var(--text-tertiary)]">
+          <div className="ws-card-soft p-4 space-y-3">
+            <p className="font-body text-xs font-medium text-[var(--text-tertiary)]">
               Tautan Undangan Publik
             </p>
-            <p className="font-mono text-xs text-[var(--text-primary)] break-all bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-3 py-2">
+            <p className="font-mono text-xs text-[var(--text-primary)] break-all bg-[var(--bg-elevated)] rounded-lg border border-[var(--border-subtle)] px-3 py-2">
               {fullPublicUrl}
             </p>
             <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() => void handleCopyUrl()}
-                className="btn-editorial-sm min-h-[44px] w-full sm:w-auto justify-center inline-flex items-center gap-1.5"
+                className="ws-btn-secondary min-h-[44px] px-4 w-full sm:w-auto justify-center inline-flex items-center gap-1.5"
               >
                 {copiedUrl ? (
                   <Check size={13} aria-hidden="true" className="shrink-0" />
@@ -277,7 +277,7 @@ function ResellerPublishDialogInner({
                 href={whatsappShareHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-editorial-sm min-h-[44px] w-full sm:w-auto justify-center inline-flex items-center gap-1.5 whitespace-normal text-center"
+                className="ws-btn-secondary min-h-[44px] px-4 w-full sm:w-auto justify-center inline-flex items-center gap-1.5 whitespace-normal text-center"
               >
                 <MessageCircle size={13} aria-hidden="true" className="shrink-0" />
                 Bagikan ke WhatsApp
@@ -285,7 +285,7 @@ function ResellerPublishDialogInner({
               <Link
                 href={publicPath}
                 target="_blank"
-                className="btn-editorial-sm min-h-[44px] w-full sm:w-auto justify-center inline-flex items-center gap-1.5"
+                className="ws-btn-secondary min-h-[44px] px-4 w-full sm:w-auto justify-center inline-flex items-center gap-1.5"
               >
                 <ExternalLink size={13} aria-hidden="true" className="shrink-0" />
                 Buka Undangan
@@ -306,7 +306,7 @@ function ResellerPublishDialogInner({
             />
           )}
 
-          <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-4 space-y-2 font-body text-xs text-[var(--text-secondary)]">
+          <div className="ws-card p-4 space-y-2 font-body text-xs text-[var(--text-secondary)]">
             <p className="font-medium text-sm text-[var(--text-primary)]">
               {isReactivate
                 ? "Aktivasi ulang mempertahankan seluruh data lama"
@@ -319,7 +319,7 @@ function ResellerPublishDialogInner({
             </p>
           </div>
 
-          <div className="border border-[var(--border)] bg-[var(--bg-primary)] p-4 space-y-2.5 font-body text-sm">
+          <div className="ws-card-soft p-4 space-y-2.5 font-body text-sm">
             <div className="flex items-center justify-between gap-3 text-[var(--text-secondary)]">
               <span className="inline-flex items-center gap-1.5 min-w-0">
                 <Coins size={14} aria-hidden="true" className="shrink-0" />

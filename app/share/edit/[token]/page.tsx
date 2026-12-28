@@ -69,6 +69,7 @@ export default async function ShareEditPage({ params }: ShareEditPageProps) {
       scopes={resolved.data.scopes}
       title={resolved.data.title}
       expiresAt={resolved.data.expiresAt}
+      initialRevisionNumber={resolved.data.revisionNumber}
       branding={resolved.data.branding}
       designLabel={templateMeta?.label}
       designPreviewImage={templateMeta?.previewImage}

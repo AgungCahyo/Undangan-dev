@@ -538,11 +538,11 @@ export function UnifiedGuestWorkspace({
   };
 
   return (
-    <section className="space-y-6">
+    <section className="kn-workspace space-y-6">
       {linkAvailability !== "published" && (
         <div
           role="status"
-          className="border border-[var(--status-warning-border,var(--border))] bg-[var(--bg-elevated)] p-4 flex items-start gap-2.5 font-body text-xs text-[var(--text-secondary)]"
+          className="rounded-2xl border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-4 flex items-start gap-2.5 text-xs text-[var(--ws-text-secondary)]"
         >
           <AlertCircle size={15} className="shrink-0 mt-0.5 text-[var(--status-warning)]" aria-hidden="true" />
           <p className="leading-relaxed">
@@ -556,14 +556,14 @@ export function UnifiedGuestWorkspace({
       )}
 
       {showMessageTab && (capabilities.canEditMessage || capabilities.canShareInvitations) && (
-        <div className="flex items-center gap-5 border-b border-[var(--border-subtle)]">
+        <div className="inline-flex items-center gap-1 rounded-[12px] bg-[var(--ws-soft)] p-1">
           <button
             type="button"
             onClick={() => setInnerTab("list")}
-            className={`inline-flex items-center gap-2 pb-3 min-h-[42px] font-body text-sm border-b-2 transition-colors ${
+            className={`inline-flex items-center gap-2 px-4 min-h-[40px] rounded-[9px] text-sm transition-colors ${
               innerTab === "list"
-                ? "border-[var(--text-primary)] text-[var(--text-primary)] font-medium"
-                : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-medium shadow-[var(--ws-shadow-sm)]"
+                : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
             }`}
           >
             <Users size={14} aria-hidden="true" />
@@ -572,10 +572,10 @@ export function UnifiedGuestWorkspace({
           <button
             type="button"
             onClick={() => setInnerTab("message")}
-            className={`inline-flex items-center gap-2 pb-3 min-h-[42px] font-body text-sm border-b-2 transition-colors ${
+            className={`inline-flex items-center gap-2 px-4 min-h-[40px] rounded-[9px] text-sm transition-colors ${
               innerTab === "message"
-                ? "border-[var(--text-primary)] text-[var(--text-primary)] font-medium"
-                : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-medium shadow-[var(--ws-shadow-sm)]"
+                : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
             }`}
           >
             <MessageSquareText size={14} aria-hidden="true" />

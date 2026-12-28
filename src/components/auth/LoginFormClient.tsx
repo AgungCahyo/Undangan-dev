@@ -213,8 +213,8 @@ export function LoginFormClient({
     (mode === "signup" && (!fullName.trim() || !confirmPassword));
 
   return (
-    <main className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] grid lg:grid-cols-12">
-      {/* Editorial studio visual panel (desktop) */}
+    <main className="kn-workspace min-h-screen bg-[var(--ws-canvas)] text-[var(--ws-text)] grid lg:grid-cols-12">
+      {/* Studio visual panel (desktop) */}
       <aside className="hidden lg:flex lg:col-span-5 xl:col-span-6 relative flex-col justify-between overflow-hidden bg-[var(--surface-ink)] text-[var(--surface-ink-fg)] p-10 xl:p-14 border-r border-[var(--surface-ink-border)]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -230,7 +230,7 @@ export function LoginFormClient({
         <div className="relative z-10 flex items-center justify-between gap-4">
           <Link
             href="/"
-            className="font-display text-2xl font-light tracking-tight text-[var(--surface-ink-fg)] hover:opacity-85 transition-opacity"
+            className="text-xl font-semibold tracking-[-0.025em] text-[var(--surface-ink-fg)] hover:opacity-85 transition-opacity"
           >
             {BRAND_NAME}
           </Link>
@@ -268,20 +268,20 @@ export function LoginFormClient({
       <div className="lg:col-span-7 xl:col-span-6 flex items-center justify-center px-5 sm:px-8 py-12 sm:py-16">
         <div className="w-full max-w-md space-y-7">
           {/* 1. Identity + 2. Title & short description */}
-          <header className="space-y-2.5 text-center lg:text-left">
+          <header className="space-y-2 text-center lg:text-left">
             <Link
               href="/"
-              className="lg:hidden font-display text-2xl font-light tracking-tight text-[var(--text-primary)] hover:text-[var(--accent)] transition-colors inline-block"
+              className="lg:hidden text-xl font-semibold tracking-[-0.025em] text-[var(--ws-text)] hover:text-[var(--accent-text)] transition-colors inline-block"
             >
               {BRAND_NAME}
             </Link>
-            <p className="hidden lg:block font-body text-xs font-medium text-[var(--accent-text)]">
+            <p className="hidden lg:block text-xs font-medium text-[var(--accent-text)]">
               {mode === "signup" ? "Mulai Gratis" : "Akses Akun"}
             </p>
-            <h1 className="font-display text-3xl sm:text-4xl font-light text-[var(--text-primary)] leading-tight">
+            <h1 className="text-2xl sm:text-3xl font-semibold tracking-[-0.025em] text-[var(--ws-text)] leading-tight">
               {mode === "signup" ? "Buat Akun Baru" : "Selamat Datang Kembali"}
             </h1>
-            <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
+            <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed">
               {mode === "signup"
                 ? "Daftar gratis untuk mulai menyusun dan menyimpan draft undangan pernikahan Anda."
                 : "Masuk untuk melanjutkan pengelolaan undangan Anda."}

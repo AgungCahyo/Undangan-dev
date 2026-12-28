@@ -7,6 +7,7 @@ import { enforceRateLimit } from "@/src/server/rate-limit";
 import { readInvitationSlugParam, resolveInvitationScope } from "@/src/server/invitation-scope";
 import { DEFAULT_GUEST_CATEGORY } from "@/src/lib/guest-category";
 import { isAttendance, type Attendance } from "@/src/types/rsvp";
+import { normalizeRsvpSettings } from "@/src/modules/guests/types";
 
 /**
  * Guest RSVP (multi-invitation isolated).
@@ -72,6 +73,53 @@ export async function POST(req: Request) {
     scope.invitationId
   );
 
+  // 2b) Enforce invitation-level RSVP settings & per-guest companion allowance (graceful pre-047 fallback).
+  let rsvpSettings = normalizeRsvpSettings(null);
+  if (scope.invitationId) {
+    const settingsRes = await db
+      .from("invitations")
+      .select("rsvp_settings")
+      .eq("id", scope.invitationId)
+      .maybeSingle();
+    if (!settingsRes.error && settingsRes.data) {
+      rsvpSettings = normalizeRsvpSettings(
+        (settingsRes.data as { rsvp_settings?: unknown }).rsvp_settings
+      );
+    }
+
+    if (!rsvpSettings.isOpen) {
+      return fail("Maaf, konfirmasi kehadiran (RSVP) untuk undangan ini sudah ditutup.", 403);
+    }
+    if (rsvpSettings.deadlineDate) {
+      const todayIso = new Date().toISOString().slice(0, 10);
+      if (todayIso > rsvpSettings.deadlineDate) {
+        return fail("Maaf, batas waktu konfirmasi kehadiran (RSVP) telah berakhir.", 403);
+      }
+    }
+  }
+
+  let effectiveMaxGuests = rsvpSettings.maxGuestsPerResponse;
+  if (verifiedGuest && scope.invitationId) {
+    const allowanceRes = await db
+      .from("guest_links")
+      .select("companion_allowance")
+      .eq("invitation_id", scope.invitationId)
+      .eq("id", verifiedGuest.id)
+      .maybeSingle();
+    if (!allowanceRes.error && allowanceRes.data) {
+      const allowance = Number(
+        (allowanceRes.data as { companion_allowance?: number | null }).companion_allowance
+      );
+      if (Number.isInteger(allowance) && allowance >= 1 && allowance <= 20) {
+        effectiveMaxGuests = allowance;
+      }
+    }
+  }
+
+  if (body.attendance === "attending" && guestCount !== null && guestCount > effectiveMaxGuests) {
+    return fail(`Jumlah tamu maksimal ${effectiveMaxGuests} orang untuk undangan ini.`, 400);
+  }
+
   // 3) Per-event answers: every key must be an event this guest may see.
   let eventResponses: Record<string, Attendance> | null = null;
   if (body.eventResponses !== undefined && body.eventResponses !== null) {
@@ -114,6 +162,9 @@ export async function POST(req: Request) {
       .maybeSingle();
 
     if (!existingByLink.error && existingByLink.data) {
+      if (!rsvpSettings.allowChanges) {
+        return fail("Maaf, jawaban RSVP yang sudah dikirim tidak dapat diubah lagi.", 403);
+      }
       const existingId = (existingByLink.data as { id: string | number }).id;
       const { data, error } = await db
         .from("rsvp_guests")

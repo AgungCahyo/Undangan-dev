@@ -46,24 +46,23 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false }, { status: 200 });
   }
 
-  let canonicalGuestSlug = parsed.data.slug;
-
-  // If access token is provided, verify it matches both invitation and slug before counting.
-  if (parsed.data.accessToken) {
-    const { data: guestRow } = await db
-      .from("guest_links")
-      .select("id, slug")
-      .eq("invitation_id", scope.invitationId)
-      .in("slug", slugCandidates)
-      .eq("access_token", parsed.data.accessToken)
-      .maybeSingle();
-    if (!guestRow) {
-      return NextResponse.json({ ok: false }, { status: 200 });
-    }
-    if (typeof guestRow.slug === "string" && guestRow.slug) {
-      canonicalGuestSlug = guestRow.slug;
-    }
+  // Require verified per-guest accessToken so arbitrary visitors cannot spoof open counts.
+  if (!parsed.data.accessToken) {
+    return NextResponse.json({ ok: false, unverified: true }, { status: 200 });
   }
+
+  const { data: guestRow } = await db
+    .from("guest_links")
+    .select("id, slug")
+    .eq("invitation_id", scope.invitationId)
+    .in("slug", slugCandidates)
+    .eq("access_token", parsed.data.accessToken)
+    .maybeSingle();
+  if (!guestRow) {
+    return NextResponse.json({ ok: false }, { status: 200 });
+  }
+  const canonicalGuestSlug =
+    typeof guestRow.slug === "string" && guestRow.slug ? guestRow.slug : parsed.data.slug;
 
   // Prefer atomic invitation-scoped RPC from migration 032.
   const { data: rpcOk, error: rpcError } = await db.rpc("record_guest_view_scoped", {

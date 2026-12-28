@@ -25,6 +25,7 @@ const createLinkSchema = z.object({
   label: z.string().trim().max(120).optional(),
   expiresInDays: z.number().int().min(1).max(90).default(14),
   allowMedia: z.boolean().optional().default(false),
+  scopes: z.array(z.string().trim().min(1).max(40)).min(1).max(12).optional(),
 });
 
 const revokeLinkSchema = z.object({
@@ -60,11 +61,18 @@ export async function POST(req: Request) {
   });
   if (!access.ok) return fail(access.error, access.status);
 
+  const requestedScopes =
+    parsed.data.scopes && parsed.data.scopes.length > 0
+      ? parsed.data.scopes
+      : parsed.data.allowMedia
+        ? ["content", "media"]
+        : ["content"];
+
   const created = await createInvitationEditLink(auth.ctx, targetWsId, {
     invitationId: parsed.data.invitationId,
     label: parsed.data.label,
     expiresInDays: parsed.data.expiresInDays,
-    scopes: parsed.data.allowMedia ? ["content", "media"] : ["content"],
+    scopes: requestedScopes,
   });
 
   if (!created.ok) return fail(created.error, created.status);

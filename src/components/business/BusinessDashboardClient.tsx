@@ -15,12 +15,21 @@ import {
   Send,
   ShieldAlert,
   Trash2,
+  Users,
 } from "lucide-react";
 import { getErrorMessage } from "@/src/lib/errors";
 import { resolvePreviewImageUrl } from "@/src/lib/image-optimization";
 import { RESELLER_POINT_POLICY } from "@/src/modules/billing/packages-catalog";
 import { formatPoints } from "@/src/modules/reseller/point-helpers";
 import type { ResellerPointSnapshot } from "@/src/modules/reseller/points";
+import {
+  ALLOWED_EDIT_LINK_SCOPES,
+  EDIT_LINK_SCOPE_HINTS,
+  EDIT_LINK_SCOPE_LABELS,
+  formatEditLinkScopeSummary,
+  sanitizeEditLinkScopes,
+  type EditLinkScope,
+} from "@/src/modules/reseller/edit-link-scopes";
 import { STARTER_TEMPLATE_OPTIONS } from "@/src/modules/invitations/template-options";
 import type { InvitationEditLinkSummary } from "@/src/modules/reseller/supabase-reseller";
 import type { ResellerWorkspaceStatus, WorkspaceTenantType } from "@/src/server/reseller-auth";
@@ -139,7 +148,7 @@ export function BusinessDashboardClient({
   // Free customer-assisted edit link modal state
   const [linkTargetInv, setLinkTargetInv] = useState<SimpleResellerInvitation | null>(null);
   const [linkLabel, setLinkLabel] = useState("Tautan Isi Data Pasangan");
-  const [linkAllowMedia, setLinkAllowMedia] = useState(false);
+  const [linkScopes, setLinkScopes] = useState<EditLinkScope[]>(["content"]);
   const [linkDays, setLinkDays] = useState("14");
   const [creatingLink, setCreatingLink] = useState(false);
   const [generatedSharePath, setGeneratedSharePath] = useState<string | null>(null);
@@ -258,7 +267,8 @@ export function BusinessDashboardClient({
           invitationId: linkTargetInv.id,
           label: linkLabel.trim() || "Tautan Isi Data Pasangan",
           expiresInDays: Math.min(90, Math.max(1, Number(linkDays) || 14)),
-          allowMedia: linkAllowMedia,
+          scopes: sanitizeEditLinkScopes(linkScopes),
+          allowMedia: linkScopes.includes("media"),
         }),
       });
       const json = (await res.json()) as { error?: string; sharePath?: string };
@@ -702,18 +712,26 @@ export function BusinessDashboardClient({
                             >
                               Edit
                             </Link>
+                            <Link
+                              href={`/dashboard/${inv.id}?tab=operations`}
+                              className="btn-editorial-sm !min-h-[32px] !py-1 !px-2.5 inline-flex items-center gap-1"
+                            >
+                              <Users size={12} aria-hidden="true" />
+                              Tamu
+                            </Link>
                             {(inv.status === "draft" || isActivePublished || inv.isExpired) &&
                               !isSuspended && (
                                 <button
                                   type="button"
                                   onClick={() => {
                                     setLinkTargetInv(inv);
+                                    setLinkScopes(["content"]);
                                     setGeneratedSharePath(null);
                                   }}
                                   className="btn-editorial-sm !min-h-[32px] !py-1 !px-2.5 inline-flex items-center gap-1"
                                 >
                                   <Link2 size={12} aria-hidden="true" />
-                                  Tautan Isi Data
+                                  Tautan Klien
                                 </button>
                               )}
                             {inv.status === "draft" && !isSuspended && (
@@ -797,7 +815,7 @@ export function BusinessDashboardClient({
                       <tr key={link.id}>
                         <td className="px-4 py-2.5 text-[var(--text-primary)]">{link.label}</td>
                         <td className="px-4 py-2.5 text-[var(--text-secondary)]">
-                          {link.scopes.includes("media") ? "Teks & Foto" : "Teks"}
+                          {formatEditLinkScopeSummary(link.scopes)}
                         </td>
                         <td className="px-4 py-2.5 tabular-nums text-[var(--text-tertiary)]">
                           {new Date(link.expiresAt).toLocaleDateString("id-ID")}
@@ -1209,14 +1227,53 @@ export function BusinessDashboardClient({
               />
             </label>
           </div>
-          <label className="inline-flex items-center gap-2 font-body text-xs text-[var(--text-secondary)]">
-            <input
-              type="checkbox"
-              checked={linkAllowMedia}
-              onChange={(e) => setLinkAllowMedia(e.target.checked)}
-            />
-            Izinkan klien mengunggah foto ke draft
-          </label>
+          <div className="space-y-2.5">
+            <p className="font-body text-xs text-[var(--text-secondary)]">
+              Izin Akses Klien (tanpa menampilkan saldo poin atau akun reseller)
+            </p>
+            <div className="grid sm:grid-cols-2 gap-2.5">
+              {ALLOWED_EDIT_LINK_SCOPES.map((scope) => {
+                const impliedByOther =
+                  scope === "guests_read" &&
+                  linkScopes.some((s) =>
+                    [
+                      "guests_write",
+                      "guests_delete",
+                      "guests_import_export",
+                      "guests_share",
+                    ].includes(s)
+                  );
+                const checked = linkScopes.includes(scope) || impliedByOther;
+                return (
+                  <label
+                    key={scope}
+                    className="flex items-start gap-2.5 border border-[var(--border-subtle)] bg-[var(--bg-primary)]/40 p-2.5 cursor-pointer hover:border-[var(--border)]"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      disabled={impliedByOther}
+                      onChange={(e) => {
+                        const next = e.target.checked
+                          ? [...linkScopes, scope]
+                          : linkScopes.filter((s) => s !== scope);
+                        setLinkScopes(sanitizeEditLinkScopes(next));
+                      }}
+                      className="mt-0.5 h-4 w-4 accent-[var(--accent)]"
+                    />
+                    <span className="min-w-0 space-y-0.5">
+                      <span className="block font-body text-xs font-medium text-[var(--text-primary)]">
+                        {EDIT_LINK_SCOPE_LABELS[scope]}
+                      </span>
+                      <span className="block font-body text-[11px] text-[var(--text-tertiary)] leading-snug">
+                        {EDIT_LINK_SCOPE_HINTS[scope]}
+                      </span>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
 
           {generatedSharePath && (
             <div className="border border-[var(--status-success-border)] bg-[var(--status-success-bg)] p-4 flex flex-wrap items-center justify-between gap-3">

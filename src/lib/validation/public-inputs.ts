@@ -28,29 +28,75 @@ export const guestLinkCreateItemSchema = z.object({
     .string()
     .trim()
     .min(1, "Slug tidak valid.")
-    .max(200, "Slug terlalu panjang."),
+    .max(200, "Slug terlalu panjang.")
+    .optional(),
   name: z
     .string()
     .transform((v) => v.replace(/\s+/g, " ").trim())
     .refine((v) => v.length >= 1 && v.length <= 120, {
       message: "Nama tamu harus 1–120 karakter.",
     }),
-});
-
-export const guestLinkPatchSchema = z.object({
-  slug: z.string().trim().min(1).max(200),
-  name: z
-    .string()
-    .transform((v) => v.replace(/\s+/g, " ").trim())
-    .refine((v) => v.length >= 1 && v.length <= 120, {
-      message: "Nama tamu harus 1–120 karakter.",
-    })
-    .optional(),
-  relation: z.string().trim().max(120).nullable().optional(),
-  personal_note: z.string().trim().max(500).nullable().optional(),
-  is_featured: z.boolean().optional(),
+  phone: z.string().trim().max(32).nullable().optional(),
   category: z.string().trim().max(60).nullable().optional(),
   side: z.enum(["groom", "bride"]).nullable().optional(),
+  relation: z.string().trim().max(120).nullable().optional(),
+  personal_note: z.string().trim().max(500).nullable().optional(),
+  companion_allowance: z.number().int().min(1).max(20).nullable().optional(),
+  is_featured: z.boolean().optional(),
+});
+
+export const guestLinkPatchSchema = z
+  .object({
+    id: z.union([z.string().trim().min(1).max(80), z.number().int().positive()]).optional(),
+    slug: z.string().trim().min(1).max(200).optional(),
+    name: z
+      .string()
+      .transform((v) => v.replace(/\s+/g, " ").trim())
+      .refine((v) => v.length >= 1 && v.length <= 120, {
+        message: "Nama tamu harus 1–120 karakter.",
+      })
+      .optional(),
+    phone: z.string().trim().max(32).nullable().optional(),
+    relation: z.string().trim().max(120).nullable().optional(),
+    personal_note: z.string().trim().max(500).nullable().optional(),
+    is_featured: z.boolean().optional(),
+    category: z.string().trim().max(60).nullable().optional(),
+    side: z.enum(["groom", "bride"]).nullable().optional(),
+    companion_allowance: z.number().int().min(1).max(20).nullable().optional(),
+    share_state: z.enum(["not_shared", "copied", "marked_shared"]).optional(),
+    attended: z.boolean().optional(),
+  })
+  .refine((data) => data.id !== undefined || Boolean(data.slug), {
+    message: "Identitas tamu (id atau slug) wajib diisi.",
+  });
+
+export const guestDeleteSchema = z
+  .object({
+    id: z.union([z.string().trim().min(1).max(80), z.number().int().positive()]).optional(),
+    ids: z.array(z.union([z.string().trim().min(1).max(80), z.number().int().positive()])).max(200).optional(),
+    slug: z.string().trim().min(1).max(200).optional(),
+    slugs: z.array(z.string().trim().min(1).max(200)).max(200).optional(),
+  })
+  .refine(
+    (data) =>
+      data.id !== undefined ||
+      (data.ids?.length ?? 0) > 0 ||
+      Boolean(data.slug) ||
+      (data.slugs?.length ?? 0) > 0,
+    { message: "Pilih minimal satu tamu untuk dihapus." }
+  );
+
+export const invitationGuestSettingsPatchSchema = z.object({
+  messageTemplate: z.string().max(2000).nullable().optional(),
+  rsvpSettings: z
+    .object({
+      isOpen: z.boolean().optional(),
+      allowChanges: z.boolean().optional(),
+      deadlineDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
+      deadlineNote: z.string().trim().max(200).optional(),
+      maxGuestsPerResponse: z.number().int().min(1).max(20).optional(),
+    })
+    .optional(),
 });
 
 export const guestViewSchema = z.object({

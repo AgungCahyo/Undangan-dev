@@ -57,7 +57,10 @@ export async function POST(req: Request) {
     if (!parsed.success) {
       return fail(parsed.error.issues[0]?.message ?? "Permintaan tidak valid.", 400);
     }
-    typedGuests.push(parsed.data);
+    typedGuests.push({
+      slug: parsed.data.slug?.trim() || encodeURIComponent(parsed.data.name),
+      name: parsed.data.name,
+    });
   }
 
   const scope = await resolveInvitationScope(g.db);

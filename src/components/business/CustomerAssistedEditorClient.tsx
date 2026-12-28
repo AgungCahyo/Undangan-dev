@@ -1,9 +1,20 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
-import { Check, Lock, Upload } from "lucide-react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { CalendarCheck2, Check, FileText, Lock, MessageSquareText, Upload, Users } from "lucide-react";
 import { BRAND_NAME } from "@/src/config/brand";
+import { canUseEditLinkScope, hasAnyGuestScope } from "@/src/modules/reseller/edit-link-scopes";
+import { DEFAULT_INVITATION_MESSAGE_TEMPLATE, buildGuestInviteUrl } from "@/src/modules/guests/message-template";
+import type {
+  GuestWorkspaceCapabilities,
+  InvitationGuestSettingsPayload,
+  UnifiedRsvpRow,
+  UnifiedRsvpStats,
+} from "@/src/modules/guests/types";
 import { useToast } from "@/src/components/ui/Toast";
+import { LoadingRows } from "@/src/components/ui/primitives";
+import { UnifiedGuestWorkspace } from "@/src/components/guests/UnifiedGuestWorkspace";
+import { GuestMessagePanel } from "@/src/components/guests/GuestMessagePanel";
 
 export interface AssistedEditorEventField {
   id: string;
@@ -52,6 +63,8 @@ export interface AssistedEditorMediaState {
 
 interface CustomerAssistedEditorClientProps {
   token: string;
+  invitationSlug?: string;
+  scopes?: string[];
   title: string;
   expiresAt: string;
   branding?: AssistedEditorBranding | null;
@@ -61,6 +74,8 @@ interface CustomerAssistedEditorClientProps {
   initialMedia?: AssistedEditorMediaState;
   initialFields: AssistedEditorFields;
 }
+
+type ShareTab = "content" | "guests" | "message" | "rsvp";
 
 const MAX_ASSISTED_GALLERY_COUNT = 12;
 
@@ -89,6 +104,8 @@ function normalizeFields(raw: AssistedEditorFields): AssistedEditorFields {
  */
 export function CustomerAssistedEditorClient({
   token,
+  invitationSlug = "",
+  scopes,
   title,
   expiresAt,
   branding,
@@ -99,6 +116,39 @@ export function CustomerAssistedEditorClient({
   initialFields,
 }: CustomerAssistedEditorClientProps) {
   const toast = useToast();
+  const effectiveScopes = useMemo(() => {
+    if (scopes && scopes.length > 0) return scopes;
+    return allowMedia ? ["content", "media"] : ["content"];
+  }, [scopes, allowMedia]);
+  const canEditContent = canUseEditLinkScope(effectiveScopes, "content");
+  const canGuestsRead = canUseEditLinkScope(effectiveScopes, "guests_read");
+  const canGuestsWrite = canUseEditLinkScope(effectiveScopes, "guests_write");
+  const canGuestsDelete = canUseEditLinkScope(effectiveScopes, "guests_delete");
+  const canImportExport = canUseEditLinkScope(effectiveScopes, "guests_import_export");
+  const canGuestsShare = canUseEditLinkScope(effectiveScopes, "guests_share");
+  const canRsvpRead = canUseEditLinkScope(effectiveScopes, "rsvp_read");
+  const canMessageEdit = canUseEditLinkScope(effectiveScopes, "message_edit");
+  const showTabs = hasAnyGuestScope(effectiveScopes);
+  const showStandaloneMessageTab = canMessageEdit && !canGuestsRead;
+
+  const availableTabs = useMemo<Array<{ key: ShareTab; label: string; Icon: typeof FileText }>>(() => {
+    const items: Array<{ key: ShareTab; label: string; Icon: typeof FileText }> = [];
+    if (canEditContent || allowMedia) {
+      items.push({ key: "content", label: "Data Undangan", Icon: FileText });
+    }
+    if (canGuestsRead) {
+      items.push({ key: "guests", label: "Tamu & Undangan", Icon: Users });
+    }
+    if (showStandaloneMessageTab) {
+      items.push({ key: "message", label: "Pesan Undangan", Icon: MessageSquareText });
+    }
+    if (canRsvpRead) {
+      items.push({ key: "rsvp", label: "Kehadiran (RSVP)", Icon: CalendarCheck2 });
+    }
+    return items;
+  }, [canEditContent, allowMedia, canGuestsRead, showStandaloneMessageTab, canRsvpRead]);
+
+  const [activeTab, setActiveTab] = useState<ShareTab>(() => availableTabs[0]?.key ?? "content");
   const [fields, setFields] = useState<AssistedEditorFields>(() => normalizeFields(initialFields));
   const [lastSavedSnapshot, setLastSavedSnapshot] = useState<string>(() =>
     JSON.stringify(normalizeFields(initialFields))
@@ -123,6 +173,39 @@ export function CustomerAssistedEditorClient({
   const [error, setError] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<string | null>(null);
 
+  // Standalone message template state (when client has message_edit without guests_read)
+  const [standaloneTemplate, setStandaloneTemplate] = useState(DEFAULT_INVITATION_MESSAGE_TEMPLATE);
+  const [standaloneSchemaExtended, setStandaloneSchemaExtended] = useState(true);
+  const [standaloneMessageLoaded, setStandaloneMessageLoaded] = useState(false);
+
+  // Read-only RSVP state (when client has rsvp_read)
+  const [rsvpStats, setRsvpStats] = useState<UnifiedRsvpStats>({
+    total: 0,
+    attending: 0,
+    notAttending: 0,
+    totalGuests: 0,
+  });
+  const [rsvps, setRsvps] = useState<UnifiedRsvpRow[]>([]);
+  const [rsvpLoading, setRsvpLoading] = useState(false);
+  const [rsvpLoaded, setRsvpLoaded] = useState(false);
+  const [rsvpError, setRsvpError] = useState<string | null>(null);
+
+  const guestCapabilities = useMemo<GuestWorkspaceCapabilities>(
+    () => ({
+      canViewGuests: canGuestsRead,
+      canWriteGuests: canGuestsWrite,
+      canDeleteGuests: canGuestsDelete,
+      canImportExport,
+      canShareInvitations: canGuestsShare,
+      canViewRsvp: canRsvpRead,
+      canDeleteRsvp: false,
+      canEditMessage: canMessageEdit,
+      canEditRsvpSettings: false,
+      canManageAttendance: false,
+    }),
+    [canGuestsRead, canGuestsWrite, canGuestsDelete, canImportExport, canGuestsShare, canRsvpRead, canMessageEdit]
+  );
+
   const isDirty = JSON.stringify(fields) !== lastSavedSnapshot;
   const partnerName = branding?.displayName?.trim() || "";
   const partnerLabel = partnerName || "tim undangan Anda";
@@ -130,6 +213,68 @@ export function CustomerAssistedEditorClient({
   const hidePlatformCredit =
     branding?.tenantType === "whitelabel" && branding.hidePlatformBadge;
   const galleryItems = media.galleryItems ?? [];
+  const coupleDisplay = [fields.brideShortName || fields.brideFullName, fields.groomShortName || fields.groomFullName]
+    .filter(Boolean)
+    .join(" & ") || title;
+
+  useEffect(() => {
+    if (!showStandaloneMessageTab || activeTab !== "message" || standaloneMessageLoaded) return;
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch(`/api/share/edit/${encodeURIComponent(token)}/guest-settings`, {
+          cache: "no-store",
+        });
+        if (!res.ok || !active) return;
+        const json = (await res.json().catch(() => ({}))) as Partial<InvitationGuestSettingsPayload>;
+        if (!active) return;
+        if (typeof json.messageTemplate === "string") {
+          setStandaloneTemplate(json.messageTemplate);
+        }
+        if (typeof json.schemaSupportsExtended === "boolean") {
+          setStandaloneSchemaExtended(json.schemaSupportsExtended);
+        }
+        setStandaloneMessageLoaded(true);
+      } catch {
+        // Leave default template visible.
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [showStandaloneMessageTab, activeTab, standaloneMessageLoaded, token]);
+
+  useEffect(() => {
+    if (!canRsvpRead || activeTab !== "rsvp" || rsvpLoaded) return;
+    let active = true;
+    (async () => {
+      setRsvpLoading(true);
+      setRsvpError(null);
+      try {
+        const res = await fetch(`/api/share/edit/${encodeURIComponent(token)}/rsvp`, {
+          cache: "no-store",
+        });
+        const json = (await res.json().catch(() => ({}))) as {
+          stats?: UnifiedRsvpStats;
+          responses?: UnifiedRsvpRow[];
+          error?: string;
+        };
+        if (!active) return;
+        if (!res.ok) throw new Error(json.error || "Gagal memuat data RSVP.");
+        if (json.stats) setRsvpStats(json.stats);
+        setRsvps(json.responses ?? []);
+        setRsvpLoaded(true);
+      } catch (err) {
+        if (!active) return;
+        setRsvpError(err instanceof Error ? err.message : "Gagal memuat data RSVP.");
+      } finally {
+        if (active) setRsvpLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [canRsvpRead, activeTab, rsvpLoaded, token]);
 
   useEffect(() => {
     if (!isDirty) return;
@@ -263,7 +408,7 @@ export function CustomerAssistedEditorClient({
       className="min-h-screen bg-[var(--bg-primary)] py-8 sm:py-12 px-4 sm:px-6 flex flex-col"
       style={partnerName ? { borderTop: `3px solid ${accentColor}` } : undefined}
     >
-      <div className="max-w-3xl w-full mx-auto space-y-6 flex-1">
+      <div className={`${activeTab === "guests" ? "max-w-5xl" : "max-w-3xl"} w-full mx-auto space-y-6 flex-1`}>
         <header className="border-b border-[var(--border)] pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-5">
           <div className="space-y-3 min-w-0">
             {partnerName ? (
@@ -327,6 +472,153 @@ export function CustomerAssistedEditorClient({
           ) : null}
         </header>
 
+        {showTabs && availableTabs.length > 1 && (
+          <nav
+            aria-label="Ruang kerja tautan klien"
+            className="flex items-center gap-2 overflow-x-auto border-b border-[var(--border-subtle)] pb-3"
+          >
+            {availableTabs.map(({ key, label, Icon }) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setActiveTab(key)}
+                className={`inline-flex items-center gap-2 whitespace-nowrap shrink-0 px-4 py-2 font-body text-xs uppercase tracking-[0.14em] border transition-colors ${
+                  activeTab === key
+                    ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
+                    : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border)]"
+                }`}
+              >
+                <Icon size={13} strokeWidth={1.6} aria-hidden="true" />
+                {label}
+              </button>
+            ))}
+          </nav>
+        )}
+
+        {activeTab === "guests" && canGuestsRead && (
+          <UnifiedGuestWorkspace
+            apiBasePath={`/api/share/edit/${encodeURIComponent(token)}`}
+            invitationSlug={invitationSlug}
+            capabilities={guestCapabilities}
+            showMessageTab={canMessageEdit}
+            onGuestsChanged={() => {
+              if (rsvpLoaded) setRsvpLoaded(false);
+            }}
+          />
+        )}
+
+        {activeTab === "message" && showStandaloneMessageTab && (
+          <GuestMessagePanel
+            template={standaloneTemplate}
+            canEdit={canMessageEdit}
+            schemaSupportsExtended={standaloneSchemaExtended}
+            coupleDisplay={coupleDisplay}
+            eventDateDisplay={fields.weddingDate || ""}
+            sampleGuestName="Budi Santoso"
+            sampleInviteUrl={buildGuestInviteUrl({
+              baseUrl: typeof window !== "undefined" ? window.location.origin : "",
+              invitationSlug: invitationSlug || "undangan",
+              guestSlug: "Budi%20Santoso",
+            })}
+            onSaveTemplate={async (nextTemplate) => {
+              const res = await fetch(
+                `/api/share/edit/${encodeURIComponent(token)}/guest-settings`,
+                {
+                  method: "PATCH",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ messageTemplate: nextTemplate }),
+                }
+              );
+              const json = (await res.json().catch(() => ({}))) as Partial<InvitationGuestSettingsPayload> & {
+                error?: string;
+              };
+              if (!res.ok) {
+                throw new Error(json.error || "Gagal menyimpan template pesan.");
+              }
+              if (typeof json.messageTemplate === "string") {
+                setStandaloneTemplate(json.messageTemplate);
+              }
+              toast.success("Template pesan undangan berhasil disimpan.");
+            }}
+          />
+        )}
+
+        {activeTab === "rsvp" && canRsvpRead && (
+          <section className="space-y-6">
+            <div className="grid grid-cols-2 sm:grid-cols-4 border border-[var(--border)] bg-[var(--bg-elevated)] divide-x divide-y sm:divide-y-0 divide-[var(--border-subtle)]">
+              <div className="p-4 sm:p-5">
+                <p className="eyebrow text-[var(--text-tertiary)]">Total Respons</p>
+                <p className="font-display text-2xl sm:text-3xl tabular-nums text-[var(--text-primary)] mt-1">
+                  {rsvpStats.total}
+                </p>
+              </div>
+              <div className="p-4 sm:p-5">
+                <p className="eyebrow text-[var(--text-tertiary)]">Akan Hadir</p>
+                <p className="font-display text-2xl sm:text-3xl tabular-nums text-[var(--status-success)] mt-1">
+                  {rsvpStats.attending}
+                </p>
+              </div>
+              <div className="p-4 sm:p-5">
+                <p className="eyebrow text-[var(--text-tertiary)]">Berhalangan</p>
+                <p className="font-display text-2xl sm:text-3xl tabular-nums text-[var(--text-secondary)] mt-1">
+                  {rsvpStats.notAttending}
+                </p>
+              </div>
+              <div className="p-4 sm:p-5">
+                <p className="eyebrow text-[var(--text-tertiary)]">Estimasi Tamu</p>
+                <p className="font-display text-2xl sm:text-3xl tabular-nums text-[var(--text-primary)] mt-1">
+                  {rsvpStats.totalGuests}
+                </p>
+              </div>
+            </div>
+
+            <div className="border border-[var(--border)] bg-[var(--bg-elevated)]">
+              <div className="p-4 sm:p-5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3">
+                <p className="font-body text-xs text-[var(--text-secondary)]">
+                  Ringkasan konfirmasi kehadiran (hanya baca)
+                </p>
+              </div>
+              {rsvpError && (
+                <p className="p-5 font-body text-sm text-[var(--status-error)] border-b border-[var(--border-subtle)]">
+                  {rsvpError}
+                </p>
+              )}
+              {rsvpLoading ? (
+                <div className="p-5">
+                  <LoadingRows rows={3} />
+                </div>
+              ) : rsvps.length === 0 ? (
+                <p className="p-10 text-center font-body text-sm text-[var(--text-secondary)]">
+                  Belum ada konfirmasi RSVP yang masuk.
+                </p>
+              ) : (
+                <div className="divide-y divide-[var(--border-subtle)]">
+                  {rsvps.map((row) => {
+                    const attending = row.attendance === "attending";
+                    return (
+                      <div key={row.id} className="p-4 sm:p-5 space-y-1">
+                        <p className="font-display text-lg text-[var(--text-primary)]">{row.name}</p>
+                        <p className="font-body text-xs tabular-nums text-[var(--text-tertiary)]">
+                          <span className={attending ? "text-[var(--status-success)] font-medium" : ""}>
+                            {attending ? "Hadir" : "Berhalangan"}
+                          </span>
+                          {attending ? ` · ${row.guest_count ?? 1} tamu` : ""}
+                        </p>
+                        {row.message && (
+                          <p className="font-body text-sm text-[var(--text-secondary)] pt-1">
+                            {row.message}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
+        {activeTab === "content" && canEditContent && (
         <form
           onSubmit={handleSubmit}
           className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 sm:p-8 space-y-8"
@@ -698,8 +990,9 @@ export function CustomerAssistedEditorClient({
             </button>
           </div>
         </form>
+        )}
 
-        {allowMedia ? (
+        {activeTab === "content" && allowMedia ? (
           <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 sm:p-8 space-y-6">
             <div className="space-y-1.5 border-b border-[var(--border-subtle)] pb-3">
               <h2 className="font-display text-2xl font-light text-[var(--text-primary)]">

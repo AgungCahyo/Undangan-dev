@@ -1,7 +1,16 @@
 import crypto from "node:crypto";
 
-export const ALLOWED_EDIT_LINK_SCOPES = ["content", "media"] as const;
-export type EditLinkScope = (typeof ALLOWED_EDIT_LINK_SCOPES)[number];
+export {
+  ALLOWED_EDIT_LINK_SCOPES,
+  GUEST_DELEGATED_SCOPES,
+  EDIT_LINK_SCOPE_LABELS,
+  EDIT_LINK_SCOPE_HINTS,
+  sanitizeEditLinkScopes,
+  canUseEditLinkScope,
+  hasAnyGuestScope,
+  formatEditLinkScopeSummary,
+  type EditLinkScope,
+} from "./edit-link-scopes";
 
 /** Generates a 256-bit URL-safe CSPRNG share token and its SHA-256 hex digest. */
 export function generateEditShareToken(): { token: string; tokenHash: string } {
@@ -29,17 +38,6 @@ export function isShareLinkUsable(
   const expiresMs = Date.parse(link.expiresAt);
   if (Number.isNaN(expiresMs)) return false;
   return expiresMs > nowMs;
-}
-
-/** Strictly limits allowed customer-assisted scopes (never publish, billing, or delete). */
-export function sanitizeEditLinkScopes(scopes: readonly string[]): EditLinkScope[] {
-  const allowed = new Set<string>(ALLOWED_EDIT_LINK_SCOPES);
-  const filtered = Array.from(new Set(scopes.filter((s) => allowed.has(s)))) as EditLinkScope[];
-  return filtered.length > 0 ? filtered : ["content"];
-}
-
-export function canUseEditLinkScope(scopes: readonly string[], required: EditLinkScope): boolean {
-  return (ALLOWED_EDIT_LINK_SCOPES as readonly string[]).includes(required) && scopes.includes(required);
 }
 
 /** Computes reseller gross margin server-side from separated customer price and platform cost. */

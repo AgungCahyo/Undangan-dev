@@ -135,3 +135,47 @@ tar -xzf /tmp/kalanikah-backup-20261228T030220Z/workspace-target-snapshot.tar.gz
   - `56ceb9899a67bd284db4a9eccb82cc6038a3b926289359c31ab948cfaf924851` `src/features/photobooth/components/PhotoboothPermissionState.tsx`
   - `d084ba0b1ff354e852736d4725bf16f1a773036c514d74aea4b3f7399c5add77` `src/features/photobooth/engine/frames.ts`
   - `9c4c2c4766c13143adc04318b8958a142e20e2045191656239b5ea9718cac812` `src/features/photobooth/photobooth.test.ts`
+
+## Batch 7 — Unified Guest Management Renaissance (Post-Reset Restored)
+
+- **Timestamp (UTC):** `2026-12-28T09:36:05Z`
+- **Workspace Status:** Controlled non-Git development workspace `/app/applet`. Authoritative Git repo, Playwright Chromium, live Supabase, live Midtrans, and real-device testing unavailable. Pre-reset backup archive in `/tmp` was wiped when an earlier `npm run build` timed out on Next.js's built-in TypeScript step and reset the container to the Batch 6 snapshot.
+- **Verification (Post-Restore):**
+  - `npx --no-install tsc --noEmit`: **exit 0**.
+  - `npx --no-install eslint` (19 Guest Management files): **exit 0 (0 errors, 0 warnings)**.
+  - `npx --no-install vitest run src/modules/guests src/lib/guest-management.test.ts src/modules/reseller`: **7/7 files passed, 65/65 tests passed**.
+  - `npm run build` via `run_command`: **skipped** to avoid repeating the 15-minute container timeout/reset.
+  - Live migration `047_unified_guest_management.sql`: **not executed** (no live Supabase credentials).
+- **Files Created / Modified & SHA-256:**
+  - `502036d421d0fe90d61c46c796866e310618f846da493e01f3962099c3f62e13` `supabase/migrations/047_unified_guest_management.sql`
+  - `413ec339940070c555eaf5f38fcfc7ac64de243af57bad3654b0f57550541162` `src/modules/guests/types.ts`
+  - `fad5b8315134adda6afc7485d6b48baa77b8cb4de63e53ded4271d997f4b8230` `src/modules/guests/slug.ts`
+  - `a3fc5f6276d28d9e0c05ff4a67f3097aee29b501ab88d14d3db35502f8524358` `src/modules/guests/csv.ts`
+  - `2ec01934fec9e922fda3dcc7bd303223ddba3de645ab0573655cc6c7b64d947e` `src/modules/guests/message-template.ts`
+  - `6c4365875c86b218e97d372da6a0b6758600ef549a5e2694a387a21fb1faa061` `src/modules/guests/service.ts`
+  - `30f62f5c93c2b8de9abe4778ad0173b3d0b3a6dd9a4f6c794efe9242e3e615f3` `src/modules/guests/guests.test.ts`
+  - `6a1cbd717f74bcf734d5d8de7f19cbb3adba6571e9c4d75219b7459cc3f7a40a` `src/modules/reseller/edit-link-scopes.ts`
+  - `76dac614490d78a10ef92f0857b983e1467f68a16d14918f57b96cc637a124dd` `src/modules/reseller/share-token.ts`
+  - `dd392b4e0b97db493e0fbcf87f503042412c9786f1556fda011dcf0447810a5c` `src/components/admin/shared/escapeCSV.ts`
+  - `31b93012eea7fc27ef6071ecfb12f64f2afd0fb19b4aedec67a53b44506aa6f2` `src/lib/validation/public-inputs.ts`
+  - `bb3bdb8990fdb8447fa0fbec0c3cb639d71dd453a745595e9cbaa5598b6ce5ac` `app/api/dashboard/invitations/[id]/guests/route.ts`
+  - `07a6457fbedb85cd30dcccbb8194ec0f87a2dab5124e51eeaef6ce6d421861c6` `app/api/dashboard/invitations/[id]/rsvp/route.ts`
+  - `22d2427e351bc1cbfd1d352dc0e5b0185a8e0c86389b83e8935f8355dd4b19ae` `app/api/dashboard/invitations/[id]/guest-settings/route.ts`
+  - `86a53c5910f5f5c32367df745c64a0033c4ec8e203e6e5b7e749814ae4964f3e` `app/api/share/edit/[token]/guests/route.ts`
+  - `77d6c0ba7f99ffdb2ea62a8a6335fd7cdd56edd0b2de4b93c9e7751d08006077` `app/api/share/edit/[token]/rsvp/route.ts`
+  - `13aa82e4d6b28a72624bf78bf47f5c403189ce385a2ebaf0f50caed478b03142` `app/api/share/edit/[token]/guest-settings/route.ts`
+  - `b317a3a3f428dd38ae0ae8b477a86ce63fbac7e9317b956a40005cdce76434ee` `app/api/business/edit-links/route.ts`
+  - `3833ed3df498c0ed2907144524c0f32fe994a81b3713b11550aa32d913e659f6` `app/api/admin/guest-links/route.ts`
+  - `82ef5abb7c90d511f39eca168d5155d1b489fd2e97cf6b2f3cb1eee9cc2852bf` `app/api/guest-view/route.ts`
+  - `7339f5847f0d7996b62e603205c48a88da4f2a224cc1432201e035e0581d9339` `app/api/rsvp/route.ts`
+  - `8c62819bd3eb6440cefc93641da28fe95038a40df1b2eca70837235e7ef140bc` `src/components/guests/GuestImportModal.tsx`
+  - `31ef163022440ca681d3317d7d1ab1dc1d05226cadb449692eb7c41587488dea` `src/components/guests/GuestMessagePanel.tsx`
+  - `a6a09608a7515e1de60d673cd233a7bd8edef01e66b8a0adc1bf6c232c77e226` `src/components/guests/GuestDetailDrawer.tsx`
+  - `e7be407aef2cb41b106eda4120f2d9afe64dd953f3f396bf8e01f4cad9a12d57` `src/components/guests/GuestRsvpSettingsCard.tsx`
+  - `b0e4aa5abac75f0f2a96043aa725495bc8db84cc28bf8e3148888e0273d31c9e` `src/components/guests/UnifiedGuestWorkspace.tsx`
+  - `6ab63d1e9448999ffcdc3758010758ced54d6ad6d87a147054eb526a24e10391` `src/components/dashboard/operations/InvitationOperationsPanel.tsx`
+  - `717fcc6c54d83b37a201a58e059a1a2a500f6c75e588122e69cd8c28d811022a` `app/share/edit/[token]/page.tsx`
+  - `82b1995989f6caab5a3e2644fd8976c534a4a76258b2a0149d76b7b6985161ff` `src/components/business/CustomerAssistedEditorClient.tsx`
+  - `ff8546d0e9968e680c4e4a38ae375098707e6ab6be096ca8bea021cda903feab` `src/components/business/BusinessDashboardClient.tsx`
+  - Docs created: `docs/guest-management/10-implementation-summary.md`, `docs/guest-management/11-verification-and-reference.md`.
+

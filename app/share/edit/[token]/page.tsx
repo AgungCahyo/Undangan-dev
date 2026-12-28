@@ -65,6 +65,8 @@ export default async function ShareEditPage({ params }: ShareEditPageProps) {
   return (
     <CustomerAssistedEditorClient
       token={token}
+      invitationSlug={resolved.data.slug}
+      scopes={resolved.data.scopes}
       title={resolved.data.title}
       expiresAt={resolved.data.expiresAt}
       branding={resolved.data.branding}

@@ -874,7 +874,7 @@ export function InvitationWorkspaceClient({
   const workspaceBanners = (
     <>
       {showReadiness && (
-        <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-5 py-4">
+        <div className="border-b border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] px-5 py-4">
           <div className="max-w-6xl mx-auto space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -908,7 +908,7 @@ export function InvitationWorkspaceClient({
               {readiness.checks.map((item) => (
                 <li
                   key={item.key}
-                  className="flex items-start gap-2 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2"
+                  className="flex items-start gap-2 rounded-xl border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] px-3 py-2.5"
                 >
                   {item.passed ? (
                     <CheckCircle2
@@ -977,7 +977,7 @@ export function InvitationWorkspaceClient({
             type="button"
             disabled={saving}
             onClick={() => void handleSaveDraft(true)}
-            className="border border-[var(--status-error)] bg-[var(--status-error)] text-white px-2.5 py-1 text-[11px]"
+            className="rounded-lg border border-[var(--status-error)] bg-[var(--status-error)] text-white px-2.5 py-1 text-[11px]"
           >
             Tetap Simpan Versi Ini
           </button>
@@ -990,7 +990,7 @@ export function InvitationWorkspaceClient({
           className={`border-b px-5 py-2 text-center font-body text-xs ${
             feedback.kind === "err"
               ? "border-[var(--status-error)]/30 bg-[var(--status-error-bg)] text-[var(--status-error)]"
-              : "border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-[var(--accent)]"
+              : "border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] text-[var(--ws-primary)]"
           }`}
         >
           {feedback.text}
@@ -1011,24 +1011,24 @@ export function InvitationWorkspaceClient({
         <header
           className={`sticky top-0 ${
             viewMode === "preview" ? "z-[60]" : "z-30"
-          } border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]`}
+          } border-b border-[var(--ws-border-subtle)] bg-[var(--ws-surface)]/95 backdrop-blur-md`}
         >
-          <div className="max-w-6xl mx-auto px-5 py-4 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-4 min-w-0">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3 sm:gap-4 min-w-0">
               <Link
                 href={dashboardHomeHref}
                 onClick={(e) => {
                   e.preventDefault();
                   void requestInternalNavigate(dashboardHomeHref);
                 }}
-                className="inline-flex items-center gap-1.5 font-body text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] whitespace-nowrap"
+                className="min-h-[40px] px-2.5 rounded-[11px] inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] hover:bg-[var(--ws-soft)] whitespace-nowrap transition-colors"
               >
                 <ArrowLeft size={14} strokeWidth={1.6} />
                 Dashboard
               </Link>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <h1 className="font-body text-lg md:text-xl font-semibold tracking-[-0.015em] truncate text-[var(--text-primary)]">
+                  <h1 className="text-lg md:text-xl font-semibold tracking-[-0.015em] truncate text-[var(--ws-text)]">
                     {draftDoc.meta.title}
                   </h1>
                   <StatusText
@@ -1047,14 +1047,14 @@ export function InvitationWorkspaceClient({
                   />
                 </div>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-                  <p className="font-body text-xs text-[var(--text-tertiary)] truncate">
+                  <p className="text-xs text-[var(--ws-text-muted)] truncate">
                     /i/{invitation.slug}
                   </p>
                   <button
                     type="button"
                     onClick={() => setShowReadiness((prev) => !prev)}
-                    className={`inline-flex items-center gap-1 min-h-[32px] font-body text-xs whitespace-nowrap shrink-0 hover:underline ${
-                      readiness.ready ? "text-[var(--accent)]" : "text-[var(--status-warning)]"
+                    className={`inline-flex items-center gap-1 min-h-[32px] text-xs whitespace-nowrap shrink-0 hover:underline ${
+                      readiness.ready ? "text-[var(--accent-text)]" : "text-[var(--status-warning)]"
                     }`}
                   >
                     {readiness.ready ? <CheckCircle2 size={12} /> : <AlertCircle size={12} />}
@@ -1069,11 +1069,11 @@ export function InvitationWorkspaceClient({
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              <div className="inline-flex rounded-[10px] border border-[var(--border)] bg-[var(--ws-soft)] p-0.5 overflow-x-auto max-w-full">
+              <div className="inline-flex rounded-xl bg-[var(--ws-soft)] p-1 overflow-x-auto max-w-full">
                 <button
                   type="button"
                   onClick={() => setViewMode("builder")}
-                  className="inline-flex items-center gap-1.5 min-h-[36px] rounded-[8px] whitespace-nowrap shrink-0 px-3 py-1.5 font-body text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
+                  className="inline-flex items-center gap-1.5 min-h-[36px] rounded-lg whitespace-nowrap shrink-0 px-3 py-1.5 text-xs font-medium text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] hover:bg-[var(--ws-surface)]"
                 >
                   <Pencil size={13} />
                   Edit Undangan
@@ -1081,10 +1081,10 @@ export function InvitationWorkspaceClient({
                 <button
                   type="button"
                   onClick={() => setViewMode("operations")}
-                  className={`inline-flex items-center gap-1.5 min-h-[36px] rounded-[8px] whitespace-nowrap shrink-0 px-3 py-1.5 font-body text-xs font-medium transition-colors ${
+                  className={`inline-flex items-center gap-1.5 min-h-[36px] rounded-lg whitespace-nowrap shrink-0 px-3 py-1.5 text-xs font-medium transition-colors ${
                     viewMode === "operations"
-                      ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-sm"
-                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
+                      : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
                   }`}
                 >
                   <Users size={13} />
@@ -1095,11 +1095,11 @@ export function InvitationWorkspaceClient({
               <button
                 type="button"
                 onClick={() => setViewMode("preview")}
-                className={`inline-flex items-center gap-1.5 min-h-[40px] rounded-[10px] whitespace-nowrap shrink-0 px-3.5 py-2 font-body text-xs font-medium border transition-colors ${
+                className={
                   viewMode === "preview"
-                    ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                    : "border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:border-[var(--text-primary)]"
-                }`}
+                    ? "ws-btn-primary !min-h-[40px] !px-3.5 !text-xs whitespace-nowrap shrink-0"
+                    : "ws-btn-secondary !min-h-[40px] !px-3.5 !text-xs whitespace-nowrap shrink-0"
+                }
               >
                 <Eye size={13} />
                 Lihat Hasil
@@ -1134,7 +1134,7 @@ export function InvitationWorkspaceClient({
                 <Link
                   href={`/i/${invitation.slug}`}
                   target="_blank"
-                  className="inline-flex items-center gap-1 min-h-[40px] font-body text-xs text-[var(--accent)] px-2 py-2 hover:underline"
+                  className="inline-flex items-center gap-1 min-h-[40px] rounded-[11px] text-xs font-medium text-[var(--accent-text)] px-2.5 py-2 hover:bg-[var(--ws-soft)] hover:underline"
                 >
                   Buka Link Online
                   <ExternalLink size={12} />
@@ -1236,9 +1236,9 @@ export function InvitationWorkspaceClient({
           />
 
           {activeTab === "general" && (
-            <section className="grid gap-6 md:grid-cols-2 border border-[var(--border)] bg-[var(--bg-elevated)] p-6 md:p-8">
+            <section className="ws-card grid gap-6 md:grid-cols-2 p-6 md:p-8">
               <div>
-                <label className="eyebrow block mb-2">Judul Undangan</label>
+                <label className="block text-xs font-semibold text-[var(--ws-text)] mb-1.5">Judul Undangan</label>
                 <input
                   type="text"
                   disabled={!canEdit}
@@ -1249,12 +1249,12 @@ export function InvitationWorkspaceClient({
                       meta: { ...d.meta, title: e.target.value },
                     }))
                   }
-                  className="input-editorial"
+                  className="ws-input !text-base sm:!text-sm"
                 />
               </div>
 
               <div>
-                <label className="eyebrow block mb-2">Tema Warna</label>
+                <label className="block text-xs font-semibold text-[var(--ws-text)] mb-1.5">Tema Warna</label>
                 <select
                   disabled={!canEdit}
                   value={draftDoc.theme.name}
@@ -1264,7 +1264,7 @@ export function InvitationWorkspaceClient({
                       theme: { ...d.theme, name: e.target.value as ThemeName },
                     }))
                   }
-                  className="input-editorial capitalize"
+                  className="ws-input !text-base sm:!text-sm capitalize"
                 >
                   {themeNames.map((name) => (
                     <option key={name} value={name}>
@@ -1275,7 +1275,7 @@ export function InvitationWorkspaceClient({
               </div>
 
               <div className="md:col-span-2">
-                <label className="eyebrow block mb-2">Deskripsi Undangan</label>
+                <label className="block text-xs font-semibold text-[var(--ws-text)] mb-1.5">Deskripsi Undangan</label>
                 <textarea
                   rows={2}
                   disabled={!canEdit}
@@ -1286,12 +1286,12 @@ export function InvitationWorkspaceClient({
                       meta: { ...d.meta, description: e.target.value },
                     }))
                   }
-                  className="input-editorial resize-none"
+                  className="ws-input !text-base sm:!text-sm resize-none"
                 />
               </div>
 
               <div>
-                <label className="eyebrow block mb-2">Label Sampul</label>
+                <label className="block text-xs font-semibold text-[var(--ws-text)] mb-1.5">Label Sampul</label>
                 <input
                   type="text"
                   disabled={!canEdit}
@@ -1302,12 +1302,12 @@ export function InvitationWorkspaceClient({
                       cover: { ...d.cover, label: e.target.value },
                     }))
                   }
-                  className="input-editorial"
+                  className="ws-input !text-base sm:!text-sm"
                 />
               </div>
 
               <div>
-                <label className="eyebrow block mb-2">Petunjuk Pembuka Segel</label>
+                <label className="block text-xs font-semibold text-[var(--ws-text)] mb-1.5">Petunjuk Pembuka Segel</label>
                 <input
                   type="text"
                   disabled={!canEdit}
@@ -1318,12 +1318,12 @@ export function InvitationWorkspaceClient({
                       cover: { ...d.cover, openHint: e.target.value },
                     }))
                   }
-                  className="input-editorial"
+                  className="ws-input !text-base sm:!text-sm"
                 />
               </div>
 
               <div>
-                <label className="eyebrow block mb-2">Tanggal Utama (YYYY-MM-DD)</label>
+                <label className="block text-xs font-semibold text-[var(--ws-text)] mb-1.5">Tanggal Utama (YYYY-MM-DD)</label>
                 <input
                   type="date"
                   disabled={!canEdit}
@@ -1334,12 +1334,12 @@ export function InvitationWorkspaceClient({
                       wedding: { ...d.wedding, date: e.target.value },
                     }))
                   }
-                  className="input-editorial"
+                  className="ws-input !text-base sm:!text-sm"
                 />
               </div>
 
               <div>
-                <label className="eyebrow block mb-2">Teks Tanggal Tampil</label>
+                <label className="block text-xs font-semibold text-[var(--ws-text)] mb-1.5">Teks Tanggal Tampil</label>
                 <input
                   type="text"
                   disabled={!canEdit}
@@ -1350,12 +1350,12 @@ export function InvitationWorkspaceClient({
                       wedding: { ...d.wedding, displayDate: e.target.value },
                     }))
                   }
-                  className="input-editorial"
+                  className="ws-input !text-base sm:!text-sm"
                 />
               </div>
 
-              <div className="md:col-span-2 border-t border-[var(--border-subtle)] pt-5 flex flex-wrap items-center gap-4">
-                <div className="w-20 h-24 bg-[var(--bg-secondary)] shrink-0 overflow-hidden border border-[var(--border-subtle)]">
+              <div className="md:col-span-2 border-t border-[var(--ws-border-subtle)] pt-5 flex flex-wrap items-center gap-4">
+                <div className="w-20 h-24 rounded-xl bg-[var(--ws-soft)] shrink-0 overflow-hidden border border-[var(--ws-border-subtle)]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={draftDoc.cover.image}
@@ -1365,8 +1365,8 @@ export function InvitationWorkspaceClient({
                   />
                 </div>
                 <div className="space-y-2 flex-1 min-w-[200px]">
-                  <p className="eyebrow">Foto Sampul Pembuka</p>
-                  <p className="font-body text-xs text-[var(--text-tertiary)] truncate">
+                  <p className="text-xs font-semibold text-[var(--ws-text)]">Foto Sampul Pembuka</p>
+                  <p className="text-xs text-[var(--ws-text-muted)] truncate">
                     {draftDoc.cover.image}
                   </p>
                   {canEdit && (
@@ -1381,7 +1381,7 @@ export function InvitationWorkspaceClient({
                           },
                         })
                       }
-                      className="btn-editorial inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 !w-auto !py-1.5 !px-3.5"
+                      className="ws-btn-secondary !min-h-[40px] !px-3.5 !text-xs whitespace-nowrap shrink-0"
                     >
                       <ImagePlus size={13} />
                       Pilih / Unggah Sampul
@@ -1390,9 +1390,9 @@ export function InvitationWorkspaceClient({
                 </div>
               </div>
 
-              <div className="md:col-span-2 border-t border-[var(--border-subtle)] pt-5 space-y-5">
+              <div className="md:col-span-2 border-t border-[var(--ws-border-subtle)] pt-5 space-y-5">
                 <div className="space-y-3">
-                  <p className="eyebrow text-[var(--accent)]">Pengaturan Fitur Undangan</p>
+                  <p className="text-xs font-semibold text-[var(--accent-text)]">Pengaturan Fitur Undangan</p>
                   <div className="grid gap-3 sm:grid-cols-3">
                     {(
                       [
@@ -1407,9 +1407,9 @@ export function InvitationWorkspaceClient({
                     ).map(([key, label, checked]) => (
                       <label
                         key={key}
-                        className="flex items-center justify-between gap-3 border border-[var(--border-subtle)] px-4 py-3 cursor-pointer"
+                        className="rounded-xl flex items-center justify-between gap-3 border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] px-4 py-3 cursor-pointer"
                       >
-                        <span className="font-body text-sm text-[var(--text-primary)]">{label}</span>
+                        <span className="text-sm text-[var(--ws-text)]">{label}</span>
                         <input
                           type="checkbox"
                           disabled={!canEdit}
@@ -1422,7 +1422,7 @@ export function InvitationWorkspaceClient({
                                 : { ...d, features: { ...d.features, [key]: nextVal } }
                             );
                           }}
-                          className="h-4 w-4 accent-[var(--accent)]"
+                          className="h-4 w-4 accent-[var(--ws-primary)]"
                         />
                       </label>
                     ))}
@@ -1433,7 +1433,7 @@ export function InvitationWorkspaceClient({
           )}
 
           {activeTab === "music" && (
-            <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 md:p-8 max-w-2xl">
+            <section className="ws-card p-6 md:p-8 max-w-2xl">
               <MusicStudioPanel
                 invitationId={invitation.id}
                 document={draftDoc}
@@ -1446,8 +1446,8 @@ export function InvitationWorkspaceClient({
 
           {activeTab === "couple" && (
             <section className="space-y-6">
-              <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6">
-                <label className="eyebrow block mb-2">Nama Pasangan Tampil (Sampul & Header)</label>
+              <div className="ws-card p-6">
+                <label className="block text-xs font-semibold text-[var(--ws-text)] mb-1.5">Nama Pasangan Tampil (Sampul &amp; Header)</label>
                 <input
                   type="text"
                   disabled={!canEdit}
@@ -1458,7 +1458,7 @@ export function InvitationWorkspaceClient({
                       couple: { ...d.couple, displayPair: e.target.value },
                     }))
                   }
-                  className="input-editorial"
+                  className="ws-input !text-base sm:!text-sm"
                 />
               </div>
 
@@ -1469,11 +1469,11 @@ export function InvitationWorkspaceClient({
                   return (
                     <div
                       key={side}
-                      className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4"
+                      className="ws-card p-6 space-y-4"
                     >
-                      <p className="eyebrow text-[var(--accent)]">{heading}</p>
+                      <p className="text-xs font-semibold text-[var(--accent-text)]">{heading}</p>
                       <div>
-                        <label className="eyebrow block mb-1">Nama Lengkap</label>
+                        <label className="block text-xs font-semibold text-[var(--ws-text)] mb-1">Nama Lengkap</label>
                         <input
                           type="text"
                           disabled={!canEdit}
@@ -1491,12 +1491,12 @@ export function InvitationWorkspaceClient({
                               },
                             }))
                           }
-                          className="input-editorial"
+                          className="ws-input !text-base sm:!text-sm"
                         />
                       </div>
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <label className="eyebrow block mb-1">Nama Panggilan</label>
+                          <label className="block text-xs font-semibold text-[var(--ws-text)] mb-1">Nama Panggilan</label>
                           <input
                             type="text"
                             disabled={!canEdit}
@@ -1514,11 +1514,11 @@ export function InvitationWorkspaceClient({
                                 },
                               }))
                             }
-                            className="input-editorial"
+                            className="ws-input !text-base sm:!text-sm"
                           />
                         </div>
                         <div>
-                          <label className="eyebrow block mb-1">Inisial Monogram</label>
+                          <label className="block text-xs font-semibold text-[var(--ws-text)] mb-1">Inisial Monogram</label>
                           <input
                             type="text"
                             maxLength={2}
@@ -1536,12 +1536,12 @@ export function InvitationWorkspaceClient({
                                 },
                               }))
                             }
-                            className="input-editorial uppercase"
+                            className="ws-input !text-base sm:!text-sm uppercase"
                           />
                         </div>
                       </div>
                       <div>
-                        <label className="eyebrow block mb-1">Keterangan Orang Tua (1 baris per orang tua)</label>
+                        <label className="block text-xs font-semibold text-[var(--ws-text)] mb-1">Keterangan Orang Tua (1 baris per orang tua)</label>
                         <textarea
                           rows={2}
                           disabled={!canEdit}
@@ -1562,11 +1562,11 @@ export function InvitationWorkspaceClient({
                               },
                             }));
                           }}
-                          className="input-editorial resize-none"
+                          className="ws-input !text-base sm:!text-sm resize-none"
                         />
                       </div>
-                      <div className="pt-2 border-t border-[var(--border-subtle)] flex items-center gap-3.5">
-                        <div className="w-14 h-16 bg-[var(--bg-secondary)] shrink-0 overflow-hidden border border-[var(--border-subtle)]">
+                      <div className="pt-2 border-t border-[var(--ws-border-subtle)] flex items-center gap-3.5">
+                        <div className="w-14 h-16 rounded-xl bg-[var(--ws-soft)] shrink-0 overflow-hidden border border-[var(--ws-border-subtle)]">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={person.photo}
@@ -1576,7 +1576,7 @@ export function InvitationWorkspaceClient({
                           />
                         </div>
                         <div className="min-w-0 flex-1 space-y-1.5">
-                          <p className="eyebrow">Foto Potret</p>
+                          <p className="text-xs font-semibold text-[var(--ws-text)]">Foto Potret</p>
                           {canEdit && (
                             <button
                               type="button"
@@ -1595,7 +1595,7 @@ export function InvitationWorkspaceClient({
                                   },
                                 })
                               }
-                              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 border border-[var(--border)] px-3 py-1.5 font-body text-xs text-[var(--text-primary)] hover:border-[var(--text-primary)]"
+                              className="ws-btn-secondary !min-h-[38px] !px-3 !text-xs whitespace-nowrap shrink-0"
                             >
                               <ImagePlus size={12} />
                               Ganti Foto
@@ -1612,19 +1612,19 @@ export function InvitationWorkspaceClient({
 
           {activeTab === "sections" && (
             <section className="space-y-6">
-              <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4">
-                <p className="eyebrow text-[var(--accent)]">Visibilitas Bagian Undangan</p>
-                <div className="divide-y divide-[var(--border-subtle)]">
+              <div className="ws-card p-6 space-y-4">
+                <p className="text-xs font-semibold text-[var(--accent-text)]">Visibilitas Bagian Undangan</p>
+                <div className="divide-y divide-[var(--ws-border-subtle)]">
                   {draftDoc.sections.map((section, idx) => (
                     <label
                       key={section.id}
                       className="flex items-center justify-between gap-4 py-3 cursor-pointer"
                     >
                       <div>
-                        <p className="font-body text-sm text-[var(--text-primary)]">
+                        <p className="text-sm text-[var(--ws-text)]">
                           {SECTION_LABELS[section.type] ?? section.type}
                         </p>
-                        <p className="font-body text-xs text-[var(--text-tertiary)]">
+                        <p className="text-xs text-[var(--ws-text-muted)]">
                           ID: {section.id}
                         </p>
                       </div>
@@ -1639,7 +1639,7 @@ export function InvitationWorkspaceClient({
                             return { ...d, sections: nextSections };
                           })
                         }
-                        className="h-4 w-4 accent-[var(--accent)]"
+                        className="h-4 w-4 accent-[var(--ws-primary)]"
                       />
                     </label>
                   ))}
@@ -1647,10 +1647,10 @@ export function InvitationWorkspaceClient({
               </div>
 
               {quoteSection && quoteSection.type === "quote" && (
-                <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4">
-                  <p className="eyebrow text-[var(--accent)]">Kutipan Pembuka</p>
+                <div className="ws-card p-6 space-y-4">
+                  <p className="text-xs font-semibold text-[var(--accent-text)]">Kutipan Pembuka</p>
                   <div>
-                    <label className="eyebrow block mb-1">Teks Kutipan</label>
+                    <label className="block text-xs font-semibold text-[var(--ws-text)] mb-1">Teks Kutipan</label>
                     <textarea
                       rows={2}
                       disabled={!canEdit}
@@ -1665,11 +1665,11 @@ export function InvitationWorkspaceClient({
                           ),
                         }))
                       }
-                      className="input-editorial resize-none"
+                      className="ws-input !text-base sm:!text-sm resize-none"
                     />
                   </div>
                   <div>
-                    <label className="eyebrow block mb-1">Terjemahan / Makna</label>
+                    <label className="block text-xs font-semibold text-[var(--ws-text)] mb-1">Terjemahan / Makna</label>
                     <textarea
                       rows={2}
                       disabled={!canEdit}
@@ -1684,17 +1684,17 @@ export function InvitationWorkspaceClient({
                           ),
                         }))
                       }
-                      className="input-editorial resize-none"
+                      className="ws-input !text-base sm:!text-sm resize-none"
                     />
                   </div>
                 </div>
               )}
 
               {closingSection && closingSection.type === "closing" && (
-                <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4">
-                  <p className="eyebrow text-[var(--accent)]">Bagian Penutup</p>
+                <div className="ws-card p-6 space-y-4">
+                  <p className="text-xs font-semibold text-[var(--accent-text)]">Bagian Penutup</p>
                   <div>
-                    <label className="eyebrow block mb-1">Pesan Penutup</label>
+                    <label className="block text-xs font-semibold text-[var(--ws-text)] mb-1">Pesan Penutup</label>
                     <textarea
                       rows={3}
                       disabled={!canEdit}
@@ -1709,12 +1709,12 @@ export function InvitationWorkspaceClient({
                           ),
                         }))
                       }
-                      className="input-editorial resize-none"
+                      className="ws-input !text-base sm:!text-sm resize-none"
                     />
                   </div>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
-                      <label className="eyebrow block mb-1">Tanda Tangan Pasangan</label>
+                      <label className="block text-xs font-semibold text-[var(--ws-text)] mb-1">Tanda Tangan Pasangan</label>
                       <input
                         type="text"
                         disabled={!canEdit}
@@ -1732,11 +1732,11 @@ export function InvitationWorkspaceClient({
                             ),
                           }))
                         }
-                        className="input-editorial"
+                        className="ws-input !text-base sm:!text-sm"
                       />
                     </div>
                     <div>
-                      <label className="eyebrow block mb-1">Catatan Keluarga</label>
+                      <label className="block text-xs font-semibold text-[var(--ws-text)] mb-1">Catatan Keluarga</label>
                       <input
                         type="text"
                         disabled={!canEdit}
@@ -1751,7 +1751,7 @@ export function InvitationWorkspaceClient({
                             ),
                           }))
                         }
-                        className="input-editorial"
+                        className="ws-input !text-base sm:!text-sm"
                       />
                     </div>
                   </div>
@@ -1780,7 +1780,7 @@ export function InvitationWorkspaceClient({
           )}
 
           {activeTab === "revisions" && (
-            <section className="border border-[var(--border)] bg-[var(--bg-elevated)] divide-y divide-[var(--border-subtle)]">
+            <section className="ws-card overflow-hidden divide-y divide-[var(--ws-border-subtle)]">
               {detail.revisions.map((rev) => {
                 const isDraft = rev.id === invitation.draftRevisionId;
                 const isPublished = rev.id === invitation.publishedRevisionId;
@@ -1797,10 +1797,10 @@ export function InvitationWorkspaceClient({
                   >
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-display text-lg text-[var(--text-primary)]">
+                        <span className="text-base font-semibold text-[var(--ws-text)]">
                           Versi {rev.revisionNumber}
                         </span>
-                        <span className="eyebrow">{kindLabel}</span>
+                        <span className="text-xs text-[var(--ws-text-muted)]">{kindLabel}</span>
                         {isDraft && (
                           <StatusText tone="neutral" label="Sedang Diedit" />
                         )}
@@ -1808,7 +1808,7 @@ export function InvitationWorkspaceClient({
                           <StatusText tone="success" label="Versi Terbit" />
                         )}
                       </div>
-                      <p className="font-body text-xs text-[var(--text-tertiary)]">
+                      <p className="text-xs text-[var(--ws-text-muted)]">
                         {new Date(rev.createdAt).toLocaleString("id-ID")}
                       </p>
                     </div>
@@ -1818,7 +1818,7 @@ export function InvitationWorkspaceClient({
                         type="button"
                         disabled={revertingRev !== null}
                         onClick={() => void handleRevert(rev.revisionNumber)}
-                        className="btn-editorial inline-flex items-center gap-1.5 !w-auto !py-2 !px-3.5"
+                        className="ws-btn-secondary !min-h-[38px] !px-3.5 !text-xs"
                       >
                         <RotateCcw size={13} />
                         {revertingRev === rev.revisionNumber
@@ -1841,7 +1841,7 @@ export function InvitationWorkspaceClient({
           aria-label="Pemilih Media Undangan"
           className="fixed inset-0 z-[80] bg-black/65 overflow-y-auto p-4 sm:p-8"
         >
-          <div className="max-w-3xl mx-auto bg-[var(--bg-primary)] border border-[var(--border)] p-5 sm:p-6">
+          <div className="max-w-3xl mx-auto rounded-2xl bg-[var(--ws-surface)] border border-[var(--ws-border)] p-5 sm:p-6 shadow-2xl">
             <MediaLibraryPanel
               invitationId={invitation.id}
               canEdit={canEdit}
@@ -1880,7 +1880,7 @@ export function InvitationWorkspaceClient({
                   router.push(target);
                 }
               }}
-              className="px-3.5 py-2 font-body text-xs border border-[var(--status-error)]/50 text-[var(--status-error)] hover:bg-[var(--status-error-bg)] disabled:opacity-50 min-h-[40px] whitespace-nowrap"
+              className="px-3.5 py-2 rounded-[11px] text-xs border border-[var(--status-error)]/50 text-[var(--status-error)] hover:bg-[var(--status-error-bg)] disabled:opacity-50 min-h-[40px] whitespace-nowrap"
             >
               Tinggalkan Tanpa Menyimpan
             </button>
@@ -1891,7 +1891,7 @@ export function InvitationWorkspaceClient({
                 setPendingNavHref(null);
                 setNavFlushError(null);
               }}
-              className="px-3.5 py-2 font-body text-xs border border-[var(--border)] text-[var(--text-primary)] hover:border-[var(--text-primary)] disabled:opacity-50 min-h-[40px] whitespace-nowrap"
+              className="ws-btn-secondary !min-h-[40px] !px-3.5 !text-xs disabled:opacity-50 whitespace-nowrap"
             >
               Tetap di Halaman
             </button>
@@ -1901,7 +1901,7 @@ export function InvitationWorkspaceClient({
               onClick={() => {
                 if (pendingNavHref) void requestInternalNavigate(pendingNavHref);
               }}
-              className="px-4 py-2 font-body text-xs font-medium bg-[var(--text-primary)] text-[var(--bg-primary)] hover:opacity-90 disabled:opacity-50 min-h-[40px] whitespace-nowrap"
+              className="ws-btn-primary !min-h-[40px] !px-4 !text-xs disabled:opacity-50 whitespace-nowrap"
             >
               {flushingNav ? "Menyimpan..." : "Coba Simpan Lagi"}
             </button>

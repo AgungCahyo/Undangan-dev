@@ -101,10 +101,10 @@ function LayoutVariantPicker<T extends string>({
               disabled={disabled}
               aria-pressed={active}
               onClick={() => onChange(opt.value)}
-              className={`min-h-[40px] px-3.5 py-2 border font-body text-xs transition-colors ${
+              className={`min-h-[40px] px-3.5 py-2 rounded-xl border text-xs transition-colors ${
                 active
-                  ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
-                  : "border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--border)]"
+                  ? "border-[var(--ws-primary)] bg-[var(--ws-primary)] text-white font-semibold"
+                  : "border-[var(--ws-border)] bg-[var(--ws-surface)] text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)]"
               }`}
             >
               {opt.label}
@@ -152,8 +152,8 @@ function FeatureCardShell({
   return (
     <article
       data-testid={testId}
-      className={`border bg-[var(--bg-elevated)] transition-colors ${
-        enabled ? "border-[var(--text-primary)]/45" : "border-[var(--border)]"
+      className={`ws-card transition-colors overflow-hidden ${
+        enabled ? "border-[var(--ws-primary)]/40" : ""
       }`}
     >
       <div className="p-4 sm:p-5 space-y-2.5">
@@ -161,24 +161,24 @@ function FeatureCardShell({
           <div className="flex items-start gap-3 min-w-0">
             <span
               aria-hidden="true"
-              className={`hidden sm:inline-flex mt-0.5 h-9 w-9 shrink-0 items-center justify-center border ${
+              className={`hidden sm:inline-flex mt-0.5 h-10 w-10 rounded-xl shrink-0 items-center justify-center border ${
                 enabled
-                  ? "border-[var(--accent)]/50 bg-[var(--accent)]/10 text-[var(--accent)]"
-                  : "border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-tertiary)]"
+                  ? "border-[var(--ws-accent)]/40 bg-[var(--ws-accent-soft)] text-[var(--accent-text)]"
+                  : "border-[var(--ws-border-subtle)] bg-[var(--ws-soft)] text-[var(--ws-text-muted)]"
               }`}
             >
               {icon}
             </span>
             <div className="min-w-0">
-              <h3 className="font-display text-xl text-[var(--text-primary)] leading-snug">
+              <h3 className="text-lg sm:text-xl font-semibold text-[var(--ws-text)] leading-snug">
                 {title}
               </h3>
               {tierLabel ? (
                 <p
-                  className={`font-body text-xs mt-0.5 ${
+                  className={`text-xs mt-0.5 ${
                     isPremiumTier
-                      ? "font-medium text-[var(--accent)]"
-                      : "text-[var(--text-tertiary)]"
+                      ? "font-semibold text-[var(--accent-text)]"
+                      : "text-[var(--ws-text-muted)]"
                   }`}
                 >
                   {tierLabel}
@@ -195,10 +195,10 @@ function FeatureCardShell({
             data-testid={`${testId}-toggle`}
             disabled={disabled}
             onClick={() => onToggle(!enabled)}
-            className={`shrink-0 min-h-[44px] min-w-[78px] px-3 inline-flex items-center justify-center gap-1.5 border font-body text-xs font-medium whitespace-nowrap transition-colors ${
+            className={`shrink-0 min-h-[44px] min-w-[84px] px-3.5 rounded-xl inline-flex items-center justify-center gap-1.5 border text-xs font-semibold whitespace-nowrap transition-colors ${
               enabled
-                ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                : "border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--text-primary)] hover:text-[var(--text-primary)]"
+                ? "border-[var(--ws-primary)] bg-[var(--ws-primary)] text-white"
+                : "border-[var(--ws-border)] bg-[var(--ws-surface)] text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)] hover:text-[var(--ws-text)]"
             } disabled:opacity-45`}
           >
             {enabled ? (
@@ -212,13 +212,13 @@ function FeatureCardShell({
           </button>
         </div>
 
-        <p className="font-body text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed sm:pl-12">
+        <p className="text-xs sm:text-sm text-[var(--ws-text-secondary)] leading-relaxed sm:pl-[52px]">
           {description}
         </p>
       </div>
 
       {enabled && children && (
-        <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-secondary)]/35 px-4 sm:px-5 py-4 space-y-4 sm:pl-[4.25rem]">
+        <div className="border-t border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)]/70 px-4 sm:px-5 py-4 space-y-4 sm:pl-[4.5rem]">
           {children}
         </div>
       )}
@@ -554,37 +554,37 @@ export function BuilderPersonalizationStep({
   return (
     <div className="max-w-4xl mx-auto space-y-6" data-testid="builder-personalization-step">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1.5 max-w-2xl">
-          <h2 className="font-display text-2xl sm:text-3xl font-light text-[var(--text-primary)]">
+        <div className="space-y-1 max-w-2xl">
+          <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[var(--ws-text)]">
             Personalisasi
           </h2>
-          <p className="font-body text-sm text-[var(--text-secondary)]">
+          <p className="text-sm text-[var(--ws-text-secondary)]">
             Atur musik latar, lirik tersinkron, mini game, hitung mundur, dan layanan tambahan untuk memperkaya pengalaman tamu.
           </p>
         </div>
-        <p className="font-body text-xs text-[var(--text-tertiary)] shrink-0 tabular-nums">
+        <p className="text-xs text-[var(--ws-text-muted)] shrink-0 tabular-nums">
           {activeFeatureSummary.length} fitur tambahan aktif
         </p>
       </div>
 
       {/* Desain Undangan & Tata Letak */}
-      <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-4 sm:p-5 space-y-4">
+      <section className="ws-card p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0">
             <span
               aria-hidden="true"
-              className="hidden sm:inline-flex mt-0.5 h-9 w-9 shrink-0 items-center justify-center border border-[var(--accent)]/50 bg-[var(--accent)]/10 text-[var(--accent)]"
+              className="hidden sm:inline-flex mt-0.5 h-10 w-10 rounded-xl shrink-0 items-center justify-center border border-[var(--ws-accent)]/40 bg-[var(--ws-accent-soft)] text-[var(--accent-text)]"
             >
               <LayoutTemplate size={17} />
             </span>
             <div className="min-w-0">
-              <p className="font-body text-[11px] text-[var(--text-tertiary)]">
+              <p className="text-[11px] text-[var(--ws-text-muted)]">
                 Desain undangan aktif
               </p>
-              <h3 className="font-display text-xl text-[var(--text-primary)] leading-snug">
+              <h3 className="text-lg sm:text-xl font-semibold text-[var(--ws-text)] leading-snug">
                 {activeTemplate.displayName}
               </h3>
-              <p className="font-body text-xs text-[var(--text-secondary)]">
+              <p className="text-xs text-[var(--ws-text-secondary)]">
                 {activeTemplate.tagline} · Data dan foto tetap aman saat ganti desain.
               </p>
             </div>
@@ -593,7 +593,7 @@ export function BuilderPersonalizationStep({
             <button
               type="button"
               onClick={onOpenTemplateGallery}
-              className="min-h-[42px] px-4 inline-flex items-center justify-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)] transition-colors whitespace-nowrap"
+              className="ws-btn-secondary !min-h-[42px] !px-4 !text-xs whitespace-nowrap"
             >
               <LayoutTemplate size={14} aria-hidden="true" />
               Ganti Template
@@ -602,8 +602,8 @@ export function BuilderPersonalizationStep({
         </div>
 
         {hasLayoutOptions && (
-          <details className="border-t border-[var(--border-subtle)] pt-3">
-            <summary className="cursor-pointer font-body text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] min-h-[36px] flex items-center">
+          <details className="border-t border-[var(--ws-border-subtle)] pt-3">
+            <summary className="cursor-pointer text-xs font-medium text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] min-h-[36px] flex items-center">
               Atur gaya susunan mempelai, acara &amp; cerita (opsional)
             </summary>
             <div className="pt-3 space-y-4">
@@ -678,12 +678,12 @@ export function BuilderPersonalizationStep({
           onToggle={handleToggleMusic}
         >
           {/* Current Active Song Banner */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] px-3.5 py-2.5">
             <div className="min-w-0">
-              <p className="font-body text-[11px] text-[var(--text-tertiary)]">
+              <p className="text-[11px] text-[var(--ws-text-muted)]">
                 Lagu terpilih saat ini
               </p>
-              <p className="font-body text-sm font-semibold text-[var(--text-primary)] truncate">
+              <p className="text-sm font-semibold text-[var(--ws-text)] truncate">
                 {doc.audio?.title || "Belum dipilih"}
               </p>
             </div>
@@ -691,7 +691,7 @@ export function BuilderPersonalizationStep({
               <button
                 type="button"
                 onClick={() => toggleSamplePreview(doc.audio!.src)}
-                className="min-h-[38px] px-3 inline-flex items-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)]"
+                className="ws-btn-secondary !min-h-[38px] !px-3 !text-xs"
               >
                 {previewingSrc === doc.audio.src ? (
                   <>
@@ -709,14 +709,14 @@ export function BuilderPersonalizationStep({
           </div>
 
           {/* Source Switcher */}
-          <div className="inline-flex border border-[var(--border)] bg-[var(--bg-elevated)]">
+          <div className="inline-flex rounded-xl bg-[var(--ws-soft)] p-1">
             <button
               type="button"
               onClick={() => setMusicSourceTab("library")}
-              className={`min-h-[38px] px-3.5 font-body text-xs whitespace-nowrap transition-colors ${
+              className={`min-h-[36px] px-3.5 rounded-lg text-xs whitespace-nowrap transition-colors ${
                 musicSourceTab === "library"
-                  ? "bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
+                  : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
               }`}
             >
               Koleksi Lagu
@@ -724,10 +724,10 @@ export function BuilderPersonalizationStep({
             <button
               type="button"
               onClick={() => setMusicSourceTab("upload")}
-              className={`min-h-[38px] px-3.5 border-l border-[var(--border)] font-body text-xs whitespace-nowrap transition-colors ${
+              className={`min-h-[36px] px-3.5 rounded-lg text-xs whitespace-nowrap transition-colors ${
                 musicSourceTab === "upload"
-                  ? "bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
+                  : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
               }`}
             >
               Unggah MP3
@@ -735,7 +735,7 @@ export function BuilderPersonalizationStep({
           </div>
 
           {musicSourceTab === "library" ? (
-            <div className="grid gap-2.5 sm:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-3">
               {libraryTracks.map((track) => {
                 const selected =
                   doc.audio?.sourceType !== "custom" &&
@@ -745,10 +745,10 @@ export function BuilderPersonalizationStep({
                 return (
                   <div
                     key={track.id}
-                    className={`border p-3 flex flex-col justify-between gap-3 bg-[var(--bg-elevated)] ${
+                    className={`rounded-2xl border p-3 flex flex-col justify-between gap-3 bg-[var(--ws-surface)] transition-colors ${
                       selected
-                        ? "border-[var(--text-primary)] ring-1 ring-[var(--text-primary)]/15"
-                        : "border-[var(--border-subtle)]"
+                        ? "border-[var(--ws-primary)] ring-2 ring-[var(--ws-primary)]/15"
+                        : "border-[var(--ws-border-subtle)]"
                     }`}
                   >
                     <div className="space-y-1.5">
@@ -757,17 +757,17 @@ export function BuilderPersonalizationStep({
                         <img
                           src={track.coverUrl}
                           alt=""
-                          className="h-20 w-full object-cover border border-[var(--border-subtle)] bg-[var(--bg-secondary)]"
+                          className="h-20 w-full rounded-xl object-cover border border-[var(--ws-border-subtle)] bg-[var(--ws-soft)]"
                         />
                       )}
-                      <p className="font-body text-xs font-semibold text-[var(--text-primary)]">
+                      <p className="text-xs font-semibold text-[var(--ws-text)]">
                         {track.title}
                       </p>
-                      <p className="font-body text-[11px] text-[var(--text-tertiary)] tabular-nums">
+                      <p className="text-[11px] text-[var(--ws-text-muted)] tabular-nums">
                         {track.mood} · {track.durationLabel}
                       </p>
                       {track.hasSyncedLyrics && (
-                        <p className="font-body text-[11px] text-[var(--accent)] font-medium">
+                        <p className="text-[11px] text-[var(--accent-text)] font-medium">
                           Mendukung Lirik Tersinkron
                         </p>
                       )}
@@ -778,7 +778,7 @@ export function BuilderPersonalizationStep({
                         type="button"
                         aria-label={playing ? `Hentikan ${track.title}` : `Putar ${track.title}`}
                         onClick={() => toggleSamplePreview(track.src)}
-                        className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center border border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-primary)] hover:border-[var(--text-primary)]"
+                        className="min-h-[38px] min-w-[38px] rounded-xl inline-flex items-center justify-center border border-[var(--ws-border)] bg-[var(--ws-canvas)] text-[var(--ws-text)] hover:bg-[var(--ws-soft)]"
                       >
                         {playing ? <Pause size={13} /> : <Play size={13} />}
                       </button>
@@ -786,10 +786,10 @@ export function BuilderPersonalizationStep({
                         type="button"
                         disabled={!canEdit}
                         onClick={() => selectCuratedTrack(track)}
-                        className={`min-h-[36px] flex-1 px-2.5 font-body text-xs font-medium border transition-colors ${
+                        className={`min-h-[38px] flex-1 px-2.5 rounded-xl text-xs font-semibold border transition-colors ${
                           selected
-                            ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                            : "border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-primary)] hover:border-[var(--text-primary)]"
+                            ? "border-[var(--ws-primary)] bg-[var(--ws-primary)] text-white"
+                            : "border-[var(--ws-border)] bg-[var(--ws-canvas)] text-[var(--ws-text)] hover:bg-[var(--ws-soft)]"
                         }`}
                       >
                         {selected ? "Terpilih" : "Pilih Lagu"}
@@ -801,12 +801,12 @@ export function BuilderPersonalizationStep({
             </div>
           ) : (
             <div className="space-y-3">
-              <div className="border border-dashed border-[var(--border)] bg-[var(--bg-elevated)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="rounded-2xl border border-dashed border-[var(--ws-border)] bg-[var(--ws-surface)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="space-y-0.5">
-                  <p className="font-body text-xs font-semibold text-[var(--text-primary)]">
+                  <p className="text-xs font-semibold text-[var(--ws-text)]">
                     Unggah Berkas MP3 / M4A (Maks. 10 MB)
                   </p>
-                  <p className="font-body text-[11px] text-[var(--text-tertiary)]">
+                  <p className="text-[11px] text-[var(--ws-text-muted)]">
                     {CUSTOM_AUDIO_RIGHTS_NOTICE}
                   </p>
                 </div>
@@ -826,7 +826,7 @@ export function BuilderPersonalizationStep({
                       type="button"
                       disabled={uploading}
                       onClick={() => fileInputRef.current?.click()}
-                      className="min-h-[40px] px-4 shrink-0 inline-flex items-center justify-center gap-1.5 bg-[var(--text-primary)] text-[var(--bg-primary)] font-body text-xs font-medium hover:opacity-90 disabled:opacity-50"
+                      className="ws-btn-primary !min-h-[40px] !px-4 !text-xs shrink-0 disabled:opacity-50"
                     >
                       <Upload size={13} />
                       {uploading ? "Mengunggah..." : "Pilih Berkas Audio"}
@@ -836,11 +836,11 @@ export function BuilderPersonalizationStep({
               </div>
 
               {uploadError && (
-                <p className="font-body text-xs text-red-700">{uploadError}</p>
+                <p className="text-xs text-red-700">{uploadError}</p>
               )}
 
               {loadingAssets ? (
-                <p className="font-body text-xs text-[var(--text-tertiary)]">
+                <p className="text-xs text-[var(--ws-text-muted)]">
                   Memuat audio yang sudah diunggah...
                 </p>
               ) : (
@@ -851,16 +851,16 @@ export function BuilderPersonalizationStep({
                       return (
                         <div
                           key={asset.id}
-                          className="flex items-center justify-between gap-2 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2"
+                          className="flex items-center justify-between gap-2 rounded-xl border border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] px-3 py-2"
                         >
-                          <span className="font-body text-xs text-[var(--text-primary)] truncate">
+                          <span className="text-xs text-[var(--ws-text)] truncate">
                             {asset.altText || "Audio Unggahan"}
                           </span>
                           <div className="flex items-center gap-2 shrink-0">
                             <button
                               type="button"
                               onClick={() => toggleSamplePreview(asset.publicUrl)}
-                              className="min-h-[34px] px-2.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-[11px] text-[var(--text-primary)]"
+                              className="min-h-[34px] px-2.5 rounded-lg border border-[var(--ws-border)] bg-[var(--ws-canvas)] text-[11px] text-[var(--ws-text)]"
                             >
                               {previewingSrc === asset.publicUrl ? "Stop" : "Putar"}
                             </button>
@@ -868,10 +868,10 @@ export function BuilderPersonalizationStep({
                               type="button"
                               disabled={!canEdit}
                               onClick={() => selectCustomAudio(asset)}
-                              className={`min-h-[34px] px-3 font-body text-[11px] font-medium border ${
+                              className={`min-h-[34px] px-3 rounded-lg text-[11px] font-semibold border ${
                                 active
-                                  ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                                  : "border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-primary)]"
+                                  ? "border-[var(--ws-primary)] bg-[var(--ws-primary)] text-white"
+                                  : "border-[var(--ws-border)] bg-[var(--ws-canvas)] text-[var(--ws-text)]"
                               }`}
                             >
                               {active ? "Terpilih" : "Gunakan"}
@@ -887,8 +887,8 @@ export function BuilderPersonalizationStep({
           )}
 
           {/* Simple Player Appearance */}
-          <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
-            <p className="font-body text-xs font-semibold text-[var(--text-primary)]">
+          <div className="space-y-2 border-t border-[var(--ws-border-subtle)] pt-3">
+            <p className="text-xs font-semibold text-[var(--ws-text)]">
               Gaya Tombol Pemutar
             </p>
             <div className="flex flex-wrap gap-2">
@@ -908,10 +908,10 @@ export function BuilderPersonalizationStep({
                           : undefined,
                       }))
                     }
-                    className={`min-h-[38px] px-3 border font-body text-xs transition-colors ${
+                    className={`min-h-[38px] px-3 rounded-xl border text-xs transition-colors ${
                       active
-                        ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
-                        : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border)]"
+                        ? "border-[var(--ws-primary)] bg-[var(--ws-primary)] text-white font-semibold"
+                        : "border-[var(--ws-border)] bg-[var(--ws-surface)] text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)]"
                     }`}
                   >
                     {look.label}
@@ -922,11 +922,11 @@ export function BuilderPersonalizationStep({
           </div>
 
           {/* Optional Collapsed Playback Details (keeps non-technical couples relaxed) */}
-          <div className="border-t border-[var(--border-subtle)] pt-2.5">
+          <div className="border-t border-[var(--ws-border-subtle)] pt-2.5">
             <button
               type="button"
               onClick={() => setShowExtraAudioSettings((prev) => !prev)}
-              className="font-body text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline underline-offset-4"
+              className="text-xs text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] underline underline-offset-4"
             >
               {showExtraAudioSettings
                 ? "Sembunyikan pengaturan pemutaran"
@@ -934,8 +934,8 @@ export function BuilderPersonalizationStep({
             </button>
 
             {showExtraAudioSettings && doc.audio && (
-              <div className="mt-3 grid gap-3 sm:grid-cols-3 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5">
-                <label className="flex items-center gap-2 font-body text-xs text-[var(--text-primary)] cursor-pointer">
+              <div className="mt-3 grid gap-3 sm:grid-cols-3 rounded-xl border border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] p-3.5">
+                <label className="flex items-center gap-2 text-xs text-[var(--ws-text)] cursor-pointer">
                   <input
                     type="checkbox"
                     disabled={!canEdit}
@@ -950,11 +950,11 @@ export function BuilderPersonalizationStep({
                           : d
                       )
                     }
-                    className="h-4 w-4 accent-[var(--accent)]"
+                    className="h-4 w-4 accent-[var(--ws-primary)]"
                   />
                   Putar otomatis saat dibuka
                 </label>
-                <label className="flex items-center gap-2 font-body text-xs text-[var(--text-primary)] cursor-pointer">
+                <label className="flex items-center gap-2 text-xs text-[var(--ws-text)] cursor-pointer">
                   <input
                     type="checkbox"
                     disabled={!canEdit}
@@ -966,12 +966,12 @@ export function BuilderPersonalizationStep({
                           : d
                       )
                     }
-                    className="h-4 w-4 accent-[var(--accent)]"
+                    className="h-4 w-4 accent-[var(--ws-primary)]"
                   />
                   Ulangi lagu terus-menerus
                 </label>
                 <div className="space-y-1">
-                  <div className="flex justify-between font-body text-[11px] text-[var(--text-secondary)] tabular-nums">
+                  <div className="flex justify-between text-[11px] text-[var(--ws-text-secondary)] tabular-nums">
                     <span>Volume</span>
                     <span>{Math.round((doc.audio.volume ?? 0.75) * 100)}%</span>
                   </div>
@@ -997,7 +997,7 @@ export function BuilderPersonalizationStep({
                         "personalization:audio:vol"
                       )
                     }
-                    className="w-full accent-[var(--accent)]"
+                    className="w-full accent-[var(--ws-primary)]"
                   />
                 </div>
               </div>
@@ -1017,10 +1017,10 @@ export function BuilderPersonalizationStep({
         >
           <div className="space-y-3">
             {!isMusicEnabled || !hasCuratedLyricsTrack ? (
-              <div className="border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <p className="font-body text-xs text-[var(--text-secondary)] leading-relaxed">
+              <div className="rounded-xl border border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p className="text-xs text-[var(--ws-text-secondary)] leading-relaxed">
                   Lirik tersinkron otomatis tersedia pada lagu{" "}
-                  <strong className="text-[var(--text-primary)]">
+                  <strong className="text-[var(--ws-text)]">
                     {firstTrackWithLyrics?.title || "You and Me (Acoustic Ballad)"}
                   </strong>
                   . Lagu lain atau MP3 pribadi tetap diputar tanpa lirik.
@@ -1033,7 +1033,7 @@ export function BuilderPersonalizationStep({
                         alsoEnableLyrics: true,
                       })
                     }
-                    className="min-h-[38px] px-3.5 shrink-0 bg-[var(--text-primary)] text-[var(--bg-primary)] font-body text-xs font-medium hover:opacity-90 whitespace-nowrap"
+                    className="ws-btn-primary !min-h-[38px] !px-3.5 !text-xs shrink-0 whitespace-nowrap"
                   >
                     Gunakan Lagu Dengan Lirik
                   </button>
@@ -1076,11 +1076,11 @@ export function BuilderPersonalizationStep({
           onToggle={(next) => handleToggleSectionFeature("countdown", next)}
         >
           <div className="grid gap-3 sm:grid-cols-2 items-end">
-            <div className="border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-2.5">
-              <p className="font-body text-[11px] text-[var(--text-tertiary)]">
+            <div className="rounded-xl border border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] px-3.5 py-2.5">
+              <p className="text-[11px] text-[var(--ws-text-muted)]">
                 Target tanggal utama
               </p>
-              <p className="font-body text-xs font-semibold text-[var(--text-primary)] mt-0.5">
+              <p className="text-xs font-semibold text-[var(--ws-text)] mt-0.5">
                 {formatIndonesianDisplayDate(doc.wedding.date) || "Belum diatur"}
               </p>
             </div>
@@ -1088,7 +1088,7 @@ export function BuilderPersonalizationStep({
               <div>
                 <label
                   htmlFor="p-countdown-msg"
-                  className="block font-body text-xs font-semibold text-[var(--text-primary)] mb-1"
+                  className="block text-xs font-semibold text-[var(--ws-text)] mb-1"
                 >
                   Pesan Saat Hari Acara Tiba
                 </label>
@@ -1118,7 +1118,7 @@ export function BuilderPersonalizationStep({
                       "personalization:countdown:msg"
                     );
                   }}
-                  className="input-box !min-h-[42px] !text-base sm:!text-sm"
+                  className="ws-input !min-h-[42px] !text-base sm:!text-sm"
                 />
               </div>
             )}
@@ -1142,7 +1142,7 @@ export function BuilderPersonalizationStep({
           }
         >
           <div className="space-y-3">
-            <p className="font-body text-xs text-[var(--text-secondary)]">
+            <p className="text-xs text-[var(--ws-text-secondary)]">
               Tombol PhotoBooth akan tersedia pada undangan agar tamu dapat mengambil foto dengan
               bingkai bertema {doc.couple.displayPair || "acara Anda"}.
             </p>
@@ -1153,8 +1153,8 @@ export function BuilderPersonalizationStep({
               displayDate={formatIndonesianDisplayDate(doc.wedding.date || "")}
             />
             {!photoBoothEntitled && (
-              <div className="flex flex-wrap items-center justify-between gap-2 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-2.5">
-                <p className="font-body text-[11px] text-[var(--text-secondary)] leading-relaxed">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] px-3.5 py-2.5">
+                <p className="text-[11px] text-[var(--ws-text-secondary)] leading-relaxed">
                   {isResellerWorkspace
                     ? "Fitur ini adalah layanan tambahan opsional. Aktifkan langsung dengan saldo poin reseller di halaman publikasi undangan ini — tanpa kehilangan perubahan draft."
                     : "Fitur ini adalah layanan tambahan opsional yang mengikuti masa aktif undangan. Aktifkan langsung di halaman publikasi undangan ini — pilihan Anda ikut terbawa."}
@@ -1168,7 +1168,7 @@ export function BuilderPersonalizationStep({
                       `/dashboard/${encodeURIComponent(invitationId)}/publish?addon=photobooth`
                     );
                   }}
-                  className="font-body text-xs font-medium text-[var(--accent)] underline underline-offset-4 hover:opacity-80 whitespace-nowrap shrink-0"
+                  className="text-xs font-medium text-[var(--accent-text)] underline underline-offset-4 hover:opacity-80 whitespace-nowrap shrink-0"
                 >
                   {isResellerWorkspace
                     ? "Aktifkan di Halaman Publikasi"

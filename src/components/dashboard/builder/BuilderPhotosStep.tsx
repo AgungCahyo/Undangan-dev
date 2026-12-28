@@ -84,10 +84,10 @@ export function BuilderPhotosStep({
   return (
     <div className="max-w-5xl mx-auto space-y-8" data-testid="builder-photos-step">
       <div className="space-y-1.5">
-        <h2 className="font-display text-2xl sm:text-3xl font-light text-[var(--text-primary)]">
+        <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[var(--ws-text)]">
           Pusat Pengelolaan Foto
         </h2>
-        <p className="font-body text-sm text-[var(--text-secondary)] max-w-2xl">
+        <p className="text-sm text-[var(--ws-text-secondary)] max-w-2xl">
           Semua foto undangan dikelola dari satu tempat. Ketuk &ldquo;Sesuaikan Foto&rdquo; pada
           foto mana pun untuk mengganti, memotong, memperbesar, atau memposisikan fokus wajah.
         </p>
@@ -96,18 +96,18 @@ export function BuilderPhotosStep({
       {/* 1. Primary Couple & Cover Photos */}
       <section className="space-y-3.5">
         <div>
-          <h3 className="font-body text-xs font-semibold uppercase tracking-[0.12em] text-[var(--text-secondary)]">
+          <h3 className="text-sm font-semibold text-[var(--ws-text)]">
             Foto Utama Undangan
           </h3>
-          <p className="font-body text-xs text-[var(--text-tertiary)] mt-0.5">
+          <p className="text-xs text-[var(--ws-text-muted)] mt-0.5">
             Digunakan pada sampul pembuka dan bagian profil kedua mempelai.
           </p>
         </div>
 
         <div className="grid gap-4 sm:gap-5 grid-cols-1 sm:grid-cols-3">
           {/* Cover Photo */}
-          <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-3.5 space-y-3">
-            <div className="aspect-[4/5] overflow-hidden bg-[var(--muted)] border border-[var(--border-subtle)] flex items-center justify-center">
+          <div className="ws-card p-3.5 sm:p-4 space-y-3">
+            <div className="aspect-[4/5] rounded-xl overflow-hidden bg-[var(--ws-soft)] border border-[var(--ws-border-subtle)] flex items-center justify-center">
               {doc.cover.image.trim() ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -127,18 +127,18 @@ export function BuilderPhotosStep({
                 />
               ) : (
                 <div className="px-4 text-center space-y-1.5">
-                  <ImagePlus size={22} className="mx-auto text-[var(--text-tertiary)]" aria-hidden="true" />
-                  <p className="font-body text-xs text-[var(--text-tertiary)]">
+                  <ImagePlus size={22} className="mx-auto text-[var(--ws-text-muted)]" aria-hidden="true" />
+                  <p className="text-xs text-[var(--ws-text-muted)]">
                     Foto sampul belum diunggah
                   </p>
                 </div>
               )}
             </div>
             <div>
-              <p className="font-body text-sm font-semibold text-[var(--text-primary)]">
+              <p className="text-sm font-semibold text-[var(--ws-text)]">
                 Sampul Pembuka
               </p>
-              <p className="font-body text-xs text-[var(--text-tertiary)] truncate">
+              <p className="text-xs text-[var(--ws-text-muted)] truncate">
                 {getPhotoAdjustmentSummary(doc.cover.mediaStyle)}
               </p>
             </div>
@@ -165,7 +165,7 @@ export function BuilderPhotosStep({
                       })),
                   })
                 }
-                className="min-h-[44px] w-full inline-flex items-center justify-center gap-1.5 border border-[var(--text-primary)] bg-[var(--bg-primary)] font-body text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--text-primary)] hover:text-[var(--bg-primary)] transition-colors"
+                className="ws-btn-secondary w-full !min-h-[44px] !text-xs"
               >
                 <Crop size={14} aria-hidden="true" />
                 Sesuaikan Foto
@@ -183,9 +183,9 @@ export function BuilderPhotosStep({
             return (
               <div
                 key={side}
-                className="border border-[var(--border)] bg-[var(--bg-elevated)] p-3.5 space-y-3"
+                className="ws-card p-3.5 sm:p-4 space-y-3"
               >
-                <div className="aspect-[4/5] overflow-hidden bg-[var(--muted)] border border-[var(--border-subtle)] flex items-center justify-center">
+                <div className="aspect-[4/5] rounded-xl overflow-hidden bg-[var(--ws-soft)] border border-[var(--ws-border-subtle)] flex items-center justify-center">
                   {person.photo.trim() ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -205,18 +205,18 @@ export function BuilderPhotosStep({
                     />
                   ) : (
                     <div className="px-4 text-center space-y-1.5">
-                      <ImagePlus size={22} className="mx-auto text-[var(--text-tertiary)]" aria-hidden="true" />
-                      <p className="font-body text-xs text-[var(--text-tertiary)]">
+                      <ImagePlus size={22} className="mx-auto text-[var(--ws-text-muted)]" aria-hidden="true" />
+                      <p className="text-xs text-[var(--ws-text-muted)]">
                         Foto belum diunggah
                       </p>
                     </div>
                   )}
                 </div>
                 <div>
-                  <p className="font-body text-sm font-semibold text-[var(--text-primary)] truncate">
+                  <p className="text-sm font-semibold text-[var(--ws-text)] truncate">
                     {title}
                   </p>
-                  <p className="font-body text-xs text-[var(--text-tertiary)] truncate">
+                  <p className="text-xs text-[var(--ws-text-muted)] truncate">
                     {getPhotoAdjustmentSummary(person.mediaStyle)}
                   </p>
                 </div>
@@ -246,7 +246,7 @@ export function BuilderPhotosStep({
                           })),
                       })
                     }
-                    className="min-h-[44px] w-full inline-flex items-center justify-center gap-1.5 border border-[var(--text-primary)] bg-[var(--bg-primary)] font-body text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--text-primary)] hover:text-[var(--bg-primary)] transition-colors"
+                    className="ws-btn-secondary w-full !min-h-[44px] !text-xs"
                   >
                     <Crop size={14} aria-hidden="true" />
                     Sesuaikan Foto
@@ -260,12 +260,12 @@ export function BuilderPhotosStep({
 
       {/* 2. Optional Image Break / Banner Photos */}
       {imageBreakSections.length > 0 && (
-        <section className="space-y-3.5 border-t border-[var(--border-subtle)] pt-6">
+        <section className="space-y-3.5 border-t border-[var(--ws-border-subtle)] pt-6">
           <div>
-            <h3 className="font-body text-xs font-semibold uppercase tracking-[0.12em] text-[var(--text-secondary)]">
+            <h3 className="text-sm font-semibold text-[var(--ws-text)]">
               Foto Jeda / Banner
             </h3>
-            <p className="font-body text-xs text-[var(--text-tertiary)] mt-0.5">
+            <p className="text-xs text-[var(--ws-text-muted)] mt-0.5">
               Foto pemisah lebar di antara bagian undangan pada template{" "}
               {activeTemplate.displayName}.
             </p>
@@ -276,9 +276,9 @@ export function BuilderPhotosStep({
               return (
                 <div
                   key={sec.id}
-                  className="border border-[var(--border)] bg-[var(--bg-elevated)] p-3.5 space-y-3"
+                  className="ws-card p-3.5 sm:p-4 space-y-3"
                 >
-                  <div className="aspect-[16/9] overflow-hidden bg-[var(--muted)] border border-[var(--border-subtle)] flex items-center justify-center">
+                  <div className="aspect-[16/9] rounded-xl overflow-hidden bg-[var(--ws-soft)] border border-[var(--ws-border-subtle)] flex items-center justify-center">
                     {sec.props.image.trim() ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
@@ -302,8 +302,8 @@ export function BuilderPhotosStep({
                       />
                     ) : (
                       <div className="px-4 text-center space-y-1">
-                        <ImagePlus size={20} className="mx-auto text-[var(--text-tertiary)]" aria-hidden="true" />
-                        <p className="font-body text-xs text-[var(--text-tertiary)]">
+                        <ImagePlus size={20} className="mx-auto text-[var(--ws-text-muted)]" aria-hidden="true" />
+                        <p className="text-xs text-[var(--ws-text-muted)]">
                           Banner belum diunggah
                         </p>
                       </div>
@@ -311,16 +311,16 @@ export function BuilderPhotosStep({
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="font-body text-sm font-semibold text-[var(--text-primary)] truncate">
+                      <p className="text-sm font-semibold text-[var(--ws-text)] truncate">
                         Foto Banner #{idx + 1}
                       </p>
-                      <p className="font-body text-xs text-[var(--text-tertiary)] truncate">
+                      <p className="text-xs text-[var(--ws-text-muted)] truncate">
                         {sec.visible ? "Ditampilkan" : "Disembunyikan"} ·{" "}
                         {getPhotoAdjustmentSummary(sec.props.mediaStyle)}
                       </p>
                     </div>
                     {canEdit && (
-                      <label className="inline-flex items-center gap-1.5 font-body text-xs text-[var(--text-secondary)] cursor-pointer shrink-0 min-h-[36px]">
+                      <label className="inline-flex items-center gap-1.5 text-xs text-[var(--ws-text-secondary)] cursor-pointer shrink-0 min-h-[36px]">
                         <input
                           type="checkbox"
                           checked={sec.visible}
@@ -332,7 +332,7 @@ export function BuilderPhotosStep({
                               ),
                             }))
                           }
-                          className="h-4 w-4 accent-[var(--accent)]"
+                          className="h-4 w-4 accent-[var(--ws-primary)]"
                         />
                         Tampil
                       </label>
@@ -361,7 +361,7 @@ export function BuilderPhotosStep({
                         `photos:banner:${sec.id}:caption`
                       )
                     }
-                    className="input-box !min-h-[42px] !text-base sm:!text-xs"
+                    className="ws-input !min-h-[42px] !text-base sm:!text-xs"
                   />
                   {canEdit && (
                     <button
@@ -392,7 +392,7 @@ export function BuilderPhotosStep({
                             })),
                         })
                       }
-                      className="min-h-[40px] w-full inline-flex items-center justify-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)]"
+                      className="ws-btn-secondary w-full !min-h-[42px] !text-xs"
                     >
                       <Crop size={13} aria-hidden="true" />
                       Sesuaikan Foto Banner
@@ -406,11 +406,11 @@ export function BuilderPhotosStep({
       )}
 
       {/* 3. Gallery Photos (Centralized: enable, add, caption, reorder, adjust, layout, remove) */}
-      <section className="space-y-4 border-t border-[var(--border-subtle)] pt-6">
+      <section className="space-y-4 border-t border-[var(--ws-border-subtle)] pt-6">
         {!gallerySection || gallerySection.type !== "gallery" ? (
-          <div className="border border-dashed border-[var(--border)] bg-[var(--bg-elevated)] p-6 text-center space-y-3">
-            <h3 className="font-display text-xl text-[var(--text-primary)]">Galeri Foto</h3>
-            <p className="font-body text-xs text-[var(--text-secondary)] max-w-md mx-auto">
+          <div className="rounded-2xl border border-dashed border-[var(--ws-border)] bg-[var(--ws-surface)] p-6 text-center space-y-3">
+            <h3 className="text-xl font-semibold text-[var(--ws-text)]">Galeri Foto</h3>
+            <p className="text-xs text-[var(--ws-text-secondary)] max-w-md mx-auto">
               Template ini belum mengaktifkan bagian galeri. Anda dapat mengaktifkannya kapan saja
               untuk menampilkan foto pre-wedding Anda.
             </p>
@@ -418,7 +418,7 @@ export function BuilderPhotosStep({
               <button
                 type="button"
                 onClick={activateGallerySection}
-                className="min-h-[44px] px-5 inline-flex items-center justify-center gap-1.5 bg-[var(--text-primary)] text-[var(--bg-primary)] font-body text-xs font-medium hover:opacity-90"
+                className="ws-btn-primary !min-h-[44px] !px-5 !text-xs"
               >
                 <ImagePlus size={14} aria-hidden="true" />
                 Aktifkan Galeri Foto
@@ -429,10 +429,10 @@ export function BuilderPhotosStep({
           <>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="font-body text-xs font-semibold uppercase tracking-[0.12em] text-[var(--text-secondary)]">
+                <h3 className="text-sm font-semibold text-[var(--ws-text)]">
                   Galeri Foto ({gallerySection.props.items.length})
                 </h3>
-                <p className="font-body text-xs text-[var(--text-tertiary)] mt-0.5">
+                <p className="text-xs text-[var(--ws-text-muted)] mt-0.5">
                   Tambah, urutkan, beri keterangan, atau sesuaikan bingkai foto di{" "}
                   {activeTemplate.displayName}.
                 </p>
@@ -454,7 +454,7 @@ export function BuilderPhotosStep({
                       ]);
                     })
                   }
-                  className="min-h-[44px] px-4 inline-flex items-center gap-1.5 bg-[var(--text-primary)] text-[var(--bg-primary)] font-body text-xs font-medium hover:opacity-90 transition-opacity"
+                  className="ws-btn-primary !min-h-[44px] !px-4 !text-xs"
                 >
                   <ImagePlus size={14} aria-hidden="true" />
                   Tambah Foto
@@ -462,12 +462,12 @@ export function BuilderPhotosStep({
               )}
             </div>
 
-            <label className="flex items-start justify-between gap-3 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-3 cursor-pointer min-h-[48px]">
+            <label className="rounded-2xl flex items-start justify-between gap-3 border border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] px-4 py-3 cursor-pointer min-h-[48px]">
               <div className="min-w-0">
-                <span className="block font-body text-xs font-semibold text-[var(--text-primary)]">
+                <span className="block text-xs font-semibold text-[var(--ws-text)]">
                   Tampilkan galeri foto di undangan
                 </span>
-                <span className="block font-body text-[11px] text-[var(--text-tertiary)] mt-0.5">
+                <span className="block text-[11px] text-[var(--ws-text-muted)] mt-0.5">
                   Sembunyikan sementara jika Anda belum ingin memajang koleksi foto pre-wedding.
                 </span>
               </div>
@@ -483,7 +483,7 @@ export function BuilderPhotosStep({
                     ),
                   }))
                 }
-                className="mt-0.5 h-4 w-4 accent-[var(--accent)] shrink-0"
+                className="mt-0.5 h-4 w-4 accent-[var(--ws-primary)] shrink-0"
               />
             </label>
 
@@ -491,9 +491,9 @@ export function BuilderPhotosStep({
               {gallerySection.props.items.map((item, idx) => (
                 <div
                   key={String(item.id)}
-                  className="border border-[var(--border)] bg-[var(--bg-elevated)] p-3 space-y-2.5"
+                  className="ws-card p-3 space-y-2.5"
                 >
-                  <div className="aspect-square overflow-hidden bg-[var(--muted)] border border-[var(--border-subtle)] flex items-center justify-center">
+                  <div className="aspect-square rounded-xl overflow-hidden bg-[var(--ws-soft)] border border-[var(--ws-border-subtle)] flex items-center justify-center">
                     {item.src.trim() ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
@@ -563,14 +563,14 @@ export function BuilderPhotosStep({
                                   );
                                   setConfirmDeleteGalleryId(null);
                                 }}
-                                className="min-h-[36px] px-2 bg-red-700 text-white font-body text-[11px] font-medium hover:bg-red-800"
+                                className="min-h-[36px] px-2.5 rounded-lg bg-red-700 text-white text-[11px] font-medium hover:bg-red-800"
                               >
                                 Hapus
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteGalleryId(null)}
-                                className="min-h-[36px] px-2 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                                className="min-h-[36px] px-2.5 rounded-lg border border-[var(--ws-border)] bg-[var(--ws-surface)] text-[11px] text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
                               >
                                 Batal
                               </button>
@@ -590,7 +590,7 @@ export function BuilderPhotosStep({
                                   );
                                 }
                               }}
-                              className="min-h-[40px] min-w-[36px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-red-700"
+                              className="min-h-[40px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-[var(--ws-text-muted)] hover:text-red-700"
                             >
                               <Trash2 size={14} />
                             </button>
@@ -614,7 +614,7 @@ export function BuilderPhotosStep({
                         `photos:gal:${item.id}:alt`
                       )
                     }
-                    className="input-box !min-h-[42px] !py-1.5 !text-base sm:!text-xs"
+                    className="ws-input !min-h-[42px] !py-1.5 !text-base sm:!text-xs"
                   />
 
                   {canEdit && (
@@ -646,7 +646,7 @@ export function BuilderPhotosStep({
                             ),
                         })
                       }
-                      className="min-h-[40px] w-full inline-flex items-center justify-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-xs text-[var(--text-primary)] hover:border-[var(--text-primary)] transition-colors"
+                      className="ws-btn-secondary w-full !min-h-[40px] !text-xs"
                     >
                       <Crop size={12} aria-hidden="true" />
                       Sesuaikan / Ganti
@@ -657,8 +657,8 @@ export function BuilderPhotosStep({
             </div>
 
             {galleryLayouts.length > 1 && (
-              <div className="space-y-2 border-t border-[var(--border-subtle)] pt-4">
-                <p className="font-body text-xs font-semibold text-[var(--text-primary)]">
+              <div className="space-y-2 border-t border-[var(--ws-border-subtle)] pt-4">
+                <p className="text-xs font-semibold text-[var(--ws-text)]">
                   Susunan Galeri
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -688,10 +688,10 @@ export function BuilderPhotosStep({
                             ),
                           }))
                         }
-                        className={`min-h-[40px] px-3.5 py-2 border font-body text-xs transition-colors ${
+                        className={`min-h-[40px] px-3.5 py-2 rounded-xl border text-xs transition-colors ${
                           active
-                            ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
-                            : "border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--border)]"
+                            ? "border-[var(--ws-primary)] bg-[var(--ws-primary)] text-white font-semibold"
+                            : "border-[var(--ws-border)] bg-[var(--ws-surface)] text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)]"
                         }`}
                       >
                         {opt.label}

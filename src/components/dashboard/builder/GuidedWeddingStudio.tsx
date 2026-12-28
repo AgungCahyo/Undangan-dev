@@ -2342,14 +2342,10 @@ export function GuidedWeddingStudio({
               </button>
             </div>
           ) : (
-            <button
-              type="button"
-              onClick={onOpenPhotosStep}
-              className="ws-btn-primary !min-h-[42px] !px-4 !text-xs ml-auto"
-            >
-              <span>Selesai, lanjut ke Foto</span>
-              <ArrowRight size={14} aria-hidden="true" />
-            </button>
+            <span className="text-xs font-medium text-[var(--accent-text)] ml-auto inline-flex items-center gap-1.5">
+              <Check size={14} aria-hidden="true" />
+              Semua bagian isi selesai — lanjutkan ke tahap Foto di bawah
+            </span>
           )}
         </div>
       </section>

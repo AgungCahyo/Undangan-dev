@@ -156,17 +156,15 @@ const BuilderTemplateCard = memo(function BuilderTemplateCard({
   return (
     <article
       data-testid={`template-card-${tpl.id}`}
-      className="group flex flex-col border-b border-[var(--border)] pb-5"
+      className={`group ws-card p-3.5 sm:p-4 flex flex-col transition-all ${
+        isSelected ? "ring-2 ring-[var(--ws-primary)] border-[var(--ws-primary)]" : ""
+      }`}
     >
       <button
         type="button"
         onClick={() => onPreview(tpl.id)}
         aria-label={`Lihat contoh desain ${tpl.displayName}`}
-        className={`relative aspect-[4/3] w-full overflow-hidden bg-[var(--bg-secondary)] border text-left cursor-pointer transition-colors ${
-          isSelected
-            ? "border-[var(--text-primary)] ring-1 ring-[var(--text-primary)]/20"
-            : "border-[var(--border-subtle)] group-hover:border-[var(--text-secondary)]"
-        }`}
+        className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-[var(--ws-soft)] border border-[var(--ws-border-subtle)] text-left cursor-pointer transition-colors"
       >
         {catalog?.previewImage ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -183,56 +181,52 @@ const BuilderTemplateCard = memo(function BuilderTemplateCard({
         ) : null}
 
         {isSelected && (
-          <div className="absolute top-3 right-3 inline-flex items-center gap-1 bg-[var(--surface-ink)] text-[var(--surface-ink-fg)] px-2.5 py-1 font-body text-[11px] font-medium">
+          <div className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-[var(--ws-primary)] text-white px-3 py-1 text-[11px] font-semibold shadow-sm">
             <Check size={12} aria-hidden="true" />
             Dipilih
           </div>
         )}
       </button>
 
-      <div className="pt-4 flex-1 flex flex-col justify-between gap-4">
+      <div className="pt-3.5 flex-1 flex flex-col justify-between gap-4">
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-2 font-body text-[11px] uppercase tracking-[0.14em] text-[var(--text-tertiary)]">
+          <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-[var(--ws-text-muted)]">
             <span>{categoryLabel}</span>
-            <span className="inline-flex items-center gap-1 shrink-0">
+            <span className="inline-flex items-center gap-1.5 shrink-0">
               <span
                 aria-hidden="true"
-                className="h-2.5 w-2.5 border border-[var(--border)]"
+                className="h-3 w-3 rounded-full border border-[var(--ws-border)]"
                 style={{ backgroundColor: palette?.bgPrimary }}
               />
               <span
                 aria-hidden="true"
-                className="h-2.5 w-2.5 border border-[var(--border)]"
+                className="h-3 w-3 rounded-full border border-[var(--ws-border)]"
                 style={{ backgroundColor: palette?.accent }}
               />
             </span>
           </div>
 
           <div>
-            <h3 className="font-display text-2xl font-light text-[var(--text-primary)] leading-snug">
+            <h3 className="text-lg font-semibold text-[var(--ws-text)] leading-snug">
               {tpl.displayName}
             </h3>
-            <p className="font-body text-xs text-[var(--text-secondary)] mt-0.5">
+            <p className="text-xs text-[var(--ws-text-secondary)] mt-0.5">
               {tpl.tagline}
             </p>
           </div>
 
-          <p className="font-body text-xs text-[var(--text-tertiary)] leading-relaxed line-clamp-2 pt-0.5">
+          <p className="text-xs text-[var(--ws-text-muted)] leading-relaxed line-clamp-2 pt-0.5">
             {tpl.description}
           </p>
         </div>
 
-        <div className="flex items-center gap-3 pt-2">
+        <div className="flex items-center gap-2 pt-1">
           <button
             type="button"
             disabled={!canEdit}
             aria-pressed={isSelected}
             onClick={() => onSelect(tpl.id)}
-            className={`min-h-[44px] flex-1 px-4 inline-flex items-center justify-center gap-1.5 font-body text-xs uppercase tracking-[0.12em] font-medium border transition-colors ${
-              isSelected
-                ? "border-[var(--surface-ink)] bg-[var(--surface-ink)] text-[var(--surface-ink-fg)]"
-                : "border-[var(--text-primary)] bg-transparent text-[var(--text-primary)] hover:bg-[var(--surface-ink)] hover:text-[var(--surface-ink-fg)]"
-            }`}
+            className={`flex-1 !text-xs ${isSelected ? "ws-btn-primary" : "ws-btn-secondary"}`}
           >
             {isSelected ? (
               <>
@@ -246,10 +240,10 @@ const BuilderTemplateCard = memo(function BuilderTemplateCard({
           <button
             type="button"
             onClick={() => onPreview(tpl.id)}
-            className="min-h-[44px] px-2 inline-flex items-center gap-1.5 font-body text-xs text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)] transition-colors whitespace-nowrap"
+            className="ws-btn-soft !px-3.5 !text-xs shrink-0"
           >
             <Eye size={13} aria-hidden="true" />
-            Lihat Contoh
+            Contoh
           </button>
         </div>
       </div>
@@ -525,10 +519,10 @@ export function InvitationBuilder({
                 role="status"
                 aria-live="polite"
                 title={autosaveError ?? autosaveLabel}
-                className={`font-body text-xs leading-tight whitespace-nowrap shrink-0 ${
+                className={`text-xs leading-tight whitespace-nowrap shrink-0 ${
                   autosaveState === "error" || autosaveState === "conflict"
                     ? "text-[var(--status-error)] font-medium"
-                    : "text-[var(--text-tertiary)]"
+                    : "text-[var(--ws-text-muted)]"
                 }`}
               >
                 <span className="hidden sm:inline">· </span>
@@ -542,7 +536,7 @@ export function InvitationBuilder({
             <button
               type="button"
               onClick={() => goToStep("preview")}
-              className="hidden sm:inline-flex min-h-[38px] px-3.5 items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-primary)] hover:border-[var(--text-secondary)] font-body text-xs font-medium whitespace-nowrap transition-colors"
+              className="hidden sm:inline-flex ws-btn-secondary !min-h-[38px] !px-3.5 !text-xs"
             >
               <Eye size={13} aria-hidden="true" />
               Pratinjau
@@ -553,7 +547,7 @@ export function InvitationBuilder({
                 stopAllActiveAudio({ resetTime: true });
                 onOpenOperations();
               }}
-              className="min-h-[38px] px-2.5 sm:px-3 inline-flex items-center gap-1.5 rounded-[var(--radius-control)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] font-body text-xs font-medium whitespace-nowrap transition-colors shrink-0"
+              className="ws-btn-soft !min-h-[38px] !px-3 !text-xs shrink-0"
             >
               <Users size={13} aria-hidden="true" />
               <span className="hidden sm:inline">Tamu &amp; RSVP</span>
@@ -565,10 +559,10 @@ export function InvitationBuilder({
         {/* Responsive Progress Navigation */}
         <nav
           aria-label="Langkah pembuatan undangan"
-          className="border-t border-[var(--border-subtle)] bg-[var(--surface-linen)] text-[var(--text-primary)]"
+          className="border-t border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] text-[var(--ws-text)]"
         >
           {/* Desktop Horizontal Stepper */}
-          <div className="hidden sm:grid max-w-6xl mx-auto px-4 sm:px-6 grid-cols-6">
+          <div className="hidden sm:grid max-w-6xl mx-auto px-4 sm:px-6 grid-cols-6 gap-1 py-1.5">
             {BUILDER_STEPS.map((item) => {
               const active = step === item.id;
               const passed = item.stepNum < stepIndex + 1;
@@ -579,22 +573,22 @@ export function InvitationBuilder({
                   aria-current={active ? "step" : undefined}
                   data-testid={`builder-step-tab-${item.id}`}
                   onClick={() => goToStep(item.id)}
-                  className={`min-h-[46px] px-2 flex items-center justify-center gap-2 border-b-2 font-body transition-colors ${
+                  className={`min-h-[42px] px-2.5 rounded-xl flex items-center justify-center gap-2 transition-colors ${
                     active
-                      ? "border-[var(--text-primary)] text-[var(--text-primary)] bg-[var(--bg-primary)] font-medium"
+                      ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)] border border-[var(--ws-border-subtle)]"
                       : passed
-                        ? "border-[var(--accent)]/70 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                        : "border-transparent text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+                        ? "text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)]/70 hover:text-[var(--ws-text)] font-medium"
+                        : "text-[var(--ws-text-muted)] hover:bg-[var(--ws-soft)]/70 hover:text-[var(--ws-text)]"
                   }`}
                 >
                   <span
                     aria-hidden="true"
-                    className={`h-5 w-5 shrink-0 inline-flex items-center justify-center rounded-full border text-[11px] tabular-nums ${
+                    className={`h-5 w-5 shrink-0 inline-flex items-center justify-center rounded-full text-[11px] tabular-nums ${
                       active
-                        ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
+                        ? "bg-[var(--ws-primary)] text-white font-semibold"
                         : passed
-                          ? "border-[var(--accent-text)] bg-[var(--accent-text)] text-white"
-                          : "border-[var(--border)] text-[var(--text-tertiary)]"
+                          ? "bg-[var(--ws-accent)] text-white"
+                          : "border border-[var(--ws-border)] bg-[var(--ws-surface)] text-[var(--ws-text-muted)]"
                     }`}
                   >
                     {passed && !active ? <Check size={11} strokeWidth={2.4} /> : item.stepNum}
@@ -607,13 +601,13 @@ export function InvitationBuilder({
 
           {/* Mobile Compact Stepper with Progress Bar & Expandable Stage List */}
           <div className="sm:hidden">
-            <div className="px-3 h-11 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="h-5 w-5 shrink-0 inline-flex items-center justify-center bg-[var(--text-primary)] text-[var(--bg-primary)] font-body text-[11px] font-medium tabular-nums">
+            <div className="px-3 h-12 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="h-6 w-6 rounded-full shrink-0 inline-flex items-center justify-center bg-[var(--ws-primary)] text-white text-[11px] font-semibold tabular-nums">
                   {currentStepMeta.stepNum}
                 </span>
-                <p className="font-body text-xs text-[var(--text-primary)] truncate">
-                  <span className="text-[var(--text-tertiary)] tabular-nums">
+                <p className="text-xs text-[var(--ws-text)] truncate">
+                  <span className="text-[var(--ws-text-muted)] tabular-nums">
                     Tahap {currentStepMeta.stepNum}/{BUILDER_STEPS.length}
                   </span>
                   {" · "}
@@ -625,7 +619,7 @@ export function InvitationBuilder({
                 aria-expanded={mobileStepMenuOpen}
                 aria-controls="builder-mobile-step-list"
                 onClick={() => setMobileStepMenuOpen((open) => !open)}
-                className="min-h-[34px] px-2.5 inline-flex items-center gap-1 border border-[var(--border)] bg-[var(--bg-elevated)] font-body text-[11px] font-medium text-[var(--text-primary)] shrink-0"
+                className="min-h-[36px] px-3 rounded-xl inline-flex items-center gap-1 border border-[var(--ws-border)] bg-[var(--ws-surface)] text-xs font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] shrink-0"
               >
                 <span>Daftar</span>
                 <ChevronDown
@@ -635,9 +629,9 @@ export function InvitationBuilder({
                 />
               </button>
             </div>
-            <div className="h-0.5 w-full bg-[var(--border-subtle)]" aria-hidden="true">
+            <div className="h-1 w-full bg-[var(--ws-soft)]" aria-hidden="true">
               <div
-                className="h-full bg-[var(--accent)] transition-all duration-200"
+                className="h-full rounded-r-full bg-[var(--ws-accent)] transition-all duration-200"
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
@@ -645,7 +639,7 @@ export function InvitationBuilder({
             {mobileStepMenuOpen && (
               <div
                 id="builder-mobile-step-list"
-                className="border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 grid grid-cols-2 gap-1.5"
+                className="border-t border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] px-3 py-2.5 grid grid-cols-2 gap-2"
               >
                 {BUILDER_STEPS.map((item) => {
                   const active = step === item.id;
@@ -656,12 +650,12 @@ export function InvitationBuilder({
                       type="button"
                       aria-current={active ? "step" : undefined}
                       onClick={() => goToStep(item.id)}
-                      className={`min-h-[40px] px-2.5 flex items-center gap-2 border text-left font-body text-xs transition-colors ${
+                      className={`min-h-[42px] px-3 rounded-xl flex items-center gap-2 border text-left text-xs transition-colors ${
                         active
-                          ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
+                          ? "border-[var(--ws-primary)] bg-[var(--ws-primary)] text-white font-semibold"
                           : passed
-                            ? "border-[var(--accent)]/45 bg-[var(--bg-primary)] text-[var(--text-primary)]"
-                            : "border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-secondary)]"
+                            ? "border-[var(--ws-accent)]/40 bg-[var(--ws-accent-soft)] text-[var(--ws-text)] font-medium"
+                            : "border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] text-[var(--ws-text-secondary)]"
                       }`}
                     >
                       <span className="tabular-nums text-[11px] opacity-80">{item.stepNum}.</span>
@@ -684,18 +678,18 @@ export function InvitationBuilder({
         {step === "template" && (
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-              <div className="space-y-1.5 max-w-2xl">
-                <h2 className="font-display text-2xl sm:text-3xl font-light text-[var(--text-primary)]">
+              <div className="space-y-1 max-w-2xl">
+                <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[var(--ws-text)]">
                   Pilih Desain Undangan Anda
                 </h2>
-                <p className="font-body text-sm text-[var(--text-secondary)]">
+                <p className="text-sm text-[var(--ws-text-secondary)]">
                   Pilih tampilan yang paling sesuai dengan nuansa acara Anda. Data nama, acara,
                   dan foto Anda tetap aman saat berganti desain.
                 </p>
               </div>
-              <p className="font-body text-xs text-[var(--text-tertiary)] shrink-0">
+              <p className="text-xs text-[var(--ws-text-muted)] shrink-0">
                 {TEMPLATE_DESIGN_SYSTEM_LIST.length} desain siap pakai · Aktif:{" "}
-                <span className="font-medium text-[var(--text-primary)]">
+                <span className="font-semibold text-[var(--ws-text)]">
                   {activeTemplate.displayName}
                 </span>
               </p>
@@ -704,17 +698,17 @@ export function InvitationBuilder({
             {templateNotice && (
               <div
                 role="status"
-                className="border border-[var(--accent)]/50 bg-[var(--bg-secondary)] px-4 py-3 flex items-center justify-between gap-3 font-body text-xs text-[var(--text-primary)]"
+                className="rounded-2xl border border-[var(--ws-accent)]/40 bg-[var(--ws-accent-soft)] px-4 py-3 flex items-center justify-between gap-3 text-xs text-[var(--ws-text)]"
               >
                 <span className="inline-flex items-center gap-2">
-                  <CheckCircle2 size={15} className="text-[var(--accent)] shrink-0" />
+                  <CheckCircle2 size={15} className="text-[var(--accent-text)] shrink-0" />
                   {templateNotice}
                 </span>
                 <button
                   type="button"
                   aria-label="Tutup pemberitahuan"
                   onClick={() => setTemplateNotice(null)}
-                  className="min-h-[32px] min-w-[32px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+                  className="min-h-[34px] min-w-[34px] rounded-lg inline-flex items-center justify-center text-[var(--ws-text-muted)] hover:text-[var(--ws-text)]"
                 >
                   <X size={14} />
                 </button>
@@ -959,12 +953,12 @@ export function InvitationBuilder({
         {/* STEP 5 — PRATINJAU (Authentic interactive recipient preview) */}
         {step === "preview" && (
           <div className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 border border-[var(--border)] bg-[var(--bg-elevated)] p-3.5 sm:px-5">
+            <div className="ws-card p-4 sm:px-5 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="font-display text-xl sm:text-2xl text-[var(--text-primary)]">
+                <h2 className="text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-[var(--ws-text)]">
                   Pratinjau Tampilan Penerima
                 </h2>
-                <p className="font-body text-xs text-[var(--text-secondary)]">
+                <p className="text-xs text-[var(--ws-text-secondary)] mt-0.5">
                   Desain {activeTemplate.displayName} · Coba buka sampul dan gulir seperti tamu
                   undangan Anda.
                 </p>
@@ -972,7 +966,7 @@ export function InvitationBuilder({
 
               <div className="flex flex-wrap items-center gap-2">
                 <div
-                  className="inline-flex border border-[var(--border)] bg-[var(--bg-primary)]"
+                  className="inline-flex rounded-xl bg-[var(--ws-soft)] p-1"
                   role="group"
                   aria-label="Ukuran layar pratinjau"
                 >
@@ -980,10 +974,10 @@ export function InvitationBuilder({
                     type="button"
                     aria-pressed={previewDevice === "mobile"}
                     onClick={() => setPreviewDevice("mobile")}
-                    className={`min-h-[40px] px-3 inline-flex items-center gap-1.5 font-body text-xs ${
+                    className={`min-h-[38px] px-3 rounded-lg inline-flex items-center gap-1.5 text-xs transition-colors ${
                       previewDevice === "mobile"
-                        ? "bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
-                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                        ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
+                        : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
                     }`}
                   >
                     <Smartphone size={13} />
@@ -993,10 +987,10 @@ export function InvitationBuilder({
                     type="button"
                     aria-pressed={previewDevice === "desktop"}
                     onClick={() => setPreviewDevice("desktop")}
-                    className={`min-h-[40px] px-3 border-l border-[var(--border)] inline-flex items-center gap-1.5 font-body text-xs ${
+                    className={`min-h-[38px] px-3 rounded-lg inline-flex items-center gap-1.5 text-xs transition-colors ${
                       previewDevice === "desktop"
-                        ? "bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
-                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                        ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
+                        : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
                     }`}
                   >
                     <Monitor size={13} />
@@ -1005,7 +999,7 @@ export function InvitationBuilder({
                 </div>
 
                 <div
-                  className="inline-flex border border-[var(--border)] bg-[var(--bg-primary)]"
+                  className="inline-flex rounded-xl bg-[var(--ws-soft)] p-1"
                   role="group"
                   aria-label="Mulai pratinjau dari"
                 >
@@ -1013,10 +1007,10 @@ export function InvitationBuilder({
                     type="button"
                     aria-pressed={previewScreen === "cover"}
                     onClick={() => setPreviewScreen("cover")}
-                    className={`min-h-[40px] px-3 font-body text-xs ${
+                    className={`min-h-[38px] px-3 rounded-lg text-xs transition-colors ${
                       previewScreen === "cover"
-                        ? "bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
-                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                        ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
+                        : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
                     }`}
                   >
                     Sampul
@@ -1025,10 +1019,10 @@ export function InvitationBuilder({
                     type="button"
                     aria-pressed={previewScreen === "content"}
                     onClick={() => setPreviewScreen("content")}
-                    className={`min-h-[40px] px-3 border-l border-[var(--border)] font-body text-xs ${
+                    className={`min-h-[38px] px-3 rounded-lg text-xs transition-colors ${
                       previewScreen === "content"
-                        ? "bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
-                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                        ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
+                        : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
                     }`}
                   >
                     Isi Undangan
@@ -1037,9 +1031,9 @@ export function InvitationBuilder({
               </div>
             </div>
 
-            <div className="bg-[var(--bg-secondary)] border border-[var(--border)] p-2 sm:p-6 flex justify-center">
+            <div className="ws-card-soft p-2.5 sm:p-6 flex justify-center">
               <div
-                className={`relative isolate overflow-y-auto overflow-x-clip bg-[var(--bg-primary)] border border-[var(--border)] shadow-sm transition-all duration-200 ${
+                className={`relative isolate overflow-y-auto overflow-x-clip bg-[var(--bg-primary)] rounded-2xl border border-[var(--ws-border)] shadow-[var(--ws-shadow-card)] transition-all duration-200 ${
                   previewDevice === "mobile"
                     ? "w-full max-w-[390px] h-[76dvh] min-h-[520px]"
                     : "w-full max-w-full h-[78dvh] min-h-[540px]"
@@ -1067,13 +1061,13 @@ export function InvitationBuilder({
         {/* STEP 6 — PUBLIKASIKAN */}
         {step === "publish" && (
           <div className="max-w-3xl mx-auto space-y-6">
-            <div className="space-y-1.5">
-              <h2 className="font-display text-2xl sm:text-3xl font-light text-[var(--text-primary)]">
+            <div className="space-y-1">
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[var(--ws-text)]">
                 {justPublished
                   ? "Selamat! Undanganmu sudah resmi diterbitkan."
                   : "Siap Membagikan Undangan Anda?"}
               </h2>
-              <p className="font-body text-sm text-[var(--text-secondary)]">
+              <p className="text-sm text-[var(--ws-text-secondary)]">
                 {justPublished
                   ? "Link undangan kini aktif untuk tamu. Anda tetap bebas mengedit isi, foto, atau mengganti desain template selama masa aktif tanpa biaya tambahan."
                   : "Periksa kelengkapan informasi di bawah ini, terbitkan undangan, lalu bagikan tautannya ke keluarga dan sahabat melalui WhatsApp."}
@@ -1081,13 +1075,13 @@ export function InvitationBuilder({
             </div>
 
             {justPublished && (
-              <section className="border-2 border-[var(--accent)] bg-[var(--bg-elevated)] p-5 sm:p-6 space-y-3">
+              <section className="ws-card border-2 border-[var(--ws-accent)] p-5 sm:p-6 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="eyebrow text-[var(--accent)] inline-flex items-center gap-1.5">
+                  <p className="text-xs font-semibold text-[var(--accent-text)] inline-flex items-center gap-1.5">
                     <CheckCircle2 size={14} />
                     Publikasi Berhasil
                   </p>
-                  <span className="font-body text-xs text-[var(--text-secondary)] tabular-nums">
+                  <span className="text-xs text-[var(--ws-text-secondary)] tabular-nums">
                     {packageTierLabel}
                     {expiresAt
                       ? ` · Aktif s.d. ${formatIndonesianDate(expiresAt)}`
@@ -1096,7 +1090,7 @@ export function InvitationBuilder({
                         : " · Aktif 12 bulan"}
                   </span>
                 </div>
-                <p className="font-body text-sm text-[var(--text-primary)]">
+                <p className="text-sm text-[var(--ws-text)]">
                   Undangan sudah online! Salin link atau langsung bagikan ke WhatsApp dari kotak
                   berbagi di bawah ini.
                 </p>
@@ -1104,7 +1098,7 @@ export function InvitationBuilder({
                   <button
                     type="button"
                     onClick={() => goToStep("content")}
-                    className="min-h-[40px] px-3.5 inline-flex items-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)]"
+                    className="ws-btn-secondary !min-h-[40px] !px-4 !text-xs"
                   >
                     Edit Undangan
                   </button>
@@ -1113,7 +1107,7 @@ export function InvitationBuilder({
                     onClick={(e) =>
                       handleGuardedLinkClick(e, `/dashboard/${invitationId}/publish`)
                     }
-                    className="min-h-[40px] px-3.5 inline-flex items-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)]"
+                    className="ws-btn-secondary !min-h-[40px] !px-4 !text-xs"
                   >
                     {isResellerWorkspace
                       ? "Kelola Publikasi & Layanan Tambahan"
@@ -1124,7 +1118,7 @@ export function InvitationBuilder({
             )}
 
             {billingBlockedError && (
-              <section className="border border-[var(--status-warning)]/35 bg-[var(--status-warning-bg)] p-5 space-y-3 font-body text-xs text-[var(--status-warning)]">
+              <section className="rounded-2xl border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-5 space-y-3 text-xs text-[var(--status-warning)]">
                 <p className="font-semibold text-sm">{billingBlockedError}</p>
                 <p className="opacity-90 leading-relaxed">
                   {isResellerWorkspace
@@ -1136,7 +1130,7 @@ export function InvitationBuilder({
                   onClick={(e) =>
                     handleGuardedLinkClick(e, `/dashboard/${invitationId}/publish`)
                   }
-                  className="btn-editorial-filled !w-auto !py-2.5 !px-5 min-h-[42px] inline-flex items-center gap-1.5"
+                  className="ws-btn-primary !text-xs"
                 >
                   {isResellerWorkspace
                     ? "Konfirmasi Poin & Terbitkan"
@@ -1146,13 +1140,13 @@ export function InvitationBuilder({
             )}
 
             {/* Readiness & Publish Card */}
-            <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 sm:p-6 space-y-5">
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
+            <section className="ws-card p-5 sm:p-6 space-y-5">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--ws-border-subtle)] pb-4">
                 <div>
-                  <p className="font-body text-xs text-[var(--text-tertiary)]">
+                  <p className="text-xs text-[var(--ws-text-muted)]">
                     Status Undangan
                   </p>
-                  <p className="font-display text-2xl text-[var(--text-primary)]">
+                  <p className="text-xl sm:text-2xl font-semibold text-[var(--ws-text)]">
                     {isExpired
                       ? isResellerWorkspace
                         ? "Kedaluwarsa · Perlu Aktivasi Ulang (1 Poin)"
@@ -1167,11 +1161,11 @@ export function InvitationBuilder({
                   </p>
                 </div>
                 <div className="text-left sm:text-right space-y-1">
-                  <p className="font-body text-xs text-[var(--text-secondary)]">
-                    <strong className="text-[var(--text-primary)]">{packageTierLabel}</strong> ·{" "}
+                  <p className="text-xs text-[var(--ws-text-secondary)]">
+                    <strong className="text-[var(--ws-text)]">{packageTierLabel}</strong> ·{" "}
                     {lifecycleLabel} · {activeTemplate.displayName}
                   </p>
-                  <p className="font-body text-[11px] text-[var(--text-tertiary)] tabular-nums">
+                  <p className="text-[11px] text-[var(--ws-text-muted)] tabular-nums">
                     {expiresAt
                       ? isExpired
                         ? `Berakhir ${formatIndonesianDate(expiresAt)}`
@@ -1187,7 +1181,7 @@ export function InvitationBuilder({
                       onClick={(e) =>
                         handleGuardedLinkClick(e, `/dashboard/${invitationId}/publish`)
                       }
-                      className="text-[var(--accent)] underline underline-offset-4 hover:opacity-80"
+                      className="text-[var(--accent-text)] underline underline-offset-4 hover:opacity-80"
                     >
                       {isResellerWorkspace ? "Halaman Publikasi Reseller" : "Kelola Publikasi"}
                     </Link>
@@ -1195,7 +1189,7 @@ export function InvitationBuilder({
                 </div>
               </div>
 
-              <ul className="divide-y divide-[var(--border-subtle)]">
+              <ul className="divide-y divide-[var(--ws-border-subtle)]">
                 {readiness.checks.map((item) => (
                   <li
                     key={item.key}
@@ -1205,7 +1199,7 @@ export function InvitationBuilder({
                       {item.passed ? (
                         <CheckCircle2
                           size={16}
-                          className="mt-0.5 text-[var(--accent)] shrink-0"
+                          className="mt-0.5 text-[var(--accent-text)] shrink-0"
                         />
                       ) : (
                         <AlertCircle
@@ -1214,11 +1208,11 @@ export function InvitationBuilder({
                         />
                       )}
                       <div className="min-w-0">
-                        <p className="font-body text-sm text-[var(--text-primary)]">
+                        <p className="text-sm text-[var(--ws-text)]">
                           {item.label}
                         </p>
                         {!item.passed && item.hint && (
-                          <p className="font-body text-xs text-[var(--text-tertiary)] mt-0.5">
+                          <p className="text-xs text-[var(--ws-text-muted)] mt-0.5">
                             {item.hint}
                           </p>
                         )}
@@ -1228,7 +1222,7 @@ export function InvitationBuilder({
                       <button
                         type="button"
                         onClick={() => handleJumpToReadiness(item.key)}
-                        className="shrink-0 font-body text-xs font-medium text-[var(--accent)] underline underline-offset-4 hover:opacity-80 min-h-[36px] px-1"
+                        className="shrink-0 text-xs font-semibold text-[var(--accent-text)] hover:underline min-h-[36px] px-2"
                       >
                         Lengkapi
                       </button>
@@ -1238,12 +1232,12 @@ export function InvitationBuilder({
               </ul>
 
               {doc.features?.photoBooth && !photoBoothEntitled && (
-                <div className="flex flex-wrap items-center justify-between gap-3 border border-[var(--border-subtle)] bg-[var(--bg-primary)]/70 px-4 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] px-4 py-3">
                   <div className="space-y-0.5 min-w-0">
-                    <p className="font-body text-xs font-medium text-[var(--text-primary)]">
+                    <p className="text-xs font-semibold text-[var(--ws-text)]">
                       PhotoBooth Tamu dipilih di draft undangan ini
                     </p>
-                    <p className="font-body text-[11px] text-[var(--text-secondary)]">
+                    <p className="text-[11px] text-[var(--ws-text-secondary)]">
                       {isResellerWorkspace
                         ? "Aktifkan layanan tambahan PhotoBooth menggunakan saldo poin reseller Anda langsung di halaman publikasi."
                         : "Pilihan PhotoBooth akan otomatis terbawa saat Anda melanjutkan ke halaman publikasi & pembayaran."}
@@ -1257,7 +1251,7 @@ export function InvitationBuilder({
                         `/dashboard/${invitationId}/publish?addon=photobooth`
                       )
                     }
-                    className="font-body text-xs font-medium text-[var(--accent)] underline underline-offset-4 hover:opacity-80 whitespace-nowrap shrink-0"
+                    className="text-xs font-semibold text-[var(--accent-text)] underline underline-offset-4 hover:opacity-80 whitespace-nowrap shrink-0"
                   >
                     Atur di Halaman Publikasi
                   </Link>
@@ -1271,7 +1265,7 @@ export function InvitationBuilder({
                     data-testid="builder-publish-btn"
                     disabled={publishing || !readiness.ready}
                     onClick={() => void onPublish()}
-                    className="min-h-[48px] flex-1 px-6 inline-flex items-center justify-center gap-2 bg-[var(--text-primary)] text-[var(--bg-primary)] font-body text-sm font-medium hover:opacity-90 disabled:opacity-45 transition-opacity"
+                    className="ws-btn-primary !min-h-[48px] flex-1 !px-6"
                   >
                     {publishing ? (
                       <Loader2 size={15} className="animate-spin" />
@@ -1291,7 +1285,7 @@ export function InvitationBuilder({
                   <button
                     type="button"
                     onClick={() => goToStep("preview")}
-                    className="min-h-[48px] px-5 inline-flex items-center justify-center gap-2 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-sm text-[var(--text-primary)] hover:border-[var(--text-primary)] transition-colors"
+                    className="ws-btn-secondary !min-h-[48px] !px-5"
                   >
                     <Eye size={15} />
                     Lihat Hasil Akhir
@@ -1301,12 +1295,12 @@ export function InvitationBuilder({
             </section>
 
             {/* Share Section */}
-            <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 sm:p-6 space-y-4">
+            <section className="ws-card p-5 sm:p-6 space-y-4">
               <div>
-                <h3 className="font-display text-xl text-[var(--text-primary)]">
+                <h3 className="text-lg font-semibold text-[var(--ws-text)]">
                   Alamat &amp; Berbagi Undangan
                 </h3>
-                <p className="font-body text-xs text-[var(--text-secondary)] mt-0.5">
+                <p className="text-xs text-[var(--ws-text-secondary)] mt-0.5">
                   {isPublished
                     ? "Undangan Anda sudah aktif dan dapat dibuka oleh seluruh tamu."
                     : "Alamat undangan ini akan aktif segera setelah Anda menekan tombol Tayangkan."}
@@ -1319,15 +1313,15 @@ export function InvitationBuilder({
                   readOnly
                   aria-label="Alamat tautan publik undangan"
                   value={publicUrl}
-                  className="input-box !min-h-[44px] font-mono text-xs flex-1"
+                  className="ws-input font-mono !text-xs flex-1"
                 />
                 <button
                   type="button"
                   onClick={() => void handleCopyPublicLink()}
-                  className="min-h-[44px] px-4 inline-flex items-center justify-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)] whitespace-nowrap"
+                  className="ws-btn-secondary !px-4 !text-xs whitespace-nowrap"
                 >
                   {copiedLink ? (
-                    <Check size={14} className="text-[var(--accent)]" />
+                    <Check size={14} className="text-[var(--accent-text)]" />
                   ) : (
                     <Copy size={14} />
                   )}
@@ -1340,7 +1334,7 @@ export function InvitationBuilder({
                   href={waShareUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="min-h-[44px] px-5 inline-flex items-center justify-center gap-2 bg-[#1f7a4c] text-white font-body text-xs font-medium hover:bg-[#19663f] transition-colors"
+                  className="min-h-[44px] px-5 rounded-[11px] inline-flex items-center justify-center gap-2 bg-[#1f7a4c] text-white text-xs font-semibold hover:bg-[#19663f] transition-colors"
                 >
                   <MessageCircle size={15} />
                   Bagikan ke WhatsApp
@@ -1350,7 +1344,7 @@ export function InvitationBuilder({
                     href={`/i/${invitationSlug}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="min-h-[44px] px-4 inline-flex items-center justify-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)]"
+                    className="ws-btn-secondary !px-4 !text-xs"
                   >
                     <ExternalLink size={14} />
                     Buka Undangan Publik
@@ -1359,7 +1353,7 @@ export function InvitationBuilder({
                 <button
                   type="button"
                   onClick={onOpenOperations}
-                  className="min-h-[44px] px-4 inline-flex items-center justify-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)]"
+                  className="ws-btn-secondary !px-4 !text-xs"
                 >
                   <Users size={14} />
                   Kelola Tamu &amp; RSVP
@@ -1372,7 +1366,7 @@ export function InvitationBuilder({
         {/* In-Flow Bottom Step Navigation (Never overlaps or slices content) */}
         <nav
           aria-label="Navigasi antar langkah"
-          className={`mt-10 pt-6 border-t border-[var(--border-subtle)] flex items-center justify-between gap-3 ${
+          className={`mt-8 pt-5 border-t border-[var(--ws-border-subtle)] flex items-center justify-between gap-3 ${
             step === "content" && !showContentSidePreview
               ? "max-w-3xl mx-auto"
               : step === "photos"
@@ -1388,15 +1382,15 @@ export function InvitationBuilder({
             <button
               type="button"
               onClick={() => goToStep(prevStep.id)}
-              className="min-h-[44px] px-3 sm:px-4 inline-flex items-center gap-1.5 border border-[var(--border)] bg-[var(--bg-elevated)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)] transition-colors whitespace-nowrap shrink-0"
+              className="ws-btn-secondary !text-xs whitespace-nowrap shrink-0"
             >
               <ArrowLeft size={14} aria-hidden="true" />
               <span className="hidden sm:inline">Kembali ke {prevStep.label}</span>
-              <span className="sm:hidden">Kembali</span>
+              <span className="sm:hidden">{prevStep.shortLabel}</span>
             </button>
           ) : (
-            <span className="font-body text-xs text-[var(--text-tertiary)]">
-              Langkah {stepIndex + 1} dari {BUILDER_STEPS.length}
+            <span className="text-xs text-[var(--ws-text-muted)]">
+              Tahap {stepIndex + 1} dari {BUILDER_STEPS.length}
             </span>
           )}
 
@@ -1405,10 +1399,10 @@ export function InvitationBuilder({
               type="button"
               data-testid="builder-next-step"
               onClick={() => goToStep(nextStep.id)}
-              className="min-h-[44px] ml-auto px-3.5 sm:px-5 inline-flex items-center gap-1.5 bg-[var(--text-primary)] text-[var(--bg-primary)] font-body text-xs font-medium hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
+              className="ws-btn-primary ml-auto !text-xs whitespace-nowrap shrink-0"
             >
               <span className="hidden sm:inline">Lanjut ke {nextStep.label}</span>
-              <span className="sm:hidden">{nextStep.label}</span>
+              <span className="sm:hidden">Lanjut: {nextStep.shortLabel}</span>
               <ArrowRight size={14} aria-hidden="true" />
             </button>
           ) : null}
@@ -1421,15 +1415,15 @@ export function InvitationBuilder({
           role="dialog"
           aria-modal="true"
           aria-label={`Pratinjau template ${templatePreviewMeta.sys.displayName}`}
-          className="fixed inset-0 z-[65] bg-black/70 flex flex-col px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-6"
+          className="fixed inset-0 z-[65] bg-black/65 backdrop-blur-[2px] flex flex-col px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-6"
         >
-          <div className="max-w-5xl w-full mx-auto flex-1 min-h-0 bg-[var(--bg-elevated)] border border-[var(--border)] flex flex-col overflow-hidden">
-            <header className="shrink-0 px-4 sm:px-5 py-3 border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
+          <div className="max-w-5xl w-full mx-auto flex-1 min-h-0 rounded-2xl bg-[var(--ws-surface)] border border-[var(--ws-border)] flex flex-col overflow-hidden shadow-2xl">
+            <header className="shrink-0 px-4 sm:px-5 py-3 border-b border-[var(--ws-border-subtle)] flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="font-display text-xl text-[var(--text-primary)] truncate leading-tight">
+                <p className="text-lg font-semibold text-[var(--ws-text)] truncate leading-tight">
                   {templatePreviewMeta.sys.displayName}
                 </p>
-                <p className="font-body text-xs text-[var(--text-tertiary)] truncate">
+                <p className="text-xs text-[var(--ws-text-muted)] truncate">
                   {TEMPLATE_CATEGORY_LABELS[templatePreviewMeta.sys.category]} · Dengan isi undangan
                   Anda
                 </p>
@@ -1437,7 +1431,7 @@ export function InvitationBuilder({
 
               <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <div
-                  className="hidden sm:inline-flex border border-[var(--border)] bg-[var(--bg-primary)]"
+                  className="hidden sm:inline-flex rounded-xl bg-[var(--ws-soft)] p-0.5"
                   role="group"
                   aria-label="Layar pratinjau"
                 >
@@ -1445,10 +1439,10 @@ export function InvitationBuilder({
                     type="button"
                     aria-pressed={templateModalDevice === "mobile"}
                     onClick={() => setTemplateModalDevice("mobile")}
-                    className={`min-h-[38px] px-2.5 inline-flex items-center gap-1 font-body text-xs ${
+                    className={`min-h-[36px] px-2.5 rounded-lg inline-flex items-center gap-1 text-xs transition-colors ${
                       templateModalDevice === "mobile"
-                        ? "bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
-                        : "text-[var(--text-secondary)]"
+                        ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
+                        : "text-[var(--ws-text-secondary)]"
                     }`}
                   >
                     <Smartphone size={12} />
@@ -1458,10 +1452,10 @@ export function InvitationBuilder({
                     type="button"
                     aria-pressed={templateModalDevice === "desktop"}
                     onClick={() => setTemplateModalDevice("desktop")}
-                    className={`min-h-[38px] px-2.5 border-l border-[var(--border)] inline-flex items-center gap-1 font-body text-xs ${
+                    className={`min-h-[36px] px-2.5 rounded-lg inline-flex items-center gap-1 text-xs transition-colors ${
                       templateModalDevice === "desktop"
-                        ? "bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
-                        : "text-[var(--text-secondary)]"
+                        ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
+                        : "text-[var(--ws-text-secondary)]"
                     }`}
                   >
                     <Monitor size={12} />
@@ -1470,7 +1464,7 @@ export function InvitationBuilder({
                 </div>
 
                 <div
-                  className="inline-flex border border-[var(--border)] bg-[var(--bg-primary)]"
+                  className="inline-flex rounded-xl bg-[var(--ws-soft)] p-0.5"
                   role="group"
                   aria-label="Bagian pembuka pratinjau"
                 >
@@ -1478,10 +1472,10 @@ export function InvitationBuilder({
                     type="button"
                     aria-pressed={templateModalScreen === "cover"}
                     onClick={() => setTemplateModalScreen("cover")}
-                    className={`min-h-[38px] px-2.5 font-body text-xs ${
+                    className={`min-h-[36px] px-2.5 rounded-lg text-xs transition-colors ${
                       templateModalScreen === "cover"
-                        ? "bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
-                        : "text-[var(--text-secondary)]"
+                        ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
+                        : "text-[var(--ws-text-secondary)]"
                     }`}
                   >
                     Sampul
@@ -1490,10 +1484,10 @@ export function InvitationBuilder({
                     type="button"
                     aria-pressed={templateModalScreen === "content"}
                     onClick={() => setTemplateModalScreen("content")}
-                    className={`min-h-[38px] px-2.5 border-l border-[var(--border)] font-body text-xs ${
+                    className={`min-h-[36px] px-2.5 rounded-lg text-xs transition-colors ${
                       templateModalScreen === "content"
-                        ? "bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
-                        : "text-[var(--text-secondary)]"
+                        ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
+                        : "text-[var(--ws-text-secondary)]"
                     }`}
                   >
                     Isi
@@ -1504,7 +1498,7 @@ export function InvitationBuilder({
                   <button
                     type="button"
                     onClick={() => handleSelectTemplate(templatePreviewId)}
-                    className="min-h-[38px] px-3.5 bg-[var(--text-primary)] text-[var(--bg-primary)] font-body text-xs font-medium hover:opacity-90 whitespace-nowrap"
+                    className="ws-btn-primary !min-h-[38px] !px-4 !text-xs whitespace-nowrap"
                   >
                     Pakai Desain Ini
                   </button>
@@ -1514,16 +1508,16 @@ export function InvitationBuilder({
                   type="button"
                   onClick={() => setTemplatePreviewId(null)}
                   aria-label="Tutup pratinjau template"
-                  className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  className="min-h-[40px] min-w-[40px] rounded-xl inline-flex items-center justify-center border border-[var(--ws-border)] text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)] hover:text-[var(--ws-text)]"
                 >
                   <X size={16} />
                 </button>
               </div>
             </header>
 
-            <div className="flex-1 min-h-0 overflow-hidden bg-[var(--bg-secondary)] p-2 sm:p-6 flex justify-center items-stretch">
+            <div className="flex-1 min-h-0 overflow-hidden bg-[var(--ws-soft)] p-2 sm:p-6 flex justify-center items-stretch">
               <div
-                className={`relative isolate h-full overflow-y-auto overflow-x-clip bg-[var(--bg-primary)] border border-[var(--border)] shadow-sm ${
+                className={`relative isolate h-full overflow-y-auto overflow-x-clip bg-[var(--bg-primary)] rounded-2xl border border-[var(--ws-border)] shadow-[var(--ws-shadow-card)] ${
                   templateModalDevice === "mobile"
                     ? "w-full max-w-[390px]"
                     : "w-full max-w-full"

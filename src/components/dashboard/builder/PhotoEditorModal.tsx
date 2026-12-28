@@ -294,14 +294,14 @@ export function PhotoEditorModal({
       aria-label={`Atur foto: ${target.label}`}
       className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
     >
-      <div className="w-full sm:max-w-3xl max-h-[94dvh] bg-[var(--bg-elevated)] border border-[var(--border)] flex flex-col overflow-hidden">
+      <div className="w-full sm:max-w-3xl max-h-[94dvh] rounded-t-2xl sm:rounded-2xl bg-[var(--ws-surface)] border border-[var(--ws-border)] shadow-2xl flex flex-col overflow-hidden">
         {/* Header */}
-        <header className="shrink-0 px-4 sm:px-6 py-3.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3">
+        <header className="shrink-0 px-4 sm:px-6 py-3.5 border-b border-[var(--ws-border-subtle)] flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="font-display text-xl text-[var(--text-primary)] truncate">
+            <h2 className="text-lg sm:text-xl font-semibold text-[var(--ws-text)] truncate">
               Atur Foto
             </h2>
-            <p className="font-body text-xs text-[var(--text-secondary)] truncate">
+            <p className="text-xs text-[var(--ws-text-secondary)] truncate">
               {target.label}
               {target.description ? ` · ${target.description}` : ""}
             </p>
@@ -311,7 +311,7 @@ export function PhotoEditorModal({
             type="button"
             onClick={onClose}
             aria-label="Tutup editor foto"
-            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border)] transition-colors shrink-0"
+            className="min-h-[44px] min-w-[44px] rounded-xl inline-flex items-center justify-center border border-[var(--ws-border)] text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] hover:bg-[var(--ws-soft)] transition-colors shrink-0"
           >
             <X size={16} />
           </button>
@@ -322,12 +322,12 @@ export function PhotoEditorModal({
           <div className="grid gap-6 md:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] items-start">
             {/* Interactive Crop / Focal Preview */}
             <div className="space-y-3">
-              <p className="inline-flex items-center gap-1.5 text-xs font-body text-[var(--text-secondary)]">
+              <p className="inline-flex items-center gap-1.5 text-xs text-[var(--ws-text-secondary)]">
                 <Move size={13} aria-hidden="true" />
                 Geser langsung foto di bawah untuk mengatur posisi
               </p>
 
-              <div className="bg-[var(--bg-secondary)] border border-[var(--border)] p-3 sm:p-4 flex items-center justify-center">
+              <div className="rounded-2xl bg-[var(--ws-soft)] border border-[var(--ws-border-subtle)] p-3 sm:p-4 flex items-center justify-center">
                 <div
                   data-testid="photo-editor-canvas"
                   onPointerDown={handlePointerDown}
@@ -335,14 +335,14 @@ export function PhotoEditorModal({
                   onPointerUp={handlePointerUp}
                   onPointerCancel={handlePointerUp}
                   style={{ aspectRatio: previewAspectCss }}
-                  className={`relative w-full max-w-[320px] overflow-hidden bg-[var(--muted)] border border-[var(--border)] select-none touch-none ${
+                  className={`relative w-full max-w-[320px] rounded-xl overflow-hidden bg-[var(--ws-canvas)] border border-[var(--ws-border)] select-none touch-none ${
                     canEdit ? (dragging ? "cursor-grabbing" : "cursor-grab") : ""
                   }`}
                 >
                   {imgFailed ? (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center text-[var(--text-tertiary)]">
+                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center text-[var(--ws-text-muted)]">
                       <ImagePlus size={22} />
-                      <p className="font-body text-xs">
+                      <p className="text-xs">
                         Foto tidak dapat dimuat. Pilih atau unggah foto lain.
                       </p>
                     </div>
@@ -383,7 +383,7 @@ export function PhotoEditorModal({
               </div>
 
               {isRotated && scale < 1.15 && (
-                <p className="font-body text-xs text-[var(--text-tertiary)]">
+                <p className="text-xs text-[var(--ws-text-muted)]">
                   Tips: Perbesar sedikit agar seluruh tepi bingkai terisi penuh saat foto diputar.
                 </p>
               )}
@@ -402,7 +402,7 @@ export function PhotoEditorModal({
                     type="button"
                     disabled={uploading}
                     onClick={() => fileInputRef.current?.click()}
-                    className="min-h-[44px] inline-flex items-center justify-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] px-3 font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)] disabled:opacity-50 transition-colors"
+                    className="ws-btn-secondary w-full !min-h-[44px] !px-3 !text-xs disabled:opacity-50"
                   >
                     <Upload size={14} />
                     <span>{uploading ? "Mengunggah..." : "Unggah Foto"}</span>
@@ -419,7 +419,7 @@ export function PhotoEditorModal({
                         setRotate(0);
                       })
                     }
-                    className="min-h-[44px] inline-flex items-center justify-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] px-3 font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)] transition-colors"
+                    className="ws-btn-secondary w-full !min-h-[44px] !px-3 !text-xs"
                   >
                     <ImagePlus size={14} />
                     <span>Pilih Koleksi</span>
@@ -430,7 +430,7 @@ export function PhotoEditorModal({
               {uploadError && (
                 <p
                   role="alert"
-                  className="font-body text-xs text-red-700 border border-red-200 bg-red-50 px-3 py-2"
+                  className="rounded-xl text-xs text-red-700 border border-red-200 bg-red-50 px-3 py-2"
                 >
                   {uploadError}
                 </p>
@@ -441,10 +441,10 @@ export function PhotoEditorModal({
             <div className="space-y-5">
               {/* Focal Position Presets */}
               <div className="space-y-2">
-                <p className="font-body text-xs font-semibold text-[var(--text-primary)]">
+                <p className="text-xs font-semibold text-[var(--ws-text)]">
                   Fokus Utama
                 </p>
-                <p className="font-body text-xs text-[var(--text-tertiary)]">
+                <p className="text-xs text-[var(--ws-text-muted)]">
                   Pilih &ldquo;Atas&rdquo; untuk potret agar bagian kepala tidak terpotong.
                 </p>
                 <div className="grid grid-cols-5 gap-1.5">
@@ -461,10 +461,10 @@ export function PhotoEditorModal({
                           setPosX(preset.x);
                           setPosY(preset.y);
                         }}
-                        className={`min-h-[42px] px-1 border font-body text-xs transition-colors ${
+                        className={`min-h-[42px] px-1 rounded-xl border text-xs transition-colors ${
                           active
-                            ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
-                            : "border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--border)]"
+                            ? "border-[var(--ws-primary)] bg-[var(--ws-primary)] text-white font-semibold"
+                            : "border-[var(--ws-border)] bg-[var(--ws-canvas)] text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)]"
                         }`}
                       >
                         {preset.label}
@@ -475,15 +475,15 @@ export function PhotoEditorModal({
               </div>
 
               {/* Zoom */}
-              <div className="space-y-2 border-t border-[var(--border-subtle)] pt-4">
+              <div className="space-y-2 border-t border-[var(--ws-border-subtle)] pt-4">
                 <div className="flex items-center justify-between gap-2">
                   <label
                     htmlFor="photo-editor-zoom"
-                    className="font-body text-xs font-semibold text-[var(--text-primary)]"
+                    className="text-xs font-semibold text-[var(--ws-text)]"
                   >
                     Perbesar Foto
                   </label>
-                  <span className="font-body text-xs tabular-nums text-[var(--text-secondary)]">
+                  <span className="text-xs tabular-nums text-[var(--ws-text-secondary)]">
                     {scale.toFixed(1)}x
                   </span>
                 </div>
@@ -493,7 +493,7 @@ export function PhotoEditorModal({
                     disabled={!canEdit || scale <= 1}
                     aria-label="Perkecil foto"
                     onClick={() => setScale((s) => clampNumber(Number((s - 0.1).toFixed(2)), 1, 2))}
-                    className="min-h-[42px] min-w-[42px] inline-flex items-center justify-center border border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-primary)] disabled:opacity-35"
+                    className="min-h-[42px] min-w-[42px] rounded-xl inline-flex items-center justify-center border border-[var(--ws-border)] bg-[var(--ws-canvas)] text-[var(--ws-text)] hover:bg-[var(--ws-soft)] disabled:opacity-35"
                   >
                     <ZoomOut size={15} />
                   </button>
@@ -506,14 +506,14 @@ export function PhotoEditorModal({
                     disabled={!canEdit}
                     value={scale}
                     onChange={(e) => setScale(Number(e.target.value))}
-                    className="flex-1 accent-[var(--accent)]"
+                    className="flex-1 accent-[var(--ws-primary)]"
                   />
                   <button
                     type="button"
                     disabled={!canEdit || scale >= 2}
                     aria-label="Perbesar foto"
                     onClick={() => setScale((s) => clampNumber(Number((s + 0.1).toFixed(2)), 1, 2))}
-                    className="min-h-[42px] min-w-[42px] inline-flex items-center justify-center border border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-primary)] disabled:opacity-35"
+                    className="min-h-[42px] min-w-[42px] rounded-xl inline-flex items-center justify-center border border-[var(--ws-border)] bg-[var(--ws-canvas)] text-[var(--ws-text)] hover:bg-[var(--ws-soft)] disabled:opacity-35"
                   >
                     <ZoomIn size={15} />
                   </button>
@@ -521,16 +521,16 @@ export function PhotoEditorModal({
               </div>
 
               {/* Rotate 90deg steps */}
-              <div className="space-y-2 border-t border-[var(--border-subtle)] pt-4">
+              <div className="space-y-2 border-t border-[var(--ws-border-subtle)] pt-4">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-body text-xs font-semibold text-[var(--text-primary)]">
+                  <span className="text-xs font-semibold text-[var(--ws-text)]">
                     Putar Arah Foto
                   </span>
                   {rotate !== 0 && (
                     <button
                       type="button"
                       onClick={() => setRotate(0)}
-                      className="font-body text-xs text-[var(--accent)] hover:underline"
+                      className="text-xs text-[var(--accent-text)] hover:underline"
                     >
                       Luruskan (0°)
                     </button>
@@ -541,7 +541,7 @@ export function PhotoEditorModal({
                     type="button"
                     disabled={!canEdit}
                     onClick={() => setRotate((r) => normalizeAngle(r - 90))}
-                    className="min-h-[44px] inline-flex items-center justify-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-xs text-[var(--text-primary)] hover:border-[var(--text-primary)]"
+                    className="ws-btn-secondary w-full !min-h-[44px] !text-xs"
                   >
                     <RotateCcw size={14} />
                     <span>Putar Kiri</span>
@@ -550,7 +550,7 @@ export function PhotoEditorModal({
                     type="button"
                     disabled={!canEdit}
                     onClick={() => setRotate((r) => normalizeAngle(r + 90))}
-                    className="min-h-[44px] inline-flex items-center justify-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-xs text-[var(--text-primary)] hover:border-[var(--text-primary)]"
+                    className="ws-btn-secondary w-full !min-h-[44px] !text-xs"
                   >
                     <RotateCw size={14} />
                     <span>Putar Kanan</span>
@@ -560,8 +560,8 @@ export function PhotoEditorModal({
 
               {/* Simplified Frame Aspect Ratio */}
               {target.allowAspectOverride !== false && (
-                <div className="space-y-2 border-t border-[var(--border-subtle)] pt-4">
-                  <p className="font-body text-xs font-semibold text-[var(--text-primary)]">
+                <div className="space-y-2 border-t border-[var(--ws-border-subtle)] pt-4">
+                  <p className="text-xs font-semibold text-[var(--ws-text)]">
                     Bentuk Bingkai
                   </p>
                   <div className="grid grid-cols-2 gap-2">
@@ -574,10 +574,10 @@ export function PhotoEditorModal({
                           disabled={!canEdit}
                           aria-pressed={active}
                           onClick={() => setAspectRatio(opt.value)}
-                          className={`min-h-[44px] px-2.5 py-1.5 border font-body text-xs transition-colors text-center leading-tight ${
+                          className={`min-h-[44px] px-2.5 py-1.5 rounded-xl border text-xs transition-colors text-center leading-tight ${
                             active
-                              ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
-                              : "border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--border)]"
+                              ? "border-[var(--ws-primary)] bg-[var(--ws-primary)] text-white font-semibold"
+                              : "border-[var(--ws-border)] bg-[var(--ws-canvas)] text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)]"
                           }`}
                         >
                           {opt.label}
@@ -590,11 +590,11 @@ export function PhotoEditorModal({
 
               {/* Reset */}
               {canEdit && (
-                <div className="border-t border-[var(--border-subtle)] pt-3">
+                <div className="border-t border-[var(--ws-border-subtle)] pt-3">
                   <button
                     type="button"
                     onClick={handleReset}
-                    className="font-body text-xs text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)] min-h-[38px]"
+                    className="text-xs text-[var(--ws-text-secondary)] underline underline-offset-4 hover:text-[var(--ws-text)] min-h-[38px]"
                   >
                     Kembalikan posisi awal
                   </button>
@@ -605,11 +605,11 @@ export function PhotoEditorModal({
         </div>
 
         {/* Footer */}
-        <footer className="shrink-0 px-4 sm:px-6 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-[var(--border-subtle)] bg-[var(--bg-primary)] flex items-center justify-end gap-2.5">
+        <footer className="shrink-0 px-4 sm:px-6 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] flex items-center justify-end gap-2.5">
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[44px] px-4 border border-[var(--border)] bg-[var(--bg-elevated)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)] transition-colors"
+            className="ws-btn-secondary !min-h-[44px] !px-4 !text-xs"
           >
             Batal
           </button>
@@ -618,7 +618,7 @@ export function PhotoEditorModal({
               type="button"
               data-testid="photo-editor-save"
               onClick={handleSave}
-              className="min-h-[44px] px-5 inline-flex items-center gap-1.5 bg-[var(--text-primary)] text-[var(--bg-primary)] font-body text-xs font-medium hover:opacity-90 transition-opacity"
+              className="ws-btn-primary !min-h-[44px] !px-5 !text-xs"
             >
               <Check size={14} />
               <span>Simpan Foto</span>

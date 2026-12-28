@@ -99,12 +99,12 @@ function FieldLabel({
     <div className="mb-1.5">
       <label
         htmlFor={htmlFor}
-        className="block font-body text-xs font-semibold text-[var(--text-primary)]"
+        className="block text-xs font-semibold text-[var(--ws-text)]"
       >
         {children}
         {required && (
           <>
-            <span aria-hidden="true" className="ml-1 text-[var(--accent)]">
+            <span aria-hidden="true" className="ml-1 text-[var(--accent-text)]">
               *
             </span>
             <span className="sr-only"> (wajib)</span>
@@ -112,7 +112,7 @@ function FieldLabel({
         )}
       </label>
       {hint && (
-        <p className="font-body text-[11px] text-[var(--text-tertiary)] mt-0.5 leading-snug">
+        <p className="text-[11px] text-[var(--ws-text-muted)] mt-0.5 leading-snug">
           {hint}
         </p>
       )}
@@ -134,13 +134,13 @@ function SectionEnableToggle({
   onChange: (next: boolean) => void;
 }) {
   return (
-    <label className="flex items-start justify-between gap-3 border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3.5 py-3 cursor-pointer min-h-[48px]">
+    <label className="rounded-xl flex items-start justify-between gap-3 border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] px-3.5 py-3 cursor-pointer min-h-[48px]">
       <div className="min-w-0">
-        <span className="block font-body text-xs font-semibold text-[var(--text-primary)]">
+        <span className="block text-xs font-semibold text-[var(--ws-text)]">
           {label}
         </span>
         {description && (
-          <span className="block font-body text-[11px] text-[var(--text-tertiary)] mt-0.5 leading-snug">
+          <span className="block text-[11px] text-[var(--ws-text-muted)] mt-0.5 leading-snug">
             {description}
           </span>
         )}
@@ -150,7 +150,7 @@ function SectionEnableToggle({
         disabled={disabled}
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="mt-0.5 h-4 w-4 accent-[var(--accent)] shrink-0"
+        className="mt-0.5 h-4 w-4 accent-[var(--ws-primary)] shrink-0"
       />
     </label>
   );
@@ -238,7 +238,7 @@ function ParentsPairInputs({
           value={fatherVal}
           placeholder="Bp. ..."
           onChange={(e) => updateSlots(e.target.value, motherVal, `builder:${side}:father`)}
-          className="input-box !min-h-[44px]"
+          className="ws-input !min-h-[44px] !text-base sm:!text-sm"
         />
       </div>
       <div>
@@ -255,7 +255,7 @@ function ParentsPairInputs({
           value={motherVal}
           placeholder="Ibu ..."
           onChange={(e) => updateSlots(fatherVal, e.target.value, `builder:${side}:mother`)}
-          className="input-box !min-h-[44px]"
+          className="ws-input !min-h-[44px] !text-base sm:!text-sm"
         />
       </div>
     </>
@@ -361,32 +361,32 @@ export function BuilderStepForms({
   const progressPct = Math.round((completedCount / SECTION_META.length) * 100);
 
   const badgeToneClass: Record<FormSectionStatusState, string> = {
-    complete: "border-[var(--accent)]/40 bg-[var(--accent)]/10 text-[var(--accent)]",
+    complete: "border-[var(--ws-accent)]/40 bg-[var(--ws-accent-soft)] text-[var(--accent-text)]",
     partial: "border-[var(--status-warning)]/35 bg-[var(--status-warning-bg)] text-[var(--status-warning)]",
-    optional: "border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-tertiary)]",
-    empty: "border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-secondary)]",
+    optional: "border-[var(--ws-border-subtle)] bg-[var(--ws-soft)] text-[var(--ws-text-muted)]",
+    empty: "border-[var(--ws-border)] bg-[var(--ws-canvas)] text-[var(--ws-text-secondary)]",
   };
 
   return (
     <div className="space-y-4">
-      <div className="border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-3 space-y-2">
+      <div className="ws-card px-4 py-3.5 space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="font-body text-xs text-[var(--text-secondary)]">
+          <span className="text-xs text-[var(--ws-text-secondary)]">
             Kelengkapan pengisian data
           </span>
-          <span className="font-body text-xs font-medium text-[var(--text-primary)] tabular-nums">
+          <span className="text-xs font-semibold text-[var(--ws-text)] tabular-nums">
             {completedCount} dari {SECTION_META.length} bagian lengkap
           </span>
         </div>
-        <div className="h-1.5 w-full bg-[var(--border-subtle)] overflow-hidden">
+        <div className="h-1.5 w-full rounded-full bg-[var(--ws-soft)] overflow-hidden">
           <div
-            className="h-full bg-[var(--accent)] transition-all duration-300"
+            className="h-full rounded-full bg-[var(--ws-accent)] transition-all duration-300"
             style={{ width: `${progressPct}%` }}
           />
         </div>
       </div>
 
-      <div className="space-y-2.5">
+      <div className="space-y-3">
         {SECTION_META.map((meta) => {
           const isOpen = openSection === meta.key;
           const status = getFormSectionStatus(doc, meta.key);
@@ -397,8 +397,8 @@ export function BuilderStepForms({
               key={meta.key}
               id={`builder-section-${meta.key}`}
               data-testid={`builder-section-${meta.key}`}
-              className={`border transition-colors bg-[var(--bg-elevated)] ${
-                isOpen ? "border-[var(--text-primary)]" : "border-[var(--border)]"
+              className={`ws-card overflow-hidden transition-colors ${
+                isOpen ? "border-[var(--ws-primary)]/45" : ""
               }`}
             >
               <button
@@ -408,45 +408,47 @@ export function BuilderStepForms({
                   onToggleSection(meta.key);
                   e.currentTarget.scrollIntoView({ behavior: "smooth", block: "nearest" });
                 }}
-                className="w-full min-h-[60px] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-[var(--bg-primary)]/70 transition-colors"
+                className="w-full min-h-[60px] px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-[var(--ws-soft)]/45 transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                   <span
-                    className={`h-7 w-7 shrink-0 inline-flex items-center justify-center border font-body text-xs tabular-nums ${
+                    className={`h-7 w-7 rounded-full shrink-0 inline-flex items-center justify-center border text-xs font-semibold tabular-nums ${
                       isDone
-                        ? "border-[var(--accent)] bg-[var(--accent)]/12 text-[var(--accent)]"
-                        : "border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-secondary)]"
+                        ? "border-[var(--ws-accent)] bg-[var(--ws-accent)] text-white"
+                        : isOpen
+                          ? "border-[var(--ws-primary)] bg-[var(--ws-primary)] text-white"
+                          : "border-[var(--ws-border)] bg-[var(--ws-canvas)] text-[var(--ws-text-secondary)]"
                     }`}
                   >
                     {isDone ? <Check size={13} aria-hidden="true" /> : meta.order}
                   </span>
                   <div className="min-w-0">
-                    <p className="font-body text-sm font-semibold text-[var(--text-primary)] leading-snug">
+                    <p className="text-sm font-semibold text-[var(--ws-text)] leading-snug">
                       {meta.title}
                     </p>
-                    <p className="font-body text-[11px] text-[var(--text-tertiary)] truncate">
+                    <p className="text-[11px] text-[var(--ws-text-muted)] truncate">
                       {meta.subtitle}
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                   <span
-                    className={`hidden sm:inline-flex px-2 py-0.5 border font-body text-[11px] whitespace-nowrap ${badgeToneClass[status.state]}`}
+                    className={`hidden sm:inline-flex px-2.5 py-0.5 rounded-full border text-[11px] font-medium whitespace-nowrap ${badgeToneClass[status.state]}`}
                   >
                     {status.label}
                   </span>
                   <ChevronDown
                     size={16}
                     aria-hidden="true"
-                    className={`shrink-0 text-[var(--text-tertiary)] transition-transform duration-200 ${
-                      isOpen ? "rotate-180 text-[var(--text-primary)]" : ""
+                    className={`shrink-0 text-[var(--ws-text-muted)] transition-transform duration-200 ${
+                      isOpen ? "rotate-180 text-[var(--ws-text)]" : ""
                     }`}
                   />
                 </div>
               </button>
 
               {isOpen && (
-                <div className="border-t border-[var(--border-subtle)] px-4 py-5 space-y-5 bg-[var(--bg-elevated)]">
+                <div className="border-t border-[var(--ws-border-subtle)] px-4 py-5 space-y-5 bg-[var(--ws-surface)]">
                   {/* 1. INFORMASI MEMPELAI */}
                   {meta.key === "couple" && (
                     <div className="space-y-5">
@@ -472,7 +474,7 @@ export function BuilderStepForms({
                                 "builder:meta:title"
                               )
                             }
-                            className="input-box !min-h-[44px]"
+                            className="ws-input !min-h-[44px] !text-base sm:!text-sm"
                           />
                         </div>
                         <div>
@@ -499,7 +501,7 @@ export function BuilderStepForms({
                                 "builder:couple:pair"
                               )
                             }
-                            className="input-box !min-h-[44px]"
+                            className="ws-input !min-h-[44px] !text-base sm:!text-sm"
                           />
                         </div>
                       </div>
@@ -527,7 +529,7 @@ export function BuilderStepForms({
                                 },
                               }));
                             }}
-                            className="input-box !min-h-[44px]"
+                            className="ws-input !min-h-[44px] !text-base sm:!text-sm"
                           />
                         </div>
                         <div>
@@ -552,12 +554,12 @@ export function BuilderStepForms({
                                 "builder:wedding:displayDate"
                               )
                             }
-                            className="input-box !min-h-[44px]"
+                            className="ws-input !min-h-[44px] !text-base sm:!text-sm"
                           />
                         </div>
                       </div>
 
-                      <div className="grid gap-5 sm:grid-cols-2 border-t border-[var(--border-subtle)] pt-4">
+                      <div className="grid gap-5 sm:grid-cols-2 border-t border-[var(--ws-border-subtle)] pt-4">
                         {(["bride", "groom"] as const).map((side) => {
                           const person = doc.couple[side];
                           const heading = side === "bride" ? "Mempelai Wanita" : "Mempelai Pria";
@@ -567,7 +569,7 @@ export function BuilderStepForms({
 
                           return (
                             <div key={side} className="space-y-3.5">
-                              <p className="font-body text-xs font-semibold text-[var(--accent)]">
+                              <p className="text-xs font-semibold text-[var(--accent-text)]">
                                 {heading}
                               </p>
                               <div>
@@ -597,7 +599,7 @@ export function BuilderStepForms({
                                       `builder:${side}:fullName`
                                     )
                                   }
-                                  className="input-box !min-h-[44px]"
+                                  className="ws-input !min-h-[44px] !text-base sm:!text-sm"
                                 />
                               </div>
                               <div>
@@ -629,14 +631,14 @@ export function BuilderStepForms({
                                       `builder:${side}:short`
                                     );
                                   }}
-                                  className="input-box !min-h-[44px]"
+                                  className="ws-input !min-h-[44px] !text-base sm:!text-sm"
                                 />
                               </div>
                               <details
                                 open={Boolean(person.socialLinks?.instagram)}
-                                className="border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2"
+                                className="rounded-xl border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] px-3 py-2"
                               >
-                                <summary className="cursor-pointer font-body text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] min-h-[32px] flex items-center">
+                                <summary className="cursor-pointer text-xs font-medium text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] min-h-[32px] flex items-center">
                                   Pengaturan tambahan (Inisial &amp; Instagram)
                                 </summary>
                                 <div className="pt-3 pb-1 space-y-3">
@@ -663,7 +665,7 @@ export function BuilderStepForms({
                                           `builder:${side}:init`
                                         )
                                       }
-                                      className="input-box !min-h-[44px] text-center uppercase"
+                                      className="ws-input !min-h-[44px] !text-base sm:!text-sm text-center uppercase"
                                     />
                                   </div>
                                   <div>
@@ -697,7 +699,7 @@ export function BuilderStepForms({
                                           `builder:${side}:ig`
                                         );
                                       }}
-                                      className="input-box !min-h-[44px]"
+                                      className="ws-input !min-h-[44px] !text-base sm:!text-sm"
                                     />
                                   </div>
                                 </div>
@@ -723,7 +725,7 @@ export function BuilderStepForms({
 
                         return (
                           <div key={side} className="space-y-3.5">
-                            <p className="font-body text-xs font-semibold text-[var(--accent)]">
+                            <p className="text-xs font-semibold text-[var(--accent-text)]">
                               {heading}
                             </p>
                             <div>
@@ -754,7 +756,7 @@ export function BuilderStepForms({
                                     `builder:${side}:parentLabel`
                                   )
                                 }
-                                className="input-box !min-h-[44px]"
+                                className="ws-input !min-h-[44px] !text-base sm:!text-sm"
                               />
                             </div>
                             <ParentsPairInputs
@@ -773,15 +775,15 @@ export function BuilderStepForms({
                   {meta.key === "events" && (
                     <div className="space-y-4">
                       {!eventsSection ? (
-                        <div className="border border-dashed border-[var(--border)] p-5 text-center space-y-3">
-                          <p className="font-body text-xs text-[var(--text-secondary)]">
+                        <div className="rounded-2xl border border-dashed border-[var(--ws-border)] bg-[var(--ws-canvas)] p-5 text-center space-y-3">
+                          <p className="text-xs text-[var(--ws-text-secondary)]">
                             Bagian jadwal acara belum ditambahkan pada undangan ini.
                           </p>
                           {canEdit && (
                             <button
                               type="button"
                               onClick={() => ensureSectionVisible("events")}
-                              className="btn-editorial-filled !w-auto !py-2.5 !px-5 min-h-[44px]"
+                              className="ws-btn-primary !min-h-[44px] !px-5 !text-xs"
                             >
                               Aktifkan Jadwal Acara
                             </button>
@@ -803,10 +805,10 @@ export function BuilderStepForms({
                               {eventsSection.props.items.map((item, idx) => (
                                 <div
                                   key={item.id}
-                                  className="border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-4 space-y-3.5"
+                                  className="rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 space-y-3.5"
                                 >
                                     <div className="flex flex-wrap items-center justify-between gap-2">
-                                      <p className="font-display text-lg text-[var(--text-primary)] min-w-0">
+                                      <p className="text-base font-semibold text-[var(--ws-text)] min-w-0">
                                         Acara {idx + 1}
                                         {item.title ? ` · ${item.title}` : ""}
                                       </p>
@@ -824,14 +826,14 @@ export function BuilderStepForms({
                                                 );
                                                 setConfirmDeleteEventId(null);
                                               }}
-                                              className="min-h-[38px] px-2.5 bg-red-700 text-white font-body text-xs font-medium hover:bg-red-800"
+                                              className="min-h-[38px] px-2.5 rounded-lg bg-red-700 text-white text-xs font-medium hover:bg-red-800"
                                             >
                                               Ya, Hapus
                                             </button>
                                             <button
                                               type="button"
                                               onClick={() => setConfirmDeleteEventId(null)}
-                                              className="min-h-[38px] px-2.5 border border-[var(--border)] bg-[var(--bg-elevated)] font-body text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                                              className="min-h-[38px] px-2.5 rounded-lg border border-[var(--ws-border)] bg-[var(--ws-surface)] text-xs text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
                                             >
                                               Batal
                                             </button>
@@ -850,7 +852,7 @@ export function BuilderStepForms({
                                                     [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
                                                     updateEventsItems(next);
                                                   }}
-                                                  className="min-h-[40px] min-w-[36px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)] disabled:opacity-30"
+                                                  className="min-h-[40px] min-w-[36px] rounded-lg inline-flex items-center justify-center text-[var(--ws-text-muted)] hover:text-[var(--ws-text)] disabled:opacity-30"
                                                 >
                                                   <ArrowUp size={14} />
                                                 </button>
@@ -864,7 +866,7 @@ export function BuilderStepForms({
                                                     [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
                                                     updateEventsItems(next);
                                                   }}
-                                                  className="min-h-[40px] min-w-[36px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)] disabled:opacity-30"
+                                                  className="min-h-[40px] min-w-[36px] rounded-lg inline-flex items-center justify-center text-[var(--ws-text-muted)] hover:text-[var(--ws-text)] disabled:opacity-30"
                                                 >
                                                   <ArrowDown size={14} />
                                                 </button>
@@ -875,7 +877,7 @@ export function BuilderStepForms({
                                                 type="button"
                                                 data-testid={`delete-event-${item.id}`}
                                                 onClick={() => setConfirmDeleteEventId(item.id)}
-                                                className="min-h-[40px] px-2 inline-flex items-center gap-1 font-body text-xs text-[var(--text-tertiary)] hover:text-red-700"
+                                                className="min-h-[40px] px-2 rounded-lg inline-flex items-center gap-1 text-xs text-[var(--ws-text-muted)] hover:text-red-700"
                                               >
                                                 <Trash2 size={14} />
                                                 Hapus
@@ -908,7 +910,7 @@ export function BuilderStepForms({
                                             `builder:ev:${item.id}:title`
                                           )
                                         }
-                                        className="input-box !min-h-[44px]"
+                                        className="ws-input !min-h-[44px] !text-base sm:!text-sm"
                                       />
                                     </div>
                                     <div>
@@ -938,7 +940,7 @@ export function BuilderStepForms({
                                             )
                                           );
                                         }}
-                                        className="input-box !min-h-[44px]"
+                                        className="ws-input !min-h-[44px] !text-base sm:!text-sm"
                                       />
                                     </div>
                                   </div>
@@ -967,7 +969,7 @@ export function BuilderStepForms({
                                               )
                                             )
                                           }
-                                          className="font-body text-xs text-[var(--accent)] hover:underline min-h-[36px]"
+                                          className="text-xs font-medium text-[var(--accent-text)] hover:underline min-h-[36px]"
                                         >
                                           + Tambah sesi jam
                                         </button>
@@ -1001,7 +1003,7 @@ export function BuilderStepForms({
                                               `builder:ev:${item.id}:tl:${tIdx}`
                                             )
                                           }
-                                          className="input-box !min-h-[42px] !text-base sm:!text-xs"
+                                          className="ws-input !min-h-[42px] !text-base sm:!text-xs"
                                         />
                                         <div className="flex items-center gap-2 sm:contents">
                                           <input
@@ -1027,7 +1029,7 @@ export function BuilderStepForms({
                                                 `builder:ev:${item.id}:tv:${tIdx}`
                                               )
                                             }
-                                            className="input-box flex-1 min-w-0 !min-h-[42px] !text-base sm:!text-xs"
+                                            className="ws-input flex-1 min-w-0 !min-h-[42px] !text-base sm:!text-xs"
                                           />
                                           {canEdit && item.times.length > 1 && (
                                             <button
@@ -1047,7 +1049,7 @@ export function BuilderStepForms({
                                                   )
                                                 )
                                               }
-                                              className="min-h-[42px] min-w-[40px] shrink-0 inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-red-700"
+                                              className="min-h-[42px] min-w-[40px] rounded-lg shrink-0 inline-flex items-center justify-center text-[var(--ws-text-muted)] hover:text-red-700"
                                             >
                                               <Trash2 size={14} />
                                             </button>
@@ -1079,7 +1081,7 @@ export function BuilderStepForms({
                                             `builder:ev:${item.id}:venue`
                                           )
                                         }
-                                        className="input-box !min-h-[44px]"
+                                        className="ws-input !min-h-[44px] !text-base sm:!text-sm"
                                       />
                                     </div>
                                     <div>
@@ -1102,7 +1104,7 @@ export function BuilderStepForms({
                                             `builder:ev:${item.id}:maps`
                                           )
                                         }
-                                        className="input-box !min-h-[44px]"
+                                        className="ws-input !min-h-[44px] !text-base sm:!text-sm"
                                       />
                                     </div>
                                   </div>
@@ -1127,7 +1129,7 @@ export function BuilderStepForms({
                                           `builder:ev:${item.id}:addr`
                                         )
                                       }
-                                      className="input-box resize-none"
+                                      className="ws-input !text-base sm:!text-sm resize-none"
                                     />
                                   </div>
                                 </div>
@@ -1153,7 +1155,7 @@ export function BuilderStepForms({
                                     },
                                   ])
                                 }
-                                className="min-h-[44px] w-full sm:w-auto px-4 inline-flex items-center justify-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)]"
+                                className="ws-btn-secondary !min-h-[44px] w-full sm:w-auto !px-4 !text-xs"
                               >
                                 <Plus size={14} />
                                 Tambah Acara
@@ -1169,15 +1171,15 @@ export function BuilderStepForms({
                   {meta.key === "story" && (
                     <div className="space-y-4">
                       {!storySection ? (
-                        <div className="border border-dashed border-[var(--border)] p-5 text-center space-y-3">
-                          <p className="font-body text-xs text-[var(--text-secondary)]">
+                        <div className="rounded-2xl border border-dashed border-[var(--ws-border)] bg-[var(--ws-canvas)] p-5 text-center space-y-3">
+                          <p className="text-xs text-[var(--ws-text-secondary)]">
                             Tambahkan cerita perjalanan cinta Anda untuk membuatnya lebih personal.
                           </p>
                           {canEdit && (
                             <button
                               type="button"
                               onClick={() => ensureSectionVisible("story")}
-                              className="btn-editorial-filled !w-auto !py-2.5 !px-5 min-h-[44px]"
+                              className="ws-btn-primary !min-h-[44px] !px-5 !text-xs"
                             >
                               Aktifkan Cerita Cinta
                             </button>
@@ -1199,10 +1201,10 @@ export function BuilderStepForms({
                               {storySection.props.items.map((item, idx) => (
                                 <div
                                   key={item.id}
-                                  className="border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-4 space-y-3"
+                                  className="rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 space-y-3"
                                 >
                                   <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <span className="font-body text-xs font-semibold text-[var(--text-secondary)] tabular-nums">
+                                    <span className="text-xs font-semibold text-[var(--ws-text-secondary)] tabular-nums">
                                       Momen #{idx + 1}
                                     </span>
                                     {canEdit && storySection.props.items.length > 0 && (
@@ -1218,14 +1220,14 @@ export function BuilderStepForms({
                                               );
                                               setConfirmDeleteStoryId(null);
                                             }}
-                                            className="min-h-[38px] px-2.5 bg-red-700 text-white font-body text-xs font-medium hover:bg-red-800"
+                                            className="min-h-[38px] px-2.5 rounded-lg bg-red-700 text-white text-xs font-medium hover:bg-red-800"
                                           >
                                             Ya, Hapus
                                           </button>
                                           <button
                                             type="button"
                                             onClick={() => setConfirmDeleteStoryId(null)}
-                                            className="min-h-[38px] px-2.5 border border-[var(--border)] bg-[var(--bg-elevated)] font-body text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                                            className="min-h-[38px] px-2.5 rounded-lg border border-[var(--ws-border)] bg-[var(--ws-surface)] text-xs text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
                                           >
                                             Batal
                                           </button>
@@ -1311,7 +1313,7 @@ export function BuilderStepForms({
                                             `builder:story:${item.id}:title`
                                           )
                                         }
-                                        className="input-box !min-h-[42px]"
+                                        className="ws-input !min-h-[42px] !text-base sm:!text-sm"
                                       />
                                     </div>
                                     <div>
@@ -1334,7 +1336,7 @@ export function BuilderStepForms({
                                             `builder:story:${item.id}:date`
                                           )
                                         }
-                                        className="input-box !min-h-[42px]"
+                                        className="ws-input !min-h-[42px] !text-base sm:!text-sm"
                                       />
                                     </div>
                                   </div>
@@ -1342,7 +1344,7 @@ export function BuilderStepForms({
                                     <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
                                       <label
                                         htmlFor={`b-story-${item.id}-desc`}
-                                        className="font-body text-xs font-medium text-[var(--text-primary)]"
+                                        className="text-xs font-semibold text-[var(--ws-text)]"
                                       >
                                         Cerita Singkat
                                       </label>
@@ -1350,7 +1352,7 @@ export function BuilderStepForms({
                                         <button
                                           type="button"
                                           onClick={() => onOpenContentLibrary("story")}
-                                          className="inline-flex items-center gap-1 min-h-[32px] px-2 rounded-lg font-body text-xs font-medium text-[var(--accent-text)] hover:bg-[var(--bg-secondary)] transition-colors"
+                                          className="inline-flex items-center gap-1 min-h-[32px] px-2 rounded-lg text-xs font-medium text-[var(--accent-text)] hover:bg-[var(--ws-soft)] transition-colors"
                                         >
                                           <BookOpen size={13} aria-hidden="true" />
                                           Pilih cerita
@@ -1373,7 +1375,7 @@ export function BuilderStepForms({
                                           `builder:story:${item.id}:desc`
                                         )
                                       }
-                                      className="input-box !text-base sm:!text-sm resize-none"
+                                      className="ws-input !text-base sm:!text-sm resize-none"
                                     />
                                   </div>
                                 </div>
@@ -1394,7 +1396,7 @@ export function BuilderStepForms({
                                     },
                                   ])
                                 }
-                                className="min-h-[44px] w-full sm:w-auto px-4 inline-flex items-center justify-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)]"
+                                className="ws-btn-secondary !min-h-[44px] w-full sm:w-auto !px-4 !text-xs"
                               >
                                 <Plus size={14} />
                                 Tambah Momen Cerita
@@ -1410,8 +1412,8 @@ export function BuilderStepForms({
                   {meta.key === "gift" && (
                     <div className="space-y-4">
                       {!giftSection ? (
-                        <div className="border border-dashed border-[var(--border)] p-5 text-center space-y-3">
-                          <p className="font-body text-xs text-[var(--text-secondary)]">
+                        <div className="rounded-2xl border border-dashed border-[var(--ws-border)] bg-[var(--ws-canvas)] p-5 text-center space-y-3">
+                          <p className="text-xs text-[var(--ws-text-secondary)]">
                             Tampilkan nomor rekening atau e-wallet bagi tamu yang ingin mengirimkan
                             tanda kasih.
                           </p>
@@ -1419,7 +1421,7 @@ export function BuilderStepForms({
                             <button
                               type="button"
                               onClick={() => ensureSectionVisible("digital_gift")}
-                              className="btn-editorial-filled !w-auto !py-2.5 !px-5 min-h-[44px]"
+                              className="ws-btn-primary !min-h-[44px] !px-5 !text-xs"
                             >
                               Aktifkan Hadiah Digital
                             </button>
@@ -1456,7 +1458,7 @@ export function BuilderStepForms({
                                     "builder:gift:note"
                                   )
                                 }
-                                className="input-box resize-none"
+                                className="ws-input !text-base sm:!text-sm resize-none"
                               />
                             </div>
 
@@ -1464,10 +1466,10 @@ export function BuilderStepForms({
                               {giftSection.props.methods.map((m, idx) => (
                                 <div
                                   key={m.id}
-                                  className="border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-4 space-y-3"
+                                  className="rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 space-y-3"
                                 >
                                   <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <span className="font-body text-xs font-semibold text-[var(--text-secondary)]">
+                                    <span className="text-xs font-semibold text-[var(--ws-text-secondary)]">
                                       Rekening #{idx + 1}
                                     </span>
                                     {canEdit &&
@@ -1483,14 +1485,14 @@ export function BuilderStepForms({
                                               );
                                               setConfirmDeleteGiftId(null);
                                             }}
-                                            className="min-h-[38px] px-2.5 bg-red-700 text-white font-body text-xs font-medium hover:bg-red-800"
+                                            className="min-h-[38px] px-2.5 rounded-lg bg-red-700 text-white text-xs font-medium hover:bg-red-800"
                                           >
                                             Ya, Hapus
                                           </button>
                                           <button
                                             type="button"
                                             onClick={() => setConfirmDeleteGiftId(null)}
-                                            className="min-h-[38px] px-2.5 border border-[var(--border)] bg-[var(--bg-elevated)] font-body text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                                            className="min-h-[38px] px-2.5 rounded-lg border border-[var(--ws-border)] bg-[var(--ws-surface)] text-xs text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
                                           >
                                             Batal
                                           </button>
@@ -1513,7 +1515,7 @@ export function BuilderStepForms({
                                               );
                                             }
                                           }}
-                                          className="inline-flex items-center gap-1 font-body text-xs text-[var(--text-tertiary)] hover:text-red-700 min-h-[40px] px-2"
+                                          className="inline-flex items-center gap-1 rounded-lg text-xs text-[var(--ws-text-muted)] hover:text-red-700 min-h-[40px] px-2"
                                         >
                                           <Trash2 size={14} />
                                           Hapus
@@ -1545,7 +1547,7 @@ export function BuilderStepForms({
                                               )
                                             )
                                           }
-                                          className="input-box !min-h-[42px] !text-base sm:!text-xs"
+                                          className="ws-input !min-h-[42px] !text-base sm:!text-xs"
                                         >
                                           <option value="bank">Bank</option>
                                           <option value="ewallet">E-Wallet</option>
@@ -1566,7 +1568,7 @@ export function BuilderStepForms({
                                               `builder:gift:${m.id}:label`
                                             )
                                           }
-                                          className="input-box !min-h-[42px]"
+                                          className="ws-input !min-h-[42px] !text-base sm:!text-sm"
                                         />
                                       </div>
                                     </div>
@@ -1591,7 +1593,7 @@ export function BuilderStepForms({
                                             `builder:gift:${m.id}:num`
                                           )
                                         }
-                                        className="input-box !min-h-[44px] !text-base sm:!text-sm tabular-nums"
+                                        className="ws-input !min-h-[44px] !text-base sm:!text-sm tabular-nums"
                                       />
                                     </div>
                                     <div>
@@ -1614,7 +1616,7 @@ export function BuilderStepForms({
                                             `builder:gift:${m.id}:holder`
                                           )
                                         }
-                                        className="input-box !min-h-[42px]"
+                                        className="ws-input !min-h-[42px] !text-base sm:!text-sm"
                                       />
                                     </div>
                                     <div>
@@ -1639,7 +1641,7 @@ export function BuilderStepForms({
                                             )
                                           )
                                         }
-                                        className="input-box !min-h-[42px]"
+                                        className="ws-input !min-h-[42px] !text-base sm:!text-sm"
                                       >
                                         <option value="bride">Mempelai Wanita</option>
                                         <option value="groom">Mempelai Pria</option>
@@ -1666,7 +1668,7 @@ export function BuilderStepForms({
                                     },
                                   ])
                                 }
-                                className="min-h-[44px] w-full sm:w-auto px-4 inline-flex items-center justify-center gap-1.5 border border-[var(--border)] bg-[var(--bg-primary)] font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)]"
+                                className="ws-btn-secondary !min-h-[44px] w-full sm:w-auto !px-4 !text-xs"
                               >
                                 <Plus size={14} />
                                 Tambah Rekening / E-Wallet
@@ -1722,7 +1724,7 @@ export function BuilderStepForms({
                                     "builder:rsvp:note"
                                   )
                                 }
-                                className="input-box !min-h-[44px]"
+                                className="ws-input !min-h-[44px] !text-base sm:!text-sm"
                               />
                             </div>
                             <div>
@@ -1758,7 +1760,7 @@ export function BuilderStepForms({
                                     "builder:rsvp:wa"
                                   )
                                 }
-                                className="input-box !min-h-[44px] !text-base sm:!text-sm tabular-nums"
+                                className="ws-input !min-h-[44px] !text-base sm:!text-sm tabular-nums"
                               />
                             </div>
                           </div>
@@ -1768,7 +1770,7 @@ export function BuilderStepForms({
                           <button
                             type="button"
                             onClick={() => ensureSectionVisible("rsvp")}
-                            className="btn-editorial-filled !w-auto !py-2.5 !px-5 min-h-[44px]"
+                            className="ws-btn-primary !min-h-[44px] !px-5 !text-xs"
                           >
                             Aktifkan Formulir RSVP
                           </button>
@@ -1791,12 +1793,12 @@ export function BuilderStepForms({
                   {meta.key === "closing" && (
                     <div className="space-y-5">
                       {quoteSection && quoteSection.type === "quote" && (
-                        <div className="space-y-3 border-b border-[var(--border-subtle)] pb-4">
+                        <div className="space-y-3 border-b border-[var(--ws-border-subtle)] pb-4">
                           <div className="flex items-center justify-between gap-2">
-                            <p className="font-body text-xs font-semibold text-[var(--accent)]">
+                            <p className="text-xs font-semibold text-[var(--accent-text)]">
                               Kutipan / Ayat Pembuka
                             </p>
-                            <label className="inline-flex items-center gap-2 font-body text-xs text-[var(--text-secondary)] cursor-pointer">
+                            <label className="inline-flex items-center gap-2 text-xs text-[var(--ws-text-secondary)] cursor-pointer">
                               <input
                                 type="checkbox"
                                 disabled={!canEdit}
@@ -1807,7 +1809,7 @@ export function BuilderStepForms({
                                     e.target.checked
                                   )
                                 }
-                                className="h-4 w-4 accent-[var(--accent)]"
+                                className="h-4 w-4 accent-[var(--ws-primary)]"
                               />
                               Tampilkan
                             </label>
@@ -1816,7 +1818,7 @@ export function BuilderStepForms({
                             <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
                               <label
                                 htmlFor="b-quote-text"
-                                className="font-body text-xs font-medium text-[var(--text-primary)]"
+                                className="text-xs font-semibold text-[var(--ws-text)]"
                               >
                                 Teks Kutipan
                               </label>
@@ -1824,7 +1826,7 @@ export function BuilderStepForms({
                                 <button
                                   type="button"
                                   onClick={() => onOpenContentLibrary("scripture")}
-                                  className="inline-flex items-center gap-1 min-h-[32px] px-2 rounded-lg font-body text-xs font-medium text-[var(--accent-text)] hover:bg-[var(--bg-secondary)] transition-colors"
+                                  className="inline-flex items-center gap-1 min-h-[32px] px-2 rounded-lg text-xs font-medium text-[var(--accent-text)] hover:bg-[var(--ws-soft)] transition-colors"
                                 >
                                   <BookOpen size={13} aria-hidden="true" />
                                   Pilih ayat / doa
@@ -1849,7 +1851,7 @@ export function BuilderStepForms({
                                   "builder:quote:text"
                                 )
                               }
-                              className="input-box !text-base sm:!text-sm resize-none"
+                              className="ws-input !text-base sm:!text-sm resize-none"
                             />
                           </div>
                           <div>
@@ -1878,7 +1880,7 @@ export function BuilderStepForms({
                                   "builder:quote:trans"
                                 )
                               }
-                              className="input-box !text-base sm:!text-sm resize-none"
+                              className="ws-input !text-base sm:!text-sm resize-none"
                             />
                           </div>
                         </div>
@@ -1886,14 +1888,14 @@ export function BuilderStepForms({
 
                       {closingSection && closingSection.type === "closing" && (
                         <div className="space-y-3.5">
-                          <p className="font-body text-xs font-semibold text-[var(--accent)]">
+                          <p className="text-xs font-semibold text-[var(--accent-text)]">
                             Pesan Penutup
                           </p>
                           <div>
                             <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
                               <label
                                 htmlFor="b-closing-msg"
-                                className="font-body text-xs font-medium text-[var(--text-primary)]"
+                                className="text-xs font-semibold text-[var(--ws-text)]"
                               >
                                 Ucapan Terima Kasih
                               </label>
@@ -1901,7 +1903,7 @@ export function BuilderStepForms({
                                 <button
                                   type="button"
                                   onClick={() => onOpenContentLibrary("closing")}
-                                  className="inline-flex items-center gap-1 min-h-[32px] px-2 rounded-lg font-body text-xs font-medium text-[var(--accent-text)] hover:bg-[var(--bg-secondary)] transition-colors"
+                                  className="inline-flex items-center gap-1 min-h-[32px] px-2 rounded-lg text-xs font-medium text-[var(--accent-text)] hover:bg-[var(--ws-soft)] transition-colors"
                                 >
                                   <BookOpen size={13} aria-hidden="true" />
                                   Pilih penutup
@@ -1930,7 +1932,7 @@ export function BuilderStepForms({
                                   "builder:closing:msg"
                                 )
                               }
-                              className="input-box !text-base sm:!text-sm resize-none"
+                              className="ws-input !text-base sm:!text-sm resize-none"
                             />
                           </div>
                           <div className="grid gap-3.5 sm:grid-cols-2">
@@ -1961,7 +1963,7 @@ export function BuilderStepForms({
                                     "builder:closing:sig"
                                   )
                                 }
-                                className="input-box !min-h-[44px]"
+                                className="ws-input !min-h-[44px] !text-base sm:!text-sm"
                               />
                             </div>
                             <div>
@@ -1991,7 +1993,7 @@ export function BuilderStepForms({
                                     "builder:closing:fam"
                                   )
                                 }
-                                className="input-box !min-h-[44px]"
+                                className="ws-input !min-h-[44px] !text-base sm:!text-sm"
                               />
                             </div>
                           </div>

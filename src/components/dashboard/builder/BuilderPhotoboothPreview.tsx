@@ -57,12 +57,12 @@ export function BuilderPhotoboothPreview({
   return (
     <div
       data-testid="builder-photobooth-preview"
-      className="grid gap-4 sm:grid-cols-[190px_minmax(0,1fr)] items-center border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-4"
+      className="grid gap-4 sm:grid-cols-[190px_minmax(0,1fr)] items-center rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] p-4"
     >
       {/* Pure CSS miniature specimen of the invitation's Photobooth print */}
       <div className="mx-auto w-full max-w-[190px]">
         <div
-          className="relative aspect-[3/4] w-full p-2.5 flex flex-col justify-between shadow-sm transition-colors"
+          className="relative aspect-[3/4] w-full rounded-lg p-2.5 flex flex-col justify-between shadow-sm transition-colors"
           style={{
             backgroundColor: palette.background,
             color: palette.ink,
@@ -178,10 +178,10 @@ export function BuilderPhotoboothPreview({
                 type="button"
                 aria-pressed={active}
                 onClick={() => setLayoutId(opt.id)}
-                className={`min-h-[34px] px-2.5 border font-body text-[11px] transition-colors ${
+                className={`min-h-[36px] px-3 rounded-xl border text-[11px] transition-colors ${
                   active
-                    ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
-                    : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border)]"
+                    ? "border-[var(--ws-primary)] bg-[var(--ws-primary)] text-white font-semibold"
+                    : "border-[var(--ws-border)] bg-[var(--ws-canvas)] text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)]"
                 }`}
               >
                 {opt.label}

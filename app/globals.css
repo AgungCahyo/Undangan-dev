@@ -456,6 +456,152 @@ body {
   }
 }
 
+/* ── KalaNikah Workspace (scoped operational UI; never alters /i/[slug] templates) ── */
+.kn-workspace {
+  --ws-canvas: #faf8f5;
+  --ws-surface: #ffffff;
+  --ws-soft: #f2ebe3;
+  --ws-primary: #52312c;
+  --ws-primary-hover: #3f2420;
+  --ws-accent: #8f573c;
+  --ws-accent-soft: #f7efe8;
+  --ws-text: #241e1a;
+  --ws-text-secondary: #5c524a;
+  --ws-text-muted: #7a6f66;
+  --ws-border: #e6dfd6;
+  --ws-border-subtle: #efeae2;
+  --ws-shadow-sm: 0 1px 2px rgba(36, 30, 26, 0.04);
+  --ws-shadow-card: 0 1px 2px rgba(36, 30, 26, 0.04), 0 6px 20px rgba(36, 30, 26, 0.04);
+  --ws-shadow-popover: 0 12px 32px rgba(36, 30, 26, 0.12);
+  --font-display: var(--font-jakarta), var(--font-dm-sans), system-ui, sans-serif;
+  --font-body: var(--font-jakarta), var(--font-dm-sans), system-ui, sans-serif;
+  --bg-primary: var(--ws-canvas);
+  --bg-secondary: var(--ws-soft);
+  --bg-elevated: var(--ws-surface);
+  --text-primary: var(--ws-text);
+  --text-secondary: var(--ws-text-secondary);
+  --text-tertiary: var(--ws-text-muted);
+  --border: var(--ws-border);
+  --border-subtle: var(--ws-border-subtle);
+  --radius-control: 10px;
+  --radius-surface: 16px;
+  font-family: var(--font-jakarta), var(--font-dm-sans), system-ui, sans-serif;
+  background-color: var(--ws-canvas);
+  color: var(--ws-text);
+}
+
+.kn-workspace h1,
+.kn-workspace h2,
+.kn-workspace h3,
+.kn-workspace h4,
+.kn-workspace h5,
+.kn-workspace h6 {
+  font-family: var(--font-jakarta), var(--font-dm-sans), system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.kn-workspace .font-editorial-specimen {
+  font-family: var(--font-cormorant), Georgia, "Times New Roman", serif;
+}
+
+.ws-card {
+  background-color: var(--ws-surface);
+  border: 1px solid var(--ws-border-subtle);
+  border-radius: 16px;
+  box-shadow: var(--ws-shadow-card);
+}
+
+.ws-card-soft {
+  background-color: var(--ws-soft);
+  border: 1px solid var(--ws-border-subtle);
+  border-radius: 16px;
+}
+
+.ws-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.625rem 1.125rem;
+  border-radius: 11px;
+  background-color: var(--ws-primary);
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  transition: background-color 150ms ease, opacity 150ms ease;
+}
+
+.ws-btn-primary:hover:not(:disabled) {
+  background-color: var(--ws-primary-hover);
+}
+
+.ws-btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ws-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.625rem 1rem;
+  border-radius: 11px;
+  background-color: var(--ws-surface);
+  color: var(--ws-text);
+  border: 1px solid var(--ws-border);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.ws-btn-secondary:hover:not(:disabled) {
+  background-color: var(--ws-soft);
+  border-color: #d6ccc0;
+}
+
+.ws-btn-secondary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ws-btn-soft {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.625rem 1rem;
+  border-radius: 11px;
+  background-color: var(--ws-soft);
+  color: var(--ws-text);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  transition: background-color 150ms ease;
+}
+
+.ws-btn-soft:hover:not(:disabled) {
+  background-color: #e9dfd4;
+}
+
+.ws-btn-soft:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pb-safe-ws {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
 /* Print — only the rundown preview sheet goes to paper. */
 @media print {
   @page {

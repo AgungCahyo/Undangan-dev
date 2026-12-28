@@ -8,7 +8,7 @@ import {
 } from "@/src/server/workspace-tenant";
 import { getResellerActivationSnapshot } from "@/src/modules/reseller/points";
 import { getMidtransPublicClientConfig } from "@/src/modules/billing/midtrans";
-import { WorkspaceHeader } from "@/src/components/dashboard/WorkspaceHeader";
+import { WorkspaceShell } from "@/src/components/dashboard/WorkspaceHeader";
 import { BusinessOnboardingClient } from "@/src/components/business/BusinessOnboardingClient";
 import { BRAND_META_SUFFIX } from "@/src/config/brand";
 
@@ -64,13 +64,13 @@ export default async function BusinessOnboardingPage({
       };
 
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)]">
-      <WorkspaceHeader
-        workspaceName={personalWs.name}
-        userEmail={auth.user.email ?? undefined}
-        tenantType="personal"
-        canSwitchWorkspace={wsContexts.hasPersonal && wsContexts.hasReseller}
-      />
+    <WorkspaceShell
+      active="business"
+      workspaceName={personalWs.name}
+      userEmail={auth.user.email ?? undefined}
+      tenantType="personal"
+      canSwitchWorkspace={wsContexts.hasPersonal && wsContexts.hasReseller}
+    >
       <main>
         <BusinessOnboardingClient
           workspaceId={personalWs.id}
@@ -80,6 +80,6 @@ export default async function BusinessOnboardingPage({
           canManage={personalWs.role === "owner"}
         />
       </main>
-    </div>
+    </WorkspaceShell>
   );
 }

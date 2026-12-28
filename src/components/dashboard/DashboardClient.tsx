@@ -36,7 +36,10 @@ import {
   type CustomerStatusOrderInput,
 } from "@/src/modules/billing/customer-status";
 import { getErrorMessage } from "@/src/lib/errors";
-import { WorkspaceHeader } from "@/src/components/dashboard/WorkspaceHeader";
+import {
+  WorkspaceShell,
+  type WorkspaceSection,
+} from "@/src/components/dashboard/WorkspaceHeader";
 import { TemplateCatalogBrowser } from "@/src/components/templates/TemplateCatalogBrowser";
 import { TemplatePreviewModal } from "@/src/components/templates/TemplatePreviewModal";
 import type { PublicTemplateSummary } from "@/src/components/templates/TemplateCatalogCard";
@@ -166,14 +169,14 @@ export function DashboardClient({
     });
   }, [invitations, search, statusFilter]);
 
-  const dashboardTabs = useMemo(
-    () =>
-      [
-        { key: "templates" as const, label: "Pilih Desain", count: templates.length },
-        { key: "invitations" as const, label: "Undangan Saya", count: invitations.length },
-      ] as const,
-    [templates.length, invitations.length]
-  );
+  const handleShellNavigate = useCallback((section: WorkspaceSection) => {
+    if (section === "templates" || section === "invitations") {
+      setActiveView(section);
+      setError(null);
+      return true;
+    }
+    return false;
+  }, []);
 
   const handleSelectTemplate = useCallback((key: StarterTemplateKey) => {
     setStarterKey(key);
@@ -398,83 +401,15 @@ export function DashboardClient({
   const selectedPalette = selectedTemplate ? themes[selectedTemplate.theme] : null;
 
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col">
-      <WorkspaceHeader
-        active="invitations"
-        workspaceName={activeWorkspace?.name || "Undangan Saya"}
-        userEmail={userEmail}
-        tenantType={tenantType}
-        canSwitchWorkspace={canSwitchWorkspace}
-      />
-
-      {!schemaError ? (
-        <section
-          aria-label="Ringkasan studio undangan"
-          className="bg-[var(--surface-linen)] text-[var(--text-primary)] border-b border-[var(--border)]"
-        >
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-11 flex flex-col md:flex-row md:items-end justify-between gap-6">
-            <div className="space-y-2 max-w-2xl">
-              <p className="font-body text-xs font-medium tracking-[0.06em] text-[var(--accent-text)]">
-                {tenantType === "personal"
-                  ? "Ruang Undangan Anda"
-                  : activeWorkspace?.name || "Studio Undangan"}
-              </p>
-              <h1 className="font-display text-3xl sm:text-5xl font-light tracking-[-0.01em] text-[var(--text-primary)] leading-[1.08]">
-                {activeView === "templates" ? "Pilih Desain" : "Undangan Saya"}
-              </h1>
-              <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
-                {activeView === "templates"
-                  ? "Coba semua desain gratis di draft — pilih paket dan bayar hanya saat undangan siap diterbitkan."
-                  : "Lanjutkan penyusunan, pantau tamu & RSVP, atau bagikan tautan undangan Anda."}
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-4 shrink-0">
-              {invitations.length > 0 ? (
-                <div className="flex items-center gap-5 font-body text-xs text-[var(--text-secondary)] tabular-nums border-r border-[var(--border)] pr-5">
-                  <span>
-                    <strong className="font-display text-2xl font-light text-[var(--text-primary)] mr-1.5 align-middle">
-                      {publishedCount}
-                    </strong>
-                    Aktif
-                  </span>
-                  <span>
-                    <strong className="font-display text-2xl font-light text-[var(--text-primary)] mr-1.5 align-middle">
-                      {draftCount}
-                    </strong>
-                    Draft
-                  </span>
-                </div>
-              ) : (
-                <span className="font-body text-xs text-[var(--text-secondary)] tabular-nums">
-                  {templates.length} desain tersedia
-                </span>
-              )}
-
-              {activeView === "invitations" ? (
-                <button
-                  type="button"
-                  onClick={() => setActiveView("templates")}
-                  className="btn-editorial-filled !w-auto inline-flex items-center justify-center gap-2 whitespace-nowrap min-h-[44px] px-5 py-2.5"
-                >
-                  <Plus size={15} strokeWidth={1.8} aria-hidden="true" />
-                  Pilih Desain
-                </button>
-              ) : invitations.length > 0 ? (
-                <button
-                  type="button"
-                  onClick={() => setActiveView("invitations")}
-                  className="btn-editorial-sm inline-flex items-center justify-center gap-2 whitespace-nowrap min-h-[44px] px-5 py-2.5"
-                >
-                  Lihat Undangan Saya
-                </button>
-              ) : null}
-            </div>
-          </div>
-        </section>
-      ) : null}
-
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 md:py-10 space-y-8">
+    <WorkspaceShell
+      active={activeView === "templates" ? "templates" : "invitations"}
+      workspaceName={activeWorkspace?.name || "Undangan Saya"}
+      userEmail={userEmail}
+      tenantType={tenantType}
+      canSwitchWorkspace={canSwitchWorkspace}
+      onNavigate={handleShellNavigate}
+    >
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
         {schemaError ? (
           <InlineFeedback
             kind="warning"
@@ -482,36 +417,47 @@ export function DashboardClient({
           />
         ) : (
           <>
-            {/* Editorial underline navigation rail matching catalog */}
-            <nav
-              aria-label="Navigasi studio undangan"
-              className="flex items-center gap-6 sm:gap-8 border-b border-[var(--border)] overflow-x-auto no-scrollbar"
-            >
-              {dashboardTabs.map((tab) => {
-                const isActive = activeView === tab.key;
-                return (
+            <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1 min-w-0">
+                <h1 className="text-2xl sm:text-[26px] font-semibold tracking-[-0.02em] text-[var(--ws-text)]">
+                  {activeView === "templates" ? "Pilih desain" : "Undangan saya"}
+                </h1>
+                <p className="text-sm text-[var(--ws-text-secondary)]">
+                  {activeView === "templates"
+                    ? `${templates.length} desain siap dicoba gratis sebagai draft sebelum diterbitkan.`
+                    : invitations.length > 0
+                      ? `${publishedCount} aktif · ${draftCount} draft`
+                      : "Buat draft undangan pertamamu dengan memilih desain favorit."}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2.5 shrink-0">
+                {activeView === "invitations" ? (
                   <button
-                    key={tab.key}
                     type="button"
-                    aria-current={isActive ? "page" : undefined}
                     onClick={() => {
-                      setActiveView(tab.key);
+                      setActiveView("templates");
                       setError(null);
                     }}
-                    className={`whitespace-nowrap shrink-0 pb-3.5 min-h-[44px] inline-flex items-end gap-2 font-body text-sm border-b-2 transition-colors ${
-                      isActive
-                        ? "border-[var(--text-primary)] text-[var(--text-primary)] font-medium"
-                        : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                    }`}
+                    className="ws-btn-primary"
                   >
-                    <span>{tab.label}</span>
-                    <span className="font-mono text-[11px] text-[var(--text-tertiary)] tabular-nums">
-                      {tab.count}
-                    </span>
+                    <Plus size={16} strokeWidth={2} aria-hidden="true" />
+                    Buat undangan
                   </button>
-                );
-              })}
-            </nav>
+                ) : invitations.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveView("invitations");
+                      setError(null);
+                    }}
+                    className="ws-btn-secondary"
+                  >
+                    Lihat undangan ({invitations.length})
+                  </button>
+                ) : null}
+              </div>
+            </header>
 
             {notice && !showCreate ? (
               <InlineFeedback kind="success" message={notice} onDismiss={() => setNotice(null)} />
@@ -714,12 +660,11 @@ export function DashboardClient({
                 )}
               </div>
             ) : (
-              <div className="space-y-8">
-                {/* Editorial underline filter rail & search */}
+              <div className="space-y-5">
                 {invitations.length > 0 ? (
-                  <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--border)]">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div
-                      className="flex items-center gap-5 sm:gap-7 overflow-x-auto no-scrollbar"
+                      className="inline-flex items-center gap-1 rounded-[12px] bg-[var(--ws-soft)] p-1 overflow-x-auto no-scrollbar max-w-full"
                       role="group"
                       aria-label="Filter status undangan"
                     >
@@ -740,10 +685,10 @@ export function DashboardClient({
                             type="button"
                             aria-pressed={isSelected}
                             onClick={() => setStatusFilter(key)}
-                            className={`whitespace-nowrap shrink-0 pb-3 min-h-[44px] inline-flex items-end font-body text-sm border-b-2 transition-colors ${
+                            className={`whitespace-nowrap shrink-0 px-3.5 min-h-[36px] rounded-[9px] text-[13px] transition-colors ${
                               isSelected
-                                ? "border-[var(--text-primary)] text-[var(--text-primary)] font-medium"
-                                : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                                ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
+                                : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] font-medium"
                             }`}
                           >
                             {label}
@@ -753,19 +698,19 @@ export function DashboardClient({
                     </div>
 
                     {invitations.length > 1 ? (
-                      <div className="relative w-full sm:w-64 pb-3">
+                      <div className="relative w-full sm:w-64">
                         <Search
                           size={15}
                           aria-hidden="true"
-                          className="pointer-events-none absolute left-3 top-[calc(50%-6px)] -translate-y-1/2 text-[var(--text-tertiary)]"
+                          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--ws-text-muted)]"
                         />
                         <input
                           type="search"
                           value={search}
                           onChange={(e) => setSearch(e.target.value)}
-                          placeholder="Cari nama pasangan atau tautan..."
+                          placeholder="Cari undangan..."
                           aria-label="Cari undangan"
-                          className="input-box pl-9 min-h-[44px]"
+                          className="w-full min-h-[42px] rounded-[11px] border border-[var(--ws-border)] bg-[var(--ws-surface)] pl-9 pr-3 text-sm text-[var(--ws-text)] placeholder:text-[var(--ws-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--ws-accent)]/25"
                         />
                       </div>
                     ) : null}
@@ -805,7 +750,7 @@ export function DashboardClient({
                     }
                   />
                 ) : (
-                  <div className="divide-y divide-[var(--border)] border-b border-[var(--border)]">
+                  <div className="grid gap-4">
                     {filtered.map((inv) => {
                       const customerStatus = deriveCustomerInvitationStatus({
                         invitation: inv,
@@ -830,10 +775,10 @@ export function DashboardClient({
                       return (
                         <article
                           key={inv.id}
-                          className="py-7 sm:py-8 first:pt-2 overflow-visible flex flex-col sm:flex-row gap-6 sm:gap-8"
+                          className="ws-card p-4 sm:p-5 overflow-visible flex flex-col sm:flex-row gap-5 sm:gap-6"
                         >
                           {/* Specimen artwork plate */}
-                          <div className="sm:w-56 md:w-64 shrink-0 rounded-[var(--radius-control)] bg-[var(--bg-secondary)] border border-[var(--border-subtle)] relative aspect-[16/10] sm:aspect-[4/3] overflow-hidden self-start w-full">
+                          <div className="sm:w-48 md:w-56 shrink-0 rounded-[12px] bg-[var(--ws-soft)] relative aspect-[16/10] sm:aspect-[4/3] overflow-hidden self-start w-full">
                             {preview?.coverImage ? (
                               // eslint-disable-next-line @next/next/no-img-element
                               <img
@@ -1194,6 +1139,6 @@ export function DashboardClient({
           handleSelectTemplate(tpl.key);
         }}
       />
-    </div>
+    </WorkspaceShell>
   );
 }

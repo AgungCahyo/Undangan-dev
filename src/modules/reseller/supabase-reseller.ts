@@ -74,6 +74,10 @@ export interface ResellerInvitationRow {
   expiresAt: string | null;
   renewalCount: number;
   isExpired: boolean;
+  draftRevisionId?: string | null;
+  publishedRevisionId?: string | null;
+  updatedAt?: string | null;
+  hasUnpublishedChanges?: boolean;
 }
 
 export interface ResellerOverviewData {
@@ -211,7 +215,9 @@ export async function getResellerOverview(
       .limit(100),
     auth.supabase
       .from("invitations")
-      .select("id, slug, title, status, customer_id, primary_event_date, published_at, expires_at, renewal_count")
+      .select(
+        "id, slug, title, status, customer_id, primary_event_date, published_at, expires_at, renewal_count, draft_revision_id, published_revision_id, updated_at"
+      )
       .eq("workspace_id", workspaceId)
       .neq("status", "archived")
       .order("updated_at", { ascending: false })
@@ -241,6 +247,16 @@ export async function getResellerOverview(
     const expiresMs = expiresAt ? Date.parse(expiresAt) : NaN;
     const isExpired =
       String(r.status) === "published" && !Number.isNaN(expiresMs) && nowMs >= expiresMs;
+    const draftRevisionId = r.draft_revision_id ? String(r.draft_revision_id) : null;
+    const publishedRevisionId = r.published_revision_id ? String(r.published_revision_id) : null;
+    const updatedAt = r.updated_at ? String(r.updated_at) : null;
+    const hasUnpublishedChanges = Boolean(
+      String(r.status) === "published" &&
+        !isExpired &&
+        draftRevisionId &&
+        publishedRevisionId &&
+        draftRevisionId !== publishedRevisionId
+    );
     return {
       id: String(r.id),
       slug: String(r.slug),
@@ -252,6 +268,10 @@ export async function getResellerOverview(
       expiresAt,
       renewalCount: Number(r.renewal_count ?? 0),
       isExpired,
+      draftRevisionId,
+      publishedRevisionId,
+      updatedAt,
+      hasUnpublishedChanges,
     };
   });
   const editLinks = missingSchema

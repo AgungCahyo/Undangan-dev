@@ -1,62 +1,176 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeftRight, LogOut } from "lucide-react";
+import {
+  ArrowLeftRight,
+  ChevronDown,
+  Coins,
+  CreditCard,
+  Home,
+  LayoutGrid,
+  LogOut,
+  Mail,
+  Settings,
+  Store,
+  User,
+} from "lucide-react";
 import { BRAND_NAME } from "@/src/config/brand";
 import { useToast } from "@/src/components/ui/Toast";
 
-export type WorkspaceSection = "invitations" | "billing" | "account" | "business";
+export type WorkspaceSection =
+  | "invitations"
+  | "templates"
+  | "billing"
+  | "account"
+  | "business"
+  | "home"
+  | "points";
 
-interface WorkspaceHeaderProps {
+export interface WorkspaceHeaderProps {
   active?: WorkspaceSection;
   workspaceName?: string;
   userEmail?: string;
   tenantType?: "personal" | "reseller" | "whitelabel";
   canSwitchWorkspace?: boolean;
+  /** Optional client-side navigation intercept for same-page workspace tabs */
+  onNavigate?: (key: WorkspaceSection) => boolean;
 }
 
-const PERSONAL_LINKS: ReadonlyArray<{
+interface NavItem {
   key: WorkspaceSection;
+  matchKeys: readonly WorkspaceSection[];
   href: string;
   label: string;
-}> = [
-  { key: "invitations", href: "/dashboard", label: "Undangan Saya" },
-  { key: "billing", href: "/dashboard/billing", label: "Paket & Pembayaran" },
-  { key: "account", href: "/dashboard/account", label: "Pengaturan Akun" },
+  icon: React.ComponentType<{
+    size?: number;
+    strokeWidth?: number;
+    className?: string;
+    "aria-hidden"?: boolean;
+  }>;
+}
+
+const PERSONAL_NAV: readonly NavItem[] = [
+  {
+    key: "invitations",
+    matchKeys: ["invitations"],
+    href: "/dashboard",
+    label: "Undangan",
+    icon: Mail,
+  },
+  {
+    key: "templates",
+    matchKeys: ["templates"],
+    href: "/dashboard?view=templates",
+    label: "Desain",
+    icon: LayoutGrid,
+  },
+  {
+    key: "billing",
+    matchKeys: ["billing"],
+    href: "/dashboard/billing",
+    label: "Paket",
+    icon: CreditCard,
+  },
+  {
+    key: "account",
+    matchKeys: ["account"],
+    href: "/dashboard/account",
+    label: "Akun",
+    icon: User,
+  },
 ];
 
-const RESELLER_LINKS: ReadonlyArray<{
-  key: WorkspaceSection;
-  href: string;
-  label: string;
-}> = [
-  { key: "business", href: "/business/dashboard", label: "Kelola Klien" },
-  { key: "billing", href: "/business/dashboard?tab=points", label: "Poin & Riwayat" },
-  { key: "account", href: "/dashboard/account?ctx=business", label: "Pengaturan Akun" },
+const RESELLER_NAV: readonly NavItem[] = [
+  {
+    key: "home",
+    matchKeys: ["home", "business"],
+    href: "/business/dashboard",
+    label: "Beranda",
+    icon: Home,
+  },
+  {
+    key: "invitations",
+    matchKeys: ["invitations"],
+    href: "/business/dashboard?tab=invitations",
+    label: "Undangan",
+    icon: Mail,
+  },
+  {
+    key: "points",
+    matchKeys: ["points", "billing"],
+    href: "/business/dashboard?tab=points",
+    label: "Poin",
+    icon: Coins,
+  },
+  {
+    key: "account",
+    matchKeys: ["account"],
+    href: "/dashboard/account?ctx=business",
+    label: "Akun",
+    icon: User,
+  },
 ];
 
-/**
- * Unified authenticated navigation header shared across
- * /dashboard, /dashboard/billing, /dashboard/account, /business/dashboard, and /business/onboarding.
- * Keeps personal couple accounts focused on their own invitations, payments, and account,
- * while approved reseller/whitelabel workspaces stay strictly reseller-focused.
- * When a user holds both workspace types, an explicit context switch link is shown.
- */
+function getInitials(name?: string, email?: string): string {
+  const source = (name || email || "K").trim();
+  const parts = source.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0]![0] ?? ""}${parts[1]![0] ?? ""}`.toUpperCase();
+  }
+  return source.slice(0, 2).toUpperCase();
+}
+
 export function WorkspaceHeader({
-  active,
+  active = "invitations",
   workspaceName,
   userEmail,
   tenantType = "personal",
   canSwitchWorkspace = false,
+  onNavigate,
 }: WorkspaceHeaderProps) {
   const router = useRouter();
   const toast = useToast();
-  const [signingOut, setSigningOut] = useState(false);
-
   const isReseller = tenantType !== "personal";
-  const navLinks = isReseller ? RESELLER_LINKS : PERSONAL_LINKS;
+  const navItems = isReseller ? RESELLER_NAV : PERSONAL_NAV;
+  const switchHref = isReseller ? "/dashboard" : "/business/dashboard";
+  const switchLabel = isReseller ? "Beralih ke Personal" : "Beralih ke Reseller";
+  const homeHref = isReseller ? "/business/dashboard" : "/dashboard";
+  const accountHref = isReseller ? "/dashboard/account?ctx=business" : "/dashboard/account";
+  const businessProfileHref = "/business/dashboard?tab=profile";
+  const displayName = workspaceName?.trim() || (isReseller ? "Studio Reseller" : "Ruang Personal");
+  const initials = getInitials(workspaceName, userEmail);
+
+  const [signingOut, setSigningOut] = useState(false);
+  const [desktopMenuOpen, setDesktopMenuOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const desktopMenuRef = useRef<HTMLDivElement | null>(null);
+  const mobileMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const handleOutside = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (desktopMenuRef.current && !desktopMenuRef.current.contains(target)) {
+        setDesktopMenuOpen(false);
+      }
+      if (mobileMenuRef.current && !mobileMenuRef.current.contains(target)) {
+        setMobileMenuOpen(false);
+      }
+    };
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setDesktopMenuOpen(false);
+        setMobileMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, []);
 
   const handleSignOut = async () => {
     if (signingOut) return;
@@ -64,94 +178,301 @@ export function WorkspaceHeader({
     try {
       const res = await fetch("/api/auth/logout", { method: "POST" });
       if (!res.ok) {
-        const json = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(json.error || "Gagal mengakhiri sesi. Silakan coba kembali.");
+        toast.error("Gagal keluar dari akun. Coba lagi.");
+        setSigningOut(false);
+        return;
       }
-      toast.success("Anda telah keluar dari akun.");
-      router.replace("/login");
+      router.push("/login");
       router.refresh();
-    } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "Gagal mengakhiri sesi. Silakan coba kembali."
-      );
+    } catch {
+      toast.error("Koneksi terputus saat keluar. Coba lagi.");
       setSigningOut(false);
     }
   };
 
+  const handleItemClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    item: NavItem
+  ) => {
+    if (onNavigate && onNavigate(item.key)) {
+      e.preventDefault();
+    }
+  };
+
+  const renderMenuItems = (close: () => void) => (
+    <div className="py-1.5 flex flex-col">
+      {userEmail ? (
+        <div className="px-3.5 py-2 border-b border-[var(--ws-border-subtle)] mb-1">
+          <p className="text-xs font-semibold text-[var(--ws-text)] truncate">{displayName}</p>
+          <p className="text-[11px] text-[var(--ws-text-muted)] truncate">{userEmail}</p>
+        </div>
+      ) : null}
+
+      <Link
+        href={accountHref}
+        onClick={close}
+        className="px-3.5 min-h-[42px] inline-flex items-center gap-2.5 text-[13px] font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] transition-colors"
+      >
+        <Settings size={15} className="text-[var(--ws-text-muted)] shrink-0" aria-hidden="true" />
+        Pengaturan akun
+      </Link>
+
+      {isReseller ? (
+        <Link
+          href={businessProfileHref}
+          onClick={(e) => {
+            close();
+            if (onNavigate && onNavigate("business")) {
+              e.preventDefault();
+            }
+          }}
+          className="px-3.5 min-h-[42px] inline-flex items-center gap-2.5 text-[13px] font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] transition-colors"
+        >
+          <Store size={15} className="text-[var(--ws-text-muted)] shrink-0" aria-hidden="true" />
+          Profil usaha
+        </Link>
+      ) : null}
+
+      {canSwitchWorkspace ? (
+        <Link
+          href={switchHref}
+          onClick={close}
+          className="px-3.5 min-h-[42px] inline-flex items-center gap-2.5 text-[13px] font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] transition-colors"
+        >
+          <ArrowLeftRight
+            size={15}
+            className="text-[var(--ws-text-muted)] shrink-0"
+            aria-hidden="true"
+          />
+          {switchLabel}
+        </Link>
+      ) : null}
+
+      <button
+        type="button"
+        disabled={signingOut}
+        onClick={() => {
+          close();
+          void handleSignOut();
+        }}
+        className="mt-1 pt-1 border-t border-[var(--ws-border-subtle)] px-3.5 min-h-[42px] text-left inline-flex items-center gap-2.5 text-[13px] font-medium text-[var(--status-error)] hover:bg-[var(--status-error-bg)] transition-colors disabled:opacity-50"
+      >
+        <LogOut size={15} className="shrink-0" aria-hidden="true" />
+        {signingOut ? "Keluar..." : "Keluar"}
+      </button>
+    </div>
+  );
+
   return (
-    <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 min-h-16 py-2.5 md:py-0 flex flex-wrap md:flex-nowrap items-center justify-between gap-x-6 gap-y-1.5">
-        {/* Zone 1: Brand + quiet business name when in partner mode */}
-        <div className="flex items-center gap-3 min-w-0 shrink-0">
+    <>
+      {/* Desktop fixed left sidebar (248px) */}
+      <aside
+        aria-label="Navigasi ruang kerja"
+        className="hidden md:flex md:fixed md:inset-y-0 md:left-0 md:w-[248px] md:flex-col bg-[var(--ws-surface)] border-r border-[var(--ws-border-subtle)] z-30"
+      >
+        <div className="px-5 pt-6 pb-5 flex items-center gap-2.5">
           <Link
-            href={isReseller ? "/business/dashboard" : "/dashboard"}
-            className="font-display text-xl font-light tracking-tight text-[var(--text-primary)] hover:text-[var(--accent)] whitespace-nowrap shrink-0"
+            href={homeHref}
+            onClick={(e) => {
+              if (onNavigate && onNavigate(isReseller ? "home" : "invitations")) {
+                e.preventDefault();
+              }
+            }}
+            className="flex flex-col min-w-0 group focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ws-accent)] rounded-md"
           >
-            {BRAND_NAME}
+            <span className="font-editorial-specimen text-[23px] leading-none font-semibold tracking-[-0.01em] text-[var(--ws-primary)]">
+              {BRAND_NAME}
+            </span>
+            <span className="mt-1 text-[11px] font-medium text-[var(--ws-text-muted)]">
+              {isReseller ? "Studio Reseller" : "Ruang Personal"}
+            </span>
           </Link>
-          {isReseller && workspaceName ? (
-            <>
-              <span aria-hidden="true" className="text-[var(--border)] hidden sm:inline">
-                /
-              </span>
-              <span className="font-body text-xs text-[var(--text-tertiary)] truncate max-w-[160px] hidden sm:inline">
-                {workspaceName}
-              </span>
-            </>
-          ) : null}
         </div>
 
-        {/* Zone 2: Primary navigation */}
-        <nav
-          aria-label="Navigasi akun"
-          className="order-3 md:order-2 w-full md:w-auto flex items-center gap-4 sm:gap-6 border-t md:border-t-0 border-[var(--border-subtle)] pt-1 md:pt-0 overflow-x-auto snap-x snap-mandatory -mx-4 px-4 md:mx-0 md:px-0"
-        >
-          {navLinks.map((link) => {
-            const isActive = active === link.key;
+        <nav className="flex-1 px-3 space-y-1 overflow-y-auto" aria-label="Menu utama">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = item.matchKeys.includes(active);
             return (
               <Link
-                key={link.key}
-                href={link.href}
+                key={item.key}
+                href={item.href}
+                onClick={(e) => handleItemClick(e, item)}
                 aria-current={isActive ? "page" : undefined}
-                className={`snap-start inline-flex items-center min-h-[42px] md:min-h-[64px] font-body text-xs sm:text-sm whitespace-nowrap shrink-0 border-b-2 transition-colors ${
+                className={`w-full min-h-[44px] px-3.5 rounded-[11px] inline-flex items-center gap-3 text-[14px] transition-colors ${
                   isActive
-                    ? "border-[var(--text-primary)] text-[var(--text-primary)] font-medium"
-                    : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    ? "bg-[var(--ws-soft)] text-[var(--ws-primary)] font-semibold"
+                    : "text-[var(--ws-text-secondary)] hover:bg-[var(--ws-canvas)] hover:text-[var(--ws-text)] font-medium"
                 }`}
               >
-                {link.label}
+                <Icon
+                  size={18}
+                  strokeWidth={isActive ? 2.1 : 1.75}
+                  className={isActive ? "text-[var(--ws-primary)] shrink-0" : "text-[var(--ws-text-muted)] shrink-0"}
+                  aria-hidden={true}
+                />
+                <span className="truncate">{item.label}</span>
               </Link>
             );
           })}
-          {canSwitchWorkspace ? (
-            <Link
-              href={isReseller ? "/dashboard" : "/business/dashboard"}
-              className="snap-start inline-flex items-center gap-1.5 min-h-[42px] md:min-h-[64px] font-body text-xs text-[var(--accent)] hover:text-[var(--text-primary)] whitespace-nowrap shrink-0 border-b-2 border-transparent transition-colors"
-            >
-              <ArrowLeftRight size={13} strokeWidth={1.7} aria-hidden="true" />
-              {isReseller ? "Mode Personal" : "Mode Reseller"}
-            </Link>
-          ) : null}
         </nav>
 
-        {/* Zone 3: Account & sign-out */}
-        <div className="order-2 md:order-3 flex items-center gap-3 shrink-0">
-          {userEmail ? (
-            <span className="font-body text-xs text-[var(--text-tertiary)] hidden lg:inline max-w-[170px] truncate">
-              {userEmail}
-            </span>
+        <div className="p-3 border-t border-[var(--ws-border-subtle)] space-y-2">
+          {canSwitchWorkspace ? (
+            <Link
+              href={switchHref}
+              className="w-full min-h-[40px] px-3 rounded-[10px] inline-flex items-center gap-2.5 text-[12.5px] font-medium text-[var(--ws-text-secondary)] hover:bg-[var(--ws-canvas)] hover:text-[var(--ws-text)] transition-colors"
+            >
+              <ArrowLeftRight
+                size={15}
+                className="text-[var(--ws-text-muted)] shrink-0"
+                aria-hidden="true"
+              />
+              <span className="truncate">{switchLabel}</span>
+            </Link>
           ) : null}
+
+          <div ref={desktopMenuRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setDesktopMenuOpen((v) => !v)}
+              aria-expanded={desktopMenuOpen}
+              aria-haspopup="menu"
+              aria-label="Menu akun"
+              className="w-full min-h-[48px] px-2.5 py-2 rounded-[12px] flex items-center gap-2.5 hover:bg-[var(--ws-canvas)] transition-colors text-left"
+            >
+              <span
+                aria-hidden="true"
+                className="h-9 w-9 shrink-0 rounded-[10px] bg-[var(--ws-soft)] text-[var(--ws-primary)] text-xs font-semibold inline-flex items-center justify-center"
+              >
+                {initials}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13px] font-semibold text-[var(--ws-text)] truncate">
+                  {displayName}
+                </span>
+                {userEmail ? (
+                  <span className="block text-[11px] text-[var(--ws-text-muted)] truncate">
+                    {userEmail}
+                  </span>
+                ) : null}
+              </span>
+              <ChevronDown
+                size={15}
+                className={`text-[var(--ws-text-muted)] shrink-0 transition-transform ${
+                  desktopMenuOpen ? "rotate-180" : ""
+                }`}
+                aria-hidden="true"
+              />
+            </button>
+
+            {desktopMenuOpen ? (
+              <div
+                role="menu"
+                className="absolute bottom-full left-0 right-0 mb-2 rounded-[14px] border border-[var(--ws-border)] bg-[var(--ws-surface)] shadow-[var(--ws-shadow-popover)] overflow-hidden z-40"
+              >
+                {renderMenuItems(() => setDesktopMenuOpen(false))}
+              </div>
+            ) : null}
+          </div>
+        </div>
+      </aside>
+
+      {/* Mobile slim top bar (56px) */}
+      <header className="md:hidden sticky top-0 z-30 h-14 bg-[var(--ws-surface)]/95 backdrop-blur-sm border-b border-[var(--ws-border-subtle)] px-4 flex items-center justify-between gap-3">
+        <Link
+          href={homeHref}
+          onClick={(e) => {
+            if (onNavigate && onNavigate(isReseller ? "home" : "invitations")) {
+              e.preventDefault();
+            }
+          }}
+          className="inline-flex items-baseline gap-2 min-w-0"
+        >
+          <span className="font-editorial-specimen text-[20px] leading-none font-semibold text-[var(--ws-primary)]">
+            {BRAND_NAME}
+          </span>
+          <span className="text-[11px] font-medium text-[var(--ws-text-muted)] truncate">
+            {isReseller ? "Reseller" : "Personal"}
+          </span>
+        </Link>
+
+        <div ref={mobileMenuRef} className="relative shrink-0">
           <button
             type="button"
-            onClick={() => void handleSignOut()}
-            disabled={signingOut}
-            className="btn-editorial-sm min-h-[36px] !py-1.5 !px-3 whitespace-nowrap shrink-0 disabled:opacity-60"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            aria-expanded={mobileMenuOpen}
+            aria-haspopup="menu"
+            aria-label="Buka menu akun"
+            className="h-10 min-w-[40px] px-2 rounded-[10px] inline-flex items-center gap-1.5 bg-[var(--ws-soft)] text-[var(--ws-primary)] text-xs font-semibold"
           >
-            <LogOut size={13} strokeWidth={1.7} aria-hidden="true" />
-            <span>{signingOut ? "Keluar..." : "Keluar"}</span>
+            <span>{initials}</span>
+            <ChevronDown size={13} aria-hidden="true" />
           </button>
+
+          {mobileMenuOpen ? (
+            <div
+              role="menu"
+              className="absolute right-0 top-full mt-2 w-60 max-w-[calc(100vw-2rem)] rounded-[14px] border border-[var(--ws-border)] bg-[var(--ws-surface)] shadow-[var(--ws-shadow-popover)] overflow-hidden z-40"
+            >
+              {renderMenuItems(() => setMobileMenuOpen(false))}
+            </div>
+          ) : null}
         </div>
-      </div>
-    </header>
+      </header>
+
+      {/* Mobile fixed 4-tab bottom navigation bar (64px + safe-area) */}
+      <nav
+        aria-label="Navigasi bawah"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[var(--ws-surface)]/95 backdrop-blur-sm border-t border-[var(--ws-border-subtle)] pb-safe-ws"
+      >
+        <div className="grid grid-cols-4 h-16">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = item.matchKeys.includes(active);
+            return (
+              <Link
+                key={item.key}
+                href={item.href}
+                onClick={(e) => handleItemClick(e, item)}
+                aria-current={isActive ? "page" : undefined}
+                className={`min-h-[44px] flex flex-col items-center justify-center gap-1 transition-colors ${
+                  isActive
+                    ? "text-[var(--ws-primary)]"
+                    : "text-[var(--ws-text-muted)] hover:text-[var(--ws-text)]"
+                }`}
+              >
+                <span
+                  className={`h-7 w-12 rounded-[10px] inline-flex items-center justify-center transition-colors ${
+                    isActive ? "bg-[var(--ws-soft)]" : ""
+                  }`}
+                >
+                  <Icon
+                    size={19}
+                    strokeWidth={isActive ? 2.15 : 1.75}
+                    aria-hidden={true}
+                  />
+                </span>
+                <span className={`text-[11px] leading-none ${isActive ? "font-semibold" : "font-medium"}`}>
+                  {item.label}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+    </>
+  );
+}
+
+export function WorkspaceShell({
+  children,
+  ...headerProps
+}: WorkspaceHeaderProps & { children: React.ReactNode }) {
+  return (
+    <div className="kn-workspace min-h-screen flex flex-col md:pl-[248px]">
+      <WorkspaceHeader {...headerProps} />
+      <div className="flex-1 min-w-0 flex flex-col pb-24 md:pb-8">{children}</div>
+    </div>
   );
 }

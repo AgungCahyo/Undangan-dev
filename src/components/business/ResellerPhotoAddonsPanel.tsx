@@ -196,16 +196,16 @@ export function ResellerPhotoAddonsPanel({
 
   return (
     <div
-      className={`border bg-[var(--bg-elevated)] p-5 sm:p-6 space-y-5 ${
-        highlighted ? "border-2 border-[var(--accent)]" : "border-[var(--border)]"
+      className={`ws-card p-5 sm:p-6 space-y-5 ${
+        highlighted ? "ring-2 ring-[var(--ws-accent)]/40" : ""
       }`}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
-        <div className="space-y-1">
-          <h2 className="font-display text-2xl font-light text-[var(--text-primary)]">
+      <div className="flex items-start justify-between gap-3 border-b border-[var(--ws-border-subtle)] pb-4">
+        <div className="space-y-1 min-w-0">
+          <h2 className="text-lg font-semibold tracking-[-0.015em] text-[var(--ws-text)]">
             Layanan Tambahan PhotoBooth &amp; PhotoWall
           </h2>
-          <p className="font-body text-xs text-[var(--text-secondary)]">
+          <p className="text-xs leading-relaxed text-[var(--ws-text-secondary)]">
             Gunakan saldo poin reseller yang sama. Layanan terikat pada undangan ini dan tetap
             aktif tanpa biaya ulang saat undangan diaktifkan kembali.
           </p>
@@ -213,11 +213,12 @@ export function ResellerPhotoAddonsPanel({
         <button
           type="button"
           onClick={() => void fetchAddons(effectiveInvId)}
-          className="btn-editorial-sm inline-flex items-center gap-1.5"
+          aria-label="Segarkan layanan tambahan"
+          title="Segarkan"
+          className="ws-btn-secondary !px-2.5 !min-h-[38px] !min-w-[38px] shrink-0"
           disabled={loading}
         >
-          <RefreshCw size={13} className={loading ? "animate-spin" : ""} aria-hidden="true" />
-          Muat Ulang
+          <RefreshCw size={15} className={loading ? "animate-spin" : ""} aria-hidden="true" />
         </button>
       </div>
 
@@ -241,13 +242,13 @@ export function ResellerPhotoAddonsPanel({
           <div className="grid md:grid-cols-12 gap-4 items-end">
             <div className="md:col-span-7 space-y-1.5">
               {lockedInvitationId && selectedInvitation ? (
-                <div className="border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3.5 py-2.5">
-                  <p className="font-body text-[11px] uppercase tracking-[0.12em] text-[var(--text-tertiary)]">
-                    Undangan Terpilih
+                <div className="rounded-[12px] border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] px-3.5 py-2.5">
+                  <p className="text-[11px] font-medium text-[var(--ws-text-muted)]">
+                    Undangan terpilih
                   </p>
-                  <p className="font-body text-sm font-medium text-[var(--text-primary)] truncate">
+                  <p className="text-sm font-semibold text-[var(--ws-text)] truncate">
                     {selectedInvitation.title}{" "}
-                    <span className="font-mono text-xs text-[var(--text-secondary)]">
+                    <span className="font-mono text-xs font-normal text-[var(--ws-text-secondary)]">
                       (/i/{selectedInvitation.slug})
                     </span>
                   </p>
@@ -256,15 +257,15 @@ export function ResellerPhotoAddonsPanel({
                 <>
                   <label
                     htmlFor="rp-addon-invitation"
-                    className="block font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]"
+                    className="block text-xs font-medium text-[var(--ws-text-secondary)]"
                   >
-                    Pilih Undangan Klien
+                    Pilih undangan klien
                   </label>
                   <select
                     id="rp-addon-invitation"
                     value={effectiveInvId}
                     onChange={(e) => setSelectedInvId(e.target.value)}
-                    className="w-full min-h-[42px] border border-[var(--border)] bg-[var(--bg-primary)] px-3 py-2 font-body text-sm text-[var(--text-primary)]"
+                    className="input-box"
                   >
                     {invitations.map((inv) => (
                       <option key={inv.id} value={inv.id}>
@@ -275,14 +276,14 @@ export function ResellerPhotoAddonsPanel({
                 </>
               )}
             </div>
-            <div className="md:col-span-5 grid grid-cols-2 gap-3 border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-2.5">
+            <div className="md:col-span-5 grid grid-cols-2 gap-3 rounded-[12px] border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] px-4 py-2.5">
               <div className="space-y-0.5">
-                <p className="font-body text-[11px] text-[var(--text-tertiary)] flex items-center gap-1">
+                <p className="text-[11px] text-[var(--ws-text-muted)] flex items-center gap-1">
                   <Camera size={12} aria-hidden="true" />
                   PhotoBooth
                 </p>
                 {loading ? (
-                  <span className="inline-block h-4 w-16 bg-[var(--bg-secondary)] animate-pulse" />
+                  <span className="inline-block h-4 w-16 rounded bg-[var(--ws-soft)] animate-pulse" />
                 ) : (
                   <StatusText
                     tone={entitlements?.photoBooth ? "success" : "neutral"}
@@ -290,13 +291,13 @@ export function ResellerPhotoAddonsPanel({
                   />
                 )}
               </div>
-              <div className="space-y-0.5 border-l border-[var(--border-subtle)] pl-3">
-                <p className="font-body text-[11px] text-[var(--text-tertiary)] flex items-center gap-1">
+              <div className="space-y-0.5 border-l border-[var(--ws-border-subtle)] pl-3">
+                <p className="text-[11px] text-[var(--ws-text-muted)] flex items-center gap-1">
                   <MonitorPlay size={12} aria-hidden="true" />
                   PhotoWall
                 </p>
                 {loading ? (
-                  <span className="inline-block h-4 w-16 bg-[var(--bg-secondary)] animate-pulse" />
+                  <span className="inline-block h-4 w-16 rounded bg-[var(--ws-soft)] animate-pulse" />
                 ) : (
                   <StatusText
                     tone={entitlements?.photoWall ? "success" : "neutral"}
@@ -308,11 +309,11 @@ export function ResellerPhotoAddonsPanel({
           </div>
 
           {addons.length === 0 ? (
-            <div className="border border-dashed border-[var(--border)] bg-[var(--bg-primary)] p-5 space-y-1.5">
-              <p className="font-body text-sm font-medium text-[var(--text-primary)]">
+            <div className="rounded-[12px] border border-dashed border-[var(--ws-border)] bg-[var(--ws-canvas)] p-5 space-y-1.5">
+              <p className="text-sm font-medium text-[var(--ws-text)]">
                 Tarif poin layanan tambahan belum diaktifkan oleh admin platform.
               </p>
-              <p className="font-body text-xs text-[var(--text-secondary)]">
+              <p className="text-xs text-[var(--ws-text-secondary)]">
                 Layanan tambahan PhotoBooth, PhotoWall, dan bundel akan dapat diaktifkan di sini
                 menggunakan saldo poin yang sama setelah biaya poin resmi disetujui. Undangan lama
                 yang sudah memiliki akses tetap aktif tanpa pengurangan poin.
@@ -328,18 +329,18 @@ export function ResellerPhotoAddonsPanel({
                 return (
                   <article
                     key={addon.code}
-                    className="border border-[var(--border)] bg-[var(--bg-primary)] p-5 flex flex-col justify-between gap-4"
+                    className="rounded-[14px] border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-5 flex flex-col justify-between gap-4"
                   >
                     <div className="space-y-1.5">
-                      <p className="font-body text-[11px] uppercase tracking-[0.14em] text-[var(--accent)] inline-flex items-center gap-1">
+                      <p className="text-xs font-semibold text-[var(--ws-accent)] inline-flex items-center gap-1 tabular-nums">
                         <Coins size={12} aria-hidden="true" />
                         {formatPoints(addon.pointCost)}
                       </p>
-                      <h3 className="font-display text-2xl font-light text-[var(--text-primary)]">
+                      <h3 className="text-base font-semibold text-[var(--ws-text)]">
                         {addon.name}
                       </h3>
                       {addon.description && (
-                        <p className="font-body text-xs text-[var(--text-secondary)] leading-relaxed">
+                        <p className="text-xs text-[var(--ws-text-secondary)] leading-relaxed">
                           {addon.description}
                         </p>
                       )}
@@ -360,7 +361,7 @@ export function ResellerPhotoAddonsPanel({
                           !schemaReady
                         }
                         onClick={() => setConfirmAddon(addon)}
-                        className="btn-editorial-filled w-full min-h-[40px] disabled:opacity-50"
+                        className="ws-btn-primary w-full"
                       >
                         {busy
                           ? "Mengaktifkan…"

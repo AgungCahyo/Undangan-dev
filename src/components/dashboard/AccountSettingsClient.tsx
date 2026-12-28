@@ -2,8 +2,20 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Check, KeyRound, Mail, Phone, ShieldCheck, User } from "lucide-react";
-import { WorkspaceHeader } from "@/src/components/dashboard/WorkspaceHeader";
+import { useRouter } from "next/navigation";
+import {
+  ArrowLeftRight,
+  Check,
+  ChevronRight,
+  KeyRound,
+  LogOut,
+  Mail,
+  Phone,
+  ShieldCheck,
+  Store,
+  User,
+} from "lucide-react";
+import { WorkspaceShell } from "@/src/components/dashboard/WorkspaceHeader";
 import { InlineFeedback } from "@/src/components/ui/primitives";
 import { useToast } from "@/src/components/ui/Toast";
 import { getErrorMessage } from "@/src/lib/errors";
@@ -25,10 +37,13 @@ export function AccountSettingsClient({
   tenantType,
   canSwitchWorkspace = false,
 }: AccountSettingsClientProps) {
+  const router = useRouter();
   const toast = useToast();
+  const isReseller = tenantType !== "personal";
   const [displayName, setDisplayName] = useState(initialDisplayName);
   const [phone, setPhone] = useState(initialPhone);
   const [saving, setSaving] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -68,36 +83,48 @@ export function AccountSettingsClient({
       toast.success("Perubahan akun berhasil disimpan.");
     } catch (err) {
       const msg = getErrorMessage(err, "Gagal menyimpan perubahan akun.");
-      setFeedback({
-        kind: "err",
-        text: msg,
-      });
+      setFeedback({ kind: "err", text: msg });
       toast.error(msg);
     } finally {
       setSaving(false);
     }
   };
 
-  return (
-    <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col">
-      <WorkspaceHeader
-        active="account"
-        workspaceName={workspaceName}
-        userEmail={userEmail}
-        tenantType={tenantType}
-        canSwitchWorkspace={canSwitchWorkspace}
-      />
+  const handleSignOut = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      const res = await fetch("/api/auth/logout", { method: "POST" });
+      if (!res.ok) {
+        toast.error("Gagal keluar dari akun. Coba lagi.");
+        setSigningOut(false);
+        return;
+      }
+      router.push("/login");
+      router.refresh();
+    } catch {
+      toast.error("Koneksi terputus saat keluar. Coba lagi.");
+      setSigningOut(false);
+    }
+  };
 
-      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 md:py-10 space-y-8">
-        <div className="space-y-1.5 border-b border-[var(--border-subtle)] pb-5">
-          <p className="eyebrow text-[var(--accent)]">Profil &amp; Keamanan</p>
-          <h1 className="font-display text-3xl sm:text-4xl font-light text-[var(--text-primary)]">
-            Pengaturan Akun
+  return (
+    <WorkspaceShell
+      active="account"
+      workspaceName={workspaceName}
+      userEmail={userEmail}
+      tenantType={tenantType}
+      canSwitchWorkspace={canSwitchWorkspace}
+    >
+      <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+        <header className="space-y-1">
+          <h1 className="text-2xl sm:text-[26px] font-semibold tracking-[-0.02em] text-[var(--ws-text)]">
+            Akun
           </h1>
-          <p className="font-body text-sm text-[var(--text-secondary)]">
-            Kelola data kontak akun Anda untuk keperluan konfirmasi pembayaran dan bantuan teknis.
+          <p className="text-sm text-[var(--ws-text-secondary)]">
+            Kelola profil, keamanan, perpindahan ruang kerja, dan sesi masuk Anda.
           </p>
-        </div>
+        </header>
 
         {feedback ? (
           <InlineFeedback
@@ -107,132 +134,165 @@ export function AccountSettingsClient({
           />
         ) : null}
 
-        <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-7 space-y-6">
-          <div className="space-y-1 border-b border-[var(--border-subtle)] pb-4">
-            <h2 className="font-display text-2xl text-[var(--text-primary)]">Informasi Akun</h2>
-            <p className="font-body text-xs text-[var(--text-secondary)]">
-              Informasi ini digunakan pada tanda terima transaksi dan komunikasi dukungan.
+        {/* Quick links for Reseller profile & mode switch */}
+        {(isReseller || canSwitchWorkspace) ? (
+          <section className="ws-card overflow-hidden divide-y divide-[var(--ws-border-subtle)]">
+            {isReseller ? (
+              <Link
+                href="/business/dashboard?tab=profile"
+                className="px-5 py-4 flex items-center gap-3.5 hover:bg-[var(--ws-canvas)] transition-colors"
+              >
+                <span className="h-9 w-9 rounded-[10px] bg-[var(--ws-soft)] text-[var(--ws-primary)] inline-flex items-center justify-center shrink-0">
+                  <Store size={16} aria-hidden="true" />
+                </span>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold text-[var(--ws-text)]">Profil usaha</p>
+                  <p className="text-xs text-[var(--ws-text-secondary)]">
+                    Perbarui nama studio, kota, WhatsApp, dan deskripsi reseller.
+                  </p>
+                </div>
+                <ChevronRight size={16} className="text-[var(--ws-text-muted)] shrink-0" aria-hidden="true" />
+              </Link>
+            ) : null}
+
+            {canSwitchWorkspace ? (
+              <Link
+                href={isReseller ? "/dashboard" : "/business/dashboard"}
+                className="px-5 py-4 flex items-center gap-3.5 hover:bg-[var(--ws-canvas)] transition-colors"
+              >
+                <span className="h-9 w-9 rounded-[10px] bg-[var(--ws-soft)] text-[var(--ws-primary)] inline-flex items-center justify-center shrink-0">
+                  <ArrowLeftRight size={16} aria-hidden="true" />
+                </span>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold text-[var(--ws-text)]">
+                    {isReseller ? "Beralih ke Personal" : "Beralih ke Reseller"}
+                  </p>
+                  <p className="text-xs text-[var(--ws-text-secondary)]">
+                    {isReseller
+                      ? "Kelola undangan pribadi di luar ruang kerja reseller."
+                      : "Buka Studio Reseller untuk mengelola undangan klien dan poin."}
+                  </p>
+                </div>
+                <ChevronRight size={16} className="text-[var(--ws-text-muted)] shrink-0" aria-hidden="true" />
+              </Link>
+            ) : null}
+          </section>
+        ) : null}
+
+        {/* Account Form */}
+        <section className="ws-card p-5 sm:p-6 space-y-5">
+          <div className="space-y-0.5 border-b border-[var(--ws-border-subtle)] pb-4">
+            <h2 className="text-[15px] font-semibold text-[var(--ws-text)]">Informasi akun</h2>
+            <p className="text-xs text-[var(--ws-text-secondary)]">
+              Digunakan untuk konfirmasi transaksi dan dukungan teknis.
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div className="grid gap-5 sm:grid-cols-2">
-              <div>
+          <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
                 <label
-                  htmlFor="account-display-name"
-                  className="eyebrow mb-1.5 inline-flex items-center gap-1.5"
+                  htmlFor="acc-name"
+                  className="text-xs font-medium text-[var(--ws-text-secondary)] inline-flex items-center gap-1.5"
                 >
-                  <User size={12} aria-hidden="true" />
-                  Nama Tampilan
+                  <User size={13} aria-hidden="true" />
+                  Nama lengkap
                 </label>
                 <input
-                  id="account-display-name"
+                  id="acc-name"
                   type="text"
-                  required
-                  maxLength={100}
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder="Mis. Nadia Putri"
+                  maxLength={80}
+                  placeholder="Nama Anda"
                   className="input-box"
                 />
               </div>
 
-              <div>
+              <div className="space-y-1.5">
                 <label
-                  htmlFor="account-email"
-                  className="eyebrow mb-1.5 inline-flex items-center gap-1.5"
+                  htmlFor="acc-phone"
+                  className="text-xs font-medium text-[var(--ws-text-secondary)] inline-flex items-center gap-1.5"
                 >
-                  <Mail size={12} aria-hidden="true" />
-                  Email Terdaftar
+                  <Phone size={13} aria-hidden="true" />
+                  Nomor WhatsApp
                 </label>
                 <input
-                  id="account-email"
-                  type="email"
-                  readOnly
-                  value={userEmail}
-                  className="input-box bg-[var(--bg-secondary)] text-[var(--text-secondary)] cursor-not-allowed"
-                />
-                <p className="mt-1 font-body text-[11px] text-[var(--text-tertiary)]">
-                  Email digunakan untuk masuk dan menerima notifikasi transaksi.
-                </p>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="account-phone"
-                  className="eyebrow mb-1.5 inline-flex items-center gap-1.5"
-                >
-                  <Phone size={12} aria-hidden="true" />
-                  Nomor WhatsApp (Opsional)
-                </label>
-                <input
-                  id="account-phone"
+                  id="acc-phone"
                   type="tel"
-                  maxLength={40}
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="Mis. 081234567890"
+                  maxLength={32}
+                  placeholder="08xxxxxxxxxx"
                   className="input-box"
                 />
               </div>
             </div>
 
-            <div className="pt-4 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
-              <p className="font-body text-xs text-[var(--text-tertiary)]">
-                Perubahan langsung diterapkan ke akun Anda.
-              </p>
-              <button
-                type="submit"
-                disabled={saving || !displayName.trim()}
-                className="btn-editorial-filled !w-auto !py-2.5 !px-5 min-h-[44px] inline-flex items-center gap-2 whitespace-nowrap"
+            <div className="space-y-1.5">
+              <label
+                htmlFor="acc-email"
+                className="text-xs font-medium text-[var(--ws-text-secondary)] inline-flex items-center gap-1.5"
               >
-                <Check size={14} aria-hidden="true" />
-                {saving ? "Menyimpan..." : "Simpan Perubahan"}
+                <Mail size={13} aria-hidden="true" />
+                Email akun
+              </label>
+              <input
+                id="acc-email"
+                type="email"
+                readOnly
+                value={userEmail}
+                className="input-box bg-[var(--ws-canvas)] text-[var(--ws-text-secondary)]"
+              />
+            </div>
+
+            <div className="flex justify-end pt-2">
+              <button type="submit" disabled={saving} className="ws-btn-primary px-6">
+                <Check size={15} aria-hidden="true" />
+                {saving ? "Menyimpan..." : "Simpan perubahan"}
               </button>
             </div>
           </form>
         </section>
 
-        <section className="grid gap-5 md:grid-cols-2">
-          <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-3">
-            <div className="flex items-center gap-2 text-[var(--accent)]">
+        {/* Security */}
+        <section className="ws-card p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <span className="h-9 w-9 rounded-[10px] bg-[var(--ws-soft)] text-[var(--ws-primary)] inline-flex items-center justify-center shrink-0 mt-0.5">
               <ShieldCheck size={16} aria-hidden="true" />
-              <h2 className="font-display text-xl text-[var(--text-primary)]">
-                Ringkasan Model Akun
-              </h2>
+            </span>
+            <div className="space-y-0.5">
+              <h2 className="text-[15px] font-semibold text-[var(--ws-text)]">Keamanan &amp; kata sandi</h2>
+              <p className="text-xs text-[var(--ws-text-secondary)]">
+                Ubah kata sandi masuk melalui halaman reset aman.
+              </p>
             </div>
-            <p className="font-body text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
-              Akun KalaNikah Anda tidak dikenakan biaya langganan bulanan. Anda dapat membuat dan
-              menyimpan banyak draft undangan gratis, dan membayar per undangan hanya saat siap
-              diterbitkan.
-            </p>
           </div>
+          <Link href="/forgot-password" className="ws-btn-secondary shrink-0">
+            <KeyRound size={15} aria-hidden="true" />
+            Ubah kata sandi
+          </Link>
+        </section>
 
-          <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-3">
-            <div className="flex items-center gap-2 text-[var(--accent)]">
-              <KeyRound size={16} aria-hidden="true" />
-              <h2 className="font-display text-xl text-[var(--text-primary)]">
-                Keamanan Akses
-              </h2>
-            </div>
-            <p className="font-body text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
-              Pastikan email <span className="font-medium text-[var(--text-primary)]">{userEmail}</span>{" "}
-              selalu aktif agar Anda dapat menerima tautan masuk atau memulihkan kata sandi kapan
-              saja.
+        {/* Sign out */}
+        <section className="ws-card p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-0.5">
+            <h2 className="text-[15px] font-semibold text-[var(--ws-text)]">Keluar dari akun</h2>
+            <p className="text-xs text-[var(--ws-text-secondary)]">
+              Akhiri sesi aktif Anda pada perangkat ini.
             </p>
-            {tenantType !== "personal" ? (
-              <div className="pt-1">
-                <Link
-                  href="/business/dashboard"
-                  className="font-body text-xs text-[var(--accent)] underline underline-offset-4 hover:opacity-80 min-h-[36px] inline-flex items-center"
-                >
-                  Buka Dashboard Mitra / Reseller
-                </Link>
-              </div>
-            ) : null}
           </div>
+          <button
+            type="button"
+            disabled={signingOut}
+            onClick={() => void handleSignOut()}
+            className="btn-editorial-danger min-h-[44px] px-5 shrink-0"
+          >
+            <LogOut size={15} aria-hidden="true" />
+            {signingOut ? "Keluar..." : "Keluar"}
+          </button>
         </section>
       </main>
-    </div>
+    </WorkspaceShell>
   );
 }

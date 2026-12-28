@@ -11,7 +11,7 @@ import {
   RefreshCw,
   Wallet,
 } from "lucide-react";
-import { WorkspaceHeader } from "@/src/components/dashboard/WorkspaceHeader";
+import { WorkspaceShell } from "@/src/components/dashboard/WorkspaceHeader";
 import { isSafeMidtransUrl, loadMidtransSnapScript } from "@/src/components/dashboard/billing/midtrans-client";
 import {
   formatIdr,
@@ -445,25 +445,20 @@ export function BillingClient({
   const showEmptyBillingState = orders.length === 0 && summaryStats.activePaid === 0;
 
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col">
-      <WorkspaceHeader
-        active="billing"
-        workspaceName={workspaceName}
-        userEmail={userEmail}
-        tenantType={tenantType}
-        canSwitchWorkspace={canSwitchWorkspace}
-      />
-
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 md:py-10 space-y-10">
+    <WorkspaceShell
+      active="billing"
+      workspaceName={workspaceName}
+      userEmail={userEmail}
+      tenantType={tenantType}
+      canSwitchWorkspace={canSwitchWorkspace}
+    >
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-7">
         {/* Header */}
-        <section className="space-y-1.5 border-b border-[var(--border-subtle)] pb-5 max-w-2xl">
-          <p className="eyebrow text-[var(--accent)]">
-            {isReseller ? "Poin & Riwayat Akun" : "Riwayat & Masa Aktif"}
-          </p>
-          <h1 className="font-display text-3xl sm:text-4xl font-light text-[var(--text-primary)]">
+        <section className="space-y-1 max-w-2xl">
+          <h1 className="text-2xl sm:text-[26px] font-semibold tracking-[-0.02em] text-[var(--ws-text)]">
             {isReseller ? "Poin & Riwayat Transaksi" : "Paket & Pembayaran"}
           </h1>
-          <p className="font-body text-sm text-[var(--text-secondary)]">
+          <p className="text-sm text-[var(--ws-text-secondary)]">
             {isReseller
               ? "Akun reseller menerbitkan dan mengaktifkan ulang undangan menggunakan saldo poin prabayar. Pelanggan Anda membayar langsung kepada Anda."
               : "Kelola masa aktif, perpanjangan, add-on terpasang, dan seluruh riwayat transaksi per undangan Anda."}
@@ -471,16 +466,16 @@ export function BillingClient({
         </section>
 
         {isReseller ? (
-          <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+          <section className="ws-card p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
             <div className="space-y-2 max-w-xl">
-              <p className="eyebrow text-[var(--accent)] inline-flex items-center gap-1.5">
-                <Wallet size={13} aria-hidden="true" />
-                Sistem Poin Prabayar Reseller Aktif
+              <p className="text-xs font-medium text-[var(--ws-accent)] inline-flex items-center gap-1.5">
+                <Wallet size={14} aria-hidden="true" />
+                Sistem poin prabayar reseller aktif
               </p>
-              <h2 className="font-display text-2xl sm:text-3xl font-light text-[var(--text-primary)]">
-                Kelola Saldo Poin &amp; Publikasi Undangan Klien
+              <h2 className="text-lg sm:text-xl font-semibold tracking-[-0.015em] text-[var(--ws-text)]">
+                Kelola saldo poin &amp; publikasi undangan klien
               </h2>
-              <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
+              <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed">
                 1 poin berlaku untuk 1 kali publikasi atau aktivasi ulang masa aktif 6 bulan dengan
                 seluruh template dan fitur standar terbuka. Pembuatan draft dan pengeditan selama
                 masa aktif gratis. Pembayaran pribadi melalui Midtrans dinonaktifkan untuk akun
@@ -489,9 +484,9 @@ export function BillingClient({
             </div>
             <Link
               href="/business/dashboard?tab=points"
-              className="btn-editorial-filled w-full sm:!w-auto !py-3 !px-5 sm:!px-6 min-h-[44px] inline-flex items-center justify-center gap-2 whitespace-normal sm:whitespace-nowrap text-center shrink-0"
+              className="ws-btn-primary w-full sm:w-auto px-5 text-center shrink-0"
             >
-              <span>Kelola Poin di Dashboard</span>
+              <span>Kelola poin</span>
               <ArrowRight size={15} aria-hidden="true" className="shrink-0" />
             </Link>
           </section>
@@ -1134,6 +1129,6 @@ export function BillingClient({
           </dl>
         )}
       </ConfirmDialog>
-    </div>
+    </WorkspaceShell>
   );
 }

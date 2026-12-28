@@ -1,21 +1,26 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
   Check,
+  ChevronDown,
+  Coins,
   Copy,
   ExternalLink,
+  LayoutGrid,
   Link2,
+  List,
+  Pencil,
   Plus,
   RefreshCw,
-  RotateCw,
   Search,
-  Send,
   ShieldAlert,
-  Trash2,
-  Users,
+  Store,
 } from "lucide-react";
 import { getErrorMessage } from "@/src/lib/errors";
 import { resolvePreviewImageUrl } from "@/src/lib/image-optimization";
@@ -23,16 +28,23 @@ import { RESELLER_POINT_POLICY } from "@/src/modules/billing/packages-catalog";
 import { formatPoints } from "@/src/modules/reseller/point-helpers";
 import type { ResellerPointSnapshot } from "@/src/modules/reseller/points";
 import {
+  formatIdDateShort,
+  formatRelativeId,
+} from "@/src/modules/reseller/format-id";
+import {
   ALLOWED_EDIT_LINK_SCOPES,
   EDIT_LINK_SCOPE_HINTS,
   EDIT_LINK_SCOPE_LABELS,
-  formatEditLinkScopeSummary,
   sanitizeEditLinkScopes,
   type EditLinkScope,
 } from "@/src/modules/reseller/edit-link-scopes";
 import { STARTER_TEMPLATE_OPTIONS } from "@/src/modules/invitations/template-options";
 import type { InvitationEditLinkSummary } from "@/src/modules/reseller/supabase-reseller";
 import type { ResellerWorkspaceStatus, WorkspaceTenantType } from "@/src/server/reseller-auth";
+import {
+  WorkspaceShell,
+  type WorkspaceSection,
+} from "@/src/components/dashboard/WorkspaceHeader";
 import {
   ConfirmDialog,
   EmptyState,
@@ -42,21 +54,21 @@ import {
   TableSkeleton,
 } from "@/src/components/ui/primitives";
 import { useToast } from "@/src/components/ui/Toast";
-import type { SimpleResellerInvitation } from "./ResellerPointsPanel";
 import { ResellerPublishDialog, type ResellerPublishTarget } from "./ResellerPublishDialog";
+import {
+  InvitationThumbnail,
+  ResellerInvitationCard,
+  deriveResellerCardStatus,
+  type ResellerInvitationItem,
+} from "./ResellerInvitationCard";
+import { ResellerInvitationDetail } from "./ResellerInvitationDetail";
 
 const LazyResellerPointsPanel = dynamic(
   () => import("./ResellerPointsPanel").then((m) => m.ResellerPointsPanel),
   { loading: () => <TableSkeleton rows={4} cols={5} /> }
 );
 
-type ResellerTab =
-  | "summary"
-  | "invitations"
-  | "create"
-  | "points"
-  | "policy"
-  | "profile";
+type WorkspaceView = "home" | "invitations" | "create" | "points" | "profile" | "detail";
 
 interface SimpleResellerWorkspace {
   id: string;
@@ -69,9 +81,13 @@ interface SimpleResellerWorkspace {
 
 interface BusinessDashboardClientProps {
   initialTab?: string;
+  initialInvitationId?: string;
   initialTemplateKey?: string;
+  userEmail?: string;
+  canSwitchWorkspace?: boolean;
+  serverNowMs?: number;
   initialWorkspace: SimpleResellerWorkspace;
-  initialInvitations: SimpleResellerInvitation[];
+  initialInvitations: ResellerInvitationItem[];
   initialEditLinks: InvitationEditLinkSummary[];
   initialPointSnapshot?: ResellerPointSnapshot | null;
   midtransConfig?: {
@@ -81,35 +97,30 @@ interface BusinessDashboardClientProps {
   };
 }
 
-const RESELLER_NAV: ReadonlyArray<{ key: ResellerTab; label: string }> = [
-  { key: "summary", label: "Ringkasan" },
-  { key: "invitations", label: "Undangan" },
-  { key: "create", label: "Buat Undangan" },
-  { key: "points", label: "Poin" },
-  { key: "policy", label: "Sistem Poin" },
-  { key: "profile", label: "Profil Reseller" },
-];
-
-function resolveInitialTab(rawTab?: string): ResellerTab {
-  if (!rawTab) return "summary";
-  const matched = RESELLER_NAV.find((item) => item.key === rawTab);
-  return matched ? matched.key : "summary";
-}
-
-function formatShortDate(iso?: string | null): string | null {
-  if (!iso) return null;
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return null;
-  return d.toLocaleDateString("id-ID", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+function resolveInitialView(rawTab?: string, initialInvitationId?: string): WorkspaceView {
+  if (initialInvitationId) return "detail";
+  switch (rawTab) {
+    case "invitations":
+      return "invitations";
+    case "create":
+      return "create";
+    case "points":
+    case "policy":
+      return "points";
+    case "profile":
+      return "profile";
+    default:
+      return "home";
+  }
 }
 
 export function BusinessDashboardClient({
   initialTab,
+  initialInvitationId,
   initialTemplateKey,
+  userEmail,
+  canSwitchWorkspace = false,
+  serverNowMs,
   initialWorkspace,
   initialInvitations,
   initialEditLinks,
@@ -117,54 +128,62 @@ export function BusinessDashboardClient({
   midtransConfig,
 }: BusinessDashboardClientProps) {
   const toast = useToast();
-  const [tab, setTab] = useState<ResellerTab>(() => resolveInitialTab(initialTab));
+  const [view, setView] = useState<WorkspaceView>(() =>
+    resolveInitialView(initialTab, initialInvitationId)
+  );
+  const [selectedInvitationId, setSelectedInvitationId] = useState<string | null>(
+    initialInvitationId ?? null
+  );
   const [workspace, setWorkspace] = useState<SimpleResellerWorkspace>(initialWorkspace);
-  const [invitations, setInvitations] = useState<SimpleResellerInvitation[]>(initialInvitations);
-  const [invSearch, setInvSearch] = useState("");
-  const [invFilter, setInvFilter] = useState<"all" | "active" | "draft" | "expired">("all");
+  const [invitations, setInvitations] = useState<ResellerInvitationItem[]>(initialInvitations);
   const [editLinks, setEditLinks] = useState<InvitationEditLinkSummary[]>(initialEditLinks);
   const [pointSnapshot, setPointSnapshot] = useState<ResellerPointSnapshot | null>(
     initialPointSnapshot
   );
+
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "draft" | "expired">("all");
+  const [search, setSearch] = useState("");
+  const [layoutMode, setLayoutMode] = useState<"cards" | "table">("cards");
+  const [copiedInvId, setCopiedInvId] = useState<string | null>(null);
+  const [policyOpen, setPolicyOpen] = useState(initialTab === "policy");
 
-  // Create draft form state
+  // Publish dialog state
+  const [publishTarget, setPublishTarget] = useState<ResellerPublishTarget | null>(null);
+
+  // Create draft state
+  const [starterKey, setStarterKey] = useState(
+    initialTemplateKey || STARTER_TEMPLATE_OPTIONS[0]?.key || "botanical-sage"
+  );
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
   const [brideName, setBrideName] = useState("");
   const [groomName, setGroomName] = useState("");
   const [weddingDate, setWeddingDate] = useState("");
-  const [starterKey, setStarterKey] = useState<string>(
-    initialTemplateKey && STARTER_TEMPLATE_OPTIONS.some((t) => t.key === initialTemplateKey)
-      ? initialTemplateKey
-      : (STARTER_TEMPLATE_OPTIONS[0]?.key ?? "botanical-sage")
-  );
   const [creating, setCreating] = useState(false);
 
-  // Publish / reactivation modal target
-  const [publishTarget, setPublishTarget] = useState<ResellerPublishTarget | null>(null);
-
-  // Free customer-assisted edit link modal state
-  const [linkTargetInv, setLinkTargetInv] = useState<SimpleResellerInvitation | null>(null);
+  // Client edit link dialog state
+  const [linkTargetInv, setLinkTargetInv] = useState<ResellerInvitationItem | null>(null);
   const [linkLabel, setLinkLabel] = useState("Tautan Isi Data Pasangan");
-  const [linkScopes, setLinkScopes] = useState<EditLinkScope[]>(["content"]);
   const [linkDays, setLinkDays] = useState("14");
+  const [linkScopes, setLinkScopes] = useState<EditLinkScope[]>([
+    "content",
+    "media",
+  ]);
   const [creatingLink, setCreatingLink] = useState(false);
   const [generatedSharePath, setGeneratedSharePath] = useState<string | null>(null);
   const [copiedPath, setCopiedPath] = useState(false);
   const [revokeTarget, setRevokeTarget] = useState<InvitationEditLinkSummary | null>(null);
+  const [revokingLinkId, setRevokingLinkId] = useState<string | null>(null);
 
-  // Profile form state
-  const [businessName, setBusinessName] = useState(
-    String(workspace.businessProfile.displayName ?? workspace.name ?? "")
-  );
-  const [city, setCity] = useState(String(workspace.businessProfile.city ?? ""));
-  const [whatsapp, setWhatsapp] = useState(String(workspace.businessProfile.whatsapp ?? ""));
-  const [email, setEmail] = useState(String(workspace.businessProfile.email ?? ""));
-  const [description, setDescription] = useState(
-    String(workspace.businessProfile.description ?? "")
-  );
+  // Business profile form state
+  const bp = workspace.businessProfile ?? {};
+  const [businessName, setBusinessName] = useState(String(bp.businessName ?? workspace.name ?? ""));
+  const [city, setCity] = useState(String(bp.city ?? ""));
+  const [whatsapp, setWhatsapp] = useState(String(bp.whatsapp ?? ""));
+  const [email, setEmail] = useState(String(bp.email ?? ""));
+  const [description, setDescription] = useState(String(bp.description ?? ""));
   const [savingProfile, setSavingProfile] = useState(false);
 
   const isSuspended = workspace.status === "suspended";
@@ -184,11 +203,17 @@ export function BusinessDashboardClient({
       if (ovRes.ok) {
         const ov = (await ovRes.json()) as {
           workspace: SimpleResellerWorkspace;
-          invitations: SimpleResellerInvitation[];
+          invitations: ResellerInvitationItem[];
           editLinks: InvitationEditLinkSummary[];
         };
         setWorkspace(ov.workspace);
-        setInvitations(ov.invitations);
+        setInvitations((prev) => {
+          const prevPreview = new Map(prev.map((item) => [item.id, item.preview]));
+          return ov.invitations.map((item) => ({
+            ...item,
+            preview: item.preview ?? prevPreview.get(item.id),
+          }));
+        });
         setEditLinks(ov.editLinks);
       }
       if (ptRes.ok) {
@@ -201,6 +226,70 @@ export function BusinessDashboardClient({
       setLoading(false);
     }
   }, [workspace.id, toast]);
+
+  const handleShellNavigate = useCallback((section: WorkspaceSection) => {
+    if (section === "home") {
+      setView("home");
+      setSelectedInvitationId(null);
+      setFeedback(null);
+      return true;
+    }
+    if (section === "invitations") {
+      setView("invitations");
+      setSelectedInvitationId(null);
+      setFeedback(null);
+      return true;
+    }
+    if (section === "points" || section === "billing") {
+      setView("points");
+      setSelectedInvitationId(null);
+      setFeedback(null);
+      return true;
+    }
+    if (section === "business") {
+      setView("profile");
+      setSelectedInvitationId(null);
+      setFeedback(null);
+      return true;
+    }
+    return false;
+  }, []);
+
+  const handleOpenDetail = useCallback((inv: ResellerInvitationItem) => {
+    setSelectedInvitationId(inv.id);
+    setView("detail");
+    setFeedback(null);
+  }, []);
+
+  const handleCopyPublicLink = useCallback(
+    async (inv: ResellerInvitationItem) => {
+      const url = `${window.location.origin}/i/${inv.slug}`;
+      try {
+        await navigator.clipboard.writeText(url);
+        setCopiedInvId(inv.id);
+        toast.success("Tautan undangan berhasil disalin.");
+        window.setTimeout(() => {
+          setCopiedInvId((curr) => (curr === inv.id ? null : curr));
+        }, 2000);
+      } catch {
+        toast.error(`Salin tautan secara manual: ${url}`);
+      }
+    },
+    [toast]
+  );
+
+  const handleOpenPublish = useCallback(
+    (inv: ResellerInvitationItem, mode: "publish" | "reactivate") => {
+      setPublishTarget({
+        id: inv.id,
+        title: inv.title,
+        slug: inv.slug,
+        mode,
+        expiresAt: inv.expiresAt,
+      });
+    },
+    []
+  );
 
   const handleTitleChange = (val: string) => {
     setTitle(val);
@@ -233,7 +322,10 @@ export function BusinessDashboardClient({
           weddingDate: weddingDate || undefined,
         }),
       });
-      const json = (await res.json()) as { error?: string; invitation?: { slug?: string } };
+      const json = (await res.json()) as {
+        error?: string;
+        invitation?: { id?: string; slug?: string };
+      };
       if (!res.ok) throw new Error(json.error || "Gagal membuat draft undangan.");
       setTitle("");
       setSlug("");
@@ -241,7 +333,12 @@ export function BusinessDashboardClient({
       setGroomName("");
       setWeddingDate("");
       await refreshOverview();
-      setTab("invitations");
+      if (json.invitation?.id) {
+        setSelectedInvitationId(json.invitation.id);
+        setView("detail");
+      } else {
+        setView("invitations");
+      }
       toast.success(
         `Draft undangan /i/${json.invitation?.slug ?? ""} berhasil dibuat tanpa memotong poin.`
       );
@@ -277,7 +374,7 @@ export function BusinessDashboardClient({
         setGeneratedSharePath(json.sharePath);
       }
       await refreshOverview();
-      toast.success("Tautan isi data gratis berhasil dibuat.");
+      toast.success("Tautan isi data client berhasil dibuat.");
     } catch (err) {
       toast.error(getErrorMessage(err, "Gagal membuat tautan isi data."));
     } finally {
@@ -285,8 +382,8 @@ export function BusinessDashboardClient({
     }
   };
 
-  const handleRevokeLink = async (link: InvitationEditLinkSummary) => {
-    setFeedback(null);
+  const handleConfirmRevokeLink = async (link: InvitationEditLinkSummary) => {
+    setRevokingLinkId(link.id);
     try {
       const res = await fetch("/api/business/edit-links", {
         method: "DELETE",
@@ -295,10 +392,13 @@ export function BusinessDashboardClient({
       });
       const json = (await res.json()) as { error?: string };
       if (!res.ok) throw new Error(json.error || "Gagal mencabut tautan isi data.");
+      setRevokeTarget(null);
       await refreshOverview();
-      toast.success("Tautan isi data berhasil dicabut.");
+      toast.success("Tautan isi data client berhasil dicabut.");
     } catch (err) {
       toast.error(getErrorMessage(err, "Gagal mencabut tautan isi data."));
+    } finally {
+      setRevokingLinkId(null);
     }
   };
 
@@ -321,11 +421,11 @@ export function BusinessDashboardClient({
         }),
       });
       const json = (await res.json()) as { error?: string };
-      if (!res.ok) throw new Error(json.error || "Gagal memperbarui profil reseller.");
+      if (!res.ok) throw new Error(json.error || "Gagal memperbarui profil usaha.");
       await refreshOverview();
-      toast.success("Profil reseller berhasil diperbarui.");
+      toast.success("Profil usaha berhasil diperbarui.");
     } catch (err) {
-      setFeedback({ kind: "err", text: getErrorMessage(err, "Gagal memperbarui profil reseller.") });
+      setFeedback({ kind: "err", text: getErrorMessage(err, "Gagal memperbarui profil usaha.") });
     } finally {
       setSavingProfile(false);
     }
@@ -334,189 +434,429 @@ export function BusinessDashboardClient({
   const copyShareUrl = async (path: string) => {
     const fullUrl =
       typeof window !== "undefined" ? `${window.location.origin}${path}` : path;
-    await navigator.clipboard.writeText(fullUrl).catch(() => undefined);
-    setCopiedPath(true);
-    toast.success("Tautan isi data berhasil disalin.");
-    setTimeout(() => setCopiedPath(false), 2000);
+    try {
+      await navigator.clipboard.writeText(fullUrl);
+      setCopiedPath(true);
+      toast.success("Tautan isi data berhasil disalin.");
+      window.setTimeout(() => setCopiedPath(false), 2000);
+    } catch {
+      toast.error(`Salin tautan secara manual: ${fullUrl}`);
+    }
   };
 
-  const activeCount = invitations.filter((i) => i.status === "published" && !i.isExpired).length;
-  const expiredCount = invitations.filter((i) => Boolean(i.isExpired)).length;
-  const draftCount = invitations.filter((i) => i.status === "draft").length;
-  const pointsUsed = (pointSnapshot?.ledger ?? [])
-    .filter((entry) => entry.entryType === "consume")
-    .reduce((sum, entry) => sum + entry.points, 0);
+  const activeClientLinkInvIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const link of editLinks) {
+      if (link.active) ids.add(link.invitationId);
+    }
+    return ids;
+  }, [editLinks]);
+
+  const activeCount = useMemo(
+    () => invitations.filter((i) => i.status === "published" && !i.isExpired).length,
+    [invitations]
+  );
+  const expiredCount = useMemo(
+    () => invitations.filter((i) => Boolean(i.isExpired)).length,
+    [invitations]
+  );
+  const draftCount = useMemo(
+    () => invitations.filter((i) => i.status === "draft").length,
+    [invitations]
+  );
+
+  // Actionable attention queue (computed deterministically with serverNowMs)
+  const attentionItems = useMemo(() => {
+    const items: Array<{
+      id: string;
+      invitation: ResellerInvitationItem;
+      title: string;
+      detail: string;
+      ctaLabel: string;
+      tone: "warning" | "info";
+      onAction: () => void;
+    }> = [];
+
+    for (const inv of invitations) {
+      if (inv.isExpired) {
+        items.push({
+          id: `exp-${inv.id}`,
+          invitation: inv,
+          title: inv.title,
+          detail: inv.expiresAt
+            ? `Masa aktif berakhir ${formatIdDateShort(inv.expiresAt)}.`
+            : "Masa aktif telah berakhir.",
+          ctaLabel: "Aktifkan ulang",
+          tone: "warning",
+          onAction: () => handleOpenPublish(inv, "reactivate"),
+        });
+        continue;
+      }
+
+      if (inv.status === "published" && inv.expiresAt && serverNowMs) {
+        const daysLeft = (Date.parse(inv.expiresAt) - serverNowMs) / (1000 * 60 * 60 * 24);
+        if (daysLeft > 0 && daysLeft <= 14) {
+          items.push({
+            id: `soon-${inv.id}`,
+            invitation: inv,
+            title: inv.title,
+            detail: `Berakhir ${Math.ceil(daysLeft)} hari lagi (${formatIdDateShort(inv.expiresAt)}).`,
+            ctaLabel: "Lihat detail",
+            tone: "warning",
+            onAction: () => handleOpenDetail(inv),
+          });
+          continue;
+        }
+      }
+
+      if (inv.hasUnpublishedChanges) {
+        items.push({
+          id: `dirty-${inv.id}`,
+          invitation: inv,
+          title: inv.title,
+          detail: "Ada perubahan draft yang belum ditayangkan.",
+          ctaLabel: "Tinjau",
+          tone: "info",
+          onAction: () => handleOpenDetail(inv),
+        });
+        continue;
+      }
+
+      const usedLink = editLinks.find((l) => l.invitationId === inv.id && l.active && l.lastUsedAt);
+      if (usedLink) {
+        items.push({
+          id: `link-${inv.id}`,
+          invitation: inv,
+          title: inv.title,
+          detail: `Tautan client dibuka ${formatRelativeId(usedLink.lastUsedAt, serverNowMs)}.`,
+          ctaLabel: "Cek data",
+          tone: "info",
+          onAction: () => handleOpenDetail(inv),
+        });
+      }
+    }
+
+    return items.slice(0, 5);
+  }, [invitations, editLinks, serverNowMs, handleOpenDetail, handleOpenPublish]);
+
+  const filteredInvitations = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return invitations.filter((inv) => {
+      if (statusFilter === "active" && !(inv.status === "published" && !inv.isExpired)) {
+        return false;
+      }
+      if (statusFilter === "draft" && inv.status !== "draft") return false;
+      if (statusFilter === "expired" && !inv.isExpired) return false;
+      if (!q) return true;
+      return (
+        inv.title.toLowerCase().includes(q) ||
+        inv.slug.toLowerCase().includes(q)
+      );
+    });
+  }, [invitations, statusFilter, search]);
+
+  const selectedInvitation = useMemo(
+    () => invitations.find((i) => i.id === selectedInvitationId) ?? null,
+    [invitations, selectedInvitationId]
+  );
+
+  const shellActive: WorkspaceSection =
+    view === "points"
+      ? "points"
+      : view === "invitations" || view === "detail" || view === "create"
+        ? "invitations"
+        : view === "profile"
+          ? "account"
+          : "home";
+
+  const recentInvitations = invitations.slice(0, 4);
+
+  const toggleScope = (scope: EditLinkScope) => {
+    setLinkScopes((prev) =>
+      prev.includes(scope) ? prev.filter((s) => s !== scope) : [...prev, scope]
+    );
+  };
 
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)]">
-      {/* Warm linen reseller studio masthead */}
-      <section
-        aria-label="Ringkasan dashboard reseller"
-        className="bg-[var(--surface-linen)] text-[var(--text-primary)] border-b border-[var(--border)]"
-      >
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
-          <div className="space-y-2">
-            <p className="font-body text-xs font-medium tracking-[0.04em] text-[var(--accent-text)]">
-              Studio Reseller
+    <WorkspaceShell
+      active={shellActive}
+      workspaceName={workspace.name}
+      userEmail={userEmail}
+      tenantType={workspace.tenantType}
+      canSwitchWorkspace={canSwitchWorkspace}
+      onNavigate={handleShellNavigate}
+    >
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+        {isSuspended ? (
+          <div className="ws-card border-[var(--status-error-border)] bg-[var(--status-error-bg)] px-4 py-3.5 flex items-start gap-3 text-sm text-[var(--status-error)]">
+            <ShieldAlert size={18} className="shrink-0 mt-0.5" aria-hidden="true" />
+            <p>
+              Akun reseller ini sedang ditangguhkan sementara. Pembuatan undangan dan publikasi
+              poin dinonaktifkan.
             </p>
-            <h1 className="font-display text-3xl sm:text-5xl font-light tracking-[-0.01em] text-[var(--text-primary)] leading-[1.08]">
-              {workspace.name}
-            </h1>
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <StatusText
-                tone={isSuspended ? "error" : "success"}
-                label={isSuspended ? "Akun Ditangguhkan" : "Akun Aktif"}
-              />
-              <span aria-hidden="true" className="text-[var(--border)]">·</span>
-              <span className="font-body text-xs text-[var(--text-secondary)] tabular-nums">
-                Saldo: <strong className="text-[var(--text-primary)] font-medium">{formatPoints(availablePoints)} poin</strong>
-              </span>
-            </div>
           </div>
+        ) : null}
 
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => void refreshOverview()}
-              className="btn-editorial-sm min-h-[44px] inline-flex items-center gap-1.5 whitespace-nowrap"
+        {feedback ? (
+          <InlineFeedback
+            kind={feedback.kind === "err" ? "error" : "success"}
+            message={feedback.text}
+            onDismiss={() => setFeedback(null)}
+          />
+        ) : null}
+
+        {/* ── VIEW: BERANDA (Home) ── */}
+        {view === "home" ? (
+          <div className="space-y-6">
+            <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-0.5 min-w-0">
+                <h1 className="text-2xl sm:text-[26px] font-semibold tracking-[-0.02em] text-[var(--ws-text)] truncate">
+                  Beranda
+                </h1>
+                <p className="text-sm text-[var(--ws-text-secondary)]">
+                  Ringkasan undangan dan hal yang perlu ditindaklanjuti hari ini.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => void refreshOverview()}
+                  disabled={loading}
+                  aria-label="Segarkan data"
+                  title="Segarkan"
+                  className="ws-btn-secondary !px-3 !min-w-[44px]"
+                >
+                  <RefreshCw
+                    size={16}
+                    className={loading ? "animate-spin" : ""}
+                    aria-hidden="true"
+                  />
+                </button>
+                <button
+                  type="button"
+                  disabled={isSuspended}
+                  onClick={() => {
+                    setFeedback(null);
+                    setView("create");
+                  }}
+                  className="ws-btn-primary"
+                >
+                  <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
+                  Buat undangan
+                </button>
+              </div>
+            </header>
+
+            {/* 4-KPI compact strip */}
+            <section
+              aria-label="Ringkasan angka"
+              className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"
             >
-              <RefreshCw size={14} className={loading ? "animate-spin" : ""} aria-hidden="true" />
-              Muat Ulang
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab("create")}
-              className="btn-editorial-filled !w-auto min-h-[44px] inline-flex items-center gap-1.5 whitespace-nowrap"
-            >
-              <Plus size={14} aria-hidden="true" />
-              Buat Undangan
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
-      {isSuspended && (
-        <div className="border border-[var(--status-error-border)] bg-[var(--bg-elevated)] px-4 py-3 flex items-start gap-2.5 font-body text-sm text-[var(--status-error)]">
-          <ShieldAlert size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
-          <span>
-            Akun reseller Anda sedang ditangguhkan oleh admin platform. Pembuatan undangan baru dan
-            aktivasi poin sementara dinonaktifkan.
-          </span>
-        </div>
-      )}
-
-      {feedback && (
-        <InlineFeedback
-          kind={feedback.kind === "err" ? "error" : "success"}
-          message={feedback.text}
-          onDismiss={() => setFeedback(null)}
-        />
-      )}
-
-      {/* Editorial underline reseller navigation rail */}
-      <nav
-        aria-label="Navigasi Reseller"
-        className="flex items-center gap-5 sm:gap-7 border-b border-[var(--border)] overflow-x-auto no-scrollbar"
-      >
-        {RESELLER_NAV.map((item) => {
-          const isActive = tab === item.key;
-          return (
-            <button
-              key={item.key}
-              type="button"
-              aria-current={isActive ? "page" : undefined}
-              onClick={() => setTab(item.key)}
-              className={`whitespace-nowrap shrink-0 pb-3.5 min-h-[44px] inline-flex items-end font-body text-sm border-b-2 transition-colors ${
-                isActive
-                  ? "border-[var(--text-primary)] text-[var(--text-primary)] font-medium"
-                  : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-              }`}
-            >
-              {item.label}
-            </button>
-          );
-        })}
-      </nav>
-
-      {/* 1. Ringkasan */}
-      {tab === "summary" && (
-        <section className="space-y-8">
-          <div className="grid sm:grid-cols-2 lg:grid-cols-5 border-y border-[var(--border)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)]">
-            <div className="py-6 sm:px-5 first:sm:pl-0 space-y-1">
-              <p className="font-body text-xs text-[var(--text-tertiary)]">Poin Tersedia</p>
-              <p className="font-display text-4xl font-light tabular-nums text-[var(--text-primary)]">
-                {formatPoints(availablePoints)}
-              </p>
-            </div>
-            <div className="py-6 sm:px-5 space-y-1">
-              <p className="font-body text-xs text-[var(--text-tertiary)]">Poin Terpakai</p>
-              <p className="font-display text-4xl font-light tabular-nums text-[var(--text-primary)]">
-                {formatPoints(pointsUsed)}
-              </p>
-            </div>
-            <div className="py-6 sm:px-5 space-y-1">
-              <p className="font-body text-xs text-[var(--text-tertiary)]">Undangan Aktif</p>
-              <p className="font-display text-4xl font-light tabular-nums text-[var(--text-primary)]">
-                {activeCount}
-              </p>
-            </div>
-            <div className="py-6 sm:px-5 space-y-1">
-              <p className="font-body text-xs text-[var(--text-tertiary)]">Aktivasi Ulang</p>
-              <p className="font-display text-4xl font-light tabular-nums text-[var(--text-primary)]">
-                {expiredCount}
-              </p>
-            </div>
-            <div className="py-6 sm:px-5 last:sm:pr-0 space-y-1">
-              <p className="font-body text-xs text-[var(--text-tertiary)]">Draft Tersimpan</p>
-              <p className="font-display text-4xl font-light tabular-nums text-[var(--text-primary)]">
-                {draftCount}
-              </p>
-            </div>
-          </div>
-
-          <div className="bg-[var(--surface-linen)] border border-[var(--border)] rounded-[var(--radius-surface)] p-6 sm:p-8 flex flex-wrap items-center justify-between gap-5">
-            <div className="space-y-1.5 max-w-xl">
-              <h2 className="font-display text-2xl font-light text-[var(--text-primary)]">
-                Langkah Cepat
-              </h2>
-              <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
-                Membuat draft, mengganti desain, dan mengedit konten gratis. 1 poin hanya digunakan
-                saat publikasi atau aktivasi ulang selama {RESELLER_POINT_POLICY.publicationMonths}{" "}
-                bulan.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-3">
               <button
                 type="button"
-                onClick={() => setTab("create")}
-                className="btn-editorial-filled !w-auto min-h-[44px] inline-flex items-center gap-1.5 whitespace-nowrap"
+                onClick={() => {
+                  setStatusFilter("active");
+                  setView("invitations");
+                }}
+                className="ws-card p-4 sm:p-5 text-left hover:bg-[var(--ws-surface)] transition-colors space-y-1"
               >
-                <Plus size={14} aria-hidden="true" />
-                Buat Undangan
+                <p className="text-xs font-medium text-[var(--ws-text-muted)]">Undangan aktif</p>
+                <p className="text-2xl sm:text-[28px] font-semibold tracking-[-0.02em] text-[var(--ws-text)] tabular-nums leading-tight">
+                  {activeCount}
+                </p>
               </button>
+
               <button
                 type="button"
-                onClick={() => setTab("points")}
-                className="btn-editorial-sm min-h-[44px] whitespace-nowrap"
+                onClick={() => {
+                  setStatusFilter("draft");
+                  setView("invitations");
+                }}
+                className="ws-card p-4 sm:p-5 text-left hover:bg-[var(--ws-surface)] transition-colors space-y-1"
               >
-                Kelola &amp; Beli Poin
+                <p className="text-xs font-medium text-[var(--ws-text-muted)]">Draft</p>
+                <p className="text-2xl sm:text-[28px] font-semibold tracking-[-0.02em] text-[var(--ws-text)] tabular-nums leading-tight">
+                  {draftCount}
+                </p>
               </button>
-            </div>
-          </div>
-        </section>
-      )}
 
-      {/* 2. Undangan */}
-      {tab === "invitations" && (
-        <section className="space-y-6">
-          {invitations.length > 0 && (
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--border)]">
+              <button
+                type="button"
+                onClick={() => {
+                  setStatusFilter(expiredCount > 0 ? "expired" : "all");
+                  setView("invitations");
+                }}
+                className="ws-card p-4 sm:p-5 text-left hover:bg-[var(--ws-surface)] transition-colors space-y-1"
+              >
+                <p className="text-xs font-medium text-[var(--ws-text-muted)]">Perlu perhatian</p>
+                <p
+                  className={`text-2xl sm:text-[28px] font-semibold tracking-[-0.02em] tabular-nums leading-tight ${
+                    attentionItems.length > 0 ? "text-[var(--status-warning)]" : "text-[var(--ws-text)]"
+                  }`}
+                >
+                  {attentionItems.length}
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setView("points")}
+                className="ws-card p-4 sm:p-5 text-left hover:bg-[var(--ws-surface)] transition-colors space-y-1"
+              >
+                <p className="text-xs font-medium text-[var(--ws-text-muted)] inline-flex items-center gap-1.5">
+                  <Coins size={13} aria-hidden="true" />
+                  Saldo poin
+                </p>
+                <p className="text-2xl sm:text-[28px] font-semibold tracking-[-0.02em] text-[var(--ws-primary)] tabular-nums leading-tight">
+                  {formatPoints(availablePoints)}
+                </p>
+              </button>
+            </section>
+
+            {/* Attention Queue */}
+            {attentionItems.length > 0 ? (
+              <section className="ws-card overflow-hidden">
+                <div className="px-5 py-4 border-b border-[var(--ws-border-subtle)] flex items-center justify-between gap-3">
+                  <h2 className="text-[15px] font-semibold text-[var(--ws-text)] inline-flex items-center gap-2">
+                    <AlertCircle size={16} className="text-[var(--status-warning)]" aria-hidden="true" />
+                    Perlu perhatian
+                  </h2>
+                  <span className="text-xs font-medium text-[var(--ws-text-muted)] tabular-nums">
+                    {attentionItems.length} item
+                  </span>
+                </div>
+                <ul className="divide-y divide-[var(--ws-border-subtle)]">
+                  {attentionItems.map((item) => (
+                    <li
+                      key={item.id}
+                      className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0 space-y-0.5">
+                        <p className="text-sm font-semibold text-[var(--ws-text)] truncate">
+                          {item.title}
+                        </p>
+                        <p className="text-xs text-[var(--ws-text-secondary)]">{item.detail}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={item.onAction}
+                        className="ws-btn-secondary !min-h-[38px] !px-3.5 !text-xs self-start sm:self-auto shrink-0"
+                      >
+                        {item.ctaLabel}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+
+            {/* Recent invitations */}
+            <section className="space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-base font-semibold text-[var(--ws-text)]">Undangan terbaru</h2>
+                {invitations.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStatusFilter("all");
+                      setView("invitations");
+                    }}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--ws-primary)] hover:underline"
+                  >
+                    Lihat semua ({invitations.length})
+                    <ArrowRight size={13} aria-hidden="true" />
+                  </button>
+                ) : null}
+              </div>
+
+              {recentInvitations.length === 0 ? (
+                <div className="ws-card p-6 sm:p-8">
+                  <EmptyState
+                    title="Belum ada undangan"
+                    description="Buat draft undangan pertama untuk pasangan tanpa memotong poin."
+                    action={
+                      <button
+                        type="button"
+                        disabled={isSuspended}
+                        onClick={() => setView("create")}
+                        className="ws-btn-primary"
+                      >
+                        <Plus size={16} aria-hidden="true" />
+                        Buat undangan
+                      </button>
+                    }
+                  />
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  {recentInvitations.map((inv) => (
+                    <ResellerInvitationCard
+                      key={inv.id}
+                      invitation={inv}
+                      copied={copiedInvId === inv.id}
+                      hasActiveClientLink={activeClientLinkInvIds.has(inv.id)}
+                      isSuspended={isSuspended}
+                      serverNowMs={serverNowMs}
+                      onOpenDetail={handleOpenDetail}
+                      onCopyLink={handleCopyPublicLink}
+                      onPublish={handleOpenPublish}
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
+        ) : null}
+
+        {/* ── VIEW: UNDANGAN (List) ── */}
+        {view === "invitations" ? (
+          <div className="space-y-5">
+            <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-0.5 min-w-0">
+                <h1 className="text-2xl sm:text-[26px] font-semibold tracking-[-0.02em] text-[var(--ws-text)]">
+                  Undangan
+                </h1>
+                <p className="text-sm text-[var(--ws-text-secondary)] tabular-nums">
+                  {activeCount} aktif · {draftCount} draft
+                  {expiredCount > 0 ? ` · ${expiredCount} kedaluwarsa` : ""}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => void refreshOverview()}
+                  disabled={loading}
+                  aria-label="Segarkan daftar undangan"
+                  title="Segarkan"
+                  className="ws-btn-secondary !px-3 !min-w-[44px]"
+                >
+                  <RefreshCw
+                    size={16}
+                    className={loading ? "animate-spin" : ""}
+                    aria-hidden="true"
+                  />
+                </button>
+                <button
+                  type="button"
+                  disabled={isSuspended}
+                  onClick={() => {
+                    setFeedback(null);
+                    setView("create");
+                  }}
+                  className="ws-btn-primary"
+                >
+                  <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
+                  Buat undangan
+                </button>
+              </div>
+            </header>
+
+            {/* Controls: Segmented status filter + search + desktop Kartu/Tabel toggle */}
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div
-                className="flex items-center gap-5 sm:gap-7 overflow-x-auto no-scrollbar"
+                className="inline-flex items-center gap-1 rounded-[12px] bg-[var(--ws-soft)] p-1 overflow-x-auto no-scrollbar max-w-full"
                 role="group"
-                aria-label="Filter status undangan reseller"
+                aria-label="Filter status undangan"
               >
                 {(
                   [
@@ -526,17 +866,17 @@ export function BusinessDashboardClient({
                     ["expired", "Kedaluwarsa"],
                   ] as const
                 ).map(([key, label]) => {
-                  const isSelected = invFilter === key;
+                  const isSelected = statusFilter === key;
                   return (
                     <button
                       key={key}
                       type="button"
                       aria-pressed={isSelected}
-                      onClick={() => setInvFilter(key)}
-                      className={`whitespace-nowrap shrink-0 pb-3 min-h-[44px] inline-flex items-end font-body text-sm border-b-2 transition-colors ${
+                      onClick={() => setStatusFilter(key)}
+                      className={`whitespace-nowrap shrink-0 px-3.5 min-h-[36px] rounded-[9px] text-[13px] transition-colors ${
                         isSelected
-                          ? "border-[var(--text-primary)] text-[var(--text-primary)] font-medium"
-                          : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                          ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
+                          : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] font-medium"
                       }`}
                     >
                       {label}
@@ -544,772 +884,777 @@ export function BusinessDashboardClient({
                   );
                 })}
               </div>
-              {invitations.length > 1 && (
-                <div className="relative w-full sm:w-64 pb-3">
+
+              <div className="flex items-center gap-2.5">
+                <div className="relative flex-1 sm:w-64">
                   <Search
                     size={15}
                     aria-hidden="true"
-                    className="pointer-events-none absolute left-3 top-[calc(50%-6px)] -translate-y-1/2 text-[var(--text-tertiary)]"
+                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--ws-text-muted)]"
                   />
                   <input
                     type="search"
-                    value={invSearch}
-                    onChange={(e) => setInvSearch(e.target.value)}
-                    placeholder="Cari nama klien atau tautan..."
-                    aria-label="Cari undangan klien"
-                    className="input-box pl-9 min-h-[44px]"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Cari nama atau tautan..."
+                    aria-label="Cari undangan"
+                    className="w-full min-h-[42px] rounded-[11px] border border-[var(--ws-border)] bg-[var(--ws-surface)] pl-9 pr-3 text-sm text-[var(--ws-text)] placeholder:text-[var(--ws-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--ws-accent)]/25"
                   />
                 </div>
-              )}
-            </div>
-          )}
 
-          {loading && invitations.length === 0 ? (
-            <TableSkeleton rows={4} cols={4} />
-          ) : invitations.length === 0 ? (
+                {/* Desktop-only Kartu / Tabel toggle (default: Kartu) */}
+                <div
+                  className="hidden lg:inline-flex items-center gap-0.5 rounded-[11px] bg-[var(--ws-soft)] p-1 shrink-0"
+                  role="group"
+                  aria-label="Mode tampilan"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={layoutMode === "cards"}
+                    onClick={() => setLayoutMode("cards")}
+                    className={`h-[34px] px-2.5 rounded-[8px] inline-flex items-center gap-1.5 text-xs font-medium transition-colors ${
+                      layoutMode === "cards"
+                        ? "bg-[var(--ws-surface)] text-[var(--ws-text)] shadow-[var(--ws-shadow-sm)]"
+                        : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
+                    }`}
+                  >
+                    <LayoutGrid size={14} aria-hidden="true" />
+                    Kartu
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={layoutMode === "table"}
+                    onClick={() => setLayoutMode("table")}
+                    className={`h-[34px] px-2.5 rounded-[8px] inline-flex items-center gap-1.5 text-xs font-medium transition-colors ${
+                      layoutMode === "table"
+                        ? "bg-[var(--ws-surface)] text-[var(--ws-text)] shadow-[var(--ws-shadow-sm)]"
+                        : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
+                    }`}
+                  >
+                    <List size={14} aria-hidden="true" />
+                    Tabel
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {filteredInvitations.length === 0 ? (
+              <div className="ws-card p-6 sm:p-8">
+                <EmptyState
+                  title={
+                    invitations.length === 0
+                      ? "Belum ada undangan"
+                      : "Tidak ada undangan yang cocok"
+                  }
+                  description={
+                    invitations.length === 0
+                      ? "Mulai buat draft undangan gratis untuk klien Anda."
+                      : "Coba ubah filter status atau kata kunci pencarian."
+                  }
+                  action={
+                    invitations.length === 0 ? (
+                      <button
+                        type="button"
+                        disabled={isSuspended}
+                        onClick={() => setView("create")}
+                        className="ws-btn-primary"
+                      >
+                        <Plus size={16} aria-hidden="true" />
+                        Buat undangan
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStatusFilter("all");
+                          setSearch("");
+                        }}
+                        className="ws-btn-secondary"
+                      >
+                        Reset filter
+                      </button>
+                    )
+                  }
+                />
+              </div>
+            ) : (
+              <>
+                {/* Cards always shown on mobile/tablet, and on desktop when layoutMode === "cards" */}
+                <div
+                  className={`grid grid-cols-1 xl:grid-cols-2 gap-4 ${
+                    layoutMode === "table" ? "lg:hidden" : ""
+                  }`}
+                >
+                  {filteredInvitations.map((inv) => (
+                    <ResellerInvitationCard
+                      key={inv.id}
+                      invitation={inv}
+                      copied={copiedInvId === inv.id}
+                      hasActiveClientLink={activeClientLinkInvIds.has(inv.id)}
+                      isSuspended={isSuspended}
+                      serverNowMs={serverNowMs}
+                      onOpenDetail={handleOpenDetail}
+                      onCopyLink={handleCopyPublicLink}
+                      onPublish={handleOpenPublish}
+                    />
+                  ))}
+                </div>
+
+                {/* Desktop optional clean table */}
+                {layoutMode === "table" ? (
+                  <div className="hidden lg:block ws-card overflow-hidden">
+                    <table className="w-full text-left text-sm">
+                      <thead className="bg-[var(--ws-canvas)] border-b border-[var(--ws-border-subtle)] text-xs font-medium text-[var(--ws-text-muted)]">
+                        <tr>
+                          <th className="px-5 py-3.5">Undangan</th>
+                          <th className="px-4 py-3.5">Acara</th>
+                          <th className="px-4 py-3.5">Status</th>
+                          <th className="px-4 py-3.5">Masa aktif</th>
+                          <th className="px-5 py-3.5 text-right">Aksi</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[var(--ws-border-subtle)]">
+                        {filteredInvitations.map((inv) => {
+                          const st = deriveResellerCardStatus(inv, serverNowMs);
+                          const isLive = st.key === "active" || st.key === "expiring";
+                          return (
+                            <tr key={inv.id} className="hover:bg-[var(--ws-canvas)]/70 transition-colors">
+                              <td className="px-5 py-3.5">
+                                <div className="flex items-center gap-3 min-w-0">
+                                  <InvitationThumbnail
+                                    title={inv.title}
+                                    preview={inv.preview}
+                                    size="compact"
+                                  />
+                                  <div className="min-w-0">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleOpenDetail(inv)}
+                                      className="font-semibold text-[var(--ws-text)] hover:text-[var(--ws-primary)] text-left truncate block max-w-[260px]"
+                                    >
+                                      {inv.title}
+                                    </button>
+                                    <p className="font-mono text-xs text-[var(--ws-text-muted)] truncate">
+                                      /i/{inv.slug}
+                                    </p>
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="px-4 py-3.5 text-xs text-[var(--ws-text-secondary)] tabular-nums whitespace-nowrap">
+                                {inv.primaryEventDate ? formatIdDateShort(inv.primaryEventDate) : "—"}
+                              </td>
+                              <td className="px-4 py-3.5 whitespace-nowrap">
+                                <StatusText tone={st.tone} label={st.label} />
+                              </td>
+                              <td className="px-4 py-3.5 text-xs text-[var(--ws-text-secondary)] tabular-nums whitespace-nowrap">
+                                {inv.expiresAt ? formatIdDateShort(inv.expiresAt) : "—"}
+                              </td>
+                              <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                                <div className="inline-flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleOpenDetail(inv)}
+                                    className="ws-btn-secondary !min-h-[34px] !px-3 !text-xs"
+                                  >
+                                    Detail
+                                  </button>
+                                  <Link
+                                    href={`/dashboard/${inv.id}`}
+                                    className="ws-btn-soft !min-h-[34px] !px-3 !text-xs"
+                                    aria-label={`Edit ${inv.title}`}
+                                  >
+                                    <Pencil size={13} aria-hidden="true" />
+                                  </Link>
+                                  {isLive ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => void handleCopyPublicLink(inv)}
+                                      className="ws-btn-soft !min-h-[34px] !px-3 !text-xs"
+                                      aria-label={`Salin tautan ${inv.title}`}
+                                    >
+                                      {copiedInvId === inv.id ? (
+                                        <Check size={13} className="text-[var(--status-success)]" aria-hidden="true" />
+                                      ) : (
+                                        <Copy size={13} aria-hidden="true" />
+                                      )}
+                                    </button>
+                                  ) : null}
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : null}
+              </>
+            )}
+          </div>
+        ) : null}
+
+        {/* ── VIEW: UNIFIED INVITATION DETAIL HUB ── */}
+        {view === "detail" && selectedInvitation ? (
+          <ResellerInvitationDetail
+            invitation={selectedInvitation}
+            editLinks={editLinks}
+            copiedId={copiedInvId}
+            isSuspended={isSuspended}
+            revokingLinkId={revokingLinkId}
+            serverNowMs={serverNowMs}
+            onBack={() => {
+              setSelectedInvitationId(null);
+              setView("invitations");
+            }}
+            onCopyPublicLink={(inv) => void handleCopyPublicLink(inv)}
+            onOpenCreateLink={(inv) => {
+              setLinkTargetInv(inv);
+              setGeneratedSharePath(null);
+            }}
+            onRevokeLink={(link) => setRevokeTarget(link)}
+            onPublish={handleOpenPublish}
+          />
+        ) : view === "detail" ? (
+          <div className="ws-card p-6 sm:p-8">
             <EmptyState
-              eyebrow="Undangan"
-              title="Belum ada undangan"
-              description="Buat draft undangan pertama Anda secara gratis melalui menu Buat Undangan."
+              title="Undangan tidak ditemukan"
+              description="Undangan yang dipilih mungkin sudah dihapus atau diarsipkan."
               action={
                 <button
                   type="button"
-                  onClick={() => setTab("create")}
-                  className="btn-editorial-filled !w-auto !py-2.5 !px-5 min-h-[42px]"
+                  onClick={() => setView("invitations")}
+                  className="ws-btn-primary"
                 >
-                  Buat Undangan Pertama
+                  Kembali ke daftar undangan
                 </button>
               }
             />
-          ) : (() => {
-            const q = invSearch.trim().toLowerCase();
-            const visibleInvitations = invitations.filter((inv) => {
-              const isActive = inv.status === "published" && !inv.isExpired;
-              if (invFilter === "active" && !isActive) return false;
-              if (invFilter === "draft" && inv.status !== "draft") return false;
-              if (invFilter === "expired" && !inv.isExpired) return false;
-              if (!q) return true;
-              return inv.title.toLowerCase().includes(q) || inv.slug.toLowerCase().includes(q);
-            });
-            if (visibleInvitations.length === 0) {
-              return (
-                <EmptyState
-                  title="Tidak ada undangan yang cocok"
-                  description="Ubah filter status atau kata kunci pencarian untuk melihat undangan klien lainnya."
-                  action={
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setInvSearch("");
-                        setInvFilter("all");
-                      }}
-                      className="btn-editorial-sm"
-                    >
-                      Reset Filter
-                    </button>
-                  }
-                />
-              );
-            }
-            return (
-            <div className="border border-[var(--border)] bg-[var(--bg-elevated)] overflow-x-auto">
-              <table className="w-full text-left font-body text-sm">
-                <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
-                  <tr>
-                    <th className="px-4 py-3 font-medium">Undangan</th>
-                    <th className="px-4 py-3 font-medium">Tautan Undangan</th>
-                    <th className="px-4 py-3 font-medium">Status &amp; Masa Aktif</th>
-                    <th className="px-4 py-3 font-medium">Tambahan</th>
-                    <th className="px-4 py-3 font-medium text-right">Tindakan</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--border-subtle)]">
-                  {visibleInvitations.map((inv) => {
-                    const expiresLabel = formatShortDate(inv.expiresAt);
-                    const isActivePublished = inv.status === "published" && !inv.isExpired;
-                    return (
-                      <tr key={inv.id} className="hover:bg-[var(--bg-secondary)]/40">
-                        <td className="px-4 py-3">
-                          <p className="text-[var(--text-primary)]">{inv.title}</p>
-                          {inv.primaryEventDate && (
-                            <p className="text-xs text-[var(--text-tertiary)] tabular-nums">
-                              {inv.primaryEventDate}
-                            </p>
-                          )}
-                        </td>
-                        <td className="px-4 py-3 font-mono text-xs text-[var(--text-secondary)] whitespace-nowrap">
-                          /i/{inv.slug}
-                        </td>
-                        <td className="px-4 py-3 whitespace-nowrap">
-                          <div className="space-y-0.5">
-                            <StatusText
-                              tone={
-                                inv.status === "suspended"
-                                  ? "error"
-                                  : inv.isExpired
-                                    ? "warning"
-                                    : isActivePublished
-                                      ? "success"
-                                      : "neutral"
-                              }
-                              label={
-                                inv.status === "suspended"
-                                  ? "Ditangguhkan"
-                                  : inv.isExpired
-                                    ? "Kedaluwarsa"
-                                    : isActivePublished
-                                      ? "Aktif"
-                                      : "Draft"
-                              }
-                            />
-                            {isActivePublished && expiresLabel && (
-                              <p className="text-[11px] text-[var(--text-tertiary)] tabular-nums">
-                                Aktif s.d. {expiresLabel}
-                              </p>
-                            )}
-                            {inv.isExpired && (
-                              <p className="text-[11px] text-[var(--text-tertiary)]">
-                                {expiresLabel ? `Berakhir ${expiresLabel} · ` : ""}
-                                Perlu aktivasi ulang
-                              </p>
-                            )}
-                          </div>
-                        </td>
-                        <td className="px-4 py-3 whitespace-nowrap">
-                          {(() => {
-                            const hasBooth = Boolean(inv.addons?.photoBooth);
-                            const hasWall = Boolean(inv.addons?.photoWall);
-                            if (hasBooth && hasWall) {
-                              return <StatusText tone="success" label="Booth & Wall aktif" />;
-                            }
-                            if (hasBooth) {
-                              return <StatusText tone="success" label="PhotoBooth aktif" />;
-                            }
-                            if (hasWall) {
-                              return <StatusText tone="success" label="PhotoWall aktif" />;
-                            }
-                            return (
-                              <button
-                                type="button"
-                                onClick={() => setTab("points")}
-                                className="font-body text-xs text-[var(--text-tertiary)] underline underline-offset-4 hover:text-[var(--text-primary)]"
-                              >
-                                Layanan tambahan belum aktif
-                              </button>
-                            );
-                          })()}
-                        </td>
-                        <td className="px-4 py-3 text-right whitespace-nowrap">
-                          <div className="inline-flex items-center justify-end gap-2">
-                            <Link
-                              href={`/dashboard/${inv.id}`}
-                              className="btn-editorial-sm !min-h-[32px] !py-1 !px-2.5 inline-flex items-center"
-                            >
-                              Edit
-                            </Link>
-                            <Link
-                              href={`/dashboard/${inv.id}?tab=operations`}
-                              className="btn-editorial-sm !min-h-[32px] !py-1 !px-2.5 inline-flex items-center gap-1"
-                            >
-                              <Users size={12} aria-hidden="true" />
-                              Tamu
-                            </Link>
-                            {(inv.status === "draft" || isActivePublished || inv.isExpired) &&
-                              !isSuspended && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setLinkTargetInv(inv);
-                                    setLinkScopes(["content"]);
-                                    setGeneratedSharePath(null);
-                                  }}
-                                  className="btn-editorial-sm !min-h-[32px] !py-1 !px-2.5 inline-flex items-center gap-1"
-                                >
-                                  <Link2 size={12} aria-hidden="true" />
-                                  Tautan Klien
-                                </button>
-                              )}
-                            {inv.status === "draft" && !isSuspended && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setPublishTarget({
-                                    id: inv.id,
-                                    title: inv.title,
-                                    slug: inv.slug,
-                                    mode: "publish",
-                                    expiresAt: null,
-                                  })
-                                }
-                                className="btn-editorial-filled !w-auto !min-h-[32px] !py-1 !px-3 inline-flex items-center gap-1 text-xs"
-                              >
-                                <Send size={12} aria-hidden="true" />
-                                Terbitkan (1 Poin)
-                              </button>
-                            )}
-                            {inv.isExpired && !isSuspended && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setPublishTarget({
-                                    id: inv.id,
-                                    title: inv.title,
-                                    slug: inv.slug,
-                                    mode: "reactivate",
-                                    expiresAt: inv.expiresAt ?? null,
-                                  })
-                                }
-                                className="btn-editorial-filled !w-auto !min-h-[32px] !py-1 !px-3 inline-flex items-center gap-1 text-xs"
-                              >
-                                <RotateCw size={12} aria-hidden="true" />
-                                Aktifkan Ulang (1 Poin)
-                              </button>
-                            )}
-                            {isActivePublished && (
-                              <Link
-                                href={`/i/${inv.slug}`}
-                                target="_blank"
-                                className="btn-editorial-sm !min-h-[32px] !py-1 !px-2.5 inline-flex items-center gap-1"
-                              >
-                                <ExternalLink size={12} aria-hidden="true" />
-                                Lihat
-                              </Link>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-            );
-          })()}
+          </div>
+        ) : null}
 
-          {/* Active Edit Links list */}
-          {editLinks.length > 0 && (
-            <div className="border border-[var(--border)] bg-[var(--bg-elevated)]">
-              <div className="border-b border-[var(--border-subtle)] px-6 py-3.5">
-                <h3 className="font-display text-lg font-light text-[var(--text-primary)]">
-                  Riwayat Tautan Isi Data Klien
-                </h3>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left font-body text-xs">
-                  <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-[var(--text-tertiary)]">
-                    <tr>
-                      <th className="px-4 py-2.5 font-medium">Label</th>
-                      <th className="px-4 py-2.5 font-medium">Izin</th>
-                      <th className="px-4 py-2.5 font-medium">Berakhir</th>
-                      <th className="px-4 py-2.5 font-medium">Status</th>
-                      <th className="px-4 py-2.5 font-medium text-right">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[var(--border-subtle)]">
-                    {editLinks.map((link) => (
-                      <tr key={link.id}>
-                        <td className="px-4 py-2.5 text-[var(--text-primary)]">{link.label}</td>
-                        <td className="px-4 py-2.5 text-[var(--text-secondary)]">
-                          {formatEditLinkScopeSummary(link.scopes)}
-                        </td>
-                        <td className="px-4 py-2.5 tabular-nums text-[var(--text-tertiary)]">
-                          {new Date(link.expiresAt).toLocaleDateString("id-ID")}
-                        </td>
-                        <td className="px-4 py-2.5">
-                          <StatusText
-                            tone={link.active ? "success" : "neutral"}
-                            label={link.active ? "Aktif" : "Dicabut / Kedaluwarsa"}
-                          />
-                        </td>
-                        <td className="px-4 py-2.5 text-right">
-                          {link.active && (
-                            <button
-                              type="button"
-                              onClick={() => setRevokeTarget(link)}
-                              className="inline-flex items-center gap-1 text-[var(--status-error)] hover:underline"
-                            >
-                              <Trash2 size={12} aria-hidden="true" />
-                              Cabut
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-        </section>
-      )}
+        {/* ── VIEW: BUAT UNDANGAN (Action flow, not a nav tab) ── */}
+        {view === "create" ? (
+          <div className="space-y-6 max-w-4xl">
+            <button
+              type="button"
+              onClick={() => setView("invitations")}
+              className="inline-flex items-center gap-1.5 min-h-[40px] px-2 -ml-2 rounded-[10px] text-sm font-medium text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] hover:bg-[var(--ws-soft)] transition-colors"
+            >
+              <ArrowLeft size={16} aria-hidden="true" />
+              Kembali
+            </button>
 
-      {/* 3. Buat Undangan */}
-      {tab === "create" && (
-        <section className="max-w-2xl">
-          <form
-            onSubmit={handleCreateDraft}
-            className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-5"
-          >
-            <div className="space-y-1">
-              <h2 className="font-display text-2xl font-light text-[var(--text-primary)]">
-                Buat Draft Undangan Baru
-              </h2>
-              <p className="font-body text-xs text-[var(--text-secondary)]">
-                Pembuatan draft tidak memotong poin. Seluruh template dan fitur standar terbuka
-                penuh; 1 poin hanya digunakan saat publikasi.
+            <header className="space-y-1">
+              <h1 className="text-2xl sm:text-[26px] font-semibold tracking-[-0.02em] text-[var(--ws-text)]">
+                Buat undangan baru
+              </h1>
+              <p className="text-sm text-[var(--ws-text-secondary)]">
+                Membuat draft sepenuhnya gratis. 1 poin baru dipotong saat Anda menerbitkan undangan.
               </p>
-            </div>
+            </header>
 
-            <label className="block space-y-1.5">
-              <span className="font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]">
-                Judul Undangan *
-              </span>
-              <input
-                type="text"
-                required
-                maxLength={120}
-                value={title}
-                onChange={(e) => handleTitleChange(e.target.value)}
-                placeholder="Contoh: Pernikahan Rina & Dimas"
-                className="input-box"
-                disabled={isSuspended}
-              />
-            </label>
-
-            <label className="block space-y-1.5">
-              <span className="font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]">
-                Alamat Tautan Undangan *
-              </span>
-              <input
-                type="text"
-                required
-                maxLength={81}
-                value={slug}
-                onChange={(e) =>
-                  setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))
-                }
-                placeholder="rina-dimas"
-                className="input-box font-mono text-xs"
-                disabled={isSuspended}
-              />
-              <p className="font-body text-[11px] text-[var(--text-tertiary)]">
-                Alamat publik setelah terbit: /i/{slug || "nama-pasangan"}
-              </p>
-            </label>
-
-            <div className="grid sm:grid-cols-2 gap-4">
-              <label className="block space-y-1.5">
-                <span className="font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]">
-                  Nama Mempelai Wanita
-                </span>
-                <input
-                  type="text"
-                  maxLength={40}
-                  value={brideName}
-                  onChange={(e) => setBrideName(e.target.value)}
-                  placeholder="Rina"
-                  className="input-box"
-                  disabled={isSuspended}
-                />
-              </label>
-              <label className="block space-y-1.5">
-                <span className="font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]">
-                  Nama Mempelai Pria
-                </span>
-                <input
-                  type="text"
-                  maxLength={40}
-                  value={groomName}
-                  onChange={(e) => setGroomName(e.target.value)}
-                  placeholder="Dimas"
-                  className="input-box"
-                  disabled={isSuspended}
-                />
-              </label>
-            </div>
-
-            <div className="grid sm:grid-cols-2 gap-4">
-              <label className="block space-y-1.5">
-                <span className="font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]">
-                  Tanggal Acara
-                </span>
-                <input
-                  type="date"
-                  value={weddingDate}
-                  onChange={(e) => setWeddingDate(e.target.value)}
-                  className="input-box"
-                  disabled={isSuspended}
-                />
-              </label>
-              <label className="block space-y-1.5">
-                <span className="font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]">
-                  Template Awal (Semua Tersedia)
-                </span>
-                <select
-                  value={starterKey}
-                  onChange={(e) => setStarterKey(e.target.value)}
-                  className="input-box"
-                  disabled={isSuspended}
-                >
-                  {STARTER_TEMPLATE_OPTIONS.map((tpl) => (
-                    <option key={tpl.key} value={tpl.key}>
-                      {tpl.label} — {tpl.categoryLabel}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-
-            {(() => {
-              const selectedTpl =
-                STARTER_TEMPLATE_OPTIONS.find((tpl) => tpl.key === starterKey) ??
-                STARTER_TEMPLATE_OPTIONS[0]!;
-              return (
-                <div className="flex items-center gap-4 border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3">
-                  <div className="w-20 aspect-[4/3] shrink-0 overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-secondary)]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={resolvePreviewImageUrl(selectedTpl.previewImage, 384)}
-                      alt={`Pratinjau ${selectedTpl.label}`}
-                      width={320}
-                      height={240}
-                      loading="lazy"
-                      decoding="async"
-                      className="h-full w-full object-cover object-[50%_22%]"
+            <form onSubmit={(e) => void handleCreateDraft(e)} className="space-y-6">
+              <section className="ws-card p-5 sm:p-6 space-y-4">
+                <h2 className="text-[15px] font-semibold text-[var(--ws-text)]">
+                  Informasi pasangan &amp; acara
+                </h2>
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label htmlFor="reseller-title" className="text-xs font-medium text-[var(--ws-text-secondary)]">
+                      Judul undangan *
+                    </label>
+                    <input
+                      id="reseller-title"
+                      type="text"
+                      required
+                      value={title}
+                      onChange={(e) => handleTitleChange(e.target.value)}
+                      placeholder="Mis. Rahma & Dimas"
+                      className="input-box"
                     />
                   </div>
-                  <div className="min-w-0 space-y-0.5">
-                    <p className="font-display text-lg text-[var(--text-primary)] leading-tight truncate">
-                      {selectedTpl.label}
-                    </p>
-                    <p className="font-body text-xs text-[var(--text-secondary)]">
-                      <span className="text-[var(--accent)] font-medium">Termasuk Reseller</span>
-                      {" · "}
-                      {selectedTpl.categoryLabel}
-                    </p>
-                    <Link
-                      href={`/templates/${selectedTpl.key}?from=business`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-body text-xs text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)]"
-                    >
-                      Lihat pratinjau
-                      <ExternalLink size={11} aria-hidden="true" />
-                    </Link>
+                  <div className="space-y-1.5">
+                    <label htmlFor="reseller-slug" className="text-xs font-medium text-[var(--ws-text-secondary)]">
+                      Tautan undangan (/i/...) *
+                    </label>
+                    <input
+                      id="reseller-slug"
+                      type="text"
+                      required
+                      value={slug}
+                      onChange={(e) => setSlug(e.target.value.toLowerCase())}
+                      placeholder="rahma-dimas"
+                      className="input-box font-mono"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label htmlFor="reseller-bride" className="text-xs font-medium text-[var(--ws-text-secondary)]">
+                      Nama panggilan mempelai wanita
+                    </label>
+                    <input
+                      id="reseller-bride"
+                      type="text"
+                      value={brideName}
+                      onChange={(e) => setBrideName(e.target.value)}
+                      placeholder="Rahma"
+                      className="input-box"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label htmlFor="reseller-groom" className="text-xs font-medium text-[var(--ws-text-secondary)]">
+                      Nama panggilan mempelai pria
+                    </label>
+                    <input
+                      id="reseller-groom"
+                      type="text"
+                      value={groomName}
+                      onChange={(e) => setGroomName(e.target.value)}
+                      placeholder="Dimas"
+                      className="input-box"
+                    />
+                  </div>
+                  <div className="space-y-1.5 sm:col-span-2 sm:max-w-xs">
+                    <label htmlFor="reseller-date" className="text-xs font-medium text-[var(--ws-text-secondary)]">
+                      Tanggal acara utama
+                    </label>
+                    <input
+                      id="reseller-date"
+                      type="date"
+                      value={weddingDate}
+                      onChange={(e) => setWeddingDate(e.target.value)}
+                      className="input-box"
+                    />
                   </div>
                 </div>
-              );
-            })()}
+              </section>
 
-            <button
-              type="submit"
-              disabled={isSuspended || creating}
-              className="btn-editorial-filled !w-auto !px-7 !py-3 disabled:opacity-50"
-            >
-              {creating ? "Menyimpan Draft…" : "Simpan Draft Gratis"}
-            </button>
-          </form>
-        </section>
-      )}
+              <section className="ws-card p-5 sm:p-6 space-y-4">
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="text-[15px] font-semibold text-[var(--ws-text)]">
+                    Pilih desain awal
+                  </h2>
+                  <span className="text-xs text-[var(--ws-text-muted)]">
+                    Bisa diganti kapan saja di editor
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                  {STARTER_TEMPLATE_OPTIONS.map((tpl) => {
+                    const selected = starterKey === tpl.key;
+                    const imgSrc = resolvePreviewImageUrl(tpl.previewImage, 640);
+                    return (
+                      <button
+                        key={tpl.key}
+                        type="button"
+                        onClick={() => setStarterKey(tpl.key)}
+                        aria-pressed={selected}
+                        className={`text-left rounded-[12px] overflow-hidden border transition-all ${
+                          selected
+                            ? "border-[var(--ws-primary)] ring-2 ring-[var(--ws-primary)]/20 bg-[var(--ws-soft)]/50"
+                            : "border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] hover:border-[var(--ws-border)]"
+                        }`}
+                      >
+                        <div className="aspect-[4/3] w-full overflow-hidden bg-[var(--ws-soft)]">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={imgSrc}
+                            alt={tpl.label}
+                            loading="lazy"
+                            decoding="async"
+                            className="h-full w-full object-cover object-[50%_22%]"
+                          />
+                        </div>
+                        <div className="p-2.5">
+                          <p className="text-xs font-semibold text-[var(--ws-text)] truncate">
+                            {tpl.label}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
 
-      {/* 4. Poin */}
-      {tab === "points" && (
-        <LazyResellerPointsPanel
-          workspaceId={workspace.id}
-          accountStatus={workspace.status}
-          invitations={invitations}
-          initialSnapshot={pointSnapshot}
-          midtransConfig={midtransConfig}
-          onUpdated={refreshOverview}
-        />
-      )}
-
-      {/* 5. Sistem Poin */}
-      {tab === "policy" && (
-        <section className="space-y-6">
-          <div className="space-y-1">
-            <h2 className="font-display text-2xl font-light text-[var(--text-primary)]">
-              Sistem Poin Prabayar Reseller
-            </h2>
-            <p className="font-body text-sm text-[var(--text-secondary)] max-w-[65ch]">
-              Anda bebas menentukan harga jual kepada pelanggan Anda sendiri. Pelanggan membayar
-              langsung kepada Anda tanpa komisi, bagi hasil, maupun payout dari KalaNikah.
-            </p>
+              <div className="flex flex-wrap items-center justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setView("invitations")}
+                  className="ws-btn-secondary"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={creating || isSuspended || !title.trim() || !slug.trim()}
+                  className="ws-btn-primary px-6"
+                >
+                  {creating ? "Membuat draft..." : "Buat draft undangan"}
+                </button>
+              </div>
+            </form>
           </div>
+        ) : null}
 
-          <div className="grid md:grid-cols-2 border border-[var(--border)] bg-[var(--bg-elevated)] divide-y md:divide-y-0 md:divide-x divide-[var(--border-subtle)]">
-            <article className="p-8 space-y-4">
-              <p className="font-body text-xs uppercase tracking-[0.16em] text-[var(--accent)]">
-                Publikasi &amp; Aktivasi Ulang
+        {/* ── VIEW: POIN (Balance, packages, history + collapsible Sistem Poin) ── */}
+        {view === "points" ? (
+          <div className="space-y-6">
+            <header className="space-y-0.5">
+              <h1 className="text-2xl sm:text-[26px] font-semibold tracking-[-0.02em] text-[var(--ws-text)]">
+                Poin
+              </h1>
+              <p className="text-sm text-[var(--ws-text-secondary)]">
+                Kelola saldo poin prabayar, pembelian paket, dan riwayat pemakaian poin.
               </p>
-              <p className="font-display text-4xl font-light tabular-nums text-[var(--text-primary)]">
-                {RESELLER_POINT_POLICY.pointsPerPublish} Poin
-                <span className="font-body text-sm text-[var(--text-tertiary)]">
-                  {" "}
-                  / {RESELLER_POINT_POLICY.publicationMonths} bulan aktif
-                </span>
-              </p>
-              <ul className="space-y-2 font-body text-sm text-[var(--text-secondary)]">
-                <li>Berlaku sama untuk publikasi pertama dan aktivasi ulang</li>
-                <li>Seluruh template dan fitur standar terbuka (musik, lirik, mini game)</li>
-                <li>PhotoBooth &amp; PhotoWall tersedia sebagai layanan tambahan opsional dengan saldo poin yang sama</li>
-                <li>Jumlah tamu tidak dibatasi</li>
-                <li>Tidak ada pemotongan poin otomatis saat masa aktif berakhir</li>
-              </ul>
-            </article>
+            </header>
 
-            <article className="p-8 space-y-4">
-              <p className="font-body text-xs uppercase tracking-[0.16em] text-[var(--text-tertiary)]">
-                Gratis Tanpa Potongan Poin
-              </p>
-              <p className="font-display text-4xl font-light text-[var(--text-primary)]">
-                0 Poin
-                <span className="font-body text-sm text-[var(--text-tertiary)]">
-                  {" "}
-                  / draft &amp; edit aktif
-                </span>
-              </p>
-              <ul className="space-y-2 font-body text-sm text-[var(--text-secondary)]">
-                <li>Pembuatan draft, ganti template, dan pratinjau undangan gratis</li>
-                <li>Edit seluruh konten undangan selama masa aktif 6 bulan gratis</li>
-                <li>Tautan isi data sementara untuk klien (/share/edit) gratis</li>
-                <li>Jika kedaluwarsa, data tetap tersimpan aman untuk diaktifkan ulang kapan saja</li>
-              </ul>
-            </article>
+            <LazyResellerPointsPanel
+              workspaceId={workspace.id}
+              accountStatus={workspace.status}
+              invitations={invitations}
+              initialSnapshot={pointSnapshot}
+              midtransConfig={midtransConfig}
+              onUpdated={() => void refreshOverview()}
+            />
+
+            {/* Collapsible policy section (merged from separate tab) */}
+            <section className="ws-card overflow-hidden">
+              <button
+                type="button"
+                aria-expanded={policyOpen}
+                onClick={() => setPolicyOpen((v) => !v)}
+                className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-[var(--ws-canvas)] transition-colors"
+              >
+                <div>
+                  <h2 className="text-[15px] font-semibold text-[var(--ws-text)]">
+                    Cara kerja sistem poin
+                  </h2>
+                  <p className="text-xs text-[var(--ws-text-secondary)]">
+                    Aturan masa aktif, publikasi, revisi, dan layanan tambahan.
+                  </p>
+                </div>
+                <ChevronDown
+                  size={18}
+                  className={`text-[var(--ws-text-muted)] shrink-0 transition-transform ${
+                    policyOpen ? "rotate-180" : ""
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {policyOpen ? (
+                <div className="px-5 pb-5 pt-2 border-t border-[var(--ws-border-subtle)] grid sm:grid-cols-2 gap-4 text-sm text-[var(--ws-text-secondary)]">
+                  <div className="rounded-[12px] bg-[var(--ws-canvas)] p-4 space-y-1">
+                    <p className="font-semibold text-[var(--ws-text)]">
+                      1 publikasi = {RESELLER_POINT_POLICY.pointsPerPublish} poin
+                    </p>
+                    <p className="text-xs leading-relaxed">
+                      Berlaku untuk masa aktif penuh {RESELLER_POINT_POLICY.publicationMonths} bulan dengan seluruh template dan fitur standar terbuka.
+                    </p>
+                  </div>
+                  <div className="rounded-[12px] bg-[var(--ws-canvas)] p-4 space-y-1">
+                    <p className="font-semibold text-[var(--ws-text)]">
+                      Draft &amp; revisi gratis
+                    </p>
+                    <p className="text-xs leading-relaxed">
+                      Buat draft, kirim tautan isi data ke pasangan, ubah foto, teks, atau ganti template tanpa biaya tambahan selama masa aktif berjalan.
+                    </p>
+                  </div>
+                  <div className="rounded-[12px] bg-[var(--ws-canvas)] p-4 space-y-1">
+                    <p className="font-semibold text-[var(--ws-text)]">
+                      Aktivasi ulang = {RESELLER_POINT_POLICY.pointsPerReactivation} poin
+                    </p>
+                    <p className="text-xs leading-relaxed">
+                      Saat masa aktif habis, seluruh data tamu dan ucapan tetap tersimpan dan bisa diaktifkan kembali kapan saja untuk 6 bulan baru.
+                    </p>
+                  </div>
+                  <div className="rounded-[12px] bg-[var(--ws-canvas)] p-4 space-y-1">
+                    <p className="font-semibold text-[var(--ws-text)]">
+                      Tanpa masa kedaluwarsa poin
+                    </p>
+                    <p className="text-xs leading-relaxed">
+                      Saldo poin yang sudah dibeli tidak hangus dan bisa dipakai untuk undangan klien mana saja kapan pun dibutuhkan.
+                    </p>
+                  </div>
+                </div>
+              ) : null}
+            </section>
           </div>
-        </section>
-      )}
+        ) : null}
 
-      {/* 6. Profil Reseller */}
-      {tab === "profile" && (
-        <section className="max-w-2xl">
-          <form
-            onSubmit={handleSaveProfile}
-            className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-5"
-          >
-            <div className="space-y-1">
-              <h2 className="font-display text-2xl font-light text-[var(--text-primary)]">
-                Profil Reseller
-              </h2>
-              <p className="font-body text-xs text-[var(--text-secondary)]">
-                Status akun reseller: {isSuspended ? "Ditangguhkan" : "Aktif"}.
+        {/* ── VIEW: PROFIL USAHA (Accessed via Akun / Account menu) ── */}
+        {view === "profile" ? (
+          <div className="space-y-6 max-w-2xl">
+            <header className="space-y-1">
+              <h1 className="text-2xl sm:text-[26px] font-semibold tracking-[-0.02em] text-[var(--ws-text)] inline-flex items-center gap-2.5">
+                <Store size={22} className="text-[var(--ws-primary)]" aria-hidden="true" />
+                Profil usaha
+              </h1>
+              <p className="text-sm text-[var(--ws-text-secondary)]">
+                Identitas studio atau vendor yang ditampilkan pada pengaturan akun reseller Anda.
               </p>
-            </div>
+            </header>
 
-            <label className="block space-y-1.5">
-              <span className="font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]">
-                Nama Usaha *
-              </span>
-              <input
-                type="text"
-                required
-                minLength={2}
-                maxLength={120}
-                value={businessName}
-                onChange={(e) => setBusinessName(e.target.value)}
-                disabled={isSuspended}
-                className="input-box"
-              />
-            </label>
-
-            <div className="grid sm:grid-cols-2 gap-4">
-              <label className="block space-y-1.5">
-                <span className="font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]">
-                  Kota
-                </span>
+            <form onSubmit={(e) => void handleSaveProfile(e)} className="ws-card p-5 sm:p-6 space-y-5">
+              <div className="space-y-1.5">
+                <label htmlFor="bp-name" className="text-xs font-medium text-[var(--ws-text-secondary)]">
+                  Nama usaha / studio
+                </label>
                 <input
+                  id="bp-name"
                   type="text"
-                  maxLength={80}
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  disabled={isSuspended}
+                  required
+                  value={businessName}
+                  onChange={(e) => setBusinessName(e.target.value)}
                   className="input-box"
                 />
-              </label>
-              <label className="block space-y-1.5">
-                <span className="font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]">
-                  WhatsApp
-                </span>
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label htmlFor="bp-city" className="text-xs font-medium text-[var(--ws-text-secondary)]">
+                    Kota domisili
+                  </label>
+                  <input
+                    id="bp-city"
+                    type="text"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    placeholder="Mis. Bandung"
+                    className="input-box"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="bp-wa" className="text-xs font-medium text-[var(--ws-text-secondary)]">
+                    Nomor WhatsApp
+                  </label>
+                  <input
+                    id="bp-wa"
+                    type="tel"
+                    value={whatsapp}
+                    onChange={(e) => setWhatsapp(e.target.value)}
+                    placeholder="08xxxxxxxxxx"
+                    className="input-box"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="bp-email" className="text-xs font-medium text-[var(--ws-text-secondary)]">
+                  Email usaha
+                </label>
                 <input
-                  type="text"
-                  maxLength={30}
-                  value={whatsapp}
-                  onChange={(e) => setWhatsapp(e.target.value)}
-                  disabled={isSuspended}
+                  id="bp-email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="halo@namausaha.id"
                   className="input-box"
                 />
-              </label>
-            </div>
+              </div>
 
-            <label className="block space-y-1.5">
-              <span className="font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]">
-                Email Usaha
-              </span>
-              <input
-                type="email"
-                maxLength={160}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                disabled={isSuspended}
-                className="input-box"
-              />
-            </label>
+              <div className="space-y-1.5">
+                <label htmlFor="bp-desc" className="text-xs font-medium text-[var(--ws-text-secondary)]">
+                  Deskripsi singkat
+                </label>
+                <textarea
+                  id="bp-desc"
+                  rows={3}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Ceritakan singkat layanan undangan digital Anda..."
+                  className="input-box !min-h-[96px] py-2.5"
+                />
+              </div>
 
-            <label className="block space-y-1.5">
-              <span className="font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]">
-                Keterangan Usaha
-              </span>
-              <textarea
-                rows={3}
-                maxLength={500}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                disabled={isSuspended}
-                className="input-box"
-              />
-            </label>
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--ws-border-subtle)]">
+                <Link
+                  href="/dashboard/account?ctx=business"
+                  className="text-xs font-medium text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] underline underline-offset-4"
+                >
+                  Pengaturan akun pribadi
+                </Link>
+                <button
+                  type="submit"
+                  disabled={savingProfile || isSuspended}
+                  className="ws-btn-primary px-6"
+                >
+                  {savingProfile ? "Menyimpan..." : "Simpan profil"}
+                </button>
+              </div>
+            </form>
+          </div>
+        ) : null}
+      </main>
 
-            <button
-              type="submit"
-              disabled={isSuspended || savingProfile}
-              className="btn-editorial-filled !w-auto !px-7 !py-3 disabled:opacity-50"
-            >
-              {savingProfile ? "Menyimpan…" : "Simpan Profil"}
-            </button>
-          </form>
-        </section>
-      )}
-
-      {/* Modal: Create free customer-assisted edit link */}
+      {/* Create Client Edit Link Modal */}
       <ModalDialog
         open={linkTargetInv !== null}
         size="md"
-        title="Buat Tautan Isi Data Klien (Gratis)"
+        title="Buat tautan isi data client"
         description={
           linkTargetInv
-            ? `${linkTargetInv.title} (/i/${linkTargetInv.slug}) — Pasangan hanya dapat mengisi data teks/foto tanpa melihat informasi poin maupun akun reseller.`
+            ? `Pasangan dapat mengisi bagian yang diizinkan untuk "${linkTargetInv.title}" tanpa membuat akun.`
             : undefined
         }
-        busy={creatingLink}
         onClose={() => {
           setLinkTargetInv(null);
           setGeneratedSharePath(null);
         }}
       >
-        <form onSubmit={handleCreateEditLink} className="space-y-4">
-          <div className="grid sm:grid-cols-2 gap-4">
-            <label className="block space-y-1">
-              <span className="font-body text-xs text-[var(--text-secondary)]">Label</span>
+        {generatedSharePath ? (
+          <div className="space-y-4">
+            <InlineFeedback
+              kind="success"
+              message="Tautan siap dibagikan ke pasangan. Simpan sekarang karena tautan penuh hanya ditampilkan sekali."
+            />
+            <div className="flex flex-col sm:flex-row gap-2">
               <input
                 type="text"
-                maxLength={120}
-                value={linkLabel}
-                onChange={(e) => setLinkLabel(e.target.value)}
-                className="input-box"
+                readOnly
+                value={
+                  typeof window !== "undefined"
+                    ? `${window.location.origin}${generatedSharePath}`
+                    : generatedSharePath
+                }
+                className="input-box font-mono text-xs flex-1"
               />
-            </label>
-            <label className="block space-y-1">
-              <span className="font-body text-xs text-[var(--text-secondary)]">
-                Masa Berlaku (hari)
-              </span>
-              <input
-                type="number"
-                min={1}
-                max={90}
-                value={linkDays}
-                onChange={(e) => setLinkDays(e.target.value)}
-                className="input-box tabular-nums"
-              />
-            </label>
-          </div>
-          <div className="space-y-2.5">
-            <p className="font-body text-xs text-[var(--text-secondary)]">
-              Izin Akses Klien (tanpa menampilkan saldo poin atau akun reseller)
-            </p>
-            <div className="grid sm:grid-cols-2 gap-2.5">
-              {ALLOWED_EDIT_LINK_SCOPES.map((scope) => {
-                const impliedByOther =
-                  scope === "guests_read" &&
-                  linkScopes.some((s) =>
-                    [
-                      "guests_write",
-                      "guests_delete",
-                      "guests_import_export",
-                      "guests_share",
-                    ].includes(s)
-                  );
-                const checked = linkScopes.includes(scope) || impliedByOther;
-                return (
-                  <label
-                    key={scope}
-                    className="flex items-start gap-2.5 border border-[var(--border-subtle)] bg-[var(--bg-primary)]/40 p-2.5 cursor-pointer hover:border-[var(--border)]"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      disabled={impliedByOther}
-                      onChange={(e) => {
-                        const next = e.target.checked
-                          ? [...linkScopes, scope]
-                          : linkScopes.filter((s) => s !== scope);
-                        setLinkScopes(sanitizeEditLinkScopes(next));
-                      }}
-                      className="mt-0.5 h-4 w-4 accent-[var(--accent)]"
-                    />
-                    <span className="min-w-0 space-y-0.5">
-                      <span className="block font-body text-xs font-medium text-[var(--text-primary)]">
-                        {EDIT_LINK_SCOPE_LABELS[scope]}
-                      </span>
-                      <span className="block font-body text-[11px] text-[var(--text-tertiary)] leading-snug">
-                        {EDIT_LINK_SCOPE_HINTS[scope]}
-                      </span>
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-          </div>
-
-          {generatedSharePath && (
-            <div className="border border-[var(--status-success-border)] bg-[var(--status-success-bg)] p-4 flex flex-wrap items-center justify-between gap-3">
-              <code className="font-mono text-xs text-[var(--text-primary)] break-all">
-                {generatedSharePath}
-              </code>
               <button
                 type="button"
                 onClick={() => void copyShareUrl(generatedSharePath)}
-                className="btn-editorial-sm inline-flex items-center gap-1.5"
+                className="ws-btn-primary shrink-0"
               >
-                {copiedPath ? <Check size={12} aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
-                {copiedPath ? "Tersalin" : "Salin Tautan"}
+                {copiedPath ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+                {copiedPath ? "Tersalin" : "Salin"}
               </button>
             </div>
-          )}
-
-          <div className="flex items-center justify-end gap-3 pt-2 border-t border-[var(--border-subtle)]">
-            <button
-              type="button"
-              disabled={creatingLink}
-              onClick={() => {
-                setLinkTargetInv(null);
-                setGeneratedSharePath(null);
-              }}
-              className="btn-editorial-sm"
-            >
-              Tutup
-            </button>
-            <button
-              type="submit"
-              disabled={creatingLink}
-              className="btn-editorial-filled !w-auto !px-6"
-            >
-              {creatingLink ? "Membuat…" : "Buat Tautan"}
-            </button>
+            <div className="flex justify-end gap-2 pt-2 border-t border-[var(--ws-border-subtle)]">
+              <Link
+                href={generatedSharePath}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="ws-btn-secondary"
+              >
+                <ExternalLink size={14} aria-hidden="true" />
+                Buka tautan
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setLinkTargetInv(null);
+                  setGeneratedSharePath(null);
+                }}
+                className="ws-btn-primary"
+              >
+                Selesai
+              </button>
+            </div>
           </div>
-        </form>
+        ) : (
+          <form onSubmit={(e) => void handleCreateEditLink(e)} className="space-y-4">
+            <div className="grid sm:grid-cols-2 gap-3.5">
+              <div className="space-y-1.5">
+                <label htmlFor="el-label" className="text-xs font-medium text-[var(--ws-text-secondary)]">
+                  Label tautan
+                </label>
+                <input
+                  id="el-label"
+                  type="text"
+                  value={linkLabel}
+                  onChange={(e) => setLinkLabel(e.target.value)}
+                  className="input-box"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label htmlFor="el-days" className="text-xs font-medium text-[var(--ws-text-secondary)]">
+                  Masa berlaku (hari)
+                </label>
+                <input
+                  id="el-days"
+                  type="number"
+                  min={1}
+                  max={90}
+                  value={linkDays}
+                  onChange={(e) => setLinkDays(e.target.value)}
+                  className="input-box"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-[var(--ws-text-secondary)]">
+                Bagian yang boleh diisi pasangan
+              </p>
+              <div className="grid sm:grid-cols-2 gap-2">
+                {ALLOWED_EDIT_LINK_SCOPES.map((scope) => {
+                  const checked = linkScopes.includes(scope);
+                  return (
+                    <label
+                      key={scope}
+                      className={`rounded-[11px] border p-3 flex items-start gap-2.5 cursor-pointer transition-colors ${
+                        checked
+                          ? "border-[var(--ws-primary)] bg-[var(--ws-soft)]/50"
+                          : "border-[var(--ws-border-subtle)] hover:border-[var(--ws-border)]"
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleScope(scope)}
+                        className="mt-0.5 accent-[var(--ws-primary)]"
+                      />
+                      <span className="space-y-0.5">
+                        <span className="block text-xs font-semibold text-[var(--ws-text)]">
+                          {EDIT_LINK_SCOPE_LABELS[scope]}
+                        </span>
+                        <span className="block text-[11px] text-[var(--ws-text-muted)]">
+                          {EDIT_LINK_SCOPE_HINTS[scope]}
+                        </span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-3 border-t border-[var(--ws-border-subtle)]">
+              <button
+                type="button"
+                onClick={() => setLinkTargetInv(null)}
+                className="ws-btn-secondary"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={creatingLink || linkScopes.length === 0 || isSuspended}
+                className="ws-btn-primary"
+              >
+                <Link2 size={15} aria-hidden="true" />
+                {creatingLink ? "Membuat..." : "Buat tautan"}
+              </button>
+            </div>
+          </form>
+        )}
       </ModalDialog>
 
-      {/* Modal: Publish or Reactivate with 1 reseller point */}
+      {/* Confirm revoke edit link */}
+      <ConfirmDialog
+        open={revokeTarget !== null}
+        title="Cabut tautan isi data?"
+        description={
+          revokeTarget
+            ? `Tautan "${revokeTarget.label}" tidak dapat lagi digunakan oleh pasangan untuk memperbarui data.`
+            : ""
+        }
+        confirmLabel="Cabut tautan"
+        destructive
+        busy={revokingLinkId !== null}
+        onCancel={() => setRevokeTarget(null)}
+        onConfirm={() => {
+          if (revokeTarget) void handleConfirmRevokeLink(revokeTarget);
+        }}
+      />
+
+      {/* Publish / Reactivate Dialog */}
       <ResellerPublishDialog
         open={publishTarget !== null}
         workspaceId={workspace.id}
@@ -1317,23 +1662,11 @@ export function BusinessDashboardClient({
         availablePoints={availablePoints}
         accountStatus={workspace.status}
         onClose={() => setPublishTarget(null)}
-        onPublished={refreshOverview}
-      />
-
-      <ConfirmDialog
-        open={revokeTarget !== null}
-        title="Cabut tautan isi data?"
-        description="Pasangan tidak akan lagi dapat membuka tautan sementara ini setelah dicabut."
-        confirmLabel="Cabut Tautan"
-        destructive
-        onCancel={() => setRevokeTarget(null)}
-        onConfirm={() => {
-          const target = revokeTarget;
-          setRevokeTarget(null);
-          if (target) void handleRevokeLink(target);
+        onPublished={() => {
+          setPublishTarget(null);
+          void refreshOverview();
         }}
       />
-      </div>
-    </div>
+    </WorkspaceShell>
   );
 }

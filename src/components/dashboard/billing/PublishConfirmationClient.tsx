@@ -18,7 +18,7 @@ import {
   RefreshCw,
   Send,
 } from "lucide-react";
-import { WorkspaceHeader } from "@/src/components/dashboard/WorkspaceHeader";
+import { WorkspaceShell } from "@/src/components/dashboard/WorkspaceHeader";
 import { isSafeMidtransUrl, loadMidtransSnapScript } from "@/src/components/dashboard/billing/midtrans-client";
 import {
   formatIdr,
@@ -535,15 +535,13 @@ export function PublishConfirmationClient({
   }, [showPublishedCard, customerStatus.statusKey, pendingOrder]);
 
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex flex-col">
-      <WorkspaceHeader
-        active="invitations"
-        workspaceName={workspaceName}
-        userEmail={userEmail}
-        tenantType={tenantType}
-      />
-
-      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 pt-6 sm:pt-8 md:pt-10 pb-[max(2.5rem,env(safe-area-inset-bottom))] space-y-6 sm:space-y-7">
+    <WorkspaceShell
+      active="invitations"
+      workspaceName={workspaceName}
+      userEmail={userEmail}
+      tenantType={tenantType}
+    >
+      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 pt-6 sm:pt-8 md:pt-10 pb-10 space-y-6 sm:space-y-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             href={`/dashboard/${invitation.id}`}
@@ -1198,6 +1196,6 @@ export function PublishConfirmationClient({
           </div>
         )}
       </ModalDialog>
-    </div>
+    </WorkspaceShell>
   );
 }

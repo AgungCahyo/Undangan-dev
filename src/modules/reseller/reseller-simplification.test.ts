@@ -51,18 +51,16 @@ describe("reseller system invariants (Prepaid Points + legacy migration safety)"
     expect(sql).not.toMatch(/drop\s+table\s+(if\s+exists\s+)?public\.reseller_credit_/i);
   });
 
-  it("enforces exactly 6 reseller menus using Prepaid Points without CRM, orders, margin, or legacy pricing", () => {
+  it("enforces unified 4-destination reseller workspace navigation using Prepaid Points without CRM, orders, margin, or legacy pricing", () => {
+    const shell = readFileSync("src/components/dashboard/WorkspaceHeader.tsx", "utf8");
     const client = readFileSync("src/components/business/BusinessDashboardClient.tsx", "utf8");
-    for (const label of [
-      '"Ringkasan"',
-      '"Undangan"',
-      '"Buat Undangan"',
-      '"Poin"',
-      '"Sistem Poin"',
-      '"Profil Reseller"',
-    ]) {
-      expect(client).toContain(label);
+    for (const label of ['"Beranda"', '"Undangan"', '"Poin"', '"Akun"']) {
+      expect(shell).toContain(label);
     }
+    expect(client).toContain("WorkspaceShell");
+    expect(client).toContain("Buat undangan baru");
+    expect(client).toContain("Cara kerja sistem poin");
+    expect(client).toContain("Profil usaha");
     expect(client).not.toContain("WhiteLabelSettingsPanel");
     expect(client).not.toContain("MarginSimulatorClient");
     expect(client).not.toContain("/api/business/customers");

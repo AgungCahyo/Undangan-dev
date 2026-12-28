@@ -385,49 +385,45 @@ export function ResellerPointsPanel({
       )}
 
       {/* Balance summary */}
-      <div className="grid sm:grid-cols-3 border border-[var(--border)] bg-[var(--bg-elevated)] rounded-[var(--radius-surface)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)]">
-        <div className="p-6 space-y-1">
-          <p className="font-body text-xs text-[var(--text-tertiary)] flex items-center gap-1.5">
+      <div className="grid sm:grid-cols-3 gap-3 sm:gap-4">
+        <div className="ws-card p-5 space-y-1">
+          <p className="text-xs font-medium text-[var(--ws-text-muted)] flex items-center gap-1.5">
             <Coins size={14} aria-hidden="true" />
-            Poin Tersedia
+            Poin tersedia
           </p>
-          <p className="font-display text-3xl font-light text-[var(--text-primary)] tabular-nums">
+          <p className="text-2xl sm:text-[28px] font-semibold tracking-[-0.02em] text-[var(--ws-primary)] tabular-nums">
             {loading && !snapshot ? (
-              <span className="inline-block h-8 w-24 bg-[var(--bg-secondary)] animate-pulse align-middle" />
+              <span className="inline-block h-8 w-24 rounded-md bg-[var(--ws-soft)] animate-pulse align-middle" />
             ) : (
               formatPoints(availablePoints)
             )}
           </p>
-          <p className="font-body text-xs text-[var(--text-secondary)]">
+          <p className="text-xs text-[var(--ws-text-secondary)]">
             Siap digunakan untuk publikasi maupun aktivasi ulang.
           </p>
         </div>
 
-        <div className="p-6 space-y-1">
-          <p className="font-body text-xs text-[var(--text-tertiary)]">
-            Poin Tertahan
-          </p>
-          <p className="font-display text-3xl font-light text-[var(--text-primary)] tabular-nums">
+        <div className="ws-card p-5 space-y-1">
+          <p className="text-xs font-medium text-[var(--ws-text-muted)]">Poin tertahan</p>
+          <p className="text-2xl sm:text-[28px] font-semibold tracking-[-0.02em] text-[var(--ws-text)] tabular-nums">
             {loading && !snapshot ? (
-              <span className="inline-block h-8 w-20 bg-[var(--bg-secondary)] animate-pulse align-middle" />
+              <span className="inline-block h-8 w-20 rounded-md bg-[var(--ws-soft)] animate-pulse align-middle" />
             ) : (
               formatPoints(reservedPoints)
             )}
           </p>
-          <p className="font-body text-xs text-[var(--text-secondary)]">
+          <p className="text-xs text-[var(--ws-text-secondary)]">
             Otomatis kembali jika aktivasi gagal.
           </p>
         </div>
 
-        <div className="p-6 space-y-1.5">
-          <p className="font-body text-xs text-[var(--text-tertiary)]">
-            Aturan Pemakaian Poin
+        <div className="ws-card p-5 space-y-1">
+          <p className="text-xs font-medium text-[var(--ws-text-muted)]">Aturan pemakaian</p>
+          <p className="text-xl sm:text-2xl font-semibold tracking-[-0.02em] tabular-nums text-[var(--ws-text)]">
+            1 poin = {RESELLER_PUBLICATION_MONTHS} bulan
           </p>
-          <p className="font-display text-2xl font-light tabular-nums text-[var(--text-primary)]">
-            1 Poin = {RESELLER_PUBLICATION_MONTHS} Bulan
-          </p>
-          <p className="font-body text-xs text-[var(--text-secondary)]">
-            Berlaku rata untuk semua template &amp; fitur standar. Draft dan edit selama aktif gratis.
+          <p className="text-xs text-[var(--ws-text-secondary)]">
+            Berlaku rata untuk semua template. Draft dan edit gratis.
           </p>
         </div>
       </div>
@@ -452,13 +448,13 @@ export function ResellerPointsPanel({
       )}
 
       {/* Point packages & orders */}
-      <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
-          <div>
-            <h2 className="font-display text-2xl font-light text-[var(--text-primary)]">
-              Beli Paket Poin Prabayar
+      <div className="ws-card p-5 sm:p-6 space-y-5">
+        <div className="flex items-start justify-between gap-3 border-b border-[var(--ws-border-subtle)] pb-4">
+          <div className="space-y-0.5 min-w-0">
+            <h2 className="text-lg font-semibold tracking-[-0.015em] text-[var(--ws-text)]">
+              Beli paket poin
             </h2>
-            <p className="font-body text-xs text-[var(--text-secondary)]">
+            <p className="text-xs leading-relaxed text-[var(--ws-text-secondary)]">
               {midtransEnabled
                 ? "Pilih paket poin yang tersedia dan bayar langsung melalui Midtrans. Poin masuk otomatis setelah pembayaran terverifikasi."
                 : "Pilih paket poin yang tersedia, lalu konfirmasikan pembayaran kepada admin platform agar poin masuk ke saldo Anda."}
@@ -469,11 +465,12 @@ export function ResellerPointsPanel({
             onClick={() => {
               void loadSnapshot().then(() => toast.info("Data saldo & paket poin diperbarui."));
             }}
-            className="btn-editorial-sm inline-flex items-center gap-1.5"
+            aria-label="Segarkan saldo dan paket poin"
+            title="Segarkan"
+            className="ws-btn-secondary !px-2.5 !min-h-[38px] !min-w-[38px] shrink-0"
             disabled={loading}
           >
-            <RefreshCw size={13} className={loading ? "animate-spin" : ""} aria-hidden="true" />
-            Muat Ulang
+            <RefreshCw size={15} className={loading ? "animate-spin" : ""} aria-hidden="true" />
           </button>
         </div>
 
@@ -510,25 +507,25 @@ export function ResellerPointsPanel({
               {snapshot.packages.map((pkg) => (
                 <article
                   key={pkg.id}
-                  className="border border-[var(--border)] bg-[var(--bg-primary)] p-5 flex flex-col justify-between gap-4"
+                  className="rounded-[14px] border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-5 flex flex-col justify-between gap-4"
                 >
                   <div className="space-y-1.5">
-                    <p className="font-body text-[11px] uppercase tracking-[0.14em] text-[var(--accent)]">
+                    <p className="text-xs font-semibold text-[var(--ws-accent)] tabular-nums">
                       {formatPoints(pkg.points)}
                     </p>
-                    <h3 className="font-display text-2xl font-light text-[var(--text-primary)]">
+                    <h3 className="text-base font-semibold text-[var(--ws-text)]">
                       {pkg.name}
                     </h3>
-                    <p className="font-display text-2xl tabular-nums text-[var(--text-primary)]">
+                    <p className="text-2xl font-semibold tracking-[-0.02em] tabular-nums text-[var(--ws-text)]">
                       {pkg.priceIdr > 0 ? formatIdr(pkg.priceIdr) : "Hubungi Admin"}
                     </p>
                     {pkg.priceIdr > 0 && pkg.points > 0 && (
-                      <p className="font-body text-xs text-[var(--text-tertiary)] tabular-nums">
+                      <p className="text-xs text-[var(--ws-text-muted)] tabular-nums">
                         {formatIdr(Math.round(pkg.priceIdr / pkg.points))} / poin
                       </p>
                     )}
                     {pkg.description && (
-                      <p className="font-body text-xs text-[var(--text-secondary)] leading-relaxed">
+                      <p className="text-xs text-[var(--ws-text-secondary)] leading-relaxed">
                         {pkg.description}
                       </p>
                     )}
@@ -542,18 +539,18 @@ export function ResellerPointsPanel({
                       !snapshot.schemaReady
                     }
                     onClick={() => void handleOrderPackage(pkg)}
-                    className="btn-editorial-filled w-full inline-flex items-center justify-center gap-1.5 min-h-[40px] disabled:opacity-50"
+                    className="ws-btn-primary w-full"
                   >
                     {midtransEnabled && pkg.priceIdr > 0 ? (
-                      <CreditCard size={14} aria-hidden="true" />
+                      <CreditCard size={15} aria-hidden="true" />
                     ) : (
-                      <ShoppingBag size={14} aria-hidden="true" />
+                      <ShoppingBag size={15} aria-hidden="true" />
                     )}
                     {orderingPackageId === pkg.id
                       ? "Memproses…"
                       : midtransEnabled && pkg.priceIdr > 0
-                        ? "Beli & Bayar"
-                        : "Pesan Paket Poin"}
+                        ? "Beli & bayar"
+                        : "Pesan paket"}
                   </button>
                 </article>
               ))}
@@ -562,13 +559,91 @@ export function ResellerPointsPanel({
         )}
 
         {snapshot && snapshot.orders.length > 0 && (
-          <div className="pt-2 space-y-2">
-            <h3 className="font-body text-xs uppercase tracking-[0.14em] text-[var(--text-tertiary)]">
-              Pesanan Poin Terbaru
+          <div className="pt-2 space-y-3">
+            <h3 className="text-xs font-semibold text-[var(--ws-text-secondary)]">
+              Pesanan poin terbaru
             </h3>
-            <div className="border border-[var(--border)] overflow-x-auto">
-              <table className="w-full min-w-[680px] text-left font-body text-xs">
-                <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-[var(--text-tertiary)]">
+
+            {/* Mobile card list (zero horizontal scroll) */}
+            <div className="md:hidden space-y-2.5">
+              {snapshot.orders.map((ord) => {
+                const isMidtransOrder =
+                  ord.paymentProvider === "midtrans" ||
+                  ord.paymentMethod === "midtrans_snap";
+                const baseMeta = ORDER_STATUS_META[ord.status] ?? {
+                  label: ord.status,
+                  tone: "neutral" as const,
+                };
+                const meta =
+                  ord.status === "pending" && (midtransEnabled || isMidtransOrder)
+                    ? { label: "Menunggu pembayaran", tone: "warning" as const }
+                    : baseMeta;
+                const storedRedirect = fallbackRedirects[ord.id] ?? ord.snapRedirectUrl;
+                const safeRedirect = isSafeMidtransUrl(storedRedirect)
+                  ? storedRedirect
+                  : null;
+
+                return (
+                  <div
+                    key={ord.id}
+                    className="rounded-[12px] border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-3.5 space-y-2"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-[var(--ws-text)] truncate">
+                          {ord.packageName}
+                        </p>
+                        <p className="font-mono text-[11px] text-[var(--ws-text-muted)]">
+                          {ord.orderCode}
+                        </p>
+                      </div>
+                      <StatusText tone={meta.tone} label={meta.label} />
+                    </div>
+                    <p className="text-xs text-[var(--ws-text-secondary)] tabular-nums">
+                      {formatPoints(ord.pointsAmount)} · {ord.priceIdr > 0 ? formatIdr(ord.priceIdr) : "—"}
+                    </p>
+                    {midtransEnabled && ord.status === "pending" ? (
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        {ord.priceIdr > 0 && !isSuspended ? (
+                          <button
+                            type="button"
+                            disabled={payingOrderId !== null || syncingOrderId !== null}
+                            onClick={() => void payOrderWithMidtrans(ord.id, ord.orderCode)}
+                            className="ws-btn-primary !min-h-[36px] !px-3.5 !text-xs"
+                          >
+                            {payingOrderId === ord.id ? "Membuka…" : "Bayar"}
+                          </button>
+                        ) : null}
+                        <button
+                          type="button"
+                          disabled={syncingOrderId !== null || payingOrderId !== null}
+                          onClick={() => void syncOrderStatus(ord.id)}
+                          className="ws-btn-secondary !min-h-[36px] !px-3 !text-xs"
+                        >
+                          {syncingOrderId === ord.id ? "Mengecek…" : "Cek status"}
+                        </button>
+                        {safeRedirect ? (
+                          <a
+                            href={safeRedirect}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="ws-btn-soft !min-h-[36px] !px-3 !text-xs"
+                          >
+                            Buka
+                            <ExternalLink size={12} aria-hidden="true" />
+                          </a>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop table */}
+            <div className="hidden md:block rounded-[12px] border border-[var(--ws-border-subtle)] overflow-hidden">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] text-[var(--ws-text-muted)]">
                   <tr>
                     <th className="px-4 py-2.5 font-medium">Kode</th>
                     <th className="px-4 py-2.5 font-medium">Paket</th>
@@ -580,7 +655,7 @@ export function ResellerPointsPanel({
                     )}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--border-subtle)] bg-[var(--bg-elevated)]">
+                <tbody className="divide-y divide-[var(--ws-border-subtle)] bg-[var(--ws-surface)]">
                   {snapshot.orders.map((ord) => {
                     const isMidtransOrder =
                       ord.paymentProvider === "midtrans" ||
@@ -591,7 +666,7 @@ export function ResellerPointsPanel({
                     };
                     const meta =
                       ord.status === "pending" && (midtransEnabled || isMidtransOrder)
-                        ? { label: "Menunggu Pembayaran", tone: "warning" as const }
+                        ? { label: "Menunggu pembayaran", tone: "warning" as const }
                         : baseMeta;
                     const storedRedirect = fallbackRedirects[ord.id] ?? ord.snapRedirectUrl;
                     const safeRedirect = isSafeMidtransUrl(storedRedirect)
@@ -600,21 +675,21 @@ export function ResellerPointsPanel({
 
                     return (
                       <tr key={ord.id}>
-                        <td className="px-4 py-2.5 font-mono text-[var(--text-primary)] whitespace-nowrap">
+                        <td className="px-4 py-3 font-mono text-[var(--ws-text)] whitespace-nowrap">
                           {ord.orderCode}
                         </td>
-                        <td className="px-4 py-2.5 text-[var(--text-primary)]">{ord.packageName}</td>
-                        <td className="px-4 py-2.5 text-right tabular-nums whitespace-nowrap">
+                        <td className="px-4 py-3 text-[var(--ws-text)]">{ord.packageName}</td>
+                        <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">
                           {formatPoints(ord.pointsAmount)}
                         </td>
-                        <td className="px-4 py-2.5 text-right tabular-nums whitespace-nowrap">
+                        <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">
                           {ord.priceIdr > 0 ? formatIdr(ord.priceIdr) : "—"}
                         </td>
-                        <td className="px-4 py-2.5 whitespace-nowrap">
+                        <td className="px-4 py-3 whitespace-nowrap">
                           <StatusText tone={meta.tone} label={meta.label} />
                         </td>
                         {midtransEnabled && (
-                          <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                          <td className="px-4 py-3 text-right whitespace-nowrap">
                             {ord.status === "pending" ? (
                               <div className="inline-flex items-center justify-end gap-2">
                                 {ord.priceIdr > 0 && !isSuspended && (
@@ -624,7 +699,7 @@ export function ResellerPointsPanel({
                                     onClick={() =>
                                       void payOrderWithMidtrans(ord.id, ord.orderCode)
                                     }
-                                    className="btn-editorial-filled !w-auto !min-h-[30px] !py-1 !px-3 text-xs disabled:opacity-50"
+                                    className="ws-btn-primary !min-h-[32px] !px-3 !text-xs"
                                   >
                                     {payingOrderId === ord.id ? "Membuka…" : "Bayar"}
                                   </button>
@@ -633,16 +708,16 @@ export function ResellerPointsPanel({
                                   type="button"
                                   disabled={syncingOrderId !== null || payingOrderId !== null}
                                   onClick={() => void syncOrderStatus(ord.id)}
-                                  className="btn-editorial-sm !min-h-[30px] !py-1 !px-2.5 text-xs disabled:opacity-50"
+                                  className="ws-btn-secondary !min-h-[32px] !px-2.5 !text-xs"
                                 >
-                                  {syncingOrderId === ord.id ? "Mengecek…" : "Cek Status"}
+                                  {syncingOrderId === ord.id ? "Mengecek…" : "Cek status"}
                                 </button>
                                 {safeRedirect && (
                                   <a
                                     href={safeRedirect}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1 text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)]"
+                                    className="inline-flex items-center gap-1 text-[var(--ws-text-secondary)] underline underline-offset-4 hover:text-[var(--ws-text)]"
                                   >
                                     Buka
                                     <ExternalLink size={11} aria-hidden="true" />
@@ -650,7 +725,7 @@ export function ResellerPointsPanel({
                                 )}
                               </div>
                             ) : (
-                              <span className="text-[var(--text-tertiary)]">—</span>
+                              <span className="text-[var(--ws-text-muted)]">—</span>
                             )}
                           </td>
                         )}
@@ -665,31 +740,31 @@ export function ResellerPointsPanel({
       </div>
 
       {/* Quick publish or reactivate with 1 point */}
-      <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4">
-        <div className="border-b border-[var(--border-subtle)] pb-3">
-          <h2 className="font-display text-2xl font-light text-[var(--text-primary)]">
-            Terbitkan Draft atau Aktifkan Ulang (1 Poin)
+      <div className="ws-card p-5 sm:p-6 space-y-4">
+        <div className="border-b border-[var(--ws-border-subtle)] pb-3.5 space-y-0.5">
+          <h2 className="text-lg font-semibold tracking-[-0.015em] text-[var(--ws-text)]">
+            Terbitkan atau aktifkan ulang (1 poin)
           </h2>
-          <p className="font-body text-xs text-[var(--text-secondary)]">
+          <p className="text-xs text-[var(--ws-text-secondary)]">
             Setiap aktivasi berlaku selama {RESELLER_PUBLICATION_MONTHS} bulan dengan seluruh data
             undangan tetap tersimpan aman.
           </p>
         </div>
 
-        <div className="grid md:grid-cols-12 gap-4 items-end">
+        <div className="grid md:grid-cols-12 gap-3.5 items-end">
           <div className="md:col-span-8 space-y-1.5">
             <label
               htmlFor="rp-invitation"
-              className="block font-body text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)]"
+              className="block text-xs font-medium text-[var(--ws-text-secondary)]"
             >
-              Pilih Undangan (Draft atau Kedaluwarsa)
+              Pilih undangan (draft atau kedaluwarsa)
             </label>
             <select
               id="rp-invitation"
               value={effectiveSelectedInvId}
               onChange={(e) => setSelectedInvId(e.target.value)}
               disabled={isSuspended || activatableInvitations.length === 0}
-              className="w-full min-h-[42px] border border-[var(--border)] bg-[var(--bg-primary)] px-3 py-2 font-body text-sm text-[var(--text-primary)] disabled:opacity-50"
+              className="input-box"
             >
               {activatableInvitations.length === 0 ? (
                 <option value="">Semua undangan saat ini sudah aktif atau belum ada draft</option>
@@ -717,17 +792,17 @@ export function ResellerPointsPanel({
                   expiresAt: selectedInvitation.expiresAt ?? null,
                 });
               }}
-              className="btn-editorial-filled w-full inline-flex items-center justify-center gap-2 min-h-[42px] disabled:opacity-50"
+              className="ws-btn-primary w-full"
             >
               {selectedInvitation?.isExpired ? (
                 <>
-                  <RotateCw size={14} aria-hidden="true" />
-                  Aktifkan Ulang (1 Poin)
+                  <RotateCw size={15} aria-hidden="true" />
+                  Aktifkan ulang (1 poin)
                 </>
               ) : (
                 <>
-                  <Send size={14} aria-hidden="true" />
-                  Terbitkan (1 Poin)
+                  <Send size={15} aria-hidden="true" />
+                  Terbitkan (1 poin)
                 </>
               )}
             </button>
@@ -747,68 +822,110 @@ export function ResellerPointsPanel({
       />
 
       {/* Immutable Ledger History */}
-      <div className="border border-[var(--border)] bg-[var(--bg-elevated)]">
-        <div className="border-b border-[var(--border-subtle)] px-6 py-4">
-          <h3 className="font-display text-xl font-light text-[var(--text-primary)]">
-            Riwayat Mutasi Poin
+      <div className="ws-card overflow-hidden">
+        <div className="border-b border-[var(--ws-border-subtle)] px-5 py-4">
+          <h3 className="text-[15px] font-semibold text-[var(--ws-text)]">
+            Riwayat mutasi poin
           </h3>
         </div>
         {loading && !snapshot ? (
           <TableSkeleton rows={4} cols={5} />
         ) : !snapshot || snapshot.ledger.length === 0 ? (
-          <p className="p-6 font-body text-sm text-[var(--text-secondary)]">
+          <p className="p-5 text-sm text-[var(--ws-text-secondary)]">
             Belum ada riwayat transaksi poin pada akun ini.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] border-collapse font-body text-sm">
-              <thead>
-                <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)]">
-                  <th className="px-4 py-2.5 text-left font-medium text-[var(--text-primary)]">Waktu</th>
-                  <th className="px-4 py-2.5 text-left font-medium text-[var(--text-primary)]">Jenis</th>
-                  <th className="px-4 py-2.5 text-left font-medium text-[var(--text-primary)]">Catatan</th>
-                  <th className="px-4 py-2.5 text-right font-medium text-[var(--text-primary)]">Poin</th>
-                  <th className="px-4 py-2.5 text-right font-medium text-[var(--text-primary)]">Saldo Akhir</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--border-subtle)]">
-                {snapshot.ledger.map((row) => {
-                  const isAddition =
-                    isPointAdditionEntry(row.entryType) || row.entryType === "release";
-                  const isNeutralReserve =
-                    row.entryType === "reserve" || row.entryType === "release";
-                  return (
-                    <tr key={row.id}>
-                      <td className="px-4 py-2.5 text-[var(--text-secondary)] whitespace-nowrap">
-                        {formatDateTime(row.createdAt)}
-                      </td>
-                      <td className="px-4 py-2.5 text-[var(--text-primary)] whitespace-nowrap">
-                        {RESELLER_POINT_ENTRY_LABELS[row.entryType] ?? row.entryType}
-                      </td>
-                      <td className="px-4 py-2.5 text-[var(--text-secondary)]">
-                        {row.note || row.referenceType}
-                      </td>
-                      <td
-                        className={`px-4 py-2.5 text-right tabular-nums whitespace-nowrap ${
+          <>
+            {/* Mobile card list */}
+            <ul className="md:hidden divide-y divide-[var(--ws-border-subtle)]">
+              {snapshot.ledger.map((row) => {
+                const isAddition =
+                  isPointAdditionEntry(row.entryType) || row.entryType === "release";
+                const isNeutralReserve =
+                  row.entryType === "reserve" || row.entryType === "release";
+                return (
+                  <li key={row.id} className="px-5 py-3.5 space-y-1">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-[var(--ws-text)]">
+                          {RESELLER_POINT_ENTRY_LABELS[row.entryType] ?? row.entryType}
+                        </p>
+                        <p className="text-xs text-[var(--ws-text-secondary)]">
+                          {row.note || row.referenceType}
+                        </p>
+                      </div>
+                      <span
+                        className={`text-sm font-semibold tabular-nums shrink-0 ${
                           isNeutralReserve
-                            ? "text-[var(--text-tertiary)]"
+                            ? "text-[var(--ws-text-muted)]"
                             : isAddition
                               ? "text-[var(--status-success)]"
-                              : "text-[var(--text-primary)]"
+                              : "text-[var(--ws-text)]"
                         }`}
                       >
                         {isAddition ? "+" : "−"}
                         {row.points}
-                      </td>
-                      <td className="px-4 py-2.5 text-right tabular-nums whitespace-nowrap text-[var(--text-primary)]">
-                        {formatPoints(row.balanceAfterPoints)}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[var(--ws-text-muted)] tabular-nums">
+                      {formatDateTime(row.createdAt)} · Saldo {formatPoints(row.balanceAfterPoints)}
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
+
+            {/* Desktop table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full border-collapse text-sm">
+                <thead>
+                  <tr className="border-b border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] text-xs text-[var(--ws-text-muted)]">
+                    <th className="px-5 py-2.5 text-left font-medium">Waktu</th>
+                    <th className="px-4 py-2.5 text-left font-medium">Jenis</th>
+                    <th className="px-4 py-2.5 text-left font-medium">Catatan</th>
+                    <th className="px-4 py-2.5 text-right font-medium">Poin</th>
+                    <th className="px-5 py-2.5 text-right font-medium">Saldo akhir</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--ws-border-subtle)]">
+                  {snapshot.ledger.map((row) => {
+                    const isAddition =
+                      isPointAdditionEntry(row.entryType) || row.entryType === "release";
+                    const isNeutralReserve =
+                      row.entryType === "reserve" || row.entryType === "release";
+                    return (
+                      <tr key={row.id}>
+                        <td className="px-5 py-3 text-xs text-[var(--ws-text-secondary)] whitespace-nowrap tabular-nums">
+                          {formatDateTime(row.createdAt)}
+                        </td>
+                        <td className="px-4 py-3 text-xs font-medium text-[var(--ws-text)] whitespace-nowrap">
+                          {RESELLER_POINT_ENTRY_LABELS[row.entryType] ?? row.entryType}
+                        </td>
+                        <td className="px-4 py-3 text-xs text-[var(--ws-text-secondary)]">
+                          {row.note || row.referenceType}
+                        </td>
+                        <td
+                          className={`px-4 py-3 text-right text-xs font-semibold tabular-nums whitespace-nowrap ${
+                            isNeutralReserve
+                              ? "text-[var(--ws-text-muted)]"
+                              : isAddition
+                                ? "text-[var(--status-success)]"
+                                : "text-[var(--ws-text)]"
+                          }`}
+                        >
+                          {isAddition ? "+" : "−"}
+                          {row.points}
+                        </td>
+                        <td className="px-5 py-3 text-right text-xs tabular-nums whitespace-nowrap text-[var(--ws-text)]">
+                          {formatPoints(row.balanceAfterPoints)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
 

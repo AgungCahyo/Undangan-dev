@@ -578,40 +578,48 @@ export function TableSkeleton({ rows = 5, cols = 4 }: { rows?: number; cols?: nu
 
 export function WorkspacePageSkeleton({ variant = "cards" }: { variant?: "cards" | "flow" | "table" }) {
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)]" aria-busy="true" aria-label="Memuat halaman">
-      <div className="h-16 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-full flex items-center justify-between gap-4 animate-pulse">
-          <div className="h-5 w-28 bg-[var(--muted)]" />
-          <div className="hidden md:flex items-center gap-6">
-            <div className="h-3.5 w-24 bg-[var(--bg-secondary)]" />
-            <div className="h-3.5 w-28 bg-[var(--bg-secondary)]" />
-            <div className="h-3.5 w-24 bg-[var(--bg-secondary)]" />
-          </div>
-          <div className="h-8 w-20 bg-[var(--bg-secondary)]" />
+    <div
+      className="kn-workspace min-h-screen md:pl-[248px]"
+      aria-busy="true"
+      aria-label="Memuat halaman"
+    >
+      <div className="hidden md:flex md:fixed md:inset-y-0 md:left-0 md:w-[248px] flex-col bg-[var(--ws-surface)] border-r border-[var(--ws-border-subtle)] p-5 gap-6 animate-pulse">
+        <div className="space-y-2">
+          <div className="h-6 w-28 rounded-md bg-[var(--ws-soft)]" />
+          <div className="h-3 w-20 rounded-md bg-[var(--ws-canvas)]" />
+        </div>
+        <div className="space-y-2.5 flex-1">
+          <div className="h-10 w-full rounded-[11px] bg-[var(--ws-soft)]" />
+          <div className="h-10 w-full rounded-[11px] bg-[var(--ws-canvas)]" />
+          <div className="h-10 w-full rounded-[11px] bg-[var(--ws-canvas)]" />
+          <div className="h-10 w-full rounded-[11px] bg-[var(--ws-canvas)]" />
         </div>
       </div>
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
-        <div className="space-y-2.5 animate-pulse">
-          <div className="h-3 w-32 bg-[var(--bg-secondary)]" />
-          <div className="h-8 w-72 max-w-full bg-[var(--muted)]" />
-          <div className="h-3.5 w-96 max-w-full bg-[var(--bg-secondary)]" />
+      <div className="md:hidden h-14 border-b border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] px-4 flex items-center justify-between animate-pulse">
+        <div className="h-5 w-24 rounded-md bg-[var(--ws-soft)]" />
+        <div className="h-9 w-14 rounded-[10px] bg-[var(--ws-soft)]" />
+      </div>
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+        <div className="space-y-2 animate-pulse">
+          <div className="h-7 w-56 max-w-full rounded-lg bg-[var(--ws-soft)]" />
+          <div className="h-4 w-80 max-w-full rounded-md bg-[var(--ws-border-subtle)]" />
         </div>
-        <SummaryStripSkeleton cols={3} />
+        <SummaryStripSkeleton cols={4} />
         {variant === "cards" ? (
           <ListCardsSkeleton cards={3} />
         ) : variant === "table" ? (
           <TableSkeleton rows={5} cols={4} />
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 animate-pulse">
-            <div className="h-80 border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4">
-              <div className="h-4 w-40 bg-[var(--muted)]" />
-              <div className="h-24 w-full bg-[var(--bg-secondary)]" />
-              <div className="h-24 w-full bg-[var(--bg-secondary)]" />
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-6 animate-pulse">
+            <div className="ws-card h-80 p-6 space-y-4">
+              <div className="h-4 w-40 rounded bg-[var(--ws-soft)]" />
+              <div className="h-24 w-full rounded-xl bg-[var(--ws-canvas)]" />
+              <div className="h-24 w-full rounded-xl bg-[var(--ws-canvas)]" />
             </div>
-            <div className="h-72 border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4">
-              <div className="h-4 w-32 bg-[var(--muted)]" />
-              <div className="h-10 w-full bg-[var(--bg-secondary)]" />
-              <div className="h-10 w-full bg-[var(--muted)]" />
+            <div className="ws-card h-64 p-6 space-y-4">
+              <div className="h-4 w-32 rounded bg-[var(--ws-soft)]" />
+              <div className="h-10 w-full rounded-lg bg-[var(--ws-canvas)]" />
+              <div className="h-10 w-full rounded-lg bg-[var(--ws-soft)]" />
             </div>
           </div>
         )}

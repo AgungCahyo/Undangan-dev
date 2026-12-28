@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getAuthenticatedUser } from "@/src/server/auth";
-import { ensurePersonalWorkspaceForUser } from "@/src/modules/invitations/supabase-repository";
+import {
+  ensurePersonalWorkspaceForUser,
+  getDraftDocumentsByInvitationIds,
+} from "@/src/modules/invitations/supabase-repository";
 import { getResellerOverview } from "@/src/modules/reseller/supabase-reseller";
 import { getResellerPointSnapshot } from "@/src/modules/reseller/points";
-import { WorkspaceHeader } from "@/src/components/dashboard/WorkspaceHeader";
+import { getCurrentEpochMs } from "@/src/modules/reseller/format-id";
 import { BusinessDashboardClient } from "@/src/components/business/BusinessDashboardClient";
 import { BRAND_META_SUFFIX } from "@/src/config/brand";
 import { isApprovedResellerTenantType } from "@/src/server/reseller-auth";
@@ -15,6 +18,9 @@ import {
 import { getMidtransPublicClientConfig } from "@/src/modules/billing/midtrans";
 import { getInvitationEntitlements } from "@/src/modules/billing/supabase-billing";
 import { getTemplateCatalogItem } from "@/src/modules/invitations/starter";
+import { getTemplateCatalogItem as getCatalogTemplate } from "@/src/modules/invitations/templates-catalog";
+import { resolvePreviewImageUrl } from "@/src/lib/image-optimization";
+import { themes } from "@/src/data/theme";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +32,7 @@ export const metadata: Metadata = {
 export default async function BusinessDashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; template?: string }>;
+  searchParams: Promise<{ tab?: string; template?: string; invitation?: string }>;
 }) {
   const sp = await searchParams;
   const matchedTemplate = sp.template ? getTemplateCatalogItem(sp.template) : null;
@@ -56,60 +62,79 @@ export default async function BusinessDashboardPage({
     redirect("/business/onboarding");
   }
 
-  const addonEntries = await Promise.all(
-    overviewRes.data.invitations.map(async (inv) => {
-      const ent = await getInvitationEntitlements(auth.supabase, inv.id, activeWs.id, {
-        isLegacyRoot: false,
-      });
-      return [
-        inv.id,
-        {
-          photoBooth: Boolean(ent.effective.photoBooth),
-          photoWall: Boolean(ent.effective.photoWall),
-        },
-      ] as const;
-    })
-  );
+  const [addonEntries, draftDocsByInvId] = await Promise.all([
+    Promise.all(
+      overviewRes.data.invitations.map(async (inv) => {
+        const ent = await getInvitationEntitlements(auth.supabase, inv.id, activeWs.id, {
+          isLegacyRoot: false,
+        });
+        return [
+          inv.id,
+          {
+            photoBooth: Boolean(ent.effective.photoBooth),
+            photoWall: Boolean(ent.effective.photoWall),
+          },
+        ] as const;
+      })
+    ),
+    getDraftDocumentsByInvitationIds(
+      auth.supabase,
+      overviewRes.data.invitations.map((inv) => ({
+        id: inv.id,
+        draftRevisionId: inv.draftRevisionId ?? null,
+      }))
+    ),
+  ]);
   const addonsByInvId = new Map(addonEntries);
+  const serverNowMs = getCurrentEpochMs();
 
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)]">
-      <WorkspaceHeader
-        active="business"
-        workspaceName={activeWs.name}
-        userEmail={auth.user.email ?? undefined}
-        tenantType={overviewRes.data.workspace.tenantType}
-        canSwitchWorkspace={wsContexts.hasPersonal && wsContexts.hasReseller}
-      />
-      <main>
-        <BusinessDashboardClient
-          initialTab={sp.tab ?? (matchedTemplate ? "create" : undefined)}
-          initialTemplateKey={matchedTemplate?.key}
-          initialWorkspace={{
-            id: overviewRes.data.workspace.id,
-            name: overviewRes.data.workspace.name,
-            slug: overviewRes.data.workspace.slug,
-            tenantType: overviewRes.data.workspace.tenantType,
-            status: overviewRes.data.workspace.status,
-            businessProfile: overviewRes.data.workspace.businessProfile,
-          }}
-          initialInvitations={overviewRes.data.invitations.map((inv) => ({
-            id: inv.id,
-            slug: inv.slug,
-            title: inv.title,
-            status: inv.status,
-            primaryEventDate: inv.primaryEventDate,
-            publishedAt: inv.publishedAt,
-            expiresAt: inv.expiresAt,
-            renewalCount: inv.renewalCount,
-            isExpired: inv.isExpired,
-            addons: addonsByInvId.get(inv.id) ?? { photoBooth: false, photoWall: false },
-          }))}
-          initialEditLinks={overviewRes.data.editLinks}
-          initialPointSnapshot={pointRes.ok ? pointRes.data : null}
-          midtransConfig={getMidtransPublicClientConfig()}
-        />
-      </main>
-    </div>
+    <BusinessDashboardClient
+      initialTab={sp.tab ?? (matchedTemplate ? "create" : undefined)}
+      initialInvitationId={sp.invitation}
+      initialTemplateKey={matchedTemplate?.key}
+      userEmail={auth.user.email ?? undefined}
+      canSwitchWorkspace={wsContexts.hasPersonal && wsContexts.hasReseller}
+      serverNowMs={serverNowMs}
+      initialWorkspace={{
+        id: overviewRes.data.workspace.id,
+        name: overviewRes.data.workspace.name,
+        slug: overviewRes.data.workspace.slug,
+        tenantType: overviewRes.data.workspace.tenantType,
+        status: overviewRes.data.workspace.status,
+        businessProfile: overviewRes.data.workspace.businessProfile,
+      }}
+      initialInvitations={overviewRes.data.invitations.map((inv) => {
+        const doc = draftDocsByInvId[inv.id];
+        const tpl = doc?.template?.id ? getCatalogTemplate(doc.template.id) : null;
+        const themeKey = doc?.theme?.name ?? tpl?.theme ?? "gold";
+        const themeObj = themes[themeKey] ?? themes.gold;
+        const rawCover = doc?.cover?.image || "";
+
+        return {
+          id: inv.id,
+          slug: inv.slug,
+          title: inv.title,
+          status: inv.status,
+          primaryEventDate: inv.primaryEventDate,
+          publishedAt: inv.publishedAt,
+          expiresAt: inv.expiresAt,
+          renewalCount: inv.renewalCount,
+          isExpired: inv.isExpired,
+          updatedAt: inv.updatedAt ?? null,
+          hasUnpublishedChanges: inv.hasUnpublishedChanges ?? false,
+          addons: addonsByInvId.get(inv.id) ?? { photoBooth: false, photoWall: false },
+          preview: {
+            coverImage: rawCover ? resolvePreviewImageUrl(rawCover, 640) : "",
+            coupleLabel: doc?.couple?.displayPair || inv.title,
+            templateLabel: tpl?.label ?? "Desain Undangan",
+            accentColor: themeObj.accent,
+          },
+        };
+      })}
+      initialEditLinks={overviewRes.data.editLinks}
+      initialPointSnapshot={pointRes.ok ? pointRes.data : null}
+      midtransConfig={getMidtransPublicClientConfig()}
+    />
   );
 }

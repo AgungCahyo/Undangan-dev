@@ -24,7 +24,7 @@ import {
   formatPoints,
 } from "@/src/modules/reseller/point-helpers";
 import type { ResellerPointSnapshot } from "@/src/modules/reseller/points";
-import { WorkspaceHeader } from "@/src/components/dashboard/WorkspaceHeader";
+import { WorkspaceShell } from "@/src/components/dashboard/WorkspaceHeader";
 import {
   FlowProgressStepper,
   InlineFeedback,
@@ -132,15 +132,13 @@ export function ResellerPublishPageClient({
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)]">
-      <WorkspaceHeader
-        active="business"
-        workspaceName={workspaceName}
-        userEmail={userEmail}
-        tenantType={tenantType}
-      />
-
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 md:pt-10 pb-[max(2.5rem,env(safe-area-inset-bottom))] space-y-6">
+    <WorkspaceShell
+      active="invitations"
+      workspaceName={workspaceName}
+      userEmail={userEmail}
+      tenantType={tenantType}
+    >
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 md:pt-10 pb-10 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             href={`/dashboard/${invitation.id}`}
@@ -477,6 +475,6 @@ export function ResellerPublishPageClient({
           router.refresh();
         }}
       />
-    </div>
+    </WorkspaceShell>
   );
 }

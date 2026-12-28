@@ -48,6 +48,7 @@ import { acquireBodyScrollLock } from "@/src/features/photobooth/utils/scroll-lo
 
 export type AutosaveState = "idle" | "pending" | "saving" | "saved" | "error" | "conflict";
 import { BuilderStepForms } from "./BuilderStepForms";
+import { GuidedWeddingStudio } from "./GuidedWeddingStudio";
 import { BuilderPhotosStep } from "./BuilderPhotosStep";
 import { BuilderPersonalizationStep } from "./BuilderPersonalizationStep";
 import type { PhotoEditorTarget } from "./PhotoEditorModal";
@@ -295,9 +296,10 @@ export function InvitationBuilder({
   const [step, setStep] = useState<BuilderStepId>(initialStep);
   const [mobileStepMenuOpen, setMobileStepMenuOpen] = useState(false);
   const [openSection, setOpenSection] = useState<FormSectionKey>(initialSection);
+  const [contentMode, setContentMode] = useState<"guided" | "direct">("guided");
   const [previewDevice, setPreviewDevice] = useState<"mobile" | "desktop">("mobile");
   const [previewScreen, setPreviewScreen] = useState<"content" | "cover">("content");
-  const [showContentSidePreview, setShowContentSidePreview] = useState(false);
+  const [showContentSidePreview, setShowContentSidePreview] = useState(true);
   const [contentPreviewScreen, setContentPreviewScreen] = useState<"content" | "cover">("content");
   const [showQuickPreviewModal, setShowQuickPreviewModal] = useState(false);
   const [templatePreviewId, setTemplatePreviewId] = useState<TemplateId | null>(null);
@@ -307,6 +309,7 @@ export function InvitationBuilder({
   const [photoEditorTarget, setPhotoEditorTarget] = useState<PhotoEditorTarget | null>(null);
   const [contentLibraryOpen, setContentLibraryOpen] = useState(false);
   const [contentLibraryCategory, setContentLibraryCategory] = useState<ContentCategoryId | "all">("all");
+  const [contentLibraryTab, setContentLibraryTab] = useState<"entries" | "packs">("entries");
   const [copiedLink, setCopiedLink] = useState(false);
 
   const hasExistingCopy = useMemo(() => {
@@ -734,7 +737,7 @@ export function InvitationBuilder({
           </div>
         )}
 
-        {/* STEP 2 — ISI DATA (Spacious centered form by default, with on-demand Live Preview) */}
+        {/* STEP 2 — ISI UNDANGAN (Guided Wedding Creation + optional Edit Cepat + Live Preview) */}
         {step === "content" && (
           <div
             className={
@@ -743,34 +746,57 @@ export function InvitationBuilder({
                 : "max-w-3xl mx-auto"
             }
           >
-            <div className="min-w-0 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-1">
+            <div className="min-w-0 space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-1">
                 <div>
                   <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[var(--ws-text)]">
                     Isi Undangan
                   </h2>
                   <p className="text-xs sm:text-sm text-[var(--ws-text-secondary)] mt-0.5">
-                    Ketuk tiap bagian untuk melengkapi data pasangan, jadwal acara, hingga doa penutup.
+                    {contentMode === "guided"
+                      ? "Dipandu satu per satu dengan pilihan siap pakai, atau beralih ke Edit Cepat."
+                      : "Tampilan ringkas untuk langsung mengubah bagian tertentu."}
                   </p>
                 </div>
 
-                {/* Content Library + Preview shortcuts */}
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  {canEdit && (
+                {/* Mode switcher + Single responsive Preview button */}
+                <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+                  <div
+                    role="group"
+                    aria-label="Mode pengisian undangan"
+                    className="inline-flex rounded-xl bg-[var(--ws-soft)] p-1"
+                  >
                     <button
                       type="button"
-                      onClick={() => {
-                        setContentLibraryCategory("all");
-                        setContentLibraryOpen(true);
-                      }}
-                      className="ws-btn-soft !min-h-[42px] !px-3.5 !text-xs font-semibold"
+                      data-testid="content-mode-guided"
+                      aria-pressed={contentMode === "guided"}
+                      onClick={() => setContentMode("guided")}
+                      className={`min-h-[38px] px-3 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+                        contentMode === "guided"
+                          ? "bg-[var(--ws-surface)] text-[var(--ws-text)] shadow-[var(--ws-shadow-sm)]"
+                          : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
+                      }`}
                     >
-                      <BookOpen size={14} aria-hidden="true" />
-                      Pilih Kata-kata
+                      Dipandu
                     </button>
-                  )}
+                    <button
+                      type="button"
+                      data-testid="content-mode-direct"
+                      aria-pressed={contentMode === "direct"}
+                      onClick={() => setContentMode("direct")}
+                      className={`min-h-[38px] px-3 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+                        contentMode === "direct"
+                          ? "bg-[var(--ws-surface)] text-[var(--ws-text)] shadow-[var(--ws-shadow-sm)]"
+                          : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
+                      }`}
+                    >
+                      Edit Cepat
+                    </button>
+                  </div>
+
                   <button
                     type="button"
+                    data-testid="content-preview-btn-desktop"
                     onClick={() => setShowContentSidePreview((prev) => !prev)}
                     className="hidden xl:inline-flex ws-btn-secondary !min-h-[42px] !px-3.5 !text-xs"
                   >
@@ -779,6 +805,7 @@ export function InvitationBuilder({
                   </button>
                   <button
                     type="button"
+                    data-testid="content-preview-btn-mobile"
                     onClick={() => setShowQuickPreviewModal(true)}
                     className="xl:hidden ws-btn-secondary !min-h-[42px] !px-3.5 !text-xs"
                   >
@@ -788,17 +815,54 @@ export function InvitationBuilder({
                 </div>
               </div>
 
-              <BuilderStepForms
-                doc={doc}
-                canEdit={canEdit}
-                openSection={openSection}
-                onToggleSection={(key) => setOpenSection(key)}
-                onUpdateDocument={onUpdateDocument}
-                onOpenContentLibrary={(cat) => {
-                  setContentLibraryCategory(cat);
-                  setContentLibraryOpen(true);
-                }}
-              />
+              {contentMode === "guided" ? (
+                <GuidedWeddingStudio
+                  doc={doc}
+                  canEdit={canEdit}
+                  activeSection={openSection}
+                  onChangeSection={(key) => setOpenSection(key)}
+                  onUpdateDocument={onUpdateDocument}
+                  onOpenContentLibrary={(cat, tab = "entries") => {
+                    setContentLibraryCategory(cat);
+                    setContentLibraryTab(tab);
+                    setContentLibraryOpen(true);
+                  }}
+                  onOpenPhotoEditor={(target) => setPhotoEditorTarget(target)}
+                  onOpenPhotosStep={() => goToStep("photos")}
+                  onOpenPreview={() => setShowQuickPreviewModal(true)}
+                />
+              ) : (
+                <div className="space-y-3">
+                  {canEdit && (
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setContentLibraryCategory("all");
+                          setContentLibraryTab("entries");
+                          setContentLibraryOpen(true);
+                        }}
+                        className="ws-btn-soft !min-h-[40px] !px-3.5 !text-xs font-semibold"
+                      >
+                        <BookOpen size={14} aria-hidden="true" />
+                        Pilih Kata-kata
+                      </button>
+                    </div>
+                  )}
+                  <BuilderStepForms
+                    doc={doc}
+                    canEdit={canEdit}
+                    openSection={openSection}
+                    onToggleSection={(key) => setOpenSection(key)}
+                    onUpdateDocument={onUpdateDocument}
+                    onOpenContentLibrary={(cat) => {
+                      setContentLibraryCategory(cat);
+                      setContentLibraryTab("entries");
+                      setContentLibraryOpen(true);
+                    }}
+                  />
+                </div>
+              )}
             </div>
 
             {showContentSidePreview && (
@@ -807,15 +871,15 @@ export function InvitationBuilder({
                 className="hidden xl:flex flex-col gap-2.5 sticky top-[116px]"
               >
                 <div className="flex items-center justify-between gap-2 px-1">
-                  <div className="inline-flex border border-[var(--border)] bg-[var(--bg-elevated)]">
+                  <div className="inline-flex rounded-xl bg-[var(--ws-soft)] p-1">
                     <button
                       type="button"
                       aria-pressed={contentPreviewScreen === "content"}
                       onClick={() => setContentPreviewScreen("content")}
-                      className={`px-2.5 py-1.5 font-body text-[11px] ${
+                      className={`px-3 py-1.5 rounded-lg font-body text-xs font-medium ${
                         contentPreviewScreen === "content"
-                          ? "bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
-                          : "text-[var(--text-secondary)]"
+                          ? "bg-[var(--ws-surface)] text-[var(--ws-text)] shadow-[var(--ws-shadow-sm)]"
+                          : "text-[var(--ws-text-secondary)]"
                       }`}
                     >
                       Isi
@@ -824,10 +888,10 @@ export function InvitationBuilder({
                       type="button"
                       aria-pressed={contentPreviewScreen === "cover"}
                       onClick={() => setContentPreviewScreen("cover")}
-                      className={`px-2.5 py-1.5 border-l border-[var(--border)] font-body text-[11px] ${
+                      className={`px-3 py-1.5 rounded-lg font-body text-xs font-medium ${
                         contentPreviewScreen === "cover"
-                          ? "bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
-                          : "text-[var(--text-secondary)]"
+                          ? "bg-[var(--ws-surface)] text-[var(--ws-text)] shadow-[var(--ws-shadow-sm)]"
+                          : "text-[var(--ws-text-secondary)]"
                       }`}
                     >
                       Sampul
@@ -836,14 +900,14 @@ export function InvitationBuilder({
                   <button
                     type="button"
                     onClick={() => goToStep("preview")}
-                    className="font-body text-xs text-[var(--accent)] hover:underline inline-flex items-center gap-1"
+                    className="font-body text-xs font-medium text-[var(--accent-text)] hover:underline inline-flex items-center gap-1"
                   >
-                    <Eye size={12} />
+                    <Eye size={13} />
                     Buka penuh
                   </button>
                 </div>
 
-                <div className="relative isolate h-[calc(100dvh-160px)] min-h-[500px] max-h-[760px] w-[390px] overflow-y-auto overflow-x-clip border border-[var(--border)] bg-[var(--bg-primary)] shadow-sm">
+                <div className="relative isolate h-[calc(100dvh-160px)] min-h-[500px] max-h-[760px] w-[390px] overflow-y-auto overflow-x-clip rounded-2xl border border-[var(--ws-border)] bg-[var(--bg-primary)] shadow-[var(--ws-shadow-card)]">
                   <DocumentRenderer
                     key={`side-${contentPreviewScreen}`}
                     document={deferredPreviewDoc}
@@ -1491,28 +1555,28 @@ export function InvitationBuilder({
           role="dialog"
           aria-modal="true"
           aria-label="Pratinjau undangan sementara"
-          className="fixed inset-0 z-[65] bg-black/70 flex flex-col px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-6"
+          className="fixed inset-0 z-[65] bg-black/60 backdrop-blur-[2px] flex flex-col px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-6"
         >
-          <div className="max-w-md w-full mx-auto flex-1 min-h-0 bg-[var(--bg-elevated)] border border-[var(--border)] flex flex-col overflow-hidden">
-            <header className="shrink-0 px-4 py-3 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2">
+          <div className="max-w-md w-full mx-auto flex-1 min-h-0 rounded-2xl bg-[var(--ws-surface)] border border-[var(--ws-border)] flex flex-col overflow-hidden shadow-2xl">
+            <header className="shrink-0 px-4 py-3 border-b border-[var(--ws-border-subtle)] flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <p className="font-display text-lg text-[var(--text-primary)] truncate">
-                  Pratinjau Undangan
+                <p className="text-sm font-semibold text-[var(--ws-text)] truncate">
+                  Hasil Undangan
                 </p>
-                <p className="font-body text-[11px] text-[var(--text-tertiary)] truncate">
+                <p className="text-[11px] text-[var(--ws-text-muted)] truncate">
                   {activeTemplate.displayName}
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                <div className="inline-flex border border-[var(--border)] bg-[var(--bg-primary)]">
+                <div className="inline-flex rounded-xl bg-[var(--ws-soft)] p-0.5">
                   <button
                     type="button"
                     aria-pressed={contentPreviewScreen === "cover"}
                     onClick={() => setContentPreviewScreen("cover")}
-                    className={`min-h-[34px] px-2.5 font-body text-[11px] ${
+                    className={`min-h-[34px] px-2.5 rounded-lg text-xs font-medium ${
                       contentPreviewScreen === "cover"
-                        ? "bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
-                        : "text-[var(--text-secondary)]"
+                        ? "bg-[var(--ws-surface)] text-[var(--ws-text)] shadow-[var(--ws-shadow-sm)]"
+                        : "text-[var(--ws-text-secondary)]"
                     }`}
                   >
                     Sampul
@@ -1521,10 +1585,10 @@ export function InvitationBuilder({
                     type="button"
                     aria-pressed={contentPreviewScreen === "content"}
                     onClick={() => setContentPreviewScreen("content")}
-                    className={`min-h-[34px] px-2.5 border-l border-[var(--border)] font-body text-[11px] ${
+                    className={`min-h-[34px] px-2.5 rounded-lg text-xs font-medium ${
                       contentPreviewScreen === "content"
-                        ? "bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
-                        : "text-[var(--text-secondary)]"
+                        ? "bg-[var(--ws-surface)] text-[var(--ws-text)] shadow-[var(--ws-shadow-sm)]"
+                        : "text-[var(--ws-text-secondary)]"
                     }`}
                   >
                     Isi
@@ -1535,7 +1599,7 @@ export function InvitationBuilder({
                   type="button"
                   onClick={() => setShowQuickPreviewModal(false)}
                   aria-label="Tutup pratinjau"
-                  className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border border-[var(--ws-border)] text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)] hover:text-[var(--ws-text)]"
                 >
                   <X size={16} />
                 </button>
@@ -1574,9 +1638,11 @@ export function InvitationBuilder({
 
       {/* Shared Content Library & Copy Packs Sheet */}
       <ContentLibrarySheet
+        key={`${contentLibraryCategory}-${contentLibraryTab}-${contentLibraryOpen ? "open" : "closed"}`}
         open={contentLibraryOpen}
         onClose={() => setContentLibraryOpen(false)}
         initialCategory={contentLibraryCategory}
+        initialTab={contentLibraryTab}
         hasExistingText={hasExistingCopy}
         onSelectEntry={handleApplyLibraryEntry}
         onSelectCopyPack={handleApplyCopyPack}

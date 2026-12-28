@@ -32,11 +32,15 @@ import { LoadingRows } from "@/src/components/ui/primitives";
 import { UnifiedGuestWorkspace } from "@/src/components/guests/UnifiedGuestWorkspace";
 import { GuestMessagePanel } from "@/src/components/guests/GuestMessagePanel";
 import { ContentLibrarySheet } from "@/src/components/content-library/ContentLibrarySheet";
-import type {
-  ContentCategoryId,
-  ContentLibraryEntry,
-  CopyPack,
+import {
+  CONTENT_LIBRARY_ENTRIES,
+  COPY_PACKS,
+  type ContentCategoryId,
+  type ContentLibraryEntry,
+  type CopyPack,
 } from "@/src/modules/content-library/catalog";
+import { formatIndonesianDisplayDate } from "@/src/components/dashboard/builder/builder-helpers";
+import { TIME_SLOT_PRESETS } from "@/src/components/dashboard/builder/guided-helpers";
 
 const DocumentRenderer = dynamic(
   () => import("@/src/components/invitation/DocumentRenderer").then((m) => m.DocumentRenderer),
@@ -909,6 +913,33 @@ export function CustomerAssistedEditorClient({
           onSubmit={handleSubmit}
           className="ws-card p-5 sm:p-7 space-y-7"
         >
+          {/* Miniature live cover summary so clients see immediate context */}
+          <div className="rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="min-w-0 space-y-0.5">
+              <p className="text-[11px] font-medium text-[var(--ws-text-muted)]">
+                Ringkasan undangan Anda
+              </p>
+              <p className="font-editorial-specimen text-2xl text-[var(--ws-text)] leading-tight truncate">
+                {coupleDisplay || "Nama Kedua Mempelai"}
+              </p>
+              <p className="text-xs text-[var(--ws-text-secondary)]">
+                {fields.weddingDate
+                  ? formatIndonesianDisplayDate(fields.weddingDate)
+                  : "Tanggal pernikahan belum dipilih"}
+              </p>
+            </div>
+            {initialDocument ? (
+              <button
+                type="button"
+                onClick={() => setPreviewOpen(true)}
+                className="ws-btn-soft !min-h-[42px] !px-4 !text-xs font-semibold shrink-0"
+              >
+                <Eye size={14} aria-hidden="true" />
+                Lihat Hasil
+              </button>
+            ) : null}
+          </div>
+
           {error ? (
             <div
               role="alert"
@@ -939,7 +970,7 @@ export function CustomerAssistedEditorClient({
               <div className="sm:col-span-2 space-y-1.5">
                 <label
                   htmlFor="edit-bride-full"
-                  className="block font-body text-xs text-[var(--text-secondary)]"
+                  className="block text-xs font-medium text-[var(--ws-text-secondary)]"
                 >
                   Nama Lengkap
                 </label>
@@ -948,14 +979,15 @@ export function CustomerAssistedEditorClient({
                   type="text"
                   maxLength={80}
                   value={fields.brideFullName}
+                  placeholder="Contoh: Rina Wulandari, S.Ds."
                   onChange={(e) => setFields((p) => ({ ...p, brideFullName: e.target.value }))}
-                  className="input-box min-h-[44px]"
+                  className="ws-input !text-base sm:!text-sm"
                 />
               </div>
               <div className="space-y-1.5">
                 <label
                   htmlFor="edit-bride-short"
-                  className="block font-body text-xs text-[var(--text-secondary)]"
+                  className="block text-xs font-medium text-[var(--ws-text-secondary)]"
                 >
                   Nama Panggilan
                 </label>
@@ -964,8 +996,9 @@ export function CustomerAssistedEditorClient({
                   type="text"
                   maxLength={40}
                   value={fields.brideShortName}
+                  placeholder="Rina"
                   onChange={(e) => setFields((p) => ({ ...p, brideShortName: e.target.value }))}
-                  className="input-box min-h-[44px]"
+                  className="ws-input !text-base sm:!text-sm"
                 />
               </div>
             </div>
@@ -973,7 +1006,7 @@ export function CustomerAssistedEditorClient({
               <div className="space-y-1.5">
                 <label
                   htmlFor="edit-bride-father"
-                  className="block font-body text-xs text-[var(--text-secondary)]"
+                  className="block text-xs font-medium text-[var(--ws-text-secondary)]"
                 >
                   Nama Ayah (Opsional)
                 </label>
@@ -989,13 +1022,13 @@ export function CustomerAssistedEditorClient({
                     }))
                   }
                   placeholder="Bapak ..."
-                  className="input-box min-h-[44px]"
+                  className="ws-input !text-base sm:!text-sm"
                 />
               </div>
               <div className="space-y-1.5">
                 <label
                   htmlFor="edit-bride-mother"
-                  className="block font-body text-xs text-[var(--text-secondary)]"
+                  className="block text-xs font-medium text-[var(--ws-text-secondary)]"
                 >
                   Nama Ibu (Opsional)
                 </label>
@@ -1011,7 +1044,7 @@ export function CustomerAssistedEditorClient({
                     }))
                   }
                   placeholder="Ibu ..."
-                  className="input-box min-h-[44px]"
+                  className="ws-input !text-base sm:!text-sm"
                 />
               </div>
             </div>
@@ -1025,7 +1058,7 @@ export function CustomerAssistedEditorClient({
               <div className="sm:col-span-2 space-y-1.5">
                 <label
                   htmlFor="edit-groom-full"
-                  className="block font-body text-xs text-[var(--text-secondary)]"
+                  className="block text-xs font-medium text-[var(--ws-text-secondary)]"
                 >
                   Nama Lengkap
                 </label>
@@ -1034,14 +1067,15 @@ export function CustomerAssistedEditorClient({
                   type="text"
                   maxLength={80}
                   value={fields.groomFullName}
+                  placeholder="Contoh: Bagas Pratama, S.T."
                   onChange={(e) => setFields((p) => ({ ...p, groomFullName: e.target.value }))}
-                  className="input-box min-h-[44px]"
+                  className="ws-input !text-base sm:!text-sm"
                 />
               </div>
               <div className="space-y-1.5">
                 <label
                   htmlFor="edit-groom-short"
-                  className="block font-body text-xs text-[var(--text-secondary)]"
+                  className="block text-xs font-medium text-[var(--ws-text-secondary)]"
                 >
                   Nama Panggilan
                 </label>
@@ -1050,8 +1084,9 @@ export function CustomerAssistedEditorClient({
                   type="text"
                   maxLength={40}
                   value={fields.groomShortName}
+                  placeholder="Bagas"
                   onChange={(e) => setFields((p) => ({ ...p, groomShortName: e.target.value }))}
-                  className="input-box min-h-[44px]"
+                  className="ws-input !text-base sm:!text-sm"
                 />
               </div>
             </div>
@@ -1059,7 +1094,7 @@ export function CustomerAssistedEditorClient({
               <div className="space-y-1.5">
                 <label
                   htmlFor="edit-groom-father"
-                  className="block font-body text-xs text-[var(--text-secondary)]"
+                  className="block text-xs font-medium text-[var(--ws-text-secondary)]"
                 >
                   Nama Ayah (Opsional)
                 </label>
@@ -1075,13 +1110,13 @@ export function CustomerAssistedEditorClient({
                     }))
                   }
                   placeholder="Bapak ..."
-                  className="input-box min-h-[44px]"
+                  className="ws-input !text-base sm:!text-sm"
                 />
               </div>
               <div className="space-y-1.5">
                 <label
                   htmlFor="edit-groom-mother"
-                  className="block font-body text-xs text-[var(--text-secondary)]"
+                  className="block text-xs font-medium text-[var(--ws-text-secondary)]"
                 >
                   Nama Ibu (Opsional)
                 </label>
@@ -1097,7 +1132,7 @@ export function CustomerAssistedEditorClient({
                     }))
                   }
                   placeholder="Ibu ..."
-                  className="input-box min-h-[44px]"
+                  className="ws-input !text-base sm:!text-sm"
                 />
               </div>
             </div>
@@ -1110,7 +1145,7 @@ export function CustomerAssistedEditorClient({
             <div className="space-y-1.5">
               <label
                 htmlFor="edit-wedding-date"
-                className="block font-body text-xs text-[var(--text-secondary)]"
+                className="block text-xs font-medium text-[var(--ws-text-secondary)]"
               >
                 Tanggal Pernikahan Utama
               </label>
@@ -1119,19 +1154,25 @@ export function CustomerAssistedEditorClient({
                 type="date"
                 value={fields.weddingDate}
                 onChange={(e) => setFields((p) => ({ ...p, weddingDate: e.target.value }))}
-                className="input-box sm:w-64 min-h-[44px]"
+                className="ws-input !text-base sm:!text-sm sm:w-64"
               />
             </div>
 
             {fields.events.length > 0 ? (
-              <div className="divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
+              <div className="space-y-4">
                 {fields.events.map((ev, idx) => (
-                  <div key={ev.id} className="py-5 space-y-3 first:pt-4 last:pb-1">
+                  <div
+                    key={ev.id}
+                    className="rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 space-y-3.5"
+                  >
+                    <p className="text-xs font-semibold text-[var(--accent-text)]">
+                      Acara {idx + 1}: {ev.title || "Detail Acara"}
+                    </p>
                     <div className="grid sm:grid-cols-2 gap-3.5">
                       <div className="space-y-1">
                         <label
                           htmlFor={`edit-ev-title-${ev.id}`}
-                          className="block font-body text-xs text-[var(--text-secondary)]"
+                          className="block text-xs font-medium text-[var(--ws-text-secondary)]"
                         >
                           Nama Acara
                         </label>
@@ -1141,13 +1182,13 @@ export function CustomerAssistedEditorClient({
                           maxLength={120}
                           value={ev.title}
                           onChange={(e) => updateEventField(idx, { title: e.target.value })}
-                          className="input-box min-h-[44px]"
+                          className="ws-input !text-base sm:!text-sm"
                         />
                       </div>
                       <div className="space-y-1">
                         <label
                           htmlFor={`edit-ev-date-${ev.id}`}
-                          className="block font-body text-xs text-[var(--text-secondary)]"
+                          className="block text-xs font-medium text-[var(--ws-text-secondary)]"
                         >
                           Tanggal
                         </label>
@@ -1156,46 +1197,68 @@ export function CustomerAssistedEditorClient({
                           type="date"
                           value={ev.dateISO}
                           onChange={(e) => updateEventField(idx, { dateISO: e.target.value })}
-                          className="input-box min-h-[44px]"
+                          className="ws-input !text-base sm:!text-sm"
                         />
                       </div>
-                      <div className="space-y-1">
-                        <label
-                          htmlFor={`edit-ev-time-${ev.id}`}
-                          className="block font-body text-xs text-[var(--text-secondary)]"
-                        >
-                          Waktu (contoh: 08.00 - 10.00 WIB)
-                        </label>
-                        <input
-                          id={`edit-ev-time-${ev.id}`}
-                          type="text"
-                          maxLength={60}
-                          value={ev.timeText}
-                          onChange={(e) => updateEventField(idx, { timeText: e.target.value })}
-                          className="input-box min-h-[44px]"
-                        />
+                    </div>
+
+                    <div className="space-y-2">
+                      <p className="text-xs font-medium text-[var(--ws-text-secondary)]">
+                        Pilih jam cepat atau ketik sendiri
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {TIME_SLOT_PRESETS.map((slot) => {
+                          const selected = ev.timeText.trim() === slot;
+                          return (
+                            <button
+                              key={slot}
+                              type="button"
+                              aria-pressed={selected}
+                              onClick={() => updateEventField(idx, { timeText: slot })}
+                              className={`min-h-[36px] px-2.5 rounded-lg border text-xs font-medium tabular-nums transition-colors ${
+                                selected
+                                  ? "border-[var(--ws-primary)] bg-[var(--ws-primary)] text-white"
+                                  : "border-[var(--ws-border)] bg-[var(--ws-surface)] text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)]"
+                              }`}
+                            >
+                              {slot}
+                            </button>
+                          );
+                        })}
                       </div>
-                      <div className="space-y-1">
-                        <label
-                          htmlFor={`edit-ev-venue-${ev.id}`}
-                          className="block font-body text-xs text-[var(--text-secondary)]"
-                        >
-                          Nama Tempat / Gedung
-                        </label>
-                        <input
-                          id={`edit-ev-venue-${ev.id}`}
-                          type="text"
-                          maxLength={160}
-                          value={ev.venue}
-                          onChange={(e) => updateEventField(idx, { venue: e.target.value })}
-                          className="input-box min-h-[44px]"
-                        />
-                      </div>
+                      <input
+                        id={`edit-ev-time-${ev.id}`}
+                        type="text"
+                        aria-label={`Waktu acara ${ev.title || idx + 1}`}
+                        maxLength={60}
+                        value={ev.timeText}
+                        placeholder="08:00 – 10:00 WIB"
+                        onChange={(e) => updateEventField(idx, { timeText: e.target.value })}
+                        className="ws-input !text-base sm:!text-sm"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label
+                        htmlFor={`edit-ev-venue-${ev.id}`}
+                        className="block text-xs font-medium text-[var(--ws-text-secondary)]"
+                      >
+                        Nama Tempat / Gedung
+                      </label>
+                      <input
+                        id={`edit-ev-venue-${ev.id}`}
+                        type="text"
+                        maxLength={160}
+                        value={ev.venue}
+                        placeholder="Contoh: Pendopo Taman Sari"
+                        onChange={(e) => updateEventField(idx, { venue: e.target.value })}
+                        className="ws-input !text-base sm:!text-sm"
+                      />
                     </div>
                     <div className="space-y-1">
                       <label
                         htmlFor={`edit-ev-address-${ev.id}`}
-                        className="block font-body text-xs text-[var(--text-secondary)]"
+                        className="block text-xs font-medium text-[var(--ws-text-secondary)]"
                       >
                         Alamat Lengkap
                       </label>
@@ -1204,8 +1267,9 @@ export function CustomerAssistedEditorClient({
                         rows={2}
                         maxLength={400}
                         value={ev.address}
+                        placeholder="Jl. ..."
                         onChange={(e) => updateEventField(idx, { address: e.target.value })}
-                        className="input-box py-2.5"
+                        className="ws-input !text-base sm:!text-sm py-2.5 resize-none"
                       />
                     </div>
                   </div>
@@ -1214,11 +1278,16 @@ export function CustomerAssistedEditorClient({
             ) : null}
           </fieldset>
 
-          <fieldset className="space-y-4">
+          <fieldset className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ws-border-subtle)] pb-2 w-full">
-              <legend className="text-base font-semibold text-[var(--ws-text)]">
-                Pesan &amp; kutipan
-              </legend>
+              <div>
+                <legend className="text-base font-semibold text-[var(--ws-text)]">
+                  Kata-kata &amp; doa (Opsional)
+                </legend>
+                <p className="text-xs text-[var(--ws-text-secondary)]">
+                  Ketuk kartu siap pakai di bawah atau ubah sesuai selera Anda.
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => {
@@ -1226,19 +1295,39 @@ export function CustomerAssistedEditorClient({
                   setLibraryCategory("all");
                   setLibraryOpen(true);
                 }}
-                className="ws-btn-soft !min-h-[38px] !px-3 !text-xs font-semibold"
+                className="ws-btn-soft !min-h-[40px] !px-3.5 !text-xs font-semibold"
               >
                 <BookOpen size={13} aria-hidden="true" />
-                Pilih Kata-kata
+                Semua Pilihan Kata
               </button>
             </div>
-            <div className="space-y-1.5">
+
+            {/* Contextual 1-click theme copy packs */}
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-[var(--ws-text-secondary)]">
+                Terapkan pasangan pembuka &amp; penutup sekaligus:
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {COPY_PACKS.map((pack) => (
+                  <button
+                    key={pack.id}
+                    type="button"
+                    onClick={() => handleSelectCopyPack(pack)}
+                    className="min-h-[38px] px-3 rounded-xl border border-[var(--ws-border)] bg-[var(--ws-canvas)] hover:bg-[var(--ws-soft)] hover:border-[var(--ws-primary)] text-xs font-medium text-[var(--ws-text)] transition-colors text-left"
+                  >
+                    {pack.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <label
                   htmlFor="edit-quote"
-                  className="block text-xs font-medium text-[var(--ws-text-secondary)]"
+                  className="block text-xs font-semibold text-[var(--ws-text)]"
                 >
-                  Kutipan Pembuka (Opsional)
+                  Kutipan Pembuka / Doa
                 </label>
                 <button
                   type="button"
@@ -1249,14 +1338,48 @@ export function CustomerAssistedEditorClient({
                   }}
                   className="text-xs font-medium text-[var(--accent-text)] hover:underline"
                 >
-                  Pilih ayat / doa
+                  Lihat koleksi ayat &amp; doa
                 </button>
+              </div>
+              <div className="grid sm:grid-cols-2 gap-2.5">
+                {CONTENT_LIBRARY_ENTRIES.filter(
+                  (e) =>
+                    e.recommended &&
+                    (e.category === "scripture" || e.category === "prayer" || e.category === "quote")
+                )
+                  .slice(0, 4)
+                  .map((entry) => {
+                    const selected = fields.openingQuote.trim() === entry.text.trim();
+                    return (
+                      <button
+                        key={entry.id}
+                        type="button"
+                        onClick={() =>
+                          setFields((p) => ({ ...p, openingQuote: entry.text.slice(0, 500) }))
+                        }
+                        className={`rounded-xl border p-3 text-left transition-colors ${
+                          selected
+                            ? "border-[var(--ws-primary)] bg-[var(--ws-soft)]"
+                            : "border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] hover:bg-[var(--ws-soft)]"
+                        }`}
+                      >
+                        <span className="flex items-center justify-between gap-1.5 text-xs font-semibold text-[var(--ws-text)]">
+                          <span className="truncate">{entry.title}</span>
+                          {selected && <Check size={13} className="text-[var(--accent-text)] shrink-0" />}
+                        </span>
+                        <span className="mt-1 block text-xs text-[var(--ws-text-secondary)] line-clamp-2 leading-relaxed">
+                          &ldquo;{entry.text}&rdquo;
+                        </span>
+                      </button>
+                    );
+                  })}
               </div>
               <textarea
                 id="edit-quote"
                 rows={3}
                 maxLength={500}
                 value={fields.openingQuote}
+                placeholder="Ketuk pilihan di atas atau ketik kutipan sendiri..."
                 onChange={(e) => setFields((p) => ({ ...p, openingQuote: e.target.value }))}
                 className="ws-input !text-base sm:!text-sm py-2.5"
               />
@@ -1265,13 +1388,13 @@ export function CustomerAssistedEditorClient({
               </p>
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <label
                   htmlFor="edit-closing"
-                  className="block text-xs font-medium text-[var(--ws-text-secondary)]"
+                  className="block text-xs font-semibold text-[var(--ws-text)]"
                 >
-                  Pesan Penutup (Opsional)
+                  Pesan Penutup / Terima Kasih
                 </label>
                 <button
                   type="button"
@@ -1282,14 +1405,46 @@ export function CustomerAssistedEditorClient({
                   }}
                   className="text-xs font-medium text-[var(--accent-text)] hover:underline"
                 >
-                  Pilih penutup
+                  Lihat pilihan penutup
                 </button>
+              </div>
+              <div className="grid sm:grid-cols-2 gap-2.5">
+                {CONTENT_LIBRARY_ENTRIES.filter(
+                  (e) => e.category === "closing" || e.category === "thanks"
+                )
+                  .slice(0, 2)
+                  .map((entry) => {
+                    const selected = fields.closingMessage.trim() === entry.text.trim();
+                    return (
+                      <button
+                        key={entry.id}
+                        type="button"
+                        onClick={() =>
+                          setFields((p) => ({ ...p, closingMessage: entry.text.slice(0, 400) }))
+                        }
+                        className={`rounded-xl border p-3 text-left transition-colors ${
+                          selected
+                            ? "border-[var(--ws-primary)] bg-[var(--ws-soft)]"
+                            : "border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] hover:bg-[var(--ws-soft)]"
+                        }`}
+                      >
+                        <span className="flex items-center justify-between gap-1.5 text-xs font-semibold text-[var(--ws-text)]">
+                          <span className="truncate">{entry.title}</span>
+                          {selected && <Check size={13} className="text-[var(--accent-text)] shrink-0" />}
+                        </span>
+                        <span className="mt-1 block text-xs text-[var(--ws-text-secondary)] line-clamp-2 leading-relaxed">
+                          &ldquo;{entry.text}&rdquo;
+                        </span>
+                      </button>
+                    );
+                  })}
               </div>
               <textarea
                 id="edit-closing"
                 rows={3}
                 maxLength={400}
                 value={fields.closingMessage}
+                placeholder="Ketuk pilihan di atas atau ketik pesan penutup sendiri..."
                 onChange={(e) => setFields((p) => ({ ...p, closingMessage: e.target.value }))}
                 className="ws-input !text-base sm:!text-sm py-2.5"
               />

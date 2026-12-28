@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { nadiaDimasDocument } from "@/src/modules/invitations/seeds/nadia-dimas";
-import { mediaStyleSchema } from "@/src/modules/invitations/schema";
+import { mediaStyleSchema, validateInvitationDocument } from "@/src/modules/invitations/schema";
 import { buildMediaStyleCss } from "@/src/modules/invitations/styles";
 import { applyTemplateToDocument } from "@/src/templates/registry";
+import {
+  CONTENT_LIBRARY_ENTRIES,
+  COPY_PACKS,
+  applyContentEntryToDocument,
+  applyCopyPackToDocument,
+} from "@/src/modules/content-library/catalog";
 import {
   buildBuilderTargetHref,
   buildWhatsAppShareUrl,
@@ -14,6 +20,15 @@ import {
   isFormSectionComplete,
   mapReadinessKeyToTarget,
 } from "./builder-helpers";
+import {
+  EVENT_PRESET_TEMPLATES,
+  GIFT_METHOD_PRESETS,
+  STORY_MILESTONE_PRESETS,
+  buildCoupleDisplayFormatOptions,
+  createEventItemFromPreset,
+  createGiftMethodFromPreset,
+  createStoryItemFromPreset,
+} from "./guided-helpers";
 import { buildStarterInvitationDocument } from "@/src/modules/invitations/starter";
 
 describe("builder-helpers", () => {
@@ -144,3 +159,89 @@ describe("mediaStyleSchema & buildMediaStyleCss rotation", () => {
     expect(css.containerStyle.aspectRatio).toBe("4 / 5");
   });
 });
+
+describe("guided-helpers & canonical InvitationDocumentV1 roundtrip", () => {
+  it("builds clickable visual couple display format options with initials and fallbacks", () => {
+    const withInitials = buildCoupleDisplayFormatOptions(
+      "Rina",
+      "Rina Wulandari, S.Ds.",
+      "Bagas",
+      "Bagas Pratama, S.T."
+    );
+    expect(withInitials.map((o) => o.preview)).toEqual([
+      "Rina & Bagas",
+      "Bagas & Rina",
+      "Rina W. & Bagas P.",
+    ]);
+
+    const fallback = buildCoupleDisplayFormatOptions("", "", "", "");
+    expect(fallback[0]?.preview).toBe("Rina & Bagas");
+    expect(fallback[2]?.preview).toBe("Rina dan Bagas");
+  });
+
+  it("creates preset events, story milestones, and digital gift methods that stay valid in canonical document", () => {
+    let doc = buildStarterInvitationDocument({
+      starterKey: "classic-signature",
+      title: "Rina & Bagas Wedding",
+    });
+
+    const akad = createEventItemFromPreset(EVENT_PRESET_TEMPLATES[0]!, "2027-06-20", "001");
+    const resepsi = createEventItemFromPreset(EVENT_PRESET_TEMPLATES[2]!, "2027-06-20", "002");
+    const story = createStoryItemFromPreset(STORY_MILESTONE_PRESETS[0]!, "001");
+    const gift = createGiftMethodFromPreset(
+      GIFT_METHOD_PRESETS[0]!,
+      "Rina Wulandari",
+      "001"
+    );
+
+    doc = {
+      ...doc,
+      couple: {
+        ...doc.couple,
+        displayPair: "Rina & Bagas",
+        bride: {
+          ...doc.couple.bride,
+          shortName: "Rina",
+          fullName: "Rina Wulandari",
+          parents: ["Bp. Budi", "Ibu Siti"],
+        },
+        groom: {
+          ...doc.couple.groom,
+          shortName: "Bagas",
+          fullName: "Bagas Pratama",
+          parents: ["Bp. Ahmad", "Ibu Rini"],
+        },
+      },
+      wedding: {
+        ...doc.wedding,
+        date: "2027-06-20",
+        displayDate: "20 Juni 2027",
+      },
+      sections: doc.sections.map((s) => {
+        if (s.type === "events") return { ...s, visible: true, props: { ...s.props, items: [akad, resepsi] } };
+        if (s.type === "story") return { ...s, visible: true, props: { ...s.props, items: [story] } };
+        if (s.type === "digital_gift") return { ...s, visible: true, props: { ...s.props, methods: [gift] } };
+        return s;
+      }),
+    };
+
+    const quoteEntry = CONTENT_LIBRARY_ENTRIES.find((e) => e.category === "scripture")!;
+    doc = applyContentEntryToDocument(doc, "openingQuote", {
+      text: quoteEntry.text,
+      source: quoteEntry.source,
+    });
+    doc = applyCopyPackToDocument(doc, COPY_PACKS[0]!);
+
+    const validated = validateInvitationDocument(doc);
+    expect(validated.ok).toBe(true);
+    if (validated.ok) {
+      expect(validated.document.couple.displayPair).toBe("Rina & Bagas");
+      const switched = applyTemplateToDocument(validated.document, "editorial-gold", {
+        syncThemePalette: true,
+        resetGlobalFonts: false,
+      });
+      expect(validateInvitationDocument(switched).ok).toBe(true);
+    }
+  });
+});
+

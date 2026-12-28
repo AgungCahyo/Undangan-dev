@@ -72,12 +72,31 @@ export const PhotoboothCamera = memo(function PhotoboothCamera({
         style={{ contain: "layout style" }}
       >
         <div
-          className="relative max-h-full w-auto max-w-full overflow-hidden border shadow-2xl"
+          className={`relative max-h-full w-auto max-w-full overflow-hidden ${
+            theme.compositionId === "celebration-confetti-arch"
+              ? "border-2"
+              : "border shadow-2xl"
+          }`}
           style={{
             aspectRatio: `${clampedAspect}`,
             height: "100%",
-            borderColor: theme.borderColor,
+            borderColor:
+              theme.compositionId === "celebration-confetti-arch"
+                ? "#1C1815"
+                : theme.borderColor,
             backgroundColor: theme.surfaceColor,
+            borderRadius:
+              theme.compositionId === "celebration-confetti-arch"
+                ? "18px"
+                : theme.compositionId === "sage-herbarium" ||
+                    theme.compositionId === "garden-conservatory" ||
+                    theme.compositionId === "terracotta-sun-arch"
+                  ? "14px"
+                  : "0px",
+            boxShadow:
+              theme.compositionId === "celebration-confetti-arch"
+                ? "6px 6px 0 #1C1815"
+                : undefined,
           }}
         >
           {isSimulated ? (
@@ -160,7 +179,22 @@ export const PhotoboothCamera = memo(function PhotoboothCamera({
           {/* Non-interactive frame ornament overlay */}
           <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3">
             <div className="flex items-start justify-between gap-2">
-              {theme.compositionId === "atelier-proof-sheet" && frame.id === theme.defaultFrame ? (
+              {theme.compositionId === "celebration-confetti-arch" && frame.id === theme.defaultFrame ? (
+                <>
+                  <span
+                    className="absolute inset-2 rounded-[12px] border-2 border-dashed"
+                    style={{ borderColor: "#FFC928", opacity: 0.92 }}
+                  />
+                  <span
+                    className="relative z-10 inline-flex items-center gap-1 rounded-full border-2 border-[#1C1815] bg-[#E03E1A] px-2.5 py-0.5 text-[8px] font-bold uppercase tracking-[0.16em] text-[#FFFDF7] mx-auto"
+                    style={{ boxShadow: "2px 2px 0 #1C1815" }}
+                  >
+                    <span className="text-[#FFC928]" aria-hidden>✦</span>
+                    {theme.mastheadLabel}
+                    <span className="text-[#FFC928]" aria-hidden>✦</span>
+                  </span>
+                </>
+              ) : theme.compositionId === "atelier-proof-sheet" && frame.id === theme.defaultFrame ? (
                 <>
                   <span className="h-4 w-4 border-l-2 border-t-2" style={{ borderColor: palette.accent }} />
                   <span
@@ -289,15 +323,26 @@ export const PhotoboothCamera = memo(function PhotoboothCamera({
               )}
             </div>
 
-            <div
-              className="flex items-end justify-between gap-2 pb-0.5 text-[10px] tracking-[0.14em] text-white/95"
-              style={{ textShadow: "0 1px 6px rgba(0,0,0,0.75)" }}
-            >
-              <span className="truncate uppercase">{coupleNames}</span>
-              {displayDate && (
-                <span className="shrink-0 uppercase opacity-85">{displayDate}</span>
-              )}
-            </div>
+            {theme.compositionId === "celebration-confetti-arch" && frame.id === theme.defaultFrame ? (
+              <div
+                className="relative z-10 flex items-center justify-between gap-2 rounded-full border-2 border-[#1C1815] bg-[#FFFDF7]/95 px-3 py-1 text-[9px] font-bold tracking-[0.1em] text-[#1C1815]"
+                style={{ boxShadow: "2px 2px 0 #1C1815" }}
+              >
+                <span className="truncate uppercase">{coupleNames}</span>
+                {displayDate && (
+                  <span className="shrink-0 uppercase text-[#E03E1A]">{displayDate}</span>
+                )}
+              </div>
+            ) : (
+              <div
+                className="flex items-end justify-between gap-2 rounded-sm bg-[#141210]/45 px-2.5 py-1 text-[10px] tracking-[0.14em] text-white backdrop-blur-[2px]"
+              >
+                <span className="truncate uppercase font-medium">{coupleNames}</span>
+                {displayDate && (
+                  <span className="shrink-0 uppercase opacity-90">{displayDate}</span>
+                )}
+              </div>
+            )}
 
             {(frame.ornamentStyle === "heritage" ||
               (theme.compositionId === "atelier-proof-sheet" && frame.id === theme.defaultFrame)) && (

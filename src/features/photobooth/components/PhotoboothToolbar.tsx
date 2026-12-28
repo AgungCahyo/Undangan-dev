@@ -221,9 +221,16 @@ export const PhotoboothToolbar = memo(function PhotoboothToolbar({
             aria-label={captureLabel}
             className="relative flex h-16 w-16 min-h-[64px] min-w-[64px] items-center justify-center rounded-full border-2 transition active:scale-95 cursor-pointer disabled:opacity-50"
             style={{
-              borderColor: theme.accentColor,
+              borderColor:
+                chrome.compositionId === "celebration-confetti-arch"
+                  ? "#1C1815"
+                  : theme.accentColor,
               backgroundColor: theme.accentColor,
               color: resolveGuestExperienceTheme({ templateId: theme.templateId }).accentInk,
+              boxShadow:
+                chrome.compositionId === "celebration-confetti-arch"
+                  ? "3px 3px 0 #1C1815"
+                  : undefined,
             }}
           >
             <span
@@ -327,6 +334,14 @@ export const PhotoboothToolbar = memo(function PhotoboothToolbar({
               backgroundColor: theme.accentColor,
               color: resolveGuestExperienceTheme({ templateId: theme.templateId }).accentInk,
               borderRadius: chrome.controlBorderRadius,
+              border:
+                chrome.compositionId === "celebration-confetti-arch"
+                  ? "2px solid #1C1815"
+                  : undefined,
+              boxShadow:
+                chrome.compositionId === "celebration-confetti-arch"
+                  ? "4px 4px 0 #1C1815"
+                  : undefined,
             }}
           >
             <Camera size={19} strokeWidth={1.8} />

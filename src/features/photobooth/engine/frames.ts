@@ -633,15 +633,23 @@ function drawCompositionBorder(
     }
 
     case "celebration-confetti-arch": {
-      const sparkles: Array<[number, number, number]> = [
-        [outer + 52, outer + 48, 12],
-        [w - outer - 56, outer + 56, 10],
-        [outer + 96, outer + 28, 6],
-        [w - outer - 110, h - paddingBottom * 0.65, 11],
-        [outer + 88, h - paddingBottom * 0.58, 9],
+      ctx.save();
+      ctx.strokeStyle = "#1C1815";
+      ctx.lineWidth = Math.max(4, Math.round(w * 0.008));
+      ctx.beginPath();
+      ctx.roundRect(outer, outer, w - outer * 2, h - outer * 2, Math.round(w * 0.032));
+      ctx.stroke();
+      ctx.restore();
+
+      const sparkles: Array<[number, number, number, string]> = [
+        [outer + 52, outer + 48, 15, "#FFC928"],
+        [w - outer - 56, outer + 56, 13, "#E03E1A"],
+        [outer + 96, outer + 28, 8, "#1B7A5C"],
+        [w - outer - 110, h - paddingBottom * 0.65, 14, "#FFC928"],
+        [outer + 88, h - paddingBottom * 0.58, 11, "#B8296B"],
       ];
-      for (const [sx, sy, sr] of sparkles) {
-        drawSparkle(ctx, sx, sy, sr, withAlpha(palette.accent, 0.65));
+      for (const [sx, sy, sr, color] of sparkles) {
+        drawSparkle(ctx, sx, sy, sr, color);
       }
       break;
     }

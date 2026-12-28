@@ -112,17 +112,24 @@ export function PhotoboothPermissionState({
         )}
 
         <div
-          className={`mb-5 flex h-16 w-16 items-center justify-center border ${
-            isLeftAligned ? "" : "mx-auto"
-          }`}
+          className={`mb-5 flex h-16 w-16 items-center justify-center ${
+            isPoster ? "border-2" : "border"
+          } ${isLeftAligned ? "" : "mx-auto"}`}
           style={{
-            borderColor: theme.accentColor,
-            backgroundColor:
-              chrome.sealShape === "wax" ? theme.accentColor : theme.accentSoftColor,
-            color:
-              chrome.sealShape === "wax" ? guestTheme.accentInk : theme.accentColor,
+            borderColor: isPoster ? "#1C1815" : theme.accentColor,
+            backgroundColor: isPoster
+              ? "#FFC928"
+              : chrome.sealShape === "wax"
+                ? theme.accentColor
+                : theme.accentSoftColor,
+            color: isPoster
+              ? "#1C1815"
+              : chrome.sealShape === "wax"
+                ? guestTheme.accentInk
+                : theme.accentColor,
             borderRadius: getSealBorderRadius(chrome.sealShape),
             borderStyle: chrome.headerBorderStyle === "dashed" ? "dashed" : "solid",
+            boxShadow: isPoster ? "3px 3px 0 #1C1815" : undefined,
           }}
         >
           {isEditorMode ? (

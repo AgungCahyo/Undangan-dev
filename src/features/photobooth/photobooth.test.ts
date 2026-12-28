@@ -246,6 +246,23 @@ describe("KalaNikah Photobooth Studio — Presets & Contracts", () => {
     expect(distinctOrnaments.size).toBeGreaterThanOrEqual(6);
     expect(distinctRadii.size).toBeGreaterThanOrEqual(4);
   });
+
+  it("matches Photobooth polarity and Celebration poster colors to the actual invitation design systems", () => {
+    const celebration = resolvePhotoboothTheme({ templateId: "the-celebration" });
+    expect(celebration.isDarkTheme).toBe(false);
+    expect(celebration.backgroundColor.toUpperCase()).toBe("#FFF6E0");
+    expect(celebration.surfaceColor.toUpperCase()).toBe("#FFFDF7");
+    expect(celebration.textColor.toUpperCase()).toBe("#1C1815");
+    expect(celebration.accentColor.toUpperCase()).toBe("#E03E1A");
+    expect(celebration.headingFont).toContain("--font-unbounded");
+    expect(celebration.bodyFont).toContain("--font-chivo");
+
+    const darkExpected = new Set(["coastal-navy", "classic-burgundy", "the-noir"]);
+    for (const id of REGISTERED_PHOTOBOOTH_TEMPLATE_IDS) {
+      const theme = resolvePhotoboothTheme({ templateId: id });
+      expect(theme.isDarkTheme).toBe(darkExpected.has(id));
+    }
+  });
 });
 
 describe("KalaNikah Photobooth Studio — Camera, Geometry & Export", () => {

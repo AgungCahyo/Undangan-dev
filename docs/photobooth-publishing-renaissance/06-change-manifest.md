@@ -114,3 +114,24 @@ tar -xzf /tmp/kalanikah-backup-20261228T030220Z/workspace-target-snapshot.tar.gz
   - `6e74a9695bdb172eed6df7894faf4804c14706f4a34120e78be342af26332293` `app/photowall/page.tsx`
   - `83db2de930d2a197577b48cd428f60f068b9b643f281f9f32c6028c47816fd35` `app/i/[slug]/page.tsx`
   - `c18de8ed599b6909982b79b7606ca3b1df299ba43740df957b604a1486a09177` `app/i/[slug]/[guest]/page.tsx`
+
+## Batch 6 — Root-Cause Polarity & Palette Fix (Celebration Screenshots)
+
+- **Root Cause Confirmed from Real Screenshots**: `src/features/photobooth/presets/template-presets.ts` had hardcoded `isDarkTheme: true` and muted dark-brown/peach palettes for 10 light templates (notably `the-celebration`: `#1D1412` / `#C87D64` / white text, causing the broken white offset shadow behind the permission card and invisible white overlay text on bright backgrounds).
+- **Fixed**:
+  - Aligned all 15 templates in `src/features/photobooth/presets/template-presets.ts` with real invitation polarities, palettes, and `var(--font-*)` font stacks (`the-celebration`: `#FFF6E0` buttercream, `#FFFDF7` surface, `#1C1815` ink, `#E03E1A` coral, `#FFC928` marigold soft tint, `Unbounded` / `Chivo`, `isDarkTheme: false`; `editorial-gold`, `botanical-sage`, `minimal-ivory`, `rose-terracotta`, `classic-signature`, `the-heritage`, `the-magazine`, `the-garden`, `the-riviera`, `the-letter`, `the-atelier` all light; only `coastal-navy`, `classic-burgundy`, `the-noir` dark).
+  - Upgraded `PhotoboothCamera.tsx` with dedicated `celebration-confetti-arch` high-contrast poster live overlay (marigold dashed frame, coral top badge pill, crisp cream/espresso bottom caption strip) plus dark scrim pill caption readability fallback for all other templates.
+  - Updated `PhotoboothStudio.tsx` header/close button, `PhotoboothPermissionState.tsx` marigold badge seal, `PhotoboothToolbar.tsx` shutter button, and `engine/frames.ts` exported Canvas 2D frame for `the-celebration`.
+  - Added polarity & Celebration palette/font regression test in `src/features/photobooth/photobooth.test.ts`.
+- **Verification**:
+  - `npx --no-install vitest run src/features/photobooth/photobooth.test.ts src/features/photobooth/wall-integration.test.ts src/lib/guest-experience-theme.test.ts`: **33/33 passed**.
+  - `npx --no-install tsc --noEmit`: **exit 0**.
+  - `npx --no-install eslint` on modified files: **0 errors, 0 warnings**.
+- **Files Modified & SHA-256**:
+  - `adb7d2055b4d8c14a0a8858b4bec2a9d3ff67b89ae8fa75ceec9c376201372ef` `src/features/photobooth/presets/template-presets.ts`
+  - `64a7dd406c91a11fa0f91e861c8166137b4a16f71345c97765f09968669f91d5` `src/features/photobooth/components/PhotoboothCamera.tsx`
+  - `8d296b6bbc8a8aeafd5d34847d7cc1357400c89d09c213fa97192012cc901549` `src/features/photobooth/components/PhotoboothStudio.tsx`
+  - `c799000039d533a484b8c010832a3078e5b447c3a32c74a6d4998291cf3f6cb6` `src/features/photobooth/components/PhotoboothToolbar.tsx`
+  - `56ceb9899a67bd284db4a9eccb82cc6038a3b926289359c31ab948cfaf924851` `src/features/photobooth/components/PhotoboothPermissionState.tsx`
+  - `d084ba0b1ff354e852736d4725bf16f1a773036c514d74aea4b3f7399c5add77` `src/features/photobooth/engine/frames.ts`
+  - `9c4c2c4766c13143adc04318b8958a142e20e2045191656239b5ea9718cac812` `src/features/photobooth/photobooth.test.ts`

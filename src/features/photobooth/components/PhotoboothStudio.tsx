@@ -727,7 +727,11 @@ export function PhotoboothStudio({
         {/* Editorial Studio Header adapted to template identity + top safe-area support */}
         <header
           className={`flex min-h-[60px] shrink-0 items-center justify-between px-3.5 pt-[env(safe-area-inset-top)] sm:px-5 ${
-            modalChrome.headerBorderStyle === "double" ? "border-b-4 border-double" : "border-b"
+            modalChrome.headerBorderStyle === "double"
+              ? "border-b-4 border-double"
+              : modalChrome.compositionId === "celebration-confetti-arch"
+                ? "border-b-2"
+                : "border-b"
           } ${modalChrome.headerBorderStyle === "dashed" ? "border-dashed" : ""}`}
           style={{
             borderColor: theme.borderColor,
@@ -738,19 +742,34 @@ export function PhotoboothStudio({
             {modalChrome.headerAlignment !== "split" && (
               <span
                 aria-hidden
-                className="flex h-8 w-8 shrink-0 items-center justify-center border text-[10px] font-semibold tracking-wider"
+                className={`flex h-9 w-9 shrink-0 items-center justify-center text-[10px] font-bold tracking-wider ${
+                  modalChrome.compositionId === "celebration-confetti-arch"
+                    ? "border-2"
+                    : "border"
+                }`}
                 style={{
-                  borderColor: theme.accentColor,
-                  backgroundColor:
-                    modalChrome.sealShape === "wax"
-                      ? theme.accentColor
-                      : theme.accentSoftColor,
-                  color:
-                    modalChrome.sealShape === "wax"
-                      ? resolveGuestExperienceTheme({ templateId: theme.templateId }).accentInk
+                  borderColor:
+                    modalChrome.compositionId === "celebration-confetti-arch"
+                      ? "#1C1815"
                       : theme.accentColor,
+                  backgroundColor:
+                    modalChrome.compositionId === "celebration-confetti-arch"
+                      ? "#FFC928"
+                      : modalChrome.sealShape === "wax"
+                        ? theme.accentColor
+                        : theme.accentSoftColor,
+                  color:
+                    modalChrome.compositionId === "celebration-confetti-arch"
+                      ? "#1C1815"
+                      : modalChrome.sealShape === "wax"
+                        ? resolveGuestExperienceTheme({ templateId: theme.templateId }).accentInk
+                        : theme.accentColor,
                   borderRadius: getSealBorderRadius(modalChrome.sealShape),
                   fontFamily: theme.headingFont,
+                  boxShadow:
+                    modalChrome.compositionId === "celebration-confetti-arch"
+                      ? "2px 2px 0 #1C1815"
+                      : undefined,
                 }}
               >
                 {coupleMonogram}
@@ -784,15 +803,21 @@ export function PhotoboothStudio({
             data-testid="photobooth-close"
             onClick={handleClose}
             aria-label="Tutup Photobooth Studio"
-            className="flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center border transition hover:opacity-85 cursor-pointer"
+            className={`flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center transition hover:opacity-85 cursor-pointer ${
+              modalChrome.compositionId === "celebration-confetti-arch" ? "border-2" : "border"
+            }`}
             style={{
               borderColor: theme.borderColor,
               color: theme.textColor,
               backgroundColor: theme.surfaceElevatedColor,
               borderRadius: modalChrome.controlBorderRadius,
+              boxShadow:
+                modalChrome.compositionId === "celebration-confetti-arch"
+                  ? "2px 2px 0 #1C1815"
+                  : undefined,
             }}
           >
-            <X size={19} strokeWidth={1.7} />
+            <X size={19} strokeWidth={modalChrome.compositionId === "celebration-confetti-arch" ? 2.2 : 1.7} />
           </button>
         </header>
 

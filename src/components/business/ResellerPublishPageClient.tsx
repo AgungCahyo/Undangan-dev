@@ -329,7 +329,7 @@ export function ResellerPublishPageClient({
                         {!item.passed && (
                           <Link
                             href={buildBuilderTargetHref(invitation.id, item.key)}
-                            className="inline-flex items-center min-h-[40px] font-body text-xs font-medium text-[var(--accent)] underline underline-offset-4 hover:opacity-80"
+                            className="inline-flex items-center min-h-[44px] sm:min-h-[40px] font-body text-xs font-medium text-[var(--accent)] underline underline-offset-4 hover:opacity-80"
                           >
                             Lengkapi
                           </Link>

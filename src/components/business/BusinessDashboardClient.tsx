@@ -746,7 +746,7 @@ export function BusinessDashboardClient({
                       <button
                         type="button"
                         onClick={item.onAction}
-                        className="ws-btn-secondary !min-h-[38px] !px-3.5 !text-xs self-start sm:self-auto shrink-0"
+                        className="ws-btn-secondary !min-h-[44px] sm:!min-h-[38px] !px-3.5 !text-xs self-start sm:self-auto shrink-0"
                       >
                         {item.ctaLabel}
                       </button>
@@ -767,7 +767,7 @@ export function BusinessDashboardClient({
                       setStatusFilter("all");
                       setView("invitations");
                     }}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--ws-primary)] hover:underline"
+                    className="inline-flex items-center gap-1 min-h-[44px] sm:min-h-0 text-xs font-semibold text-[var(--ws-primary)] hover:underline"
                   >
                     Lihat semua ({invitations.length})
                     <ArrowRight size={13} aria-hidden="true" />
@@ -879,7 +879,7 @@ export function BusinessDashboardClient({
                       type="button"
                       aria-pressed={isSelected}
                       onClick={() => setStatusFilter(key)}
-                      className={`whitespace-nowrap shrink-0 px-3.5 min-h-[36px] rounded-[9px] text-[13px] transition-colors ${
+                      className={`whitespace-nowrap shrink-0 px-3.5 min-h-[44px] sm:min-h-[36px] rounded-[9px] text-sm sm:text-[13px] transition-colors ${
                         isSelected
                           ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
                           : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] font-medium"
@@ -904,7 +904,7 @@ export function BusinessDashboardClient({
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Cari nama atau tautan..."
                     aria-label="Cari undangan"
-                    className="w-full min-h-[42px] rounded-[11px] border border-[var(--ws-border)] bg-[var(--ws-surface)] pl-9 pr-3 text-sm text-[var(--ws-text)] placeholder:text-[var(--ws-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--ws-accent)]/25"
+                    className="w-full min-h-[44px] sm:min-h-[42px] rounded-[11px] border border-[var(--ws-border)] bg-[var(--ws-surface)] pl-9 pr-3 !text-base sm:!text-sm text-[var(--ws-text)] placeholder:text-[var(--ws-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--ws-accent)]/25"
                   />
                 </div>
 
@@ -918,7 +918,7 @@ export function BusinessDashboardClient({
                     type="button"
                     aria-pressed={layoutMode === "cards"}
                     onClick={() => setLayoutMode("cards")}
-                    className={`h-[34px] px-2.5 rounded-[8px] inline-flex items-center gap-1.5 text-xs font-medium transition-colors ${
+                    className={`min-h-[44px] sm:min-h-0 sm:h-[34px] px-2.5 rounded-[8px] inline-flex items-center gap-1.5 text-xs font-medium transition-colors ${
                       layoutMode === "cards"
                         ? "bg-[var(--ws-surface)] text-[var(--ws-text)] shadow-[var(--ws-shadow-sm)]"
                         : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
@@ -931,7 +931,7 @@ export function BusinessDashboardClient({
                     type="button"
                     aria-pressed={layoutMode === "table"}
                     onClick={() => setLayoutMode("table")}
-                    className={`h-[34px] px-2.5 rounded-[8px] inline-flex items-center gap-1.5 text-xs font-medium transition-colors ${
+                    className={`min-h-[44px] sm:min-h-0 sm:h-[34px] px-2.5 rounded-[8px] inline-flex items-center gap-1.5 text-xs font-medium transition-colors ${
                       layoutMode === "table"
                         ? "bg-[var(--ws-surface)] text-[var(--ws-text)] shadow-[var(--ws-shadow-sm)]"
                         : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
@@ -1060,13 +1060,13 @@ export function BusinessDashboardClient({
                                   <button
                                     type="button"
                                     onClick={() => handleOpenDetail(inv)}
-                                    className="ws-btn-secondary !min-h-[34px] !px-3 !text-xs"
+                                    className="ws-btn-secondary !min-h-[44px] sm:!min-h-[34px] !px-3 !text-xs"
                                   >
                                     Detail
                                   </button>
                                   <Link
                                     href={`/dashboard/${inv.id}`}
-                                    className="ws-btn-soft !min-h-[34px] !px-3 !text-xs"
+                                    className="ws-btn-soft !min-h-[44px] sm:!min-h-[34px] !px-3 !text-xs"
                                     aria-label={`Edit ${inv.title}`}
                                   >
                                     <Pencil size={13} aria-hidden="true" />
@@ -1075,7 +1075,7 @@ export function BusinessDashboardClient({
                                     <button
                                       type="button"
                                       onClick={() => void handleCopyPublicLink(inv)}
-                                      className="ws-btn-soft !min-h-[34px] !px-3 !text-xs"
+                                      className="ws-btn-soft !min-h-[44px] sm:!min-h-[34px] !px-3 !text-xs"
                                       aria-label={`Salin tautan ${inv.title}`}
                                     >
                                       {copiedInvId === inv.id ? (
@@ -1144,7 +1144,7 @@ export function BusinessDashboardClient({
             <button
               type="button"
               onClick={() => setView("invitations")}
-              className="inline-flex items-center gap-1.5 min-h-[40px] px-2 -ml-2 rounded-[10px] text-sm font-medium text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] hover:bg-[var(--ws-soft)] transition-colors"
+              className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-2 -ml-2 rounded-[10px] text-sm font-medium text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] hover:bg-[var(--ws-soft)] transition-colors"
             >
               <ArrowLeft size={16} aria-hidden="true" />
               Kembali
@@ -1573,7 +1573,7 @@ export function BusinessDashboardClient({
                   <span className="block text-xs font-semibold text-[var(--ws-text)]">
                     Link Utama Pasangan
                   </span>
-                  <span className="block text-[11px] text-[var(--ws-text-muted)]">
+                  <span className="block text-xs text-[var(--ws-text-muted)]">
                     Siapkan data, kelola tamu, RSVP, ucapan, dan PhotoWall (acara + 30 hari).
                   </span>
                 </button>
@@ -1590,7 +1590,7 @@ export function BusinessDashboardClient({
                   <span className="block text-xs font-semibold text-[var(--ws-text)]">
                     Link Panitia
                   </span>
-                  <span className="block text-[11px] text-[var(--ws-text-muted)]">
+                  <span className="block text-xs text-[var(--ws-text-muted)]">
                     Akses terbatas: lihat tamu, bagikan, RSVP, ucapan, dan PhotoWall.
                   </span>
                 </button>
@@ -1633,7 +1633,7 @@ export function BusinessDashboardClient({
                     <span className="block text-xs font-semibold text-[var(--ws-text)]">
                       Ikuti tanggal acara (+30 hari)
                     </span>
-                    <span className="block text-[11px] text-[var(--ws-text-muted)]">
+                    <span className="block text-xs text-[var(--ws-text-muted)]">
                       Otomatis ikut berubah bila tanggal berubah. Tanpa tanggal: 14 hari.
                     </span>
                   </span>
@@ -1656,7 +1656,7 @@ export function BusinessDashboardClient({
                     <span className="block text-xs font-semibold text-[var(--ws-text)]">
                       Jumlah hari tetap
                     </span>
-                    <span className="block text-[11px] text-[var(--ws-text-muted)]">
+                    <span className="block text-xs text-[var(--ws-text-muted)]">
                       Cocok untuk link panitia sementara (1–90 hari).
                     </span>
                   </span>
@@ -1708,7 +1708,7 @@ export function BusinessDashboardClient({
                         <span className="block text-xs font-semibold text-[var(--ws-text)]">
                           {EDIT_LINK_SCOPE_LABELS[scope]}
                         </span>
-                        <span className="block text-[11px] text-[var(--ws-text-muted)]">
+                        <span className="block text-xs text-[var(--ws-text-muted)]">
                           {EDIT_LINK_SCOPE_HINTS[scope]}
                           {photoWallOff
                             ? " (Belum aktif pada undangan ini; otomatis tampil setelah PhotoWall aktif.)"

@@ -362,7 +362,7 @@ function ResellerPublishDialogInner({
             />
           )}
 
-          <p className="font-body text-[11px] text-[var(--text-tertiary)] leading-relaxed">
+          <p className="font-body text-xs text-[var(--text-tertiary)] leading-relaxed">
             Poin hanya dipotong apabila proses publikasi atau aktivasi ulang berhasil. Jika terjadi
             gangguan sistem, poin otomatis dikembalikan tanpa pemotongan ganda.
           </p>

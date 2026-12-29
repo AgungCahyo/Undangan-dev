@@ -573,7 +573,7 @@ export function WhiteLabelSettingsPanel({
             <button
               type="button"
               onClick={loadSettings}
-              className="ws-btn-secondary inline-flex items-center gap-1.5 min-h-[38px] px-3.5 text-xs"
+              className="ws-btn-secondary inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-3.5 text-xs"
             >
               <RefreshCw size={12} aria-hidden="true" />
               Muat Ulang
@@ -619,7 +619,7 @@ export function WhiteLabelSettingsPanel({
                         </p>
                         <div className="space-y-2">
                           <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                            <span className="font-body text-[11px] uppercase tracking-[0.1em] text-[var(--text-tertiary)] sm:w-20 shrink-0">
+                            <span className="font-body text-xs uppercase tracking-[0.1em] text-[var(--text-tertiary)] sm:w-20 shrink-0">
                               Host / Name
                             </span>
                             <code className="flex-1 min-w-0 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1.5 font-mono text-xs text-[var(--text-primary)] break-all">
@@ -628,14 +628,14 @@ export function WhiteLabelSettingsPanel({
                             <button
                               type="button"
                               onClick={() => handleCopy(dom.verificationRecordName, `name-${dom.id}`)}
-                              className="min-h-[36px] border border-[var(--border)] px-2.5 py-1 font-body text-xs inline-flex items-center justify-center gap-1 shrink-0"
+                              className="min-h-[44px] sm:min-h-[36px] border border-[var(--border)] px-3 py-1 font-body text-xs inline-flex items-center justify-center gap-1 shrink-0"
                             >
                               {copiedKey === `name-${dom.id}` ? <Check size={12} /> : <Copy size={12} />}
                               {copiedKey === `name-${dom.id}` ? "Disalin" : "Salin"}
                             </button>
                           </div>
                           <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                            <span className="font-body text-[11px] uppercase tracking-[0.1em] text-[var(--text-tertiary)] sm:w-20 shrink-0">
+                            <span className="font-body text-xs uppercase tracking-[0.1em] text-[var(--text-tertiary)] sm:w-20 shrink-0">
                               Nilai / Value
                             </span>
                             <code className="flex-1 min-w-0 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1.5 font-mono text-xs text-[var(--text-primary)] break-all">
@@ -644,7 +644,7 @@ export function WhiteLabelSettingsPanel({
                             <button
                               type="button"
                               onClick={() => handleCopy(dom.verificationRecordValue!, `val-${dom.id}`)}
-                              className="min-h-[36px] border border-[var(--border)] px-2.5 py-1 font-body text-xs inline-flex items-center justify-center gap-1 shrink-0"
+                              className="min-h-[44px] sm:min-h-[36px] border border-[var(--border)] px-3 py-1 font-body text-xs inline-flex items-center justify-center gap-1 shrink-0"
                             >
                               {copiedKey === `val-${dom.id}` ? <Check size={12} /> : <Copy size={12} />}
                               {copiedKey === `val-${dom.id}` ? "Disalin" : "Salin"}
@@ -663,7 +663,7 @@ export function WhiteLabelSettingsPanel({
                           type="button"
                           disabled={verifyingId === dom.id}
                           onClick={() => handleVerifyDomain(dom.id)}
-                          className="min-h-[36px] border border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)] px-3.5 py-1.5 font-body text-xs inline-flex items-center gap-1.5 disabled:opacity-60"
+                          className="min-h-[44px] sm:min-h-[36px] border border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)] px-3.5 py-1.5 font-body text-xs inline-flex items-center gap-1.5 disabled:opacity-60"
                         >
                           <RefreshCw
                             size={12}
@@ -675,7 +675,7 @@ export function WhiteLabelSettingsPanel({
                       ) : (
                         <Link
                           href={`/tenant/${encodeURIComponent(dom.hostname)}`}
-                          className="min-h-[36px] border border-[var(--border)] px-3.5 py-1.5 font-body text-xs text-[var(--text-primary)] inline-flex items-center gap-1.5 hover:bg-[var(--bg-primary)]"
+                          className="min-h-[44px] sm:min-h-[36px] border border-[var(--border)] px-3.5 py-1.5 font-body text-xs text-[var(--text-primary)] inline-flex items-center gap-1.5 hover:bg-[var(--bg-primary)]"
                         >
                           <ExternalLink size={12} aria-hidden="true" />
                           Pratinjau Katalog Merek
@@ -689,14 +689,14 @@ export function WhiteLabelSettingsPanel({
                             type="button"
                             disabled={deletingId === dom.id}
                             onClick={() => handleDeleteDomain(dom.id)}
-                            className="min-h-[36px] border border-red-700 bg-red-700 text-white px-3 py-1 font-body text-xs"
+                            className="min-h-[44px] sm:min-h-[36px] border border-red-700 bg-red-700 text-white px-3 py-1 font-body text-xs"
                           >
                             {deletingId === dom.id ? "Menghapus..." : "Ya, Hapus"}
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(null)}
-                            className="min-h-[36px] border border-[var(--border)] px-3 py-1 font-body text-xs text-[var(--text-secondary)]"
+                            className="min-h-[44px] sm:min-h-[36px] border border-[var(--border)] px-3 py-1 font-body text-xs text-[var(--text-secondary)]"
                           >
                             Batal
                           </button>
@@ -705,7 +705,7 @@ export function WhiteLabelSettingsPanel({
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId(dom.id)}
-                          className="min-h-[36px] px-2.5 inline-flex items-center gap-1 font-body text-xs text-red-700 hover:underline"
+                          className="min-h-[44px] sm:min-h-[36px] px-2.5 inline-flex items-center gap-1 font-body text-xs text-red-700 hover:underline"
                         >
                           <Trash2 size={12} aria-hidden="true" />
                           Hapus
@@ -752,7 +752,7 @@ export function WhiteLabelSettingsPanel({
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
               placeholder="Contoh: Studio Bahagia"
-              className="w-full min-h-[40px] border border-[var(--border)] bg-[var(--bg-primary)] px-3 py-2 font-body text-sm text-[var(--text-primary)]"
+              className="w-full min-h-[44px] sm:min-h-[40px] border border-[var(--border)] bg-[var(--bg-primary)] px-3 py-2 font-body !text-base sm:!text-sm text-[var(--text-primary)]"
             />
           </div>
 
@@ -771,7 +771,7 @@ export function WhiteLabelSettingsPanel({
                 value={accentColor}
                 onChange={(e) => setAccentColor(e.target.value)}
                 placeholder="#6F5E4F"
-                className="flex-1 min-h-[40px] border border-[var(--border)] bg-[var(--bg-primary)] px-3 py-2 font-mono text-sm text-[var(--text-primary)]"
+                className="flex-1 min-h-[44px] sm:min-h-[40px] border border-[var(--border)] bg-[var(--bg-primary)] px-3 py-2 font-mono !text-base sm:!text-sm text-[var(--text-primary)]"
               />
               {safeAccentPreview ? (
                 <span
@@ -793,7 +793,7 @@ export function WhiteLabelSettingsPanel({
             <div className="flex flex-wrap items-center gap-2.5">
               <label
                 htmlFor="wl-logo-file"
-                className={`min-h-[40px] border border-[var(--border)] bg-[var(--bg-primary)] px-4 py-2 font-body text-xs text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer hover:bg-[var(--bg-elevated)] ${
+                className={`min-h-[44px] sm:min-h-[40px] border border-[var(--border)] bg-[var(--bg-primary)] px-4 py-2 font-body text-xs text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer hover:bg-[var(--bg-elevated)] ${
                   uploadingLogo ? "opacity-60 pointer-events-none" : ""
                 }`}
               >
@@ -817,7 +817,7 @@ export function WhiteLabelSettingsPanel({
                   type="button"
                   disabled={removingLogo}
                   onClick={() => void handleRemoveLogo()}
-                  className="min-h-[40px] px-3 font-body text-xs text-red-700 inline-flex items-center gap-1 hover:underline disabled:opacity-60"
+                  className="min-h-[44px] sm:min-h-[40px] px-3 font-body text-xs text-red-700 inline-flex items-center gap-1 hover:underline disabled:opacity-60"
                 >
                   <Trash2 size={12} aria-hidden="true" />
                   {removingLogo ? "Menghapus..." : "Hapus Logo"}
@@ -831,7 +831,7 @@ export function WhiteLabelSettingsPanel({
               value={logoUrl}
               onChange={(e) => setLogoUrl(e.target.value)}
               placeholder="https://cdn.studiousaha.com/logo.png"
-              className="w-full min-h-[40px] border border-[var(--border)] bg-[var(--bg-primary)] px-3 py-2 font-body text-sm text-[var(--text-primary)]"
+              className="w-full min-h-[44px] sm:min-h-[40px] border border-[var(--border)] bg-[var(--bg-primary)] px-3 py-2 font-body !text-base sm:!text-sm text-[var(--text-primary)]"
             />
             {safeLogoPreview ? (
               <div className="pt-1">
@@ -891,7 +891,7 @@ export function WhiteLabelSettingsPanel({
           <button
             type="submit"
             disabled={savingCatalog || !schemaReady}
-            className="ws-btn-primary px-5 min-h-[42px] shrink-0 disabled:opacity-60"
+            className="ws-btn-primary px-5 min-h-[44px] sm:min-h-[42px] shrink-0 disabled:opacity-60"
           >
             {savingCatalog ? "Menyimpan..." : "Simpan Katalog"}
           </button>
@@ -918,14 +918,14 @@ export function WhiteLabelSettingsPanel({
                   <span className="block font-body text-sm font-medium text-[var(--text-primary)] truncate">
                     {row.defaultLabel}
                   </span>
-                  <span className="block font-mono text-[11px] text-[var(--text-tertiary)] truncate">
+                  <span className="block font-mono text-xs text-[var(--text-tertiary)] truncate">
                     {row.templateKey}
                   </span>
                 </label>
               </div>
 
               <div className="lg:col-span-3 space-y-1">
-                <label className="block font-body text-[11px] text-[var(--text-secondary)] lg:sr-only">
+                <label className="block font-body text-xs text-[var(--text-secondary)] lg:sr-only">
                   Nama Kustom
                 </label>
                 <input
@@ -934,12 +934,12 @@ export function WhiteLabelSettingsPanel({
                   value={row.customLabel}
                   onChange={(e) => updateCatalogRow(idx, { customLabel: e.target.value })}
                   placeholder={`Label: ${row.defaultLabel}`}
-                  className="w-full min-h-[38px] border border-[var(--border)] bg-[var(--bg-primary)] px-2.5 py-1.5 font-body text-xs text-[var(--text-primary)]"
+                  className="w-full min-h-[44px] sm:min-h-[38px] border border-[var(--border)] bg-[var(--bg-primary)] px-2.5 py-1.5 font-body !text-base sm:!text-xs text-[var(--text-primary)]"
                 />
               </div>
 
               <div className="lg:col-span-3 space-y-1">
-                <label className="block font-body text-[11px] text-[var(--text-secondary)] lg:sr-only">
+                <label className="block font-body text-xs text-[var(--text-secondary)] lg:sr-only">
                   Harga Jual (Rp)
                 </label>
                 <input
@@ -950,7 +950,7 @@ export function WhiteLabelSettingsPanel({
                   value={row.customPriceText}
                   onChange={(e) => updateCatalogRow(idx, { customPriceText: e.target.value })}
                   placeholder="Harga jual (opsional)"
-                  className="w-full min-h-[38px] border border-[var(--border)] bg-[var(--bg-primary)] px-2.5 py-1.5 font-body text-xs text-[var(--text-primary)]"
+                  className="w-full min-h-[44px] sm:min-h-[38px] border border-[var(--border)] bg-[var(--bg-primary)] px-2.5 py-1.5 font-body !text-base sm:!text-xs text-[var(--text-primary)]"
                 />
               </div>
 
@@ -960,7 +960,7 @@ export function WhiteLabelSettingsPanel({
                   disabled={idx === 0}
                   onClick={() => moveCatalogRow(idx, -1)}
                   aria-label={`Naikkan ${row.defaultLabel}`}
-                  className="min-h-[36px] min-w-[36px] border border-[var(--border)] inline-flex items-center justify-center text-[var(--text-secondary)] disabled:opacity-40"
+                  className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] border border-[var(--border)] inline-flex items-center justify-center text-[var(--text-secondary)] disabled:opacity-40"
                 >
                   <ArrowUp size={13} aria-hidden="true" />
                 </button>
@@ -969,7 +969,7 @@ export function WhiteLabelSettingsPanel({
                   disabled={idx === catalogRows.length - 1}
                   onClick={() => moveCatalogRow(idx, 1)}
                   aria-label={`Turunkan ${row.defaultLabel}`}
-                  className="min-h-[36px] min-w-[36px] border border-[var(--border)] inline-flex items-center justify-center text-[var(--text-secondary)] disabled:opacity-40"
+                  className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] border border-[var(--border)] inline-flex items-center justify-center text-[var(--text-secondary)] disabled:opacity-40"
                 >
                   <ArrowDown size={13} aria-hidden="true" />
                 </button>

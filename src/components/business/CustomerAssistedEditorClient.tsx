@@ -774,7 +774,7 @@ export function CustomerAssistedEditorClient({
                 <span>{isPublished ? "Pengelolaan acara" : "Persiapan undangan"}</span>
               </div>
               <span
-                className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${
+                className={`text-xs font-medium px-2 py-0.5 rounded-full ${
                   isPublished
                     ? "bg-[var(--status-success-bg)] text-[var(--status-success)]"
                     : "bg-[var(--ws-soft)] text-[var(--ws-text-secondary)]"
@@ -802,7 +802,7 @@ export function CustomerAssistedEditorClient({
                   href={`/i/${invitationSlug}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="ws-btn-primary !min-h-[42px] px-4 inline-flex items-center gap-2 text-xs font-semibold"
+                  className="ws-btn-primary !min-h-[44px] sm:!min-h-[42px] px-4 inline-flex items-center gap-2 text-xs font-semibold"
                 >
                   Lihat Undangan
                   <ExternalLink size={13} aria-hidden="true" />
@@ -812,7 +812,7 @@ export function CustomerAssistedEditorClient({
                 <button
                   type="button"
                   onClick={() => setPreviewOpen(true)}
-                  className="ws-btn-secondary !min-h-[42px] px-4 inline-flex items-center gap-2 text-xs font-medium"
+                  className="ws-btn-secondary !min-h-[44px] sm:!min-h-[42px] px-4 inline-flex items-center gap-2 text-xs font-medium"
                 >
                   <Eye size={14} aria-hidden="true" />
                   Pratinjau
@@ -834,7 +834,7 @@ export function CustomerAssistedEditorClient({
               </div>
               {designLabel ? (
                 <div className="sm:text-right">
-                  <p className="text-[11px] text-[var(--ws-text-muted)]">
+                  <p className="text-xs text-[var(--ws-text-muted)]">
                     Desain pilihan
                   </p>
                   <p className="text-sm font-semibold text-[var(--ws-text)] leading-tight">
@@ -894,7 +894,7 @@ export function CustomerAssistedEditorClient({
                   type="button"
                   aria-current={isActive ? "page" : undefined}
                   onClick={() => setPrepareSubTab(key)}
-                  className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 flex-1 sm:flex-none px-3.5 min-h-[38px] rounded-[9px] text-[13px] transition-colors ${
+                  className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 flex-1 sm:flex-none px-3.5 min-h-[44px] sm:min-h-[38px] rounded-[9px] text-sm sm:text-[13px] transition-colors ${
                     isActive
                       ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
                       : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] font-medium"
@@ -921,7 +921,7 @@ export function CustomerAssistedEditorClient({
                   type="button"
                   aria-current={isActive ? "page" : undefined}
                   onClick={() => setManageSubTab(key)}
-                  className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 px-3.5 min-h-[38px] rounded-[9px] text-[13px] transition-colors ${
+                  className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 px-3.5 min-h-[44px] sm:min-h-[38px] rounded-[9px] text-sm sm:text-[13px] transition-colors ${
                     isActive
                       ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
                       : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] font-medium"
@@ -1081,7 +1081,7 @@ export function CustomerAssistedEditorClient({
           {/* Miniature live cover summary so clients see immediate context */}
           <div className="rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="min-w-0 space-y-0.5">
-              <p className="text-[11px] font-medium text-[var(--ws-text-muted)]">
+              <p className="text-xs font-medium text-[var(--ws-text-muted)]">
                 Ringkasan undangan Anda
               </p>
               <p className="font-editorial-specimen text-2xl text-[var(--ws-text)] leading-tight truncate">
@@ -1097,7 +1097,7 @@ export function CustomerAssistedEditorClient({
               <button
                 type="button"
                 onClick={() => setPreviewOpen(true)}
-                className="ws-btn-soft !min-h-[42px] !px-4 !text-xs font-semibold shrink-0"
+                className="ws-btn-soft !min-h-[44px] sm:!min-h-[42px] !px-4 !text-xs font-semibold shrink-0"
               >
                 <Eye size={14} aria-hidden="true" />
                 Lihat Hasil
@@ -1380,7 +1380,7 @@ export function CustomerAssistedEditorClient({
                               type="button"
                               aria-pressed={selected}
                               onClick={() => updateEventField(idx, { timeText: slot })}
-                              className={`min-h-[36px] px-2.5 rounded-lg border text-xs font-medium tabular-nums transition-colors ${
+                              className={`min-h-[44px] sm:min-h-[36px] px-2.5 rounded-lg border text-xs font-medium tabular-nums transition-colors ${
                                 selected
                                   ? "border-[var(--ws-primary)] bg-[var(--ws-primary)] text-white"
                                   : "border-[var(--ws-border)] bg-[var(--ws-surface)] text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)]"
@@ -1460,7 +1460,7 @@ export function CustomerAssistedEditorClient({
                   setLibraryCategory("all");
                   setLibraryOpen(true);
                 }}
-                className="ws-btn-soft !min-h-[40px] !px-3.5 !text-xs font-semibold"
+                className="ws-btn-soft !min-h-[44px] sm:!min-h-[40px] !px-3.5 !text-xs font-semibold"
               >
                 <BookOpen size={13} aria-hidden="true" />
                 Semua Pilihan Kata
@@ -1478,7 +1478,7 @@ export function CustomerAssistedEditorClient({
                     key={pack.id}
                     type="button"
                     onClick={() => handleSelectCopyPack(pack)}
-                    className="min-h-[38px] px-3 rounded-xl border border-[var(--ws-border)] bg-[var(--ws-canvas)] hover:bg-[var(--ws-soft)] hover:border-[var(--ws-primary)] text-xs font-medium text-[var(--ws-text)] transition-colors text-left"
+                    className="min-h-[44px] sm:min-h-[38px] px-3 rounded-xl border border-[var(--ws-border)] bg-[var(--ws-canvas)] hover:bg-[var(--ws-soft)] hover:border-[var(--ws-primary)] text-xs font-medium text-[var(--ws-text)] transition-colors text-left"
                   >
                     {pack.name}
                   </button>
@@ -1633,7 +1633,7 @@ export function CustomerAssistedEditorClient({
               <button
                 type="button"
                 onClick={() => window.location.reload()}
-                className="ws-btn-secondary !min-h-[40px] !px-4 !text-xs shrink-0"
+                className="ws-btn-secondary !min-h-[44px] sm:!min-h-[40px] !px-4 !text-xs shrink-0"
               >
                 <RefreshCw size={14} aria-hidden="true" />
                 Muat ulang
@@ -1761,7 +1761,7 @@ export function CustomerAssistedEditorClient({
                   </div>
                   <label
                     htmlFor={`share-photo-${item.slot}`}
-                    className={`ws-btn-secondary w-full !min-h-[42px] !text-xs cursor-pointer ${
+                    className={`ws-btn-secondary w-full !min-h-[44px] sm:!min-h-[42px] !text-xs cursor-pointer ${
                       uploadingSlot === item.slot ? "opacity-60 pointer-events-none" : ""
                     }`}
                   >
@@ -1802,7 +1802,7 @@ export function CustomerAssistedEditorClient({
                   </div>
                   <label
                     htmlFor="share-photo-gallery"
-                    className={`ws-btn-secondary !min-h-[42px] !text-xs cursor-pointer shrink-0 ${
+                    className={`ws-btn-secondary !min-h-[44px] sm:!min-h-[42px] !text-xs cursor-pointer shrink-0 ${
                       uploadingSlot === "gallery" ||
                       media.galleryCount >= MAX_ASSISTED_GALLERY_COUNT
                         ? "opacity-60 pointer-events-none"
@@ -1888,7 +1888,7 @@ export function CustomerAssistedEditorClient({
               <button
                 type="button"
                 onClick={() => setPreviewOpen(true)}
-                className="ws-btn-secondary !min-h-[36px] !px-3 !text-xs"
+                className="ws-btn-secondary !min-h-[44px] sm:!min-h-[36px] !px-3 !text-xs"
               >
                 Layar penuh
               </button>
@@ -1933,19 +1933,19 @@ export function CustomerAssistedEditorClient({
           role="dialog"
           aria-modal="true"
           aria-label="Pratinjau langsung undangan"
-          className="fixed inset-0 z-50 flex flex-col bg-black/65 backdrop-blur-[2px] p-3 sm:p-6"
+          className="fixed inset-0 z-50 flex flex-col bg-black/65 backdrop-blur-[2px] p-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-6"
           onClick={(e) => {
             if (e.target === e.currentTarget) setPreviewOpen(false);
           }}
         >
           <div className="mx-auto w-full max-w-md flex-1 min-h-0 flex flex-col rounded-2xl bg-[var(--ws-surface)] overflow-hidden shadow-2xl">
-            <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-[var(--ws-border-subtle)] bg-[var(--ws-surface)]">
+            <div className="shrink-0 flex items-center justify-between gap-2 px-4 py-3 border-b border-[var(--ws-border-subtle)] bg-[var(--ws-surface)]">
               <div className="inline-flex rounded-[10px] bg-[var(--ws-soft)] p-0.5">
                 <button
                   type="button"
                   aria-pressed={previewScreen === "cover"}
                   onClick={() => setPreviewScreen("cover")}
-                  className={`px-3 py-1.5 rounded-[8px] text-xs font-medium transition-colors ${
+                  className={`min-h-[44px] sm:min-h-0 px-3 py-1.5 rounded-[8px] text-xs font-medium transition-colors ${
                     previewScreen === "cover"
                       ? "bg-[var(--ws-surface)] text-[var(--ws-text)] shadow-sm"
                       : "text-[var(--ws-text-secondary)]"
@@ -1957,7 +1957,7 @@ export function CustomerAssistedEditorClient({
                   type="button"
                   aria-pressed={previewScreen === "content"}
                   onClick={() => setPreviewScreen("content")}
-                  className={`px-3 py-1.5 rounded-[8px] text-xs font-medium transition-colors ${
+                  className={`min-h-[44px] sm:min-h-0 px-3 py-1.5 rounded-[8px] text-xs font-medium transition-colors ${
                     previewScreen === "content"
                       ? "bg-[var(--ws-surface)] text-[var(--ws-text)] shadow-sm"
                       : "text-[var(--ws-text-secondary)]"

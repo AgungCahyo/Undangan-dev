@@ -593,7 +593,7 @@ export function ResellerPointsPanel({
                         <p className="text-sm font-semibold text-[var(--ws-text)] truncate">
                           {ord.packageName}
                         </p>
-                        <p className="font-mono text-[11px] text-[var(--ws-text-muted)]">
+                        <p className="font-mono text-xs text-[var(--ws-text-muted)]">
                           {ord.orderCode}
                         </p>
                       </div>
@@ -867,7 +867,7 @@ export function ResellerPointsPanel({
                         {row.points}
                       </span>
                     </div>
-                    <p className="text-[11px] text-[var(--ws-text-muted)] tabular-nums">
+                    <p className="text-xs text-[var(--ws-text-muted)] tabular-nums">
                       {formatDateTime(row.createdAt)} · Saldo {formatPoints(row.balanceAfterPoints)}
                     </p>
                   </li>

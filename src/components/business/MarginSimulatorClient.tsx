@@ -67,7 +67,7 @@ export function MarginSimulatorClient() {
               step={10000}
               value={sellPrice}
               onChange={(e) => setSellPrice(Number(e.target.value))}
-              className="w-full border border-[var(--border)] bg-[var(--bg-primary)] px-3.5 py-2.5 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
+              className="w-full min-h-[44px] sm:min-h-0 border border-[var(--border)] bg-[var(--bg-primary)] px-3.5 py-2.5 font-body !text-base sm:!text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
             />
           </div>
 
@@ -85,7 +85,7 @@ export function MarginSimulatorClient() {
               step={10000}
               value={platformCost}
               onChange={(e) => setPlatformCost(Number(e.target.value))}
-              className="w-full border border-[var(--border)] bg-[var(--bg-primary)] px-3.5 py-2.5 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
+              className="w-full min-h-[44px] sm:min-h-0 border border-[var(--border)] bg-[var(--bg-primary)] px-3.5 py-2.5 font-body !text-base sm:!text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
             />
           </div>
 
@@ -116,7 +116,7 @@ export function MarginSimulatorClient() {
         <div className="md:col-span-5 p-6 bg-[var(--bg-primary)]/50 flex flex-col justify-between gap-6">
           <div className="space-y-4">
             <div className="border-b border-[var(--border-subtle)] pb-3">
-              <p className="font-body text-[11px] uppercase tracking-[0.12em] text-[var(--text-tertiary)]">
+              <p className="font-body text-xs uppercase tracking-[0.12em] text-[var(--text-tertiary)]">
                 Selisih per Undangan
               </p>
               <p

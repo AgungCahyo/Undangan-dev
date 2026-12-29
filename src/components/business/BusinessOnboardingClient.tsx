@@ -383,7 +383,7 @@ export function BusinessOnboardingClient({
               key={step.num}
               className="flex items-center gap-2.5 text-[var(--text-primary)]"
             >
-              <span className="font-mono text-[11px] text-[var(--accent)] shrink-0">
+              <span className="font-mono text-xs text-[var(--accent)] shrink-0">
                 {step.num}
               </span>
               <span className="truncate">{step.label}</span>
@@ -512,7 +512,7 @@ export function BusinessOnboardingClient({
                             type="button"
                             disabled={payingOrderId === ord.id}
                             onClick={() => void payOrderWithMidtrans(ord.id, ord.orderCode)}
-                            className="ws-btn-primary min-h-[40px] px-4 text-xs whitespace-nowrap"
+                            className="ws-btn-primary min-h-[44px] sm:min-h-[40px] px-4 text-xs whitespace-nowrap"
                           >
                             {payingOrderId === ord.id ? "Membuka..." : "Lanjutkan Pembayaran"}
                           </button>
@@ -522,7 +522,7 @@ export function BusinessOnboardingClient({
                             href={redirectUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="ws-btn-secondary min-h-[40px] px-3.5 inline-flex items-center gap-1 text-xs"
+                            className="ws-btn-secondary min-h-[44px] sm:min-h-[40px] px-3.5 inline-flex items-center gap-1 text-xs"
                           >
                             Halaman Bayar
                             <ExternalLink size={12} aria-hidden="true" />
@@ -532,7 +532,7 @@ export function BusinessOnboardingClient({
                           type="button"
                           disabled={syncingOrderId === ord.id}
                           onClick={() => void syncOrderStatus(ord.id)}
-                          className="ws-btn-secondary min-h-[40px] px-3.5 inline-flex items-center gap-1.5 text-xs whitespace-nowrap"
+                          className="ws-btn-secondary min-h-[44px] sm:min-h-[40px] px-3.5 inline-flex items-center gap-1.5 text-xs whitespace-nowrap"
                         >
                           <RefreshCw
                             size={12}

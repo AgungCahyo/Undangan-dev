@@ -215,7 +215,7 @@ export function ResellerPhotoAddonsPanel({
           onClick={() => void fetchAddons(effectiveInvId)}
           aria-label="Segarkan layanan tambahan"
           title="Segarkan"
-          className="ws-btn-secondary !px-2.5 !min-h-[38px] !min-w-[38px] shrink-0"
+          className="ws-btn-secondary !px-2.5 !min-h-[44px] !min-w-[44px] sm:!min-h-[38px] sm:!min-w-[38px] shrink-0"
           disabled={loading}
         >
           <RefreshCw size={15} className={loading ? "animate-spin" : ""} aria-hidden="true" />
@@ -243,7 +243,7 @@ export function ResellerPhotoAddonsPanel({
             <div className="md:col-span-7 space-y-1.5">
               {lockedInvitationId && selectedInvitation ? (
                 <div className="rounded-[12px] border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] px-3.5 py-2.5">
-                  <p className="text-[11px] font-medium text-[var(--ws-text-muted)]">
+                  <p className="text-xs font-medium text-[var(--ws-text-muted)]">
                     Undangan terpilih
                   </p>
                   <p className="text-sm font-semibold text-[var(--ws-text)] truncate">
@@ -278,7 +278,7 @@ export function ResellerPhotoAddonsPanel({
             </div>
             <div className="md:col-span-5 grid grid-cols-2 gap-3 rounded-[12px] border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] px-4 py-2.5">
               <div className="space-y-0.5">
-                <p className="text-[11px] text-[var(--ws-text-muted)] flex items-center gap-1">
+                <p className="text-xs text-[var(--ws-text-muted)] flex items-center gap-1">
                   <Camera size={12} aria-hidden="true" />
                   PhotoBooth
                 </p>
@@ -292,7 +292,7 @@ export function ResellerPhotoAddonsPanel({
                 )}
               </div>
               <div className="space-y-0.5 border-l border-[var(--ws-border-subtle)] pl-3">
-                <p className="text-[11px] text-[var(--ws-text-muted)] flex items-center gap-1">
+                <p className="text-xs text-[var(--ws-text-muted)] flex items-center gap-1">
                   <MonitorPlay size={12} aria-hidden="true" />
                   PhotoWall
                 </p>

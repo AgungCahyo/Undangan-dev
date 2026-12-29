@@ -211,13 +211,13 @@ export function ResellerInvitationCard({
             <button
               type="button"
               onClick={() => onOpenDetail(inv)}
-              className="ws-btn-primary !min-h-[40px] !px-4 !text-[13px]"
+              className="ws-btn-primary !min-h-[44px] sm:!min-h-[40px] !px-4 !text-[13px]"
             >
               Detail
             </button>
             <Link
               href={`/dashboard/${inv.id}`}
-              className="ws-btn-secondary !min-h-[40px] !px-3.5 !text-[13px]"
+              className="ws-btn-secondary !min-h-[44px] sm:!min-h-[40px] !px-3.5 !text-[13px]"
             >
               <Pencil size={14} aria-hidden="true" />
               Edit
@@ -225,7 +225,7 @@ export function ResellerInvitationCard({
             <button
               type="button"
               onClick={() => onCopyLink(inv)}
-              className="ws-btn-secondary !min-h-[40px] !px-3.5 !text-[13px]"
+              className="ws-btn-secondary !min-h-[44px] sm:!min-h-[40px] !px-3.5 !text-[13px]"
             >
               {copied ? (
                 <>
@@ -241,7 +241,7 @@ export function ResellerInvitationCard({
             </button>
             <Link
               href={`/dashboard/${inv.id}?tab=operations`}
-              className="ws-btn-secondary !min-h-[40px] !px-3.5 !text-[13px] hidden sm:inline-flex"
+              className="ws-btn-secondary !min-h-[44px] sm:!min-h-[40px] !px-3.5 !text-[13px] hidden sm:inline-flex"
             >
               <Users size={14} aria-hidden="true" />
               Tamu
@@ -253,7 +253,7 @@ export function ResellerInvitationCard({
               type="button"
               disabled={isSuspended}
               onClick={() => onPublish(inv, "reactivate")}
-              className="ws-btn-primary !min-h-[40px] !px-4 !text-[13px]"
+              className="ws-btn-primary !min-h-[44px] sm:!min-h-[40px] !px-4 !text-[13px]"
             >
               <RotateCw size={14} aria-hidden="true" />
               Aktifkan ulang
@@ -261,13 +261,13 @@ export function ResellerInvitationCard({
             <button
               type="button"
               onClick={() => onOpenDetail(inv)}
-              className="ws-btn-secondary !min-h-[40px] !px-3.5 !text-[13px]"
+              className="ws-btn-secondary !min-h-[44px] sm:!min-h-[40px] !px-3.5 !text-[13px]"
             >
               Detail
             </button>
             <Link
               href={`/dashboard/${inv.id}`}
-              className="ws-btn-secondary !min-h-[40px] !px-3.5 !text-[13px]"
+              className="ws-btn-secondary !min-h-[44px] sm:!min-h-[40px] !px-3.5 !text-[13px]"
             >
               <Pencil size={14} aria-hidden="true" />
               Edit
@@ -277,7 +277,7 @@ export function ResellerInvitationCard({
           <>
             <Link
               href={`/dashboard/${inv.id}`}
-              className="ws-btn-primary !min-h-[40px] !px-4 !text-[13px]"
+              className="ws-btn-primary !min-h-[44px] sm:!min-h-[40px] !px-4 !text-[13px]"
             >
               <Pencil size={14} aria-hidden="true" />
               Lanjutkan edit
@@ -286,7 +286,7 @@ export function ResellerInvitationCard({
               type="button"
               disabled={isSuspended}
               onClick={() => onPublish(inv, "publish")}
-              className="ws-btn-secondary !min-h-[40px] !px-3.5 !text-[13px]"
+              className="ws-btn-secondary !min-h-[44px] sm:!min-h-[40px] !px-3.5 !text-[13px]"
             >
               <Send size={14} aria-hidden="true" />
               Terbitkan
@@ -294,7 +294,7 @@ export function ResellerInvitationCard({
             <button
               type="button"
               onClick={() => onOpenDetail(inv)}
-              className="ws-btn-secondary !min-h-[40px] !px-3.5 !text-[13px]"
+              className="ws-btn-secondary !min-h-[44px] sm:!min-h-[40px] !px-3.5 !text-[13px]"
             >
               Detail
             </button>
@@ -304,7 +304,7 @@ export function ResellerInvitationCard({
         <details className="relative ml-auto">
           <summary
             aria-label={`Menu lainnya untuk ${inv.title}`}
-            className="list-none cursor-pointer ws-btn-soft !min-h-[40px] !w-10 !px-0"
+            className="list-none cursor-pointer ws-btn-soft !min-h-[44px] sm:!min-h-[40px] !min-w-[44px] sm:!w-10 !px-0"
           >
             <MoreHorizontal size={16} aria-hidden="true" />
           </summary>
@@ -312,13 +312,13 @@ export function ResellerInvitationCard({
             <button
               type="button"
               onClick={() => onOpenDetail(inv)}
-              className="px-3.5 min-h-[40px] text-left text-[13px] font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] inline-flex items-center gap-2.5"
+              className="px-3.5 min-h-[44px] sm:min-h-[40px] text-left text-[13px] font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] inline-flex items-center gap-2.5"
             >
               Ringkasan &amp; tautan client
             </button>
             <Link
               href={`/dashboard/${inv.id}?tab=operations`}
-              className="px-3.5 min-h-[40px] text-[13px] font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] inline-flex items-center gap-2.5 sm:hidden"
+              className="px-3.5 min-h-[44px] sm:min-h-[40px] text-[13px] font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] inline-flex items-center gap-2.5 sm:hidden"
             >
               <Users size={14} className="text-[var(--ws-text-muted)]" aria-hidden="true" />
               Daftar tamu &amp; RSVP
@@ -328,7 +328,7 @@ export function ResellerInvitationCard({
                 href={`/i/${inv.slug}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-3.5 min-h-[40px] text-[13px] font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] inline-flex items-center gap-2.5"
+                className="px-3.5 min-h-[44px] sm:min-h-[40px] text-[13px] font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] inline-flex items-center gap-2.5"
               >
                 <ExternalLink size={14} className="text-[var(--ws-text-muted)]" aria-hidden="true" />
                 Pratinjau publik
@@ -336,7 +336,7 @@ export function ResellerInvitationCard({
             ) : null}
             <Link
               href={`/dashboard/${inv.id}/publish`}
-              className="px-3.5 min-h-[40px] text-[13px] font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] inline-flex items-center gap-2.5"
+              className="px-3.5 min-h-[44px] sm:min-h-[40px] text-[13px] font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] inline-flex items-center gap-2.5"
             >
               Publikasi &amp; masa aktif
             </Link>

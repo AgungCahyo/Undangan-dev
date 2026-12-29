@@ -160,7 +160,7 @@ export function ShareWishesModerationPanel({ token }: { token: string }) {
                 key={key}
                 type="button"
                 onClick={() => setFilter(key)}
-                className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium border whitespace-nowrap shrink-0 transition-colors tabular-nums ${
+                className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium border whitespace-nowrap shrink-0 transition-colors tabular-nums ${
                   filter === key
                     ? "border-[var(--ws-primary)] bg-[var(--ws-primary)] text-white"
                     : "border-[var(--ws-border-subtle)] text-[var(--ws-text-secondary)] hover:border-[var(--ws-border)]"
@@ -174,7 +174,7 @@ export function ShareWishesModerationPanel({ token }: { token: string }) {
             type="button"
             onClick={() => void loadWishes()}
             disabled={loading}
-            className="ws-btn-secondary !min-h-[36px] !px-3 !text-xs inline-flex items-center gap-1.5"
+            className="ws-btn-secondary !min-h-[44px] sm:!min-h-[36px] !px-3 !text-xs inline-flex items-center gap-1.5"
           >
             <RefreshCw size={13} className={loading ? "animate-spin" : ""} aria-hidden="true" />
             Muat ulang
@@ -237,7 +237,7 @@ export function ShareWishesModerationPanel({ token }: { token: string }) {
                       type="button"
                       disabled={isBusy}
                       onClick={() => void handleModerate(wish.id, "approved")}
-                      className="ws-btn-secondary !min-h-[38px] !px-3.5 !text-xs inline-flex items-center gap-1.5 disabled:opacity-60"
+                      className="ws-btn-secondary !min-h-[44px] sm:!min-h-[38px] !px-3.5 !text-xs inline-flex items-center gap-1.5 disabled:opacity-60"
                     >
                       {wish.status === "pending" ? <Check size={13} aria-hidden="true" /> : <Eye size={13} aria-hidden="true" />}
                       {wish.status === "pending" ? "Setujui" : "Tampilkan"}
@@ -248,7 +248,7 @@ export function ShareWishesModerationPanel({ token }: { token: string }) {
                       type="button"
                       disabled={isBusy}
                       onClick={() => void handleModerate(wish.id, "hidden")}
-                      className="ws-btn-secondary !min-h-[38px] !px-3.5 !text-xs inline-flex items-center gap-1.5 disabled:opacity-60"
+                      className="ws-btn-secondary !min-h-[44px] sm:!min-h-[38px] !px-3.5 !text-xs inline-flex items-center gap-1.5 disabled:opacity-60"
                     >
                       <EyeOff size={13} aria-hidden="true" />
                       Sembunyikan
@@ -379,7 +379,7 @@ export function SharePhotoWallModerationPanel({
             href={`/i/${invitationSlug}/wall`}
             target="_blank"
             rel="noopener noreferrer"
-            className="ws-btn-secondary !min-h-[40px] !px-3.5 !text-xs inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+            className="ws-btn-secondary !min-h-[44px] sm:!min-h-[40px] !px-3.5 !text-xs inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
           >
             Buka Layar PhotoWall
             <ExternalLink size={12} aria-hidden="true" />
@@ -402,7 +402,7 @@ export function SharePhotoWallModerationPanel({
                 key={key}
                 type="button"
                 onClick={() => setFilter(key)}
-                className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium border whitespace-nowrap shrink-0 transition-colors tabular-nums ${
+                className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium border whitespace-nowrap shrink-0 transition-colors tabular-nums ${
                   filter === key
                     ? "border-[var(--ws-primary)] bg-[var(--ws-primary)] text-white"
                     : "border-[var(--ws-border-subtle)] text-[var(--ws-text-secondary)] hover:border-[var(--ws-border)]"
@@ -416,7 +416,7 @@ export function SharePhotoWallModerationPanel({
             type="button"
             onClick={() => void loadPhotos()}
             disabled={loading}
-            className="ws-btn-secondary !min-h-[36px] !px-3 !text-xs inline-flex items-center gap-1.5"
+            className="ws-btn-secondary !min-h-[44px] sm:!min-h-[36px] !px-3 !text-xs inline-flex items-center gap-1.5"
           >
             <RefreshCw size={13} className={loading ? "animate-spin" : ""} aria-hidden="true" />
             Muat ulang
@@ -469,7 +469,7 @@ export function SharePhotoWallModerationPanel({
                       <p className="text-xs sm:text-sm font-semibold text-[var(--ws-text)] truncate">
                         {photo.guest_name || "Tamu Undangan"}
                       </p>
-                      <p className="text-[11px] text-[var(--ws-text-muted)] tabular-nums">
+                      <p className="text-xs text-[var(--ws-text-muted)] tabular-nums">
                         <span className={statusClass(photo.status)}>{statusLabel(photo.status)}</span>
                       </p>
                     </div>
@@ -479,7 +479,7 @@ export function SharePhotoWallModerationPanel({
                           type="button"
                           disabled={isBusy}
                           onClick={() => void handleModerate(photo.id, "approved")}
-                          className="ws-btn-secondary w-full !min-h-[36px] !px-2 !text-xs inline-flex items-center justify-center gap-1 disabled:opacity-60"
+                          className="ws-btn-secondary w-full !min-h-[44px] sm:!min-h-[36px] !px-2 !text-xs inline-flex items-center justify-center gap-1 disabled:opacity-60"
                         >
                           {photo.status === "pending" ? <Check size={12} aria-hidden="true" /> : <Eye size={12} aria-hidden="true" />}
                           {photo.status === "pending" ? "Setujui" : "Tampilkan"}
@@ -490,7 +490,7 @@ export function SharePhotoWallModerationPanel({
                           type="button"
                           disabled={isBusy}
                           onClick={() => void handleModerate(photo.id, "hidden")}
-                          className="ws-btn-secondary w-full !min-h-[36px] !px-2 !text-xs inline-flex items-center justify-center gap-1 disabled:opacity-60"
+                          className="ws-btn-secondary w-full !min-h-[44px] sm:!min-h-[36px] !px-2 !text-xs inline-flex items-center justify-center gap-1 disabled:opacity-60"
                         >
                           <EyeOff size={12} aria-hidden="true" />
                           Sembunyikan

@@ -76,7 +76,7 @@ export function ResellerInvitationDetail({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 min-h-[40px] px-2 -ml-2 rounded-[10px] text-sm font-medium text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] hover:bg-[var(--ws-soft)] transition-colors"
+          className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-2 -ml-2 rounded-[10px] text-sm font-medium text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] hover:bg-[var(--ws-soft)] transition-colors"
         >
           <ArrowLeft size={16} aria-hidden="true" />
           Kembali ke daftar undangan
@@ -136,7 +136,7 @@ export function ResellerInvitationDetail({
         {/* Public link copy bar */}
         <div className="rounded-[12px] bg-[var(--ws-canvas)] border border-[var(--ws-border-subtle)] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-medium text-[var(--ws-text-muted)]">Tautan publik</p>
+            <p className="text-xs font-medium text-[var(--ws-text-muted)]">Tautan publik</p>
             <p className="font-mono text-xs sm:text-[13px] text-[var(--ws-text)] truncate">
               {publicPath}
             </p>
@@ -381,7 +381,7 @@ export function ResellerInvitationDetail({
                       <p className="text-sm font-medium text-[var(--ws-text)] truncate">
                         {link.label}
                       </p>
-                      <p className="text-[11px] text-[var(--ws-text-secondary)]">
+                      <p className="text-xs text-[var(--ws-text-secondary)]">
                         {formatEditLinkScopeSummary(link.scopes)}
                       </p>
                     </div>
@@ -390,7 +390,7 @@ export function ResellerInvitationDetail({
                       label={link.active ? "Aktif" : link.revokedAt ? "Dicabut" : "Berakhir"}
                     />
                   </div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--ws-text-muted)] tabular-nums">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ws-text-muted)] tabular-nums">
                     <span>
                       {link.expiryMode === "event_plus_30"
                         ? `Acara +30h (s.d. ${formatIdDateShort(link.expiresAt)})`

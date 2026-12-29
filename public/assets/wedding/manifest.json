@@ -1,0 +1,423 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-29T03:00:01.873Z",
+  "generationNote": "6 unique fictional Indonesian wedding hero photographs were generated via generate_image (tool rate-limit cap of 6 calls per request). Art-directed crops and OG cards are honestly labeled source: 'derived_crop'. Secondary scene prompts are saved under plannedSecondaryPrompts for a future batch.",
+  "platformDefaultOg": {
+    "path": "/og-image.jpg",
+    "backupPath": "/assets/wedding/social/kalanikah-og-default.jpg",
+    "width": 1200,
+    "height": 630,
+    "format": "jpeg",
+    "source": "derived_crop"
+  },
+  "templates": [
+    {
+      "templateId": "botanical-sage",
+      "label": "Botanical Sage",
+      "fictionalCouple": "Nadia & Dimas",
+      "sourceMaster": "src/assets/images/wedding_botanical_sage_1798513162126.jpg",
+      "assets": {
+        "masterHero": {
+          "path": "/assets/wedding/botanical-sage/master-hero.jpg",
+          "source": "ai_generated_master",
+          "width": 896,
+          "height": 1200
+        },
+        "hero": {
+          "path": "/assets/wedding/botanical-sage/hero.webp",
+          "source": "ai_generated_master",
+          "width": 960,
+          "height": 1280
+        },
+        "portraitCloseup": {
+          "path": "/assets/wedding/botanical-sage/portrait-closeup.webp",
+          "source": "derived_crop",
+          "width": 760,
+          "height": 950
+        },
+        "portraitBride": {
+          "path": "/assets/wedding/botanical-sage/portrait-bride.webp",
+          "source": "derived_crop",
+          "width": 640,
+          "height": 800
+        },
+        "portraitGroom": {
+          "path": "/assets/wedding/botanical-sage/portrait-groom.webp",
+          "source": "derived_crop",
+          "width": 640,
+          "height": 800
+        },
+        "momentWide": {
+          "path": "/assets/wedding/botanical-sage/moment-wide.webp",
+          "source": "derived_crop",
+          "width": 1200,
+          "height": 760
+        },
+        "detailSquare": {
+          "path": "/assets/wedding/botanical-sage/detail-square.webp",
+          "source": "derived_crop",
+          "width": 800,
+          "height": 800
+        },
+        "ogCard": {
+          "path": "/assets/wedding/social/og-botanical-sage.jpg",
+          "source": "derived_crop",
+          "width": 1200,
+          "height": 630
+        }
+      },
+      "plannedSecondaryPrompts": [
+        "Detail close-up of white garden roses, olive leaves, and wedding rings on sage linen paper, natural morning light",
+        "Wide shot of intimate glass conservatory reception long table with sage linen napkins and tapered ivory candles",
+        "Candid portrait of bride walking along stone garden path holding organic white bouquet"
+      ]
+    },
+    {
+      "templateId": "editorial-gold",
+      "label": "Editorial Gold",
+      "fictionalCouple": "Laras & Ardian",
+      "sourceMaster": "src/assets/images/wedding_editorial_gold_1798513162625.jpg",
+      "assets": {
+        "masterHero": {
+          "path": "/assets/wedding/editorial-gold/master-hero.jpg",
+          "source": "ai_generated_master",
+          "width": 896,
+          "height": 1200
+        },
+        "hero": {
+          "path": "/assets/wedding/editorial-gold/hero.webp",
+          "source": "ai_generated_master",
+          "width": 960,
+          "height": 1280
+        },
+        "portraitCloseup": {
+          "path": "/assets/wedding/editorial-gold/portrait-closeup.webp",
+          "source": "derived_crop",
+          "width": 760,
+          "height": 950
+        },
+        "portraitBride": {
+          "path": "/assets/wedding/editorial-gold/portrait-bride.webp",
+          "source": "derived_crop",
+          "width": 640,
+          "height": 800
+        },
+        "portraitGroom": {
+          "path": "/assets/wedding/editorial-gold/portrait-groom.webp",
+          "source": "derived_crop",
+          "width": 640,
+          "height": 800
+        },
+        "momentWide": {
+          "path": "/assets/wedding/editorial-gold/moment-wide.webp",
+          "source": "derived_crop",
+          "width": 1200,
+          "height": 760
+        },
+        "detailSquare": {
+          "path": "/assets/wedding/editorial-gold/detail-square.webp",
+          "source": "derived_crop",
+          "width": 800,
+          "height": 800
+        },
+        "ogCard": {
+          "path": "/assets/wedding/social/og-editorial-gold.jpg",
+          "source": "derived_crop",
+          "width": 1200,
+          "height": 630
+        }
+      },
+      "plannedSecondaryPrompts": [
+        "Editorial flatlay of cream letterpress invitation suite, wax seal, calla lilies, and gold wedding bands on marble",
+        "Grand ballroom dining table with antique gold flatware, crystal stemware, and soft candlelight",
+        "Wide black-and-white style candid moment of couple walking down limestone staircase"
+      ]
+    },
+    {
+      "templateId": "minimal-ivory",
+      "label": "Minimal Ivory",
+      "fictionalCouple": "Clara & Reza",
+      "sourceMaster": "src/assets/images/wedding_minimal_ivory_1798513163156.jpg",
+      "assets": {
+        "masterHero": {
+          "path": "/assets/wedding/minimal-ivory/master-hero.jpg",
+          "source": "ai_generated_master",
+          "width": 896,
+          "height": 1200
+        },
+        "hero": {
+          "path": "/assets/wedding/minimal-ivory/hero.webp",
+          "source": "ai_generated_master",
+          "width": 960,
+          "height": 1280
+        },
+        "portraitCloseup": {
+          "path": "/assets/wedding/minimal-ivory/portrait-closeup.webp",
+          "source": "derived_crop",
+          "width": 760,
+          "height": 950
+        },
+        "portraitBride": {
+          "path": "/assets/wedding/minimal-ivory/portrait-bride.webp",
+          "source": "derived_crop",
+          "width": 640,
+          "height": 800
+        },
+        "portraitGroom": {
+          "path": "/assets/wedding/minimal-ivory/portrait-groom.webp",
+          "source": "derived_crop",
+          "width": 640,
+          "height": 800
+        },
+        "momentWide": {
+          "path": "/assets/wedding/minimal-ivory/moment-wide.webp",
+          "source": "derived_crop",
+          "width": 1200,
+          "height": 760
+        },
+        "detailSquare": {
+          "path": "/assets/wedding/minimal-ivory/detail-square.webp",
+          "source": "derived_crop",
+          "width": 800,
+          "height": 800
+        },
+        "ogCard": {
+          "path": "/assets/wedding/social/og-minimal-ivory.jpg",
+          "source": "derived_crop",
+          "width": 1200,
+          "height": 630
+        }
+      },
+      "plannedSecondaryPrompts": [
+        "Minimalist still life of two gold rings on travertine stone beside ivory sheer linen curtain",
+        "Close-up of hands holding modest ivory silk bridal bouquet against limewash plaster wall",
+        "Serene quiet studio table with single ceramic vase and white ranunculus"
+      ]
+    },
+    {
+      "templateId": "rose-terracotta",
+      "label": "Rose Terracotta",
+      "fictionalCouple": "Amara & Bima",
+      "sourceMaster": "src/assets/images/wedding_rose_terracotta_1798513164508.jpg",
+      "assets": {
+        "masterHero": {
+          "path": "/assets/wedding/rose-terracotta/master-hero.jpg",
+          "source": "ai_generated_master",
+          "width": 896,
+          "height": 1200
+        },
+        "hero": {
+          "path": "/assets/wedding/rose-terracotta/hero.webp",
+          "source": "ai_generated_master",
+          "width": 960,
+          "height": 1280
+        },
+        "portraitCloseup": {
+          "path": "/assets/wedding/rose-terracotta/portrait-closeup.webp",
+          "source": "derived_crop",
+          "width": 760,
+          "height": 950
+        },
+        "portraitBride": {
+          "path": "/assets/wedding/rose-terracotta/portrait-bride.webp",
+          "source": "derived_crop",
+          "width": 640,
+          "height": 800
+        },
+        "portraitGroom": {
+          "path": "/assets/wedding/rose-terracotta/portrait-groom.webp",
+          "source": "derived_crop",
+          "width": 640,
+          "height": 800
+        },
+        "momentWide": {
+          "path": "/assets/wedding/rose-terracotta/moment-wide.webp",
+          "source": "derived_crop",
+          "width": 1200,
+          "height": 760
+        },
+        "detailSquare": {
+          "path": "/assets/wedding/rose-terracotta/detail-square.webp",
+          "source": "derived_crop",
+          "width": 800,
+          "height": 800
+        },
+        "ogCard": {
+          "path": "/assets/wedding/social/og-rose-terracotta.jpg",
+          "source": "derived_crop",
+          "width": 1200,
+          "height": 630
+        }
+      },
+      "plannedSecondaryPrompts": [
+        "Outdoor sunset courtyard dinner table with terracotta linen runner, dusty roses, and ceramic vessels",
+        "Flatlay of hand-torn cotton paper invitation, dried olive sprig, and dusty rose silk ribbon",
+        "Warm golden hour close-up of peach ranunculus bridal bouquet on limestone steps"
+      ]
+    },
+    {
+      "templateId": "coastal-navy",
+      "label": "Coastal Navy",
+      "fictionalCouple": "Dina & Kevin",
+      "sourceMaster": "src/assets/images/wedding_coastal_navy_1798513165274.jpg",
+      "assets": {
+        "masterHero": {
+          "path": "/assets/wedding/coastal-navy/master-hero.jpg",
+          "source": "ai_generated_master",
+          "width": 896,
+          "height": 1200
+        },
+        "hero": {
+          "path": "/assets/wedding/coastal-navy/hero.webp",
+          "source": "ai_generated_master",
+          "width": 960,
+          "height": 1280
+        },
+        "portraitCloseup": {
+          "path": "/assets/wedding/coastal-navy/portrait-closeup.webp",
+          "source": "derived_crop",
+          "width": 760,
+          "height": 950
+        },
+        "portraitBride": {
+          "path": "/assets/wedding/coastal-navy/portrait-bride.webp",
+          "source": "derived_crop",
+          "width": 640,
+          "height": 800
+        },
+        "portraitGroom": {
+          "path": "/assets/wedding/coastal-navy/portrait-groom.webp",
+          "source": "derived_crop",
+          "width": 640,
+          "height": 800
+        },
+        "momentWide": {
+          "path": "/assets/wedding/coastal-navy/moment-wide.webp",
+          "source": "derived_crop",
+          "width": 1200,
+          "height": 760
+        },
+        "detailSquare": {
+          "path": "/assets/wedding/coastal-navy/detail-square.webp",
+          "source": "derived_crop",
+          "width": 800,
+          "height": 800
+        },
+        "ogCard": {
+          "path": "/assets/wedding/social/og-coastal-navy.jpg",
+          "source": "derived_crop",
+          "width": 1200,
+          "height": 630
+        }
+      },
+      "plannedSecondaryPrompts": [
+        "Twilight cliffside reception table with deep navy napkins, hurricane glass lanterns, and white orchids",
+        "Detail shot of navy wax-sealed stationery resting beside sea breeze curtains overlooking ocean",
+        "Wide horizon silhouette of limestone terrace arches at blue hour dusk in Bali"
+      ]
+    },
+    {
+      "templateId": "classic-burgundy",
+      "label": "Classic Burgundy",
+      "fictionalCouple": "Sekar & Raden Arya",
+      "sourceMaster": "src/assets/images/wedding_classic_burgundy_1798513165612.jpg",
+      "assets": {
+        "masterHero": {
+          "path": "/assets/wedding/classic-burgundy/master-hero.jpg",
+          "source": "ai_generated_master",
+          "width": 896,
+          "height": 1200
+        },
+        "hero": {
+          "path": "/assets/wedding/classic-burgundy/hero.webp",
+          "source": "ai_generated_master",
+          "width": 960,
+          "height": 1280
+        },
+        "portraitCloseup": {
+          "path": "/assets/wedding/classic-burgundy/portrait-closeup.webp",
+          "source": "derived_crop",
+          "width": 760,
+          "height": 950
+        },
+        "portraitBride": {
+          "path": "/assets/wedding/classic-burgundy/portrait-bride.webp",
+          "source": "derived_crop",
+          "width": 640,
+          "height": 800
+        },
+        "portraitGroom": {
+          "path": "/assets/wedding/classic-burgundy/portrait-groom.webp",
+          "source": "derived_crop",
+          "width": 640,
+          "height": 800
+        },
+        "momentWide": {
+          "path": "/assets/wedding/classic-burgundy/moment-wide.webp",
+          "source": "derived_crop",
+          "width": 1200,
+          "height": 760
+        },
+        "detailSquare": {
+          "path": "/assets/wedding/classic-burgundy/detail-square.webp",
+          "source": "derived_crop",
+          "width": 800,
+          "height": 800
+        },
+        "ogCard": {
+          "path": "/assets/wedding/social/og-classic-burgundy.jpg",
+          "source": "derived_crop",
+          "width": 1200,
+          "height": 630
+        }
+      },
+      "plannedSecondaryPrompts": [
+        "Close-up of Javanese jasmine melati ronce garland, gold keris ornament, and batik jarik silk fabric",
+        "Grand antique carved teakwood pendopo evening reception with glowing hanging brass lamps",
+        "Still life of burgundy velvet ring box and antique gold wedding bands on carved wood tray"
+      ]
+    }
+  ],
+  "preservedExistingTemplateAssets": [
+    {
+      "path": "/images/templates/botanical-sage-v2/conservatory-hero.jpg",
+      "source": "existing_template_asset"
+    },
+    {
+      "path": "/images/templates/botanical-sage-v2/conservatory-courtyard.jpg",
+      "source": "existing_template_asset"
+    },
+    {
+      "path": "/images/templates/rose-terracotta-v2/courtyard-arch.jpg",
+      "source": "existing_template_asset"
+    },
+    {
+      "path": "/images/templates/balai-keraton/pendopo-arch.jpg",
+      "source": "existing_template_asset"
+    },
+    {
+      "path": "/images/templates/classic-signature-v2/atelier-still.jpg",
+      "source": "existing_template_asset"
+    },
+    {
+      "path": "/images/templates/riviera-amalfi-villa.webp",
+      "source": "existing_template_asset"
+    },
+    {
+      "path": "/images/templates/noir-cinema-still.webp",
+      "source": "existing_template_asset"
+    },
+    {
+      "path": "/images/templates/celebration-bouquet.webp",
+      "source": "existing_template_asset"
+    },
+    {
+      "path": "/images/templates/celebration-cake.webp",
+      "source": "existing_template_asset"
+    },
+    {
+      "path": "/images/templates/celebration-party-toast.webp",
+      "source": "existing_template_asset"
+    }
+  ]
+}

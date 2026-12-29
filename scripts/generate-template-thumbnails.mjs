@@ -4,7 +4,7 @@ import { chromium } from "@playwright/test";
 
 const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
 const OUT_DIR = "public/images/templates";
-const CHROME_PATH = "/ms-playwright/chrome-headless-shell-linux64/chrome-headless-shell";
+const CHROME_PATH = "/ms-playwright/chromium_headless_shell-1247/chrome-headless-shell-linux64/chrome-headless-shell";
 
 const TEMPLATES = [
   "botanical-sage",
@@ -21,6 +21,7 @@ const TEMPLATES = [
   "the-letter",
   "the-atelier",
   "the-noir",
+  "the-celebration",
 ];
 
 mkdirSync(OUT_DIR, { recursive: true });

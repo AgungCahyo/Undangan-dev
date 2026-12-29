@@ -218,7 +218,7 @@ export function LoginFormClient({
       <aside className="hidden lg:flex lg:col-span-5 xl:col-span-6 relative flex-col justify-between overflow-hidden bg-[var(--surface-ink)] text-[var(--surface-ink-fg)] p-10 xl:p-14 border-r border-[var(--surface-ink-border)]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/images/gallery-1.jpg"
+          src="/assets/wedding/editorial-gold/hero.webp"
           alt="Inspirasi fotografi pernikahan KalaNikah"
           className="absolute inset-0 h-full w-full object-cover object-center opacity-45"
         />

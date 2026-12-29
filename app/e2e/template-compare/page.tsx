@@ -89,11 +89,11 @@ function buildRichComparisonDocument(): InvitationDocumentV1 {
           ...section.props,
           sectionLabel: "Moments",
           items: [
-            { id: "g1", src: "/images/gallery-1.jpg", alt: "Potret pasangan di taman", aspect: "tall" },
-            { id: "g2", src: "/images/gallery-2.jpg", alt: "Detail cahaya sore", aspect: "wide" },
-            { id: "g3", src: "/images/gallery-3.jpg", alt: "Berjalan berdampingan", aspect: "square" },
-            { id: "g4", src: "/images/gallery-4.jpg", alt: "Tawa bersama", aspect: "tall" },
-            { id: "g5", src: "/images/gallery-5.jpg", alt: "Momen senja tenang", aspect: "square" },
+            { id: "g1", src: "/assets/wedding/botanical-sage/hero.webp", alt: "Potret pasangan di taman", aspect: "tall" },
+            { id: "g2", src: "/assets/wedding/botanical-sage/moment-wide.webp", alt: "Detail cahaya sore", aspect: "wide" },
+            { id: "g3", src: "/assets/wedding/botanical-sage/detail-square.webp", alt: "Berjalan berdampingan", aspect: "square" },
+            { id: "g4", src: "/assets/wedding/botanical-sage/portrait-closeup.webp", alt: "Tawa bersama", aspect: "tall" },
+            { id: "g5", src: "/images/templates/botanical-sage-v2/conservatory-courtyard.jpg", alt: "Momen senja tenang", aspect: "square" },
           ],
         },
       };
@@ -152,7 +152,7 @@ function buildRichComparisonDocument(): InvitationDocumentV1 {
     type: "image_break",
     visible: true,
     props: {
-      image: "/images/gallery-6.jpg",
+      image: "/assets/wedding/botanical-sage/moment-wide.webp",
       caption: "Jakarta · 14 Februari 2027",
     },
   };

@@ -149,13 +149,13 @@ export function isAudioMime(mime: string): boolean {
 }
 
 export const CURATED_STUDIO_MEDIA = [
-  { id: "preset-opening", label: "Sampul Klasik", url: "/images/gallery-1.jpg" },
-  { id: "preset-bride", label: "Potret Mempelai Wanita", url: "/images/bride.jpg" },
-  { id: "preset-groom", label: "Potret Mempelai Pria", url: "/images/groom.jpg" },
-  { id: "preset-g0", label: "Editorial Studio 0", url: "/images/gallery-0.jpg" },
-  { id: "preset-g1", label: "Editorial Studio 1", url: "/images/gallery-1.jpg" },
-  { id: "preset-g2", label: "Editorial Studio 2", url: "/images/gallery-2.jpg" },
-  { id: "preset-g3", label: "Editorial Studio 3", url: "/images/gallery-3.jpg" },
-  { id: "preset-g4", label: "Editorial Studio 4", url: "/images/gallery-4.jpg" },
-  { id: "preset-g5", label: "Editorial Studio 5", url: "/images/gallery-5.jpg" },
+  { id: "preset-opening", label: "Botanical Sage — Sampul", url: "/assets/wedding/botanical-sage/hero.webp" },
+  { id: "preset-bride", label: "Potret Mempelai Wanita", url: "/assets/wedding/botanical-sage/portrait-bride.webp" },
+  { id: "preset-groom", label: "Potret Mempelai Pria", url: "/assets/wedding/botanical-sage/portrait-groom.webp" },
+  { id: "preset-g0", label: "Editorial Gold — Ballroom", url: "/assets/wedding/editorial-gold/hero.webp" },
+  { id: "preset-g1", label: "Minimal Ivory — Studio", url: "/assets/wedding/minimal-ivory/hero.webp" },
+  { id: "preset-g2", label: "Rose Terracotta — Courtyard", url: "/assets/wedding/rose-terracotta/hero.webp" },
+  { id: "preset-g3", label: "Coastal Navy — Cliffside", url: "/assets/wedding/coastal-navy/hero.webp" },
+  { id: "preset-g4", label: "Classic Burgundy — Pendopo", url: "/assets/wedding/classic-burgundy/hero.webp" },
+  { id: "preset-g5", label: "Editorial Gold — Momen Lebar", url: "/assets/wedding/editorial-gold/moment-wide.webp" },
 ] as const;

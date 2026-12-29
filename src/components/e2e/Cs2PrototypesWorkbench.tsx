@@ -86,7 +86,7 @@ export function Cs2PrototypesWorkbench({ view }: Cs2PrototypesWorkbenchProps) {
               className="w-16 h-20 sm:w-20 sm:h-24 shrink-0 border border-[#9f7e48]/40"
             >
               <Image
-                src="/images/gallery-6.jpg"
+                src="/assets/wedding/editorial-gold/portrait-closeup.webp"
                 alt="Potret Nadia dan Dimas"
                 width={160}
                 height={192}
@@ -249,7 +249,7 @@ export function Cs2PrototypesWorkbench({ view }: Cs2PrototypesWorkbenchProps) {
                 className="aspect-[3/4] w-full border border-[#151311]/20 shadow-[0_24px_48px_-28px_rgba(21,19,17,0.45)]"
               >
                 <Image
-                  src="/images/gallery-6.jpg"
+                  src="/assets/wedding/editorial-gold/hero.webp"
                   alt="Nadia dan Dimas"
                   fill
                   className="object-cover object-top"
@@ -498,13 +498,13 @@ export function Cs2PrototypesWorkbench({ view }: Cs2PrototypesWorkbenchProps) {
             <div className="grid grid-cols-3 gap-3 text-center">
               <div>
                 <AtelierMaskFrame maskShape="chamfer-oct" className="aspect-[3/4] border border-[#9f7e48]/50">
-                  <Image src="/images/gallery-1.jpg" alt="Mask Chamfer" width={200} height={260} className="w-full h-full object-cover object-top" />
+                  <Image src="/assets/wedding/botanical-sage/portrait-closeup.webp" alt="Mask Chamfer" width={200} height={260} className="w-full h-full object-cover object-top" />
                 </AtelierMaskFrame>
                 <p className="mt-1.5 text-[10px] uppercase tracking-[0.14em]">Chamfer Plate</p>
               </div>
               <div>
                 <AtelierMaskFrame maskShape="oval-medallion" interactiveSheen className="aspect-[3/4] border border-[#9f7e48]/50">
-                  <Image src="/images/gallery-3.jpg" alt="Mask Medallion" width={200} height={260} className="w-full h-full object-cover object-top" />
+                  <Image src="/assets/wedding/rose-terracotta/portrait-closeup.webp" alt="Mask Medallion" width={200} height={260} className="w-full h-full object-cover object-top" />
                 </AtelierMaskFrame>
                 <p className="mt-1.5 text-[10px] uppercase tracking-[0.14em]">Oval + Sheen</p>
               </div>

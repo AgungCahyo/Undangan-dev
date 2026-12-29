@@ -13,7 +13,7 @@ export const invitation = {
   },
 
   cover: {
-    image: "/images/gallery-0.jpg",
+    image: "/assets/wedding/editorial-gold/hero.webp",
     label: "THE WEDDING OF",
   },
 
@@ -22,7 +22,7 @@ export const invitation = {
       name: "Ardian Pratama Putra",
       fullName: "Ardian Pratama Putra",
       parents: ["Bp. Hendra Pratama", "Ibu Ratna Dewi"],
-      photo: "/images/groom.jpg",
+      photo: "/assets/wedding/editorial-gold/portrait-groom.webp",
       socialLinks: {
         instagram: "https://instagram.com/kalanikah.id",
       },
@@ -31,7 +31,7 @@ export const invitation = {
       name: "Laras Ayu Kirana",
       fullName: "Laras Ayu Kirana",
       parents: ["Bp. Budi Santoso", "Ibu Sari Lestari"],
-      photo: "/images/bride.jpg",
+      photo: "/assets/wedding/editorial-gold/portrait-bride.webp",
       socialLinks: {
         instagram: "https://instagram.com/kalanikah.id",
       },
@@ -45,16 +45,16 @@ export const invitation = {
   },
 
   breather: {
-    image: "/images/gallery-1.jpg",
+    image: "/assets/wedding/editorial-gold/moment-wide.webp",
     caption: "",
   },
 
   storyImage: {
-    image: "/images/gallery-3.jpg"
+    image: "/assets/wedding/editorial-gold/portrait-closeup.webp"
   },
 
   quoteImage: {
-    image: "/images/gallery-2.jpg"
+    image: "/assets/wedding/editorial-gold/detail-square.webp"
   },
 
   events: {
@@ -113,19 +113,19 @@ export const invitation = {
   gallery: [
     {
       id: 1,
-      src: "/images/gallery-2.jpg",
+      src: "/assets/wedding/editorial-gold/portrait-closeup.webp",
       alt: "Couple photo 1",
       aspect: "tall" as const,
     },
     {
       id: 4,
-      src: "/images/gallery-1.jpg",
+      src: "/assets/wedding/editorial-gold/detail-square.webp",
       alt: "Couple photo 4",
       aspect: "square" as const,
     },
     {
       id: 5,
-      src: "/images/gallery-3.jpg",
+      src: "/assets/wedding/editorial-gold/moment-wide.webp",
       alt: "Couple photo 5",
       aspect: "tall" as const,
     },

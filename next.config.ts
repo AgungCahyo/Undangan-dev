@@ -27,6 +27,13 @@ const nextConfig: NextConfig = {
         pathname: "/images/**",
         search: "",
       },
+      {
+        pathname: "/assets/wedding/**",
+        search: "",
+      },
+      {
+        pathname: "/assets/wedding/**",
+      },
     ],
     remotePatterns: [
       {

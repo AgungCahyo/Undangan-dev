@@ -153,7 +153,7 @@ export default async function KalaNikahHomePage() {
               <div className="col-span-8 relative overflow-hidden rounded-2xl bg-[var(--ws-soft)] shadow-[var(--ws-shadow-card)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={resolvePreviewImageUrl("/images/gallery-0.jpg", 828)}
+                  src={resolvePreviewImageUrl("/assets/wedding/botanical-sage/hero.webp", 828)}
                   alt="Contoh tampilan undangan pernikahan digital KalaNikah"
                   width={828}
                   height={1242}
@@ -461,7 +461,7 @@ export default async function KalaNikahHomePage() {
                 <div className="aspect-[4/5] overflow-hidden rounded-2xl bg-[var(--surface-ink-border)]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={resolvePreviewImageUrl("/images/gallery-2.jpg", 750)}
+                    src={resolvePreviewImageUrl("/assets/wedding/editorial-gold/hero.webp", 750)}
                     alt="Momen pasangan pada pratinjau undangan KalaNikah"
                     width={750}
                     height={938}
@@ -651,7 +651,7 @@ export default async function KalaNikahHomePage() {
               <div className="aspect-[4/3] overflow-hidden rounded-xl bg-[var(--ws-soft)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={resolvePreviewImageUrl("/images/gallery-4.jpg", 640)}
+                  src={resolvePreviewImageUrl("/assets/wedding/rose-terracotta/moment-wide.webp", 640)}
                   alt="Suasana hangat perayaan pernikahan"
                   width={640}
                   height={480}

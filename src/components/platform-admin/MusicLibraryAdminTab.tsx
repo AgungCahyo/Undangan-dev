@@ -587,7 +587,7 @@ export function MusicLibraryAdminTab({
         >
           <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
             <div>
-              <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--accent)]">
+              <p className="font-mono text-xs uppercase tracking-wider text-[var(--accent)]">
                 {formModal.mode === "create" ? "Unggah Lagu Baru" : "Edit Metadata & Audio"}
               </p>
               <h3 className="font-display text-xl text-[var(--text-primary)]">
@@ -767,7 +767,7 @@ export function MusicLibraryAdminTab({
                 }}
                 className="block w-full font-body text-xs text-[var(--text-secondary)]"
               />
-              <p className="font-mono text-[11px] tabular-nums text-[var(--text-tertiary)]">
+              <p className="font-mono text-xs tabular-nums text-[var(--text-tertiary)]">
                 Durasi terdeteksi:{" "}
                 {formModal.durationSeconds > 0
                   ? `${formatSecondsMmSs(formModal.durationSeconds)} (${formModal.durationSeconds} dtk)`
@@ -797,7 +797,7 @@ export function MusicLibraryAdminTab({
                   onClick={() =>
                     setFormModal((p) => (p ? { ...p, removeCover: true } : p))
                   }
-                  className="font-body text-[11px] text-red-700 hover:underline"
+                  className="font-body text-xs text-red-700 hover:underline"
                 >
                   Hapus cover saat ini
                 </button>
@@ -924,7 +924,7 @@ export function MusicLibraryAdminTab({
 
                     <td className="px-4 py-3 whitespace-nowrap text-xs text-[var(--text-secondary)]">
                       <div>{track.categoryLabel}</div>
-                      <div className="text-[11px] text-[var(--text-tertiary)]">{track.language}</div>
+                      <div className="text-xs text-[var(--text-tertiary)]">{track.language}</div>
                     </td>
 
                     <td className="px-4 py-3 font-mono text-xs tabular-nums whitespace-nowrap text-[var(--text-secondary)]">

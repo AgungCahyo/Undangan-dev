@@ -1850,16 +1850,21 @@ export function InvitationWorkspaceClient({
           role="dialog"
           aria-modal="true"
           aria-label="Pemilih Media Undangan"
-          className="fixed inset-0 z-[80] bg-black/65 overflow-y-auto p-4 sm:p-8"
+          className="fixed inset-0 z-[80] bg-black/65 flex items-end sm:items-center justify-center pt-[max(1rem,env(safe-area-inset-top))] px-0 pb-0 sm:p-6 backdrop-blur-[1px]"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPickerState(null);
+          }}
         >
-          <div className="max-w-3xl mx-auto rounded-2xl bg-[var(--ws-surface)] border border-[var(--ws-border)] p-5 sm:p-6 shadow-2xl">
-            <MediaLibraryPanel
-              invitationId={invitation.id}
-              canEdit={canEdit}
-              selectedUrl={pickerState.currentUrl}
-              onSelectUrl={pickerState.onSelect}
-              onClose={() => setPickerState(null)}
-            />
+          <div className="w-full max-w-3xl max-h-[92dvh] rounded-t-2xl sm:rounded-2xl bg-[var(--ws-surface)] border-t sm:border border-[var(--ws-border)] shadow-2xl flex flex-col overflow-hidden">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6">
+              <MediaLibraryPanel
+                invitationId={invitation.id}
+                canEdit={canEdit}
+                selectedUrl={pickerState.currentUrl}
+                onSelectUrl={pickerState.onSelect}
+                onClose={() => setPickerState(null)}
+              />
+            </div>
           </div>
         </div>
       )}

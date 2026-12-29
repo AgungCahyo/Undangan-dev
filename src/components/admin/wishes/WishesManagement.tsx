@@ -172,7 +172,7 @@ export function WishesManagement() {
                     )}
                     {wish.name}
                   </p>
-                  <p className="text-[10px] text-[var(--text-tertiary)] font-body mt-0.5">
+                  <p className="text-xs text-[var(--text-tertiary)] font-body mt-0.5">
                     {formatDate(wish.created_at)}
                   </p>
                 </div>

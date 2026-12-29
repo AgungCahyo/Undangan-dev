@@ -742,7 +742,7 @@ export function PhotoboothStudio({
             {modalChrome.headerAlignment !== "split" && (
               <span
                 aria-hidden
-                className={`flex h-9 w-9 shrink-0 items-center justify-center text-[10px] font-bold tracking-wider ${
+                className={`flex h-9 w-9 shrink-0 items-center justify-center text-xs font-bold tracking-wider ${
                   modalChrome.compositionId === "celebration-confetti-arch"
                     ? "border-2"
                     : "border"
@@ -781,7 +781,7 @@ export function PhotoboothStudio({
               }`}
             >
               <p
-                className="truncate text-[10px] font-medium uppercase tracking-[0.2em]"
+                className="truncate text-xs font-medium uppercase tracking-[0.16em]"
                 style={{ color: theme.accentColor }}
               >
                 {effectiveRenderMode === "editor"

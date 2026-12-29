@@ -265,9 +265,13 @@ export function ModalDialog({
       <div
         ref={panelRef}
         tabIndex={-1}
-        className={`w-full ${MODAL_WIDTH[size]} rounded-t-2xl sm:rounded-2xl border-t sm:border border-[var(--border)] bg-[var(--bg-elevated)] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6 sm:pb-6 space-y-5 max-h-[92dvh] overflow-y-auto overscroll-contain shadow-[var(--shadow-soft)] focus:outline-none`}
+        className={`w-full ${MODAL_WIDTH[size]} rounded-t-2xl sm:rounded-2xl border-t sm:border border-[var(--border)] bg-[var(--bg-elevated)] max-h-[92dvh] flex flex-col overflow-hidden shadow-[var(--shadow-soft)] focus:outline-none`}
       >
-        <div className="flex items-start justify-between gap-4">
+        <div
+          className={`shrink-0 flex items-start justify-between gap-4 px-5 pt-5 sm:px-6 sm:pt-6 ${
+            children || footer ? "pb-4 border-b border-[var(--border-subtle)]" : "pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-6"
+          }`}
+        >
           <div className="space-y-1.5 min-w-0">
             {eyebrow ? (
               <p className="text-xs font-medium text-[var(--accent-text)]">{eyebrow}</p>
@@ -300,10 +304,18 @@ export function ModalDialog({
           ) : null}
         </div>
 
-        {children ? <div>{children}</div> : null}
+        {children ? (
+          <div
+            className={`flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 pt-4 sm:px-6 sm:pt-5 ${
+              footer ? "pb-4 sm:pb-5" : "pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-6"
+            }`}
+          >
+            {children}
+          </div>
+        ) : null}
 
         {footer ? (
-          <div className="flex flex-col-reverse sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-end gap-2.5 pt-3 border-t border-[var(--border-subtle)]">
+          <div className="shrink-0 flex flex-col-reverse sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-end gap-2.5 px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-3.5 sm:pb-6 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
             {footer}
           </div>
         ) : null}

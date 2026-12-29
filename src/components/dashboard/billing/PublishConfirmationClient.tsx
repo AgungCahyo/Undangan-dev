@@ -542,7 +542,7 @@ export function PublishConfirmationClient({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             href={`/dashboard/${invitation.id}`}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] min-h-[40px] transition-colors"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] min-h-[44px] sm:min-h-[40px] transition-colors"
           >
             <ArrowLeft size={15} aria-hidden="true" />
             Kembali ke editor
@@ -636,7 +636,7 @@ export function PublishConfirmationClient({
                 </p>
               </div>
               <div className="rounded-[12px] bg-[var(--ws-soft)] px-4 py-3 text-left sm:text-right shrink-0">
-                <p className="text-[11px] text-[var(--ws-text-muted)]">
+                <p className="text-xs text-[var(--ws-text-muted)]">
                   Paket {customerStatus.packageLabel}
                 </p>
                 <p className="text-sm font-semibold text-[var(--ws-text)] tabular-nums">
@@ -705,7 +705,7 @@ export function PublishConfirmationClient({
               </p>
               <Link
                 href={`/dashboard/${invitation.id}`}
-                className="inline-flex items-center min-h-[38px] font-medium text-[var(--ws-text)] underline underline-offset-4 hover:text-[var(--ws-accent)]"
+                className="inline-flex items-center min-h-[44px] sm:min-h-[38px] font-medium text-[var(--ws-text)] underline underline-offset-4 hover:text-[var(--ws-accent)]"
               >
                 Lengkapi di editor
               </Link>
@@ -721,14 +721,14 @@ export function PublishConfirmationClient({
                     <div className="min-w-0">
                       <p className="font-medium text-[var(--ws-text)]">{c.label}</p>
                       {c.hint ? (
-                        <p className="text-[11px] text-[var(--ws-text-secondary)] mt-0.5">
+                        <p className="text-xs text-[var(--ws-text-secondary)] mt-0.5">
                           {c.hint}
                         </p>
                       ) : null}
                     </div>
                     <Link
                       href={buildBuilderTargetHref(invitation.id, c.key)}
-                      className="shrink-0 inline-flex items-center min-h-[36px] font-medium text-[var(--ws-accent)] hover:underline"
+                      className="shrink-0 inline-flex items-center min-h-[44px] sm:min-h-[36px] font-medium text-[var(--ws-accent)] hover:underline"
                     >
                       Lengkapi
                     </Link>
@@ -930,7 +930,7 @@ export function PublishConfirmationClient({
                           setWantPhotoBooth(true);
                           setWantPhotoWall(true);
                         }}
-                        className="ws-btn-soft !min-h-[40px] !text-xs w-full sm:w-auto"
+                        className="ws-btn-soft !min-h-[44px] sm:!min-h-[40px] !text-xs w-full sm:w-auto"
                       >
                         Pilih bundel hemat ({formatIdr(photoBundlePkg.priceIdr)})
                       </button>
@@ -968,7 +968,7 @@ export function PublishConfirmationClient({
                           <p className="text-sm font-semibold tabular-nums text-[var(--ws-text)]">
                             +{formatIdr(photoBoothPkg.priceIdr)}
                           </p>
-                          <span className="inline-block text-[11px] font-medium text-[var(--ws-accent)]">
+                          <span className="inline-block text-xs font-medium text-[var(--ws-accent)]">
                             {wantPhotoBooth ? "Dipilih" : "Tambah"}
                           </span>
                         </div>
@@ -998,7 +998,7 @@ export function PublishConfirmationClient({
                           <p className="text-sm font-semibold tabular-nums text-[var(--ws-text)]">
                             +{formatIdr(photoWallPkg.priceIdr)}
                           </p>
-                          <span className="inline-block text-[11px] font-medium text-[var(--ws-accent)]">
+                          <span className="inline-block text-xs font-medium text-[var(--ws-accent)]">
                             {wantPhotoWall ? "Dipilih" : "Tambah"}
                           </span>
                         </div>

@@ -501,7 +501,7 @@ export function BillingClient({
               href={fallbackPayLink.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="ws-btn-secondary !min-h-[40px] !text-xs"
+              className="ws-btn-secondary !min-h-[44px] sm:!min-h-[40px] !text-xs"
             >
               Buka halaman pembayaran
             </a>
@@ -616,7 +616,7 @@ export function BillingClient({
                               payingOrderId === pending.id || syncingOrderId === pending.id
                             }
                             onClick={() => void handlePayWithMidtrans(pending)}
-                            className="ws-btn-primary !min-h-[42px] !text-xs"
+                            className="ws-btn-primary !min-h-[44px] sm:!min-h-[42px] !text-xs"
                           >
                             {payingOrderId === pending.id
                               ? "Membuka..."
@@ -628,7 +628,7 @@ export function BillingClient({
                               syncingOrderId === pending.id || payingOrderId === pending.id
                             }
                             onClick={() => void handleSyncOrderStatus(pending)}
-                            className="ws-btn-secondary !min-h-[42px] !text-xs"
+                            className="ws-btn-secondary !min-h-[44px] sm:!min-h-[42px] !text-xs"
                           >
                             <RefreshCw
                               size={13}
@@ -711,7 +711,7 @@ export function BillingClient({
                       {!isPublishedLifecycle && (
                         <Link
                           href={`/dashboard/${inv.id}/publish`}
-                          className="btn-editorial-sm min-h-[42px] !px-4"
+                          className="btn-editorial-sm min-h-[44px] sm:min-h-[42px] !px-4"
                         >
                           {summary.statusKey === "pending_payment"
                             ? "Lanjutkan Pembayaran"
@@ -740,7 +740,7 @@ export function BillingClient({
                             summary.statusKey === "expired"
                               ? "btn-editorial-filled !w-auto !py-2 !px-4"
                               : "btn-editorial-sm !px-4"
-                          } min-h-[42px] whitespace-nowrap disabled:opacity-50`}
+                          } min-h-[44px] sm:min-h-[42px] whitespace-nowrap disabled:opacity-50`}
                         >
                           {summary.statusKey === "expired"
                             ? `Aktifkan Kembali (${formatIdr(renewalPkg.priceIdr)})`
@@ -762,7 +762,7 @@ export function BillingClient({
                                 label: "Tambah Bundel PhotoBooth & PhotoWall",
                               })
                             }
-                            className="btn-editorial-sm min-h-[42px] !px-4 whitespace-nowrap disabled:opacity-50"
+                            className="btn-editorial-sm min-h-[44px] sm:min-h-[42px] !px-4 whitespace-nowrap disabled:opacity-50"
                           >
                             Bundel Booth &amp; Wall ({formatIdr(photoBundlePkg.priceIdr)})
                           </button>
@@ -781,7 +781,7 @@ export function BillingClient({
                                 label: "Tambah Add-on PhotoBooth",
                               })
                             }
-                            className="btn-editorial-sm min-h-[42px] !px-4 whitespace-nowrap disabled:opacity-50"
+                            className="btn-editorial-sm min-h-[44px] sm:min-h-[42px] !px-4 whitespace-nowrap disabled:opacity-50"
                           >
                             Tambah PhotoBooth ({formatIdr(photoBoothPkg.priceIdr)})
                           </button>
@@ -800,7 +800,7 @@ export function BillingClient({
                                 label: "Tambah Add-on PhotoWall",
                               })
                             }
-                            className="btn-editorial-sm min-h-[42px] !px-4 whitespace-nowrap disabled:opacity-50"
+                            className="btn-editorial-sm min-h-[44px] sm:min-h-[42px] !px-4 whitespace-nowrap disabled:opacity-50"
                           >
                             Tambah PhotoWall ({formatIdr(photoWallPkg.priceIdr)})
                           </button>
@@ -839,7 +839,7 @@ export function BillingClient({
                     aria-label="Filter riwayat berdasarkan undangan"
                     value={filterInvId}
                     onChange={(e) => setFilterInvId(e.target.value)}
-                    className="ws-input !w-auto !min-h-[40px] !py-1.5 text-xs"
+                    className="ws-input !w-auto !min-h-[44px] sm:!min-h-[40px] !py-1.5 !text-base sm:!text-xs"
                   >
                     <option value="all">Semua undangan</option>
                     {invitations.map((inv) => (
@@ -884,7 +884,7 @@ export function BillingClient({
                         type="button"
                         disabled={payingOrderId === order.id || syncingOrderId === order.id}
                         onClick={() => void handlePayWithMidtrans(order)}
-                        className="ws-btn-primary flex-1 !min-h-[40px] !text-xs"
+                        className="ws-btn-primary flex-1 !min-h-[44px] sm:!min-h-[40px] !text-xs"
                       >
                         {payingOrderId === order.id ? "Membuka..." : "Bayar"}
                       </button>
@@ -892,7 +892,7 @@ export function BillingClient({
                     <button
                       type="button"
                       onClick={() => setDetailOrder(order)}
-                      className="ws-btn-secondary flex-1 !min-h-[40px] !text-xs"
+                      className="ws-btn-secondary flex-1 !min-h-[44px] sm:!min-h-[40px] !text-xs"
                     >
                       <Eye size={13} aria-hidden="true" />
                       Detail
@@ -943,7 +943,7 @@ export function BillingClient({
                               type="button"
                               disabled={payingOrderId === order.id || syncingOrderId === order.id}
                               onClick={() => void handlePayWithMidtrans(order)}
-                              className="ws-btn-primary !min-h-[34px] !px-3 !text-xs"
+                              className="ws-btn-primary !min-h-[44px] sm:!min-h-[34px] !px-3 !text-xs"
                             >
                               {payingOrderId === order.id ? "Membuka..." : "Bayar"}
                             </button>
@@ -951,7 +951,7 @@ export function BillingClient({
                           <button
                             type="button"
                             onClick={() => setDetailOrder(order)}
-                            className="inline-flex items-center gap-1 min-h-[34px] px-2.5 text-xs font-medium text-[var(--ws-accent)] hover:underline whitespace-nowrap"
+                            className="inline-flex items-center gap-1 min-h-[44px] sm:min-h-[34px] px-2.5 text-xs font-medium text-[var(--ws-accent)] hover:underline whitespace-nowrap"
                           >
                             <Eye size={13} aria-hidden="true" />
                             Detail

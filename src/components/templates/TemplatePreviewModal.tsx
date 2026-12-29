@@ -153,7 +153,7 @@ export function TemplatePreviewModal({
       role="dialog"
       aria-modal="true"
       aria-label={`Pratinjau template ${template.label}`}
-      className="fixed inset-0 z-[70] bg-black/70 flex flex-col p-0 sm:p-4 md:p-6"
+      className="fixed inset-0 z-[70] bg-black/70 flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] px-0 sm:p-4 md:p-6"
       onClick={(e) => {
         if (e.target === e.currentTarget) handleClose();
       }}
@@ -266,7 +266,7 @@ export function TemplatePreviewModal({
               <p className="font-body text-sm text-[var(--text-secondary)]">
                 Pratinjau template belum dapat dimuat saat ini.
               </p>
-              <button type="button" onClick={handleClose} className="btn-editorial-sm min-h-[40px]">
+              <button type="button" onClick={handleClose} className="btn-editorial-sm min-h-[44px] sm:min-h-[40px]">
                 Kembali ke Dashboard
               </button>
             </div>

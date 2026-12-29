@@ -237,7 +237,7 @@ export function RundownManagement() {
                 <div className="flex items-center gap-3">
                   <p className="eyebrow whitespace-nowrap">{RUNDOWN_SIDE_LABELS[side]}</p>
                   <span aria-hidden="true" className="h-px flex-1 bg-[var(--border)]" />
-                  <span className="text-[11px] font-body text-[var(--text-tertiary)]">
+                  <span className="text-xs font-body text-[var(--text-tertiary)]">
                     {group.length} item
                   </span>
                 </div>

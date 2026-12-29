@@ -329,12 +329,12 @@ export function PhotoManagement() {
                   }`}
                 />
                 {photo.status === "hidden" && (
-                  <span className="absolute top-2 left-2 px-2 py-0.5 text-[10px] uppercase tracking-wider bg-black/70 text-white">
+                  <span className="absolute top-2 left-2 px-2 py-0.5 text-xs uppercase tracking-wider bg-black/70 text-white">
                     Disembunyikan
                   </span>
                 )}
                 {photo.status === "pending" && (
-                  <span className="absolute top-2 left-2 px-2 py-0.5 text-[10px] uppercase tracking-wider bg-amber-600 text-white">
+                  <span className="absolute top-2 left-2 px-2 py-0.5 text-xs uppercase tracking-wider bg-amber-600 text-white">
                     Menunggu
                   </span>
                 )}
@@ -344,7 +344,7 @@ export function PhotoManagement() {
                   <p className="font-display text-sm text-[var(--text-primary)] truncate">
                     {photo.guest_name}
                   </p>
-                  <p className="text-[10px] text-[var(--text-tertiary)]">
+                  <p className="text-xs text-[var(--text-tertiary)]">
                     {formatDate(photo.created_at)}
                   </p>
                 </div>

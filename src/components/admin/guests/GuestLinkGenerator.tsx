@@ -723,7 +723,7 @@ export function GuestLinkGenerator() {
                   onChange={(e) => patchFilters({ q: e.target.value })}
                   placeholder="Cari nama tamu…"
                   aria-label="Cari nama tamu"
-                  className="h-9 w-full bg-transparent border border-[var(--border)] pl-9 pr-3 text-sm font-body text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none focus:border-[var(--accent)]"
+                  className="min-h-[44px] sm:min-h-0 sm:h-9 w-full bg-transparent border border-[var(--border)] pl-9 pr-3 !text-base sm:!text-sm font-body text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none focus:border-[var(--accent)]"
                 />
               </div>
               <div className="flex items-center gap-3">
@@ -753,7 +753,7 @@ export function GuestLinkGenerator() {
                 >
                   Filter
                   {activeFilterCount > 0 && (
-                    <span className="bg-[var(--accent)] text-white text-[10px] leading-none px-1.5 py-1">
+                    <span className="bg-[var(--accent)] text-white text-xs leading-none px-1.5 py-1">
                       {activeFilterCount}
                     </span>
                   )}

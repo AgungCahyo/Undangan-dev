@@ -661,7 +661,7 @@ export function PhotoWall({
               {theme.frameKind === "postcard" && (
                 <span
                   aria-hidden="true"
-                  className="absolute -top-2.5 right-4 z-10 rounded-sm border border-[var(--pw-accent)]/60 bg-[var(--pw-surface)] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.2em] text-[var(--pw-accent)] shadow-sm"
+                  className="absolute -top-2.5 right-4 z-10 rounded-sm border border-[var(--pw-accent)]/60 bg-[var(--pw-surface)] px-2 py-0.5 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--pw-accent)] shadow-sm"
                 >
                   Pos Udara
                 </span>
@@ -711,7 +711,7 @@ export function PhotoWall({
                     initial={{ opacity: 0, y: -6 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.35 }}
-                    className={`absolute top-3 left-3 px-3 py-1.5 text-[10px] tracking-[0.2em] uppercase ${theme.badgeClass}`}
+                    className={`absolute top-3 left-3 px-3 py-1.5 text-xs tracking-[0.16em] uppercase ${theme.badgeClass}`}
                   >
                     {theme.copy.freshBadge}
                   </motion.span>
@@ -828,14 +828,14 @@ export function PhotoWall({
                           )}
 
                           {theme.showIndexNumbers && (
-                            <span className="absolute top-1.5 right-1.5 bg-[var(--pw-surface)]/92 px-1.5 py-0.5 font-mono text-[9px] font-medium text-[var(--pw-ink)] border border-[var(--pw-border)]">
+                            <span className="absolute top-1.5 right-1.5 bg-[var(--pw-surface)]/92 px-1.5 py-0.5 font-mono text-xs font-medium text-[var(--pw-ink)] border border-[var(--pw-border)]">
                               {idxLabel}
                             </span>
                           )}
 
                           {index === 0 && p.id === freshId && (
                             <span
-                              className={`absolute top-1.5 left-1.5 px-2 py-0.5 text-[9px] tracking-[0.16em] uppercase ${theme.badgeClass}`}
+                              className={`absolute top-1.5 left-1.5 px-2 py-0.5 text-xs tracking-[0.12em] uppercase ${theme.badgeClass}`}
                             >
                               Baru
                             </span>
@@ -845,7 +845,7 @@ export function PhotoWall({
                         {(theme.galleryCardStyle === "tilted-polaroid" ||
                           theme.galleryCardStyle === "postcard-stamp" ||
                           theme.galleryCardStyle === "poster-ticket") && (
-                          <p className="mt-1.5 px-0.5 text-[10px] font-medium text-[var(--pw-ink-soft)] truncate">
+                          <p className="mt-1.5 px-0.5 text-xs font-medium text-[var(--pw-ink-soft)] truncate">
                             {p.guest_name}
                           </p>
                         )}
@@ -1222,7 +1222,7 @@ function PhotoLightbox({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="min-w-0">
-          <p className="text-[11px] uppercase tracking-[0.2em] text-white/75">
+          <p className="text-xs uppercase tracking-[0.18em] text-white/75">
             {index + 1} / {total}
           </p>
           <p className="font-[family-name:var(--pw-font-display)] italic text-lg sm:text-xl text-white truncate">

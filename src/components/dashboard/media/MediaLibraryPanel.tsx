@@ -216,7 +216,7 @@ export function MediaLibraryPanel({
               type="button"
               onClick={onClose}
               aria-label="Tutup pemilih media"
-              className="rounded-lg border border-[var(--border-subtle)] p-2 min-h-[38px] min-w-[38px] inline-flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--ws-soft)]"
+              className="rounded-lg border border-[var(--border-subtle)] p-2 min-h-[44px] min-w-[44px] sm:min-h-[38px] sm:min-w-[38px] inline-flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--ws-soft)]"
             >
               <X size={15} />
             </button>
@@ -310,7 +310,7 @@ export function MediaLibraryPanel({
                     <p className="font-body text-xs text-[var(--text-primary)] truncate">
                       {asset.altText || "Foto undangan"}
                     </p>
-                    <p className="font-body text-[11px] tabular-nums text-[var(--text-tertiary)]">
+                    <p className="font-body text-xs tabular-nums text-[var(--text-tertiary)]">
                       {formatKb(asset.byteSize)}
                     </p>
                     <div className="flex items-center justify-between gap-1.5 pt-1">
@@ -318,7 +318,7 @@ export function MediaLibraryPanel({
                         type="button"
                         disabled={!asset.publicUrl}
                         onClick={() => void handleCopyOrPick(asset.publicUrl)}
-                        className="flex-1 whitespace-nowrap shrink-0 border border-[var(--border)] px-2 py-1 font-body text-[11px] text-[var(--text-primary)] hover:border-[var(--text-primary)]"
+                        className="flex-1 min-h-[44px] sm:min-h-0 whitespace-nowrap shrink-0 border border-[var(--border)] px-2 py-1 font-body text-xs text-[var(--text-primary)] hover:border-[var(--text-primary)]"
                       >
                         {onSelectUrl
                           ? isSelected
@@ -333,7 +333,7 @@ export function MediaLibraryPanel({
                           <button
                             type="button"
                             onClick={() => void handleDeleteAsset(asset.id)}
-                            className="whitespace-nowrap shrink-0 border border-red-600 bg-red-600 px-2 py-1 font-body text-[11px] text-white"
+                            className="min-h-[44px] sm:min-h-0 whitespace-nowrap shrink-0 border border-red-600 bg-red-600 px-2.5 py-1 font-body text-xs text-white"
                           >
                             Hapus
                           </button>
@@ -342,9 +342,9 @@ export function MediaLibraryPanel({
                             type="button"
                             onClick={() => setConfirmDeleteId(asset.id)}
                             aria-label="Hapus media"
-                            className="whitespace-nowrap shrink-0 border border-[var(--border-subtle)] p-1 text-[var(--text-tertiary)] hover:text-red-700"
+                            className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center whitespace-nowrap shrink-0 border border-[var(--border-subtle)] p-1 text-[var(--text-tertiary)] hover:text-red-700"
                           >
-                            <Trash2 size={12} />
+                            <Trash2 size={14} className="sm:w-3 sm:h-3" />
                           </button>
                         )
                       )}
@@ -384,7 +384,7 @@ export function MediaLibraryPanel({
                   />
                 </div>
                 <div className="p-2 flex items-center justify-between gap-1">
-                  <span className="font-body text-[11px] text-[var(--text-secondary)] truncate">
+                  <span className="font-body text-xs text-[var(--text-secondary)] truncate">
                     {item.label}
                   </span>
                   {copiedUrl === item.url && <Check size={11} className="text-emerald-700 shrink-0" />}

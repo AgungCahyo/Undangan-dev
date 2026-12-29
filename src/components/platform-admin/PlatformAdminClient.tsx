@@ -265,7 +265,7 @@ export function PlatformAdminClient({
           <div className="flex items-center gap-3.5 min-w-0">
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 font-body text-xs text-[var(--surface-ink-muted)] hover:text-[var(--surface-ink-fg)] transition-colors min-h-[40px]"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 font-body text-xs text-[var(--surface-ink-muted)] hover:text-[var(--surface-ink-fg)] transition-colors min-h-[44px] sm:min-h-[40px]"
             >
               <ArrowLeft size={14} strokeWidth={1.6} aria-hidden="true" />
               Dashboard
@@ -287,7 +287,7 @@ export function PlatformAdminClient({
               type="button"
               disabled={busyId === "refresh"}
               onClick={() => void refreshOverview()}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 border border-[var(--surface-ink-border)] px-3.5 py-2 min-h-[40px] font-body text-xs text-[var(--surface-ink-fg)] hover:border-[var(--surface-ink-muted)] disabled:opacity-50 transition-colors"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 border border-[var(--surface-ink-border)] px-3.5 py-2 min-h-[44px] sm:min-h-[40px] font-body text-xs text-[var(--surface-ink-fg)] hover:border-[var(--surface-ink-muted)] disabled:opacity-50 transition-colors"
             >
               <RefreshCw
                 size={12}
@@ -300,7 +300,7 @@ export function PlatformAdminClient({
               type="button"
               disabled={signingOut}
               onClick={() => void handleSignOut()}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 border border-[var(--surface-ink-border)] px-3.5 py-2 min-h-[40px] font-body text-xs text-[var(--surface-ink-fg)] hover:border-[var(--surface-ink-muted)] disabled:opacity-50 transition-colors"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 border border-[var(--surface-ink-border)] px-3.5 py-2 min-h-[44px] sm:min-h-[40px] font-body text-xs text-[var(--surface-ink-fg)] hover:border-[var(--surface-ink-muted)] disabled:opacity-50 transition-colors"
             >
               <LogOut size={12} aria-hidden="true" />
               {signingOut ? "Keluar..." : "Keluar"}
@@ -327,31 +327,31 @@ export function PlatformAdminClient({
 
         <section className="grid grid-cols-2 lg:grid-cols-5 border-y border-[var(--border)] divide-y lg:divide-y-0 lg:divide-x divide-[var(--border-subtle)]">
           <div className="py-5 lg:px-5 first:lg:pl-0 space-y-1">
-            <p className="font-body text-[11px] uppercase tracking-[0.14em] text-[var(--text-tertiary)]">Total Undangan</p>
+            <p className="font-body text-xs uppercase tracking-[0.14em] text-[var(--text-tertiary)]">Total Undangan</p>
             <p className="font-display text-3xl sm:text-4xl font-light tabular-nums">
               {overview.stats.totalInvitations}
             </p>
           </div>
           <div className="py-5 lg:px-5 space-y-1">
-            <p className="font-body text-[11px] uppercase tracking-[0.14em] text-[var(--text-tertiary)]">Undangan Terbit</p>
+            <p className="font-body text-xs uppercase tracking-[0.14em] text-[var(--text-tertiary)]">Undangan Terbit</p>
             <p className="font-display text-3xl sm:text-4xl font-light tabular-nums">
               {overview.stats.publishedInvitations}
             </p>
           </div>
           <div className="py-5 lg:px-5 space-y-1">
-            <p className="font-body text-[11px] uppercase tracking-[0.14em] text-[var(--text-tertiary)]">Total Pesanan</p>
+            <p className="font-body text-xs uppercase tracking-[0.14em] text-[var(--text-tertiary)]">Total Pesanan</p>
             <p className="font-display text-3xl sm:text-4xl font-light tabular-nums">
               {overview.stats.totalOrders}
             </p>
           </div>
           <div className="py-5 lg:px-5 space-y-1">
-            <p className="font-body text-[11px] uppercase tracking-[0.14em] text-[var(--text-tertiary)]">Menunggu Verifikasi</p>
+            <p className="font-body text-xs uppercase tracking-[0.14em] text-[var(--text-tertiary)]">Menunggu Verifikasi</p>
             <p className="font-display text-3xl sm:text-4xl font-light tabular-nums">
               {overview.stats.pendingOrders}
             </p>
           </div>
           <div className="py-5 lg:px-5 last:lg:pr-0 space-y-1 col-span-2 lg:col-span-1">
-            <p className="font-body text-[11px] uppercase tracking-[0.14em] text-[var(--text-tertiary)]">Pendapatan Lunas</p>
+            <p className="font-body text-xs uppercase tracking-[0.14em] text-[var(--text-tertiary)]">Pendapatan Lunas</p>
             <p className="font-display text-2xl sm:text-3xl font-light tabular-nums pt-0.5">
               {formatIdr(overview.stats.paidRevenueIdr)}
             </p>
@@ -398,7 +398,7 @@ export function PlatformAdminClient({
                 >
                   <span>{item.label}</span>
                   {typeof count === "number" ? (
-                    <span className="font-mono text-[11px] text-[var(--text-tertiary)] tabular-nums">
+                    <span className="font-mono text-xs text-[var(--text-tertiary)] tabular-nums">
                       {count}
                     </span>
                   ) : null}
@@ -500,7 +500,7 @@ export function PlatformAdminClient({
                                       run: () => handleOrderAction(order.id, "mark_paid"),
                                     })
                                   }
-                                  className="btn-editorial-sm !min-h-[32px] !py-1 !px-2.5 text-[var(--status-success)] border-[var(--status-success-border)]"
+                                  className="btn-editorial-sm !min-h-[44px] sm:!min-h-[32px] !py-1 !px-2.5 text-[var(--status-success)] border-[var(--status-success-border)]"
                                 >
                                   Verifikasi Lunas
                                 </button>
@@ -517,7 +517,7 @@ export function PlatformAdminClient({
                                       run: () => handleOrderAction(order.id, "mark_expired"),
                                     })
                                   }
-                                  className="btn-editorial-sm !min-h-[32px] !py-1 !px-2.5"
+                                  className="btn-editorial-sm !min-h-[44px] sm:!min-h-[32px] !py-1 !px-2.5"
                                 >
                                   Kedaluwarsa
                                 </button>
@@ -536,7 +536,7 @@ export function PlatformAdminClient({
                                     run: () => handleOrderAction(order.id, "mark_refunded"),
                                   })
                                 }
-                                className="btn-editorial-danger !min-h-[32px] !py-1 !px-2.5"
+                                className="btn-editorial-danger !min-h-[44px] sm:!min-h-[32px] !py-1 !px-2.5"
                               >
                                 Refund
                               </button>
@@ -673,7 +673,7 @@ export function PlatformAdminClient({
                                   run: () => handleInvitationAction(inv.id, "grant_premium"),
                                 })
                               }
-                              className="btn-editorial-sm !min-h-[32px] !py-1 !px-2.5"
+                              className="btn-editorial-sm !min-h-[44px] sm:!min-h-[32px] !py-1 !px-2.5"
                             >
                               Beri Akses Premium
                             </button>
@@ -690,7 +690,7 @@ export function PlatformAdminClient({
                                     run: () => handleInvitationAction(inv.id, "suspend"),
                                   })
                                 }
-                                className="btn-editorial-danger !min-h-[32px] !py-1 !px-2.5"
+                                className="btn-editorial-danger !min-h-[44px] sm:!min-h-[32px] !py-1 !px-2.5"
                               >
                                 Tangguhkan
                               </button>
@@ -708,7 +708,7 @@ export function PlatformAdminClient({
                                     run: () => handleInvitationAction(inv.id, "restore_draft"),
                                   })
                                 }
-                                className="btn-editorial-sm !min-h-[32px] !py-1 !px-2.5"
+                                className="btn-editorial-sm !min-h-[44px] sm:!min-h-[32px] !py-1 !px-2.5"
                               >
                                 Pulihkan Draft
                               </button>

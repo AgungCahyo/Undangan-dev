@@ -196,7 +196,7 @@ export function DashboardClient({
           <button
             type="button"
             onClick={() => setPreviewTemplate(item)}
-            className="inline-flex items-center gap-1.5 min-h-[40px] text-xs font-medium text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] whitespace-nowrap transition-colors"
+            className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[40px] text-xs font-medium text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] whitespace-nowrap transition-colors"
           >
             <Eye size={14} strokeWidth={1.7} aria-hidden="true" />
             Lihat contoh
@@ -204,7 +204,7 @@ export function DashboardClient({
           <button
             type="button"
             onClick={() => handleSelectTemplate(item.key)}
-            className={isSelected ? "ws-btn-secondary !min-h-[40px] !px-4 !text-xs" : "ws-btn-primary !min-h-[40px] !px-4 !text-xs"}
+            className={isSelected ? "ws-btn-secondary !min-h-[44px] sm:!min-h-[40px] !px-4 !text-xs" : "ws-btn-primary !min-h-[44px] sm:!min-h-[40px] !px-4 !text-xs"}
           >
             {isSelected ? "Dipilih" : "Pilih desain"}
           </button>
@@ -507,7 +507,7 @@ export function DashboardClient({
                               <button
                                 type="button"
                                 onClick={() => setPreviewTemplate(selectedTemplate)}
-                                className="inline-flex items-center gap-1 font-medium text-[var(--ws-accent)] hover:underline whitespace-nowrap"
+                                className="inline-flex items-center gap-1 font-medium text-[var(--ws-accent)] hover:underline whitespace-nowrap min-h-[44px] sm:min-h-0"
                               >
                                 Lihat pratinjau penuh
                                 <Eye size={12} aria-hidden="true" />
@@ -517,7 +517,7 @@ export function DashboardClient({
                                 href={`/templates/${selectedSlug}?from=dashboard`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 font-medium text-[var(--ws-accent)] hover:underline whitespace-nowrap"
+                                className="inline-flex items-center gap-1 font-medium text-[var(--ws-accent)] hover:underline whitespace-nowrap min-h-[44px] sm:min-h-0"
                               >
                                 Lihat pratinjau penuh
                                 <ExternalLink size={12} aria-hidden="true" />
@@ -568,9 +568,9 @@ export function DashboardClient({
                             }}
                             placeholder="rina-bagas"
                             maxLength={81}
-                            className="ws-input font-mono text-sm"
+                            className="ws-input font-mono !text-base sm:!text-sm"
                           />
-                          <p className="mt-1.5 font-mono text-[11px] text-[var(--ws-text-muted)] truncate">
+                          <p className="mt-1.5 font-mono text-xs text-[var(--ws-text-muted)] truncate">
                             Pratinjau tautan: /i/{previewSlug}
                           </p>
                         </div>
@@ -681,7 +681,7 @@ export function DashboardClient({
                             type="button"
                             aria-pressed={isSelected}
                             onClick={() => setStatusFilter(key)}
-                            className={`whitespace-nowrap shrink-0 px-3.5 min-h-[36px] rounded-[9px] text-[13px] transition-colors ${
+                            className={`whitespace-nowrap shrink-0 px-3.5 min-h-[44px] sm:min-h-[36px] rounded-[9px] text-sm sm:text-[13px] transition-colors ${
                               isSelected
                                 ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
                                 : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] font-medium"
@@ -706,7 +706,7 @@ export function DashboardClient({
                           onChange={(e) => setSearch(e.target.value)}
                           placeholder="Cari undangan..."
                           aria-label="Cari undangan"
-                          className="w-full min-h-[42px] rounded-[11px] border border-[var(--ws-border)] bg-[var(--ws-surface)] pl-9 pr-3 text-sm text-[var(--ws-text)] placeholder:text-[var(--ws-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--ws-accent)]/25"
+                          className="w-full min-h-[44px] sm:min-h-[42px] rounded-[11px] border border-[var(--ws-border)] bg-[var(--ws-surface)] pl-9 pr-3 !text-base sm:!text-sm text-[var(--ws-text)] placeholder:text-[var(--ws-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--ws-accent)]/25"
                         />
                       </div>
                     ) : null}
@@ -864,12 +864,12 @@ export function DashboardClient({
                                       onChange={(e) => setSlugDraft(e.target.value.toLowerCase())}
                                       maxLength={81}
                                       placeholder="nama-pasangan"
-                                      className="ws-input font-mono text-sm w-full sm:w-auto sm:flex-1 sm:min-w-[180px]"
+                                      className="ws-input font-mono !text-base sm:!text-sm w-full sm:w-auto sm:flex-1 sm:min-w-[180px]"
                                     />
                                     <button
                                       type="submit"
                                       disabled={savingSlugId === inv.id || !slugDraft.trim()}
-                                      className="ws-btn-primary !min-h-[42px] !text-xs"
+                                      className="ws-btn-primary !min-h-[44px] sm:!min-h-[42px] !text-xs"
                                     >
                                       {savingSlugId === inv.id ? "Menyimpan..." : "Simpan"}
                                     </button>
@@ -880,13 +880,13 @@ export function DashboardClient({
                                         setEditingSlugId(null);
                                         setSlugDraft("");
                                       }}
-                                      className="ws-btn-secondary !min-h-[42px] !text-xs"
+                                      className="ws-btn-secondary !min-h-[44px] sm:!min-h-[42px] !text-xs"
                                     >
                                       Batal
                                     </button>
                                   </div>
                                   {inv.status === "published" ? (
-                                    <p className="text-[11px] text-[var(--ws-text-muted)]">
+                                    <p className="text-xs text-[var(--ws-text-muted)]">
                                       Tautan lama /i/{inv.slug} akan dialihkan otomatis ke tautan baru.
                                     </p>
                                   ) : null}
@@ -900,7 +900,7 @@ export function DashboardClient({
                                   type="button"
                                   disabled={restoringId === inv.id}
                                   onClick={() => void handleRestore(inv)}
-                                  className="ws-btn-primary !min-h-[40px] !text-xs"
+                                  className="ws-btn-primary !min-h-[44px] sm:!min-h-[40px] !text-xs"
                                 >
                                   <RotateCcw size={14} strokeWidth={1.7} aria-hidden="true" />
                                   {restoringId === inv.id ? "Memulihkan..." : "Buka kembali"}
@@ -910,14 +910,14 @@ export function DashboardClient({
                                   {customerStatus.statusKey === "pending_payment" ? (
                                     <Link
                                       href={`/dashboard/${inv.id}/publish`}
-                                      className="ws-btn-primary !min-h-[40px] !text-xs"
+                                      className="ws-btn-primary !min-h-[44px] sm:!min-h-[40px] !text-xs"
                                     >
                                       Lanjutkan pembayaran
                                     </Link>
                                   ) : customerStatus.statusKey === "paid_ready" ? (
                                     <Link
                                       href={`/dashboard/${inv.id}/publish`}
-                                      className="ws-btn-primary !min-h-[40px] !text-xs"
+                                      className="ws-btn-primary !min-h-[44px] sm:!min-h-[40px] !text-xs"
                                     >
                                       <Send size={13} strokeWidth={1.7} aria-hidden="true" />
                                       Terbitkan undangan
@@ -929,7 +929,7 @@ export function DashboardClient({
                                           ? `/dashboard/${inv.id}/publish`
                                           : `/dashboard/billing?invitation=${inv.id}`
                                       }
-                                      className="ws-btn-primary !min-h-[40px] !text-xs"
+                                      className="ws-btn-primary !min-h-[44px] sm:!min-h-[40px] !text-xs"
                                     >
                                       {tenantType !== "personal"
                                         ? "Kelola masa aktif"
@@ -942,14 +942,14 @@ export function DashboardClient({
                                           ? `/dashboard/${inv.id}/publish`
                                           : `/dashboard/billing?invitation=${inv.id}`
                                       }
-                                      className="ws-btn-primary !min-h-[40px] !text-xs"
+                                      className="ws-btn-primary !min-h-[44px] sm:!min-h-[40px] !text-xs"
                                     >
                                       Aktifkan kembali
                                     </Link>
                                   ) : customerStatus.statusKey === "active" ? (
                                     <Link
                                       href={`/dashboard/${inv.id}`}
-                                      className="ws-btn-primary !min-h-[40px] !text-xs"
+                                      className="ws-btn-primary !min-h-[44px] sm:!min-h-[40px] !text-xs"
                                     >
                                       <Pencil size={13} strokeWidth={1.7} aria-hidden="true" />
                                       Kelola undangan
@@ -957,7 +957,7 @@ export function DashboardClient({
                                   ) : (
                                     <Link
                                       href={`/dashboard/${inv.id}`}
-                                      className="ws-btn-primary !min-h-[40px] !text-xs"
+                                      className="ws-btn-primary !min-h-[44px] sm:!min-h-[40px] !text-xs"
                                     >
                                       <Pencil size={13} strokeWidth={1.7} aria-hidden="true" />
                                       Lanjutkan edit
@@ -967,7 +967,7 @@ export function DashboardClient({
                                   {customerStatus.statusKey === "free_draft" && (
                                     <Link
                                       href={`/dashboard/${inv.id}/publish`}
-                                      className="ws-btn-soft !min-h-[40px] !text-xs"
+                                      className="ws-btn-soft !min-h-[44px] sm:!min-h-[40px] !text-xs"
                                     >
                                       <Send size={13} strokeWidth={1.7} aria-hidden="true" />
                                       Terbitkan
@@ -980,7 +980,7 @@ export function DashboardClient({
                                     customerStatus.statusKey === "expired") && (
                                     <Link
                                       href={`/dashboard/${inv.id}`}
-                                      className="ws-btn-secondary !min-h-[40px] !text-xs"
+                                      className="ws-btn-secondary !min-h-[44px] sm:!min-h-[40px] !text-xs"
                                     >
                                       <Pencil size={13} strokeWidth={1.7} aria-hidden="true" />
                                       Edit undangan
@@ -992,7 +992,7 @@ export function DashboardClient({
                                       href={`/i/${inv.slug}`}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="ws-btn-secondary !min-h-[40px] !text-xs"
+                                      className="ws-btn-secondary !min-h-[44px] sm:!min-h-[40px] !text-xs"
                                     >
                                       <ExternalLink size={13} strokeWidth={1.7} aria-hidden="true" />
                                       Lihat undangan
@@ -1001,7 +1001,7 @@ export function DashboardClient({
 
                                   <Link
                                     href={`/dashboard/${inv.id}?tab=operations`}
-                                    className="ws-btn-secondary !min-h-[40px] !text-xs"
+                                    className="ws-btn-secondary !min-h-[44px] sm:!min-h-[40px] !text-xs"
                                   >
                                     <Users size={13} strokeWidth={1.7} aria-hidden="true" />
                                     Tamu &amp; RSVP
@@ -1010,7 +1010,7 @@ export function DashboardClient({
                                   <details className="relative sm:ml-auto">
                                     <summary
                                       aria-label="Aksi lainnya"
-                                      className="list-none cursor-pointer ws-btn-secondary !min-h-[40px] !px-3 !text-xs"
+                                      className="list-none cursor-pointer ws-btn-secondary !min-h-[44px] sm:!min-h-[40px] !px-3 !text-xs"
                                     >
                                       <MoreVertical size={14} aria-hidden="true" />
                                       <span>Lainnya</span>
@@ -1073,7 +1073,7 @@ export function DashboardClient({
                                         type="button"
                                         disabled={duplicatingId === inv.id}
                                         onClick={() => void handleDuplicate(inv)}
-                                        className="px-3.5 py-2.5 text-left inline-flex items-center gap-2 font-body text-xs text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] disabled:opacity-60"
+                                        className="px-3.5 py-2.5 min-h-[44px] text-left inline-flex items-center gap-2 font-body text-xs text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] disabled:opacity-60"
                                       >
                                         <CopyPlus size={13} aria-hidden="true" />
                                         {duplicatingId === inv.id
@@ -1085,7 +1085,7 @@ export function DashboardClient({
                                         <button
                                           type="button"
                                           onClick={() => setArchiveTarget(inv)}
-                                          className="px-3.5 py-2.5 text-left inline-flex items-center gap-2 font-body text-xs text-[var(--status-error)] hover:bg-[var(--status-error-bg)] border-t border-[var(--border-subtle)] mt-1"
+                                          className="px-3.5 py-2.5 min-h-[44px] text-left inline-flex items-center gap-2 font-body text-xs text-[var(--status-error)] hover:bg-[var(--status-error-bg)] border-t border-[var(--border-subtle)] mt-1"
                                         >
                                           <Archive size={13} aria-hidden="true" />
                                           Simpan ke Arsip

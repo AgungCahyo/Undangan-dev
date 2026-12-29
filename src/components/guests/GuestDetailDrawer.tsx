@@ -120,7 +120,7 @@ export function GuestDetailDrawer({
         onSubmit={(e) => void handleSubmit(e)}
         className="kn-workspace relative z-10 w-full max-w-md bg-[var(--bg-elevated)] border-l border-[var(--border)] h-full flex flex-col shadow-2xl"
       >
-        <div className="flex items-start justify-between gap-3 p-5 border-b border-[var(--border-subtle)]">
+        <div className="shrink-0 flex items-start justify-between gap-3 px-5 pb-4 pt-[max(1rem,env(safe-area-inset-top))] border-b border-[var(--border-subtle)]">
           <div className="min-w-0">
             <p className="font-body text-xs font-semibold text-[var(--accent-text)]">Profil Tamu</p>
             <h2 className="font-body text-xl font-semibold tracking-[-0.015em] text-[var(--text-primary)] truncate mt-0.5">
@@ -135,7 +135,7 @@ export function GuestDetailDrawer({
             disabled={saving}
             onClick={onClose}
             aria-label="Tutup detail tamu"
-            className="p-2 rounded-lg border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--ws-soft)] min-h-[40px] min-w-[40px] inline-flex items-center justify-center"
+            className="p-2 rounded-lg border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--ws-soft)] min-h-[44px] min-w-[44px] inline-flex items-center justify-center shrink-0"
           >
             <X size={16} aria-hidden="true" />
           </button>
@@ -167,7 +167,7 @@ export function GuestDetailDrawer({
             />
           </label>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block space-y-1">
               <span className="font-body text-xs font-medium text-[var(--text-secondary)] block">Grup / Kategori</span>
               <input
@@ -195,7 +195,7 @@ export function GuestDetailDrawer({
             </label>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block space-y-1">
               <span className="font-body text-xs font-medium text-[var(--text-secondary)] block">Relasi / Sapaan</span>
               <input
@@ -237,7 +237,7 @@ export function GuestDetailDrawer({
           </label>
 
           {canWrite && (
-            <label className="inline-flex items-center gap-2.5 min-h-[40px] font-body text-sm text-[var(--text-primary)] cursor-pointer">
+            <label className="inline-flex items-center gap-2.5 min-h-[44px] font-body text-sm text-[var(--text-primary)] cursor-pointer">
               <input
                 type="checkbox"
                 checked={isFeatured}
@@ -264,7 +264,7 @@ export function GuestDetailDrawer({
           )}
 
           {canManageAttendance && schemaSupportsExtended && (
-            <label className="inline-flex items-center gap-2.5 min-h-[40px] font-body text-sm text-[var(--text-primary)] cursor-pointer">
+            <label className="inline-flex items-center gap-2.5 min-h-[44px] font-body text-sm text-[var(--text-primary)] cursor-pointer">
               <input
                 type="checkbox"
                 checked={attended}
@@ -282,7 +282,7 @@ export function GuestDetailDrawer({
           )}
         </div>
 
-        <div className="p-5 border-t border-[var(--border-subtle)] flex justify-end gap-3">
+        <div className="shrink-0 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-[var(--border-subtle)] flex justify-end gap-3">
           <button
             type="button"
             disabled={saving}

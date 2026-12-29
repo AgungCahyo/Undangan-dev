@@ -99,7 +99,7 @@ export function GuestMessagePanel({
                 type="button"
                 disabled={!canEdit || !schemaSupportsExtended}
                 onClick={() => handleInsertPlaceholder(item.key)}
-                className="rounded-lg border border-[var(--border)] bg-[var(--bg-primary)] px-2.5 py-1.5 min-h-[36px] font-mono text-xs text-[var(--text-primary)] hover:border-[var(--text-primary)] disabled:opacity-50"
+                className="rounded-lg border border-[var(--border)] bg-[var(--bg-primary)] px-3 py-1.5 min-h-[44px] sm:min-h-[36px] font-mono text-xs text-[var(--text-primary)] hover:border-[var(--text-primary)] disabled:opacity-50"
               >
                 {item.key}
               </button>
@@ -129,7 +129,7 @@ export function GuestMessagePanel({
                 setDraft(DEFAULT_INVITATION_MESSAGE_TEMPLATE);
                 setFeedback(null);
               }}
-              className="inline-flex items-center gap-1 underline underline-offset-4 hover:text-[var(--text-primary)]"
+              className="inline-flex items-center gap-1 underline underline-offset-4 hover:text-[var(--text-primary)] min-h-[44px] sm:min-h-0"
             >
               <RotateCcw size={12} aria-hidden="true" />
               Gunakan Bawaan

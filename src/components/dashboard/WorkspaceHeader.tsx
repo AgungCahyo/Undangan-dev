@@ -205,14 +205,14 @@ export function WorkspaceHeader({
       {userEmail ? (
         <div className="px-3.5 py-2 border-b border-[var(--ws-border-subtle)] mb-1">
           <p className="text-xs font-semibold text-[var(--ws-text)] truncate">{displayName}</p>
-          <p className="text-[11px] text-[var(--ws-text-muted)] truncate">{userEmail}</p>
+          <p className="text-xs text-[var(--ws-text-muted)] truncate">{userEmail}</p>
         </div>
       ) : null}
 
       <Link
         href={accountHref}
         onClick={close}
-        className="px-3.5 min-h-[44px] inline-flex items-center gap-2.5 text-[13px] font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] transition-colors"
+        className="px-3.5 min-h-[44px] inline-flex items-center gap-2.5 text-sm sm:text-[13px] font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] transition-colors"
       >
         <Settings size={15} className="text-[var(--ws-text-muted)] shrink-0" aria-hidden="true" />
         {PRODUCT_COPY.nav.accountSettings}
@@ -227,7 +227,7 @@ export function WorkspaceHeader({
               e.preventDefault();
             }
           }}
-          className="px-3.5 min-h-[44px] inline-flex items-center gap-2.5 text-[13px] font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] transition-colors"
+          className="px-3.5 min-h-[44px] inline-flex items-center gap-2.5 text-sm sm:text-[13px] font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] transition-colors"
         >
           <Store size={15} className="text-[var(--ws-text-muted)] shrink-0" aria-hidden="true" />
           {PRODUCT_COPY.nav.businessProfile}
@@ -238,7 +238,7 @@ export function WorkspaceHeader({
         <Link
           href={switchHref}
           onClick={close}
-          className="px-3.5 min-h-[44px] inline-flex items-center gap-2.5 text-[13px] font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] transition-colors"
+          className="px-3.5 min-h-[44px] inline-flex items-center gap-2.5 text-sm sm:text-[13px] font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] transition-colors"
         >
           <ArrowLeftRight
             size={15}
@@ -256,7 +256,7 @@ export function WorkspaceHeader({
           close();
           void handleSignOut();
         }}
-        className="mt-1 pt-1 border-t border-[var(--ws-border-subtle)] px-3.5 min-h-[44px] text-left inline-flex items-center gap-2.5 text-[13px] font-medium text-[var(--status-error)] hover:bg-[var(--status-error-bg)] transition-colors disabled:opacity-50"
+        className="mt-1 pt-1 border-t border-[var(--ws-border-subtle)] px-3.5 min-h-[44px] text-left inline-flex items-center gap-2.5 text-sm sm:text-[13px] font-medium text-[var(--status-error)] hover:bg-[var(--status-error-bg)] transition-colors disabled:opacity-50"
       >
         <LogOut size={15} className="shrink-0" aria-hidden="true" />
         {signingOut ? "Keluar..." : PRODUCT_COPY.nav.signOut}
@@ -284,7 +284,7 @@ export function WorkspaceHeader({
             <span className="font-editorial-specimen text-[23px] leading-none font-semibold tracking-[-0.01em] text-[var(--ws-primary)]">
               {BRAND_NAME}
             </span>
-            <span className="mt-1 text-[11px] font-medium text-[var(--ws-text-muted)]">
+            <span className="mt-1 text-xs font-medium text-[var(--ws-text-muted)]">
               {isReseller ? "Studio Reseller" : "Ruang Personal"}
             </span>
           </Link>
@@ -353,7 +353,7 @@ export function WorkspaceHeader({
                   {displayName}
                 </span>
                 {userEmail ? (
-                  <span className="block text-[11px] text-[var(--ws-text-muted)] truncate">
+                  <span className="block text-xs text-[var(--ws-text-muted)] truncate">
                     {userEmail}
                   </span>
                 ) : null}
@@ -393,7 +393,7 @@ export function WorkspaceHeader({
           <span className="font-editorial-specimen text-[20px] leading-none font-semibold text-[var(--ws-primary)]">
             {BRAND_NAME}
           </span>
-          <span className="text-[11px] font-medium text-[var(--ws-text-muted)] truncate">
+          <span className="text-xs font-medium text-[var(--ws-text-muted)] truncate">
             {isReseller ? "Reseller" : "Personal"}
           </span>
         </Link>
@@ -454,7 +454,7 @@ export function WorkspaceHeader({
                     aria-hidden={true}
                   />
                 </span>
-                <span className={`text-[11px] leading-none ${isActive ? "font-semibold" : "font-medium"}`}>
+                <span className={`text-xs leading-none ${isActive ? "font-semibold" : "font-medium"}`}>
                   {item.label}
                 </span>
               </Link>

@@ -84,7 +84,7 @@ export function InvitationAnalyticsTab({ invitationId }: InvitationAnalyticsTabP
           type="button"
           onClick={handleRefresh}
           disabled={loading}
-          className="ws-btn-secondary min-h-[38px] px-3.5 inline-flex items-center gap-1.5 text-xs whitespace-nowrap shrink-0"
+          className="ws-btn-secondary min-h-[44px] sm:min-h-[38px] px-3.5 inline-flex items-center gap-1.5 text-xs whitespace-nowrap shrink-0"
         >
           <RefreshCw size={12} className={loading ? "animate-spin" : ""} />
           Muat Ulang

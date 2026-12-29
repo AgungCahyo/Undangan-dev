@@ -894,7 +894,7 @@ export function InvitationWorkspaceClient({
                     e.preventDefault();
                     void requestInternalNavigate(`/dashboard/${invitation.id}/publish`);
                   }}
-                  className="font-body text-xs text-[var(--accent)] underline underline-offset-4 whitespace-nowrap"
+                  className="font-body text-xs text-[var(--accent)] underline underline-offset-4 whitespace-nowrap inline-flex items-center min-h-[44px] sm:min-h-0"
                 >
                   Halaman Publikasi
                 </Link>
@@ -902,7 +902,7 @@ export function InvitationWorkspaceClient({
                   type="button"
                   onClick={() => setShowReadiness(false)}
                   aria-label="Tutup checklist kesiapan"
-                  className="p-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 p-1 inline-flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 >
                   <X size={14} />
                 </button>
@@ -925,7 +925,7 @@ export function InvitationWorkspaceClient({
                   <div className="min-w-0">
                     <p className="font-body text-xs text-[var(--text-primary)]">{item.label}</p>
                     {!item.passed && item.hint && (
-                      <p className="font-body text-[11px] text-[var(--text-tertiary)] mt-0.5">
+                      <p className="font-body text-xs text-[var(--text-tertiary)] mt-0.5">
                         {item.hint}
                       </p>
                     )}
@@ -950,14 +950,14 @@ export function InvitationWorkspaceClient({
               setRecoveredDraft(null);
               toast.info("Perubahan lokal dipulihkan.");
             }}
-            className="underline font-medium hover:opacity-80"
+            className="underline font-medium hover:opacity-80 min-h-[44px] sm:min-h-0 inline-flex items-center"
           >
             Pulihkan
           </button>
           <button
             type="button"
             onClick={() => clearLocalRecovery()}
-            className="hover:underline"
+            className="hover:underline min-h-[44px] sm:min-h-0 inline-flex items-center"
           >
             Buang
           </button>
@@ -973,7 +973,7 @@ export function InvitationWorkspaceClient({
             type="button"
             disabled={saving}
             onClick={() => void handleReloadLatest()}
-            className="underline font-medium"
+            className="underline font-medium min-h-[44px] sm:min-h-0 inline-flex items-center"
           >
             Muat Versi Terbaru
           </button>
@@ -981,7 +981,7 @@ export function InvitationWorkspaceClient({
             type="button"
             disabled={saving}
             onClick={() => void handleSaveDraft(true)}
-            className="rounded-lg border border-[var(--status-error)] bg-[var(--status-error)] text-white px-2.5 py-1 text-[11px]"
+            className="rounded-lg border border-[var(--status-error)] bg-[var(--status-error)] text-white px-3 min-h-[44px] sm:min-h-0 sm:py-1 text-xs"
           >
             Tetap Simpan Versi Ini
           </button>
@@ -1025,7 +1025,7 @@ export function InvitationWorkspaceClient({
                   e.preventDefault();
                   void requestInternalNavigate(dashboardHomeHref);
                 }}
-                className="min-h-[40px] px-2.5 rounded-[11px] inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] hover:bg-[var(--ws-soft)] whitespace-nowrap transition-colors"
+                className="min-h-[44px] sm:min-h-[40px] px-2.5 rounded-[11px] inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] hover:bg-[var(--ws-soft)] whitespace-nowrap transition-colors"
               >
                 <ArrowLeft size={14} strokeWidth={1.6} />
                 Dashboard
@@ -1057,7 +1057,7 @@ export function InvitationWorkspaceClient({
                   <button
                     type="button"
                     onClick={() => setShowReadiness((prev) => !prev)}
-                    className={`inline-flex items-center gap-1 min-h-[32px] text-xs whitespace-nowrap shrink-0 hover:underline ${
+                    className={`inline-flex items-center gap-1 min-h-[44px] sm:min-h-[32px] text-xs whitespace-nowrap shrink-0 hover:underline ${
                       readiness.ready ? "text-[var(--accent-text)]" : "text-[var(--status-warning)]"
                     }`}
                   >
@@ -1072,12 +1072,12 @@ export function InvitationWorkspaceClient({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
               <div className="inline-flex rounded-xl bg-[var(--ws-soft)] p-1 overflow-x-auto max-w-full">
                 <button
                   type="button"
                   onClick={() => setViewMode("builder")}
-                  className="inline-flex items-center gap-1.5 min-h-[36px] rounded-lg whitespace-nowrap shrink-0 px-3 py-1.5 text-xs font-medium text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] hover:bg-[var(--ws-surface)]"
+                  className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] rounded-lg whitespace-nowrap shrink-0 px-3 py-1.5 text-xs font-medium text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] hover:bg-[var(--ws-surface)]"
                 >
                   <Pencil size={13} />
                   Edit Undangan
@@ -1085,7 +1085,7 @@ export function InvitationWorkspaceClient({
                 <button
                   type="button"
                   onClick={() => setViewMode("operations")}
-                  className={`inline-flex items-center gap-1.5 min-h-[36px] rounded-lg whitespace-nowrap shrink-0 px-3 py-1.5 text-xs font-medium transition-colors ${
+                  className={`inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] rounded-lg whitespace-nowrap shrink-0 px-3 py-1.5 text-xs font-medium transition-colors ${
                     viewMode === "operations"
                       ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
                       : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
@@ -1101,8 +1101,8 @@ export function InvitationWorkspaceClient({
                 onClick={() => setViewMode("preview")}
                 className={
                   viewMode === "preview"
-                    ? "ws-btn-primary !min-h-[40px] !px-3.5 !text-xs whitespace-nowrap shrink-0"
-                    : "ws-btn-secondary !min-h-[40px] !px-3.5 !text-xs whitespace-nowrap shrink-0"
+                    ? "ws-btn-primary !min-h-[44px] sm:!min-h-[40px] !px-3.5 !text-xs whitespace-nowrap shrink-0"
+                    : "ws-btn-secondary !min-h-[44px] sm:!min-h-[40px] !px-3.5 !text-xs whitespace-nowrap shrink-0"
                 }
               >
                 <Eye size={13} />
@@ -1116,7 +1116,7 @@ export function InvitationWorkspaceClient({
                       type="button"
                       onClick={() => void handleSaveDraft()}
                       disabled={saving || !dirty}
-                      className="ws-btn-secondary inline-flex items-center gap-1.5 min-h-[40px] px-4 text-xs"
+                      className="ws-btn-secondary inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-4 text-xs"
                     >
                       <Save size={13} />
                       {saving ? "Menyimpan..." : "Simpan"}
@@ -1126,7 +1126,7 @@ export function InvitationWorkspaceClient({
                     type="button"
                     onClick={() => void handlePublish()}
                     disabled={publishing}
-                    className="ws-btn-primary inline-flex items-center gap-1.5 min-h-[40px] px-4 text-xs"
+                    className="ws-btn-primary inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-4 text-xs"
                   >
                     <Send size={13} />
                     {publishing ? "Menayangkan..." : "Tayangkan"}
@@ -1138,7 +1138,7 @@ export function InvitationWorkspaceClient({
                 <Link
                   href={`/i/${invitation.slug}`}
                   target="_blank"
-                  className="inline-flex items-center gap-1 min-h-[40px] rounded-[11px] text-xs font-medium text-[var(--accent-text)] px-2.5 py-2 hover:bg-[var(--ws-soft)] hover:underline"
+                  className="inline-flex items-center gap-1 min-h-[44px] sm:min-h-[40px] rounded-[11px] text-xs font-medium text-[var(--accent-text)] px-2.5 py-2 hover:bg-[var(--ws-soft)] hover:underline"
                 >
                   Buka Link Online
                   <ExternalLink size={12} />
@@ -1392,7 +1392,7 @@ export function InvitationWorkspaceClient({
                           },
                         })
                       }
-                      className="ws-btn-secondary !min-h-[40px] !px-3.5 !text-xs whitespace-nowrap shrink-0"
+                      className="ws-btn-secondary !min-h-[44px] sm:!min-h-[40px] !px-3.5 !text-xs whitespace-nowrap shrink-0"
                     >
                       <ImagePlus size={13} />
                       Pilih / Unggah Sampul
@@ -1606,7 +1606,7 @@ export function InvitationWorkspaceClient({
                                   },
                                 })
                               }
-                              className="ws-btn-secondary !min-h-[38px] !px-3 !text-xs whitespace-nowrap shrink-0"
+                              className="ws-btn-secondary !min-h-[44px] sm:!min-h-[38px] !px-3 !text-xs whitespace-nowrap shrink-0"
                             >
                               <ImagePlus size={12} />
                               Ganti Foto
@@ -1829,7 +1829,7 @@ export function InvitationWorkspaceClient({
                         type="button"
                         disabled={revertingRev !== null}
                         onClick={() => void handleRevert(rev.revisionNumber)}
-                        className="ws-btn-secondary !min-h-[38px] !px-3.5 !text-xs"
+                        className="ws-btn-secondary !min-h-[44px] sm:!min-h-[38px] !px-3.5 !text-xs"
                       >
                         <RotateCcw size={13} />
                         {revertingRev === rev.revisionNumber
@@ -1891,7 +1891,7 @@ export function InvitationWorkspaceClient({
                   router.push(target);
                 }
               }}
-              className="px-3.5 py-2 rounded-[11px] text-xs border border-[var(--status-error)]/50 text-[var(--status-error)] hover:bg-[var(--status-error-bg)] disabled:opacity-50 min-h-[40px] whitespace-nowrap"
+              className="px-3.5 py-2 rounded-[11px] text-xs border border-[var(--status-error)]/50 text-[var(--status-error)] hover:bg-[var(--status-error-bg)] disabled:opacity-50 min-h-[44px] sm:min-h-[40px] whitespace-nowrap"
             >
               Tinggalkan Tanpa Menyimpan
             </button>
@@ -1902,7 +1902,7 @@ export function InvitationWorkspaceClient({
                 setPendingNavHref(null);
                 setNavFlushError(null);
               }}
-              className="ws-btn-secondary !min-h-[40px] !px-3.5 !text-xs disabled:opacity-50 whitespace-nowrap"
+              className="ws-btn-secondary !min-h-[44px] sm:!min-h-[40px] !px-3.5 !text-xs disabled:opacity-50 whitespace-nowrap"
             >
               Tetap di Halaman
             </button>
@@ -1912,7 +1912,7 @@ export function InvitationWorkspaceClient({
               onClick={() => {
                 if (pendingNavHref) void requestInternalNavigate(pendingNavHref);
               }}
-              className="ws-btn-primary !min-h-[40px] !px-4 !text-xs disabled:opacity-50 whitespace-nowrap"
+              className="ws-btn-primary !min-h-[44px] sm:!min-h-[40px] !px-4 !text-xs disabled:opacity-50 whitespace-nowrap"
             >
               {flushingNav ? "Menyimpan..." : "Coba Simpan Lagi"}
             </button>

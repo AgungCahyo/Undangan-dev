@@ -145,7 +145,7 @@ export function GuestImportModal({
               setError(null);
             }}
             placeholder={"Nama,Nomor WA,Grup,Pihak,Relasi,Kuota Tamu,Catatan\nBudi Santoso,081234567890,Keluarga,pria,Paman,2,"}
-            className="ws-input font-mono text-xs resize-y"
+            className="ws-input font-mono !text-base sm:!text-xs resize-y"
           />
         </label>
 
@@ -153,25 +153,25 @@ export function GuestImportModal({
           <div className="space-y-4 border-t border-[var(--border-subtle)] pt-4">
             <div className="grid grid-cols-2 sm:grid-cols-4 ws-card-soft overflow-hidden divide-x divide-y sm:divide-y-0 divide-[var(--border-subtle)]">
               <div className="p-3">
-                <p className="font-body text-[11px] text-[var(--text-tertiary)]">Pemisah</p>
+                <p className="font-body text-xs text-[var(--text-tertiary)]">Pemisah</p>
                 <p className="font-mono text-sm text-[var(--text-primary)]">
                   {preview.delimiter === ";" ? "Titik koma (;)" : "Koma (,)"}
                 </p>
               </div>
               <div className="p-3">
-                <p className="font-body text-[11px] text-[var(--text-tertiary)]">Siap Impor</p>
+                <p className="font-body text-xs text-[var(--text-tertiary)]">Siap Impor</p>
                 <p className="font-body text-xl font-semibold tabular-nums text-[var(--status-success)]">
                   {preview.validRows.length}
                 </p>
               </div>
               <div className="p-3">
-                <p className="font-body text-[11px] text-[var(--text-tertiary)]">Nama Duplikat</p>
+                <p className="font-body text-xs text-[var(--text-tertiary)]">Nama Duplikat</p>
                 <p className="font-body text-xl font-semibold tabular-nums text-[var(--status-warning)]">
                   {dupCount}
                 </p>
               </div>
               <div className="p-3">
-                <p className="font-body text-[11px] text-[var(--text-tertiary)]">Perlu Diperbaiki</p>
+                <p className="font-body text-xs text-[var(--text-tertiary)]">Perlu Diperbaiki</p>
                 <p className="font-body text-xl font-semibold tabular-nums text-[var(--status-error)]">
                   {preview.issues.length}
                 </p>
@@ -184,7 +184,7 @@ export function GuestImportModal({
                   Penanganan Nama yang Sama
                 </legend>
                 <div className="flex flex-wrap gap-4 font-body text-xs text-[var(--text-secondary)]">
-                  <label className="inline-flex items-center gap-2 min-h-[38px] cursor-pointer">
+                  <label className="inline-flex items-center gap-2 min-h-[44px] sm:min-h-[38px] cursor-pointer">
                     <input
                       type="radio"
                       name="dup-mode"
@@ -194,7 +194,7 @@ export function GuestImportModal({
                     />
                     Lewati nama duplikat (disarankan)
                   </label>
-                  <label className="inline-flex items-center gap-2 min-h-[38px] cursor-pointer">
+                  <label className="inline-flex items-center gap-2 min-h-[44px] sm:min-h-[38px] cursor-pointer">
                     <input
                       type="radio"
                       name="dup-mode"

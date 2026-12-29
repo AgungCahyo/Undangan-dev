@@ -561,11 +561,11 @@ export function UnifiedGuestWorkspace({
       )}
 
       {showMessageTab && (capabilities.canEditMessage || capabilities.canShareInvitations) && (
-        <div className="inline-flex items-center gap-1 rounded-[12px] bg-[var(--ws-soft)] p-1">
+        <div className="flex w-full sm:w-auto sm:inline-flex items-center gap-1 rounded-[12px] bg-[var(--ws-soft)] p-1">
           <button
             type="button"
             onClick={() => setInnerTab("list")}
-            className={`inline-flex items-center gap-2 px-4 min-h-[40px] rounded-[9px] text-sm transition-colors ${
+            className={`flex-1 sm:flex-none justify-center inline-flex items-center gap-2 px-3 sm:px-4 min-h-[44px] sm:min-h-[40px] rounded-[9px] text-sm transition-colors ${
               innerTab === "list"
                 ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-medium shadow-[var(--ws-shadow-sm)]"
                 : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
@@ -577,7 +577,7 @@ export function UnifiedGuestWorkspace({
           <button
             type="button"
             onClick={() => setInnerTab("message")}
-            className={`inline-flex items-center gap-2 px-4 min-h-[40px] rounded-[9px] text-sm transition-colors ${
+            className={`flex-1 sm:flex-none justify-center inline-flex items-center gap-2 px-3 sm:px-4 min-h-[44px] sm:min-h-[40px] rounded-[9px] text-sm transition-colors ${
               innerTab === "message"
                 ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-medium shadow-[var(--ws-shadow-sm)]"
                 : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
@@ -614,7 +614,7 @@ export function UnifiedGuestWorkspace({
                 <p className="font-body text-2xl sm:text-3xl font-semibold tabular-nums text-[var(--text-primary)] mt-1">
                   {summary.totalGuests}
                 </p>
-                <p className="font-body text-[11px] tabular-nums text-[var(--text-tertiary)] mt-0.5">
+                <p className="font-body text-xs tabular-nums text-[var(--text-tertiary)] mt-0.5">
                   {shareSummary.markedShared} ditandai dibagikan
                 </p>
               </div>
@@ -623,7 +623,7 @@ export function UnifiedGuestWorkspace({
                 <p className="font-body text-2xl sm:text-3xl font-semibold tabular-nums text-[var(--text-primary)] mt-1">
                   {summary.openedCount}
                 </p>
-                <p className="font-body text-[11px] tabular-nums text-[var(--text-tertiary)] mt-0.5">
+                <p className="font-body text-xs tabular-nums text-[var(--text-tertiary)] mt-0.5">
                   {summary.totalViews} kunjungan terverifikasi
                 </p>
               </div>
@@ -633,7 +633,7 @@ export function UnifiedGuestWorkspace({
                   {capabilities.canViewRsvp ? summary.attending : "—"}
                 </p>
                 {capabilities.canViewRsvp && (
-                  <p className="font-body text-[11px] tabular-nums text-[var(--text-tertiary)] mt-0.5">
+                  <p className="font-body text-xs tabular-nums text-[var(--text-tertiary)] mt-0.5">
                     {summary.totalAttendingPeople} estimasi orang
                   </p>
                 )}
@@ -644,7 +644,7 @@ export function UnifiedGuestWorkspace({
                   {capabilities.canViewRsvp ? summary.unconfirmed : "—"}
                 </p>
                 {capabilities.canViewRsvp && summary.notAttending > 0 && (
-                  <p className="font-body text-[11px] tabular-nums text-[var(--text-tertiary)] mt-0.5">
+                  <p className="font-body text-xs tabular-nums text-[var(--text-tertiary)] mt-0.5">
                     {summary.notAttending} berhalangan
                   </p>
                 )}
@@ -654,7 +654,7 @@ export function UnifiedGuestWorkspace({
                 <p className="font-body text-2xl sm:text-3xl font-semibold tabular-nums text-[var(--text-primary)] mt-1">
                   {shareSummary.attended}
                 </p>
-                <p className="font-body text-[11px] tabular-nums text-[var(--text-tertiary)] mt-0.5">
+                <p className="font-body text-xs tabular-nums text-[var(--text-tertiary)] mt-0.5">
                   {capabilities.canViewRsvp && summary.walkInResponses > 0
                     ? `${summary.walkInResponses} RSVP tanpa tautan`
                     : rsvpSettings.isOpen
@@ -673,7 +673,7 @@ export function UnifiedGuestWorkspace({
                   <button
                     type="button"
                     onClick={() => setShowBulkAdd((v) => !v)}
-                    className="text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)]"
+                    className="min-h-[44px] sm:min-h-0 inline-flex items-center text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)]"
                   >
                     {showBulkAdd ? "Kembali ke Tambah Cepat" : "Tambah Banyak Baris"}
                   </button>
@@ -681,7 +681,7 @@ export function UnifiedGuestWorkspace({
                     <button
                       type="button"
                       onClick={() => setImportOpen(true)}
-                      className="inline-flex items-center gap-1 text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)]"
+                      className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1 text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)]"
                     >
                       <Upload size={12} aria-hidden="true" />
                       Impor CSV
@@ -714,7 +714,7 @@ export function UnifiedGuestWorkspace({
                   <button
                     type="button"
                     onClick={() => setShowQuickExtras((v) => !v)}
-                    className="inline-flex items-center gap-1 font-body text-xs text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+                    className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1 font-body text-xs text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
                   >
                     {showQuickExtras ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
                     Detail opsional (WhatsApp, grup, pihak, kuota)
@@ -729,7 +729,7 @@ export function UnifiedGuestWorkspace({
                         value={quickPhone}
                         onChange={(e) => setQuickPhone(e.target.value)}
                         placeholder="No. WA (0812...)"
-                        className="input-editorial min-h-[42px]"
+                        className="input-editorial min-h-[44px] !text-base sm:!text-sm"
                       />
                       <input
                         type="text"
@@ -737,12 +737,12 @@ export function UnifiedGuestWorkspace({
                         value={quickCategory}
                         onChange={(e) => setQuickCategory(e.target.value)}
                         placeholder="Grup (VIP / Keluarga)"
-                        className="input-editorial min-h-[42px]"
+                        className="input-editorial min-h-[44px] !text-base sm:!text-sm"
                       />
                       <select
                         value={quickSide}
                         onChange={(e) => setQuickSide(e.target.value as "" | "groom" | "bride")}
-                        className="input-editorial min-h-[42px]"
+                        className="input-editorial min-h-[44px] !text-base sm:!text-sm"
                       >
                         <option value="">Pihak Keluarga</option>
                         <option value="groom">Pihak Pria</option>
@@ -756,7 +756,7 @@ export function UnifiedGuestWorkspace({
                         value={quickAllowance}
                         onChange={(e) => setQuickAllowance(e.target.value)}
                         placeholder="Kuota (1–20)"
-                        className="input-editorial min-h-[42px] tabular-nums"
+                        className="input-editorial min-h-[44px] !text-base sm:!text-sm tabular-nums"
                       />
                     </div>
                   )}
@@ -768,7 +768,7 @@ export function UnifiedGuestWorkspace({
                     value={bulkInput}
                     onChange={(e) => setBulkInput(e.target.value)}
                     placeholder={"Budi Santoso\nSiti Rahma & Pasangan\nTim Divisi Produk"}
-                    className="input-editorial resize-y"
+                    className="input-editorial resize-y !text-base sm:!text-sm"
                   />
                   {bulkDuplicateInfo.count > 0 && (
                     <div className="flex flex-wrap items-center justify-between gap-2 font-body text-xs text-[var(--text-secondary)]">
@@ -788,7 +788,7 @@ export function UnifiedGuestWorkspace({
                         onChange={(e) =>
                           setBulkDuplicateMode(e.target.value as "skip" | "allow_duplicate_name")
                         }
-                        className="border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs"
+                        className="border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 min-h-[44px] sm:min-h-0 !text-base sm:!text-xs"
                       >
                         <option value="skip">Lewati nama duplikat</option>
                         <option value="allow_duplicate_name">Buat tautan terpisah</option>
@@ -813,7 +813,7 @@ export function UnifiedGuestWorkspace({
           <div className="ws-card overflow-hidden">
             <div className="p-4 sm:p-5 border-b border-[var(--border-subtle)] space-y-3">
               <div className="flex flex-wrap items-center gap-2.5">
-                <div className="relative flex-1 min-w-[200px]">
+                <div className="relative flex-1 min-w-0 w-full sm:w-auto sm:min-w-[200px]">
                   <Search
                     size={14}
                     className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)]"
@@ -824,7 +824,7 @@ export function UnifiedGuestWorkspace({
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Cari nama, nomor WA, grup, atau relasi..."
-                    className="w-full rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-primary)] pl-9 pr-3 py-2 min-h-[42px] font-body !text-base sm:!text-sm text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none focus:border-[var(--text-primary)]"
+                    className="w-full rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-primary)] pl-9 pr-3 py-2 min-h-[44px] sm:min-h-[42px] font-body !text-base sm:!text-sm text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none focus:border-[var(--text-primary)]"
                   />
                 </div>
                 {availableGroups.length > 0 && (
@@ -832,7 +832,7 @@ export function UnifiedGuestWorkspace({
                     aria-label="Filter grup tamu"
                     value={groupFilter}
                     onChange={(e) => setGroupFilter(e.target.value)}
-                    className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 min-h-[42px] font-body text-xs"
+                    className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 min-h-[44px] sm:min-h-[42px] font-body !text-base sm:!text-xs"
                   >
                     <option value="all">Semua Grup</option>
                     {availableGroups.map((grp) => (
@@ -846,7 +846,7 @@ export function UnifiedGuestWorkspace({
                   aria-label="Filter pihak keluarga"
                   value={sideFilter}
                   onChange={(e) => setSideFilter(e.target.value as "all" | "groom" | "bride")}
-                  className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 min-h-[42px] font-body text-xs"
+                  className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 min-h-[44px] sm:min-h-[42px] font-body !text-base sm:!text-xs"
                 >
                   <option value="all">Semua Pihak</option>
                   <option value="groom">Pihak Pria</option>
@@ -856,7 +856,7 @@ export function UnifiedGuestWorkspace({
                   aria-label="Filter status berbagi"
                   value={shareFilter}
                   onChange={(e) => setShareFilter(e.target.value as "all" | GuestShareState)}
-                  className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 min-h-[42px] font-body text-xs"
+                  className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 min-h-[44px] sm:min-h-[42px] font-body !text-base sm:!text-xs"
                 >
                   <option value="all">Semua Berbagi</option>
                   <option value="not_shared">Belum dibagikan</option>
@@ -868,7 +868,7 @@ export function UnifiedGuestWorkspace({
                     type="button"
                     disabled={guests.length === 0}
                     onClick={handleExportCsv}
-                    className="ws-btn-secondary min-h-[42px] px-3.5 text-xs inline-flex items-center gap-1.5 disabled:opacity-40"
+                    className="ws-btn-secondary min-h-[44px] sm:min-h-[42px] px-3.5 text-xs inline-flex items-center gap-1.5 disabled:opacity-40"
                   >
                     <Download size={13} aria-hidden="true" />
                     Ekspor CSV
@@ -877,7 +877,7 @@ export function UnifiedGuestWorkspace({
                 <button
                   type="button"
                   onClick={() => void loadGuests()}
-                  className="ws-btn-secondary min-h-[42px] px-3.5 text-xs inline-flex items-center gap-1.5"
+                  className="ws-btn-secondary min-h-[44px] sm:min-h-[42px] px-3.5 text-xs inline-flex items-center gap-1.5"
                 >
                   <RefreshCw size={13} aria-hidden="true" />
                   Muat Ulang
@@ -899,7 +899,7 @@ export function UnifiedGuestWorkspace({
                         key={key}
                         type="button"
                         onClick={() => setRsvpFilter(key)}
-                        className={`px-3 py-1.5 min-h-[36px] font-body text-xs border whitespace-nowrap shrink-0 ${
+                        className={`px-3 py-1.5 min-h-[44px] sm:min-h-[36px] font-body text-xs border whitespace-nowrap shrink-0 ${
                           rsvpFilter === key
                             ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
                             : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border)]"
@@ -914,7 +914,7 @@ export function UnifiedGuestWorkspace({
                   <button
                     type="button"
                     onClick={() => setDeleteConfirm({ kind: "bulk", count: selectedIds.size })}
-                    className="inline-flex items-center gap-1.5 border border-[var(--status-error-border)] bg-[var(--status-error-bg)] px-3 py-1.5 min-h-[36px] font-body text-xs text-[var(--status-error)]"
+                    className="inline-flex items-center gap-1.5 border border-[var(--status-error-border)] bg-[var(--status-error-bg)] px-3 py-1.5 min-h-[44px] sm:min-h-[36px] font-body text-xs text-[var(--status-error)]"
                   >
                     <Trash2 size={12} aria-hidden="true" />
                     Hapus {selectedIds.size} Terpilih
@@ -990,12 +990,12 @@ export function UnifiedGuestWorkspace({
                               <p className="font-body text-sm font-semibold text-[var(--text-primary)] leading-snug">
                                 {guest.name}
                                 {guest.is_featured && (
-                                  <span className="font-body text-[11px] font-medium text-[var(--accent-text)] ml-1.5">
+                                  <span className="font-body text-xs font-medium text-[var(--accent-text)] ml-1.5">
                                     · Khusus
                                   </span>
                                 )}
                               </p>
-                              <p className="text-[11px] text-[var(--text-tertiary)] tabular-nums mt-0.5">
+                              <p className="text-xs text-[var(--text-tertiary)] tabular-nums mt-0.5">
                                 {[
                                   guest.phone,
                                   guest.category,
@@ -1018,7 +1018,7 @@ export function UnifiedGuestWorkspace({
                                 type="button"
                                 disabled={!capabilities.canShareInvitations || !schemaExtended}
                                 onClick={() => void handleToggleShareState(guest)}
-                                className={`inline-flex items-center gap-1 border px-2 py-1 text-[11px] ${
+                                className={`inline-flex items-center gap-1 border px-2 py-1 text-xs ${
                                   guest.share_state === "marked_shared"
                                     ? "border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]"
                                     : "border-[var(--border-subtle)] text-[var(--text-secondary)]"
@@ -1031,7 +1031,7 @@ export function UnifiedGuestWorkspace({
                             <td className="px-4 py-3 align-top tabular-nums whitespace-nowrap text-[var(--text-secondary)]">
                               {guest.views > 0 ? `${guest.views}× dibuka` : "Belum dibuka"}
                               {guest.last_viewed_at && (
-                                <p className="text-[11px] text-[var(--text-tertiary)]">
+                                <p className="text-xs text-[var(--text-tertiary)]">
                                   {formatShortDate(guest.last_viewed_at)}
                                 </p>
                               )}
@@ -1049,7 +1049,7 @@ export function UnifiedGuestWorkspace({
                                 <span className="text-[var(--text-tertiary)]">Belum Konfirmasi</span>
                               )}
                               {guest.attended_at && (
-                                <p className="text-[11px] text-[var(--status-success)]">Check-in ✓</p>
+                                <p className="text-xs text-[var(--status-success)]">Check-in ✓</p>
                               )}
                             </td>
                             <td className="px-4 py-3 align-top text-right whitespace-nowrap">
@@ -1192,7 +1192,7 @@ export function UnifiedGuestWorkspace({
                           <Link
                             href={invitePath}
                             target="_blank"
-                            className="min-h-[44px] px-3 inline-flex items-center justify-center border border-[var(--border-subtle)] text-[var(--text-secondary)]"
+                            className="min-h-[44px] min-w-[44px] px-3 inline-flex items-center justify-center border border-[var(--border-subtle)] text-[var(--text-secondary)]"
                             aria-label={`Buka undangan ${guest.name}`}
                           >
                             <ExternalLink size={14} aria-hidden="true" />
@@ -1203,7 +1203,7 @@ export function UnifiedGuestWorkspace({
                             <button
                               type="button"
                               onClick={() => setEditingGuest(guest)}
-                              className="min-h-[44px] px-3 inline-flex items-center justify-center border border-[var(--border-subtle)] text-[var(--text-secondary)]"
+                              className="min-h-[44px] min-w-[44px] px-3 inline-flex items-center justify-center border border-[var(--border-subtle)] text-[var(--text-secondary)]"
                               aria-label={`Edit profil ${guest.name}`}
                             >
                               <Pencil size={14} aria-hidden="true" />
@@ -1213,7 +1213,7 @@ export function UnifiedGuestWorkspace({
                             <button
                               type="button"
                               onClick={() => setDeleteConfirm({ kind: "single", guest })}
-                              className="min-h-[44px] px-3 inline-flex items-center justify-center border border-[var(--border-subtle)] text-[var(--text-tertiary)]"
+                              className="min-h-[44px] min-w-[44px] px-3 inline-flex items-center justify-center border border-[var(--border-subtle)] text-[var(--text-tertiary)]"
                               aria-label={`Hapus ${guest.name}`}
                             >
                               <Trash2 size={14} aria-hidden="true" />

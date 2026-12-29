@@ -123,8 +123,6 @@ export default async function DashboardInvitationPublishPage({
   const visiblePackages = packagesRes.packages.filter(isCustomerVisiblePackage);
   const paidPlans = visiblePackages.filter((p) => p.kind === "plan" && p.priceIdr > 0);
   const photoAddons = visiblePackages.filter((p) => isPersonalPhotoAddonCode(p.code));
-  const customDomainAddon =
-    visiblePackages.find((p) => p.code === "addon-custom-domain") ?? null;
 
   return (
     <PublishConfirmationClient
@@ -150,7 +148,6 @@ export default async function DashboardInvitationPublishPage({
       initialOrders={ordersRes.orders}
       plans={paidPlans}
       photoAddons={photoAddons}
-      customDomainAddon={customDomainAddon}
       midtransConfig={getMidtransPublicClientConfig()}
       initialWantPhotoBooth={
         initialWantPhotoBooth || Boolean(draftDocument.features?.photoBooth)

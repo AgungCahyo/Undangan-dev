@@ -83,6 +83,7 @@ export const HIDDEN_CUSTOMER_PACKAGE_CODES: ReadonlySet<string> = new Set([
   "standard",
   "premium",
   "addon-photobooth-wall",
+  "addon-custom-domain",
 ]);
 
 export const PERSONAL_PHOTO_ADDON_CODES = [
@@ -290,7 +291,7 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
     entitlements: {
       customDomain: true,
     },
-    isActive: true,
+    isActive: false,
     isFeatured: false,
     sortOrder: 50,
     priceVersion: 1,

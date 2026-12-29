@@ -7,7 +7,6 @@ import {
   ArrowRight,
   CalendarClock,
   Eye,
-  Globe,
   RefreshCw,
   Wallet,
 } from "lucide-react";
@@ -23,7 +22,6 @@ import {
   deriveCustomerInvitationStatus,
   formatIndonesianDate,
 } from "@/src/modules/billing/customer-status";
-import { normalizeAndValidateCustomDomain } from "@/src/modules/billing/custom-domain";
 import type { OrderRecord } from "@/src/modules/billing/supabase-billing";
 import { getErrorMessage } from "@/src/lib/errors";
 import {
@@ -112,7 +110,6 @@ export function BillingClient({
   const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
   const [syncingOrderId, setSyncingOrderId] = useState<string | null>(null);
   const [detailOrder, setDetailOrder] = useState<OrderRecord | null>(null);
-  const [domainModalOpen, setDomainModalOpen] = useState(false);
   const [confirmAction, setConfirmAction] = useState<{
     invitation: BillingInvitationItem;
     pkg: PackageCatalogItem;
@@ -122,8 +119,6 @@ export function BillingClient({
     orderCode: string;
     url: string;
   } | null>(null);
-  const [domainDraft, setDomainDraft] = useState("");
-  const [domainCheck, setDomainCheck] = useState<{ ok: boolean; text: string } | null>(null);
   const [feedback, setFeedback] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const autoSyncedOrderRef = useRef<string | null>(null);
 
@@ -414,21 +409,7 @@ export function BillingClient({
     }
   };
 
-  const handleValidateDomain = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const res = normalizeAndValidateCustomDomain(domainDraft);
-    if (!res.ok) {
-      setDomainCheck({ ok: false, text: res.error });
-      return;
-    }
-    setDomainCheck({
-      ok: true,
-      text: `Format domain valid: ${res.domain}. Setelah memesan add-on Custom Domain, tim kami membantu aktivasi DNS domain Anda.`,
-    });
-  };
-
   const renewalPkg = packageByCode.get("renewal-12m") ?? null;
-  const customDomainPkg = packageByCode.get("addon-custom-domain") ?? null;
   const photoBoothPkg = (() => {
     const p = packageByCode.get("addon-photobooth");
     return p && p.isActive && p.priceIdr > 0 ? p : null;
@@ -768,25 +749,6 @@ export function BillingClient({
                       )}
 
                       {summary.hasPaidPlan &&
-                        !summary.hasCustomDomainAddon &&
-                        customDomainPkg && (
-                          <button
-                            type="button"
-                            disabled={creatingActionKey !== null || !schemaReady}
-                            onClick={() =>
-                              setConfirmAction({
-                                invitation: inv,
-                                pkg: customDomainPkg,
-                                label: "Tambah Domain Pribadi (1 Tahun)",
-                              })
-                            }
-                            className="btn-editorial-sm min-h-[42px] !px-4 whitespace-nowrap disabled:opacity-50"
-                          >
-                            Tambah Domain Pribadi ({formatIdr(customDomainPkg.priceIdr)})
-                          </button>
-                        )}
-
-                      {summary.hasPaidPlan &&
                         !summary.hasPhotoBoothAddon &&
                         !summary.hasPhotoWallAddon &&
                         photoBundlePkg && (
@@ -886,16 +848,6 @@ export function BillingClient({
                       </option>
                     ))}
                   </select>
-                )}
-                {!isReseller && (
-                  <button
-                    type="button"
-                    onClick={() => setDomainModalOpen(true)}
-                    className="ws-btn-secondary !min-h-[40px] !text-xs"
-                  >
-                    <Globe size={13} aria-hidden="true" />
-                    Cek format domain
-                  </button>
                 )}
               </div>
             </div>
@@ -1015,49 +967,6 @@ export function BillingClient({
         )}
       </main>
 
-      {/* Domain Validator Modal */}
-      <ModalDialog
-        open={domainModalOpen}
-        size="sm"
-        title="Cek Format Domain Pribadi"
-        description="Periksa apakah nama domain valid sebelum memesan add-on Custom Domain untuk undangan aktif Anda."
-        onClose={() => setDomainModalOpen(false)}
-      >
-        <form onSubmit={handleValidateDomain} className="space-y-4">
-          <div className="space-y-1.5">
-            <label htmlFor="billing-domain-check" className="font-body text-xs text-[var(--text-secondary)]">
-              Nama Domain
-            </label>
-            <input
-              id="billing-domain-check"
-              type="text"
-              value={domainDraft}
-              onChange={(e) => setDomainDraft(e.target.value)}
-              placeholder="mis. nadia-dimas.id"
-              className="input-box"
-            />
-          </div>
-          {domainCheck ? (
-            <InlineFeedback
-              kind={domainCheck.ok ? "success" : "error"}
-              message={domainCheck.text}
-            />
-          ) : null}
-          <div className="flex justify-end gap-2 pt-2 border-t border-[var(--border-subtle)]">
-            <button
-              type="button"
-              onClick={() => setDomainModalOpen(false)}
-              className="btn-editorial-sm"
-            >
-              Tutup
-            </button>
-            <button type="submit" className="btn-editorial-filled !w-auto !px-5">
-              Periksa Domain
-            </button>
-          </div>
-        </form>
-      </ModalDialog>
-
       {/* Transaction Detail Modal */}
       <ModalDialog
         open={detailOrder !== null}
@@ -1137,7 +1046,7 @@ export function BillingClient({
         )}
       </ModalDialog>
 
-      {/* Pre-Checkout Modal for Contextual Renewal / Upgrade / Custom Domain */}
+      {/* Pre-Checkout Modal for Contextual Renewal / Add-on */}
       <ConfirmDialog
         open={confirmAction !== null}
         title={confirmAction?.label ?? "Konfirmasi Pesanan"}

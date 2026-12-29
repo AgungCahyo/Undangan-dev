@@ -532,6 +532,14 @@ async function createWorkspaceOrderInternal(
         "Paket Premium sudah diarsipkan dan tidak tersedia untuk pembelian baru. Publikasi baru menggunakan Paket Personal.",
     };
   }
+  if (input.packageCode === "addon-custom-domain") {
+    return {
+      ok: false,
+      status: 400,
+      error:
+        "Add-on Custom Domain personal sudah tidak dijual dan tidak tersedia untuk pembelian baru.",
+    };
+  }
 
   const addonCodes = [...new Set((input.addonPackageCodes ?? []).map((c) => c.trim()).filter(Boolean))].sort();
   if (addonCodes.length > 0) {

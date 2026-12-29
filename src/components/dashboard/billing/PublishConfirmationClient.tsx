@@ -75,7 +75,6 @@ export interface PublishConfirmationProps {
   initialOrders: OrderRecord[];
   plans: PackageCatalogItem[];
   photoAddons?: PackageCatalogItem[];
-  customDomainAddon: PackageCatalogItem | null;
   midtransConfig: MidtransClientConfig;
   initialWantPhotoBooth?: boolean;
 }
@@ -92,7 +91,6 @@ export function PublishConfirmationClient({
   initialOrders,
   plans,
   photoAddons = [],
-  customDomainAddon,
   midtransConfig,
   initialWantPhotoBooth = false,
 }: PublishConfirmationProps) {
@@ -177,7 +175,6 @@ export function PublishConfirmationClient({
     [selectedAddons]
   );
   const addonsTotalIdr = selectedAddons.reduce((sum, item) => sum + item.priceIdr, 0);
-  const domainAlreadyOwned = customerStatus.hasCustomDomainAddon;
   const selectedTotalIdr = (chosenPlan?.priceIdr ?? 0) + addonsTotalIdr;
 
   const publicUrl = `${origin}/i/${invitation.slug}`;
@@ -1015,25 +1012,6 @@ export function PublishConfirmationClient({
                       message={`Harga bundel otomatis diterapkan (${photoBundlePkg.name} ${formatIdr(photoBundlePkg.priceIdr)} — hemat Rp9.000 dibanding beli terpisah).`}
                     />
                   )}
-                </div>
-              )}
-
-              {/* Contextual Custom Domain Info */}
-              {customDomainAddon && !domainAlreadyOwned && (
-                <div className="ws-card-soft p-4 sm:p-5 space-y-1">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="text-sm font-semibold text-[var(--ws-text)]">
-                      Butuh domain pribadi (custom domain)?
-                    </span>
-                    <span className="text-xs font-medium tabular-nums text-[var(--ws-text-secondary)]">
-                      +{formatIdr(customDomainAddon.priceIdr)} / tahun
-                    </span>
-                  </div>
-                  <p className="text-xs text-[var(--ws-text-secondary)] leading-relaxed break-words">
-                    Tautan <span className="font-mono break-all">/i/{invitation.slug}</span> sudah
-                    termasuk di {chosenPlan.name}. Tambahan domain pribadi dapat dibeli terpisah
-                    melalui halaman Paket setelah undangan aktif.
-                  </p>
                 </div>
               )}
 

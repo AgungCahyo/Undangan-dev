@@ -164,7 +164,6 @@ function PlanLedger({ pkg }: { pkg: PackageCatalogItem }) {
 }
 
 function AddonLedgerRow({ pkg }: { pkg: PackageCatalogItem }) {
-  const isCustomDomain = pkg.code === "addon-custom-domain";
   const isRenewal = pkg.code === "renewal-12m";
 
   return (
@@ -181,13 +180,6 @@ function AddonLedgerRow({ pkg }: { pkg: PackageCatalogItem }) {
         <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed">
           {pkg.tagline}
         </p>
-        {isCustomDomain && (
-          <p className="text-xs text-[var(--ws-text-muted)] leading-relaxed">
-            Setiap undangan sudah termasuk tautan KalaNikah (contoh: /i/nama-pasangan). Jika ingin
-            memakai alamat website sendiri, layanan domain dapat ditambahkan terpisah dengan masa
-            aktif 1 tahun.
-          </p>
-        )}
         {isRenewal && (
           <p className="text-xs text-[var(--ws-text-muted)] leading-relaxed">
             Menambah 12 bulan masa aktif publikasi untuk undangan yang sudah pernah diterbitkan.

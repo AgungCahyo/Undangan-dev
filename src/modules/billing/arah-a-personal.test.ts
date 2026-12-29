@@ -396,6 +396,24 @@ describe("Arah A regression matrix — Personal Lama, Personal Baru, and Reselle
       });
       expect(res.ok).toBe(false);
       if (!res.ok) expect(res.status).toBe(400);
+
+      // New purchases targeting retired `addon-custom-domain` are blocked cleanly with 400
+      const customDomainRes = await createWorkspaceOrder(auth, {
+        workspaceId: WS_ID,
+        invitationId: INV_ID,
+        packageCode: "addon-custom-domain",
+      });
+      expect(customDomainRes.ok).toBe(false);
+      if (!customDomainRes.ok) expect(customDomainRes.status).toBe(400);
+
+      const customDomainBundleRes = await createWorkspaceOrder(auth, {
+        workspaceId: WS_ID,
+        invitationId: INV_ID,
+        packageCode: "basic",
+        addonPackageCodes: ["addon-custom-domain"],
+      });
+      expect(customDomainBundleRes.ok).toBe(false);
+      if (!customDomainBundleRes.ok) expect(customDomainBundleRes.status).toBe(400);
     });
 
     it("guards MinimalOpening and PhotoWall against hardcoded KalaNikah branding leaks", () => {

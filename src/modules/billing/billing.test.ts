@@ -41,6 +41,7 @@ describe("commercial pricing v2 (OD-01..OD-07)", () => {
     const premium = DEFAULT_PACKAGES.find((p) => p.code === "premium")!;
     const standard = DEFAULT_PACKAGES.find((p) => p.code === "standard")!;
     const addonWall = DEFAULT_PACKAGES.find((p) => p.code === "addon-photobooth-wall")!;
+    const addonCustomDomain = DEFAULT_PACKAGES.find((p) => p.code === "addon-custom-domain")!;
 
     expect(basic.isActive).toBe(true);
     expect(basic.priceIdr).toBe(49000);
@@ -69,10 +70,12 @@ describe("commercial pricing v2 (OD-01..OD-07)", () => {
     expect(standard.isActive).toBe(false);
     expect(standard.priceIdr).toBe(149000);
     expect(addonWall.isActive).toBe(false);
+    expect(addonCustomDomain.isActive).toBe(false);
     expect(isCustomerVisiblePackage(basic)).toBe(true);
     expect(isCustomerVisiblePackage(premium)).toBe(false);
     expect(isCustomerVisiblePackage(standard)).toBe(false);
     expect(isCustomerVisiblePackage(addonWall)).toBe(false);
+    expect(isCustomerVisiblePackage(addonCustomDomain)).toBe(false);
 
     expect(PUBLICATION_DURATION_MONTHS).toBe(12);
     expect(PUBLICATION_GRACE_DAYS).toBe(30);

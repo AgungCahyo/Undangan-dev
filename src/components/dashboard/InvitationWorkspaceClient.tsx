@@ -1156,6 +1156,7 @@ export function InvitationWorkspaceClient({
           canEdit={canEdit}
           isPublished={lifecycleStatus === "published"}
           isExpired={lifecycleStatus === "expired"}
+          isLegacyRoot={invitation.isLegacyRoot}
           hasUnpublishedChanges={dirty || invitation.hasUnpublishedChanges}
           lifecycleLabel={lifecycleLabel}
           packageTierLabel={packageTierLabel}
@@ -1179,6 +1180,12 @@ export function InvitationWorkspaceClient({
           onUndo={handleUndo}
           onRedo={handleRedo}
           onUpdateDocument={updateDraft}
+          onSlugUpdated={(nextSlug) =>
+            setDetail((prev) => ({
+              ...prev,
+              invitation: { ...prev.invitation, slug: nextSlug },
+            }))
+          }
           onPublish={() => handlePublish()}
           onOpenOperations={() => setViewMode("operations")}
           onNavigateInternal={(href) => void requestInternalNavigate(href)}

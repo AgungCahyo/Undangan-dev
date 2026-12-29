@@ -86,6 +86,7 @@ interface InvitationBuilderProps {
   canEdit: boolean;
   isPublished: boolean;
   isExpired?: boolean;
+  isLegacyRoot?: boolean;
   hasUnpublishedChanges: boolean;
   lifecycleLabel: string;
   packageTierLabel?: string;
@@ -112,6 +113,7 @@ interface InvitationBuilderProps {
     updater: (prev: InvitationDocumentV1) => InvitationDocumentV1,
     coalesceKey?: string
   ) => void;
+  onSlugUpdated?: (nextSlug: string) => void;
   onPublish: () => Promise<void> | void;
   onOpenOperations: () => void;
   onOpenMediaPicker: (currentUrl: string, onSelect: (url: string) => void) => void;
@@ -259,6 +261,7 @@ export function InvitationBuilder({
   canEdit,
   isPublished,
   isExpired = false,
+  isLegacyRoot = false,
   hasUnpublishedChanges,
   lifecycleLabel,
   packageTierLabel = "Draft Undangan",
@@ -278,6 +281,7 @@ export function InvitationBuilder({
   initialStep = "content",
   initialSection = "couple",
   onUpdateDocument,
+  onSlugUpdated,
   onPublish,
   onOpenOperations,
   onOpenMediaPicker,
@@ -305,6 +309,17 @@ export function InvitationBuilder({
   const [contentLibraryCategory, setContentLibraryCategory] = useState<ContentCategoryId | "all">("all");
   const [contentLibraryTab, setContentLibraryTab] = useState<"entries" | "packs">("entries");
   const [copiedLink, setCopiedLink] = useState(false);
+  const [editingSlug, setEditingSlug] = useState(false);
+  const [slugDraft, setSlugDraft] = useState(invitationSlug);
+  const [savingSlug, setSavingSlug] = useState(false);
+  const [slugError, setSlugError] = useState<string | null>(null);
+  const canEditSlug = canEdit && !isLegacyRoot && !isResellerWorkspace;
+
+  useEffect(() => {
+    if (!editingSlug) {
+      setSlugDraft(invitationSlug);
+    }
+  }, [invitationSlug, editingSlug]);
 
   const hasExistingCopy = useMemo(() => {
     const quoteSec = doc.sections.find((s) => s.type === "quote");
@@ -480,6 +495,47 @@ export function InvitationBuilder({
     } catch {
       setCopiedLink(false);
       toast.error("Gagal menyalin tautan undangan.");
+    }
+  };
+
+  const handleSaveSlug = async () => {
+    const clean = slugDraft.trim().toLowerCase();
+    if (!clean || savingSlug) return;
+    if (clean === invitationSlug) {
+      setEditingSlug(false);
+      setSlugError(null);
+      return;
+    }
+    setSavingSlug(true);
+    setSlugError(null);
+    try {
+      const res = await fetch(`/api/dashboard/invitations/${invitationId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug: clean }),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        slug?: string;
+        previousSlug?: string;
+        error?: string;
+      };
+      if (!res.ok || !json.slug) {
+        throw new Error(json.error || "Belum bisa menyimpan link baru.");
+      }
+      onSlugUpdated?.(json.slug);
+      setSlugDraft(json.slug);
+      setEditingSlug(false);
+      toast.success(
+        isPublished && json.previousSlug && json.previousSlug !== json.slug
+          ? `Link diubah ke /i/${json.slug}. Link lama otomatis dialihkan.`
+          : `Link berhasil diubah ke /i/${json.slug}.`
+      );
+    } catch (err) {
+      setSlugError(
+        err instanceof Error ? err.message : "Belum bisa menyimpan link baru."
+      );
+    } finally {
+      setSavingSlug(false);
     }
   };
 
@@ -1328,6 +1384,94 @@ export function InvitationBuilder({
                   {copiedLink ? "Tersalin" : "Salin Link"}
                 </button>
               </div>
+
+              {canEditSlug && !editingSlug && (
+                <div>
+                  <button
+                    type="button"
+                    data-testid="builder-edit-slug-btn"
+                    onClick={() => {
+                      setSlugDraft(invitationSlug);
+                      setSlugError(null);
+                      setEditingSlug(true);
+                    }}
+                    className="inline-flex items-center min-h-[36px] text-xs font-medium text-[var(--accent-text)] underline underline-offset-4 hover:opacity-80"
+                  >
+                    Ubah link
+                  </button>
+                </div>
+              )}
+
+              {canEditSlug && editingSlug && (
+                <div className="rounded-xl border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-3.5 space-y-2.5">
+                  <label
+                    htmlFor="builder-slug-input"
+                    className="block text-xs font-medium text-[var(--ws-text)]"
+                  >
+                    Ubah link undangan{" "}
+                    <span className="font-normal text-[var(--ws-text-muted)]">(opsional)</span>
+                  </label>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <div className="flex items-center flex-1 min-w-0 rounded-[11px] border border-[var(--ws-border)] bg-[var(--ws-surface)] px-3 focus-within:ring-2 focus-within:ring-[var(--accent)]/25">
+                      <span className="text-xs font-mono text-[var(--ws-text-muted)] shrink-0 mr-0.5">
+                        /i/
+                      </span>
+                      <input
+                        id="builder-slug-input"
+                        type="text"
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        spellCheck={false}
+                        maxLength={81}
+                        value={slugDraft}
+                        onChange={(e) => {
+                          setSlugDraft(e.target.value.toLowerCase().replace(/\s+/g, "-"));
+                          if (slugError) setSlugError(null);
+                        }}
+                        disabled={savingSlug}
+                        placeholder="nadia-dimas"
+                        className="w-full min-h-[44px] bg-transparent font-mono text-sm sm:text-xs text-[var(--ws-text)] outline-none"
+                      />
+                    </div>
+                    <div className="flex gap-2 shrink-0">
+                      <button
+                        type="button"
+                        disabled={savingSlug || !slugDraft.trim()}
+                        onClick={() => void handleSaveSlug()}
+                        className="ws-btn-primary !min-h-[44px] !px-4 !text-xs flex-1 sm:flex-none"
+                      >
+                        {savingSlug ? (
+                          <Loader2 size={14} className="animate-spin" />
+                        ) : (
+                          "Simpan"
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={savingSlug}
+                        onClick={() => {
+                          setSlugDraft(invitationSlug);
+                          setSlugError(null);
+                          setEditingSlug(false);
+                        }}
+                        className="ws-btn-secondary !min-h-[44px] !px-3.5 !text-xs"
+                      >
+                        Batal
+                      </button>
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-[var(--ws-text-muted)] leading-relaxed">
+                    {isPublished
+                      ? "Jika diubah, link lama akan otomatis dialihkan ke link baru."
+                      : "Gunakan huruf kecil, angka, dan tanda hubung. Link dibuat otomatis dan bisa dibiarkan seperti ini."}
+                  </p>
+                  {slugError && (
+                    <p role="alert" className="text-xs text-rose-700 font-medium">
+                      {slugError}
+                    </p>
+                  )}
+                </div>
+              )}
 
               <div className="flex flex-wrap gap-2.5 pt-1">
                 <a

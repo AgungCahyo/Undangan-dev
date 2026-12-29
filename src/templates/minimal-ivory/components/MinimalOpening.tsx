@@ -63,23 +63,26 @@ export function MinimalOpening(props: TemplateOpeningProps) {
         />
       )}
 
-      {/* Hand-drawn botanical cosmos stems extending toward edges */}
+      {/* Watercolor botanical cosmos stems extending gracefully along cover edges */}
       <MinimalCosmosStem
         draw={!staticMode}
         delay={0.1}
         ambient
-        className="hidden sm:block absolute -left-3 bottom-6 w-28 sm:w-36 h-48 sm:h-64 text-[#8A806F]/65"
+        priority
+        className="hidden sm:block absolute left-1 sm:left-4 bottom-4 w-28 sm:w-36 md:w-40 h-auto opacity-85"
       />
       <MinimalCosmosStem
         flip
         draw={!staticMode}
         delay={0.28}
         ambient
-        className="hidden md:block absolute -right-2 top-8 w-28 lg:w-36 h-48 lg:h-64 text-[#8A806F]/55"
+        priority
+        className="hidden md:block absolute right-3 lg:right-8 top-12 w-28 lg:w-36 h-auto opacity-80"
       />
-      {/* Delicate mobile corner botanical stem tucked above footer metadata */}
+      {/* Delicate mobile corner eucalyptus stem peeking softly at lower right */}
       <MinimalEucalyptusBranch
-        className="sm:hidden absolute right-1 bottom-14 w-20 h-16 text-[#8A806F]/30 rotate-6"
+        priority
+        className="sm:hidden absolute right-2 bottom-9 w-16 h-auto opacity-38 rotate-6"
       />
     </div>
   );
@@ -155,7 +158,7 @@ export function MinimalOpening(props: TemplateOpeningProps) {
                 />
               ) : (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#EEE8DC] px-3 text-center">
-                  <MinimalEucalyptusBranch className="w-16 h-14 text-[#8A806F]/60" />
+                  <MinimalEucalyptusBranch className="w-20 h-auto opacity-80" priority />
                   <span className="font-display text-3xl italic tracking-[0.12em] text-[#34352E]/80">
                     {monogram}
                   </span>
@@ -178,7 +181,7 @@ export function MinimalOpening(props: TemplateOpeningProps) {
             <motion.span
               initial={staticMode ? false : { opacity: 0 }}
               animate={staticMode ? undefined : { opacity: 1 }}
-              transition={{ duration: 0.72, delay: 0.36, ease: ATELIER_EASE }}
+              transition={{ duration: 0.45, delay: 0.14, ease: ATELIER_EASE }}
               className="inline-flex items-center px-3 py-1 border-y border-[#8A806F]/36 font-display italic text-sm tracking-[0.22em] text-[#8A806F]"
             >
               {monogram}
@@ -191,9 +194,9 @@ export function MinimalOpening(props: TemplateOpeningProps) {
             className="font-display text-[clamp(2.2rem,5.8vw,4.5rem)] font-normal leading-[1.06] tracking-[0.01em] text-[#34352E] break-words max-w-full"
           >
             <motion.span
-              initial={staticMode ? false : { opacity: 0, y: 12 }}
+              initial={staticMode ? false : { opacity: 0, y: 10 }}
               animate={staticMode ? undefined : { opacity: 1, y: 0 }}
-              transition={{ duration: 0.88, delay: 0.44, ease: ATELIER_EASE }}
+              transition={{ duration: 0.55, delay: 0.18, ease: ATELIER_EASE }}
               className="inline sm:block"
             >
               {brideHeading}
@@ -201,15 +204,15 @@ export function MinimalOpening(props: TemplateOpeningProps) {
             <motion.span
               initial={staticMode ? false : { opacity: 0, scale: 0.88 }}
               animate={staticMode ? undefined : { opacity: 1, scale: 1 }}
-              transition={{ duration: 0.68, delay: 0.58, ease: ATELIER_EASE }}
+              transition={{ duration: 0.45, delay: 0.24, ease: ATELIER_EASE }}
               className="inline sm:block italic text-[#8A806F] font-light text-[0.76em] mx-2 sm:mx-0 sm:my-0.5"
             >
               &amp;
             </motion.span>
             <motion.span
-              initial={staticMode ? false : { opacity: 0, y: 12 }}
+              initial={staticMode ? false : { opacity: 0, y: 10 }}
               animate={staticMode ? undefined : { opacity: 1, y: 0 }}
-              transition={{ duration: 0.88, delay: 0.68, ease: ATELIER_EASE }}
+              transition={{ duration: 0.55, delay: 0.28, ease: ATELIER_EASE }}
               className="inline sm:block"
             >
               {groomHeading}
@@ -218,9 +221,9 @@ export function MinimalOpening(props: TemplateOpeningProps) {
 
           {showFlourish && (
             <motion.div
-              initial={staticMode ? false : { opacity: 0, scaleX: 0.65 }}
+              initial={staticMode ? false : { opacity: 0, scaleX: 0.7 }}
               animate={staticMode ? undefined : { opacity: 1, scaleX: 1 }}
-              transition={{ duration: 0.78, delay: 0.72, ease: ATELIER_EASE }}
+              transition={{ duration: 0.5, delay: 0.32, ease: ATELIER_EASE }}
             >
               <MinimalHandDrawnDivider />
             </motion.div>
@@ -230,7 +233,7 @@ export function MinimalOpening(props: TemplateOpeningProps) {
             <motion.div
               initial={staticMode ? false : { opacity: 0, y: 8 }}
               animate={staticMode ? undefined : { opacity: 1, y: 0 }}
-              transition={{ duration: 0.72, delay: 0.78, ease: ATELIER_EASE }}
+              transition={{ duration: 0.5, delay: 0.36, ease: ATELIER_EASE }}
               className="border-t border-[#8A806F]/28 pt-2.5 sm:pt-3.5 w-full max-w-sm"
             >
               <p
@@ -252,9 +255,9 @@ export function MinimalOpening(props: TemplateOpeningProps) {
             type="button"
             onClick={handleEnter}
             aria-label="Buka undangan"
-            initial={staticMode ? false : { opacity: 0, y: 10 }}
+            initial={staticMode ? false : { opacity: 0, y: 8 }}
             animate={staticMode ? undefined : { opacity: 1, y: 0 }}
-            transition={{ duration: 0.76, delay: 0.88, ease: ATELIER_EASE }}
+            transition={{ duration: 0.52, delay: 0.42, ease: ATELIER_EASE }}
             className="btn-editorial-filled w-auto max-w-full min-h-[46px] px-8 sm:px-10 py-3 cursor-pointer"
           >
             <span>Buka Undangan</span>

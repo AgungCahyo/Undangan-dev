@@ -95,26 +95,25 @@ export function CoastalOpening(props: TemplateOpeningProps) {
       data-kn-role="gala-cover-photo"
       className={`relative w-full mx-auto ${
         isEditorial
-          ? "md:order-2 max-w-[162px] min-[360px]:max-w-[190px] sm:max-w-[250px] md:max-w-[300px]"
-          : "max-w-[152px] min-[360px]:max-w-[180px] sm:max-w-[228px] md:max-w-[248px]"
+          ? "md:order-2 max-w-[162px] min-[360px]:max-w-[190px] sm:max-w-[240px] md:max-w-[280px]"
+          : "max-w-[150px] min-[360px]:max-w-[174px] sm:max-w-[196px] md:max-w-[208px]"
       }`}
     >
-      {/* Subtle flanking olive/sea-laurel branches behind the arch on larger screens */}
-      <CoastalBotanicalBranch className="hidden md:block absolute -left-20 bottom-6 w-24 h-16 text-[var(--cn-gold)]/55 -rotate-12" />
+      {/* Flanking engraved sea-laurel & coral branches behind the arch on desktop */}
+      <CoastalBotanicalBranch
+        priority
+        className="hidden md:block absolute -left-24 bottom-2 w-24 lg:w-28 h-auto opacity-85 -rotate-12"
+      />
       <CoastalBotanicalBranch
         flip
-        className="hidden md:block absolute -right-20 bottom-6 w-24 h-16 text-[var(--cn-gold)]/55 rotate-12"
+        priority
+        className="hidden md:block absolute -right-24 bottom-2 w-24 lg:w-28 h-auto opacity-85 rotate-12"
       />
 
       {/* Crown engraved scallop shell */}
-      <motion.div
-        initial={staticMode ? false : { opacity: 0, scale: 0.88, y: 6 }}
-        animate={staticMode ? undefined : { opacity: 1, scale: 1, y: 0 }}
-        transition={{ duration: 0.85, delay: 0.16, ease: OCEAN_EASE }}
-        className="flex justify-center mb-1.5 sm:mb-2 text-[var(--cn-gold)]"
-      >
-        <CoastalEngravedShell className="w-12 h-8 sm:w-16 sm:h-10" draw={!staticMode} delay={0.18} />
-      </motion.div>
+      <div className="flex justify-center mb-1">
+        <CoastalEngravedShell className="w-14 sm:w-16 h-auto" draw={!staticMode} delay={0.18} priority />
+      </div>
 
       <div className="relative">
         <CoastalDoubleArchOutline draw={!staticMode} delay={0.08} />
@@ -147,7 +146,7 @@ export function CoastalOpening(props: TemplateOpeningProps) {
             />
           ) : (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#132B43] px-3 text-center">
-              <CoastalEngravedShell className="w-12 h-8 text-[var(--cn-gold)]/70" />
+              <CoastalEngravedShell className="w-14 h-auto opacity-85" priority />
               <span className="font-display text-2xl sm:text-3xl tracking-[0.18em] text-[var(--cn-gold)]">
                 {monogram}
               </span>
@@ -170,7 +169,7 @@ export function CoastalOpening(props: TemplateOpeningProps) {
       data-inv-cover-layout={layoutVariant}
       data-inv-cover-monogram={showMonogram ? "visible" : "hidden"}
       data-kn-role="gala-cover-stage"
-      className="relative z-20 flex min-h-full w-full flex-col justify-between gap-2.5 sm:gap-4 px-5 pt-[calc(var(--kn-preview-header-h,0px)+1.1rem)] pb-[calc(2.25rem+env(safe-area-inset-bottom))] sm:px-10 sm:pt-[calc(var(--kn-preview-header-h,0px)+2.25rem)] sm:pb-12 md:px-14 max-w-6xl mx-auto"
+      className="relative z-20 flex min-h-full w-full flex-col justify-between gap-2 sm:gap-3 px-5 pt-[calc(var(--kn-preview-header-h,0px)+1rem)] pb-[calc(2rem+env(safe-area-inset-bottom))] sm:px-10 sm:pt-[calc(var(--kn-preview-header-h,0px)+1.4rem)] sm:pb-8 md:px-14 max-w-6xl mx-auto"
     >
       {/* Delicate top metadata bar (unboxed hairline — no heavy opaque rectangle) */}
       <motion.div
@@ -189,17 +188,17 @@ export function CoastalOpening(props: TemplateOpeningProps) {
       {/* Main Oceanic Stage */}
       <div
         data-kn-role="gala-cover-grid"
-        className={`my-auto py-1 sm:py-4 w-full ${
+        className={`my-auto py-1 sm:py-2 w-full ${
           isEditorial
             ? "grid grid-cols-1 md:grid-cols-[1.08fr_0.92fr] gap-3.5 sm:gap-8 md:gap-12 items-center"
-            : "flex flex-col items-center text-center gap-3 sm:gap-5"
+            : "flex flex-col items-center text-center gap-2.5 sm:gap-3.5"
         }`}
       >
         {archPhotoBlock}
 
         <div
           data-kn-role="gala-cover-copy"
-          className={`min-w-0 w-full flex flex-col gap-2 sm:gap-3.5 ${
+          className={`min-w-0 w-full flex flex-col gap-2 sm:gap-2.5 ${
             isEditorial
               ? "md:order-1 items-center text-center md:items-start md:text-left"
               : "items-center text-center"
@@ -209,7 +208,7 @@ export function CoastalOpening(props: TemplateOpeningProps) {
             <motion.span
               initial={staticMode ? false : { opacity: 0 }}
               animate={staticMode ? undefined : { opacity: 1 }}
-              transition={{ duration: 0.65, delay: 0.36, ease: OCEAN_EASE }}
+              transition={{ duration: 0.45, delay: 0.14, ease: OCEAN_EASE }}
               style={{ fontFamily: "var(--kn-tpl-font-accent)" }}
               className="inline-flex items-center px-3.5 py-1 border-y border-[var(--cn-gold)]/45 text-[11px] uppercase tracking-[0.32em] text-[var(--cn-gold)]"
             >
@@ -220,28 +219,28 @@ export function CoastalOpening(props: TemplateOpeningProps) {
           <h1
             data-kn-role="gala-cover-title"
             style={headingFontStyle}
-            className="font-display text-[clamp(2.15rem,6vw,4.35rem)] font-normal leading-[1.06] tracking-[0.015em] text-[var(--cn-pearl)] break-words max-w-full"
+            className="font-display text-[clamp(2.1rem,5.4vw,3.9rem)] font-normal leading-[1.06] tracking-[0.015em] text-[var(--cn-pearl)] break-words max-w-full"
           >
             <motion.span
-              initial={staticMode ? false : { opacity: 0, y: 12 }}
+              initial={staticMode ? false : { opacity: 0, y: 10 }}
               animate={staticMode ? undefined : { opacity: 1, y: 0 }}
-              transition={{ duration: 0.85, delay: 0.44, ease: OCEAN_EASE }}
+              transition={{ duration: 0.55, delay: 0.18, ease: OCEAN_EASE }}
               className="inline-block"
             >
               {brideHeading}
             </motion.span>
             <motion.span
-              initial={staticMode ? false : { opacity: 0, scale: 0.85 }}
+              initial={staticMode ? false : { opacity: 0, scale: 0.88 }}
               animate={staticMode ? undefined : { opacity: 1, scale: 1 }}
-              transition={{ duration: 0.65, delay: 0.58, ease: OCEAN_EASE }}
+              transition={{ duration: 0.45, delay: 0.24, ease: OCEAN_EASE }}
               className="inline-block mx-2.5 sm:mx-3.5 italic text-[var(--cn-gold)] font-light"
             >
               &amp;
             </motion.span>
             <motion.span
-              initial={staticMode ? false : { opacity: 0, y: 12 }}
+              initial={staticMode ? false : { opacity: 0, y: 10 }}
               animate={staticMode ? undefined : { opacity: 1, y: 0 }}
-              transition={{ duration: 0.85, delay: 0.68, ease: OCEAN_EASE }}
+              transition={{ duration: 0.55, delay: 0.28, ease: OCEAN_EASE }}
               className="inline-block"
             >
               {groomHeading}
@@ -250,12 +249,12 @@ export function CoastalOpening(props: TemplateOpeningProps) {
 
           {showFlourish && (
             <motion.div
-              initial={staticMode ? false : { opacity: 0, scaleX: 0.6 }}
+              initial={staticMode ? false : { opacity: 0, scaleX: 0.7 }}
               animate={staticMode ? undefined : { opacity: 1, scaleX: 1 }}
-              transition={{ duration: 0.8, delay: 0.72, ease: OCEAN_EASE }}
+              transition={{ duration: 0.5, delay: 0.32, ease: OCEAN_EASE }}
               className={isEditorial ? "md:self-start" : "mx-auto"}
             >
-              <CoastalHorizonRule variant="wave" />
+              <CoastalHorizonRule variant="pearl" />
             </motion.div>
           )}
 
@@ -263,8 +262,8 @@ export function CoastalOpening(props: TemplateOpeningProps) {
             <motion.div
               initial={staticMode ? false : { opacity: 0, y: 8 }}
               animate={staticMode ? undefined : { opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 0.78, ease: OCEAN_EASE }}
-              className={`border-y border-[var(--cn-gold)]/28 px-5 py-2.5 sm:py-3 max-w-full sm:max-w-sm ${
+              transition={{ duration: 0.5, delay: 0.36, ease: OCEAN_EASE }}
+              className={`border-y border-[var(--cn-gold)]/28 px-5 py-2 sm:py-2.5 max-w-full sm:max-w-sm ${
                 isEditorial ? "md:px-0" : ""
               }`}
             >
@@ -284,9 +283,9 @@ export function CoastalOpening(props: TemplateOpeningProps) {
             type="button"
             onClick={handleEnter}
             aria-label="Buka undangan"
-            initial={staticMode ? false : { opacity: 0, y: 10 }}
+            initial={staticMode ? false : { opacity: 0, y: 8 }}
             animate={staticMode ? undefined : { opacity: 1, y: 0 }}
-            transition={{ duration: 0.72, delay: 0.88, ease: OCEAN_EASE }}
+            transition={{ duration: 0.52, delay: 0.42, ease: OCEAN_EASE }}
             className="btn-editorial-filled w-auto max-w-full min-h-[46px] px-8 sm:px-10 py-3 mt-1 cursor-pointer text-center break-words"
           >
             {resolvedCover.openHint ?? "Buka Undangan"}

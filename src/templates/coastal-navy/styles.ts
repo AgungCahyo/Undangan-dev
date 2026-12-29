@@ -42,6 +42,11 @@ export const coastalNavyBaseCss = `
   50% { opacity: 0.9; }
 }
 
+@keyframes kn-tpl-coastal-navy-sway {
+  0%, 100% { transform: rotate(-1.2deg); }
+  50% { transform: rotate(1.3deg); }
+}
+
 ${NS} {
   --kn-tpl-font-display: var(--font-cormorant), var(--font-baskerville), Georgia, "Times New Roman", serif;
   --kn-tpl-font-accent: var(--font-cinzel), Georgia, "Times New Roman", serif;
@@ -249,6 +254,11 @@ ${NS} [data-cn-ambient="halo"] {
 
 ${NS} [data-cn-ambient="twinkle"] {
   animation: kn-tpl-coastal-navy-twinkle 7s ease-in-out infinite;
+}
+
+${NS} [data-cn-ambient="sway"] {
+  transform-origin: bottom center;
+  animation: kn-tpl-coastal-navy-sway 14s ease-in-out infinite;
 }
 
 ${NS} .cn-paper-grain {

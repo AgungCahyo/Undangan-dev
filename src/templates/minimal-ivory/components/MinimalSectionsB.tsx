@@ -143,8 +143,8 @@ export function MinimalRSVP(props: TemplateRSVPProps) {
             noValidate
             className="relative mi-paper-layer rounded-[14px] p-6 sm:p-9 space-y-6"
           >
-            <MinimalBotanicalCornerSpray corner="tl" className="absolute -top-1 -left-1 w-14 h-14 text-[#8A806F]/45" />
-            <MinimalBotanicalCornerSpray corner="tr" className="absolute -top-1 -right-1 w-14 h-14 text-[#8A806F]/45" />
+            <MinimalBotanicalCornerSpray corner="tl" className="hidden sm:block absolute -top-2 -left-2 w-16 h-auto opacity-45" />
+            <MinimalBotanicalCornerSpray corner="tr" className="hidden sm:block absolute -top-2 -right-2 w-16 h-auto opacity-45" />
 
             <div>
               <label htmlFor="minimal-rsvp-name" className="eyebrow block mb-2">
@@ -591,18 +591,17 @@ export function MinimalClosing({
     >
       <MinimalFallingLeaves />
       <MinimalCosmosStem
-        className="hidden sm:block absolute left-3 bottom-0 w-24 h-44 text-[#8A806F]/45"
+        ambient
+        className="hidden sm:block absolute left-3 lg:left-10 bottom-0 w-24 sm:w-28 h-auto opacity-85"
       />
       <MinimalEucalyptusBranch
         flip
-        className="hidden sm:block absolute right-3 bottom-4 w-24 h-20 text-[#8A806F]/45"
+        className="hidden sm:block absolute right-3 lg:right-10 bottom-4 w-24 sm:w-28 h-auto opacity-80"
       />
 
       <div className="section-inner max-w-2xl text-center relative z-[1]">
         <MinimalBotanicalReveal variant="breeze" className="space-y-5 flex flex-col items-center">
-          <div className="text-[#8A806F]">
-            <MinimalHandDrawnDivider />
-          </div>
+          <MinimalHandDrawnDivider />
           {eyebrow && <p className="eyebrow">{eyebrow}</p>}
           {message && (
             <p className="font-body text-sm sm:text-base text-[#59554B] leading-relaxed max-w-md mx-auto break-words">

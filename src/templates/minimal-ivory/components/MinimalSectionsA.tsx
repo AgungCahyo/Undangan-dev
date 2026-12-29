@@ -75,7 +75,7 @@ export function MinimalCouple(props: TemplateCoupleProps) {
                 <article className="relative mi-paper-layer rounded-[12px] p-6 sm:p-9 w-full flex flex-col gap-5 items-center text-center">
                   <MinimalBotanicalCornerSpray
                     corner={idx === 0 ? "tl" : "tr"}
-                    className={`absolute -top-1 ${idx === 0 ? "-left-1" : "-right-1"} w-16 h-16 text-[#8A806F]/55`}
+                    className={`hidden sm:block absolute -top-2 ${idx === 0 ? "-left-2" : "-right-2"} w-20 h-auto opacity-45`}
                   />
 
                   <p className="eyebrow">{person.roleLabel}</p>
@@ -83,9 +83,9 @@ export function MinimalCouple(props: TemplateCoupleProps) {
                   <div className="relative w-full max-w-[238px] sm:max-w-[260px] mx-auto">
                     <MinimalEucalyptusBranch
                       flip={idx === 1}
-                      className={`hidden sm:block absolute bottom-2 ${
-                        idx === 0 ? "-left-11 -rotate-12" : "-right-11 rotate-12"
-                      } w-20 h-16 text-[#8A806F]/45`}
+                      className={`hidden sm:block absolute bottom-1 ${
+                        idx === 0 ? "-left-12 -rotate-12" : "-right-12 rotate-12"
+                      } w-20 sm:w-24 h-auto opacity-80`}
                     />
                     <div
                       style={mediaCss.containerStyle}
@@ -108,7 +108,7 @@ export function MinimalCouple(props: TemplateCoupleProps) {
                           />
                         ) : (
                           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#EEE8DC] px-4 text-center">
-                            <MinimalWhiteOrchid className="w-10 h-10 text-[#8A806F]/65" />
+                            <MinimalWhiteOrchid className="w-14 h-auto opacity-85" />
                             <span className="font-display italic text-3xl text-[#34352E]/75">
                               {person.displayName.charAt(0).toUpperCase() || "♡"}
                             </span>
@@ -185,8 +185,8 @@ export function MinimalQuote(props: TemplateQuoteProps) {
       <div className="section-inner max-w-3xl relative z-[1]">
         <MinimalBotanicalReveal variant="breeze">
           <div className="relative mi-blind-emboss rounded-[12px] bg-[#FCFBF7]/86 px-6 py-10 sm:px-12 sm:py-14 text-center space-y-6">
-            <div className="flex justify-center text-[#8A806F]">
-              <MinimalWhiteOrchid className="w-14 h-14" />
+            <div className="flex justify-center">
+              <MinimalWhiteOrchid className="w-16 sm:w-20 h-auto" />
             </div>
 
             {!hasQuoteContent ? (

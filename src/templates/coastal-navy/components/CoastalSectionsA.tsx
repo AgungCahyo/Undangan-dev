@@ -95,8 +95,8 @@ export function CoastalCouple(props: TemplateCoupleProps) {
                     <CoastalBotanicalBranch
                       flip={idx === 1}
                       className={`hidden sm:block absolute ${
-                        idx === 0 ? "-left-12 -rotate-12" : "-right-12 rotate-12"
-                      } bottom-3 w-20 h-14 text-[var(--cn-gold)]/45`}
+                        idx === 0 ? "-left-14 -rotate-12" : "-right-14 rotate-12"
+                      } bottom-1 w-20 sm:w-24 h-auto opacity-80`}
                     />
                     <div
                       style={mediaCss.containerStyle}
@@ -119,7 +119,7 @@ export function CoastalCouple(props: TemplateCoupleProps) {
                           />
                         ) : (
                           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#132B43] px-4 text-center">
-                            <CoastalEngravedShell className="w-10 h-7 text-[var(--cn-gold)]/65" />
+                            <CoastalEngravedShell className="w-14 h-auto opacity-80" />
                             <span className="font-display text-3xl tracking-[0.18em] text-[var(--cn-gold)]">
                               {person.displayName.charAt(0).toUpperCase() || "♡"}
                             </span>
@@ -200,9 +200,9 @@ export function CoastalQuote(props: TemplateQuoteProps) {
       <div className="section-inner max-w-4xl relative z-[1]">
         <CoastalMotionReveal variant="halo">
           <div className="cn-double-border px-6 py-10 sm:px-12 sm:py-14 text-center space-y-6 bg-[#0B1A2B]/80">
-            <div className="flex flex-col items-center gap-2 text-[var(--cn-gold)]">
-              <CoastalMoonHalo className="w-16 h-16" />
-              <CoastalConstellation className="w-52 sm:w-64 h-10" />
+            <div className="flex flex-col items-center gap-3 text-[var(--cn-gold)]">
+              <CoastalMoonHalo className="w-20 sm:w-24 h-auto" />
+              <CoastalConstellation className="w-48 sm:w-60" />
             </div>
             {!hasQuoteContent ? (
               <p className="font-body text-sm text-[var(--cn-pearl-dim)]">
@@ -255,7 +255,7 @@ export function CoastalCountdown(props: TemplateCountdownProps) {
         ) : (
           <CoastalMotionReveal variant="halo" className="space-y-6">
             <div className="flex flex-col items-center gap-2">
-              <CoastalCompassDial className="w-24 h-24 text-[var(--cn-gold)]" inViewDraw />
+              <CoastalCompassDial className="w-24 sm:w-28 h-auto" inViewDraw />
               <p className="eyebrow">Menuju Hari Bahagia</p>
               {displayDate && (
                 <p className="font-display text-lg sm:text-xl text-[var(--cn-pearl-muted)] break-words">
@@ -468,7 +468,7 @@ export function CoastalEventDetails(props: TemplateEventDetailsProps) {
                     data-kn-role="gala-date-band"
                     className="p-6 flex flex-col items-center justify-center text-center md:border-r md:border-b-0 border-[#C5A572]/24"
                   >
-                    <CoastalEngravedShell className="w-10 h-6 text-[var(--cn-gold)]/70 mb-2" />
+                    <CoastalEngravedShell className="w-12 h-auto opacity-90 mb-2.5" />
                     {isValid ? (
                       <>
                         {item.dayName && (

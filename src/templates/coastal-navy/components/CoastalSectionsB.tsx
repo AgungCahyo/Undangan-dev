@@ -25,6 +25,7 @@ import {
 } from "@/src/templates/shared/hooks";
 import { TemplateSectionBackdrop } from "@/src/templates/shared/motion-presets";
 import {
+  CoastalBotanicalBranch,
   CoastalCornerFlourish,
   CoastalEngravedShell,
   CoastalHorizonRule,
@@ -516,8 +517,8 @@ export function CoastalDigitalGift(props: TemplateDigitalGiftProps) {
               <CoastalCornerFlourish corner="tr" className="absolute top-1.5 right-1.5 w-6 h-6 text-[var(--cn-gold)]/55" />
               <CoastalCornerFlourish corner="bl" className="absolute bottom-1.5 left-1.5 w-6 h-6 text-[var(--cn-gold)]/55" />
               <CoastalCornerFlourish corner="br" className="absolute bottom-1.5 right-1.5 w-6 h-6 text-[var(--cn-gold)]/55" />
-              <div className="flex justify-center text-[var(--cn-gold)]">
-                <CoastalEngravedShell className="w-12 h-8" />
+              <div className="flex justify-center">
+                <CoastalEngravedShell className="w-16 sm:w-20 h-auto" />
               </div>
               <p className="eyebrow">Tanda Kasih</p>
               <h2 className="font-display text-3xl text-[var(--cn-pearl)]">{gift.sectionLabel}</h2>
@@ -542,7 +543,7 @@ export function CoastalDigitalGift(props: TemplateDigitalGiftProps) {
               className="cn-double-border bg-[#0D1E30]/86 overflow-hidden"
             >
               <div data-kn-role="gala-date-band" className="px-6 py-3.5 text-center flex items-center justify-center gap-2.5">
-                <CoastalEngravedShell className="w-8 h-5 text-[var(--cn-gold)]" />
+                <CoastalEngravedShell className="w-9 h-auto" />
                 <p
                   style={{ fontFamily: "var(--kn-tpl-font-accent)" }}
                   className="text-xs uppercase tracking-[0.24em]"
@@ -661,11 +662,16 @@ export function CoastalClosing({
       <div className="absolute inset-x-0 bottom-0 text-[#C5A572]/70" aria-hidden="true">
         <CoastalWaveEngraving className="w-full h-24 sm:h-32" ambient />
       </div>
+      <CoastalBotanicalBranch className="hidden sm:block absolute left-4 lg:left-12 bottom-16 w-24 sm:w-28 h-auto opacity-70 -rotate-6" />
+      <CoastalBotanicalBranch
+        flip
+        className="hidden sm:block absolute right-4 lg:right-12 bottom-16 w-24 sm:w-28 h-auto opacity-70 rotate-6"
+      />
 
       <div className="section-inner max-w-2xl text-center relative z-[1]">
         <CoastalMotionReveal variant="halo" className="space-y-6">
-          <div className="flex justify-center text-[var(--cn-gold)]">
-            <CoastalMoonHalo className="w-20 h-20" />
+          <div className="flex justify-center">
+            <CoastalMoonHalo className="w-24 sm:w-28 h-auto" />
           </div>
           {eyebrow && <p className="eyebrow">{eyebrow}</p>}
           <div className="flex justify-center">

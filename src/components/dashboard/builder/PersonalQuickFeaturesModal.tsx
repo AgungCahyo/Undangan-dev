@@ -108,7 +108,7 @@ function SimpleToggleRow({
         data-testid={`${testId}-toggle`}
         disabled={disabled}
         onClick={() => onToggle(!enabled)}
-        className={`shrink-0 min-h-[38px] min-w-[78px] px-3 rounded-xl inline-flex items-center justify-center gap-1 border text-xs font-semibold whitespace-nowrap transition-colors ${
+        className={`shrink-0 min-h-[44px] sm:min-h-[38px] min-w-[78px] px-3 rounded-xl inline-flex items-center justify-center gap-1 border text-xs font-semibold whitespace-nowrap transition-colors ${
           enabled
             ? "border-[var(--ws-primary)] bg-[var(--ws-primary)] text-white"
             : "border-[var(--ws-border)] bg-[var(--ws-canvas)] text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)]"
@@ -459,7 +459,7 @@ export function PersonalQuickFeaturesModal({
       aria-modal="true"
       aria-label="Ubah lagu dan fitur undangan"
       data-testid="personal-quick-features-modal"
-      className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center pt-[max(0.5rem,env(safe-area-inset-top))] px-0 pb-0 sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -479,7 +479,7 @@ export function PersonalQuickFeaturesModal({
             type="button"
             onClick={onClose}
             aria-label="Tutup pengaturan lagu dan fitur"
-            className="min-h-[40px] min-w-[40px] rounded-xl inline-flex items-center justify-center border border-[var(--ws-border)] text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)] hover:text-[var(--ws-text)] shrink-0"
+            className="min-h-[44px] min-w-[44px] rounded-xl inline-flex items-center justify-center border border-[var(--ws-border)] text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)] hover:text-[var(--ws-text)] shrink-0"
           >
             <X size={16} />
           </button>
@@ -521,7 +521,7 @@ export function PersonalQuickFeaturesModal({
                 data-testid="quick-feature-music-toggle"
                 disabled={!canEdit}
                 onClick={() => handleToggleMusic(!isMusicEnabled)}
-                className={`shrink-0 min-h-[38px] min-w-[78px] px-3 rounded-xl inline-flex items-center justify-center gap-1 border text-xs font-semibold whitespace-nowrap transition-colors ${
+                className={`shrink-0 min-h-[44px] sm:min-h-[38px] min-w-[78px] px-3 rounded-xl inline-flex items-center justify-center gap-1 border text-xs font-semibold whitespace-nowrap transition-colors ${
                   isMusicEnabled
                     ? "border-[var(--ws-primary)] bg-[var(--ws-primary)] text-white"
                     : "border-[var(--ws-border)] bg-[var(--ws-canvas)] text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)]"
@@ -544,7 +544,7 @@ export function PersonalQuickFeaturesModal({
                   <button
                     type="button"
                     onClick={() => setMusicSourceTab("library")}
-                    className={`min-h-[34px] px-3 rounded-lg text-xs transition-colors ${
+                    className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-lg text-xs transition-colors ${
                       musicSourceTab === "library"
                         ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
                         : "text-[var(--ws-text-secondary)]"
@@ -555,7 +555,7 @@ export function PersonalQuickFeaturesModal({
                   <button
                     type="button"
                     onClick={() => setMusicSourceTab("upload")}
-                    className={`min-h-[34px] px-3 rounded-lg text-xs transition-colors ${
+                    className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-lg text-xs transition-colors ${
                       musicSourceTab === "upload"
                         ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
                         : "text-[var(--ws-text-secondary)]"
@@ -591,15 +591,15 @@ export function PersonalQuickFeaturesModal({
                                   : `Putar ${track.title}`
                               }
                               onClick={() => toggleSamplePreview(track.src)}
-                              className="min-h-[36px] min-w-[36px] rounded-lg inline-flex items-center justify-center border border-[var(--ws-border)] bg-[var(--ws-canvas)] text-[var(--ws-text)] shrink-0"
+                              className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] rounded-lg inline-flex items-center justify-center border border-[var(--ws-border)] bg-[var(--ws-canvas)] text-[var(--ws-text)] shrink-0"
                             >
                               {playing ? <Pause size={13} /> : <Play size={13} />}
                             </button>
                             <div className="min-w-0">
-                              <p className="text-xs font-semibold text-[var(--ws-text)] truncate">
+                              <p className="text-sm sm:text-xs font-semibold text-[var(--ws-text)] truncate">
                                 {track.title}
                               </p>
-                              <p className="text-[11px] text-[var(--ws-text-muted)] truncate">
+                              <p className="text-xs text-[var(--ws-text-muted)] truncate">
                                 {track.mood} · {track.durationLabel}
                                 {track.hasSyncedLyrics && syncedLyricsEntitled
                                   ? " · Lirik otomatis"
@@ -611,7 +611,7 @@ export function PersonalQuickFeaturesModal({
                             type="button"
                             disabled={!canEdit}
                             onClick={() => selectCuratedTrack(track)}
-                            className={`min-h-[34px] px-3 rounded-lg text-xs font-semibold border shrink-0 transition-colors ${
+                            className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-lg text-xs font-semibold border shrink-0 transition-colors ${
                               selected
                                 ? "border-[var(--ws-primary)] bg-[var(--ws-primary)] text-white"
                                 : "border-[var(--ws-border)] bg-[var(--ws-canvas)] text-[var(--ws-text)] hover:bg-[var(--ws-soft)]"
@@ -630,7 +630,7 @@ export function PersonalQuickFeaturesModal({
                         <p className="text-xs font-semibold text-[var(--ws-text)]">
                           Unggah Berkas MP3 / M4A (Maks. 10 MB)
                         </p>
-                        <p className="text-[11px] text-[var(--ws-text-muted)] mt-0.5">
+                        <p className="text-xs text-[var(--ws-text-muted)] mt-0.5">
                           {CUSTOM_AUDIO_RIGHTS_NOTICE}
                         </p>
                       </div>
@@ -650,7 +650,7 @@ export function PersonalQuickFeaturesModal({
                             type="button"
                             disabled={uploading}
                             onClick={() => fileInputRef.current?.click()}
-                            className="ws-btn-primary !min-h-[38px] !px-3.5 !text-xs self-start disabled:opacity-50"
+                            className="ws-btn-primary !min-h-[44px] sm:!min-h-[38px] !px-3.5 !text-xs self-start disabled:opacity-50"
                           >
                             <Upload size={13} />
                             {uploading ? "Mengunggah..." : "Pilih Berkas Audio"}
@@ -686,7 +686,7 @@ export function PersonalQuickFeaturesModal({
                                     onClick={() =>
                                       toggleSamplePreview(asset.publicUrl)
                                     }
-                                    className="min-h-[32px] px-2.5 rounded-lg border border-[var(--ws-border)] bg-[var(--ws-canvas)] text-[11px] text-[var(--ws-text)]"
+                                    className="min-h-[44px] sm:min-h-[32px] px-3 sm:px-2.5 rounded-lg border border-[var(--ws-border)] bg-[var(--ws-canvas)] text-xs text-[var(--ws-text)]"
                                   >
                                     {previewingSrc === asset.publicUrl
                                       ? "Stop"
@@ -696,7 +696,7 @@ export function PersonalQuickFeaturesModal({
                                     type="button"
                                     disabled={!canEdit}
                                     onClick={() => selectCustomAudio(asset)}
-                                    className={`min-h-[32px] px-2.5 rounded-lg text-[11px] font-semibold border ${
+                                    className={`min-h-[44px] sm:min-h-[32px] px-3 sm:px-2.5 rounded-lg text-xs font-semibold border ${
                                       active
                                         ? "border-[var(--ws-primary)] bg-[var(--ws-primary)] text-white"
                                         : "border-[var(--ws-border)] bg-[var(--ws-canvas)] text-[var(--ws-text)]"
@@ -769,7 +769,7 @@ export function PersonalQuickFeaturesModal({
           <button
             type="button"
             onClick={onClose}
-            className="ws-btn-primary !min-h-[40px] !px-5 !text-xs w-full sm:w-auto"
+            className="ws-btn-primary !min-h-[44px] !px-5 !text-sm sm:!text-xs w-full sm:w-auto"
           >
             Selesai
           </button>

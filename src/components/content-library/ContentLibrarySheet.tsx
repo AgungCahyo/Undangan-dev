@@ -10,6 +10,7 @@ import {
   type ContentLibraryEntry,
   type CopyPack,
 } from "@/src/modules/content-library/catalog";
+import { acquireBodyScrollLock } from "@/src/features/photobooth/utils/scroll-lock";
 
 const FAVORITES_STORAGE_KEY = "kalanikah.content-library.favorites.v1";
 
@@ -83,11 +84,18 @@ function ContentLibrarySheetBody({
 
   useEffect(() => {
     if (!open) return;
+    const releaseScrollLock = acquireBodyScrollLock();
+    const previouslyFocused =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      releaseScrollLock();
+      previouslyFocused?.focus({ preventScroll: true });
+    };
   }, [open, onClose]);
 
   const visibleCategories = useMemo(() => {
@@ -141,10 +149,14 @@ function ContentLibrarySheetBody({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="ws-card w-full max-w-2xl max-h-[88vh] sm:max-h-[84vh] rounded-t-3xl sm:rounded-2xl flex flex-col overflow-hidden bg-[var(--ws-surface)]">
+      <div className="ws-card w-full max-w-2xl max-h-[88dvh] sm:max-h-[84dvh] rounded-t-3xl sm:rounded-2xl flex flex-col overflow-hidden bg-[var(--ws-surface)]">
+        {/* Grab handle on mobile */}
+        <div className="sm:hidden pt-2 flex justify-center shrink-0" aria-hidden="true">
+          <span className="h-1 w-10 rounded-full bg-[var(--ws-border)]" />
+        </div>
         {/* Header */}
-        <div className="px-5 pt-4 pb-3 border-b border-[var(--ws-border-subtle)] flex items-start justify-between gap-3 shrink-0">
-          <div className="space-y-1 min-w-0">
+        <div className="px-4 sm:px-5 pt-3 sm:pt-4 pb-3 border-b border-[var(--ws-border-subtle)] flex items-start justify-between gap-3 shrink-0">
+          <div className="space-y-0.5 min-w-0">
             <div className="flex items-center gap-2">
               <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--ws-soft)] text-[var(--ws-accent)] shrink-0">
                 <BookOpen size={16} aria-hidden="true" />
@@ -165,7 +177,7 @@ function ContentLibrarySheetBody({
 
         {/* Mode switch */}
         {showCopyPacks && onSelectCopyPack && (
-          <div className="px-5 pt-3 shrink-0">
+          <div className="px-4 sm:px-5 pt-3 shrink-0">
             <div className="grid grid-cols-2 gap-1 rounded-[12px] bg-[var(--ws-soft)] p-1">
               <button
                 type="button"
@@ -173,7 +185,7 @@ function ContentLibrarySheetBody({
                   setActiveTab("entries");
                   setPendingApplyPack(null);
                 }}
-                className={`min-h-[40px] rounded-[9px] text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-colors ${
+                className={`min-h-[44px] sm:min-h-[40px] rounded-[9px] text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-colors ${
                   activeTab === "entries"
                     ? "bg-[var(--ws-surface)] text-[var(--ws-text)] shadow-[var(--ws-shadow-sm)]"
                     : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
@@ -185,7 +197,7 @@ function ContentLibrarySheetBody({
               <button
                 type="button"
                 onClick={() => setActiveTab("packs")}
-                className={`min-h-[40px] rounded-[9px] text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-colors ${
+                className={`min-h-[44px] sm:min-h-[40px] rounded-[9px] text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-colors ${
                   activeTab === "packs"
                     ? "bg-[var(--ws-surface)] text-[var(--ws-text)] shadow-[var(--ws-shadow-sm)]"
                     : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
@@ -240,7 +252,7 @@ function ContentLibrarySheetBody({
                 <button
                   type="button"
                   onClick={() => setCategory("all")}
-                  className={`min-h-[36px] px-3 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+                  className={`min-h-[44px] sm:min-h-[36px] px-3 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
                     category === "all"
                       ? "bg-[var(--ws-primary)] text-white"
                       : "bg-[var(--ws-soft)] text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
@@ -253,7 +265,7 @@ function ContentLibrarySheetBody({
                     key={cat.id}
                     type="button"
                     onClick={() => setCategory(cat.id)}
-                    className={`min-h-[36px] px-3 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+                    className={`min-h-[44px] sm:min-h-[36px] px-3 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
                       category === cat.id
                         ? "bg-[var(--ws-primary)] text-white"
                         : "bg-[var(--ws-soft)] text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
@@ -265,7 +277,7 @@ function ContentLibrarySheetBody({
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3">
               {filteredEntries.length === 0 ? (
                 <div className="ws-card-soft p-8 text-center space-y-2">
                   <p className="text-sm font-medium text-[var(--ws-text)]">
@@ -331,7 +343,7 @@ function ContentLibrarySheetBody({
                             onSelectEntry(entry);
                             onClose();
                           }}
-                          className="ws-btn-primary !min-h-[40px] !px-4 !text-xs"
+                          className="ws-btn-primary !min-h-[44px] sm:!min-h-[40px] !px-4 !text-xs"
                         >
                           <Check size={14} aria-hidden="true" />
                           Gunakan
@@ -344,42 +356,20 @@ function ContentLibrarySheetBody({
             </div>
           </>
         ) : (
-          <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
-            {pendingApplyPack && (
-              <div className="rounded-2xl border border-[var(--ws-accent)]/40 bg-[var(--ws-accent-soft)] p-4 space-y-3">
-                <p className="text-sm font-semibold text-[var(--ws-text)]">
-                  Terapkan paket &ldquo;{pendingApplyPack.name}&rdquo;?
-                </p>
-                <p className="text-xs text-[var(--ws-text-secondary)] leading-relaxed">
-                  Kata pembukaan, penutup, dan bagian teks terkait akan diperbarui dengan paket ini.
-                  Nama mempelai, tanggal, foto, dan daftar tamu tidak akan berubah.
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleApplyPack(pendingApplyPack)}
-                    className="ws-btn-primary !min-h-[40px] !px-4 !text-xs"
+          <div className="flex-1 min-h-0 flex flex-col">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3">
+              {COPY_PACKS.map((pack) => {
+                const isExpanded = previewPack?.id === pack.id;
+                const isPending = pendingApplyPack?.id === pack.id;
+                return (
+                  <article
+                    key={pack.id}
+                    className={`rounded-2xl border p-4 space-y-3 transition-colors ${
+                      isPending
+                        ? "border-[var(--ws-primary)] bg-[var(--ws-accent-soft)]/50"
+                        : "border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)]"
+                    }`}
                   >
-                    Ya, terapkan paket
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPendingApplyPack(null)}
-                    className="ws-btn-secondary !min-h-[40px] !px-4 !text-xs"
-                  >
-                    Batal
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {COPY_PACKS.map((pack) => {
-              const isExpanded = previewPack?.id === pack.id;
-              return (
-                <article
-                  key={pack.id}
-                  className="rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 space-y-3"
-                >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="space-y-0.5 max-w-md">
                       <h3 className="text-base font-semibold text-[var(--ws-text)]">{pack.name}</h3>
@@ -463,7 +453,7 @@ function ContentLibrarySheetBody({
                     <button
                       type="button"
                       onClick={() => handleApplyPack(pack)}
-                      className="ws-btn-primary !min-h-[40px] !px-4 !text-xs"
+                      className="ws-btn-primary !min-h-[44px] sm:!min-h-[40px] !px-4 !text-xs"
                     >
                       <Layers size={14} aria-hidden="true" />
                       Gunakan paket ini
@@ -472,6 +462,40 @@ function ContentLibrarySheetBody({
                 </article>
               );
             })}
+            </div>
+
+            {pendingApplyPack && (
+              <footer
+                data-testid="content-library-pack-confirm"
+                className="shrink-0 border-t border-[var(--ws-accent)]/40 bg-[var(--ws-accent-soft)] px-4 sm:px-5 pt-3 space-y-2.5"
+                style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
+              >
+                <div className="space-y-0.5">
+                  <p className="text-sm font-semibold text-[var(--ws-text)]">
+                    Terapkan paket &ldquo;{pendingApplyPack.name}&rdquo;?
+                  </p>
+                  <p className="text-xs text-[var(--ws-text-secondary)] leading-snug">
+                    Hanya pembukaan, penutup, dan teks terkait yang berubah. Nama, tanggal, foto, dan tamu aman.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPendingApplyPack(null)}
+                    className="ws-btn-secondary !min-h-[44px] !px-4 !text-xs"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleApplyPack(pendingApplyPack)}
+                    className="ws-btn-primary !min-h-[44px] !px-4 !text-xs flex-1"
+                  >
+                    Ya, terapkan paket
+                  </button>
+                </div>
+              </footer>
+            )}
           </div>
         )}
       </div>

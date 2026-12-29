@@ -84,32 +84,31 @@ export function BuilderPhotosStep({
   };
 
   return (
-    <div className="max-w-5xl mx-auto space-y-8" data-testid="builder-photos-step">
-      <div className="space-y-1.5">
-        <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[var(--ws-text)]">
-          Pusat Pengelolaan Foto
+    <div className="max-w-5xl mx-auto space-y-5 sm:space-y-8" data-testid="builder-photos-step">
+      <div className="space-y-1">
+        <h2 className="text-xl sm:text-3xl font-semibold tracking-[-0.02em] text-[var(--ws-text)]">
+          Foto Undangan
         </h2>
         <p className="text-sm text-[var(--ws-text-secondary)] max-w-2xl">
-          Semua foto undangan dikelola dari satu tempat. Ketuk &ldquo;Sesuaikan Foto&rdquo; pada
-          foto mana pun untuk mengganti, memotong, memperbesar, atau memposisikan fokus wajah.
+          Ketuk foto untuk mengganti, memotong, atau mengatur posisi wajah.
         </p>
       </div>
 
-      {/* 1. Primary Couple & Cover Photos */}
-      <section className="space-y-3.5">
+      {/* 1. Primary Couple & Cover Photos (3-col thumbnail strip on mobile) */}
+      <section className="space-y-2.5 sm:space-y-3.5">
         <div>
           <h3 className="text-sm font-semibold text-[var(--ws-text)]">
-            Foto Utama Undangan
+            Foto Utama
           </h3>
-          <p className="text-xs text-[var(--ws-text-muted)] mt-0.5">
+          <p className="hidden sm:block text-xs text-[var(--ws-text-muted)] mt-0.5">
             Digunakan pada sampul pembuka dan bagian profil kedua mempelai.
           </p>
         </div>
 
-        <div className="grid gap-4 sm:gap-5 grid-cols-1 sm:grid-cols-3">
+        <div className="grid gap-2 sm:gap-5 grid-cols-3">
           {/* Cover Photo */}
-          <div className="ws-card p-3.5 sm:p-4 space-y-3">
-            <div className="aspect-[4/5] rounded-xl overflow-hidden bg-[var(--ws-soft)] border border-[var(--ws-border-subtle)] flex items-center justify-center">
+          <div className="ws-card p-1.5 sm:p-4 space-y-1.5 sm:space-y-3 min-w-0">
+            <div className="aspect-[3/4] sm:aspect-[4/5] rounded-lg sm:rounded-xl overflow-hidden bg-[var(--ws-soft)] border border-[var(--ws-border-subtle)] flex items-center justify-center">
               {doc.cover.image.trim() ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -136,11 +135,12 @@ export function BuilderPhotosStep({
                 </div>
               )}
             </div>
-            <div>
-              <p className="text-sm font-semibold text-[var(--ws-text)]">
-                Sampul Pembuka
+            <div className="min-w-0">
+              <p className="text-xs sm:text-sm font-semibold text-[var(--ws-text)] truncate">
+                <span className="sm:hidden">Sampul</span>
+                <span className="hidden sm:inline">Sampul Pembuka</span>
               </p>
-              <p className="text-xs text-[var(--ws-text-muted)] truncate">
+              <p className="hidden sm:block text-xs text-[var(--ws-text-muted)] truncate">
                 {getPhotoAdjustmentSummary(doc.cover.mediaStyle)}
               </p>
             </div>
@@ -167,10 +167,11 @@ export function BuilderPhotosStep({
                       })),
                   })
                 }
-                className="ws-btn-secondary w-full !min-h-[44px] !text-xs"
+                className="ws-btn-secondary w-full !min-h-[44px] !px-2 sm:!px-4 !text-xs"
               >
-                <Crop size={14} aria-hidden="true" />
-                Sesuaikan Foto
+                <Crop size={14} aria-hidden="true" className="shrink-0" />
+                <span className="sm:hidden">Atur</span>
+                <span className="hidden sm:inline">Sesuaikan Foto</span>
               </button>
             )}
           </div>
@@ -178,6 +179,10 @@ export function BuilderPhotosStep({
           {/* Bride & Groom Portraits */}
           {(["bride", "groom"] as const).map((side) => {
             const person = doc.couple[side];
+            const shortTitle =
+              side === "bride"
+                ? person.shortName || "Wanita"
+                : person.shortName || "Pria";
             const title =
               side === "bride"
                 ? `Potret ${person.shortName || "Mempelai Wanita"}`
@@ -185,9 +190,9 @@ export function BuilderPhotosStep({
             return (
               <div
                 key={side}
-                className="ws-card p-3.5 sm:p-4 space-y-3"
+                className="ws-card p-1.5 sm:p-4 space-y-1.5 sm:space-y-3 min-w-0"
               >
-                <div className="aspect-[4/5] rounded-xl overflow-hidden bg-[var(--ws-soft)] border border-[var(--ws-border-subtle)] flex items-center justify-center">
+                <div className="aspect-[3/4] sm:aspect-[4/5] rounded-lg sm:rounded-xl overflow-hidden bg-[var(--ws-soft)] border border-[var(--ws-border-subtle)] flex items-center justify-center">
                   {person.photo.trim() ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -214,11 +219,12 @@ export function BuilderPhotosStep({
                     </div>
                   )}
                 </div>
-                <div>
-                  <p className="text-sm font-semibold text-[var(--ws-text)] truncate">
-                    {title}
+                <div className="min-w-0">
+                  <p className="text-xs sm:text-sm font-semibold text-[var(--ws-text)] truncate">
+                    <span className="sm:hidden">{shortTitle}</span>
+                    <span className="hidden sm:inline">{title}</span>
                   </p>
-                  <p className="text-xs text-[var(--ws-text-muted)] truncate">
+                  <p className="hidden sm:block text-xs text-[var(--ws-text-muted)] truncate">
                     {getPhotoAdjustmentSummary(person.mediaStyle)}
                   </p>
                 </div>
@@ -248,10 +254,11 @@ export function BuilderPhotosStep({
                           })),
                       })
                     }
-                    className="ws-btn-secondary w-full !min-h-[44px] !text-xs"
+                    className="ws-btn-secondary w-full !min-h-[44px] !px-2 sm:!px-4 !text-xs"
                   >
-                    <Crop size={14} aria-hidden="true" />
-                    Sesuaikan Foto
+                    <Crop size={14} aria-hidden="true" className="shrink-0" />
+                    <span className="sm:hidden">Atur</span>
+                    <span className="hidden sm:inline">Sesuaikan Foto</span>
                   </button>
                 )}
               </div>
@@ -272,15 +279,15 @@ export function BuilderPhotosStep({
               {activeTemplate.displayName}.
             </p>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-2.5 sm:gap-4 grid-cols-2">
             {imageBreakSections.map((sec, idx) => {
               if (sec.type !== "image_break") return null;
               return (
                 <div
                   key={sec.id}
-                  className="ws-card p-3.5 sm:p-4 space-y-3"
+                  className="ws-card p-2.5 sm:p-4 space-y-2.5 sm:space-y-3 min-w-0"
                 >
-                  <div className="aspect-[16/9] rounded-xl overflow-hidden bg-[var(--ws-soft)] border border-[var(--ws-border-subtle)] flex items-center justify-center">
+                  <div className="aspect-[16/9] rounded-lg sm:rounded-xl overflow-hidden bg-[var(--ws-soft)] border border-[var(--ws-border-subtle)] flex items-center justify-center">
                     {sec.props.image.trim() ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
@@ -322,7 +329,7 @@ export function BuilderPhotosStep({
                       </p>
                     </div>
                     {canEdit && (
-                      <label className="inline-flex items-center gap-1.5 text-xs text-[var(--ws-text-secondary)] cursor-pointer shrink-0 min-h-[36px]">
+                      <label className="inline-flex items-center gap-1.5 text-xs text-[var(--ws-text-secondary)] cursor-pointer shrink-0 min-h-[44px] sm:min-h-[36px]">
                         <input
                           type="checkbox"
                           checked={sec.visible}
@@ -363,7 +370,7 @@ export function BuilderPhotosStep({
                         `photos:banner:${sec.id}:caption`
                       )
                     }
-                    className="ws-input !min-h-[42px] !text-base sm:!text-xs"
+                    className="ws-input !min-h-[44px] sm:!min-h-[42px] !text-base sm:!text-xs"
                   />
                   {canEdit && (
                     <button
@@ -394,7 +401,7 @@ export function BuilderPhotosStep({
                             })),
                         })
                       }
-                      className="ws-btn-secondary w-full !min-h-[42px] !text-xs"
+                      className="ws-btn-secondary w-full !min-h-[44px] sm:!min-h-[42px] !text-xs"
                     >
                       <Crop size={13} aria-hidden="true" />
                       Sesuaikan Foto Banner
@@ -464,12 +471,12 @@ export function BuilderPhotosStep({
               )}
             </div>
 
-            <label className="rounded-2xl flex items-start justify-between gap-3 border border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] px-4 py-3 cursor-pointer min-h-[48px]">
+            <label className="rounded-2xl flex items-start justify-between gap-3 border border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] px-3.5 sm:px-4 py-3 cursor-pointer min-h-[48px]">
               <div className="min-w-0">
-                <span className="block text-xs font-semibold text-[var(--ws-text)]">
-                  Tampilkan galeri foto di undangan
+                <span className="block text-sm sm:text-xs font-semibold text-[var(--ws-text)]">
+                  Tampilkan galeri foto
                 </span>
-                <span className="block text-[11px] text-[var(--ws-text-muted)] mt-0.5">
+                <span className="hidden sm:block text-xs text-[var(--ws-text-muted)] mt-0.5">
                   Sembunyikan sementara jika Anda belum ingin memajang koleksi foto pre-wedding.
                 </span>
               </div>
@@ -485,17 +492,17 @@ export function BuilderPhotosStep({
                     ),
                   }))
                 }
-                className="mt-0.5 h-4 w-4 accent-[var(--ws-primary)] shrink-0"
+                className="mt-0.5 h-5 w-5 accent-[var(--ws-primary)] shrink-0"
               />
             </label>
 
-            <div className="grid gap-3.5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-2.5 sm:gap-3.5 grid-cols-2 lg:grid-cols-3">
               {gallerySection.props.items.map((item, idx) => (
                 <div
                   key={String(item.id)}
-                  className="ws-card p-3 space-y-2.5"
+                  className="ws-card p-2 sm:p-3 space-y-2 sm:space-y-2.5 min-w-0"
                 >
-                  <div className="aspect-square rounded-xl overflow-hidden bg-[var(--ws-soft)] border border-[var(--ws-border-subtle)] flex items-center justify-center">
+                  <div className="aspect-square rounded-lg sm:rounded-xl overflow-hidden bg-[var(--ws-soft)] border border-[var(--ws-border-subtle)] flex items-center justify-center">
                     {item.src.trim() ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
@@ -522,12 +529,16 @@ export function BuilderPhotosStep({
                       </div>
                     )}
                   </div>
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="font-body text-xs font-medium text-[var(--text-secondary)] truncate tabular-nums">
-                      #{idx + 1} · {getPhotoAdjustmentSummary(item.mediaStyle)}
+                  <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-1 min-w-0">
+                    <span className="text-xs font-medium text-[var(--ws-text-secondary)] truncate tabular-nums">
+                      #{idx + 1}
+                      <span className="hidden sm:inline">
+                        {" · "}
+                        {getPhotoAdjustmentSummary(item.mediaStyle)}
+                      </span>
                     </span>
                     {canEdit && (
-                      <div className="inline-flex items-center shrink-0">
+                      <div className="w-full sm:w-auto flex items-center justify-between sm:justify-end shrink-0">
                         <button
                           type="button"
                           disabled={idx === 0}
@@ -537,7 +548,7 @@ export function BuilderPhotosStep({
                             [next[idx - 1], next[idx]] = [next[idx]!, next[idx - 1]!];
                             updateGalleryItems(next);
                           }}
-                          className="min-h-[40px] min-w-[36px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)] disabled:opacity-30"
+                          className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[36px] inline-flex items-center justify-center rounded-lg text-[var(--ws-text-muted)] hover:text-[var(--ws-text)] disabled:opacity-30"
                         >
                           <ArrowUp size={14} />
                         </button>
@@ -550,7 +561,7 @@ export function BuilderPhotosStep({
                             [next[idx + 1], next[idx]] = [next[idx]!, next[idx + 1]!];
                             updateGalleryItems(next);
                           }}
-                          className="min-h-[40px] min-w-[36px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)] disabled:opacity-30"
+                          className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[36px] inline-flex items-center justify-center rounded-lg text-[var(--ws-text-muted)] hover:text-[var(--ws-text)] disabled:opacity-30"
                         >
                           <ArrowDown size={14} />
                         </button>
@@ -565,14 +576,14 @@ export function BuilderPhotosStep({
                                   );
                                   setConfirmDeleteGalleryId(null);
                                 }}
-                                className="min-h-[36px] px-2.5 rounded-lg bg-red-700 text-white text-[11px] font-medium hover:bg-red-800"
+                                className="min-h-[44px] sm:min-h-[36px] px-2.5 rounded-lg bg-red-700 text-white text-xs font-medium hover:bg-red-800"
                               >
-                                Hapus
+                                Ya
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteGalleryId(null)}
-                                className="min-h-[36px] px-2.5 rounded-lg border border-[var(--ws-border)] bg-[var(--ws-surface)] text-[11px] text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
+                                className="min-h-[44px] sm:min-h-[36px] px-2.5 rounded-lg border border-[var(--ws-border)] bg-[var(--ws-surface)] text-xs text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
                               >
                                 Batal
                               </button>
@@ -592,7 +603,7 @@ export function BuilderPhotosStep({
                                   );
                                 }
                               }}
-                              className="min-h-[40px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-[var(--ws-text-muted)] hover:text-red-700"
+                              className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[36px] inline-flex items-center justify-center rounded-lg text-[var(--ws-text-muted)] hover:text-red-700"
                             >
                               <Trash2 size={14} />
                             </button>
@@ -607,7 +618,7 @@ export function BuilderPhotosStep({
                     type="text"
                     disabled={!canEdit}
                     value={item.alt}
-                    placeholder="Keterangan singkat foto (opsional)"
+                    placeholder="Keterangan (opsional)"
                     onChange={(e) =>
                       updateGalleryItems(
                         gallerySection.props.items.map((g, i) =>
@@ -616,7 +627,7 @@ export function BuilderPhotosStep({
                         `photos:gal:${item.id}:alt`
                       )
                     }
-                    className="ws-input !min-h-[42px] !py-1.5 !text-base sm:!text-xs"
+                    className="ws-input !min-h-[44px] !py-1.5 !px-2.5 !text-base sm:!text-xs"
                   />
 
                   {canEdit && (
@@ -648,10 +659,11 @@ export function BuilderPhotosStep({
                             ),
                         })
                       }
-                      className="ws-btn-secondary w-full !min-h-[40px] !text-xs"
+                      className="ws-btn-secondary w-full !min-h-[44px] !px-2.5 !text-xs"
                     >
-                      <Crop size={12} aria-hidden="true" />
-                      Sesuaikan / Ganti
+                      <Crop size={13} aria-hidden="true" className="shrink-0" />
+                      <span className="sm:hidden">Atur / Ganti</span>
+                      <span className="hidden sm:inline">Sesuaikan / Ganti</span>
                     </button>
                   )}
                 </div>
@@ -690,7 +702,7 @@ export function BuilderPhotosStep({
                             ),
                           }))
                         }
-                        className={`min-h-[40px] px-3.5 py-2 rounded-xl border text-xs transition-colors ${
+                        className={`min-h-[44px] sm:min-h-[40px] px-3.5 py-2 rounded-xl border text-xs transition-colors ${
                           active
                             ? "border-[var(--ws-primary)] bg-[var(--ws-primary)] text-white font-semibold"
                             : "border-[var(--ws-border)] bg-[var(--ws-surface)] text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)]"

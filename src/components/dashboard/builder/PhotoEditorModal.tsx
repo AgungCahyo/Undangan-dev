@@ -461,7 +461,7 @@ export function PhotoEditorModal({
                           setPosX(preset.x);
                           setPosY(preset.y);
                         }}
-                        className={`min-h-[42px] px-1 rounded-xl border text-xs transition-colors ${
+                        className={`min-h-[44px] px-1 rounded-xl border text-xs transition-colors ${
                           active
                             ? "border-[var(--ws-primary)] bg-[var(--ws-primary)] text-white font-semibold"
                             : "border-[var(--ws-border)] bg-[var(--ws-canvas)] text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)]"
@@ -493,7 +493,7 @@ export function PhotoEditorModal({
                     disabled={!canEdit || scale <= 1}
                     aria-label="Perkecil foto"
                     onClick={() => setScale((s) => clampNumber(Number((s - 0.1).toFixed(2)), 1, 2))}
-                    className="min-h-[42px] min-w-[42px] rounded-xl inline-flex items-center justify-center border border-[var(--ws-border)] bg-[var(--ws-canvas)] text-[var(--ws-text)] hover:bg-[var(--ws-soft)] disabled:opacity-35"
+                    className="min-h-[44px] min-w-[44px] rounded-xl inline-flex items-center justify-center border border-[var(--ws-border)] bg-[var(--ws-canvas)] text-[var(--ws-text)] hover:bg-[var(--ws-soft)] disabled:opacity-35"
                   >
                     <ZoomOut size={15} />
                   </button>
@@ -513,7 +513,7 @@ export function PhotoEditorModal({
                     disabled={!canEdit || scale >= 2}
                     aria-label="Perbesar foto"
                     onClick={() => setScale((s) => clampNumber(Number((s + 0.1).toFixed(2)), 1, 2))}
-                    className="min-h-[42px] min-w-[42px] rounded-xl inline-flex items-center justify-center border border-[var(--ws-border)] bg-[var(--ws-canvas)] text-[var(--ws-text)] hover:bg-[var(--ws-soft)] disabled:opacity-35"
+                    className="min-h-[44px] min-w-[44px] rounded-xl inline-flex items-center justify-center border border-[var(--ws-border)] bg-[var(--ws-canvas)] text-[var(--ws-text)] hover:bg-[var(--ws-soft)] disabled:opacity-35"
                   >
                     <ZoomIn size={15} />
                   </button>
@@ -530,7 +530,7 @@ export function PhotoEditorModal({
                     <button
                       type="button"
                       onClick={() => setRotate(0)}
-                      className="text-xs text-[var(--accent-text)] hover:underline"
+                      className="text-xs text-[var(--accent-text)] hover:underline min-h-[44px] inline-flex items-center px-1"
                     >
                       Luruskan (0°)
                     </button>
@@ -594,7 +594,7 @@ export function PhotoEditorModal({
                   <button
                     type="button"
                     onClick={handleReset}
-                    className="text-xs text-[var(--ws-text-secondary)] underline underline-offset-4 hover:text-[var(--ws-text)] min-h-[38px]"
+                    className="text-xs text-[var(--ws-text-secondary)] underline underline-offset-4 hover:text-[var(--ws-text)] min-h-[44px] inline-flex items-center"
                   >
                     Kembalikan posisi awal
                   </button>

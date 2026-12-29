@@ -2,8 +2,10 @@
 
 import { useMemo, useState } from "react";
 import {
+  ArrowDown,
   ArrowLeft,
   ArrowRight,
+  ArrowUp,
   BookOpen,
   CalendarDays,
   Check,
@@ -82,7 +84,6 @@ interface GuidedWeddingStudioProps {
   onOpenContentLibrary: (category: ContentCategoryId | "all", tab?: "entries" | "packs") => void;
   onOpenPhotoEditor: (target: PhotoEditorTarget) => void;
   onOpenPhotosStep: () => void;
-  onOpenPreview: () => void;
 }
 
 const GUIDED_CARDS: ReadonlyArray<{
@@ -215,7 +216,6 @@ export function GuidedWeddingStudio({
   onOpenContentLibrary,
   onOpenPhotoEditor,
   onOpenPhotosStep,
-  onOpenPreview,
 }: GuidedWeddingStudioProps) {
   const [localPhotosActive, setLocalPhotosActive] = useState(false);
   const [showCoupleExtras, setShowCoupleExtras] = useState(false);
@@ -227,6 +227,8 @@ export function GuidedWeddingStudio({
   const [showRsvpWa, setShowRsvpWa] = useState(false);
   const [confirmPack, setConfirmPack] = useState<CopyPack | null>(null);
   const [confirmDeleteEventId, setConfirmDeleteEventId] = useState<string | null>(null);
+  const [confirmDeleteStoryId, setConfirmDeleteStoryId] = useState<string | null>(null);
+  const [confirmDeleteGiftId, setConfirmDeleteGiftId] = useState<string | null>(null);
 
   const activeCardKey: GuidedCardKey = localPhotosActive
     ? "photos"
@@ -288,7 +290,11 @@ export function GuidedWeddingStudio({
     }));
   };
 
-  const updateEventsItems = (nextItems: EventItemData[], coalesceKey?: string) => {
+  const updateEventsItems = (
+    nextItems: EventItemData[],
+    coalesceKey?: string,
+    forceVisible = false
+  ) => {
     onUpdateDocument(
       (d) => {
         const existing = d.sections.find((s) => s.type === "events");
@@ -308,7 +314,11 @@ export function GuidedWeddingStudio({
           ...d,
           sections: d.sections.map((s) =>
             s.id === existing.id && s.type === "events"
-              ? { ...s, visible: true, props: { ...s.props, items: nextItems } }
+              ? {
+                  ...s,
+                  visible: forceVisible ? true : s.visible,
+                  props: { ...s.props, items: nextItems },
+                }
               : s
           ),
         };
@@ -317,7 +327,11 @@ export function GuidedWeddingStudio({
     );
   };
 
-  const updateStoryItems = (nextItems: StoryItemData[], coalesceKey?: string) => {
+  const updateStoryItems = (
+    nextItems: StoryItemData[],
+    coalesceKey?: string,
+    forceVisible = false
+  ) => {
     onUpdateDocument(
       (d) => {
         const existing = d.sections.find((s) => s.type === "story");
@@ -337,7 +351,11 @@ export function GuidedWeddingStudio({
           ...d,
           sections: d.sections.map((s) =>
             s.id === existing.id && s.type === "story"
-              ? { ...s, visible: true, props: { ...s.props, items: nextItems } }
+              ? {
+                  ...s,
+                  visible: forceVisible ? true : s.visible,
+                  props: { ...s.props, items: nextItems },
+                }
               : s
           ),
         };
@@ -346,7 +364,11 @@ export function GuidedWeddingStudio({
     );
   };
 
-  const updateGiftMethods = (nextMethods: GiftMethodData[], coalesceKey?: string) => {
+  const updateGiftMethods = (
+    nextMethods: GiftMethodData[],
+    coalesceKey?: string,
+    forceVisible = false
+  ) => {
     onUpdateDocument(
       (d) => {
         const existing = d.sections.find((s) => s.type === "digital_gift");
@@ -366,7 +388,11 @@ export function GuidedWeddingStudio({
           ...d,
           sections: d.sections.map((s) =>
             s.id === existing.id && s.type === "digital_gift"
-              ? { ...s, visible: true, props: { ...s.props, methods: nextMethods } }
+              ? {
+                  ...s,
+                  visible: forceVisible ? true : s.visible,
+                  props: { ...s.props, methods: nextMethods },
+                }
               : s
           ),
         };
@@ -478,18 +504,19 @@ export function GuidedWeddingStudio({
   ).slice(0, 3);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5 sm:space-y-4">
       {/* Compact Flexible Navigation Strip + Core Progress */}
-      <div className="space-y-2.5">
+      <div className="space-y-1.5 sm:space-y-2.5">
         <div className="flex items-center justify-between gap-2 text-xs text-[var(--ws-text-secondary)]">
-          <span>
-            Bagian inti selesai:{" "}
+          <span className="truncate">
+            Inti selesai:{" "}
             <span className="font-semibold text-[var(--ws-text)] tabular-nums">
-              {coreCompleted} dari {coreKeys.length}
+              {coreCompleted}/{coreKeys.length}
             </span>
           </span>
-          <span className="text-[var(--ws-text-muted)]">
-            Bebas loncat atau lewati bagian opsional
+          <span className="text-[var(--ws-text-muted)] shrink-0">
+            <span className="hidden sm:inline">Bebas loncat atau lewati bagian opsional</span>
+            <span className="sm:hidden">Opsional bisa dilewati</span>
           </span>
         </div>
 
@@ -539,23 +566,23 @@ export function GuidedWeddingStudio({
       <section
         id={`builder-section-${activeCard.sectionKey}`}
         data-testid={`builder-section-${activeCard.sectionKey}`}
-        className="ws-card p-5 sm:p-6 space-y-6"
+        className="ws-card p-3.5 sm:p-6 space-y-3.5 sm:space-y-6"
       >
         {/* 1. MEMPELAI */}
         {activeCardKey === "couple" && (
-          <div className="space-y-6">
-            <div className="space-y-1">
-              <h3 className="text-xl sm:text-2xl font-semibold text-[var(--ws-text)] tracking-[-0.02em]">
+          <div className="space-y-3.5 sm:space-y-6">
+            <div className="space-y-0.5 sm:space-y-1">
+              <h3 className="text-lg sm:text-2xl font-semibold text-[var(--ws-text)] tracking-[-0.02em]">
                 Siapa yang akan menikah?
               </h3>
-              <p className="text-sm text-[var(--ws-text-secondary)]">
+              <p className="hidden sm:block text-sm text-[var(--ws-text-secondary)]">
                 Cukup isi nama kedua mempelai dan tanggal acara. Hasil sampul langsung terlihat di bawah.
               </p>
             </div>
 
-            {/* Live Miniature Cover Preview */}
-            <div className="rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 sm:p-5 flex flex-col sm:flex-row items-center gap-4">
-              <div className="h-24 w-20 rounded-xl overflow-hidden bg-[var(--ws-soft)] border border-[var(--ws-border-subtle)] shrink-0 flex items-center justify-center">
+            {/* Compact Live Miniature Cover Preview */}
+            <div className="rounded-xl sm:rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-2.5 sm:p-5 flex items-center gap-3 sm:gap-4">
+              <div className="h-14 w-12 sm:h-24 sm:w-20 rounded-lg sm:rounded-xl overflow-hidden bg-[var(--ws-soft)] border border-[var(--ws-border-subtle)] shrink-0 flex items-center justify-center">
                 {doc.cover.image.trim() ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -565,28 +592,21 @@ export function GuidedWeddingStudio({
                     style={{ objectPosition: doc.cover.mediaStyle?.objectPosition ?? "50% 25%" }}
                   />
                 ) : (
-                  <ImagePlus size={20} className="text-[var(--ws-text-muted)]" aria-hidden="true" />
+                  <ImagePlus size={18} className="text-[var(--ws-text-muted)]" aria-hidden="true" />
                 )}
               </div>
-              <div className="text-center sm:text-left min-w-0 flex-1 space-y-1">
-                <p className="text-[11px] font-medium text-[var(--ws-text-muted)]">
+              <div className="text-left min-w-0 flex-1 space-y-0.5 sm:space-y-1">
+                <p className="text-[11px] font-medium text-[var(--ws-text-muted)] leading-tight">
                   Pratinjau cepat sampul
                 </p>
-                <p className="font-editorial-specimen text-2xl sm:text-3xl text-[var(--ws-text)] leading-tight truncate">
+                <p className="font-editorial-specimen text-xl sm:text-3xl text-[var(--ws-text)] leading-tight truncate">
                   {pairPreview}
                 </p>
-                <p className="text-xs text-[var(--ws-text-secondary)]">
+                <p className="text-xs text-[var(--ws-text-secondary)] truncate">
                   {formattedWeddingDay ? `${formattedWeddingDay}, ` : ""}
                   {doc.wedding.displayDate.trim() || formattedWeddingDate}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={onOpenPreview}
-                className="ws-btn-soft !min-h-[40px] !px-3.5 !text-xs shrink-0 xl:hidden"
-              >
-                Lihat penuh
-              </button>
             </div>
 
             {/* Two side-by-side conversational cards */}
@@ -989,6 +1009,48 @@ export function GuidedWeddingStudio({
                           );
                         })}
                       </div>
+                      <details
+                        open={
+                          Boolean(person.parentLabel.trim()) &&
+                          !(chips as readonly string[]).includes(person.parentLabel.trim())
+                        }
+                        className="pt-1"
+                      >
+                        <summary className="cursor-pointer text-xs font-medium text-[var(--accent-text)] hover:underline min-h-[32px] flex items-center">
+                          Tulis keterangan anak sendiri (pengaturan lanjutan)
+                        </summary>
+                        <div className="pt-2">
+                          <label
+                            htmlFor={`g-${side}-parent-label`}
+                            className="block text-xs font-medium text-[var(--ws-text-secondary)] mb-1"
+                          >
+                            Keterangan Anak
+                          </label>
+                          <input
+                            id={`g-${side}-parent-label`}
+                            type="text"
+                            disabled={!canEdit}
+                            value={person.parentLabel}
+                            placeholder={chips[0]}
+                            onChange={(e) =>
+                              onUpdateDocument(
+                                (d) => ({
+                                  ...d,
+                                  couple: {
+                                    ...d.couple,
+                                    [side]: {
+                                      ...d.couple[side],
+                                      parentLabel: e.target.value,
+                                    },
+                                  },
+                                }),
+                                `guided:${side}:parentLabel`
+                              )
+                            }
+                            className="ws-input !text-base sm:!text-sm"
+                          />
+                        </div>
+                      </details>
                     </div>
 
                     <GuidedParentsInputs
@@ -1024,6 +1086,21 @@ export function GuidedWeddingStudio({
             </div>
 
             {/* Visual Event Preset Cards */}
+            {eventsSection?.type === "events" && (
+              <label className="rounded-xl flex items-center justify-between gap-3 border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] px-3.5 py-2.5 cursor-pointer min-h-[44px]">
+                <span className="text-xs font-semibold text-[var(--ws-text)]">
+                  Tampilkan jadwal acara di undangan
+                </span>
+                <input
+                  type="checkbox"
+                  disabled={!canEdit}
+                  checked={eventsSection.visible}
+                  onChange={(e) => toggleSectionVisibilityById(eventsSection.id, e.target.checked)}
+                  className="h-4 w-4 accent-[var(--ws-primary)] shrink-0"
+                />
+              </label>
+            )}
+
             {canEdit && (
               <div className="grid gap-2.5 grid-cols-2 sm:grid-cols-4">
                 {EVENT_PRESET_TEMPLATES.map((preset) => {
@@ -1045,7 +1122,7 @@ export function GuidedWeddingStudio({
                           doc.wedding.date || "2027-06-20",
                           String(Date.now()).slice(-5)
                         );
-                        updateEventsItems([...existing, item]);
+                        updateEventsItems([...existing, item], undefined, true);
                       }}
                       className={`min-h-[82px] rounded-2xl border p-3.5 text-left transition-colors flex flex-col justify-between ${
                         alreadyAdded
@@ -1110,14 +1187,48 @@ export function GuidedWeddingStudio({
                               </button>
                             </div>
                           ) : (
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteEventId(item.id)}
-                              className="min-h-[40px] px-2.5 rounded-lg inline-flex items-center gap-1 text-xs text-[var(--ws-text-muted)] hover:text-red-700 hover:bg-red-50"
-                            >
-                              <Trash2 size={14} />
-                              Hapus
-                            </button>
+                            <div className="inline-flex items-center gap-1 shrink-0">
+                              {eventsSection.props.items.length > 1 && (
+                                <>
+                                  <button
+                                    type="button"
+                                    disabled={idx === 0}
+                                    aria-label={`Geser acara ${idx + 1} ke atas`}
+                                    title="Geser ke atas"
+                                    onClick={() => {
+                                      const next = [...eventsSection.props.items];
+                                      [next[idx - 1], next[idx]] = [next[idx]!, next[idx - 1]!];
+                                      updateEventsItems(next);
+                                    }}
+                                    className="min-h-[40px] min-w-[36px] rounded-lg inline-flex items-center justify-center text-[var(--ws-text-muted)] hover:text-[var(--ws-text)] disabled:opacity-30"
+                                  >
+                                    <ArrowUp size={14} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={idx === eventsSection.props.items.length - 1}
+                                    aria-label={`Geser acara ${idx + 1} ke bawah`}
+                                    title="Geser ke bawah"
+                                    onClick={() => {
+                                      const next = [...eventsSection.props.items];
+                                      [next[idx], next[idx + 1]] = [next[idx + 1]!, next[idx]!];
+                                      updateEventsItems(next);
+                                    }}
+                                    className="min-h-[40px] min-w-[36px] rounded-lg inline-flex items-center justify-center text-[var(--ws-text-muted)] hover:text-[var(--ws-text)] disabled:opacity-30"
+                                  >
+                                    <ArrowDown size={14} />
+                                  </button>
+                                </>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteEventId(item.id)}
+                                className="min-h-[40px] px-2.5 rounded-lg inline-flex items-center gap-1 text-xs text-[var(--ws-text-muted)] hover:text-red-700 hover:bg-red-50"
+                              >
+                                <Trash2 size={14} />
+                                Hapus
+                              </button>
+                            </div>
                           ))}
                       </div>
 
@@ -1233,6 +1344,117 @@ export function GuidedWeddingStudio({
                           }
                           className="ws-input !text-base sm:!text-sm"
                         />
+
+                        <details
+                          open={item.times.length > 1}
+                          className="rounded-xl border border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] px-3 py-2"
+                        >
+                          <summary className="cursor-pointer text-xs font-medium text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] min-h-[32px] flex items-center">
+                            Pengaturan lanjutan waktu (label &amp; sesi jam tambahan)
+                          </summary>
+                          <div className="pt-2.5 pb-1 space-y-2.5">
+                            {item.times.map((t, tIdx) => (
+                              <div
+                                key={`${item.id}-t-${tIdx}`}
+                                className="grid grid-cols-1 sm:grid-cols-[minmax(0,0.42fr)_minmax(0,1fr)_auto] gap-2 items-center"
+                              >
+                                <input
+                                  type="text"
+                                  aria-label={`Label sesi waktu ${tIdx + 1} acara ${idx + 1}`}
+                                  disabled={!canEdit}
+                                  value={t.label}
+                                  placeholder="Akad"
+                                  onChange={(e) =>
+                                    updateEventsItems(
+                                      eventsSection.props.items.map((ev, i) =>
+                                        i === idx
+                                          ? {
+                                              ...ev,
+                                              times: ev.times.map((slot, si) =>
+                                                si === tIdx
+                                                  ? { ...slot, label: e.target.value }
+                                                  : slot
+                                              ),
+                                            }
+                                          : ev
+                                      ),
+                                      `guided:ev:${item.id}:tl:${tIdx}`
+                                    )
+                                  }
+                                  className="ws-input !min-h-[40px] !text-base sm:!text-xs"
+                                />
+                                <div className="flex items-center gap-2 sm:contents">
+                                  <input
+                                    type="text"
+                                    aria-label={`Jam sesi ${tIdx + 1} acara ${idx + 1}`}
+                                    disabled={!canEdit}
+                                    value={t.value}
+                                    placeholder="08:00 – 10:00 WIB"
+                                    onChange={(e) =>
+                                      updateEventsItems(
+                                        eventsSection.props.items.map((ev, i) =>
+                                          i === idx
+                                            ? {
+                                                ...ev,
+                                                times: ev.times.map((slot, si) =>
+                                                  si === tIdx
+                                                    ? { ...slot, value: e.target.value }
+                                                    : slot
+                                                ),
+                                              }
+                                            : ev
+                                        ),
+                                        `guided:ev:${item.id}:tv:${tIdx}`
+                                      )
+                                    }
+                                    className="ws-input flex-1 min-w-0 !min-h-[40px] !text-base sm:!text-xs"
+                                  />
+                                  {canEdit && item.times.length > 1 && (
+                                    <button
+                                      type="button"
+                                      aria-label={`Hapus sesi waktu ${tIdx + 1}`}
+                                      onClick={() =>
+                                        updateEventsItems(
+                                          eventsSection.props.items.map((ev, i) =>
+                                            i === idx
+                                              ? {
+                                                  ...ev,
+                                                  times: ev.times.filter((_, si) => si !== tIdx),
+                                                }
+                                              : ev
+                                          )
+                                        )
+                                      }
+                                      className="min-h-[40px] min-w-[38px] rounded-lg shrink-0 inline-flex items-center justify-center text-[var(--ws-text-muted)] hover:text-red-700"
+                                    >
+                                      <Trash2 size={14} />
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            ))}
+                            {canEdit && item.times.length < 4 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateEventsItems(
+                                    eventsSection.props.items.map((ev, i) =>
+                                      i === idx
+                                        ? {
+                                            ...ev,
+                                            times: [...ev.times, { label: "", value: "" }],
+                                          }
+                                        : ev
+                                    )
+                                  )
+                                }
+                                className="text-xs font-medium text-[var(--accent-text)] hover:underline min-h-[34px]"
+                              >
+                                + Tambah sesi jam
+                              </button>
+                            )}
+                          </div>
+                        </details>
                       </div>
 
                       <div className="space-y-3">
@@ -1574,7 +1796,23 @@ export function GuidedWeddingStudio({
               </div>
               <div className="grid gap-3 sm:grid-cols-2 text-xs">
                 <div className="rounded-xl bg-[var(--ws-surface)] p-3 border border-[var(--ws-border-subtle)] space-y-1">
-                  <p className="text-[11px] font-medium text-[var(--ws-text-muted)]">Pembuka / Ayat</p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[11px] font-medium text-[var(--ws-text-muted)]">Pembuka / Ayat</p>
+                    {quoteSection?.type === "quote" && (
+                      <label className="inline-flex items-center gap-1.5 text-[11px] text-[var(--ws-text-secondary)] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          disabled={!canEdit}
+                          checked={quoteSection.visible}
+                          onChange={(e) =>
+                            toggleSectionVisibilityById(quoteSection.id, e.target.checked)
+                          }
+                          className="h-3.5 w-3.5 accent-[var(--ws-primary)]"
+                        />
+                        Tampilkan
+                      </label>
+                    )}
+                  </div>
                   <p className="text-[var(--ws-text)] leading-relaxed line-clamp-3">
                     {currentQuoteText || "Belum dipilih — ketuk salah satu kartu di atas."}
                   </p>
@@ -1590,33 +1828,66 @@ export function GuidedWeddingStudio({
               {showCustomWordsEditor && (
                 <div className="pt-2 space-y-3 border-t border-[var(--ws-border-subtle)]">
                   {quoteSection?.type === "quote" && (
-                    <div>
-                      <label
-                        htmlFor="g-quote-edit"
-                        className="block text-xs font-medium text-[var(--ws-text-secondary)] mb-1"
-                      >
-                        Ubah teks pembuka / ayat
-                      </label>
-                      <textarea
-                        id="g-quote-edit"
-                        rows={3}
-                        disabled={!canEdit}
-                        value={quoteSection.props.text}
-                        onChange={(e) =>
-                          onUpdateDocument(
-                            (d) => ({
-                              ...d,
-                              sections: d.sections.map((s) =>
-                                s.id === quoteSection.id && s.type === "quote"
-                                  ? { ...s, props: { ...s.props, text: e.target.value } }
-                                  : s
-                              ),
-                            }),
-                            "guided:quote:text"
-                          )
-                        }
-                        className="ws-input !text-base sm:!text-sm resize-none"
-                      />
+                    <div className="space-y-3">
+                      <div>
+                        <label
+                          htmlFor="g-quote-edit"
+                          className="block text-xs font-medium text-[var(--ws-text-secondary)] mb-1"
+                        >
+                          Ubah teks pembuka / ayat
+                        </label>
+                        <textarea
+                          id="g-quote-edit"
+                          rows={3}
+                          disabled={!canEdit}
+                          value={quoteSection.props.text}
+                          onChange={(e) =>
+                            onUpdateDocument(
+                              (d) => ({
+                                ...d,
+                                sections: d.sections.map((s) =>
+                                  s.id === quoteSection.id && s.type === "quote"
+                                    ? { ...s, props: { ...s.props, text: e.target.value } }
+                                    : s
+                                ),
+                              }),
+                              "guided:quote:text"
+                            )
+                          }
+                          className="ws-input !text-base sm:!text-sm resize-none"
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="g-quote-trans"
+                          className="block text-xs font-medium text-[var(--ws-text-secondary)] mb-1"
+                        >
+                          Terjemahan / Sumber
+                        </label>
+                        <textarea
+                          id="g-quote-trans"
+                          rows={2}
+                          disabled={!canEdit}
+                          value={quoteSection.props.translation}
+                          onChange={(e) =>
+                            onUpdateDocument(
+                              (d) => ({
+                                ...d,
+                                sections: d.sections.map((s) =>
+                                  s.id === quoteSection.id && s.type === "quote"
+                                    ? {
+                                        ...s,
+                                        props: { ...s.props, translation: e.target.value },
+                                      }
+                                    : s
+                                ),
+                              }),
+                              "guided:quote:trans"
+                            )
+                          }
+                          className="ws-input !text-base sm:!text-sm resize-none"
+                        />
+                      </div>
                     </div>
                   )}
                   {closingSection?.type === "closing" && (
@@ -1711,6 +1982,41 @@ export function GuidedWeddingStudio({
                                 ),
                               }),
                               "guided:closing:sig"
+                            )
+                          }
+                          className="ws-input !text-base sm:!text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="g-closing-fam"
+                          className="block text-xs font-medium text-[var(--ws-text-secondary)] mb-1"
+                        >
+                          Catatan Keluarga
+                        </label>
+                        <input
+                          id="g-closing-fam"
+                          type="text"
+                          disabled={!canEdit}
+                          value={closingSection.props.familyNote}
+                          placeholder="Beserta keluarga besar"
+                          onChange={(e) =>
+                            onUpdateDocument(
+                              (d) => ({
+                                ...d,
+                                sections: d.sections.map((s) =>
+                                  s.id === closingSection.id && s.type === "closing"
+                                    ? {
+                                        ...s,
+                                        props: {
+                                          ...s.props,
+                                          familyNote: e.target.value,
+                                        },
+                                      }
+                                    : s
+                                ),
+                              }),
+                              "guided:closing:fam"
                             )
                           }
                           className="ws-input !text-base sm:!text-sm"
@@ -1881,6 +2187,21 @@ export function GuidedWeddingStudio({
               )}
             </div>
 
+            {storySection?.type === "story" && (
+              <label className="rounded-xl flex items-center justify-between gap-3 border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] px-3.5 py-2.5 cursor-pointer min-h-[44px]">
+                <span className="text-xs font-semibold text-[var(--ws-text)]">
+                  Tampilkan bagian cerita cinta
+                </span>
+                <input
+                  type="checkbox"
+                  disabled={!canEdit}
+                  checked={storySection.visible}
+                  onChange={(e) => toggleSectionVisibilityById(storySection.id, e.target.checked)}
+                  className="h-4 w-4 accent-[var(--ws-primary)] shrink-0"
+                />
+              </label>
+            )}
+
             {canEdit && (
               <div className="grid gap-2.5 grid-cols-2 sm:grid-cols-4">
                 {STORY_MILESTONE_PRESETS.map((preset) => (
@@ -1891,10 +2212,14 @@ export function GuidedWeddingStudio({
                       const existing =
                         storySection?.type === "story" ? storySection.props.items : [];
                       if (existing.length >= 12) return;
-                      updateStoryItems([
-                        ...existing,
-                        createStoryItemFromPreset(preset, String(Date.now()).slice(-5)),
-                      ]);
+                      updateStoryItems(
+                        [
+                          ...existing,
+                          createStoryItemFromPreset(preset, String(Date.now()).slice(-5)),
+                        ],
+                        undefined,
+                        true
+                      );
                     }}
                     className="min-h-[68px] rounded-xl border border-[var(--ws-border)] bg-[var(--ws-canvas)] p-3 text-left hover:border-[var(--ws-primary)] hover:bg-[var(--ws-soft)] transition-colors flex flex-col justify-between"
                   >
@@ -1917,24 +2242,89 @@ export function GuidedWeddingStudio({
                     key={st.id}
                     className="rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 space-y-3"
                   >
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-xs font-semibold text-[var(--accent-text)]">
                         Momen #{idx + 1}
                       </span>
-                      {canEdit && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            updateStoryItems(
-                              storySection.props.items.filter((_, i) => i !== idx)
-                            )
-                          }
-                          className="min-h-[36px] px-2 rounded-lg text-xs text-[var(--ws-text-muted)] hover:text-red-700 inline-flex items-center gap-1"
-                        >
-                          <Trash2 size={13} />
-                          Hapus
-                        </button>
-                      )}
+                      {canEdit &&
+                        (confirmDeleteStoryId === st.id ? (
+                          <div className="inline-flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                updateStoryItems(
+                                  storySection.props.items.filter((_, i) => i !== idx)
+                                );
+                                setConfirmDeleteStoryId(null);
+                              }}
+                              className="min-h-[36px] px-2.5 rounded-lg bg-red-700 text-white text-xs font-medium hover:bg-red-800"
+                            >
+                              Ya, Hapus
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteStoryId(null)}
+                              className="min-h-[36px] px-2.5 rounded-lg border border-[var(--ws-border)] bg-[var(--ws-surface)] text-xs text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
+                            >
+                              Batal
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="inline-flex items-center gap-1 shrink-0">
+                            {storySection.props.items.length > 1 && (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={idx === 0}
+                                  aria-label={`Geser momen ${idx + 1} ke atas`}
+                                  title="Geser ke atas"
+                                  onClick={() => {
+                                    const next = [...storySection.props.items];
+                                    [next[idx - 1], next[idx]] = [next[idx]!, next[idx - 1]!];
+                                    updateStoryItems(next);
+                                  }}
+                                  className="min-h-[38px] min-w-[34px] inline-flex items-center justify-center text-[var(--ws-text-muted)] hover:text-[var(--ws-text)] disabled:opacity-30"
+                                >
+                                  <ArrowUp size={14} />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={idx === storySection.props.items.length - 1}
+                                  aria-label={`Geser momen ${idx + 1} ke bawah`}
+                                  title="Geser ke bawah"
+                                  onClick={() => {
+                                    const next = [...storySection.props.items];
+                                    [next[idx], next[idx + 1]] = [next[idx + 1]!, next[idx]!];
+                                    updateStoryItems(next);
+                                  }}
+                                  className="min-h-[38px] min-w-[34px] inline-flex items-center justify-center text-[var(--ws-text-muted)] hover:text-[var(--ws-text)] disabled:opacity-30"
+                                >
+                                  <ArrowDown size={14} />
+                                </button>
+                              </>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const hasContent =
+                                  st.title.trim().length > 0 ||
+                                  st.date.trim().length > 0 ||
+                                  st.description.trim().length > 0;
+                                if (hasContent) {
+                                  setConfirmDeleteStoryId(st.id);
+                                } else {
+                                  updateStoryItems(
+                                    storySection.props.items.filter((_, i) => i !== idx)
+                                  );
+                                }
+                              }}
+                              className="min-h-[36px] px-2 rounded-lg text-xs text-[var(--ws-text-muted)] hover:text-red-700 inline-flex items-center gap-1"
+                            >
+                              <Trash2 size={13} />
+                              Hapus
+                            </button>
+                          </div>
+                        ))}
                     </div>
                     <div className="grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_120px]">
                       <input
@@ -2173,14 +2563,18 @@ export function GuidedWeddingStudio({
                         if (existing.length >= 16) return;
                         const defaultHolder =
                           doc.couple.bride.fullName.trim() || doc.couple.bride.shortName.trim();
-                        updateGiftMethods([
-                          ...existing,
-                          createGiftMethodFromPreset(
-                            preset,
-                            defaultHolder,
-                            String(Date.now()).slice(-5)
-                          ),
-                        ]);
+                        updateGiftMethods(
+                          [
+                            ...existing,
+                            createGiftMethodFromPreset(
+                              preset,
+                              defaultHolder,
+                              String(Date.now()).slice(-5)
+                            ),
+                          ],
+                          undefined,
+                          true
+                        );
                       }}
                       className="min-h-[44px] sm:min-h-[38px] px-3 rounded-xl border border-[var(--ws-border)] bg-[var(--ws-canvas)] text-xs font-medium text-[var(--ws-text)] hover:border-[var(--ws-primary)] hover:bg-[var(--ws-soft)] inline-flex items-center gap-1"
                     >
@@ -2191,6 +2585,40 @@ export function GuidedWeddingStudio({
                 </div>
               )}
 
+              {giftSection?.type === "digital_gift" && (
+                <details
+                  open={Boolean(giftSection.props.note.trim())}
+                  className="rounded-xl border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] px-3 py-2"
+                >
+                  <summary className="cursor-pointer text-xs font-medium text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] min-h-[32px] flex items-center">
+                    Pesan pengantar hadiah (opsional)
+                  </summary>
+                  <div className="pt-2 pb-1">
+                    <textarea
+                      id="g-gift-note"
+                      rows={2}
+                      disabled={!canEdit}
+                      value={giftSection.props.note}
+                      placeholder="Doa restu Anda merupakan karunia terindah bagi kami."
+                      onChange={(e) =>
+                        onUpdateDocument(
+                          (d) => ({
+                            ...d,
+                            sections: d.sections.map((s) =>
+                              s.id === giftSection.id && s.type === "digital_gift"
+                                ? { ...s, props: { ...s.props, note: e.target.value } }
+                                : s
+                            ),
+                          }),
+                          "guided:gift:note"
+                        )
+                      }
+                      className="ws-input !text-base sm:!text-sm resize-none"
+                    />
+                  </div>
+                </details>
+              )}
+
               {giftSection?.type === "digital_gift" && giftSection.props.methods.length > 0 && (
                 <div className="space-y-3">
                   {giftSection.props.methods.map((m, idx) => (
@@ -2198,24 +2626,55 @@ export function GuidedWeddingStudio({
                       key={m.id}
                       className="rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 space-y-3"
                     >
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-sm font-semibold text-[var(--ws-text)]">
                           {m.label || "Rekening"}
                         </span>
-                        {canEdit && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              updateGiftMethods(
-                                giftSection.props.methods.filter((_, i) => i !== idx)
-                              )
-                            }
-                            className="min-h-[44px] sm:min-h-[36px] px-2.5 rounded-lg text-xs text-[var(--ws-text-muted)] hover:text-red-700 inline-flex items-center gap-1"
-                          >
-                            <Trash2 size={13} />
-                            Hapus
-                          </button>
-                        )}
+                        {canEdit &&
+                          (confirmDeleteGiftId === m.id ? (
+                            <div className="inline-flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  updateGiftMethods(
+                                    giftSection.props.methods.filter((_, i) => i !== idx)
+                                  );
+                                  setConfirmDeleteGiftId(null);
+                                }}
+                                className="min-h-[36px] px-2.5 rounded-lg bg-red-700 text-white text-xs font-medium hover:bg-red-800"
+                              >
+                                Ya, Hapus
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteGiftId(null)}
+                                className="min-h-[36px] px-2.5 rounded-lg border border-[var(--ws-border)] bg-[var(--ws-surface)] text-xs text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
+                              >
+                                Batal
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const hasContent =
+                                  m.label.trim().length > 0 ||
+                                  m.accountNumber.trim().length > 0 ||
+                                  m.accountHolder.trim().length > 0;
+                                if (hasContent) {
+                                  setConfirmDeleteGiftId(m.id);
+                                } else {
+                                  updateGiftMethods(
+                                    giftSection.props.methods.filter((_, i) => i !== idx)
+                                  );
+                                }
+                              }}
+                              className="min-h-[44px] sm:min-h-[36px] px-2.5 rounded-lg text-xs text-[var(--ws-text-muted)] hover:text-red-700 inline-flex items-center gap-1"
+                            >
+                              <Trash2 size={13} />
+                              Hapus
+                            </button>
+                          ))}
                       </div>
                       <div className="grid gap-2.5 sm:grid-cols-2">
                         <input
@@ -2296,6 +2755,95 @@ export function GuidedWeddingStudio({
                           )}
                         </div>
                       )}
+                      <details className="rounded-xl border border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] px-3 py-2">
+                        <summary className="cursor-pointer text-xs font-medium text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] min-h-[32px] flex items-center">
+                          Pengaturan lanjutan (jenis, nama bank, &amp; pemilik)
+                        </summary>
+                        <div className="pt-2.5 pb-1 grid gap-2.5 sm:grid-cols-3">
+                          <div>
+                            <label
+                              htmlFor={`g-gift-${m.id}-type`}
+                              className="block text-[11px] font-medium text-[var(--ws-text-muted)] mb-1"
+                            >
+                              Jenis
+                            </label>
+                            <select
+                              id={`g-gift-${m.id}-type`}
+                              disabled={!canEdit}
+                              value={m.type}
+                              onChange={(e) =>
+                                updateGiftMethods(
+                                  giftSection.props.methods.map((it, i) =>
+                                    i === idx
+                                      ? {
+                                          ...it,
+                                          type: e.target.value as "bank" | "ewallet",
+                                        }
+                                      : it
+                                  )
+                                )
+                              }
+                              className="ws-input !min-h-[40px] !text-base sm:!text-xs"
+                            >
+                              <option value="bank">Bank</option>
+                              <option value="ewallet">E-Wallet</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label
+                              htmlFor={`g-gift-${m.id}-label`}
+                              className="block text-[11px] font-medium text-[var(--ws-text-muted)] mb-1"
+                            >
+                              Nama Bank / E-Wallet
+                            </label>
+                            <input
+                              id={`g-gift-${m.id}-label`}
+                              type="text"
+                              disabled={!canEdit}
+                              value={m.label}
+                              placeholder="BCA / Mandiri / GoPay"
+                              onChange={(e) =>
+                                updateGiftMethods(
+                                  giftSection.props.methods.map((it, i) =>
+                                    i === idx ? { ...it, label: e.target.value } : it
+                                  ),
+                                  `guided:gift:${m.id}:label`
+                                )
+                              }
+                              className="ws-input !min-h-[40px] !text-base sm:!text-xs"
+                            />
+                          </div>
+                          <div>
+                            <label
+                              htmlFor={`g-gift-${m.id}-owner`}
+                              className="block text-[11px] font-medium text-[var(--ws-text-muted)] mb-1"
+                            >
+                              Pemilik
+                            </label>
+                            <select
+                              id={`g-gift-${m.id}-owner`}
+                              disabled={!canEdit}
+                              value={m.owner}
+                              onChange={(e) =>
+                                updateGiftMethods(
+                                  giftSection.props.methods.map((it, i) =>
+                                    i === idx
+                                      ? {
+                                          ...it,
+                                          owner: e.target.value as "bride" | "groom",
+                                        }
+                                      : it
+                                  )
+                                )
+                              }
+                              className="ws-input !min-h-[40px] !text-base sm:!text-xs"
+                            >
+                              <option value="bride">Mempelai Wanita</option>
+                              <option value="groom">Mempelai Pria</option>
+                            </select>
+                          </div>
+                        </div>
+                      </details>
                     </div>
                   ))}
                 </div>

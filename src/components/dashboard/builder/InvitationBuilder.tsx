@@ -7,7 +7,6 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
-  BookOpen,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -47,7 +46,6 @@ import { useToast } from "@/src/components/ui/Toast";
 import { acquireBodyScrollLock } from "@/src/features/photobooth/utils/scroll-lock";
 
 export type AutosaveState = "idle" | "pending" | "saving" | "saved" | "error" | "conflict";
-import { BuilderStepForms } from "./BuilderStepForms";
 import { GuidedWeddingStudio } from "./GuidedWeddingStudio";
 import { BuilderPhotosStep } from "./BuilderPhotosStep";
 import { BuilderPersonalizationStep } from "./BuilderPersonalizationStep";
@@ -294,7 +292,6 @@ export function InvitationBuilder({
   const [step, setStep] = useState<BuilderStepId>(initialStep);
   const [mobileStepMenuOpen, setMobileStepMenuOpen] = useState(false);
   const [openSection, setOpenSection] = useState<FormSectionKey>(initialSection);
-  const [contentMode, setContentMode] = useState<"guided" | "direct">("guided");
   const [previewDevice, setPreviewDevice] = useState<"mobile" | "desktop">("mobile");
   const [previewScreen, setPreviewScreen] = useState<"content" | "cover">("content");
   const [showContentSidePreview, setShowContentSidePreview] = useState(true);
@@ -729,7 +726,7 @@ export function InvitationBuilder({
       {banners}
 
       {/* Main Content */}
-      <main className="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 py-6 sm:py-8">
+      <main className="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 py-3 sm:py-8">
         {/* STEP 1 — TEMPLATE (Primary visual experience, 3-column desktop grid, zero fixed preview stealing width) */}
         {step === "template" && (
           <div className="space-y-6">
@@ -787,7 +784,7 @@ export function InvitationBuilder({
           </div>
         )}
 
-        {/* STEP 2 — ISI UNDANGAN (Guided Wedding Creation + optional Edit Cepat + Live Preview) */}
+        {/* STEP 2 — ISI UNDANGAN (Guided Wedding Studio + Live Preview) */}
         {step === "content" && (
           <div
             className={
@@ -796,123 +793,52 @@ export function InvitationBuilder({
                 : "max-w-3xl mx-auto"
             }
           >
-            <div className="min-w-0 space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-1">
-                <div>
-                  <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[var(--ws-text)]">
+            <div className="min-w-0 space-y-3 sm:space-y-5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <h2 className="text-xl sm:text-3xl font-semibold tracking-[-0.02em] text-[var(--ws-text)] leading-tight">
                     Isi Undangan
                   </h2>
-                  <p className="text-xs sm:text-sm text-[var(--ws-text-secondary)] mt-0.5">
-                    {contentMode === "guided"
-                      ? "Dipandu satu per satu dengan pilihan siap pakai, atau beralih ke Edit Cepat."
-                      : "Tampilan ringkas untuk langsung mengubah bagian tertentu."}
+                  <p className="hidden sm:block text-sm text-[var(--ws-text-secondary)] mt-0.5">
+                    Dipandu satu per satu dengan pilihan siap pakai.
                   </p>
                 </div>
 
-                {/* Mode switcher + Single responsive Preview button */}
-                <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
-                  <div
-                    role="group"
-                    aria-label="Mode pengisian undangan"
-                    className="inline-flex rounded-xl bg-[var(--ws-soft)] p-1"
-                  >
-                    <button
-                      type="button"
-                      data-testid="content-mode-guided"
-                      aria-pressed={contentMode === "guided"}
-                      onClick={() => setContentMode("guided")}
-                      className={`min-h-[38px] px-3 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
-                        contentMode === "guided"
-                          ? "bg-[var(--ws-surface)] text-[var(--ws-text)] shadow-[var(--ws-shadow-sm)]"
-                          : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
-                      }`}
-                    >
-                      Dipandu
-                    </button>
-                    <button
-                      type="button"
-                      data-testid="content-mode-direct"
-                      aria-pressed={contentMode === "direct"}
-                      onClick={() => setContentMode("direct")}
-                      className={`min-h-[38px] px-3 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
-                        contentMode === "direct"
-                          ? "bg-[var(--ws-surface)] text-[var(--ws-text)] shadow-[var(--ws-shadow-sm)]"
-                          : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
-                      }`}
-                    >
-                      Edit Cepat
-                    </button>
-                  </div>
-
-                  <button
-                    type="button"
-                    data-testid="content-preview-btn-desktop"
-                    onClick={() => setShowContentSidePreview((prev) => !prev)}
-                    className="hidden xl:inline-flex ws-btn-secondary !min-h-[42px] !px-3.5 !text-xs"
-                  >
-                    <Eye size={14} aria-hidden="true" />
-                    {showContentSidePreview ? "Tutup Hasil" : "Lihat Hasil"}
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="content-preview-btn-mobile"
-                    onClick={() => setShowQuickPreviewModal(true)}
-                    className="xl:hidden ws-btn-secondary !min-h-[42px] !px-3.5 !text-xs"
-                  >
-                    <Eye size={14} aria-hidden="true" />
-                    Lihat Hasil
-                  </button>
-                </div>
+                {/* Single responsive Preview button */}
+                <button
+                  type="button"
+                  data-testid="content-preview-btn-desktop"
+                  onClick={() => setShowContentSidePreview((prev) => !prev)}
+                  className="hidden xl:inline-flex ws-btn-secondary !min-h-[42px] !px-3.5 !text-xs shrink-0"
+                >
+                  <Eye size={14} aria-hidden="true" />
+                  {showContentSidePreview ? "Tutup Hasil" : "Lihat Hasil"}
+                </button>
+                <button
+                  type="button"
+                  data-testid="content-preview-btn-mobile"
+                  onClick={() => setShowQuickPreviewModal(true)}
+                  className="xl:hidden ws-btn-secondary !min-h-[38px] !px-3 !text-xs shrink-0"
+                >
+                  <Eye size={14} aria-hidden="true" />
+                  Lihat Hasil
+                </button>
               </div>
 
-              {contentMode === "guided" ? (
-                <GuidedWeddingStudio
-                  doc={doc}
-                  canEdit={canEdit}
-                  activeSection={openSection}
-                  onChangeSection={(key) => setOpenSection(key)}
-                  onUpdateDocument={onUpdateDocument}
-                  onOpenContentLibrary={(cat, tab = "entries") => {
-                    setContentLibraryCategory(cat);
-                    setContentLibraryTab(tab);
-                    setContentLibraryOpen(true);
-                  }}
-                  onOpenPhotoEditor={(target) => setPhotoEditorTarget(target)}
-                  onOpenPhotosStep={() => goToStep("photos")}
-                  onOpenPreview={() => setShowQuickPreviewModal(true)}
-                />
-              ) : (
-                <div className="space-y-3">
-                  {canEdit && (
-                    <div className="flex justify-end">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setContentLibraryCategory("all");
-                          setContentLibraryTab("entries");
-                          setContentLibraryOpen(true);
-                        }}
-                        className="ws-btn-soft !min-h-[40px] !px-3.5 !text-xs font-semibold"
-                      >
-                        <BookOpen size={14} aria-hidden="true" />
-                        Pilih Kata-kata
-                      </button>
-                    </div>
-                  )}
-                  <BuilderStepForms
-                    doc={doc}
-                    canEdit={canEdit}
-                    openSection={openSection}
-                    onToggleSection={(key) => setOpenSection(key)}
-                    onUpdateDocument={onUpdateDocument}
-                    onOpenContentLibrary={(cat) => {
-                      setContentLibraryCategory(cat);
-                      setContentLibraryTab("entries");
-                      setContentLibraryOpen(true);
-                    }}
-                  />
-                </div>
-              )}
+              <GuidedWeddingStudio
+                doc={doc}
+                canEdit={canEdit}
+                activeSection={openSection}
+                onChangeSection={(key) => setOpenSection(key)}
+                onUpdateDocument={onUpdateDocument}
+                onOpenContentLibrary={(cat, tab = "entries") => {
+                  setContentLibraryCategory(cat);
+                  setContentLibraryTab(tab);
+                  setContentLibraryOpen(true);
+                }}
+                onOpenPhotoEditor={(target) => setPhotoEditorTarget(target)}
+                onOpenPhotosStep={() => goToStep("photos")}
+              />
             </div>
 
             {showContentSidePreview && (

@@ -657,7 +657,21 @@ create table if not exists public.invitation_edit_links (
   token_hash     text not null unique check (token_hash ~ '^[a-f0-9]{64}$'),
   label          text not null default 'Tautan Isi Data' check (char_length(label) <= 120),
   scopes         text[] not null default array['content']::text[]
-    check (scopes <@ array['content', 'media']::text[] and array_length(scopes, 1) >= 1),
+    check (scopes <@ array[
+      'content',
+      'media',
+      'guests_read',
+      'guests_write',
+      'guests_delete',
+      'guests_import_export',
+      'guests_share',
+      'rsvp_read',
+      'message_edit',
+      'wishes_moderate',
+      'photos_moderate'
+    ]::text[] and array_length(scopes, 1) >= 1),
+  expiry_mode    text not null default 'fixed'
+    check (expiry_mode in ('fixed', 'event_plus_30')),
   expires_at     timestamptz not null,
   revoked_at     timestamptz,
   last_used_at   timestamptz,
@@ -670,6 +684,10 @@ create index if not exists invitation_edit_links_workspace_idx
 
 create index if not exists invitation_edit_links_invitation_idx
   on public.invitation_edit_links (invitation_id);
+
+create index if not exists invitation_edit_links_event_expiry_idx
+  on public.invitation_edit_links (invitation_id)
+  where expiry_mode = 'event_plus_30' and revoked_at is null;
 
 create table if not exists public.tenant_template_settings (
   workspace_id     uuid not null references public.workspaces (id) on delete cascade,

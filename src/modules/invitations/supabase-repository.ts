@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AuthContext } from "@/src/server/auth";
 import { serviceClient } from "@/src/server/db";
 import { isMissingRelationError } from "@/src/server/invitation-scope";
+import { syncEventBasedShareLinkExpiries } from "@/src/modules/reseller/sync-link-expiry";
 import {
   validateInvitationDocument,
   type InvitationDocumentV1,
@@ -961,6 +962,11 @@ export async function saveInvitationDraft(
 
   if (updErr) {
     return { ok: false, status: 500, error: "Perubahan belum berhasil disimpan. Silakan coba lagi." };
+  }
+
+  const adminDb = serviceClient();
+  if (adminDb) {
+    await syncEventBasedShareLinkExpiries(adminDb, invitationId, doc).catch(() => undefined);
   }
 
   return {

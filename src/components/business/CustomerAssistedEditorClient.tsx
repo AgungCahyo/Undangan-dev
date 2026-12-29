@@ -2,15 +2,20 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import {
   AlertTriangle,
   BookOpen,
   CalendarCheck2,
+  Camera,
   Check,
   CheckCircle2,
+  ExternalLink,
   Eye,
   FileText,
+  Image as ImageIcon,
   Lock,
+  MessageSquareHeart,
   MessageSquareText,
   RefreshCw,
   Upload,
@@ -18,7 +23,10 @@ import {
   X,
 } from "lucide-react";
 import { BRAND_NAME } from "@/src/config/brand";
-import { canUseEditLinkScope, hasAnyGuestScope } from "@/src/modules/reseller/edit-link-scopes";
+import {
+  canUseEditLinkScope,
+  type EditLinkExpiryMode,
+} from "@/src/modules/reseller/edit-link-scopes";
 import { DEFAULT_INVITATION_MESSAGE_TEMPLATE, buildGuestInviteUrl } from "@/src/modules/guests/message-template";
 import type { InvitationDocumentV1 } from "@/src/modules/invitations/schema";
 import type {
@@ -31,6 +39,10 @@ import { useToast } from "@/src/components/ui/Toast";
 import { LoadingRows } from "@/src/components/ui/primitives";
 import { UnifiedGuestWorkspace } from "@/src/components/guests/UnifiedGuestWorkspace";
 import { GuestMessagePanel } from "@/src/components/guests/GuestMessagePanel";
+import {
+  SharePhotoWallModerationPanel,
+  ShareWishesModerationPanel,
+} from "@/src/components/business/ShareModerationPanels";
 import { ContentLibrarySheet } from "@/src/components/content-library/ContentLibrarySheet";
 import {
   CONTENT_LIBRARY_ENTRIES,
@@ -95,6 +107,8 @@ export interface AssistedEditorMediaState {
 interface CustomerAssistedEditorClientProps {
   token: string;
   invitationSlug?: string;
+  invitationStatus?: string;
+  expiryMode?: EditLinkExpiryMode;
   scopes?: string[];
   title: string;
   expiresAt: string;
@@ -104,11 +118,15 @@ interface CustomerAssistedEditorClientProps {
   designLabel?: string;
   designPreviewImage?: string;
   allowMedia?: boolean;
+  photoWallEntitled?: boolean;
+  photoBoothEntitled?: boolean;
   initialMedia?: AssistedEditorMediaState;
   initialFields: AssistedEditorFields;
 }
 
-type ShareTab = "content" | "guests" | "message" | "rsvp";
+type WorkspaceArea = "prepare" | "manage";
+type PrepareSubTab = "data" | "media" | "preview";
+type ManageSubTab = "guests" | "message" | "rsvp" | "wishes" | "photowall";
 
 const MAX_ASSISTED_GALLERY_COUNT = 12;
 
@@ -262,6 +280,8 @@ function mergeAssistedFieldsIntoDocument(
 export function CustomerAssistedEditorClient({
   token,
   invitationSlug = "",
+  invitationStatus = "draft",
+  expiryMode = "fixed",
   scopes,
   title,
   expiresAt,
@@ -271,15 +291,20 @@ export function CustomerAssistedEditorClient({
   designLabel,
   designPreviewImage,
   allowMedia = false,
+  photoWallEntitled = false,
+  photoBoothEntitled = false,
   initialMedia,
   initialFields,
 }: CustomerAssistedEditorClientProps) {
+  void photoBoothEntitled;
   const toast = useToast();
+  const isPublished = invitationStatus === "published";
   const effectiveScopes = useMemo(() => {
     if (scopes && scopes.length > 0) return scopes;
     return allowMedia ? ["content", "media"] : ["content"];
   }, [scopes, allowMedia]);
   const canEditContent = canUseEditLinkScope(effectiveScopes, "content");
+  const canUploadMedia = allowMedia || canUseEditLinkScope(effectiveScopes, "media");
   const canGuestsRead = canUseEditLinkScope(effectiveScopes, "guests_read");
   const canGuestsWrite = canUseEditLinkScope(effectiveScopes, "guests_write");
   const canGuestsDelete = canUseEditLinkScope(effectiveScopes, "guests_delete");
@@ -287,27 +312,61 @@ export function CustomerAssistedEditorClient({
   const canGuestsShare = canUseEditLinkScope(effectiveScopes, "guests_share");
   const canRsvpRead = canUseEditLinkScope(effectiveScopes, "rsvp_read");
   const canMessageEdit = canUseEditLinkScope(effectiveScopes, "message_edit");
-  const showTabs = hasAnyGuestScope(effectiveScopes);
+  const canWishesModerate = canUseEditLinkScope(effectiveScopes, "wishes_moderate");
+  const canPhotosModerate = canUseEditLinkScope(effectiveScopes, "photos_moderate");
+  const canShowPhotoWall = canPhotosModerate && Boolean(photoWallEntitled);
   const showStandaloneMessageTab = canMessageEdit && !canGuestsRead;
 
-  const availableTabs = useMemo<Array<{ key: ShareTab; label: string; Icon: typeof FileText }>>(() => {
-    const items: Array<{ key: ShareTab; label: string; Icon: typeof FileText }> = [];
-    if (canEditContent || allowMedia) {
-      items.push({ key: "content", label: "Data Undangan", Icon: FileText });
+  const prepareTabs = useMemo<Array<{ key: PrepareSubTab; label: string; Icon: typeof FileText }>>(() => {
+    const items: Array<{ key: PrepareSubTab; label: string; Icon: typeof FileText }> = [];
+    if (canEditContent) {
+      items.push({ key: "data", label: "Data", Icon: FileText });
     }
-    if (canGuestsRead) {
-      items.push({ key: "guests", label: "Tamu & Undangan", Icon: Users });
+    if (canUploadMedia) {
+      items.push({ key: "media", label: "Foto", Icon: ImageIcon });
     }
-    if (showStandaloneMessageTab) {
-      items.push({ key: "message", label: "Pesan Undangan", Icon: MessageSquareText });
-    }
-    if (canRsvpRead) {
-      items.push({ key: "rsvp", label: "Kehadiran (RSVP)", Icon: CalendarCheck2 });
+    if (initialDocument && (canEditContent || canUploadMedia)) {
+      items.push({ key: "preview", label: "Pratinjau", Icon: Eye });
     }
     return items;
-  }, [canEditContent, allowMedia, canGuestsRead, showStandaloneMessageTab, canRsvpRead]);
+  }, [canEditContent, canUploadMedia, initialDocument]);
 
-  const [activeTab, setActiveTab] = useState<ShareTab>(() => availableTabs[0]?.key ?? "content");
+  const manageTabs = useMemo<Array<{ key: ManageSubTab; label: string; Icon: typeof Users }>>(() => {
+    const items: Array<{ key: ManageSubTab; label: string; Icon: typeof Users }> = [];
+    if (canGuestsRead) {
+      items.push({ key: "guests", label: "Tamu", Icon: Users });
+    }
+    if (showStandaloneMessageTab) {
+      items.push({ key: "message", label: "Pesan", Icon: MessageSquareText });
+    }
+    if (canRsvpRead) {
+      items.push({ key: "rsvp", label: "RSVP", Icon: CalendarCheck2 });
+    }
+    if (canWishesModerate) {
+      items.push({ key: "wishes", label: "Ucapan", Icon: MessageSquareHeart });
+    }
+    if (canShowPhotoWall) {
+      items.push({ key: "photowall", label: "PhotoWall", Icon: Camera });
+    }
+    return items;
+  }, [canGuestsRead, showStandaloneMessageTab, canRsvpRead, canWishesModerate, canShowPhotoWall]);
+
+  const hasPrepareArea = prepareTabs.length > 0;
+  const hasManageArea = manageTabs.length > 0;
+  const showAreaSwitcher = hasPrepareArea && hasManageArea;
+
+  const [activeArea, setActiveArea] = useState<WorkspaceArea>(() => {
+    if (isPublished && hasManageArea) return "manage";
+    if (hasPrepareArea) return "prepare";
+    return "manage";
+  });
+  const [prepareSubTab, setPrepareSubTab] = useState<PrepareSubTab>(
+    () => prepareTabs[0]?.key ?? "data"
+  );
+  const [manageSubTab, setManageSubTab] = useState<ManageSubTab>(
+    () => manageTabs[0]?.key ?? "guests"
+  );
+  const [currentExpiresAt, setCurrentExpiresAt] = useState<string>(expiresAt);
   const [fields, setFields] = useState<AssistedEditorFields>(() => normalizeFields(initialFields));
   const [lastSavedSnapshot, setLastSavedSnapshot] = useState<string>(() =>
     JSON.stringify(normalizeFields(initialFields))
@@ -343,10 +402,11 @@ export function CustomerAssistedEditorClient({
   const mountedRef = useRef(true);
   const saveInFlightRef = useRef(false);
 
+  const showInlinePreview = activeArea === "prepare" && prepareSubTab === "preview";
   const previewDocument = useMemo<InvitationDocumentV1 | null>(() => {
-    if (!initialDocument || !previewOpen) return null;
+    if (!initialDocument || (!previewOpen && !showInlinePreview)) return null;
     return mergeAssistedFieldsIntoDocument(initialDocument, fields, media);
-  }, [initialDocument, previewOpen, fields, media]);
+  }, [initialDocument, previewOpen, showInlinePreview, fields, media]);
 
   useEffect(() => {
     if (!previewOpen) return;
@@ -402,7 +462,7 @@ export function CustomerAssistedEditorClient({
     .join(" & ") || title;
 
   useEffect(() => {
-    if (!showStandaloneMessageTab || activeTab !== "message" || standaloneMessageLoaded) return;
+    if (!showStandaloneMessageTab || activeArea !== "manage" || manageSubTab !== "message" || standaloneMessageLoaded) return;
     let active = true;
     (async () => {
       try {
@@ -426,10 +486,10 @@ export function CustomerAssistedEditorClient({
     return () => {
       active = false;
     };
-  }, [showStandaloneMessageTab, activeTab, standaloneMessageLoaded, token]);
+  }, [showStandaloneMessageTab, activeArea, manageSubTab, standaloneMessageLoaded, token]);
 
   useEffect(() => {
-    if (!canRsvpRead || activeTab !== "rsvp" || rsvpLoaded) return;
+    if (!canRsvpRead || activeArea !== "manage" || manageSubTab !== "rsvp" || rsvpLoaded) return;
     let active = true;
     (async () => {
       setRsvpLoading(true);
@@ -458,7 +518,7 @@ export function CustomerAssistedEditorClient({
     return () => {
       active = false;
     };
-  }, [canRsvpRead, activeTab, rsvpLoaded, token]);
+  }, [canRsvpRead, activeArea, manageSubTab, rsvpLoaded, token]);
 
   useEffect(() => {
     if (!isDirty) return;
@@ -589,6 +649,7 @@ export function CustomerAssistedEditorClient({
           error?: string;
           updatedAt?: string;
           revisionNumber?: number;
+          expiresAt?: string;
         };
         if (!mountedRef.current) return false;
         if (res.status === 409) {
@@ -605,6 +666,9 @@ export function CustomerAssistedEditorClient({
         }
         if (typeof json.revisionNumber === "number") {
           setRevisionNumber(json.revisionNumber);
+        }
+        if (typeof json.expiresAt === "string" && json.expiresAt) {
+          setCurrentExpiresAt(json.expiresAt);
         }
         setLastSavedSnapshot(JSON.stringify(snapshotFields));
         setSavedAt(json.updatedAt ?? new Date().toISOString());
@@ -682,8 +746,8 @@ export function CustomerAssistedEditorClient({
       className="kn-workspace min-h-screen py-6 sm:py-10 px-4 sm:px-6 flex flex-col"
       style={partnerName ? { borderTop: `3px solid ${accentColor}` } : undefined}
     >
-      <div className={`${activeTab === "guests" ? "max-w-5xl" : "max-w-3xl"} w-full mx-auto space-y-5 flex-1`}>
-        <header className="ws-card p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+      <div className={`${activeArea === "manage" && manageSubTab === "guests" ? "max-w-5xl" : "max-w-3xl"} w-full mx-auto space-y-4 sm:space-y-5 flex-1`}>
+        <header className="ws-card p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-5">
           <div className="space-y-2 min-w-0">
             {partnerName ? (
               <div className="flex items-center gap-2.5">
@@ -701,41 +765,65 @@ export function CustomerAssistedEditorClient({
                 </span>
               </div>
             ) : null}
-            <div
-              className="inline-flex items-center gap-1.5 text-xs font-medium"
-              style={{ color: accentColor }}
-            >
-              <Lock size={13} aria-hidden="true" />
-              <span>Persiapan undangan</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <div
+                className="inline-flex items-center gap-1.5 text-xs font-medium"
+                style={{ color: accentColor }}
+              >
+                <Lock size={13} aria-hidden="true" />
+                <span>{isPublished ? "Pengelolaan acara" : "Persiapan undangan"}</span>
+              </div>
+              <span
+                className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${
+                  isPublished
+                    ? "bg-[var(--status-success-bg)] text-[var(--status-success)]"
+                    : "bg-[var(--ws-soft)] text-[var(--ws-text-secondary)]"
+                }`}
+              >
+                {isPublished ? "Sudah terbit" : "Draft"}
+              </span>
             </div>
             <h1 className="text-2xl sm:text-[26px] font-semibold tracking-[-0.02em] text-[var(--ws-text)] leading-tight">
               {title}
             </h1>
             <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed max-w-[58ch]">
-              Lengkapi cerita dan detail acara pernikahan Anda di bawah ini. Data akan ditinjau oleh{" "}
-              {partnerLabel} sebelum undangan ditayangkan. Tautan berlaku hingga{" "}
+              {isPublished
+                ? `Kelola tamu, pesan, RSVP, dan ucapan acara Anda dari satu tautan.`
+                : `Lengkapi data dan foto pernikahan Anda. Data akan ditinjau oleh ${partnerLabel} sebelum ditayangkan.`}{" "}
+              Tautan aktif hingga{" "}
               <strong className="font-semibold text-[var(--ws-text)]">
-                {formatExpiry(expiresAt)}
+                {formatExpiry(currentExpiresAt)}
               </strong>
-              .
+              {expiryMode === "event_plus_30" ? " (mengikuti tanggal acara + 30 hari)" : ""}.
             </p>
-            {initialDocument ? (
-              <div className="pt-1">
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              {isPublished && invitationSlug ? (
+                <Link
+                  href={`/i/${invitationSlug}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="ws-btn-primary !min-h-[42px] px-4 inline-flex items-center gap-2 text-xs font-semibold"
+                >
+                  Lihat Undangan
+                  <ExternalLink size={13} aria-hidden="true" />
+                </Link>
+              ) : null}
+              {initialDocument ? (
                 <button
                   type="button"
                   onClick={() => setPreviewOpen(true)}
                   className="ws-btn-secondary !min-h-[42px] px-4 inline-flex items-center gap-2 text-xs font-medium"
                 >
                   <Eye size={14} aria-hidden="true" />
-                  Lihat Pratinjau Undangan
+                  Pratinjau
                 </button>
-              </div>
-            ) : null}
+              ) : null}
+            </div>
           </div>
 
           {designPreviewImage ? (
             <div className="shrink-0 flex sm:flex-col items-center sm:items-end gap-3">
-              <div className="w-20 sm:w-24 aspect-[3/4] overflow-hidden rounded-[12px] bg-[var(--ws-soft)]">
+              <div className="w-16 sm:w-24 aspect-[3/4] overflow-hidden rounded-[12px] bg-[var(--ws-soft)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={designPreviewImage}
@@ -758,34 +846,103 @@ export function CustomerAssistedEditorClient({
           ) : null}
         </header>
 
-        {showTabs && availableTabs.length > 1 && (
-          <nav
-            aria-label="Ruang kerja tautan klien"
-            className="inline-flex items-center gap-1 rounded-[12px] bg-[var(--ws-soft)] p-1 overflow-x-auto no-scrollbar max-w-full"
+        {showAreaSwitcher ? (
+          <div
+            role="tablist"
+            aria-label="Area kerja tautan"
+            className="grid grid-cols-2 gap-1 rounded-[14px] bg-[var(--ws-soft)] p-1"
           >
-            {availableTabs.map(({ key, label, Icon }) => {
-              const isActive = activeTab === key;
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeArea === "prepare"}
+              onClick={() => setActiveArea("prepare")}
+              className={`min-h-[44px] rounded-[10px] text-sm transition-colors ${
+                activeArea === "prepare"
+                  ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
+                  : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] font-medium"
+              }`}
+            >
+              Siapkan
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeArea === "manage"}
+              onClick={() => setActiveArea("manage")}
+              className={`min-h-[44px] rounded-[10px] text-sm transition-colors ${
+                activeArea === "manage"
+                  ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
+                  : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] font-medium"
+              }`}
+            >
+              Kelola Acara
+            </button>
+          </div>
+        ) : null}
+
+        {activeArea === "prepare" && prepareTabs.length > 1 ? (
+          <nav
+            aria-label="Menu persiapan undangan"
+            className="flex items-center gap-1 rounded-[12px] bg-[var(--ws-soft)] p-1 overflow-x-auto no-scrollbar max-w-full"
+          >
+            {prepareTabs.map(({ key, label, Icon }) => {
+              const isActive = prepareSubTab === key;
               return (
                 <button
                   key={key}
                   type="button"
                   aria-current={isActive ? "page" : undefined}
-                  onClick={() => setActiveTab(key)}
-                  className={`inline-flex items-center gap-2 whitespace-nowrap shrink-0 px-3.5 min-h-[38px] rounded-[9px] text-[13px] transition-colors ${
+                  onClick={() => setPrepareSubTab(key)}
+                  className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 flex-1 sm:flex-none px-3.5 min-h-[38px] rounded-[9px] text-[13px] transition-colors ${
                     isActive
                       ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
                       : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] font-medium"
                   }`}
                 >
-                  <Icon size={15} strokeWidth={1.7} aria-hidden="true" />
+                  <Icon size={14} strokeWidth={1.7} aria-hidden="true" />
                   {label}
                 </button>
               );
             })}
           </nav>
-        )}
+        ) : null}
 
-        {activeTab === "guests" && canGuestsRead && (
+        {activeArea === "manage" && manageTabs.length > 1 ? (
+          <nav
+            aria-label="Menu kelola acara"
+            className="flex items-center gap-1 rounded-[12px] bg-[var(--ws-soft)] p-1 overflow-x-auto no-scrollbar max-w-full"
+          >
+            {manageTabs.map(({ key, label, Icon }) => {
+              const isActive = manageSubTab === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  aria-current={isActive ? "page" : undefined}
+                  onClick={() => setManageSubTab(key)}
+                  className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 px-3.5 min-h-[38px] rounded-[9px] text-[13px] transition-colors ${
+                    isActive
+                      ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
+                      : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] font-medium"
+                  }`}
+                >
+                  <Icon size={14} strokeWidth={1.7} aria-hidden="true" />
+                  {label}
+                </button>
+              );
+            })}
+          </nav>
+        ) : null}
+
+        {activeArea === "prepare" && isPublished && (canEditContent || canUploadMedia) ? (
+          <div className="rounded-xl border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] px-4 py-3 text-xs text-[var(--ws-text-secondary)] leading-relaxed">
+            Undangan Anda sudah tayang. Perubahan data atau foto di bagian <strong>Siapkan</strong>{" "}
+            disimpan sebagai draft dan akan ditinjau oleh {partnerLabel} sebelum tampil ke tamu.
+          </div>
+        ) : null}
+
+        {activeArea === "manage" && manageSubTab === "guests" && canGuestsRead && (
           <UnifiedGuestWorkspace
             apiBasePath={`/api/share/edit/${encodeURIComponent(token)}`}
             invitationSlug={invitationSlug}
@@ -797,7 +954,7 @@ export function CustomerAssistedEditorClient({
           />
         )}
 
-        {activeTab === "message" && showStandaloneMessageTab && (
+        {activeArea === "manage" && manageSubTab === "message" && showStandaloneMessageTab && (
           <GuestMessagePanel
             template={standaloneTemplate}
             canEdit={canMessageEdit}
@@ -833,7 +990,7 @@ export function CustomerAssistedEditorClient({
           />
         )}
 
-        {activeTab === "rsvp" && canRsvpRead && (
+        {activeArea === "manage" && manageSubTab === "rsvp" && canRsvpRead && (
           <section className="space-y-5">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="ws-card p-4 sm:p-5">
@@ -908,7 +1065,15 @@ export function CustomerAssistedEditorClient({
           </section>
         )}
 
-        {activeTab === "content" && canEditContent && (
+        {activeArea === "manage" && manageSubTab === "wishes" && canWishesModerate && (
+          <ShareWishesModerationPanel token={token} />
+        )}
+
+        {activeArea === "manage" && manageSubTab === "photowall" && canShowPhotoWall && (
+          <SharePhotoWallModerationPanel token={token} invitationSlug={invitationSlug} />
+        )}
+
+        {activeArea === "prepare" && prepareSubTab === "data" && canEditContent && (
         <form
           onSubmit={handleSubmit}
           className="ws-card p-5 sm:p-7 space-y-7"
@@ -1537,7 +1702,7 @@ export function CustomerAssistedEditorClient({
         </form>
         )}
 
-        {activeTab === "content" && allowMedia ? (
+        {activeArea === "prepare" && prepareSubTab === "media" && canUploadMedia ? (
           <section className="ws-card p-5 sm:p-7 space-y-6">
             <div className="space-y-1 border-b border-[var(--ws-border-subtle)] pb-3">
               <h2 className="text-lg font-semibold text-[var(--ws-text)]">
@@ -1688,6 +1853,61 @@ export function CustomerAssistedEditorClient({
                 )}
               </div>
             ) : null}
+          </section>
+        ) : null}
+
+        {activeArea === "prepare" && prepareSubTab === "preview" && previewDocument ? (
+          <section className="ws-card overflow-hidden">
+            <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-[var(--ws-border-subtle)] bg-[var(--ws-surface)]">
+              <div className="inline-flex rounded-[10px] bg-[var(--ws-soft)] p-0.5">
+                <button
+                  type="button"
+                  aria-pressed={previewScreen === "cover"}
+                  onClick={() => setPreviewScreen("cover")}
+                  className={`px-3 py-1.5 rounded-[8px] text-xs font-medium transition-colors ${
+                    previewScreen === "cover"
+                      ? "bg-[var(--ws-surface)] text-[var(--ws-text)] shadow-sm"
+                      : "text-[var(--ws-text-secondary)]"
+                  }`}
+                >
+                  Sampul
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={previewScreen === "content"}
+                  onClick={() => setPreviewScreen("content")}
+                  className={`px-3 py-1.5 rounded-[8px] text-xs font-medium transition-colors ${
+                    previewScreen === "content"
+                      ? "bg-[var(--ws-surface)] text-[var(--ws-text)] shadow-sm"
+                      : "text-[var(--ws-text-secondary)]"
+                  }`}
+                >
+                  Isi Undangan
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewOpen(true)}
+                className="ws-btn-secondary !min-h-[36px] !px-3 !text-xs"
+              >
+                Layar penuh
+              </button>
+            </div>
+            <div className="max-w-md mx-auto h-[680px] overflow-y-auto bg-[var(--bg-primary)]">
+              <DocumentRenderer
+                key={`inline-preview-${previewScreen}`}
+                document={previewDocument}
+                invitationSlug={invitationSlug || "pratinjau"}
+                guestName="Tamu Undangan"
+                photoBoothPlacement="outside"
+                renderMode="preview"
+                previewViewport="mobile"
+                showHiddenSections={false}
+                skipOpening={previewScreen === "content"}
+                isPreview
+                containedInFrame
+              />
+            </div>
           </section>
         ) : null}
 

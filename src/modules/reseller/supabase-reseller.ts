@@ -12,14 +12,26 @@ import {
   canTransitionResellerOrderStatus,
   canUseEditLinkScope,
   computeResellerMargin,
+  computeShareLinkExpiresAt,
+  extractLatestEventDateIso,
   generateEditShareToken,
   hashEditShareToken,
   isShareLinkUsable,
   isValidEditTokenFormat,
+  sanitizeEditLinkExpiryMode,
   sanitizeEditLinkScopes,
+  type EditLinkExpiryMode,
   type EditLinkScope,
   type ResellerOrderStatus,
 } from "./share-token";
+import { getInvitationEntitlements } from "@/src/modules/billing/supabase-billing";
+import { getWorkspaceTenantType } from "@/src/server/workspace-tenant";
+import { isApprovedResellerTenantType } from "@/src/server/reseller-auth";
+import { resolveResellerEffectiveEntitlements } from "./point-helpers";
+import {
+  isMissingExpiryModeColumnError,
+  syncEventBasedShareLinkExpiries,
+} from "./sync-link-expiry";
 
 export type { ResellerOrderStatus };
 
@@ -56,6 +68,7 @@ export interface InvitationEditLinkSummary {
   invitationId: string;
   label: string;
   scopes: EditLinkScope[];
+  expiryMode: EditLinkExpiryMode;
   expiresAt: string;
   revokedAt: string | null;
   lastUsedAt: string | null;
@@ -148,11 +161,13 @@ function mapEditLink(row: Record<string, unknown>): InvitationEditLinkSummary {
   const expiresAt = String(row.expires_at);
   const revokedAt = row.revoked_at ? String(row.revoked_at) : null;
   const rawScopes = Array.isArray(row.scopes) ? row.scopes.map(String) : ["content"];
+  const expiryMode = sanitizeEditLinkExpiryMode(row.expiry_mode);
   return {
     id: String(row.id),
     invitationId: String(row.invitation_id),
     label: String(row.label ?? "Tautan Isi Data"),
     scopes: sanitizeEditLinkScopes(rawScopes),
+    expiryMode,
     expiresAt,
     revokedAt,
     lastUsedAt: row.last_used_at ? String(row.last_used_at) : null,
@@ -224,16 +239,26 @@ export async function getResellerOverview(
       .limit(100),
     auth.supabase
       .from("invitation_edit_links")
-      .select("id, invitation_id, label, scopes, expires_at, revoked_at, last_used_at, created_at")
+      .select("id, invitation_id, label, scopes, expiry_mode, expires_at, revoked_at, last_used_at, created_at")
       .eq("workspace_id", workspaceId)
       .order("created_at", { ascending: false })
       .limit(100),
   ]);
 
+  let finalLinkRes: { data: unknown[] | null; error: typeof linkRes.error } = linkRes;
+  if (isMissingExpiryModeColumnError(linkRes.error)) {
+    finalLinkRes = await auth.supabase
+      .from("invitation_edit_links")
+      .select("id, invitation_id, label, scopes, expires_at, revoked_at, last_used_at, created_at")
+      .eq("workspace_id", workspaceId)
+      .order("created_at", { ascending: false })
+      .limit(100);
+  }
+
   const missingSchema =
     isMissingRelationError(custRes.error) ||
     isMissingRelationError(ordRes.error) ||
-    isMissingRelationError(linkRes.error);
+    isMissingRelationError(finalLinkRes.error);
 
   const customers = missingSchema
     ? []
@@ -276,7 +301,7 @@ export async function getResellerOverview(
   });
   const editLinks = missingSchema
     ? []
-    : (linkRes.data ?? []).map((r) => mapEditLink(r as Record<string, unknown>));
+    : (finalLinkRes.data ?? []).map((r) => mapEditLink(r as Record<string, unknown>));
 
   const paidOrders = orders.filter((o) => o.customerPaymentStatus === "paid");
   const totalRevenueIdr = paidOrders.reduce((s, o) => s + o.sellPriceIdr, 0);
@@ -626,6 +651,7 @@ export async function createInvitationEditLink(
   input: {
     invitationId: string;
     label?: string;
+    expiryMode?: EditLinkExpiryMode;
     expiresInDays?: number;
     scopes?: readonly string[];
   }
@@ -635,7 +661,7 @@ export async function createInvitationEditLink(
 
   const { data: inv } = await auth.supabase
     .from("invitations")
-    .select("id, workspace_id, is_legacy_root")
+    .select("id, workspace_id, is_legacy_root, draft_revision_id, primary_event_date")
     .eq("id", input.invitationId)
     .eq("workspace_id", workspaceId)
     .maybeSingle();
@@ -647,24 +673,73 @@ export async function createInvitationEditLink(
     return { ok: false, status: 400, error: "Tautan isi data tidak tersedia untuk undangan utama produksi." };
   }
 
-  const days = Math.min(90, Math.max(1, Math.round(input.expiresInDays ?? 14)));
-  const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
+  const expiryMode = sanitizeEditLinkExpiryMode(input.expiryMode);
+  const nowIso = new Date().toISOString();
+  let latestEventDateIso: string | null =
+    typeof inv.primary_event_date === "string" ? inv.primary_event_date : null;
+
+  if (expiryMode === "event_plus_30" && inv.draft_revision_id) {
+    const { data: rev } = await auth.supabase
+      .from("invitation_revisions")
+      .select("document")
+      .eq("id", inv.draft_revision_id)
+      .eq("invitation_id", inv.id)
+      .maybeSingle();
+    const docDate = extractLatestEventDateIso(
+      rev?.document as
+        | {
+            wedding?: { date?: string | null };
+            sections?: Array<{ type?: string; props?: { items?: Array<{ dateISO?: string | null }> } }>;
+          }
+        | undefined
+    );
+    if (docDate) {
+      latestEventDateIso = docDate;
+    }
+  }
+
+  const expiresAt = computeShareLinkExpiresAt({
+    expiryMode,
+    createdAtIso: nowIso,
+    latestEventDateIso,
+    expiresInDays: input.expiresInDays,
+  });
   const scopes = sanitizeEditLinkScopes(input.scopes ?? ["content"]);
   const { token, tokenHash } = generateEditShareToken();
 
-  const { data, error } = await auth.supabase
+  const basePayload = {
+    workspace_id: workspaceId,
+    invitation_id: input.invitationId,
+    token_hash: tokenHash,
+    label: (input.label?.trim() || "Tautan Pasangan").slice(0, 120),
+    scopes,
+    expires_at: expiresAt,
+    created_by: auth.user.id,
+  };
+
+  let data: Record<string, unknown> | null = null;
+  let error: { code?: string; message?: string } | null = null;
+
+  const insertWithMode = await auth.supabase
     .from("invitation_edit_links")
-    .insert({
-      workspace_id: workspaceId,
-      invitation_id: input.invitationId,
-      token_hash: tokenHash,
-      label: (input.label?.trim() || "Tautan Isi Data Pasangan").slice(0, 120),
-      scopes,
-      expires_at: expiresAt,
-      created_by: auth.user.id,
-    })
-    .select("id, invitation_id, label, scopes, expires_at, revoked_at, last_used_at, created_at")
+    .insert({ ...basePayload, expiry_mode: expiryMode })
+    .select("id, invitation_id, label, scopes, expiry_mode, expires_at, revoked_at, last_used_at, created_at")
     .single();
+
+  if (insertWithMode.error && isMissingExpiryModeColumnError(insertWithMode.error)) {
+    const fallbackDays = Math.min(90, Math.max(1, Math.round(input.expiresInDays ?? 14)));
+    const fallbackExpiresAt = new Date(Date.now() + fallbackDays * 24 * 60 * 60 * 1000).toISOString();
+    const fallbackInsert = await auth.supabase
+      .from("invitation_edit_links")
+      .insert({ ...basePayload, expires_at: fallbackExpiresAt })
+      .select("id, invitation_id, label, scopes, expires_at, revoked_at, last_used_at, created_at")
+      .single();
+    data = fallbackInsert.data as Record<string, unknown> | null;
+    error = fallbackInsert.error;
+  } else {
+    data = insertWithMode.data as Record<string, unknown> | null;
+    error = insertWithMode.error;
+  }
 
   if (error || !data) {
     if (isMissingRelationError(error)) {
@@ -676,7 +751,7 @@ export async function createInvitationEditLink(
   return {
     ok: true,
     data: {
-      link: mapEditLink(data as Record<string, unknown>),
+      link: mapEditLink(data),
       shareToken: token,
     },
   };
@@ -717,11 +792,16 @@ export async function resolveInvitationByEditToken(
     linkId: string;
     invitationId: string;
     workspaceId: string;
+    invitationStatus: string;
     title: string;
     slug: string;
+    expiryMode: EditLinkExpiryMode;
     expiresAt: string;
+    createdAt: string | null;
     revisionNumber: number;
     scopes: EditLinkScope[];
+    photoWallEntitled: boolean;
+    photoBoothEntitled: boolean;
     document: InvitationDocumentV1;
     branding: {
       displayName: string;
@@ -742,25 +822,47 @@ export async function resolveInvitationByEditToken(
   }
 
   const tokenHash = hashEditShareToken(rawToken);
-  const { data: link, error: linkErr } = await db
+  let link: Record<string, unknown> | null = null;
+  let linkErr: { code?: string; message?: string } | null = null;
+
+  const linkWithMode = await db
     .from("invitation_edit_links")
-    .select("id, invitation_id, scopes, expires_at, revoked_at")
+    .select("id, invitation_id, scopes, expiry_mode, expires_at, revoked_at, created_at")
     .eq("token_hash", tokenHash)
     .maybeSingle();
+
+  if (linkWithMode.error && isMissingExpiryModeColumnError(linkWithMode.error)) {
+    const fallback = await db
+      .from("invitation_edit_links")
+      .select("id, invitation_id, scopes, expires_at, revoked_at, created_at")
+      .eq("token_hash", tokenHash)
+      .maybeSingle();
+    link = fallback.data as Record<string, unknown> | null;
+    linkErr = fallback.error;
+  } else {
+    link = linkWithMode.data as Record<string, unknown> | null;
+    linkErr = linkWithMode.error;
+  }
 
   if (linkErr || !link) {
     return { ok: false, status: 404, error: "Tautan pengisian data tidak ditemukan." };
   }
 
-  const expiresAt = String(link.expires_at);
+  const expiryMode = sanitizeEditLinkExpiryMode(link.expiry_mode);
+  const storedExpiresAt = String(link.expires_at);
   const revokedAt = link.revoked_at ? String(link.revoked_at) : null;
-  if (!isShareLinkUsable({ expiresAt, revokedAt })) {
+  const createdAt = link.created_at ? String(link.created_at) : null;
+
+  if (revokedAt) {
+    return { ok: false, status: 403, error: "Tautan pengisian data sudah kedaluwarsa atau dicabut." };
+  }
+  if (expiryMode === "fixed" && !isShareLinkUsable({ expiresAt: storedExpiresAt, revokedAt })) {
     return { ok: false, status: 403, error: "Tautan pengisian data sudah kedaluwarsa atau dicabut." };
   }
 
   const { data: inv } = await db
     .from("invitations")
-    .select("id, workspace_id, title, slug, status, draft_revision_id")
+    .select("id, workspace_id, title, slug, status, draft_revision_id, is_legacy_root")
     .eq("id", link.invitation_id)
     .maybeSingle();
 
@@ -768,7 +870,8 @@ export async function resolveInvitationByEditToken(
     return { ok: false, status: 404, error: "Undangan tidak tersedia untuk disunting." };
   }
 
-  const [{ data: rev }, tenant] = await Promise.all([
+  const isLegacyRoot = Boolean(inv.is_legacy_root);
+  const [{ data: rev }, tenant, entRes, tenantType] = await Promise.all([
     db
       .from("invitation_revisions")
       .select("document, revision_number")
@@ -776,6 +879,8 @@ export async function resolveInvitationByEditToken(
       .eq("invitation_id", inv.id)
       .maybeSingle(),
     inv.workspace_id ? resolveTenantContext(String(inv.workspace_id), db) : Promise.resolve(null),
+    getInvitationEntitlements(db, String(inv.id), String(inv.workspace_id), { isLegacyRoot }),
+    getWorkspaceTenantType(db, String(inv.workspace_id)),
   ]);
 
   const validated = rev?.document ? validateInvitationDocument(rev.document) : null;
@@ -783,17 +888,40 @@ export async function resolveInvitationByEditToken(
     return { ok: false, status: 500, error: "Dokumen draft undangan tidak valid." };
   }
 
+  const effectiveExpiresAt =
+    expiryMode === "event_plus_30"
+      ? computeShareLinkExpiresAt({
+          expiryMode: "event_plus_30",
+          createdAtIso: createdAt,
+          latestEventDateIso: extractLatestEventDateIso(validated.document),
+        })
+      : storedExpiresAt;
+
+  if (!isShareLinkUsable({ expiresAt: effectiveExpiresAt, revokedAt })) {
+    return { ok: false, status: 403, error: "Tautan pengisian data sudah kedaluwarsa atau dicabut." };
+  }
+
+  const effectiveEntitlements =
+    !isLegacyRoot && isApprovedResellerTenantType(tenantType)
+      ? resolveResellerEffectiveEntitlements(entRes.effective)
+      : entRes.effective;
+
   return {
     ok: true,
     data: {
       linkId: String(link.id),
       invitationId: String(inv.id),
       workspaceId: String(inv.workspace_id),
+      invitationStatus: String(inv.status),
       title: String(inv.title),
       slug: String(inv.slug),
-      expiresAt,
+      expiryMode,
+      expiresAt: effectiveExpiresAt,
+      createdAt,
       revisionNumber: Number((rev as { revision_number?: number }).revision_number ?? 1),
       scopes: sanitizeEditLinkScopes(Array.isArray(link.scopes) ? link.scopes.map(String) : ["content"]),
+      photoWallEntitled: Boolean(effectiveEntitlements.photoWall),
+      photoBoothEntitled: Boolean(effectiveEntitlements.photoBooth),
       document: validated.document,
       branding:
         tenant && tenant.tenantType !== "personal"
@@ -836,9 +964,17 @@ export async function saveContentDraftViaEditToken(
       address?: string;
     }>;
   }
-): Promise<ResellerResult<{ updatedAt: string; revisionNumber: number }>> {
+): Promise<ResellerResult<{ updatedAt: string; revisionNumber: number; expiresAt: string }>> {
   const resolved = await resolveInvitationByEditToken(rawToken);
   if (!resolved.ok) return resolved;
+
+  if (!canUseEditLinkScope(resolved.data.scopes, "content")) {
+    return {
+      ok: false,
+      status: 403,
+      error: "Tautan ini tidak memiliki izin untuk mengubah data undangan.",
+    };
+  }
 
   const db = serviceClient();
   if (!db) {
@@ -1022,13 +1158,33 @@ export async function saveContentDraftViaEditToken(
     })
     .eq("id", resolved.data.invitationId);
 
+  await syncEventBasedShareLinkExpiries(db, resolved.data.invitationId, validated.document).catch(
+    () => undefined
+  );
+
   await db
     .from("invitation_edit_links")
     .update({ last_used_at: now })
     .eq("id", resolved.data.linkId)
     .then(() => undefined, () => undefined);
 
-  return { ok: true, data: { updatedAt: now, revisionNumber: savedRev.revision_number } };
+  const nextExpiresAt =
+    resolved.data.expiryMode === "event_plus_30"
+      ? computeShareLinkExpiresAt({
+          expiryMode: "event_plus_30",
+          createdAtIso: resolved.data.createdAt,
+          latestEventDateIso: extractLatestEventDateIso(validated.document),
+        })
+      : resolved.data.expiresAt;
+
+  return {
+    ok: true,
+    data: {
+      updatedAt: now,
+      revisionNumber: savedRev.revision_number,
+      expiresAt: nextExpiresAt,
+    },
+  };
 }
 
 export type ShareMediaSlot = "cover" | "bride" | "groom" | "gallery";

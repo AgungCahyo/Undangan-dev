@@ -2,14 +2,27 @@ import crypto from "node:crypto";
 
 export {
   ALLOWED_EDIT_LINK_SCOPES,
+  PREPARE_EDIT_LINK_SCOPES,
   GUEST_DELEGATED_SCOPES,
+  EVENT_MANAGE_DELEGATED_SCOPES,
+  COUPLE_MAIN_LINK_SCOPES,
+  COMMITTEE_LINK_SCOPES,
+  EDIT_LINK_EXPIRY_MODES,
+  EDIT_LINK_EVENT_GRACE_DAYS,
+  EDIT_LINK_NO_DATE_DAYS,
   EDIT_LINK_SCOPE_LABELS,
   EDIT_LINK_SCOPE_HINTS,
   sanitizeEditLinkScopes,
+  sanitizeEditLinkExpiryMode,
   canUseEditLinkScope,
+  hasPrepareScope,
   hasAnyGuestScope,
+  hasEventManageScope,
+  extractLatestEventDateIso,
+  computeShareLinkExpiresAt,
   formatEditLinkScopeSummary,
   type EditLinkScope,
+  type EditLinkExpiryMode,
 } from "./edit-link-scopes";
 
 /** Generates a 256-bit URL-safe CSPRNG share token and its SHA-256 hex digest. */

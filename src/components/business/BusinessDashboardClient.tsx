@@ -33,9 +33,12 @@ import {
 } from "@/src/modules/reseller/format-id";
 import {
   ALLOWED_EDIT_LINK_SCOPES,
+  COMMITTEE_LINK_SCOPES,
+  COUPLE_MAIN_LINK_SCOPES,
   EDIT_LINK_SCOPE_HINTS,
   EDIT_LINK_SCOPE_LABELS,
   sanitizeEditLinkScopes,
+  type EditLinkExpiryMode,
   type EditLinkScope,
 } from "@/src/modules/reseller/edit-link-scopes";
 import { STARTER_TEMPLATE_OPTIONS } from "@/src/modules/invitations/template-options";
@@ -165,11 +168,11 @@ export function BusinessDashboardClient({
 
   // Client edit link dialog state
   const [linkTargetInv, setLinkTargetInv] = useState<ResellerInvitationItem | null>(null);
-  const [linkLabel, setLinkLabel] = useState("Tautan Isi Data Pasangan");
+  const [linkLabel, setLinkLabel] = useState("Tautan Utama Pasangan");
+  const [linkExpiryMode, setLinkExpiryMode] = useState<EditLinkExpiryMode>("event_plus_30");
   const [linkDays, setLinkDays] = useState("14");
   const [linkScopes, setLinkScopes] = useState<EditLinkScope[]>([
-    "content",
-    "media",
+    ...COUPLE_MAIN_LINK_SCOPES,
   ]);
   const [creatingLink, setCreatingLink] = useState(false);
   const [generatedSharePath, setGeneratedSharePath] = useState<string | null>(null);
@@ -362,8 +365,11 @@ export function BusinessDashboardClient({
         body: JSON.stringify({
           workspaceId: workspace.id,
           invitationId: linkTargetInv.id,
-          label: linkLabel.trim() || "Tautan Isi Data Pasangan",
-          expiresInDays: Math.min(90, Math.max(1, Number(linkDays) || 14)),
+          label: linkLabel.trim() || "Tautan Pasangan",
+          expiryMode: linkExpiryMode,
+          ...(linkExpiryMode === "fixed"
+            ? { expiresInDays: Math.min(90, Math.max(1, Number(linkDays) || 14)) }
+            : {}),
           scopes: sanitizeEditLinkScopes(linkScopes),
           allowMedia: linkScopes.includes("media"),
         }),
@@ -1550,42 +1556,139 @@ export function BusinessDashboardClient({
           </div>
         ) : (
           <form onSubmit={(e) => void handleCreateEditLink(e)} className="space-y-4">
-            <div className="grid sm:grid-cols-2 gap-3.5">
-              <div className="space-y-1.5">
-                <label htmlFor="el-label" className="text-xs font-medium text-[var(--ws-text-secondary)]">
-                  Label tautan
-                </label>
-                <input
-                  id="el-label"
-                  type="text"
-                  value={linkLabel}
-                  onChange={(e) => setLinkLabel(e.target.value)}
-                  className="input-box"
-                />
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-[var(--ws-text-secondary)]">
+                Pilih jenis tautan cepat
+              </p>
+              <div className="grid sm:grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLinkLabel("Tautan Utama Pasangan");
+                    setLinkExpiryMode("event_plus_30");
+                    setLinkScopes([...COUPLE_MAIN_LINK_SCOPES]);
+                  }}
+                  className="rounded-[11px] border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] hover:border-[var(--ws-primary)] p-3 text-left transition-colors space-y-0.5"
+                >
+                  <span className="block text-xs font-semibold text-[var(--ws-text)]">
+                    Link Utama Pasangan
+                  </span>
+                  <span className="block text-[11px] text-[var(--ws-text-muted)]">
+                    Siapkan data, kelola tamu, RSVP, ucapan, dan PhotoWall (acara + 30 hari).
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLinkLabel("Tautan Panitia Acara");
+                    setLinkExpiryMode("fixed");
+                    setLinkDays("14");
+                    setLinkScopes([...COMMITTEE_LINK_SCOPES]);
+                  }}
+                  className="rounded-[11px] border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] hover:border-[var(--ws-primary)] p-3 text-left transition-colors space-y-0.5"
+                >
+                  <span className="block text-xs font-semibold text-[var(--ws-text)]">
+                    Link Panitia
+                  </span>
+                  <span className="block text-[11px] text-[var(--ws-text-muted)]">
+                    Akses terbatas: lihat tamu, bagikan, RSVP, ucapan, dan PhotoWall.
+                  </span>
+                </button>
               </div>
-              <div className="space-y-1.5">
-                <label htmlFor="el-days" className="text-xs font-medium text-[var(--ws-text-secondary)]">
-                  Masa berlaku (hari)
-                </label>
-                <input
-                  id="el-days"
-                  type="number"
-                  min={1}
-                  max={90}
-                  value={linkDays}
-                  onChange={(e) => setLinkDays(e.target.value)}
-                  className="input-box"
-                />
-              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="el-label" className="text-xs font-medium text-[var(--ws-text-secondary)]">
+                Label tautan
+              </label>
+              <input
+                id="el-label"
+                type="text"
+                value={linkLabel}
+                onChange={(e) => setLinkLabel(e.target.value)}
+                className="input-box"
+              />
             </div>
 
             <div className="space-y-2">
               <p className="text-xs font-medium text-[var(--ws-text-secondary)]">
-                Bagian yang boleh diisi pasangan
+                Masa berlaku tautan
+              </p>
+              <div className="grid sm:grid-cols-2 gap-2">
+                <label
+                  className={`rounded-[11px] border p-3 flex items-start gap-2.5 cursor-pointer transition-colors ${
+                    linkExpiryMode === "event_plus_30"
+                      ? "border-[var(--ws-primary)] bg-[var(--ws-soft)]/50"
+                      : "border-[var(--ws-border-subtle)] hover:border-[var(--ws-border)]"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="el-expiry-mode"
+                    checked={linkExpiryMode === "event_plus_30"}
+                    onChange={() => setLinkExpiryMode("event_plus_30")}
+                    className="mt-0.5 accent-[var(--ws-primary)]"
+                  />
+                  <span className="space-y-0.5">
+                    <span className="block text-xs font-semibold text-[var(--ws-text)]">
+                      Ikuti tanggal acara (+30 hari)
+                    </span>
+                    <span className="block text-[11px] text-[var(--ws-text-muted)]">
+                      Otomatis ikut berubah bila tanggal berubah. Tanpa tanggal: 14 hari.
+                    </span>
+                  </span>
+                </label>
+                <label
+                  className={`rounded-[11px] border p-3 flex items-start gap-2.5 cursor-pointer transition-colors ${
+                    linkExpiryMode === "fixed"
+                      ? "border-[var(--ws-primary)] bg-[var(--ws-soft)]/50"
+                      : "border-[var(--ws-border-subtle)] hover:border-[var(--ws-border)]"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="el-expiry-mode"
+                    checked={linkExpiryMode === "fixed"}
+                    onChange={() => setLinkExpiryMode("fixed")}
+                    className="mt-0.5 accent-[var(--ws-primary)]"
+                  />
+                  <span className="space-y-0.5">
+                    <span className="block text-xs font-semibold text-[var(--ws-text)]">
+                      Jumlah hari tetap
+                    </span>
+                    <span className="block text-[11px] text-[var(--ws-text-muted)]">
+                      Cocok untuk link panitia sementara (1–90 hari).
+                    </span>
+                  </span>
+                </label>
+              </div>
+              {linkExpiryMode === "fixed" ? (
+                <div className="space-y-1.5 sm:max-w-[180px] pt-1">
+                  <label htmlFor="el-days" className="text-xs font-medium text-[var(--ws-text-secondary)]">
+                    Berlaku (hari)
+                  </label>
+                  <input
+                    id="el-days"
+                    type="number"
+                    min={1}
+                    max={90}
+                    value={linkDays}
+                    onChange={(e) => setLinkDays(e.target.value)}
+                    className="input-box"
+                  />
+                </div>
+              ) : null}
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-[var(--ws-text-secondary)]">
+                Izin yang diberikan pada tautan ini
               </p>
               <div className="grid sm:grid-cols-2 gap-2">
                 {ALLOWED_EDIT_LINK_SCOPES.map((scope) => {
                   const checked = linkScopes.includes(scope);
+                  const photoWallOff =
+                    scope === "photos_moderate" && !linkTargetInv?.addons?.photoWall;
                   return (
                     <label
                       key={scope}
@@ -1607,6 +1710,9 @@ export function BusinessDashboardClient({
                         </span>
                         <span className="block text-[11px] text-[var(--ws-text-muted)]">
                           {EDIT_LINK_SCOPE_HINTS[scope]}
+                          {photoWallOff
+                            ? " (Belum aktif pada undangan ini; otomatis tampil setelah PhotoWall aktif.)"
+                            : ""}
                         </span>
                       </span>
                     </label>

@@ -8,9 +8,13 @@ export const ALLOWED_EDIT_LINK_SCOPES = [
   "guests_share",
   "rsvp_read",
   "message_edit",
+  "wishes_moderate",
+  "photos_moderate",
 ] as const;
 
 export type EditLinkScope = (typeof ALLOWED_EDIT_LINK_SCOPES)[number];
+
+export const PREPARE_EDIT_LINK_SCOPES = ["content", "media"] as const;
 
 export const GUEST_DELEGATED_SCOPES = [
   "guests_read",
@@ -22,6 +26,41 @@ export const GUEST_DELEGATED_SCOPES = [
   "message_edit",
 ] as const;
 
+export const EVENT_MANAGE_DELEGATED_SCOPES = [
+  ...GUEST_DELEGATED_SCOPES,
+  "wishes_moderate",
+  "photos_moderate",
+] as const;
+
+/** Default scope bundle for a couple's main end-to-end link. */
+export const COUPLE_MAIN_LINK_SCOPES: readonly EditLinkScope[] = [
+  "content",
+  "media",
+  "guests_read",
+  "guests_write",
+  "guests_import_export",
+  "guests_share",
+  "rsvp_read",
+  "message_edit",
+  "wishes_moderate",
+  "photos_moderate",
+];
+
+/** Default restricted scope bundle for a committee (panitia) link. */
+export const COMMITTEE_LINK_SCOPES: readonly EditLinkScope[] = [
+  "guests_read",
+  "guests_share",
+  "rsvp_read",
+  "wishes_moderate",
+  "photos_moderate",
+];
+
+export const EDIT_LINK_EXPIRY_MODES = ["fixed", "event_plus_30"] as const;
+export type EditLinkExpiryMode = (typeof EDIT_LINK_EXPIRY_MODES)[number];
+
+export const EDIT_LINK_EVENT_GRACE_DAYS = 30;
+export const EDIT_LINK_NO_DATE_DAYS = 14;
+
 export const EDIT_LINK_SCOPE_LABELS: Record<EditLinkScope, string> = {
   content: "Isi Teks Undangan",
   media: "Unggah Foto",
@@ -32,6 +71,8 @@ export const EDIT_LINK_SCOPE_LABELS: Record<EditLinkScope, string> = {
   guests_share: "Bagikan Tautan Tamu",
   rsvp_read: "Lihat RSVP",
   message_edit: "Edit Pesan Undangan",
+  wishes_moderate: "Kelola Ucapan",
+  photos_moderate: "Kelola PhotoWall",
 };
 
 export const EDIT_LINK_SCOPE_HINTS: Record<EditLinkScope, string> = {
@@ -44,6 +85,8 @@ export const EDIT_LINK_SCOPE_HINTS: Record<EditLinkScope, string> = {
   guests_share: "Menyalin tautan undangan, membuka WhatsApp manual, dan menandai sudah dibagikan.",
   rsvp_read: "Melihat status dan ringkasan konfirmasi kehadiran (hanya baca).",
   message_edit: "Mengubah template pesan undangan WhatsApp.",
+  wishes_moderate: "Melihat, menyetujui, atau menyembunyikan ucapan tamu (tanpa hapus permanen).",
+  photos_moderate: "Melihat, menyetujui, atau menyembunyikan foto tamu bila add-on PhotoWall aktif.",
 };
 
 export function sanitizeEditLinkScopes(scopes: readonly string[]): EditLinkScope[] {
@@ -79,8 +122,98 @@ export function canUseEditLinkScope(scopes: readonly string[], required: EditLin
   return false;
 }
 
+export function hasPrepareScope(scopes: readonly string[]): boolean {
+  return PREPARE_EDIT_LINK_SCOPES.some((s) => canUseEditLinkScope(scopes, s));
+}
+
 export function hasAnyGuestScope(scopes: readonly string[]): boolean {
   return GUEST_DELEGATED_SCOPES.some((s) => canUseEditLinkScope(scopes, s));
+}
+
+export function hasEventManageScope(scopes: readonly string[]): boolean {
+  return EVENT_MANAGE_DELEGATED_SCOPES.some((s) => canUseEditLinkScope(scopes, s));
+}
+
+export function sanitizeEditLinkExpiryMode(raw: unknown): EditLinkExpiryMode {
+  return raw === "event_plus_30" ? "event_plus_30" : "fixed";
+}
+
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Extracts the latest valid YYYY-MM-DD event date from an invitation document. */
+export function extractLatestEventDateIso(
+  doc: {
+    wedding?: { date?: string | null };
+    sections?: ReadonlyArray<{ type?: string; props?: unknown }>;
+  } | null | undefined
+): string | null {
+  if (!doc) return null;
+  const candidates: string[] = [];
+
+  const weddingDate = doc.wedding?.date?.trim();
+  if (weddingDate && ISO_DATE_RE.test(weddingDate)) {
+    candidates.push(weddingDate);
+  }
+
+  if (Array.isArray(doc.sections)) {
+    for (const section of doc.sections) {
+      if (section?.type !== "events" || !section.props || typeof section.props !== "object") continue;
+      const items = (section.props as { items?: unknown }).items;
+      if (!Array.isArray(items)) continue;
+      for (const item of items) {
+        const rawDate =
+          item && typeof item === "object" ? (item as { dateISO?: unknown }).dateISO : null;
+        const d = typeof rawDate === "string" ? rawDate.trim() : "";
+        if (d && ISO_DATE_RE.test(d)) {
+          candidates.push(d);
+        }
+      }
+    }
+  }
+
+  if (candidates.length === 0) return null;
+  candidates.sort();
+  return candidates[candidates.length - 1] ?? null;
+}
+
+/**
+ * Computes an edit link's effective expiration ISO string.
+ * - `fixed`: uses `fixedExpiresAtIso` (legacy links) or `createdAt + clamp(expiresInDays ?? 14, 1, 90)`.
+ * - `event_plus_30`: latest event date (23:59:59 WIB) + 30 days, or `createdAt + 14 days` when no event date exists.
+ */
+export function computeShareLinkExpiresAt(input: {
+  expiryMode: EditLinkExpiryMode;
+  createdAtIso?: string | null;
+  latestEventDateIso?: string | null;
+  fixedExpiresAtIso?: string | null;
+  expiresInDays?: number | null;
+  nowMs?: number;
+}): string {
+  const nowMs = input.nowMs ?? Date.now();
+  const createdMsRaw = input.createdAtIso ? Date.parse(input.createdAtIso) : nowMs;
+  const createdMs = Number.isNaN(createdMsRaw) ? nowMs : createdMsRaw;
+
+  if (input.expiryMode === "event_plus_30") {
+    const cleanDate = input.latestEventDateIso?.trim();
+    if (cleanDate && ISO_DATE_RE.test(cleanDate)) {
+      const eventEndMs = Date.parse(`${cleanDate}T23:59:59.000+07:00`);
+      if (!Number.isNaN(eventEndMs)) {
+        return new Date(eventEndMs + EDIT_LINK_EVENT_GRACE_DAYS * DAY_MS).toISOString();
+      }
+    }
+    return new Date(createdMs + EDIT_LINK_NO_DATE_DAYS * DAY_MS).toISOString();
+  }
+
+  if (input.fixedExpiresAtIso) {
+    const parsedFixed = Date.parse(input.fixedExpiresAtIso);
+    if (!Number.isNaN(parsedFixed)) {
+      return new Date(parsedFixed).toISOString();
+    }
+  }
+
+  const days = Math.min(90, Math.max(1, Math.round(input.expiresInDays ?? EDIT_LINK_NO_DATE_DAYS)));
+  return new Date(createdMs + days * DAY_MS).toISOString();
 }
 
 export function formatEditLinkScopeSummary(scopes: readonly string[]): string {
@@ -110,5 +243,7 @@ export function formatEditLinkScopeSummary(scopes: readonly string[]): string {
   }
   if (clean.includes("rsvp_read")) labels.push("RSVP");
   if (clean.includes("message_edit")) labels.push("Pesan");
+  if (clean.includes("wishes_moderate")) labels.push("Ucapan");
+  if (clean.includes("photos_moderate")) labels.push("PhotoWall");
   return labels.join(" · ");
 }

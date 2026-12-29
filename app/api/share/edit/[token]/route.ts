@@ -74,8 +74,13 @@ export async function GET(req: Request, { params }: RouteContext) {
     {
       title: resolved.data.title,
       slug: resolved.data.slug,
+      status: resolved.data.invitationStatus,
+      expiryMode: resolved.data.expiryMode,
       expiresAt: resolved.data.expiresAt,
       revisionNumber: resolved.data.revisionNumber,
+      scopes: resolved.data.scopes,
+      photoWallEntitled: resolved.data.photoWallEntitled,
+      photoBoothEntitled: resolved.data.photoBoothEntitled,
       branding: resolved.data.branding,
       fields: {
         brideFullName: doc.couple.bride.fullName,

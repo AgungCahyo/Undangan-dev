@@ -23,9 +23,10 @@ const createLinkSchema = z.object({
   workspaceId: z.string().regex(UUID_RE).optional(),
   invitationId: z.string().regex(UUID_RE, "Pilih undangan tujuan."),
   label: z.string().trim().max(120).optional(),
-  expiresInDays: z.number().int().min(1).max(90).default(14),
+  expiryMode: z.enum(["fixed", "event_plus_30"]).optional().default("fixed"),
+  expiresInDays: z.number().int().min(1).max(90).optional().default(14),
   allowMedia: z.boolean().optional().default(false),
-  scopes: z.array(z.string().trim().min(1).max(40)).min(1).max(12).optional(),
+  scopes: z.array(z.string().trim().min(1).max(40)).min(1).max(16).optional(),
 });
 
 const revokeLinkSchema = z.object({
@@ -71,6 +72,7 @@ export async function POST(req: Request) {
   const created = await createInvitationEditLink(auth.ctx, targetWsId, {
     invitationId: parsed.data.invitationId,
     label: parsed.data.label,
+    expiryMode: parsed.data.expiryMode,
     expiresInDays: parsed.data.expiresInDays,
     scopes: requestedScopes,
   });

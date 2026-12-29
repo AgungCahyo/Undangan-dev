@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: ShareEditPageProps): Promise<
     : BRAND_META_SUFFIX;
 
   return {
-    title: `Formulir Isi Data Undangan — ${suffix}`,
+    title: `Ruang Undangan — ${suffix}`,
     robots: { index: false, follow: false },
   };
 }
@@ -66,6 +66,8 @@ export default async function ShareEditPage({ params }: ShareEditPageProps) {
     <CustomerAssistedEditorClient
       token={token}
       invitationSlug={resolved.data.slug}
+      invitationStatus={resolved.data.invitationStatus}
+      expiryMode={resolved.data.expiryMode}
       scopes={resolved.data.scopes}
       title={resolved.data.title}
       expiresAt={resolved.data.expiresAt}
@@ -75,6 +77,8 @@ export default async function ShareEditPage({ params }: ShareEditPageProps) {
       designLabel={templateMeta?.label}
       designPreviewImage={templateMeta?.previewImage}
       allowMedia={allowMedia}
+      photoWallEntitled={resolved.data.photoWallEntitled}
+      photoBoothEntitled={resolved.data.photoBoothEntitled}
       initialMedia={{
         coverUrl: doc.cover.image,
         bridePhotoUrl: doc.couple.bride.photo,

@@ -392,7 +392,9 @@ export function ResellerInvitationDetail({
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--ws-text-muted)] tabular-nums">
                     <span>
-                      Berakhir {formatIdDateShort(link.expiresAt)}
+                      {link.expiryMode === "event_plus_30"
+                        ? `Acara +30h (s.d. ${formatIdDateShort(link.expiresAt)})`
+                        : `Berakhir ${formatIdDateShort(link.expiresAt)}`}
                       {link.lastUsedAt
                         ? ` · Dibuka ${formatIdDateTimeShort(link.lastUsedAt)}`
                         : " · Belum dibuka"}

@@ -846,6 +846,9 @@ export async function grantEntitlementForOrder(
     .upsert(payload, { onConflict: "source_order_id" });
 
   if (!upsertErr) {
+    if (combinedFeatures.photoBooth === true && order.invitation_id) {
+      await enablePhotoBoothFeatureAfterPurchase(db, String(order.invitation_id));
+    }
     return { ok: true };
   }
 
@@ -883,6 +886,9 @@ export async function grantEntitlementForOrder(
     if (updErr) {
       return { ok: false, error: updErr.message || "Gagal memperbarui entitlement pesanan." };
     }
+    if (combinedFeatures.photoBooth === true && order.invitation_id) {
+      await enablePhotoBoothFeatureAfterPurchase(db, String(order.invitation_id));
+    }
     return { ok: true };
   }
 
@@ -890,7 +896,59 @@ export async function grantEntitlementForOrder(
   if (insErr) {
     return { ok: false, error: insErr.message || "Gagal membuat entitlement pesanan." };
   }
+  if (combinedFeatures.photoBooth === true && order.invitation_id) {
+    await enablePhotoBoothFeatureAfterPurchase(db, String(order.invitation_id));
+  }
   return { ok: true };
+}
+
+export async function enablePhotoBoothFeatureAfterPurchase(
+  db: SupabaseClient,
+  invitationId: string
+): Promise<void> {
+  try {
+    const { data: inv, error: invErr } = await db
+      .from("invitations")
+      .select("draft_revision_id, published_revision_id")
+      .eq("id", invitationId)
+      .maybeSingle();
+    if (invErr || !inv) return;
+
+    const revIds = [
+      inv.draft_revision_id as string | null | undefined,
+      inv.published_revision_id as string | null | undefined,
+    ].filter((id): id is string => Boolean(id));
+    const uniqueRevIds = [...new Set(revIds)];
+
+    for (const revId of uniqueRevIds) {
+      const { data: rev, error: revErr } = await db
+        .from("invitation_revisions")
+        .select("id, document")
+        .eq("id", revId)
+        .maybeSingle();
+      if (revErr || !rev?.document || typeof rev.document !== "object") continue;
+      const doc = rev.document as Record<string, unknown>;
+      const prevFeatures =
+        doc.features && typeof doc.features === "object"
+          ? (doc.features as Record<string, unknown>)
+          : {};
+      if (prevFeatures.photoBooth === true) continue;
+      await db
+        .from("invitation_revisions")
+        .update({
+          document: {
+            ...doc,
+            features: {
+              ...prevFeatures,
+              photoBooth: true,
+            },
+          },
+        })
+        .eq("id", revId);
+    }
+  } catch {
+    // Non-fatal: entitlement is already granted; user can also toggle PhotoBooth in Lihat → Ubah lagu & fitur.
+  }
 }
 
 export async function createOrGetOrderSnapToken(

@@ -148,6 +148,31 @@ const LEGACY_BARE_FONT_DEFAULTS = new Set([
   "DM Sans",
 ]);
 
+export function isEmptyOptionalGuestSection(
+  section: InvitationDocumentV1["sections"][number]
+): boolean {
+  if (section.type === "story") {
+    return !section.props.items.some(
+      (item) =>
+        item.title.trim().length > 0 ||
+        item.description.trim().length > 0 ||
+        item.date.trim().length > 0
+    );
+  }
+  if (section.type === "gallery") {
+    return !section.props.items.some((item) => item.src.trim().length > 0);
+  }
+  if (section.type === "digital_gift") {
+    return !section.props.methods.some(
+      (m) =>
+        m.accountNumber.trim().length > 0 ||
+        m.accountHolder.trim().length > 0 ||
+        m.label.trim().length > 0
+    );
+  }
+  return false;
+}
+
 function buildThemeStyle(doc: InvitationDocumentV1): CSSProperties {
   const palette = themes[doc.theme.name];
   const style: Record<string, string> = {};
@@ -284,22 +309,30 @@ function DocumentRendererInner({
       ? templateResolution.isArchivedVersion
       : false;
 
+  const displayDoc = useMemo(() => {
+    if (!doc || isEditor) return doc;
+    const filtered = doc.sections.filter((s) => !isEmptyOptionalGuestSection(s));
+    return filtered.length === doc.sections.length
+      ? doc
+      : { ...doc, sections: filtered };
+  }, [doc, isEditor]);
+
   const capabilities = useMemo(() => {
-    if (!doc || !activeTemplate) return undefined;
+    if (!displayDoc || !activeTemplate) return undefined;
     return resolveTemplateCapabilities({
       templateId: activeTemplate.id,
       templateVersion: activeTemplate.version,
-      document: doc,
+      document: displayDoc,
       renderMode: resolvedRenderMode,
       entitlements,
       environment: runtimeEnvironment,
     });
-  }, [doc, activeTemplate, resolvedRenderMode, entitlements, runtimeEnvironment]);
+  }, [displayDoc, activeTemplate, resolvedRenderMode, entitlements, runtimeEnvironment]);
 
   const runtimeData = useMemo(() => {
-    if (!doc) return undefined;
-    return normalizeInvitationRuntimeData(doc, resolvedRenderMode);
-  }, [doc, resolvedRenderMode]);
+    if (!displayDoc) return undefined;
+    return normalizeInvitationRuntimeData(displayDoc, resolvedRenderMode);
+  }, [displayDoc, resolvedRenderMode]);
 
   if (!doc) {
     return (
@@ -343,7 +376,7 @@ function DocumentRendererInner({
     ? showHiddenSections
       ? doc.sections
       : doc.sections.filter((s) => !isSectionHiddenOnViewport(s, previewViewport))
-    : doc.sections.filter((s) => {
+    : (displayDoc?.sections ?? doc.sections).filter((s) => {
         if (!s.visible) return false;
         const featureState = getFeatureStateForSectionType(capabilities, s.type);
         return featureState ? featureState.visible : true;
@@ -395,7 +428,7 @@ function DocumentRendererInner({
         )}
 
         <InvitationShell
-          document={doc}
+          document={displayDoc ?? doc}
           guestName={guestName}
           photoBoothPlacement={photoBoothPlacement}
           autoOpenCamera={autoOpenCamera}

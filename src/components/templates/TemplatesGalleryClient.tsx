@@ -60,8 +60,8 @@ export function TemplatesGalleryClient({
               </h1>
             </div>
             <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed max-w-sm">
-              Coba seluruh desain secara gratis. Warna, foto, dan lagu tetap bisa diganti kapan saja
-              tanpa kehilangan data.
+              Coba seluruh desain secara gratis. Desain template, foto, lagu, dan teks tetap bisa
+              diganti kapan saja tanpa kehilangan data.
             </p>
           </div>
 

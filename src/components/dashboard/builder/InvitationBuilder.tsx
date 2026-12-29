@@ -75,6 +75,13 @@ const PhotoEditorModal = dynamic(
   () => import("./PhotoEditorModal").then((m) => m.PhotoEditorModal),
   { ssr: false }
 );
+const PersonalQuickFeaturesModal = dynamic(
+  () =>
+    import("./PersonalQuickFeaturesModal").then(
+      (m) => m.PersonalQuickFeaturesModal
+    ),
+  { ssr: false }
+);
 
 interface InvitationBuilderProps {
   invitationId: string;
@@ -119,7 +126,7 @@ interface InvitationBuilderProps {
   flushingNav?: boolean;
 }
 
-const BUILDER_STEPS: ReadonlyArray<{
+const RESELLER_BUILDER_STEPS: ReadonlyArray<{
   id: BuilderStepId;
   stepNum: number;
   label: string;
@@ -132,6 +139,20 @@ const BUILDER_STEPS: ReadonlyArray<{
   { id: "personalization", stepNum: 4, label: "Atur Tampilan", shortLabel: "Tampilan", Icon: Sparkles },
   { id: "preview", stepNum: 5, label: "Lihat Hasil", shortLabel: "Hasil", Icon: Eye },
   { id: "publish", stepNum: 6, label: "Terbitkan", shortLabel: "Terbitkan", Icon: Send },
+];
+
+const PERSONAL_BUILDER_STEPS: ReadonlyArray<{
+  id: BuilderStepId;
+  stepNum: number;
+  label: string;
+  shortLabel: string;
+  Icon: typeof LayoutTemplate;
+}> = [
+  { id: "template", stepNum: 1, label: "Desain", shortLabel: "Desain", Icon: LayoutTemplate },
+  { id: "content", stepNum: 2, label: "Isi", shortLabel: "Isi", Icon: FileText },
+  { id: "photos", stepNum: 3, label: "Foto", shortLabel: "Foto", Icon: ImagePlus },
+  { id: "preview", stepNum: 4, label: "Lihat", shortLabel: "Lihat", Icon: Eye },
+  { id: "publish", stepNum: 5, label: "Terbitkan", shortLabel: "Terbitkan", Icon: Send },
 ];
 
 const BuilderTemplateCard = memo(function BuilderTemplateCard({
@@ -297,6 +318,7 @@ export function InvitationBuilder({
   const [showContentSidePreview, setShowContentSidePreview] = useState(true);
   const [contentPreviewScreen, setContentPreviewScreen] = useState<"content" | "cover">("content");
   const [showQuickPreviewModal, setShowQuickPreviewModal] = useState(false);
+  const [quickFeaturesOpen, setQuickFeaturesOpen] = useState(false);
   const [templatePreviewId, setTemplatePreviewId] = useState<TemplateId | null>(null);
   const [templateModalDevice, setTemplateModalDevice] = useState<"mobile" | "desktop">("mobile");
   const [templateModalScreen, setTemplateModalScreen] = useState<"content" | "cover">("content");
@@ -420,27 +442,35 @@ export function InvitationBuilder({
               ? "Menunggu simpan"
               : "Tersimpan otomatis";
 
+  const activeSteps = isResellerWorkspace
+    ? RESELLER_BUILDER_STEPS
+    : PERSONAL_BUILDER_STEPS;
+  const effectiveStep: BuilderStepId =
+    !isResellerWorkspace && step === "personalization" ? "preview" : step;
+
   const stepIndex = Math.max(
     0,
-    BUILDER_STEPS.findIndex((s) => s.id === step)
+    activeSteps.findIndex((s) => s.id === effectiveStep)
   );
-  const currentStepMeta = BUILDER_STEPS[stepIndex] ?? BUILDER_STEPS[0]!;
-  const progressPercent = Math.round(((stepIndex + 1) / BUILDER_STEPS.length) * 100);
-  const prevStep = stepIndex > 0 ? BUILDER_STEPS[stepIndex - 1] : null;
+  const currentStepMeta = activeSteps[stepIndex] ?? activeSteps[0]!;
+  const progressPercent = Math.round(((stepIndex + 1) / activeSteps.length) * 100);
+  const prevStep = stepIndex > 0 ? activeSteps[stepIndex - 1] : null;
   const nextStep =
-    stepIndex >= 0 && stepIndex < BUILDER_STEPS.length - 1
-      ? BUILDER_STEPS[stepIndex + 1]
+    stepIndex >= 0 && stepIndex < activeSteps.length - 1
+      ? activeSteps[stepIndex + 1]
       : null;
 
   const goToStep = (next: BuilderStepId) => {
+    const resolvedNext: BuilderStepId =
+      !isResellerWorkspace && next === "personalization" ? "preview" : next;
     stopAllActiveAudio({ resetTime: true });
-    setStep(next);
+    setStep(resolvedNext);
     setMobileStepMenuOpen(false);
     if (typeof window !== "undefined") {
       if (window.location.pathname.startsWith("/dashboard/")) {
         const url = new URL(window.location.href);
-        url.searchParams.set("step", next);
-        if (next !== "content") {
+        url.searchParams.set("step", resolvedNext);
+        if (resolvedNext !== "content") {
           url.searchParams.delete("section");
         }
         window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
@@ -615,9 +645,13 @@ export function InvitationBuilder({
           className="border-t border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] text-[var(--ws-text)]"
         >
           {/* Desktop Horizontal Stepper */}
-          <div className="hidden sm:grid max-w-6xl mx-auto px-4 sm:px-6 grid-cols-6 gap-1 py-1.5">
-            {BUILDER_STEPS.map((item) => {
-              const active = step === item.id;
+          <div
+            className={`hidden sm:grid max-w-6xl mx-auto px-4 sm:px-6 gap-1 py-1.5 ${
+              isResellerWorkspace ? "grid-cols-6" : "grid-cols-5"
+            }`}
+          >
+            {activeSteps.map((item) => {
+              const active = effectiveStep === item.id;
               const passed = item.stepNum < stepIndex + 1;
               return (
                 <button
@@ -661,7 +695,7 @@ export function InvitationBuilder({
                 </span>
                 <p className="text-xs text-[var(--ws-text)] truncate">
                   <span className="text-[var(--ws-text-muted)] tabular-nums">
-                    Tahap {currentStepMeta.stepNum}/{BUILDER_STEPS.length}
+                    Tahap {currentStepMeta.stepNum}/{activeSteps.length}
                   </span>
                   {" · "}
                   <span className="font-semibold">{currentStepMeta.label}</span>
@@ -694,8 +728,8 @@ export function InvitationBuilder({
                 id="builder-mobile-step-list"
                 className="border-t border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] px-3 py-2.5 grid grid-cols-2 gap-2"
               >
-                {BUILDER_STEPS.map((item) => {
-                  const active = step === item.id;
+                {activeSteps.map((item) => {
+                  const active = effectiveStep === item.id;
                   const passed = item.stepNum < stepIndex + 1;
                   return (
                     <button
@@ -728,7 +762,7 @@ export function InvitationBuilder({
       {/* Main Content */}
       <main className="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 py-3 sm:py-8">
         {/* STEP 1 — TEMPLATE (Primary visual experience, 3-column desktop grid, zero fixed preview stealing width) */}
-        {step === "template" && (
+        {effectiveStep === "template" && (
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
               <div className="space-y-1 max-w-2xl">
@@ -785,7 +819,7 @@ export function InvitationBuilder({
         )}
 
         {/* STEP 2 — ISI UNDANGAN (Guided Wedding Studio + Live Preview) */}
-        {step === "content" && (
+        {effectiveStep === "content" && (
           <div
             className={
               showContentSidePreview
@@ -838,6 +872,7 @@ export function InvitationBuilder({
                 }}
                 onOpenPhotoEditor={(target) => setPhotoEditorTarget(target)}
                 onOpenPhotosStep={() => goToStep("photos")}
+                hidePhotosCard={!isResellerWorkspace}
               />
             </div>
 
@@ -906,18 +941,19 @@ export function InvitationBuilder({
         )}
 
         {/* STEP 3 — FOTO (Single centralized hub for all cover, couple, banner, and gallery photos) */}
-        {step === "photos" && (
+        {effectiveStep === "photos" && (
           <BuilderPhotosStep
             doc={doc}
             canEdit={canEdit}
+            hideLayoutPicker={!isResellerWorkspace}
             onUpdateDocument={onUpdateDocument}
             onOpenPhotoEditor={(target) => setPhotoEditorTarget(target)}
             onOpenMediaPicker={onOpenMediaPicker}
           />
         )}
 
-        {/* STEP 4 — PERSONALISASI */}
-        {step === "personalization" && (
+        {/* STEP 4 — PERSONALISASI (Reseller / White-label only) */}
+        {isResellerWorkspace && effectiveStep === "personalization" && (
           <BuilderPersonalizationStep
             invitationId={invitationId}
             doc={doc}
@@ -932,8 +968,8 @@ export function InvitationBuilder({
           />
         )}
 
-        {/* STEP 5 — PRATINJAU (Authentic interactive recipient preview) */}
-        {step === "preview" && (
+        {/* PRATINJAU (Authentic interactive recipient preview) */}
+        {effectiveStep === "preview" && (
           <div className="space-y-5">
             <div className="ws-card p-4 sm:px-5 flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -943,6 +979,19 @@ export function InvitationBuilder({
                 <p className="text-xs text-[var(--ws-text-secondary)] mt-0.5">
                   Desain {activeTemplate.displayName} · Coba buka sampul dan gulir seperti tamu
                   undangan Anda.
+                  {!isResellerWorkspace && canEdit && (
+                    <>
+                      {" · "}
+                      <button
+                        type="button"
+                        data-testid="open-quick-features-link"
+                        onClick={() => setQuickFeaturesOpen(true)}
+                        className="font-medium text-[var(--accent-text)] underline underline-offset-2 hover:opacity-80"
+                      >
+                        Ubah lagu &amp; fitur
+                      </button>
+                    </>
+                  )}
                 </p>
               </div>
 
@@ -1041,7 +1090,7 @@ export function InvitationBuilder({
         )}
 
         {/* STEP 6 — PUBLIKASIKAN */}
-        {step === "publish" && (
+        {effectiveStep === "publish" && (
           <div className="max-w-3xl mx-auto space-y-6">
             <div className="space-y-1">
               <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[var(--ws-text)]">
@@ -1437,13 +1486,13 @@ export function InvitationBuilder({
         <nav
           aria-label="Navigasi antar langkah"
           className={`mt-8 pt-5 border-t border-[var(--ws-border-subtle)] flex items-center justify-between gap-3 ${
-            step === "content" && !showContentSidePreview
+            effectiveStep === "content" && !showContentSidePreview
               ? "max-w-3xl mx-auto"
-              : step === "photos"
+              : effectiveStep === "photos"
                 ? "max-w-5xl mx-auto"
-                : step === "personalization"
+                : effectiveStep === "personalization"
                   ? "max-w-4xl mx-auto"
-                  : step === "publish"
+                  : effectiveStep === "publish"
                     ? "max-w-3xl mx-auto"
                     : ""
           }`}
@@ -1460,7 +1509,7 @@ export function InvitationBuilder({
             </button>
           ) : (
             <span className="text-xs text-[var(--ws-text-muted)]">
-              Tahap {stepIndex + 1} dari {BUILDER_STEPS.length}
+              Tahap {stepIndex + 1} dari {activeSteps.length}
             </span>
           )}
 
@@ -1711,6 +1760,20 @@ export function InvitationBuilder({
         onSelectEntry={handleApplyLibraryEntry}
         onSelectCopyPack={handleApplyCopyPack}
       />
+
+      {/* Personal Quick Music & Features Modal */}
+      {!isResellerWorkspace && (
+        <PersonalQuickFeaturesModal
+          open={quickFeaturesOpen}
+          onClose={() => setQuickFeaturesOpen(false)}
+          invitationId={invitationId}
+          doc={doc}
+          canEdit={canEdit}
+          syncedLyricsEntitled={syncedLyricsEntitled}
+          photoBoothEntitled={photoBoothEntitled}
+          onUpdateDocument={onUpdateDocument}
+        />
+      )}
     </div>
   );
 }

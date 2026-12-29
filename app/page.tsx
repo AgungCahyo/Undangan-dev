@@ -83,7 +83,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Bisakah saya mengganti desain atau foto setelah tayang?",
-    a: "Bisa. Anda bebas mengganti tema warna, foto, lagu, dan teks kapan saja selama masa aktif tanpa kehilangan data tamu maupun RSVP.",
+    a: "Bisa. Anda bebas mengganti desain template, foto, lagu, dan teks kapan saja selama masa aktif tanpa kehilangan data tamu maupun RSVP.",
   },
 ] as const;
 

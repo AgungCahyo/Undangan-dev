@@ -97,9 +97,13 @@ const VALID_FORM_SECTIONS: ReadonlySet<FormSectionKey> = new Set<FormSectionKey>
 
 function resolveInitialBuilderStep(
   rawStep?: string,
-  rawTab?: string
+  rawTab?: string,
+  isResellerWorkspace = false
 ): BuilderStepId {
   if (rawStep && VALID_BUILDER_STEPS.has(rawStep as BuilderStepId)) {
+    if (!isResellerWorkspace && rawStep === "personalization") {
+      return "preview";
+    }
     return rawStep as BuilderStepId;
   }
   if (rawTab === "publish") return "publish";
@@ -1175,7 +1179,7 @@ export function InvitationWorkspaceClient({
           canUndo={canUndo(history)}
           canRedo={canRedo(history)}
           banners={workspaceBanners}
-          initialStep={resolveInitialBuilderStep(initialStep, initialTab)}
+          initialStep={resolveInitialBuilderStep(initialStep, initialTab, isResellerWorkspace)}
           initialSection={resolveInitialFormSection(initialSection)}
           onUndo={handleUndo}
           onRedo={handleRedo}

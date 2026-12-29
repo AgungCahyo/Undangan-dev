@@ -17,6 +17,8 @@ import {
 import { evaluatePublicationReadiness } from "@/src/modules/invitations/readiness";
 import type { InvitationDocumentV1 } from "@/src/modules/invitations/schema";
 
+import type { BuilderStepId } from "@/src/components/dashboard/builder/builder-helpers";
+
 const SAMPLE_LIBRARY_IMAGES = [
   "/assets/wedding/botanical-sage/cover.webp",
   "/assets/wedding/botanical-sage/bride.webp",
@@ -28,8 +30,12 @@ const SAMPLE_LIBRARY_IMAGES = [
 
 export function BuilderE2EHarness({
   initialDocument,
+  tenantType = "personal",
+  initialStep = "content",
 }: {
   initialDocument: InvitationDocumentV1;
+  tenantType?: "personal" | "reseller" | "whitelabel";
+  initialStep?: BuilderStepId;
 }) {
   const [history, setHistory] = useState(() => createEditorHistory(initialDocument));
   const [mode, setMode] = useState<"builder" | "preview" | "operations">("builder");
@@ -68,6 +74,8 @@ export function BuilderE2EHarness({
         <InvitationBuilder
           invitationId="e2e-builder"
           invitationSlug="nadia-dimas"
+          tenantType={tenantType}
+          initialStep={initialStep}
           document={doc}
           canEdit
           isPublished={isPublished}

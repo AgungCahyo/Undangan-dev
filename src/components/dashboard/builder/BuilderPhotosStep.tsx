@@ -22,6 +22,7 @@ import { getPhotoAdjustmentSummary } from "./builder-helpers";
 interface BuilderPhotosStepProps {
   doc: InvitationDocumentV1;
   canEdit: boolean;
+  hideLayoutPicker?: boolean;
   onUpdateDocument: (
     updater: (prev: InvitationDocumentV1) => InvitationDocumentV1,
     coalesceKey?: string
@@ -33,6 +34,7 @@ interface BuilderPhotosStepProps {
 export function BuilderPhotosStep({
   doc,
   canEdit,
+  hideLayoutPicker = false,
   onUpdateDocument,
   onOpenPhotoEditor,
   onOpenMediaPicker,
@@ -656,7 +658,7 @@ export function BuilderPhotosStep({
               ))}
             </div>
 
-            {galleryLayouts.length > 1 && (
+            {!hideLayoutPicker && galleryLayouts.length > 1 && (
               <div className="space-y-2 border-t border-[var(--ws-border-subtle)] pt-4">
                 <p className="text-xs font-semibold text-[var(--ws-text)]">
                   Susunan Galeri

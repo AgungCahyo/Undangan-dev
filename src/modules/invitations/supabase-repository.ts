@@ -38,6 +38,7 @@ import {
   getWorkspaceTenantType,
   type WorkspaceTenantType,
 } from "@/src/server/workspace-tenant";
+import { isApprovedResellerTenantType } from "@/src/server/reseller-auth";
 
 export interface WorkspaceSummary {
   id: string;
@@ -679,6 +680,7 @@ export async function createWorkspaceInvitation(
     }
   }
 
+  const tenantType = await getWorkspaceTenantType(auth.supabase, input.workspaceId);
   const doc = buildStarterInvitationDocument({
     starterKey: input.starterKey,
     title: input.title,
@@ -686,6 +688,7 @@ export async function createWorkspaceInvitation(
     groomName: input.groomName,
     weddingDate: input.weddingDate,
     baseDocument,
+    isPersonal: !isApprovedResellerTenantType(tenantType),
   });
 
   const { data: inv, error: invErr } = await auth.supabase

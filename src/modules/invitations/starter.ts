@@ -202,6 +202,7 @@ export function buildStarterInvitationDocument(options: {
   groomName?: string;
   weddingDate?: string;
   baseDocument?: InvitationDocumentV1;
+  isPersonal?: boolean;
 }): InvitationDocumentV1 {
   const catalogEntry =
     getTemplateCatalogItem(options.starterKey) ?? TEMPLATE_CATALOG[0];
@@ -294,9 +295,17 @@ export function buildStarterInvitationDocument(options: {
   delete base.savedCompositions;
 
   base.sections = base.sections.map((section): InvitationDocumentV1["sections"][number] => {
+    const resolvedVisible =
+      options.isPersonal === true
+        ? section.type === "catch_the_love"
+          ? false
+          : section.type === "rsvp" || section.type === "wishes"
+            ? true
+            : section.visible
+        : section.visible;
     const cleanBase = {
       id: section.id,
-      visible: section.visible,
+      visible: resolvedVisible,
       ...(section.locked !== undefined ? { locked: section.locked } : {}),
     };
 

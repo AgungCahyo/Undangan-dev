@@ -84,6 +84,7 @@ interface GuidedWeddingStudioProps {
   onOpenContentLibrary: (category: ContentCategoryId | "all", tab?: "entries" | "packs") => void;
   onOpenPhotoEditor: (target: PhotoEditorTarget) => void;
   onOpenPhotosStep: () => void;
+  hidePhotosCard?: boolean;
 }
 
 const GUIDED_CARDS: ReadonlyArray<{
@@ -216,6 +217,7 @@ export function GuidedWeddingStudio({
   onOpenContentLibrary,
   onOpenPhotoEditor,
   onOpenPhotosStep,
+  hidePhotosCard = false,
 }: GuidedWeddingStudioProps) {
   const [localPhotosActive, setLocalPhotosActive] = useState(false);
   const [showCoupleExtras, setShowCoupleExtras] = useState(false);
@@ -230,28 +232,33 @@ export function GuidedWeddingStudio({
   const [confirmDeleteStoryId, setConfirmDeleteStoryId] = useState<string | null>(null);
   const [confirmDeleteGiftId, setConfirmDeleteGiftId] = useState<string | null>(null);
 
-  const activeCardKey: GuidedCardKey = localPhotosActive
-    ? "photos"
-    : activeSection === "rsvp"
-      ? "gift"
-      : activeSection;
+  const visibleCards = hidePhotosCard
+    ? GUIDED_CARDS.filter((c) => c.key !== "photos")
+    : GUIDED_CARDS;
+
+  const activeCardKey: GuidedCardKey =
+    localPhotosActive && !hidePhotosCard
+      ? "photos"
+      : activeSection === "rsvp"
+        ? "gift"
+        : activeSection;
 
   const activeCardIndex = Math.max(
     0,
-    GUIDED_CARDS.findIndex((c) => c.key === activeCardKey)
+    visibleCards.findIndex((c) => c.key === activeCardKey)
   );
-  const activeCard = GUIDED_CARDS[activeCardIndex] ?? GUIDED_CARDS[0]!;
-  const prevCard = activeCardIndex > 0 ? GUIDED_CARDS[activeCardIndex - 1] : null;
+  const activeCard = visibleCards[activeCardIndex] ?? visibleCards[0]!;
+  const prevCard = activeCardIndex > 0 ? visibleCards[activeCardIndex - 1] : null;
   const nextCard =
-    activeCardIndex < GUIDED_CARDS.length - 1 ? GUIDED_CARDS[activeCardIndex + 1] : null;
+    activeCardIndex < visibleCards.length - 1 ? visibleCards[activeCardIndex + 1] : null;
 
   const selectCard = (key: GuidedCardKey) => {
-    if (key === "photos") {
+    if (key === "photos" && !hidePhotosCard) {
       setLocalPhotosActive(true);
       return;
     }
     setLocalPhotosActive(false);
-    const meta = GUIDED_CARDS.find((c) => c.key === key);
+    const meta = visibleCards.find((c) => c.key === key);
     if (meta) onChangeSection(meta.sectionKey);
   };
 
@@ -525,7 +532,7 @@ export function GuidedWeddingStudio({
           aria-label="Bagian undangan"
           className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar"
         >
-          {GUIDED_CARDS.map((card) => {
+          {visibleCards.map((card) => {
             const active = activeCardKey === card.key;
             const done = isCardDone(card.key);
             const Icon = card.Icon;

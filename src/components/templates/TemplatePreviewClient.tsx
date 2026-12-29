@@ -51,7 +51,7 @@ export function TemplatePreviewClient({
           <div className="flex items-center gap-2.5 sm:gap-4 min-w-0 flex-1">
             <Link
               href={backHref}
-              className="inline-flex items-center justify-center gap-1.5 min-h-[38px] min-w-[38px] px-2.5 sm:px-3.5 border border-[var(--surface-ink-border)] text-[var(--surface-ink-muted)] hover:text-[var(--surface-ink-fg)] hover:border-[var(--accent-muted)] font-body text-xs whitespace-nowrap shrink-0 transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[44px] sm:min-h-[38px] sm:min-w-[38px] px-2.5 sm:px-3.5 border border-[var(--surface-ink-border)] text-[var(--surface-ink-muted)] hover:text-[var(--surface-ink-fg)] hover:border-[var(--accent-muted)] font-body text-xs whitespace-nowrap shrink-0 transition-colors"
               aria-label={backLabel}
             >
               <ArrowLeft size={14} aria-hidden="true" />
@@ -115,7 +115,7 @@ export function TemplatePreviewClient({
 
             <Link
               href={useTemplateHref}
-              className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 px-3.5 lg:px-5 py-2 min-h-[38px] sm:min-h-[40px] bg-[var(--surface-ink-fg)] text-[var(--surface-ink)] hover:bg-[var(--accent-muted)] font-body text-xs font-medium tracking-[0.06em] transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 px-3.5 lg:px-5 py-2 min-h-[44px] sm:min-h-[40px] bg-[var(--surface-ink-fg)] text-[var(--surface-ink)] hover:bg-[var(--accent-muted)] font-body text-xs font-medium tracking-[0.06em] transition-colors"
             >
               <span className="lg:hidden">Pakai</span>
               <span className="hidden lg:inline">Pakai Desain Ini</span>
@@ -127,7 +127,7 @@ export function TemplatePreviewClient({
 
       <div className="flex-1 min-h-0 flex justify-center p-0 sm:p-6">
         <div
-          className={`relative isolate bg-[var(--bg-primary)] transition-[max-width] duration-200 overflow-y-auto overflow-x-clip h-[calc(100dvh-59px)] sm:h-[calc(100dvh-109px)] ${
+          className={`relative isolate bg-[var(--bg-primary)] transition-[max-width] duration-200 overflow-y-auto overflow-x-clip h-[calc(100dvh-65px)] sm:h-[calc(100dvh-109px)] ${
             viewport === "mobile"
               ? "w-full max-w-[390px] sm:border border-[var(--border)] shadow-lg"
               : viewport === "tablet"

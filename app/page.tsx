@@ -110,46 +110,46 @@ export default async function KalaNikahHomePage() {
 
       <main className="flex-1">
         {/* 1. Hero — Warm Workspace Masthead */}
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-14 md:pt-14 md:pb-20">
-          <div className="grid gap-10 lg:grid-cols-12 items-stretch">
-            <div className="lg:col-span-6 flex flex-col justify-center space-y-5">
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-10 md:pt-14 md:pb-20">
+          <div className="grid gap-7 lg:gap-10 lg:grid-cols-12 items-stretch">
+            <div className="lg:col-span-6 flex flex-col justify-center space-y-4 sm:space-y-5">
               <p className="text-xs font-medium text-[var(--accent-text)]">
                 Studio Undangan Pernikahan Digital
               </p>
               <h1
-                className="font-semibold tracking-[-0.03em] leading-[1.08] text-[var(--ws-text)] max-w-xl"
+                className="font-semibold tracking-[-0.03em] leading-[1.1] text-[var(--ws-text)] max-w-xl"
                 style={{
-                  fontSize: "clamp(2.25rem, 4.4vw, 3.5rem)",
+                  fontSize: "clamp(1.875rem, 4.4vw, 3.5rem)",
                   textWrap: "balance",
                 }}
               >
                 Rangkai undangan pernikahan yang terasa personal sejak pandangan pertama.
               </h1>
-              <p className="text-base text-[var(--ws-text-secondary)] leading-relaxed max-w-[50ch]">
+              <p className="text-sm sm:text-base text-[var(--ws-text-secondary)] leading-relaxed max-w-[50ch]">
                 Setiap pasangan membawa cerita yang berbeda. Susun undangan gratis bersama pasangan,
                 lengkapi foto dan musik pilihan, lalu bagikan saat semuanya terasa tepat.
               </p>
-              <div className="pt-2 flex flex-wrap items-center gap-3">
+              <div className="pt-1 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3">
                 <Link
                   href="/templates"
-                  className="ws-btn-primary min-h-[48px] px-6 whitespace-nowrap shrink-0"
+                  className="ws-btn-primary min-h-[48px] px-6 justify-center whitespace-nowrap shrink-0"
                 >
                   Mulai Buat Gratis
                   <ArrowRight size={15} strokeWidth={1.8} aria-hidden="true" />
                 </Link>
                 <Link
                   href="/i/nadia-dimas"
-                  className="ws-btn-secondary min-h-[48px] px-5 whitespace-nowrap shrink-0"
+                  className="ws-btn-secondary min-h-[48px] px-5 justify-center whitespace-nowrap shrink-0"
                 >
                   Lihat Contoh Live
                 </Link>
               </div>
-              <p className="pt-5 border-t border-[var(--ws-border-subtle)] text-xs text-[var(--ws-text-muted)] max-w-lg">
+              <p className="pt-4 border-t border-[var(--ws-border-subtle)] text-xs text-[var(--ws-text-muted)] max-w-lg">
                 Coba gratis tanpa batas waktu · Tanpa langganan bulanan · Aktif 12 bulan sejak tayang
               </p>
             </div>
 
-            <div className="lg:col-span-6 grid grid-cols-12 gap-3 sm:gap-4 items-stretch min-h-[340px] lg:min-h-[480px]">
+            <div className="lg:col-span-6 grid grid-cols-12 gap-3 sm:gap-4 items-stretch min-h-[260px] sm:min-h-[340px] lg:min-h-[480px]">
               <div className="col-span-8 relative overflow-hidden rounded-2xl bg-[var(--ws-soft)] shadow-[var(--ws-shadow-card)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -162,16 +162,16 @@ export default async function KalaNikahHomePage() {
                   referrerPolicy="no-referrer"
                   className="h-full w-full object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-end p-5 sm:p-6 text-white">
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-end p-4 sm:p-6 text-white">
                   <p className="text-xs opacity-85">
                     Contoh Langsung · Botanical Sage
                   </p>
-                  <p className="font-editorial-specimen italic text-3xl sm:text-4xl leading-tight mt-0.5">
+                  <p className="font-editorial-specimen italic text-2xl sm:text-4xl leading-tight mt-0.5">
                     Nadia &amp; Dimas
                   </p>
                   <Link
                     href="/i/nadia-dimas"
-                    className="mt-2 inline-flex items-center min-h-[36px] text-xs font-medium underline underline-offset-4 hover:opacity-80 w-fit whitespace-nowrap"
+                    className="mt-1 inline-flex items-center min-h-[44px] sm:min-h-[36px] text-xs font-medium underline underline-offset-4 hover:opacity-80 w-fit whitespace-nowrap"
                   >
                     Buka undangan contoh
                   </Link>
@@ -229,7 +229,7 @@ export default async function KalaNikahHomePage() {
           id="templates"
           className="border-t border-[var(--ws-border-subtle)] bg-[var(--ws-surface)]"
         >
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 md:py-20 space-y-10">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 md:py-20 space-y-7 md:space-y-10">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div className="space-y-1.5 max-w-xl">
                 <p className="text-xs font-medium text-[var(--accent-text)]">
@@ -241,7 +241,7 @@ export default async function KalaNikahHomePage() {
               </div>
               <Link
                 href="/templates"
-                className="ws-btn-secondary !min-h-[40px] !px-4 whitespace-nowrap shrink-0"
+                className="ws-btn-secondary !min-h-[44px] sm:!min-h-[40px] !px-4 whitespace-nowrap shrink-0"
               >
                 Jelajahi {TEMPLATE_CATALOG.length} desain
                 <ArrowRight size={14} aria-hidden="true" />
@@ -292,17 +292,17 @@ export default async function KalaNikahHomePage() {
                       {leadTemplate.description}
                     </p>
                   </div>
-                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 pt-1">
                     <Link
                       href={`/dashboard?template=${encodeURIComponent(leadTemplate.slug)}`}
-                      className="ws-btn-primary whitespace-nowrap"
+                      className="ws-btn-primary min-h-[44px] justify-center whitespace-nowrap"
                     >
                       Pilih Desain Ini
                       <ArrowRight size={14} aria-hidden="true" />
                     </Link>
                     <Link
                       href={`/templates/${leadTemplate.slug}`}
-                      className="ws-btn-secondary whitespace-nowrap"
+                      className="ws-btn-secondary min-h-[44px] justify-center whitespace-nowrap"
                     >
                       Lihat pratinjau penuh
                     </Link>
@@ -345,16 +345,16 @@ export default async function KalaNikahHomePage() {
                         <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed line-clamp-2">
                           {item.description}
                         </p>
-                        <div className="pt-1 flex flex-wrap items-center gap-3 text-xs font-medium">
+                        <div className="pt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium">
                           <Link
                             href={`/templates/${item.slug}`}
-                            className="inline-flex items-center min-h-[36px] text-[var(--ws-text)] hover:text-[var(--accent-text)] underline underline-offset-4 whitespace-nowrap"
+                            className="inline-flex items-center min-h-[44px] sm:min-h-[36px] text-[var(--ws-text)] hover:text-[var(--accent-text)] underline underline-offset-4 whitespace-nowrap"
                           >
                             Lihat contoh
                           </Link>
                           <Link
                             href={`/dashboard?template=${encodeURIComponent(item.slug)}`}
-                            className="inline-flex items-center min-h-[36px] text-[var(--accent-text)] hover:underline whitespace-nowrap"
+                            className="inline-flex items-center min-h-[44px] sm:min-h-[36px] text-[var(--accent-text)] hover:underline whitespace-nowrap"
                           >
                             Pakai desain
                           </Link>
@@ -381,7 +381,7 @@ export default async function KalaNikahHomePage() {
                 <p className="text-xs font-medium text-[var(--ws-text-muted)]">
                   Lainnya dari koleksi kami
                 </p>
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
                   {stripTemplates.map((item) => {
                     const palette = themes[item.theme];
                     return (
@@ -406,7 +406,7 @@ export default async function KalaNikahHomePage() {
                             className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.03]"
                           />
                         </div>
-                        <div className="p-3.5 flex items-baseline justify-between gap-2">
+                        <div className="p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-baseline justify-between gap-0.5 sm:gap-2">
                           <span className="text-sm font-semibold text-[var(--ws-text)] group-hover:text-[var(--accent-text)] transition-colors truncate">
                             {item.label}
                           </span>
@@ -425,22 +425,22 @@ export default async function KalaNikahHomePage() {
 
         {/* 3. Espresso-Ink Craft Band — Warm Contrast Chapter */}
         <section className="bg-[var(--surface-ink)] text-[var(--surface-ink-fg)]">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 md:py-20 grid gap-10 lg:grid-cols-12 items-center">
-            <div className="lg:col-span-7 space-y-6">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 md:py-20 grid gap-7 lg:gap-10 lg:grid-cols-12 items-center">
+            <div className="lg:col-span-7 space-y-5 sm:space-y-6">
               <div className="space-y-2.5 max-w-xl">
                 <p className="text-xs font-medium text-[var(--accent-muted)]">
                   Dirancang dengan Teliti
                 </p>
-                <h2 className="text-3xl sm:text-4xl font-semibold tracking-[-0.025em] leading-[1.12] text-[var(--surface-ink-fg)]">
+                <h2 className="text-2xl sm:text-4xl font-semibold tracking-[-0.025em] leading-[1.12] text-[var(--surface-ink-fg)]">
                   Detail kecil yang membuat undangan terasa hidup.
                 </h2>
               </div>
 
-              <div className="grid sm:grid-cols-2 gap-4">
+              <div className="grid sm:grid-cols-2 gap-3 sm:gap-4">
                 {CRAFT_PILLARS.map((item) => (
                   <div
                     key={item.index}
-                    className="rounded-2xl border border-[var(--surface-ink-border)] bg-white/[0.03] p-5 space-y-2"
+                    className="rounded-2xl border border-[var(--surface-ink-border)] bg-white/[0.03] p-4 sm:p-5 space-y-1.5 sm:space-y-2"
                   >
                     <span className="text-xs font-semibold text-[var(--accent-muted)] tabular-nums block">
                       {item.index}
@@ -481,7 +481,7 @@ export default async function KalaNikahHomePage() {
 
         {/* 4. How It Works — Warm Soft Surface with Cards */}
         <section className="bg-[var(--ws-soft)] border-b border-[var(--ws-border-subtle)]">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 md:py-20 space-y-8">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 md:py-20 space-y-6 md:space-y-8">
             <div className="max-w-xl space-y-1.5">
               <p className="text-xs font-medium text-[var(--accent-text)]">
                 Alur Pembuatan
@@ -491,9 +491,9 @@ export default async function KalaNikahHomePage() {
               </h2>
             </div>
 
-            <ol className="grid gap-5 md:grid-cols-3">
+            <ol className="grid gap-4 md:gap-5 md:grid-cols-3">
               {WORKFLOW_STEPS.map((item) => (
-                <li key={item.step} className="ws-card p-6 space-y-2.5">
+                <li key={item.step} className="ws-card p-5 sm:p-6 space-y-2">
                   <p className="text-xs font-semibold text-[var(--accent-text)] tabular-nums">
                     Langkah {item.step.replace(".", "")}
                   </p>
@@ -510,7 +510,7 @@ export default async function KalaNikahHomePage() {
         </section>
 
         {/* 5. Pricing — Rounded Workspace Cards */}
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14 md:py-20 space-y-8">
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-10 md:py-20 space-y-6 md:space-y-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="space-y-1.5 max-w-xl">
               <p className="text-xs font-medium text-[var(--accent-text)]">
@@ -522,7 +522,7 @@ export default async function KalaNikahHomePage() {
             </div>
             <Link
               href="/pricing"
-              className="ws-btn-secondary !min-h-[40px] !px-4 whitespace-nowrap shrink-0"
+              className="ws-btn-secondary !min-h-[44px] sm:!min-h-[40px] !px-4 whitespace-nowrap shrink-0"
             >
               Bandingkan rincian paket
               <ArrowRight size={14} aria-hidden="true" />
@@ -600,7 +600,7 @@ export default async function KalaNikahHomePage() {
                     </Link>
                     <Link
                       href="/business"
-                      className="text-xs font-medium text-[var(--ws-text-secondary)] underline underline-offset-4 hover:text-[var(--ws-text)] whitespace-nowrap"
+                      className="inline-flex items-center min-h-[44px] sm:min-h-0 text-xs font-medium text-[var(--ws-text-secondary)] underline underline-offset-4 hover:text-[var(--ws-text)]"
                     >
                       Kelola banyak undangan klien (Reseller / WO) →
                     </Link>
@@ -613,7 +613,7 @@ export default async function KalaNikahHomePage() {
 
         {/* 6. Short FAQ — Rounded Accordion Card */}
         <section id="faq" className="border-t border-[var(--ws-border-subtle)] bg-[var(--ws-surface)]">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 py-14 md:py-20 space-y-6">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 md:py-20 space-y-5 md:space-y-6">
             <div className="space-y-1.5 max-w-xl">
               <p className="text-xs font-medium text-[var(--accent-text)]">
                 Pertanyaan Umum
@@ -645,8 +645,8 @@ export default async function KalaNikahHomePage() {
         </section>
 
         {/* 7. Closing Invitation Card */}
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14 md:py-20">
-          <div className="ws-card p-6 sm:p-8 md:p-10 grid gap-8 md:grid-cols-12 items-center">
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-10 md:py-20">
+          <div className="ws-card p-5 sm:p-8 md:p-10 grid gap-6 md:gap-8 md:grid-cols-12 items-center">
             <div className="md:col-span-4 hidden md:block">
               <div className="aspect-[4/3] overflow-hidden rounded-xl bg-[var(--ws-soft)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -662,7 +662,7 @@ export default async function KalaNikahHomePage() {
                 />
               </div>
             </div>
-            <div className="md:col-span-8 flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <div className="md:col-span-8 flex flex-col md:flex-row md:items-end justify-between gap-5 md:gap-6">
               <div className="space-y-2 max-w-xl">
                 <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-[-0.025em] text-[var(--ws-text)] leading-tight">
                   Siap merangkai undangan untuk hari baik Anda?
@@ -673,7 +673,7 @@ export default async function KalaNikahHomePage() {
               </div>
               <Link
                 href="/templates"
-                className="ws-btn-primary min-h-[48px] px-6 whitespace-nowrap shrink-0"
+                className="ws-btn-primary min-h-[48px] px-6 w-full sm:w-auto justify-center whitespace-nowrap shrink-0"
               >
                 Mulai Buat Gratis
                 <ArrowRight size={15} strokeWidth={1.8} aria-hidden="true" />

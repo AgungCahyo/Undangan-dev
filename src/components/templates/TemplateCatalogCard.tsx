@@ -86,7 +86,7 @@ export const TemplateCatalogCard = memo(function TemplateCatalogCard({
         </div>
       ) : null}
       {selected ? (
-        <span className="absolute top-3 right-3 rounded-lg bg-[var(--ws-primary)] text-white px-2.5 py-1 text-[11px] font-medium shadow-sm">
+        <span className="absolute top-3 right-3 rounded-lg bg-[var(--ws-primary)] text-white px-2.5 py-1 text-xs font-medium shadow-sm">
           {selectedBadgeLabel}
         </span>
       ) : null}
@@ -119,7 +119,7 @@ export const TemplateCatalogCard = memo(function TemplateCatalogCard({
           </div>
         )}
 
-        <div className="p-4 sm:p-5 pb-3 space-y-2">
+        <div className="p-3.5 sm:p-5 pb-2.5 sm:pb-3 space-y-2">
           <div className="flex items-center justify-between gap-2 text-xs text-[var(--ws-text-muted)]">
             <span className="truncate">
               {showTierBadge ? (
@@ -168,7 +168,7 @@ export const TemplateCatalogCard = memo(function TemplateCatalogCard({
         </div>
       </div>
 
-      <div className="px-4 sm:px-5 py-3.5 border-t border-[var(--ws-border-subtle)] flex flex-wrap items-center justify-between gap-3">
+      <div className="px-3.5 sm:px-5 py-2.5 sm:py-3.5 border-t border-[var(--ws-border-subtle)] flex flex-wrap items-center justify-between gap-3">
         {actions}
       </div>
     </article>

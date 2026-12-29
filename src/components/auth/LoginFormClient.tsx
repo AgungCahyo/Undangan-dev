@@ -265,13 +265,13 @@ export function LoginFormClient({
       </aside>
 
       {/* Form canvas */}
-      <div className="lg:col-span-7 xl:col-span-6 flex items-center justify-center px-5 sm:px-8 py-12 sm:py-16">
-        <div className="w-full max-w-md space-y-7">
+      <div className="lg:col-span-7 xl:col-span-6 flex items-center justify-center px-4 sm:px-8 py-8 sm:py-16">
+        <div className="w-full max-w-md space-y-5 sm:space-y-7">
           {/* 1. Identity + 2. Title & short description */}
           <header className="space-y-2 text-center lg:text-left">
             <Link
               href="/"
-              className="lg:hidden text-xl font-semibold tracking-[-0.025em] text-[var(--ws-text)] hover:text-[var(--accent-text)] transition-colors inline-block"
+              className="lg:hidden inline-flex items-center min-h-[44px] text-xl font-semibold tracking-[-0.025em] text-[var(--ws-text)] hover:text-[var(--accent-text)] transition-colors"
             >
               {BRAND_NAME}
             </Link>
@@ -318,7 +318,7 @@ export function LoginFormClient({
             {/* 4. Visual divider */}
             <div className="relative flex items-center" role="separator" aria-label="atau">
               <div className="flex-1 border-t border-[var(--border-subtle)]" />
-              <span className="px-3 font-body text-[11px] text-[var(--text-tertiary)] uppercase tracking-[0.14em] whitespace-nowrap">
+              <span className="px-3 font-body text-xs text-[var(--text-tertiary)] uppercase tracking-[0.08em] whitespace-nowrap">
                 {mode === "signup" ? "atau daftar dengan email" : "atau masuk dengan email"}
               </span>
               <div className="flex-1 border-t border-[var(--border-subtle)]" />
@@ -340,7 +340,7 @@ export function LoginFormClient({
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="Mis. Nadia Putri"
                     maxLength={100}
-                    className="ws-input !text-base sm:!text-sm"
+                    className="ws-input min-h-[44px] !text-base sm:!text-sm"
                     disabled={loading}
                   />
                 </div>
@@ -361,7 +361,7 @@ export function LoginFormClient({
                   onChange={(e) => setEmail(e.target.value)}
                   onBlur={() => setEmailTouched(true)}
                   placeholder="nama@email.com"
-                  className="ws-input !text-base sm:!text-sm"
+                  className="ws-input min-h-[44px] !text-base sm:!text-sm"
                   disabled={loading}
                 />
                 {emailInvalid ? (
@@ -389,14 +389,14 @@ export function LoginFormClient({
                         ? `Minimal ${MIN_PASSWORD_LENGTH} karakter`
                         : "Masukkan kata sandi"
                     }
-                    className="ws-input !text-base sm:!text-sm pr-11"
+                    className="ws-input min-h-[44px] !text-base sm:!text-sm pr-12"
                     disabled={loading}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
                     aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-                    className="absolute right-0 top-0 h-full px-3 flex items-center text-[var(--ws-text-muted)] hover:text-[var(--ws-text)]"
+                    className="absolute right-0 top-0 h-full min-w-[44px] px-3 flex items-center justify-center text-[var(--ws-text-muted)] hover:text-[var(--ws-text)]"
                   >
                     {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
                   </button>
@@ -421,7 +421,7 @@ export function LoginFormClient({
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="Ulangi kata sandi Anda"
-                      className="ws-input !text-base sm:!text-sm pr-11"
+                      className="ws-input min-h-[44px] !text-base sm:!text-sm pr-12"
                       disabled={loading}
                     />
                     <button
@@ -432,7 +432,7 @@ export function LoginFormClient({
                           ? "Sembunyikan konfirmasi kata sandi"
                           : "Tampilkan konfirmasi kata sandi"
                       }
-                      className="absolute right-0 top-0 h-full px-3 flex items-center text-[var(--ws-text-muted)] hover:text-[var(--ws-text)]"
+                      className="absolute right-0 top-0 h-full min-w-[44px] px-3 flex items-center justify-center text-[var(--ws-text-muted)] hover:text-[var(--ws-text)]"
                     >
                       {showConfirm ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
                     </button>
@@ -448,18 +448,18 @@ export function LoginFormClient({
               {/* 6. Forgot password link & quiet session note */}
               {mode === "signin" ? (
                 <div className="flex items-center justify-between gap-3 pt-0.5">
-                  <span className="font-body text-[11px] text-[var(--text-tertiary)]">
+                  <span className="font-body text-xs text-[var(--text-tertiary)]">
                     Sesi tersimpan aman otomatis
                   </span>
                   <Link
                     href="/forgot-password"
-                    className="inline-flex items-center min-h-[32px] font-body text-xs text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)] whitespace-nowrap"
+                    className="inline-flex items-center min-h-[44px] sm:min-h-[32px] font-body text-xs text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)] whitespace-nowrap"
                   >
                     Lupa kata sandi?
                   </Link>
                 </div>
               ) : (
-                <p className="font-body text-[11px] text-[var(--text-tertiary)] leading-relaxed pt-0.5">
+                <p className="font-body text-xs text-[var(--text-tertiary)] leading-relaxed pt-0.5">
                   Akun baru dibuat sebagai akun Personal. Pengajuan program Reseller dapat dilakukan
                   terpisah setelah masuk melalui menu Program Reseller.
                 </p>
@@ -477,7 +477,7 @@ export function LoginFormClient({
                         type="button"
                         disabled={resending}
                         onClick={() => void handleResendVerification()}
-                        className="font-body text-xs font-medium underline underline-offset-4 hover:opacity-80 disabled:opacity-50"
+                        className="inline-flex items-center min-h-[44px] sm:min-h-0 font-body text-xs font-medium underline underline-offset-4 hover:opacity-80 disabled:opacity-50"
                       >
                         {resending ? "Mengirim ulang..." : "Kirim ulang email verifikasi"}
                       </button>
@@ -518,13 +518,13 @@ export function LoginFormClient({
 
             {/* 8. Register / Login switch link */}
             {allowSignUp ? (
-              <p className="text-center font-body text-xs sm:text-sm text-[var(--text-secondary)]">
+              <p className="text-center font-body text-sm text-[var(--text-secondary)]">
                 {mode === "signup" ? (
                   <>
                     Sudah punya akun?{" "}
                     <Link
                       href={loginHref}
-                      className="font-medium text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent)]"
+                      className="inline-flex items-center min-h-[44px] sm:min-h-0 font-medium text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent)]"
                     >
                       Masuk di sini
                     </Link>
@@ -534,7 +534,7 @@ export function LoginFormClient({
                     Belum punya akun?{" "}
                     <Link
                       href={registerHref}
-                      className="font-medium text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent)]"
+                      className="inline-flex items-center min-h-[44px] sm:min-h-0 font-medium text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent)]"
                     >
                       Daftar gratis
                     </Link>
@@ -545,13 +545,13 @@ export function LoginFormClient({
           </div>
         )}
 
-        <footer className="pt-4 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 text-xs font-body text-[var(--text-tertiary)]">
-          <Link href="/" className="hover:text-[var(--text-primary)] transition-colors">
+        <footer className="pt-3 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 text-xs font-body text-[var(--text-tertiary)]">
+          <Link href="/" className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-[var(--text-primary)] transition-colors">
             ← Beranda
           </Link>
           <Link
             href="/i/nadia-dimas"
-            className="hover:text-[var(--text-primary)] transition-colors"
+            className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-[var(--text-primary)] transition-colors"
           >
             Lihat Contoh Undangan →
           </Link>

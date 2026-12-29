@@ -28,7 +28,7 @@ export function PasswordStrengthChecklist({ password }: { password: string }) {
 
   return (
     <div className="mt-2.5 space-y-2" aria-live="polite">
-      <div className="flex items-center justify-between gap-2 text-[11px] font-body text-[var(--text-tertiary)]">
+      <div className="flex items-center justify-between gap-2 text-xs font-body text-[var(--text-tertiary)]">
         <span>Kekuatan kata sandi</span>
         <span
           className={
@@ -56,7 +56,7 @@ export function PasswordStrengthChecklist({ password }: { password: string }) {
         {checks.map((c) => (
           <li
             key={c.label}
-            className={`flex items-center gap-1.5 text-[11px] font-body ${
+            className={`flex items-center gap-1.5 text-xs font-body ${
               c.ok ? "text-[var(--status-success)]" : "text-[var(--text-tertiary)]"
             }`}
           >

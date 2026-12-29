@@ -26,14 +26,14 @@ export function TemplatesGalleryClient({
       <>
         <Link
           href={`/templates/${item.slug}`}
-          className="inline-flex items-center gap-1.5 min-h-[40px] text-sm font-medium text-[var(--ws-text)] hover:text-[var(--accent-text)] whitespace-nowrap transition-colors"
+          className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[40px] text-sm font-medium text-[var(--ws-text)] hover:text-[var(--accent-text)] whitespace-nowrap transition-colors"
         >
           <Eye size={14} aria-hidden="true" />
           Lihat contoh
         </Link>
         <Link
           href={`/dashboard?template=${encodeURIComponent(item.slug)}`}
-          className="inline-flex items-center gap-1.5 min-h-[40px] text-sm font-semibold text-[var(--accent-text)] hover:text-[var(--ws-text)] whitespace-nowrap transition-colors"
+          className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[40px] text-sm font-semibold text-[var(--accent-text)] hover:text-[var(--ws-text)] whitespace-nowrap transition-colors"
         >
           Pilih desain
           <ArrowRight size={13} aria-hidden="true" />
@@ -49,13 +49,13 @@ export function TemplatesGalleryClient({
 
       <main className="flex-1">
         {/* Collection Masthead */}
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-10 md:pt-12 md:pb-12 space-y-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 pb-6 border-b border-[var(--ws-border-subtle)]">
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-7 md:pt-12 md:pb-12 space-y-6 md:space-y-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 md:gap-5 pb-5 border-b border-[var(--ws-border-subtle)]">
             <div className="space-y-2 max-w-2xl">
               <p className="text-xs font-medium text-[var(--accent-text)]">
                 Katalog Desain KalaNikah
               </p>
-              <h1 className="text-3xl sm:text-4xl font-semibold tracking-[-0.025em] leading-[1.12] text-[var(--ws-text)]">
+              <h1 className="text-2xl sm:text-4xl font-semibold tracking-[-0.025em] leading-[1.12] text-[var(--ws-text)]">
                 Koleksi desain yang dirancang untuk dikenang.
               </h1>
             </div>
@@ -67,7 +67,7 @@ export function TemplatesGalleryClient({
 
           {/* Spotlight Card */}
           {featured && featuredPalette ? (
-            <div className="ws-card grid gap-7 lg:grid-cols-12 items-center p-5 sm:p-7">
+            <div className="ws-card grid gap-5 lg:gap-7 lg:grid-cols-12 items-center p-4 sm:p-7">
               <Link
                 href={`/templates/${featured.slug}`}
                 className="lg:col-span-7 block group overflow-hidden rounded-xl aspect-[4/3] bg-[var(--ws-soft)]"
@@ -112,17 +112,17 @@ export function TemplatesGalleryClient({
                     Tipografi: {featured.fontPairing}
                   </p>
                 ) : null}
-                <div className="pt-2 flex flex-wrap items-center gap-3">
+                <div className="pt-2 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3">
                   <Link
                     href={`/dashboard?template=${encodeURIComponent(featured.slug)}`}
-                    className="ws-btn-primary whitespace-nowrap"
+                    className="ws-btn-primary min-h-[44px] justify-center whitespace-nowrap"
                   >
                     Pilih Desain Ini
                     <ArrowRight size={14} aria-hidden="true" />
                   </Link>
                   <Link
                     href={`/templates/${featured.slug}`}
-                    className="ws-btn-secondary whitespace-nowrap"
+                    className="ws-btn-secondary min-h-[44px] justify-center whitespace-nowrap"
                   >
                     Lihat pratinjau penuh
                   </Link>
@@ -132,7 +132,7 @@ export function TemplatesGalleryClient({
           ) : null}
         </section>
 
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-16 md:pb-24">
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-12 md:pb-24">
           <TemplateCatalogBrowser items={items} renderActions={renderActions} />
         </section>
       </main>

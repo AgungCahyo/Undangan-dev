@@ -77,11 +77,11 @@ function PlanLedger({ pkg }: { pkg: PackageCatalogItem }) {
 
   return (
     <article
-      className={`ws-card min-w-0 flex flex-col p-6 md:p-8 ${
+      className={`ws-card min-w-0 flex flex-col p-5 md:p-8 ${
         pkg.isFeatured ? "border-[var(--ws-primary)]/30" : ""
       }`}
     >
-      <div className="space-y-2 pb-5 border-b border-[var(--ws-border-subtle)]">
+      <div className="space-y-2 pb-4 sm:pb-5 border-b border-[var(--ws-border-subtle)]">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[var(--ws-text)] min-w-0">
             {pkg.name}
@@ -92,12 +92,12 @@ function PlanLedger({ pkg }: { pkg: PackageCatalogItem }) {
             </span>
           )}
         </div>
-        <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed min-h-[42px]">
+        <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed sm:min-h-[42px]">
           {pkg.tagline}
         </p>
       </div>
 
-      <div className="py-6 border-b border-[var(--ws-border-subtle)] flex flex-wrap items-baseline justify-between gap-4">
+      <div className="py-4 sm:py-6 border-b border-[var(--ws-border-subtle)] flex flex-wrap items-baseline justify-between gap-4">
         <div>
           <p className="text-3xl sm:text-4xl font-semibold tracking-[-0.025em] text-[var(--ws-text)] tabular-nums leading-none">
             {formatIdr(pkg.priceIdr)}
@@ -125,8 +125,8 @@ function PlanLedger({ pkg }: { pkg: PackageCatalogItem }) {
         </dl>
       </div>
 
-      <div className="py-6 space-y-4 flex-1">
-        <ul className="space-y-3">
+      <div className="py-4 sm:py-6 space-y-3 sm:space-y-4 flex-1">
+        <ul className="space-y-2.5 sm:space-y-3">
           {highlights.slice(0, 7).map((label) => (
             <li
               key={label}
@@ -144,7 +144,7 @@ function PlanLedger({ pkg }: { pkg: PackageCatalogItem }) {
         </ul>
         <a
           href="#detail-fitur"
-          className="inline-flex items-center min-h-[36px] text-xs font-medium text-[var(--ws-text-muted)] underline underline-offset-4 hover:text-[var(--ws-text)]"
+          className="inline-flex items-center min-h-[44px] sm:min-h-[36px] text-xs font-medium text-[var(--ws-text-muted)] underline underline-offset-4 hover:text-[var(--ws-text)]"
         >
           Lihat detail perbandingan
         </a>
@@ -198,7 +198,7 @@ function AddonLedgerRow({ pkg }: { pkg: PackageCatalogItem }) {
         </div>
         <Link
           href="/dashboard?view=invitations"
-          className="ws-btn-secondary whitespace-nowrap shrink-0"
+          className="ws-btn-secondary min-h-[44px] w-full sm:w-auto justify-center whitespace-nowrap shrink-0"
         >
           Kelola di Undangan Saya
         </Link>
@@ -221,23 +221,23 @@ export default async function PricingPage() {
 
       {/* Warm Espresso Masthead */}
       <section className="bg-[var(--surface-ink)] text-[var(--surface-ink-fg)] border-b border-[var(--surface-ink-border)]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16 grid gap-8 md:grid-cols-12 items-end">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-16 grid gap-5 md:gap-8 md:grid-cols-12 items-end">
           <div className="md:col-span-8 space-y-3">
             <p className="text-xs font-medium text-[var(--accent-muted)]">
               Harga transparan · Tanpa langganan bulanan
             </p>
-            <h1 className="text-3xl sm:text-4xl md:text-5xl font-semibold leading-[1.1] tracking-[-0.025em] text-[var(--surface-ink-fg)]">
+            <h1 className="text-2xl sm:text-4xl md:text-5xl font-semibold leading-[1.1] tracking-[-0.025em] text-[var(--surface-ink-fg)]">
               Rancang gratis. Bayar per undangan saat siap ditayangkan.
             </h1>
           </div>
-          <div className="md:col-span-4 space-y-4">
+          <div className="md:col-span-4 space-y-3 sm:space-y-4">
             <p className="text-sm text-[var(--surface-ink-muted)] leading-relaxed">
               Satu akun bebas membuat banyak draft. Setiap undangan memiliki masa aktif 12 bulan
               sejak publikasi berhasil dan bebas diedit tanpa biaya ulang.
             </p>
             <Link
               href="/templates"
-              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-[11px] bg-[var(--surface-ink-fg)] text-[var(--surface-ink)] text-sm font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-2 min-h-[44px] w-full sm:w-auto px-5 py-2.5 rounded-[11px] bg-[var(--surface-ink-fg)] text-[var(--surface-ink)] text-sm font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
             >
               Mulai Pilih Desain
               <ArrowRight size={14} aria-hidden="true" />
@@ -246,7 +246,7 @@ export default async function PricingPage() {
         </div>
       </section>
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 md:py-14 space-y-12">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-7 md:py-14 space-y-8 md:space-y-12">
         {/* Soft free-draft banner */}
         {freePlan && (
           <section
@@ -271,7 +271,7 @@ export default async function PricingPage() {
             </div>
             <Link
               href="/templates"
-              className="ws-btn-secondary whitespace-nowrap shrink-0"
+              className="ws-btn-secondary min-h-[44px] w-full sm:w-auto justify-center whitespace-nowrap shrink-0"
             >
               Coba Desain Gratis
               <ArrowRight size={14} strokeWidth={1.8} aria-hidden="true" />
@@ -300,7 +300,7 @@ export default async function PricingPage() {
             </span>
             <Link
               href="/business"
-              className="text-[var(--ws-text)] underline underline-offset-4 hover:text-[var(--accent-text)] font-medium whitespace-nowrap"
+              className="inline-flex items-center min-h-[44px] sm:min-h-0 text-[var(--ws-text)] underline underline-offset-4 hover:text-[var(--accent-text)] font-medium whitespace-nowrap"
             >
               Pelajari Program Reseller &rarr;
             </Link>
@@ -471,13 +471,13 @@ export default async function PricingPage() {
             <div className="pt-2 flex flex-wrap gap-4">
               <Link
                 href="/templates"
-                className="inline-flex items-center min-h-[36px] text-xs font-medium text-[var(--ws-text)] underline underline-offset-4 hover:text-[var(--accent-text)]"
+                className="inline-flex items-center min-h-[44px] sm:min-h-[36px] text-xs font-medium text-[var(--ws-text)] underline underline-offset-4 hover:text-[var(--accent-text)]"
               >
                 Lihat Desain
               </Link>
               <Link
                 href="/i/nadia-dimas"
-                className="inline-flex items-center min-h-[36px] text-xs font-medium text-[var(--ws-text)] underline underline-offset-4 hover:text-[var(--accent-text)]"
+                className="inline-flex items-center min-h-[44px] sm:min-h-[36px] text-xs font-medium text-[var(--ws-text)] underline underline-offset-4 hover:text-[var(--accent-text)]"
               >
                 Buka Contoh
               </Link>

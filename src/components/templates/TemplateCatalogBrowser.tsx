@@ -91,7 +91,7 @@ export function TemplateCatalogBrowser({
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => setCategory(cat.key)}
-                  className={`whitespace-nowrap shrink-0 px-3.5 min-h-[36px] rounded-[9px] text-[13px] transition-colors ${
+                  className={`whitespace-nowrap shrink-0 px-3.5 min-h-[44px] sm:min-h-[36px] rounded-[9px] text-sm sm:text-[13px] transition-colors ${
                     isSelected
                       ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
                       : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] font-medium"
@@ -117,7 +117,7 @@ export function TemplateCatalogBrowser({
                     type="button"
                     aria-pressed={isSelected}
                     onClick={() => setTierFilter(tf.key)}
-                    className={`whitespace-nowrap shrink-0 px-3 min-h-[36px] rounded-[9px] text-xs transition-colors ${
+                    className={`whitespace-nowrap shrink-0 px-3 min-h-[44px] sm:min-h-[36px] rounded-[9px] text-xs transition-colors ${
                       isSelected
                         ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
                         : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] font-medium"
@@ -144,14 +144,14 @@ export function TemplateCatalogBrowser({
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Cari gaya atau warna..."
               aria-label="Cari desain"
-              className="w-full min-h-[42px] rounded-[11px] border border-[var(--ws-border)] bg-[var(--ws-surface)] pl-9 pr-8 text-sm text-[var(--ws-text)] placeholder:text-[var(--ws-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--ws-accent)]/25"
+              className="w-full min-h-[44px] sm:min-h-[42px] rounded-[11px] border border-[var(--ws-border)] bg-[var(--ws-surface)] pl-9 pr-11 !text-base sm:!text-sm text-[var(--ws-text)] placeholder:text-[var(--ws-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--ws-accent)]/25"
             />
             {query ? (
               <button
                 type="button"
                 onClick={() => setQuery("")}
                 aria-label="Hapus pencarian"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--ws-text-muted)] hover:text-[var(--ws-text)]"
+                className="absolute right-0 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center text-[var(--ws-text-muted)] hover:text-[var(--ws-text)]"
               >
                 <X size={14} aria-hidden="true" />
               </button>
@@ -185,7 +185,7 @@ export function TemplateCatalogBrowser({
           }
         />
       ) : (
-        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((item, idx) => (
             <TemplateCatalogCard
               key={item.slug}

@@ -10,12 +10,12 @@ export function PublicFooter() {
 
   return (
     <footer className="border-t border-[var(--ws-border-subtle)] bg-[var(--ws-surface)]">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 md:py-14">
-        <div className="grid gap-10 md:grid-cols-12">
-          <div className="md:col-span-5 space-y-3 max-w-sm">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 md:py-14">
+        <div className="grid gap-7 md:gap-10 md:grid-cols-12">
+          <div className="md:col-span-5 space-y-2.5 max-w-sm">
             <Link
               href="/"
-              className="inline-block text-xl font-semibold tracking-[-0.025em] text-[var(--ws-text)]"
+              className="inline-flex items-center min-h-[44px] sm:min-h-0 text-xl font-semibold tracking-[-0.025em] text-[var(--ws-text)]"
             >
               {BRAND_NAME}
             </Link>
@@ -25,54 +25,54 @@ export function PublicFooter() {
             </p>
           </div>
 
-          <div className="md:col-span-3 space-y-3">
+          <div className="md:col-span-3 space-y-2">
             <p className="text-xs font-semibold text-[var(--ws-text)]">Jelajahi</p>
-            <nav aria-label="Navigasi produk" className="flex flex-col items-start gap-1">
+            <nav aria-label="Navigasi produk" className="flex flex-col items-start gap-0.5 sm:gap-1">
               <Link
                 href="/templates"
-                className="inline-flex items-center min-h-[36px] text-sm text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] transition-colors whitespace-nowrap"
+                className="inline-flex items-center min-h-[44px] sm:min-h-[36px] text-sm text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] transition-colors whitespace-nowrap"
               >
                 Koleksi Desain
               </Link>
               <Link
                 href="/i/nadia-dimas"
-                className="inline-flex items-center min-h-[36px] text-sm text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] transition-colors whitespace-nowrap"
+                className="inline-flex items-center min-h-[44px] sm:min-h-[36px] text-sm text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] transition-colors whitespace-nowrap"
               >
                 Contoh Undangan
               </Link>
               <Link
                 href="/pricing"
-                className="inline-flex items-center min-h-[36px] text-sm text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] transition-colors whitespace-nowrap"
+                className="inline-flex items-center min-h-[44px] sm:min-h-[36px] text-sm text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] transition-colors whitespace-nowrap"
               >
                 Harga &amp; Paket
               </Link>
               <Link
                 href="/business"
-                className="inline-flex items-center min-h-[36px] text-sm text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] transition-colors whitespace-nowrap"
+                className="inline-flex items-center min-h-[44px] sm:min-h-[36px] text-sm text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] transition-colors whitespace-nowrap"
               >
                 Program Reseller &amp; WO
               </Link>
             </nav>
           </div>
 
-          <div className="md:col-span-4 space-y-3">
+          <div className="md:col-span-4 space-y-2">
             <p className="text-xs font-semibold text-[var(--ws-text)]">Akun &amp; Studio</p>
-            <nav aria-label="Navigasi akun" className="flex flex-col items-start gap-1">
+            <nav aria-label="Navigasi akun" className="flex flex-col items-start gap-0.5 sm:gap-1">
               <Link
                 href="/register"
-                className="inline-flex items-center min-h-[36px] text-sm text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] transition-colors whitespace-nowrap"
+                className="inline-flex items-center min-h-[44px] sm:min-h-[36px] text-sm text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] transition-colors whitespace-nowrap"
               >
                 Buat Undangan Gratis
               </Link>
               <Link
                 href="/login"
-                className="inline-flex items-center min-h-[36px] text-sm text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] transition-colors whitespace-nowrap"
+                className="inline-flex items-center min-h-[44px] sm:min-h-[36px] text-sm text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] transition-colors whitespace-nowrap"
               >
                 Masuk ke Akun
               </Link>
               <Link
                 href="/dashboard"
-                className="inline-flex items-center min-h-[36px] text-sm text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] transition-colors whitespace-nowrap"
+                className="inline-flex items-center min-h-[44px] sm:min-h-[36px] text-sm text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] transition-colors whitespace-nowrap"
               >
                 Dashboard Undangan
               </Link>
@@ -80,7 +80,7 @@ export function PublicFooter() {
           </div>
         </div>
 
-        <div className="mt-10 pt-6 border-t border-[var(--ws-border-subtle)] flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--ws-text-muted)]">
+        <div className="mt-7 md:mt-10 pt-5 border-t border-[var(--ws-border-subtle)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ws-text-muted)]">
           <span>
             &copy; {year} {BRAND_NAME}. Dirancang untuk perayaan pernikahan di Indonesia.
           </span>

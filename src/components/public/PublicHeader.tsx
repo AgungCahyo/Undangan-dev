@@ -80,7 +80,7 @@ export function PublicHeader({ active }: PublicHeaderProps) {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3 sm:gap-8">
         <Link
           href="/"
-          className="text-lg font-semibold tracking-[-0.025em] text-[var(--ws-text)] whitespace-nowrap shrink-0"
+          className="inline-flex items-center min-h-[44px] text-lg font-semibold tracking-[-0.025em] text-[var(--ws-text)] whitespace-nowrap shrink-0"
         >
           {BRAND_NAME}
         </Link>

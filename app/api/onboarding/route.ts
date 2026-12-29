@@ -5,9 +5,11 @@ import { isSameOriginRequest } from "@/src/server/origin";
 import { onboardingInputSchema } from "@/src/lib/validation/auth-inputs";
 import {
   createWorkspaceInvitation,
+  createWorkspaceInvitationWithAutoSlug,
   ensurePersonalWorkspaceForUser,
   listUserInvitations,
 } from "@/src/modules/invitations/supabase-repository";
+import { pickPersonalWorkspace } from "@/src/server/workspace-tenant";
 import { TEMPLATE_KEYS, type StarterTemplateKey } from "@/src/modules/invitations/starter";
 
 export const dynamic = "force-dynamic";
@@ -22,27 +24,36 @@ export async function POST(req: Request) {
 
   const parsed = onboardingInputSchema.safeParse(await readJson<unknown>(req));
   if (!parsed.success) {
-    return fail(parsed.error.issues[0]?.message ?? "Data onboarding tidak valid.", 400);
+    return fail(parsed.error.issues[0]?.message ?? "Data belum lengkap. Periksa kembali isianmu.", 400);
   }
 
   const wsRes = await ensurePersonalWorkspaceForUser(auth.ctx);
   if (!wsRes.ok || wsRes.data.length === 0) {
-    return fail(wsRes.ok ? "Workspace tidak tersedia." : wsRes.error, wsRes.ok ? 500 : wsRes.status);
+    return fail(
+      wsRes.ok ? "Ruang undangan belum tersedia. Silakan coba lagi." : wsRes.error,
+      wsRes.ok ? 500 : wsRes.status
+    );
   }
 
-  const activeWs = wsRes.data[0]!;
+  const activeWs = pickPersonalWorkspace(wsRes.data) ?? wsRes.data[0]!;
 
-  // Update customer display name safely (never touches platform_role).
-  await auth.ctx.supabase
-    .from("profiles")
-    .update({ full_name: parsed.data.fullName })
-    .eq("id", auth.ctx.user.id);
+  // Only update account profile/workspace metadata when explicitly supplied by legacy callers.
+  if (parsed.data.fullName) {
+    await auth.ctx.supabase
+      .from("profiles")
+      .update({ full_name: parsed.data.fullName })
+      .eq("id", auth.ctx.user.id);
 
-  await auth.ctx.supabase.auth
-    .updateUser({ data: { full_name: parsed.data.fullName } })
-    .catch(() => undefined);
+    await auth.ctx.supabase.auth
+      .updateUser({ data: { full_name: parsed.data.fullName } })
+      .catch(() => undefined);
+  }
 
-  if (activeWs.role === "owner" && activeWs.name !== parsed.data.workspaceName) {
+  if (
+    parsed.data.workspaceName &&
+    activeWs.role === "owner" &&
+    activeWs.name !== parsed.data.workspaceName
+  ) {
     await auth.ctx.supabase
       .from("workspaces")
       .update({ name: parsed.data.workspaceName })
@@ -51,35 +62,46 @@ export async function POST(req: Request) {
 
   let redirectTo = "/dashboard";
 
-  if (
-    parsed.data.createFirstInvitation &&
-    parsed.data.invitationTitle &&
-    parsed.data.invitationSlug
-  ) {
-    const slug = parsed.data.invitationSlug.trim().toLowerCase();
+  if (parsed.data.createFirstInvitation) {
+    const candidateKey = parsed.data.starterKey as StarterTemplateKey | undefined;
+    const starterKey: StarterTemplateKey =
+      candidateKey && (TEMPLATE_KEYS as readonly string[]).includes(candidateKey)
+        ? candidateKey
+        : TEMPLATE_KEYS[0];
 
-    // Idempotency: if this workspace already has an invitation with the same slug, reuse it.
-    const existingList = await listUserInvitations(auth.ctx.supabase);
-    const existingSame = existingList.ok
-      ? existingList.data.find((inv) => inv.workspaceId === activeWs.id && inv.slug === slug)
-      : undefined;
+    if (parsed.data.invitationTitle && parsed.data.invitationSlug) {
+      // Backwards-compatible explicit title + slug path (idempotent per workspace + slug).
+      const slug = parsed.data.invitationSlug.trim().toLowerCase();
+      const existingList = await listUserInvitations(auth.ctx.supabase);
+      const existingSame = existingList.ok
+        ? existingList.data.find((inv) => inv.workspaceId === activeWs.id && inv.slug === slug)
+        : undefined;
 
-    if (existingSame) {
-      redirectTo = `/dashboard/${existingSame.id}`;
-    } else {
-      const candidateKey = parsed.data.starterKey as StarterTemplateKey | undefined;
-      const starterKey: StarterTemplateKey =
-        candidateKey && (TEMPLATE_KEYS as readonly string[]).includes(candidateKey)
-          ? candidateKey
-          : TEMPLATE_KEYS[0];
+      if (existingSame) {
+        redirectTo = `/dashboard/${existingSame.id}`;
+      } else {
+        const created = await createWorkspaceInvitation(auth.ctx, {
+          workspaceId: activeWs.id,
+          slug,
+          title: parsed.data.invitationTitle.trim(),
+          starterKey,
+          brideName: parsed.data.brideName || undefined,
+          groomName: parsed.data.groomName || undefined,
+          weddingDate: parsed.data.weddingDate || undefined,
+        });
 
-      const created = await createWorkspaceInvitation(auth.ctx, {
+        if (!created.ok) {
+          return fail(created.error, created.status);
+        }
+        redirectTo = `/dashboard/${created.data.id}`;
+      }
+    } else if (parsed.data.brideName && parsed.data.groomName) {
+      // Simplified personal onboarding flow: server auto-derives title & DB-safe unique slug.
+      const created = await createWorkspaceInvitationWithAutoSlug(auth.ctx, {
         workspaceId: activeWs.id,
-        slug,
-        title: parsed.data.invitationTitle.trim(),
         starterKey,
-        brideName: parsed.data.brideName || undefined,
-        groomName: parsed.data.groomName || undefined,
+        brideName: parsed.data.brideName,
+        groomName: parsed.data.groomName,
         weddingDate: parsed.data.weddingDate || undefined,
       });
 

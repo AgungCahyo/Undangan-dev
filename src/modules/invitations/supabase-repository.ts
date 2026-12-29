@@ -10,7 +10,9 @@ import {
   type InvitationDocumentV1,
 } from "./schema";
 import {
+  buildSlugBaseFromCouple,
   buildStarterInvitationDocument,
+  deriveInvitationTitle,
   INVITATION_SLUG_RE,
   normalizeInvitationSlug,
   validateInvitationSlug,
@@ -743,6 +745,60 @@ export async function createWorkspaceInvitation(
   }
 
   return { ok: true, data: mapInvitationRow(updatedInv as Record<string, unknown>) };
+}
+
+/**
+ * Creates a draft invitation with server-generated title & slug, relying on the
+ * DB unique constraint (`invitations_slug_key` / 23505 -> 409) with bounded retries
+ * rather than client-side checks. Never retries non-409 failures.
+ */
+export async function createWorkspaceInvitationWithAutoSlug(
+  auth: AuthContext,
+  input: {
+    workspaceId: string;
+    starterKey: StarterTemplateKey;
+    brideName: string;
+    groomName: string;
+    weddingDate?: string;
+  },
+  options?: {
+    maxAttempts?: number;
+    suffixGenerator?: () => string;
+    createFn?: typeof createWorkspaceInvitation;
+  }
+): Promise<RepoMutationResult<DashboardInvitationSummary>> {
+  const title = deriveInvitationTitle(input.brideName, input.groomName);
+  const baseSlug = buildSlugBaseFromCouple(input.brideName, input.groomName);
+  const maxAttempts = Math.max(1, Math.min(options?.maxAttempts ?? 6, 10));
+  const suffixGenerator =
+    options?.suffixGenerator ?? (() => randomBytes(2).toString("hex"));
+  const createFn = options?.createFn ?? createWorkspaceInvitation;
+
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const candidateSlug =
+      attempt === 0
+        ? baseSlug
+        : `${baseSlug}-${suffixGenerator().toLowerCase().replace(/[^a-z0-9]/g, "")}`;
+
+    const res = await createFn(auth, {
+      workspaceId: input.workspaceId,
+      slug: candidateSlug,
+      title,
+      starterKey: input.starterKey,
+      brideName: input.brideName,
+      groomName: input.groomName,
+      weddingDate: input.weddingDate,
+    });
+
+    if (res.ok) return res;
+    if (res.status !== 409) return res;
+  }
+
+  return {
+    ok: false,
+    status: 409,
+    error: "Maaf, undangan belum berhasil dibuat karena terjadi bentrok data. Silakan coba lagi.",
+  };
 }
 
 /**

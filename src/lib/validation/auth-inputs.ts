@@ -62,40 +62,77 @@ export const resetPasswordInputSchema = z
     path: ["confirmPassword"],
   });
 
-export const onboardingInputSchema = z.object({
-  fullName: z
-    .string()
-    .transform((v) => v.replace(/\s+/g, " ").trim())
-    .refine((v) => v.length >= 2 && v.length <= 100, {
-      message: "Nama lengkap harus 2–100 karakter.",
-    }),
-  workspaceName: z
-    .string()
-    .transform((v) => v.replace(/\s+/g, " ").trim())
-    .refine((v) => v.length >= 2 && v.length <= 80, {
-      message: "Nama ruang kerja harus 2–80 karakter.",
-    }),
-  createFirstInvitation: z.boolean().optional(),
-  starterKey: z.string().trim().max(60).optional(),
-  invitationTitle: z.string().trim().max(120).optional(),
-  invitationSlug: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .optional()
-    .refine((val) => !val || INVITATION_SLUG_RE.test(val), {
-      message: "Alamat slug hanya boleh huruf kecil, angka, dan tanda hubung (2–81 karakter).",
-    }),
-  brideName: z.string().trim().max(40).optional(),
-  groomName: z.string().trim().max(40).optional(),
-  weddingDate: z
-    .string()
-    .trim()
-    .optional()
-    .refine((val) => !val || /^\d{4}-\d{2}-\d{2}$/.test(val), {
-      message: "Format tanggal harus YYYY-MM-DD.",
-    }),
-});
+function isValidCalendarDateISO(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [y, m, d] = value.split("-").map(Number);
+  if (!y || !m || !d) return false;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return (
+    dt.getUTCFullYear() === y &&
+    dt.getUTCMonth() === m - 1 &&
+    dt.getUTCDate() === d
+  );
+}
+
+export const onboardingInputSchema = z
+  .object({
+    fullName: z
+      .string()
+      .transform((v) => v.replace(/\s+/g, " ").trim())
+      .refine((v) => v.length >= 2 && v.length <= 100, {
+        message: "Nama lengkap harus 2–100 karakter.",
+      })
+      .optional(),
+    workspaceName: z
+      .string()
+      .transform((v) => v.replace(/\s+/g, " ").trim())
+      .refine((v) => v.length >= 2 && v.length <= 80, {
+        message: "Nama ruang kerja harus 2–80 karakter.",
+      })
+      .optional(),
+    createFirstInvitation: z.boolean().optional(),
+    starterKey: z.string().trim().max(60).optional(),
+    invitationTitle: z.string().trim().max(120).optional(),
+    invitationSlug: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .optional()
+      .refine((val) => !val || INVITATION_SLUG_RE.test(val), {
+        message: "Alamat slug hanya boleh huruf kecil, angka, dan tanda hubung (2–81 karakter).",
+      }),
+    brideName: z.string().trim().max(40).optional(),
+    groomName: z.string().trim().max(40).optional(),
+    weddingDate: z
+      .string()
+      .trim()
+      .optional()
+      .refine((val) => !val || isValidCalendarDateISO(val), {
+        message: "Tanggal pernikahan tidak valid. Periksa kembali atau kosongkan dulu.",
+      }),
+  })
+  .superRefine((data, ctx) => {
+    const usesSimplifiedFlow =
+      data.createFirstInvitation === true &&
+      !data.invitationTitle &&
+      !data.invitationSlug;
+    if (!usesSimplifiedFlow) return;
+
+    if (!data.brideName || data.brideName.length < 1) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["brideName"],
+        message: "Isi nama panggilan mempelai wanita terlebih dahulu.",
+      });
+    }
+    if (!data.groomName || data.groomName.length < 1) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["groomName"],
+        message: "Isi nama panggilan mempelai pria terlebih dahulu.",
+      });
+    }
+  });
 
 export function mapSupabaseAuthError(
   message: string,

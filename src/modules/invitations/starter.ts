@@ -125,6 +125,35 @@ export function validateInvitationSlug(
   return { ok: true, slug };
 }
 
+/**
+ * Derives a clean, human-readable invitation title from bride and groom nicknames.
+ */
+export function deriveInvitationTitle(brideName?: string, groomName?: string): string {
+  const bride = (brideName ?? "").replace(/\s+/g, " ").trim();
+  const groom = (groomName ?? "").replace(/\s+/g, " ").trim();
+  const raw =
+    bride && groom ? `${bride} & ${groom}` : bride || groom || "Undangan Pernikahan";
+  return raw.slice(0, 120);
+}
+
+/**
+ * Builds a normalized, non-reserved base slug (<=70 chars) from couple nicknames
+ * so optional collision suffixes always fit inside the 81-char DB constraint.
+ */
+export function buildSlugBaseFromCouple(brideName?: string, groomName?: string): string {
+  const bride = (brideName ?? "").trim();
+  const groom = (groomName ?? "").trim();
+  const combined = bride && groom ? `${bride}-${groom}` : bride || groom;
+  let base = normalizeInvitationSlug(combined).slice(0, 70).replace(/-+$/g, "");
+  if (base.length < 2) {
+    base = base ? `undangan-${base}` : "undangan";
+  }
+  if (RESERVED_SLUGS.has(base)) {
+    base = `${base}-nikah`;
+  }
+  return base;
+}
+
 function initialOf(name: string, fallback: string): string {
   const clean = name.trim();
   return clean ? clean.charAt(0).toUpperCase() : fallback;

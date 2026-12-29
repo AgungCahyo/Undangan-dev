@@ -1012,72 +1012,205 @@ export function InvitationWorkspaceClient({
       }
     >
       {viewMode !== "builder" && (
-        <header
-          className={`sticky top-0 ${
-            viewMode === "preview" ? "z-[60]" : "z-30"
-          } border-b border-[var(--ws-border-subtle)] bg-[var(--ws-surface)]/95 backdrop-blur-md`}
-        >
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+        <>
+          <header
+            className={`sticky top-0 ${
+              viewMode === "preview" ? "z-[60]" : "z-30"
+            } shrink-0 border-b border-[var(--ws-border-subtle)] bg-[var(--ws-surface)]/95 backdrop-blur-md`}
+          >
+            {/* Mobile compact single-row sticky app bar (< lg, ~56px tall) */}
+            <div className="lg:hidden px-2 py-1.5 flex items-center gap-1.5 min-h-[56px]">
               <Link
                 href={dashboardHomeHref}
                 onClick={(e) => {
                   e.preventDefault();
                   void requestInternalNavigate(dashboardHomeHref);
                 }}
-                className="min-h-[44px] sm:min-h-[40px] px-2.5 rounded-[11px] inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] hover:bg-[var(--ws-soft)] whitespace-nowrap transition-colors"
+                aria-label="Kembali ke Dashboard"
+                className="min-h-[44px] min-w-[44px] shrink-0 rounded-[11px] inline-flex items-center justify-center text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] hover:bg-[var(--ws-soft)] transition-colors"
               >
-                <ArrowLeft size={14} strokeWidth={1.6} />
-                Dashboard
+                <ArrowLeft size={18} strokeWidth={1.8} />
               </Link>
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <h1 className="text-lg md:text-xl font-semibold tracking-[-0.015em] truncate text-[var(--ws-text)]">
-                    {draftDoc.meta.title}
-                  </h1>
-                  <StatusText
-                    tone={
-                      lifecycleStatus === "published" && (dirty || invitation.hasUnpublishedChanges)
-                        ? "warning"
-                        : lifecycleStatus === "published"
-                          ? "success"
-                          : "neutral"
-                    }
-                    label={
-                      lifecycleStatus === "published" && (dirty || invitation.hasUnpublishedChanges)
-                        ? `${lifecycleLabel} · Ada perubahan belum tayang`
-                        : lifecycleLabel
-                    }
-                  />
+
+              <div className="min-w-0 flex-1 pr-1">
+                <h1 className="text-sm font-semibold tracking-[-0.01em] truncate text-[var(--ws-text)] leading-tight">
+                  {draftDoc.meta.title}
+                </h1>
+                <p className="text-xs text-[var(--ws-text-muted)] truncate leading-tight">
+                  {lifecycleStatus === "published" && (dirty || invitation.hasUnpublishedChanges)
+                    ? `${lifecycleLabel} · Belum tayang`
+                    : `${lifecycleLabel} · /i/${invitation.slug}`}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setViewMode(viewMode === "preview" ? "operations" : "preview")}
+                aria-label={viewMode === "preview" ? "Keluar dari Pratinjau" : "Lihat Hasil"}
+                className={
+                  viewMode === "preview"
+                    ? "ws-btn-primary !min-h-[44px] !min-w-[44px] !px-2.5 !text-xs shrink-0"
+                    : "ws-btn-secondary !min-h-[44px] !min-w-[44px] !px-2.5 !text-xs shrink-0"
+                }
+              >
+                {viewMode === "preview" ? <Pencil size={15} /> : <Eye size={16} />}
+              </button>
+
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={() => void handlePublish()}
+                  disabled={publishing}
+                  className="ws-btn-primary !min-h-[44px] !px-3 !text-xs shrink-0 whitespace-nowrap"
+                >
+                  <Send size={14} />
+                  <span>{publishing ? "..." : "Tayangkan"}</span>
+                </button>
+              )}
+            </div>
+
+            {/* Desktop full sticky header (lg+) */}
+            <div className="hidden lg:flex max-w-6xl mx-auto px-6 py-3.5 items-center justify-between gap-4">
+              <div className="flex items-center gap-4 min-w-0">
+                <Link
+                  href={dashboardHomeHref}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    void requestInternalNavigate(dashboardHomeHref);
+                  }}
+                  className="min-h-[40px] px-2.5 rounded-[11px] inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] hover:bg-[var(--ws-soft)] whitespace-nowrap transition-colors"
+                >
+                  <ArrowLeft size={14} strokeWidth={1.6} />
+                  Dashboard
+                </Link>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <h1 className="text-xl font-semibold tracking-[-0.015em] truncate text-[var(--ws-text)]">
+                      {draftDoc.meta.title}
+                    </h1>
+                    <StatusText
+                      tone={
+                        lifecycleStatus === "published" && (dirty || invitation.hasUnpublishedChanges)
+                          ? "warning"
+                          : lifecycleStatus === "published"
+                            ? "success"
+                            : "neutral"
+                      }
+                      label={
+                        lifecycleStatus === "published" && (dirty || invitation.hasUnpublishedChanges)
+                          ? `${lifecycleLabel} · Ada perubahan belum tayang`
+                          : lifecycleLabel
+                      }
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                    <p className="text-xs text-[var(--ws-text-muted)] truncate">
+                      /i/{invitation.slug}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setShowReadiness((prev) => !prev)}
+                      className={`inline-flex items-center gap-1 min-h-[32px] text-xs whitespace-nowrap shrink-0 hover:underline ${
+                        readiness.ready ? "text-[var(--accent-text)]" : "text-[var(--status-warning)]"
+                      }`}
+                    >
+                      {readiness.ready ? <CheckCircle2 size={12} /> : <AlertCircle size={12} />}
+                      <span className="tabular-nums">
+                        {readiness.ready
+                          ? "Kesiapan lengkap"
+                          : `${readiness.missingCount} hal belum lengkap`}
+                      </span>
+                    </button>
+                  </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-                  <p className="text-xs text-[var(--ws-text-muted)] truncate">
-                    /i/{invitation.slug}
-                  </p>
+              </div>
+
+              <div className="flex items-center gap-2.5 shrink-0">
+                <div className="inline-flex rounded-xl bg-[var(--ws-soft)] p-1">
                   <button
                     type="button"
-                    onClick={() => setShowReadiness((prev) => !prev)}
-                    className={`inline-flex items-center gap-1 min-h-[44px] sm:min-h-[32px] text-xs whitespace-nowrap shrink-0 hover:underline ${
-                      readiness.ready ? "text-[var(--accent-text)]" : "text-[var(--status-warning)]"
+                    onClick={() => setViewMode("builder")}
+                    className="inline-flex items-center gap-1.5 min-h-[36px] rounded-lg whitespace-nowrap shrink-0 px-3 py-1.5 text-xs font-medium text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] hover:bg-[var(--ws-surface)]"
+                  >
+                    <Pencil size={13} />
+                    Edit Undangan
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("operations")}
+                    className={`inline-flex items-center gap-1.5 min-h-[36px] rounded-lg whitespace-nowrap shrink-0 px-3 py-1.5 text-xs font-medium transition-colors ${
+                      viewMode === "operations"
+                        ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
+                        : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
                     }`}
                   >
-                    {readiness.ready ? <CheckCircle2 size={12} /> : <AlertCircle size={12} />}
-                    <span className="tabular-nums">
-                      {readiness.ready
-                        ? "Kesiapan lengkap"
-                        : `${readiness.missingCount} hal belum lengkap`}
-                    </span>
+                    <Users size={13} />
+                    Tamu &amp; RSVP
                   </button>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={() => setViewMode("preview")}
+                  className={
+                    viewMode === "preview"
+                      ? "ws-btn-primary !min-h-[40px] !px-3.5 !text-xs whitespace-nowrap shrink-0"
+                      : "ws-btn-secondary !min-h-[40px] !px-3.5 !text-xs whitespace-nowrap shrink-0"
+                  }
+                >
+                  <Eye size={13} />
+                  Lihat Hasil
+                </button>
+
+                {canEdit && (
+                  <>
+                    {(dirty || saving) && (
+                      <button
+                        type="button"
+                        onClick={() => void handleSaveDraft()}
+                        disabled={saving || !dirty}
+                        className="ws-btn-secondary inline-flex items-center gap-1.5 min-h-[40px] px-4 text-xs"
+                      >
+                        <Save size={13} />
+                        {saving ? "Menyimpan..." : "Simpan"}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => void handlePublish()}
+                      disabled={publishing}
+                      className="ws-btn-primary inline-flex items-center gap-1.5 min-h-[40px] px-4 text-xs"
+                    >
+                      <Send size={13} />
+                      {publishing ? "Menayangkan..." : "Tayangkan"}
+                    </button>
+                  </>
+                )}
+
+                {invitation.status === "published" && (
+                  <Link
+                    href={`/i/${invitation.slug}`}
+                    target="_blank"
+                    className="inline-flex items-center gap-1 min-h-[40px] rounded-[11px] text-xs font-medium text-[var(--accent-text)] px-2.5 py-2 hover:bg-[var(--ws-soft)] hover:underline whitespace-nowrap"
+                  >
+                    Buka Link Online
+                    <ExternalLink size={12} />
+                  </Link>
+                )}
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
-              <div className="inline-flex rounded-xl bg-[var(--ws-soft)] p-1 overflow-x-auto max-w-full">
+            <div className="hidden lg:block">{workspaceBanners}</div>
+          </header>
+
+          {/* Mobile non-sticky controls strip (scrolls away cleanly so full viewport is usable) */}
+          {viewMode !== "preview" && (
+            <div className="lg:hidden shrink-0 border-b border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] px-4 py-2.5 space-y-2">
+              <div className="grid grid-cols-2 gap-1 rounded-xl bg-[var(--ws-soft)] p-1">
                 <button
                   type="button"
                   onClick={() => setViewMode("builder")}
-                  className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] rounded-lg whitespace-nowrap shrink-0 px-3 py-1.5 text-xs font-medium text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] hover:bg-[var(--ws-surface)]"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[44px] rounded-lg whitespace-nowrap px-3 text-xs font-medium text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] hover:bg-[var(--ws-surface)]"
                 >
                   <Pencil size={13} />
                   Edit Undangan
@@ -1085,7 +1218,7 @@ export function InvitationWorkspaceClient({
                 <button
                   type="button"
                   onClick={() => setViewMode("operations")}
-                  className={`inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] rounded-lg whitespace-nowrap shrink-0 px-3 py-1.5 text-xs font-medium transition-colors ${
+                  className={`inline-flex items-center justify-center gap-1.5 min-h-[44px] rounded-lg whitespace-nowrap px-3 text-xs font-medium transition-colors ${
                     viewMode === "operations"
                       ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
                       : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
@@ -1096,59 +1229,52 @@ export function InvitationWorkspaceClient({
                 </button>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setViewMode("preview")}
-                className={
-                  viewMode === "preview"
-                    ? "ws-btn-primary !min-h-[44px] sm:!min-h-[40px] !px-3.5 !text-xs whitespace-nowrap shrink-0"
-                    : "ws-btn-secondary !min-h-[44px] sm:!min-h-[40px] !px-3.5 !text-xs whitespace-nowrap shrink-0"
-                }
-              >
-                <Eye size={13} />
-                Lihat Hasil
-              </button>
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <button
+                  type="button"
+                  onClick={() => setShowReadiness((prev) => !prev)}
+                  className={`inline-flex items-center gap-1.5 min-h-[44px] text-xs whitespace-nowrap shrink-0 hover:underline ${
+                    readiness.ready ? "text-[var(--accent-text)]" : "text-[var(--status-warning)]"
+                  }`}
+                >
+                  {readiness.ready ? <CheckCircle2 size={13} /> : <AlertCircle size={13} />}
+                  <span className="tabular-nums">
+                    {readiness.ready
+                      ? "Kesiapan lengkap"
+                      : `${readiness.missingCount} hal belum lengkap`}
+                  </span>
+                </button>
 
-              {canEdit && (
-                <>
-                  {(dirty || saving) && (
+                <div className="flex items-center gap-2">
+                  {canEdit && (dirty || saving) && (
                     <button
                       type="button"
                       onClick={() => void handleSaveDraft()}
                       disabled={saving || !dirty}
-                      className="ws-btn-secondary inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-4 text-xs"
+                      className="ws-btn-secondary !min-h-[44px] !px-3 !text-xs whitespace-nowrap"
                     >
                       <Save size={13} />
                       {saving ? "Menyimpan..." : "Simpan"}
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => void handlePublish()}
-                    disabled={publishing}
-                    className="ws-btn-primary inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-4 text-xs"
-                  >
-                    <Send size={13} />
-                    {publishing ? "Menayangkan..." : "Tayangkan"}
-                  </button>
-                </>
-              )}
 
-              {invitation.status === "published" && (
-                <Link
-                  href={`/i/${invitation.slug}`}
-                  target="_blank"
-                  className="inline-flex items-center gap-1 min-h-[44px] sm:min-h-[40px] rounded-[11px] text-xs font-medium text-[var(--accent-text)] px-2.5 py-2 hover:bg-[var(--ws-soft)] hover:underline"
-                >
-                  Buka Link Online
-                  <ExternalLink size={12} />
-                </Link>
-              )}
+                  {invitation.status === "published" && (
+                    <Link
+                      href={`/i/${invitation.slug}`}
+                      target="_blank"
+                      className="inline-flex items-center gap-1 min-h-[44px] text-xs font-medium text-[var(--accent-text)] hover:underline whitespace-nowrap"
+                    >
+                      Buka Link Online
+                      <ExternalLink size={12} />
+                    </Link>
+                  )}
+                </div>
+              </div>
             </div>
-          </div>
+          )}
 
-          {workspaceBanners}
-        </header>
+          <div className="lg:hidden shrink-0">{workspaceBanners}</div>
+        </>
       )}
 
       {viewMode === "builder" ? (

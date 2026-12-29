@@ -140,20 +140,24 @@ export function AtelierFloatingBar({
         {themeOpen && showThemeMenu && (
           <div className="absolute bottom-full mb-2.5 left-1/2 -translate-x-1/2 w-[min(17.5rem,calc(100vw-2rem))] border border-[#141413] bg-[var(--at-paper)] text-[#141413] p-4 z-50">
             <p className="at-mono text-[10px] mb-3 text-[#141413]">Palet Pameran</p>
-            <div className="grid grid-cols-5 gap-2.5 justify-items-center">
+            <div className="grid grid-cols-5 gap-1 justify-items-center">
               {themeCtrl.themeNames.map((t) => (
                 <button
                   key={t}
                   type="button"
                   aria-label={themeCtrl.themes[t].label}
                   onClick={() => themeCtrl.setTheme(t)}
-                  className={`h-8 w-8 border transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--at-cobalt)] cursor-pointer ${
-                    themeCtrl.currentTheme === t
-                      ? "ring-2 ring-[#141413] ring-offset-1 border-transparent"
-                      : "border-[#c8c4bc]"
-                  }`}
-                  style={{ backgroundColor: themeCtrl.themes[t].accent }}
-                />
+                  className="flex h-11 w-11 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[var(--at-cobalt)] cursor-pointer"
+                >
+                  <span
+                    className={`block h-8 w-8 border transition-transform hover:scale-105 ${
+                      themeCtrl.currentTheme === t
+                        ? "ring-2 ring-[#141413] ring-offset-1 border-transparent"
+                        : "border-[#c8c4bc]"
+                    }`}
+                    style={{ backgroundColor: themeCtrl.themes[t].accent }}
+                  />
+                </button>
               ))}
             </div>
           </div>

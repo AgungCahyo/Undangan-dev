@@ -93,7 +93,7 @@ export function resolvePhotoboothWallCapability(input: {
       reason: "not_configured",
       buttonLabel: "Photo Wall Belum Aktif",
       helperText:
-        "Pengiriman ke Photo Wall belum aktif saat ini. Kamu tetap bisa mengunduh foto.",
+        "Pengiriman ke Photo Wall belum aktif saat ini. Anda tetap bisa mengunduh foto.",
     };
   }
 
@@ -122,7 +122,7 @@ export function resolvePhotoboothWallCapability(input: {
       reason: "capability_disabled",
       buttonLabel: "Photo Wall Nonaktif",
       helperText:
-        "Photo Wall sedang tidak aktif untuk undangan ini. Kamu tetap bisa mengunduh foto.",
+        "Photo Wall sedang tidak aktif untuk undangan ini. Anda tetap bisa mengunduh foto.",
     };
   }
 
@@ -239,7 +239,7 @@ export async function submitPhotoboothToWall(
       simulated: false,
       error:
         rawMessage.trim() ||
-        "Gagal mengirim foto ke Photo Wall. Foto kamu tetap aman dan bisa dicoba kirim ulang.",
+        "Gagal mengirim foto ke Photo Wall. Foto Anda tetap aman dan bisa dicoba kirim ulang.",
     };
   }
 }

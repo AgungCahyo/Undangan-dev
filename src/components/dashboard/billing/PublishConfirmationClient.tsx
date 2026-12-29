@@ -250,7 +250,7 @@ export function PublishConfirmationClient({
         const okMsg = `Pembayaran ${synced.orderCode} berhasil dikonfirmasi.`;
         setFeedback({
           kind: "ok",
-          text: `${okMsg} Tekan Terbitkan Undangan untuk menayangkan undanganmu.`,
+          text: `${okMsg} Tekan Terbitkan undangan untuk menayangkan undangan Anda.`,
         });
         toast.success(okMsg);
         router.refresh();
@@ -460,10 +460,10 @@ export function PublishConfirmationClient({
       }));
       setJustPublished(true);
       setPaymentProgress(null);
-      toast.success("Selamat! Undanganmu sudah resmi diterbitkan.");
+      toast.success("Selamat! Undangan Anda sudah resmi diterbitkan.");
       setFeedback({
         kind: "ok",
-        text: "Selamat! Undanganmu sudah diterbitkan.",
+        text: "Selamat! Undangan Anda sudah diterbitkan.",
       });
       router.refresh();
     } catch (err) {
@@ -471,7 +471,7 @@ export function PublishConfirmationClient({
       setPublishError(msg);
       setFeedback({
         kind: "err",
-        text: `${msg} Pembayaranmu aman — kamu tidak perlu membayar ulang.`,
+        text: `${msg} Pembayaran Anda aman — Anda tidak perlu membayar ulang.`,
       });
     } finally {
       setPublishing(false);
@@ -631,10 +631,10 @@ export function PublishConfirmationClient({
                   Publikasi aktif
                 </p>
                 <h2 className="text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-[var(--ws-text)]">
-                  Selamat! Undanganmu sudah diterbitkan.
+                  Selamat! Undangan Anda sudah diterbitkan.
                 </h2>
                 <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed">
-                  Undangan sudah online untuk semua tamu. Selama masa aktif berjalan, kamu bebas
+                  Undangan sudah online untuk semua tamu. Selama masa aktif berjalan, Anda bebas
                   mengubah teks, foto, musik, atau mengganti desain kapan saja tanpa biaya tambahan.
                 </p>
               </div>
@@ -750,7 +750,7 @@ export function PublishConfirmationClient({
                 Pembayaran lunas
               </p>
               <h2 className="text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-[var(--ws-text)]">
-                Pembayaran berhasil! Undanganmu siap diterbitkan.
+                Pembayaran berhasil! Undangan Anda siap diterbitkan.
               </h2>
               <p className="text-sm text-[var(--ws-text-secondary)]">
                 Paket <strong>{customerStatus.packageLabel}</strong> sudah aktif untuk undangan ini.
@@ -762,7 +762,7 @@ export function PublishConfirmationClient({
             {publishError ? (
               <InlineFeedback
                 kind="error"
-                message={`${publishError} Pembayaranmu sudah aman — tidak perlu membayar ulang.`}
+                message={`${publishError} Pembayaran Anda sudah aman — tidak perlu membayar ulang.`}
                 onDismiss={() => setPublishError(null)}
               />
             ) : null}
@@ -864,7 +864,7 @@ export function PublishConfirmationClient({
               {customerStatus.latestFailedOrExpiredOrder && (
                 <InlineFeedback
                   kind="info"
-                  message={`Pembayaran sebelumnya (${customerStatus.latestFailedOrExpiredOrder.orderCode}) tidak selesai dan tidak menagih biaya. Kamu bisa mencoba lagi di bawah.`}
+                  message={`Pembayaran sebelumnya (${customerStatus.latestFailedOrExpiredOrder.orderCode}) tidak selesai dan tidak menagih biaya. Anda bisa mencoba lagi di bawah.`}
                 />
               )}
 

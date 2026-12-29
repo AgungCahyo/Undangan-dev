@@ -90,7 +90,7 @@ export function PhotoboothSlotStrip({
             disabled={disabled}
             data-testid="photobooth-compose-now"
             onClick={onComposeReady}
-            className="flex min-h-[40px] items-center gap-1.5 px-3.5 py-2 text-xs font-medium whitespace-nowrap transition hover:brightness-110 cursor-pointer disabled:opacity-50"
+            className="flex min-h-[44px] sm:min-h-[40px] items-center gap-1.5 px-3.5 py-2 text-xs font-medium whitespace-nowrap transition hover:brightness-110 cursor-pointer disabled:opacity-50"
             style={{
               borderRadius: chrome.controlBorderRadius,
               backgroundColor: theme.accentColor,

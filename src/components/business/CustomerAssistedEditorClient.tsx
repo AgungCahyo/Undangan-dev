@@ -706,7 +706,7 @@ export function CustomerAssistedEditorClient({
               style={{ color: accentColor }}
             >
               <Lock size={13} aria-hidden="true" />
-              <span>Ruang persiapan undangan</span>
+              <span>Persiapan undangan</span>
             </div>
             <h1 className="text-2xl sm:text-[26px] font-semibold tracking-[-0.02em] text-[var(--ws-text)] leading-tight">
               {title}
@@ -1501,7 +1501,7 @@ export function CustomerAssistedEditorClient({
                     : isDirty
                       ? "Ada perubahan yang belum tersimpan."
                       : savedAt
-                        ? `Tersimpan otomatis · Akan ditinjau oleh ${partnerLabel}`
+                        ? `Tersimpan · Akan ditinjau oleh ${partnerLabel}`
                         : `Perubahan tersimpan otomatis dan ditinjau oleh ${partnerLabel}.`}
               </p>
             </div>
@@ -1750,7 +1750,7 @@ export function CustomerAssistedEditorClient({
                 type="button"
                 onClick={() => setPreviewOpen(false)}
                 aria-label="Tutup pratinjau"
-                className="inline-flex items-center justify-center h-9 w-9 rounded-lg text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)] hover:text-[var(--ws-text)]"
+                className="inline-flex items-center justify-center h-11 w-11 rounded-lg text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)] hover:text-[var(--ws-text)]"
               >
                 <X size={18} aria-hidden="true" />
               </button>

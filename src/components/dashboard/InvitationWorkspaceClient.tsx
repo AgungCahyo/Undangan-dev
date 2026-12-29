@@ -808,7 +808,7 @@ export function InvitationWorkspaceClient({
         publishedDocument: structuredClone(draftDoc),
       }));
       const pubOkMsg =
-        "Selamat! Undanganmu sudah resmi diterbitkan dan siap dibagikan kepada tamu.";
+        "Selamat! Undangan Anda sudah resmi diterbitkan dan siap dibagikan kepada tamu.";
       setFeedback({
         kind: "ok",
         text: pubOkMsg,

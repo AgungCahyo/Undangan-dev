@@ -140,7 +140,7 @@ function PersonBlock({
           href={socialLinks.instagram}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-[var(--text-tertiary)] hover:text-[var(--accent)] transition-colors text-[10px] tracking-[0.2em] uppercase font-body"
+          className="inline-flex min-h-[44px] items-center justify-center px-2 text-[var(--text-tertiary)] hover:text-[var(--accent)] transition-colors text-[11px] tracking-[0.18em] uppercase font-body"
           aria-label={`Instagram ${name}`}
         >
           Instagram
@@ -193,7 +193,7 @@ export interface CoupleProps {
 }
 
 export function Couple({
-  sectionLabel = "Couple",
+  sectionLabel = "Pasangan",
   layoutVariant,
   bride: brideProp,
   groom: groomProp,
@@ -207,7 +207,7 @@ export function Couple({
     <section
       id="couple"
       data-kn-render-mode={renderMode}
-      className="section bg-[var(--bg-primary)]"
+      className="section bg-[var(--bg-primary)] overflow-x-clip"
     >
       <div className="section-inner">
         <SectionHeader label={sectionLabel} />

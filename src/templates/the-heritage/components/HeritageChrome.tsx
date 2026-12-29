@@ -142,20 +142,24 @@ export function HeritageFloatingBar({
         {themeOpen && showThemeMenu && (
           <div className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 w-[min(17rem,calc(100vw-2rem))] border border-[#A8916C] bg-[#FAF5EB] p-4 shadow-xl z-50">
             <p className="hr-eyebrow text-[10px] mb-3 text-center">Nuansa Kertas</p>
-            <div className="grid grid-cols-5 gap-2.5 justify-items-center">
+            <div className="grid grid-cols-5 gap-1 justify-items-center">
               {themeCtrl.themeNames.map((t) => (
                 <button
                   key={t}
                   type="button"
                   aria-label={themeCtrl.themes[t].label}
                   onClick={() => themeCtrl.setTheme(t)}
-                  className={`h-8 w-8 border ${
-                    themeCtrl.currentTheme === t
-                      ? "ring-2 ring-[#6A2E2B] border-transparent"
-                      : "border-[#C5B293]"
-                  }`}
-                  style={{ backgroundColor: themeCtrl.themes[t].accent }}
-                />
+                  className="flex h-11 w-11 items-center justify-center cursor-pointer"
+                >
+                  <span
+                    className={`block h-8 w-8 border ${
+                      themeCtrl.currentTheme === t
+                        ? "ring-2 ring-[#6A2E2B] border-transparent"
+                        : "border-[#C5B293]"
+                    }`}
+                    style={{ backgroundColor: themeCtrl.themes[t].accent }}
+                  />
+                </button>
               ))}
             </div>
           </div>

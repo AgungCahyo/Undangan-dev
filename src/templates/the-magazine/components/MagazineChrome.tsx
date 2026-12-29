@@ -139,21 +139,25 @@ export function MagazineFloatingBar({
         />
         {themeOpen && showThemeMenu && (
           <div className="absolute bottom-full mb-2.5 left-1/2 -translate-x-1/2 w-[min(17rem,calc(100vw-2rem))] border border-[#111110] bg-[#FCFCFA] p-4 z-50">
-            <p className="mg-meta text-[10px] mb-3 text-[#111110]">Edition Ink</p>
-            <div className="grid grid-cols-5 gap-2.5 justify-items-center">
+            <p className="mg-meta text-[10px] mb-3 text-[#111110]">Tinta Edisi</p>
+            <div className="grid grid-cols-5 gap-1 justify-items-center">
               {themeCtrl.themeNames.map((t) => (
                 <button
                   key={t}
                   type="button"
                   aria-label={themeCtrl.themes[t].label}
                   onClick={() => themeCtrl.setTheme(t)}
-                  className={`h-8 w-8 border ${
-                    themeCtrl.currentTheme === t
-                      ? "ring-2 ring-[#111110] ring-offset-1 border-transparent"
-                      : "border-[#D6D2C9]"
-                  }`}
-                  style={{ backgroundColor: themeCtrl.themes[t].accent }}
-                />
+                  className="flex h-11 w-11 items-center justify-center cursor-pointer"
+                >
+                  <span
+                    className={`block h-8 w-8 border ${
+                      themeCtrl.currentTheme === t
+                        ? "ring-2 ring-[#111110] ring-offset-1 border-transparent"
+                        : "border-[#D6D2C9]"
+                    }`}
+                    style={{ backgroundColor: themeCtrl.themes[t].accent }}
+                  />
+                </button>
               ))}
             </div>
           </div>

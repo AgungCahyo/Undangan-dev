@@ -342,7 +342,7 @@ export function BillingClient({
         onError: () => {
           setFeedback({
             kind: "err",
-            text: `Pembayaran ${order.orderCode} belum berhasil. Kamu dapat mencoba lagi kapan saja.`,
+            text: `Pembayaran ${order.orderCode} belum berhasil. Anda dapat mencoba lagi kapan saja.`,
           });
           void handleSyncOrderStatus(order, { silent: true });
         },
@@ -456,7 +456,7 @@ export function BillingClient({
         {/* Header */}
         <section className="space-y-1 max-w-2xl">
           <h1 className="text-2xl sm:text-[26px] font-semibold tracking-[-0.02em] text-[var(--ws-text)]">
-            {isReseller ? "Poin & Riwayat Transaksi" : "Paket & Pembayaran"}
+            {isReseller ? "Poin & Riwayat Transaksi" : "Ringkasan pembayaran"}
           </h1>
           <p className="text-sm text-[var(--ws-text-secondary)]">
             {isReseller
@@ -531,8 +531,8 @@ export function BillingClient({
           <section className="ws-card p-6 sm:p-10">
             <EmptyState
               eyebrow="Belum ada transaksi"
-              title="Kamu belum memiliki pembayaran"
-              description="Menyusun draft undangan di KalaNikah sepenuhnya gratis. Saat salah satu undanganmu siap dibagikan ke tamu, pilih paket langsung dari undangan tersebut."
+              title="Anda belum memiliki pembayaran"
+              description="Menyusun draft undangan di KalaNikah sepenuhnya gratis. Saat salah satu undangan Anda siap dibagikan ke tamu, pilih paket langsung dari undangan tersebut."
               action={
                 <Link
                   href="/dashboard?view=templates"

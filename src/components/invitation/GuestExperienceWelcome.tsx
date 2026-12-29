@@ -211,7 +211,7 @@ export function GuestExperienceWelcome({
           }`}
           style={{ color: theme.accent }}
         >
-          {isPostcard ? `✈ ${greetingLabel}` : isCinema ? `PRESENTED FOR · ${greetingLabel}` : greetingLabel}
+          {isPostcard ? `✈ ${greetingLabel}` : isCinema ? `DIPERSEMBAHKAN UNTUK · ${greetingLabel}` : greetingLabel}
         </p>
 
         <h1

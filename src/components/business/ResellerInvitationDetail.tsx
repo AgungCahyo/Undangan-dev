@@ -145,7 +145,7 @@ export function ResellerInvitationDetail({
             <button
               type="button"
               onClick={() => onCopyPublicLink(inv)}
-              className="ws-btn-secondary !min-h-[38px] !px-3.5 !text-xs"
+              className="ws-btn-secondary !min-h-[44px] sm:!min-h-[38px] !px-3.5 !text-xs"
             >
               {isCopied ? (
                 <>
@@ -164,7 +164,7 @@ export function ResellerInvitationDetail({
                 href={publicPath}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="ws-btn-soft !min-h-[38px] !px-3 !text-xs"
+                className="ws-btn-soft !min-h-[44px] sm:!min-h-[38px] !px-3 !text-xs"
                 aria-label={`Buka pratinjau ${inv.title}`}
               >
                 <ExternalLink size={13} aria-hidden="true" />
@@ -352,7 +352,7 @@ export function ResellerInvitationDetail({
             <button
               type="button"
               onClick={() => onOpenCreateLink(inv)}
-              className="ws-btn-soft !min-h-[38px] !px-3 !text-xs shrink-0"
+              className="ws-btn-soft !min-h-[44px] sm:!min-h-[38px] !px-3 !text-xs shrink-0"
             >
               <Link2 size={13} aria-hidden="true" />
               Buat

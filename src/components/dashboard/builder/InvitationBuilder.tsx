@@ -1064,7 +1064,7 @@ export function InvitationBuilder({
             <div className="space-y-1">
               <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[var(--ws-text)]">
                 {justPublished
-                  ? "Selamat! Undanganmu sudah resmi diterbitkan."
+                  ? "Selamat! Undangan Anda sudah resmi diterbitkan."
                   : "Siap Membagikan Undangan Anda?"}
               </h2>
               <p className="text-sm text-[var(--ws-text-secondary)]">
@@ -1123,7 +1123,7 @@ export function InvitationBuilder({
                 <p className="opacity-90 leading-relaxed">
                   {isResellerWorkspace
                     ? "Seluruh data dan foto di draft undangan tersimpan aman. Konfirmasikan penggunaan 1 poin reseller Anda agar undangan langsung tayang selama 6 bulan."
-                    : "Seluruh data dan foto di draft undanganmu tersimpan aman. Pilih paket Basic atau Premium khusus untuk undangan ini agar langsung dapat diterbitkan."}
+                    : "Seluruh data dan foto di draft undangan Anda tersimpan aman. Pilih paket Basic atau Premium khusus untuk undangan ini agar langsung dapat diterbitkan."}
                 </p>
                 <Link
                   href={`/dashboard/${invitationId}/publish`}

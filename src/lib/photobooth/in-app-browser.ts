@@ -15,5 +15,11 @@ export function tryOpenExternalBrowser() {
     window.location.href = `intent://${host}${pathname}${search}${hash}#Intent;scheme=${scheme};package=com.android.chrome;end`;
     return;
   }
-  window.open(href, "_blank", "noopener,noreferrer");
+  const link = document.createElement("a");
+  link.href = href;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
 }

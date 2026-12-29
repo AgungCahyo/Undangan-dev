@@ -170,12 +170,12 @@ export function PhotoboothPermissionState({
           style={{ color: theme.mutedTextColor }}
         >
           {pausedFromTab
-            ? "Kamera otomatis dimatikan saat tab tidak aktif demi privasi. Aktifkan kembali saat kamu siap."
+            ? "Kamera otomatis dimatikan saat tab tidak aktif demi privasi. Aktifkan kembali saat Anda siap."
             : isEditorMode
               ? theme.compositionSummary ??
-                "Di dalam editor, kamu dapat menguji bingkai, filter, dan layout dengan aman tanpa membuka kamera perangkat."
+                "Di dalam editor, Anda dapat menguji bingkai, filter, dan layout dengan aman tanpa membuka kamera perangkat."
               : theme.compositionSummary ??
-                "Buka kamera untuk memotret dengan filter dan bingkai bertema undangan, lalu simpan hasilnya langsung ke perangkatmu."}
+                "Buka kamera untuk memotret dengan filter dan bingkai bertema undangan, lalu simpan hasilnya langsung ke perangkat Anda."}
         </p>
 
         <div className={`mt-7 flex w-full flex-col gap-3 ${isLeftAligned ? "max-w-sm" : "max-w-xs mx-auto"}`}>
@@ -253,7 +253,7 @@ export function PhotoboothPermissionState({
           style={{ color: theme.mutedTextColor }}
         >
           <ShieldCheck size={14} className="shrink-0" style={{ color: theme.accentColor }} />
-          <span>Foto diproses langsung di perangkatmu dan tidak otomatis diunggah.</span>
+          <span>Foto diproses langsung di perangkat Anda dan tidak otomatis diunggah.</span>
         </p>
       </div>
     </div>

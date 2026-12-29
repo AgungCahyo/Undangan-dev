@@ -171,7 +171,7 @@ export function PhotoboothResult({
                     role="tab"
                     aria-selected={active}
                     onClick={() => setPickerMode(mode)}
-                    className="relative min-h-[40px] whitespace-nowrap px-2.5 text-xs font-medium transition cursor-pointer md:px-3"
+                    className="relative min-h-[44px] md:min-h-[40px] whitespace-nowrap px-2.5 text-xs font-medium transition cursor-pointer md:px-3"
                     style={{ color: active ? theme.textColor : theme.mutedTextColor }}
                   >
                     {mode === "frame" ? "Ganti Bingkai" : "Ganti Filter"}
@@ -273,9 +273,9 @@ export function PhotoboothResult({
                   onChange={(e) => onWallGuestNameChange(e.target.value)}
                   maxLength={60}
                   disabled={isWallSending || isWallSubmitted}
-                  placeholder="Nama kamu (opsional)"
+                  placeholder="Nama Anda (opsional)"
                   aria-label="Nama tamu untuk Photo Wall"
-                  className="h-9 w-full border px-2.5 text-xs outline-none transition disabled:opacity-60"
+                  className="min-h-[44px] sm:min-h-[38px] w-full border px-2.5 text-base sm:text-xs outline-none transition disabled:opacity-60"
                   style={{
                     borderColor: theme.borderColor,
                     backgroundColor: theme.backgroundColor,
@@ -310,7 +310,7 @@ export function PhotoboothResult({
                   data-wall-state={wallSendState}
                   disabled={wallButtonDisabled}
                   onClick={onSendToWall}
-                  className="flex min-h-[40px] w-full items-center justify-center gap-2 border px-3 py-2 text-xs font-medium whitespace-nowrap transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-70 cursor-pointer"
+                  className="flex min-h-[44px] md:min-h-[40px] w-full items-center justify-center gap-2 border px-3 py-2 text-xs font-medium whitespace-nowrap transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-70 cursor-pointer"
                   style={{
                     borderColor: theme.accentColor,
                     backgroundColor:
@@ -451,7 +451,7 @@ export function PhotoboothResult({
             style={{ color: theme.mutedTextColor }}
           >
             <ShieldCheck size={13} className="shrink-0" style={{ color: theme.accentColor }} />
-            <span>Foto diproses langsung di perangkatmu dan tidak otomatis diunggah.</span>
+            <span>Foto diproses langsung di perangkat Anda dan tidak otomatis diunggah.</span>
           </p>
         </div>
       </aside>

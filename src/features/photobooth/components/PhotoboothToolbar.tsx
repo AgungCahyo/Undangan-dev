@@ -89,7 +89,7 @@ export const PhotoboothToolbar = memo(function PhotoboothToolbar({
                 aria-selected={active}
                 data-testid={`photobooth-tab-${tab.id}`}
                 onClick={() => onTabChange(tab.id)}
-                className="relative min-h-[42px] min-w-[74px] whitespace-nowrap px-3 text-xs font-medium tracking-wide transition cursor-pointer"
+                className="relative min-h-[44px] min-w-[74px] whitespace-nowrap px-3 text-xs font-medium tracking-wide transition cursor-pointer"
                 style={{
                   color: active ? theme.textColor : theme.mutedTextColor,
                 }}
@@ -209,7 +209,7 @@ export const PhotoboothToolbar = memo(function PhotoboothToolbar({
               }}
             >
               <Timer size={15} strokeWidth={1.6} />
-              <span>{timerSeconds}d</span>
+              <span>{timerSeconds} dtk</span>
             </button>
           </div>
 

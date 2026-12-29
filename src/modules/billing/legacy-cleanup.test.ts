@@ -52,7 +52,7 @@ describe("Personal legacy business model & Studio removal regressions", () => {
     expect(personalization).not.toContain('tierLabel="Gratis"');
     expect(personalization).not.toContain("onOpenVisualStudio");
     expect(personalization).not.toContain("open-advanced-editor");
-    expect(personalization).toContain("Add-on Opsional");
+    expect(personalization).toContain("Tambahan Opsional");
 
     const musicStudio = readFileSync(
       "src/components/dashboard/editor/MusicStudioPanel.tsx",

@@ -389,7 +389,7 @@ export function ResellerPointsPanel({
         <div className="ws-card p-5 space-y-1">
           <p className="text-xs font-medium text-[var(--ws-text-muted)] flex items-center gap-1.5">
             <Coins size={14} aria-hidden="true" />
-            Poin tersedia
+            Sisa poin
           </p>
           <p className="text-2xl sm:text-[28px] font-semibold tracking-[-0.02em] text-[var(--ws-primary)] tabular-nums">
             {loading && !snapshot ? (
@@ -467,7 +467,7 @@ export function ResellerPointsPanel({
             }}
             aria-label="Segarkan saldo dan paket poin"
             title="Segarkan"
-            className="ws-btn-secondary !px-2.5 !min-h-[38px] !min-w-[38px] shrink-0"
+            className="ws-btn-secondary !px-2.5 !min-h-[44px] !min-w-[44px] sm:!min-h-[38px] sm:!min-w-[38px] shrink-0"
             disabled={loading}
           >
             <RefreshCw size={15} className={loading ? "animate-spin" : ""} aria-hidden="true" />
@@ -609,7 +609,7 @@ export function ResellerPointsPanel({
                             type="button"
                             disabled={payingOrderId !== null || syncingOrderId !== null}
                             onClick={() => void payOrderWithMidtrans(ord.id, ord.orderCode)}
-                            className="ws-btn-primary !min-h-[36px] !px-3.5 !text-xs"
+                            className="ws-btn-primary !min-h-[44px] sm:!min-h-[36px] !px-3.5 !text-xs"
                           >
                             {payingOrderId === ord.id ? "Membuka…" : "Bayar"}
                           </button>
@@ -618,7 +618,7 @@ export function ResellerPointsPanel({
                           type="button"
                           disabled={syncingOrderId !== null || payingOrderId !== null}
                           onClick={() => void syncOrderStatus(ord.id)}
-                          className="ws-btn-secondary !min-h-[36px] !px-3 !text-xs"
+                          className="ws-btn-secondary !min-h-[44px] sm:!min-h-[36px] !px-3 !text-xs"
                         >
                           {syncingOrderId === ord.id ? "Mengecek…" : "Cek status"}
                         </button>
@@ -627,7 +627,7 @@ export function ResellerPointsPanel({
                             href={safeRedirect}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="ws-btn-soft !min-h-[36px] !px-3 !text-xs"
+                            className="ws-btn-soft !min-h-[44px] sm:!min-h-[36px] !px-3 !text-xs"
                           >
                             Buka
                             <ExternalLink size={12} aria-hidden="true" />
@@ -699,7 +699,7 @@ export function ResellerPointsPanel({
                                     onClick={() =>
                                       void payOrderWithMidtrans(ord.id, ord.orderCode)
                                     }
-                                    className="ws-btn-primary !min-h-[32px] !px-3 !text-xs"
+                                    className="ws-btn-primary !min-h-[44px] sm:!min-h-[32px] !px-3 !text-xs"
                                   >
                                     {payingOrderId === ord.id ? "Membuka…" : "Bayar"}
                                   </button>
@@ -708,7 +708,7 @@ export function ResellerPointsPanel({
                                   type="button"
                                   disabled={syncingOrderId !== null || payingOrderId !== null}
                                   onClick={() => void syncOrderStatus(ord.id)}
-                                  className="ws-btn-secondary !min-h-[32px] !px-2.5 !text-xs"
+                                  className="ws-btn-secondary !min-h-[44px] sm:!min-h-[32px] !px-2.5 !text-xs"
                                 >
                                   {syncingOrderId === ord.id ? "Mengecek…" : "Cek status"}
                                 </button>

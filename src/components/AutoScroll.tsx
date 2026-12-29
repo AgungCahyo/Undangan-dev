@@ -95,7 +95,7 @@ export function AutoScroll({ enabled }: AutoScrollProps) {
       type="button"
       onClick={() => setIsOn((prev) => !prev)}
       className={BAR_BUTTON}
-      aria-label={isOn ? "Pause auto scroll" : "Resume auto scroll"}
+      aria-label={isOn ? "Jeda gulir otomatis" : "Lanjutkan gulir otomatis"}
       aria-pressed={isOn}
     >
       {isOn ? (

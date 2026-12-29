@@ -569,7 +569,11 @@ export function GuestLinkGenerator() {
     if (isMobile) {
       window.location.href = `whatsapp://send?${query}`;
     } else {
-      window.open(`whatsapp://send?${query}`, "_blank", "noopener,noreferrer");
+      const anchor = document.createElement("a");
+      anchor.href = `whatsapp://send?${query}`;
+      anchor.target = "_blank";
+      anchor.rel = "noopener noreferrer";
+      anchor.click();
     }
   };
 

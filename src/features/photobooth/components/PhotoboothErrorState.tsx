@@ -76,7 +76,7 @@ export function PhotoboothErrorState({
           <button
             type="button"
             onClick={tryOpenExternalBrowser}
-            className="mt-2 inline-flex min-h-[36px] items-center gap-1.5 font-medium underline underline-offset-4 cursor-pointer"
+            className="mt-2 inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 font-medium underline underline-offset-4 cursor-pointer"
             style={{ color: theme.accentColor }}
           >
             <ExternalLink size={13} />

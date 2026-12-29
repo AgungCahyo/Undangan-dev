@@ -68,8 +68,8 @@ function EventBlock({
 
       {times.length > 0 && (
         <div
-          className={`grid gap-8 md:gap-16 max-w-md mx-auto mb-10 ${
-            times.length > 1 ? "grid-cols-2" : "grid-cols-1"
+          className={`grid gap-4 sm:gap-8 md:gap-16 max-w-md mx-auto mb-8 sm:mb-10 ${
+            times.length > 1 ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1"
           }`}
         >
           {times.map((t, i) => (

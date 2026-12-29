@@ -909,9 +909,9 @@ export function CatchTheLove({
                         value={playerName}
                         onChange={(e) => setPlayerName(e.target.value)}
                         maxLength={40}
-                        placeholder="Namamu untuk papan peringkat"
+                        placeholder="Nama Anda untuk papan peringkat"
                         aria-label="Nama untuk papan peringkat"
-                        className="w-full border-b bg-transparent py-2 text-center text-sm outline-none min-h-[44px]"
+                        className="w-full border-b bg-transparent py-2 text-center text-base sm:text-sm outline-none min-h-[44px]"
                         style={{
                           borderColor: theme.borderColor,
                           color: theme.inkColor,

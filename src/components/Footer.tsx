@@ -33,12 +33,12 @@ export function Footer({
           <span className="flex-1 max-w-[120px] md:max-w-[200px] h-px bg-[var(--border)]" />
         </div>
         <p className="text-center text-[var(--text-tertiary)] text-[11px] md:text-xs font-body tracking-[0.05em] leading-relaxed">
-          &copy; {year} {resolvedCoupleLabel}. All rights reserved.
+          &copy; {year} {resolvedCoupleLabel}. Hak cipta dilindungi.
         </p>
         {maker && (
           <p className="text-center text-[var(--text-tertiary)] text-[11px] md:text-xs font-body tracking-[0.05em] mt-2">
-            Made with {" "}
-            <span aria-hidden="true">&#9825;</span> by{" "}
+            Dibuat dengan{" "}
+            <span aria-hidden="true">&#9825;</span> oleh{" "}
             {maker.url ? (
               <a
                 href={maker.url}

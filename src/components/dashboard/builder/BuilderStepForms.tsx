@@ -1826,7 +1826,7 @@ export function BuilderStepForms({
                                 <button
                                   type="button"
                                   onClick={() => onOpenContentLibrary("scripture")}
-                                  className="inline-flex items-center gap-1 min-h-[32px] px-2 rounded-lg text-xs font-medium text-[var(--accent-text)] hover:bg-[var(--ws-soft)] transition-colors"
+                                  className="inline-flex items-center gap-1 min-h-[44px] sm:min-h-[32px] px-2.5 rounded-lg text-xs font-medium text-[var(--accent-text)] hover:bg-[var(--ws-soft)] transition-colors"
                                 >
                                   <BookOpen size={13} aria-hidden="true" />
                                   Pilih ayat / doa
@@ -1903,7 +1903,7 @@ export function BuilderStepForms({
                                 <button
                                   type="button"
                                   onClick={() => onOpenContentLibrary("closing")}
-                                  className="inline-flex items-center gap-1 min-h-[32px] px-2 rounded-lg text-xs font-medium text-[var(--accent-text)] hover:bg-[var(--ws-soft)] transition-colors"
+                                  className="inline-flex items-center gap-1 min-h-[44px] sm:min-h-[32px] px-2.5 rounded-lg text-xs font-medium text-[var(--accent-text)] hover:bg-[var(--ws-soft)] transition-colors"
                                 >
                                   <BookOpen size={13} aria-hidden="true" />
                                   Pilih penutup

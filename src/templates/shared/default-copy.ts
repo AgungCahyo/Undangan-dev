@@ -46,7 +46,7 @@ export const TEMPLATE_DEFAULT_COPY: Record<TemplateId, TemplateDefaultCopyConfig
   },
   "the-magazine": {
     hasSealInteraction: false,
-    openHint: "Open to read the full edition",
+    openHint: "Buka untuk membaca edisi lengkap",
   },
   "the-garden": {
     hasSealInteraction: false,

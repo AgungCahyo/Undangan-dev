@@ -561,7 +561,7 @@ export function MusicLibraryAdminTab({
             type="button"
             disabled={loading}
             onClick={() => void loadTracks()}
-            className="min-h-[40px] px-3 border border-[var(--border)] bg-[var(--bg-elevated)] font-body text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 whitespace-nowrap"
+            className="min-h-[44px] sm:min-h-[40px] px-3 border border-[var(--border)] bg-[var(--bg-elevated)] font-body text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 whitespace-nowrap"
           >
             <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
             Segarkan
@@ -570,7 +570,7 @@ export function MusicLibraryAdminTab({
             type="button"
             data-testid="admin-music-add-btn"
             onClick={openCreateModal}
-            className="min-h-[40px] px-4 bg-[var(--text-primary)] text-[var(--bg-primary)] font-body text-xs font-medium hover:opacity-90 inline-flex items-center gap-1.5 whitespace-nowrap"
+            className="min-h-[44px] sm:min-h-[40px] px-4 bg-[var(--text-primary)] text-[var(--bg-primary)] font-body text-xs font-medium hover:opacity-90 inline-flex items-center gap-1.5 whitespace-nowrap"
           >
             <Plus size={14} />
             Unggah Lagu Baru
@@ -599,7 +599,7 @@ export function MusicLibraryAdminTab({
             <button
               type="button"
               onClick={() => setFormModal(null)}
-              className="p-1.5 text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
               aria-label="Tutup form"
             >
               <X size={16} />
@@ -826,14 +826,14 @@ export function MusicLibraryAdminTab({
             <button
               type="button"
               onClick={() => setFormModal(null)}
-              className="min-h-[38px] px-4 border border-[var(--border)] font-body text-xs"
+              className="min-h-[44px] sm:min-h-[38px] px-4 border border-[var(--border)] font-body text-xs"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={busyId === "form-submit"}
-              className="min-h-[38px] px-5 bg-[var(--text-primary)] text-[var(--bg-primary)] font-body text-xs font-medium hover:opacity-90 disabled:opacity-50 inline-flex items-center gap-1.5"
+              className="min-h-[44px] sm:min-h-[38px] px-5 bg-[var(--text-primary)] text-[var(--bg-primary)] font-body text-xs font-medium hover:opacity-90 disabled:opacity-50 inline-flex items-center gap-1.5"
             >
               <Upload size={13} />
               {busyId === "form-submit"
@@ -958,7 +958,7 @@ export function MusicLibraryAdminTab({
                             stopPreview();
                             setSyncTrackId(track.id);
                           }}
-                          className="btn-editorial-sm !min-h-[32px] !py-1 !px-2.5 inline-flex items-center gap-1"
+                          className="btn-editorial-sm !min-h-[44px] sm:!min-h-[34px] !py-1 !px-3 inline-flex items-center gap-1"
                         >
                           <ListMusic size={12} />
                           Studio Lirik
@@ -966,16 +966,16 @@ export function MusicLibraryAdminTab({
                         <button
                           type="button"
                           onClick={() => openEditModal(track)}
-                          className="btn-editorial-sm !min-h-[32px] !py-1 !px-2.5 inline-flex items-center gap-1"
+                          className="btn-editorial-sm !min-h-[44px] sm:!min-h-[34px] !py-1 !px-3 inline-flex items-center gap-1"
                         >
                           <Edit3 size={12} />
-                          Edit
+                          Ubah
                         </button>
                         <button
                           type="button"
                           disabled={busyId === track.id}
                           onClick={() => void handleToggleTrackStatus(track)}
-                          className="btn-editorial-sm !min-h-[32px] !py-1 !px-2.5"
+                          className="btn-editorial-sm !min-h-[44px] sm:!min-h-[34px] !py-1 !px-3"
                         >
                           {track.status === "published" ? "Nonaktifkan" : "Terbitkan"}
                         </button>
@@ -984,7 +984,7 @@ export function MusicLibraryAdminTab({
                           disabled={busyId === track.id}
                           onClick={() => setConfirmDeleteTrack(track)}
                           aria-label={`Hapus ${track.title}`}
-                          className="min-h-[32px] px-2 border border-[var(--border)] text-[var(--text-tertiary)] hover:text-red-700 hover:border-red-300"
+                          className="min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] px-2 inline-flex items-center justify-center border border-[var(--border)] text-[var(--text-tertiary)] hover:text-red-700 hover:border-red-300"
                         >
                           <Trash2 size={13} />
                         </button>

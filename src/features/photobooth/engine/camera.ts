@@ -136,7 +136,7 @@ export function buildCameraError(
         code,
         title: "Kamera tidak ditemukan",
         description:
-          "Tidak ada perangkat kamera yang siap digunakan pada perangkat ini. Kamu tetap bisa membuat photostrip dari foto galeri.",
+          "Tidak ada perangkat kamera yang siap digunakan pada perangkat ini. Anda tetap bisa membuat photostrip dari foto galeri.",
         canRetry: true,
         canUploadFallback: true,
       };
@@ -154,7 +154,7 @@ export function buildCameraError(
         code,
         title: "Koneksi aman (HTTPS) diperlukan",
         description:
-          "Fitur kamera hanya dapat berjalan melalui HTTPS atau localhost. Kamu tetap dapat mengunggah foto dari perangkat.",
+          "Fitur kamera hanya dapat berjalan melalui HTTPS atau localhost. Anda tetap dapat mengunggah foto dari perangkat.",
         hint: inApp ? "Coba buka tautan ini di Chrome atau Safari." : undefined,
         canRetry: false,
         canUploadFallback: true,

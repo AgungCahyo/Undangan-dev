@@ -397,7 +397,7 @@ export function FloatingBarNavButton({
           role="dialog"
           aria-label="Navigasi dan kontrol undangan"
           data-kn-floating-nav-panel="true"
-          className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 w-[min(19rem,calc(100vw-1.5rem))] max-h-[min(72vh,460px)] flex flex-col overflow-hidden border p-3.5 z-50 text-left"
+          className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 w-[min(19rem,calc(100vw-1.5rem))] max-h-[min(68dvh,440px)] flex flex-col overflow-hidden border p-3.5 z-50 text-left"
           style={{
             backgroundColor: theme.panelBg,
             color: theme.panelText,
@@ -432,7 +432,7 @@ export function FloatingBarNavButton({
               type="button"
               onClick={() => closeNav(true)}
               aria-label="Tutup panel navigasi"
-              className="h-9 w-9 min-h-[36px] min-w-[36px] flex items-center justify-center border shrink-0 cursor-pointer hover:opacity-80 transition-opacity"
+              className="h-11 w-11 min-h-[44px] min-w-[44px] flex items-center justify-center border shrink-0 cursor-pointer hover:opacity-80 transition-opacity"
               style={{
                 borderColor: `color-mix(in srgb, ${theme.borderColor} 60%, transparent)`,
                 color: theme.panelText,
@@ -511,7 +511,7 @@ export function FloatingBarNavButton({
                     music.isPlaying ? `Jeda ${music.trackTitle}` : `Putar ${music.trackTitle}`
                   }
                   aria-pressed={music.isPlaying}
-                  className="h-9 min-h-[36px] min-w-[36px] px-2.5 inline-flex items-center justify-center border shrink-0 cursor-pointer"
+                  className="h-11 min-h-[44px] min-w-[44px] px-2.5 inline-flex items-center justify-center border shrink-0 cursor-pointer"
                   style={{
                     borderColor: theme.accentColor,
                     backgroundColor: music.isPlaying ? theme.accentColor : "transparent",
@@ -530,7 +530,7 @@ export function FloatingBarNavButton({
                   type="button"
                   onClick={toggleMute}
                   aria-label={music.volume === 0 ? "Nyalakan suara" : "Bisukan suara"}
-                  className="h-9 w-9 min-h-[36px] min-w-[36px] inline-flex items-center justify-center border shrink-0 cursor-pointer"
+                  className="h-11 w-11 min-h-[44px] min-w-[44px] inline-flex items-center justify-center border shrink-0 cursor-pointer"
                   style={{
                     borderColor: `color-mix(in srgb, ${theme.borderColor} 55%, transparent)`,
                     color: theme.panelText,
@@ -576,7 +576,7 @@ export function FloatingBarNavButton({
                 <button
                   type="button"
                   onClick={openPhotoBooth}
-                  className="flex-1 min-w-[110px] min-h-[40px] px-3 inline-flex items-center justify-center gap-1.5 text-[11px] font-medium border cursor-pointer"
+                  className="flex-1 min-w-[110px] min-h-[44px] px-3 inline-flex items-center justify-center gap-1.5 text-xs font-medium border cursor-pointer"
                   style={{
                     borderColor: theme.accentColor,
                     backgroundColor: theme.accentColor,
@@ -595,7 +595,7 @@ export function FloatingBarNavButton({
                     href={photoWallHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex-1 min-w-[110px] min-h-[40px] px-3 inline-flex items-center justify-center gap-1.5 text-[11px] font-medium border"
+                    className="flex-1 min-w-[110px] min-h-[44px] px-3 inline-flex items-center justify-center gap-1.5 text-xs font-medium border"
                     style={{
                       borderColor: `color-mix(in srgb, ${theme.borderColor} 65%, transparent)`,
                       color: theme.panelText,
@@ -609,7 +609,7 @@ export function FloatingBarNavButton({
                   <button
                     type="button"
                     onClick={() => setPhotoWallPreviewNote(true)}
-                    className="flex-1 min-w-[110px] min-h-[40px] px-3 inline-flex items-center justify-center gap-1.5 text-[11px] font-medium border cursor-pointer"
+                    className="flex-1 min-w-[110px] min-h-[44px] px-3 inline-flex items-center justify-center gap-1.5 text-xs font-medium border cursor-pointer"
                     style={{
                       borderColor: `color-mix(in srgb, ${theme.borderColor} 65%, transparent)`,
                       color: theme.panelText,

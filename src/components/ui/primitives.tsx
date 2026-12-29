@@ -107,7 +107,7 @@ export function InlineFeedback({
           type="button"
           onClick={onDismiss}
           aria-label="Tutup pemberitahuan"
-          className="shrink-0 min-h-[40px] min-w-[40px] inline-flex items-center justify-center -mr-2 -mt-1 opacity-70 hover:opacity-100 transition-opacity"
+          className="shrink-0 min-h-[44px] min-w-[44px] inline-flex items-center justify-center -mr-2 -mt-2 opacity-75 hover:opacity-100 transition-opacity"
         >
           <X size={14} aria-hidden="true" />
         </button>
@@ -132,7 +132,7 @@ export function EmptyState({
 }) {
   return (
     <div
-      className={`rounded-2xl border border-dashed border-[var(--border)] bg-[var(--bg-elevated)] px-6 py-12 text-center space-y-3 ${className}`}
+      className={`rounded-2xl border border-dashed border-[var(--border)] bg-[var(--bg-elevated)] px-5 py-8 sm:px-6 sm:py-12 text-center space-y-2.5 sm:space-y-3 ${className}`}
     >
       {eyebrow ? <p className="text-xs font-medium text-[var(--accent-text)]">{eyebrow}</p> : null}
       <h3 className="text-lg sm:text-xl font-semibold tracking-[-0.015em] text-[var(--text-primary)]">{title}</h3>
@@ -469,7 +469,7 @@ export function PaginationBar({
           onClick={() => onPageChange(Math.max(1, page - 1))}
           disabled={page <= 1}
           aria-label="Halaman sebelumnya"
-          className="inline-flex items-center gap-1 rounded-[10px] border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 min-h-[38px] text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="inline-flex items-center gap-1 rounded-[10px] border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 min-h-[44px] sm:min-h-[38px] text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         >
           <ChevronLeft size={14} aria-hidden="true" />
           Sebelumnya
@@ -482,7 +482,7 @@ export function PaginationBar({
           onClick={() => onPageChange(Math.min(totalPages, page + 1))}
           disabled={page >= totalPages}
           aria-label="Halaman berikutnya"
-          className="inline-flex items-center gap-1 rounded-[10px] border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 min-h-[38px] text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="inline-flex items-center gap-1 rounded-[10px] border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 min-h-[44px] sm:min-h-[38px] text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         >
           Berikutnya
           <ChevronRight size={14} aria-hidden="true" />

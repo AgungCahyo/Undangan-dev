@@ -158,22 +158,26 @@ export function CelebrationFloatingBar({
             style={{ boxShadow: "4px 4px 0 var(--cb-ink)" }}
           >
             <p className="cb-mono text-[0.68rem] font-bold mb-3 text-[var(--cb-ink-soft)]">
-              Color Mood
+              Suasana Warna
             </p>
-            <div className="grid grid-cols-5 gap-2.5 justify-items-center">
+            <div className="grid grid-cols-5 gap-1 justify-items-center">
               {themeCtrl.themeNames.map((t) => (
                 <button
                   key={t}
                   type="button"
                   aria-label={themeCtrl.themes[t].label}
                   onClick={() => themeCtrl.setTheme(t)}
-                  className={`h-8 w-8 rounded-full border-2 transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cb-coral)] cursor-pointer ${
-                    themeCtrl.currentTheme === t
-                      ? "ring-2 ring-[var(--cb-ink)] ring-offset-2 border-transparent"
-                      : "border-[var(--cb-ink)]"
-                  }`}
-                  style={{ backgroundColor: themeCtrl.themes[t].accent }}
-                />
+                  className="flex h-11 w-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[var(--cb-coral)] cursor-pointer"
+                >
+                  <span
+                    className={`block h-8 w-8 rounded-full border-2 transition-transform hover:scale-110 ${
+                      themeCtrl.currentTheme === t
+                        ? "ring-2 ring-[var(--cb-ink)] ring-offset-2 border-transparent"
+                        : "border-[var(--cb-ink)]"
+                    }`}
+                    style={{ backgroundColor: themeCtrl.themes[t].accent }}
+                  />
+                </button>
               ))}
             </div>
           </div>

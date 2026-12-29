@@ -451,7 +451,12 @@ export function UnifiedGuestWorkspace({
       personalNote: guest.personal_note,
     });
     const waUrl = buildManualWhatsAppUrl({ phone: guest.phone, message });
-    window.open(waUrl, "_blank", "noopener,noreferrer");
+    const anchor = document.createElement("a");
+    anchor.href = waUrl;
+    anchor.target = "_blank";
+    anchor.rel = "noopener noreferrer";
+    anchor.click();
+    toast.info("Membuka WhatsApp untuk Anda kirim secara manual.");
   };
 
   const handleToggleShareState = async (guest: UnifiedGuestRow) => {

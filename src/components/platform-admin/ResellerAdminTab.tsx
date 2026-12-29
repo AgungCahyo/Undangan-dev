@@ -721,7 +721,7 @@ export function ResellerAdminTab() {
                       <button
                         type="button"
                         onClick={() => openEditPackageForm(pkg)}
-                        className="btn-editorial-sm !min-h-[32px] !py-1 !px-2.5"
+                        className="btn-editorial-sm !min-h-[44px] sm:!min-h-[34px] !py-1 !px-3"
                       >
                         Edit
                       </button>
@@ -817,7 +817,7 @@ export function ResellerAdminTab() {
                           type="button"
                           disabled={busyId === `addon:${cfg.code}` || !addonSchemaReady}
                           onClick={() => void handleSaveAddonConfig(cfg)}
-                          className="btn-editorial-sm !min-h-[32px] !py-1 !px-3 disabled:opacity-50"
+                          className="btn-editorial-sm !min-h-[44px] sm:!min-h-[34px] !py-1 !px-3 disabled:opacity-50"
                         >
                           {busyId === `addon:${cfg.code}` ? "Menyimpan..." : "Simpan"}
                         </button>
@@ -906,7 +906,7 @@ export function ResellerAdminTab() {
                                   run: () => callPointOrderDecision(ord, "approve_paid"),
                                 })
                               }
-                              className="btn-editorial-sm !min-h-[32px] !py-1 !px-2.5 text-[var(--status-success)] border-[var(--status-success-border)]"
+                              className="btn-editorial-sm !min-h-[44px] sm:!min-h-[34px] !py-1 !px-3 text-[var(--status-success)] border-[var(--status-success-border)]"
                             >
                               Verifikasi Lunas
                             </button>
@@ -922,7 +922,7 @@ export function ResellerAdminTab() {
                                   run: () => callPointOrderDecision(ord, "cancel"),
                                 })
                               }
-                              className="btn-editorial-danger !min-h-[32px] !py-1 !px-2.5"
+                              className="btn-editorial-danger !min-h-[44px] sm:!min-h-[34px] !py-1 !px-3"
                             >
                               Batalkan
                             </button>
@@ -963,7 +963,7 @@ export function ResellerAdminTab() {
                 <tr>
                   <th className="px-4 py-3 font-medium">Usaha</th>
                   <th className="px-4 py-3 font-medium">Status Akun</th>
-                  <th className="px-4 py-3 font-medium text-right">Poin Tersedia</th>
+                  <th className="px-4 py-3 font-medium text-right">Sisa Poin</th>
                   <th className="px-4 py-3 font-medium text-right">Tertahan</th>
                   <th className="px-4 py-3 font-medium text-right">Kredit Lama</th>
                   <th className="px-4 py-3 font-medium text-right">Undangan</th>
@@ -1009,7 +1009,7 @@ export function ResellerAdminTab() {
                             );
                             setAdjustNote("");
                           }}
-                          className="btn-editorial-sm !min-h-[32px] !py-1 !px-2.5 disabled:opacity-45"
+                          className="btn-editorial-sm !min-h-[44px] sm:!min-h-[34px] !py-1 !px-3 disabled:opacity-45"
                         >
                           Kelola Poin
                         </button>
@@ -1032,7 +1032,7 @@ export function ResellerAdminTab() {
                                   ),
                               })
                             }
-                            className="btn-editorial-danger !min-h-[32px] !py-1 !px-2.5"
+                            className="btn-editorial-danger !min-h-[44px] sm:!min-h-[34px] !py-1 !px-3"
                           >
                             Tangguhkan
                           </button>
@@ -1054,7 +1054,7 @@ export function ResellerAdminTab() {
                                   ),
                               })
                             }
-                            className="btn-editorial-sm !min-h-[32px] !py-1 !px-2.5 text-[var(--status-success)] border-[var(--status-success-border)]"
+                            className="btn-editorial-sm !min-h-[44px] sm:!min-h-[34px] !py-1 !px-3 text-[var(--status-success)] border-[var(--status-success-border)]"
                           >
                             Aktifkan
                           </button>

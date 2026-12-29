@@ -143,21 +143,25 @@ export function NoirFloatingBar({
         />
         {themeOpen && showThemeMenu && (
           <div className="absolute bottom-full mb-2.5 left-1/2 -translate-x-1/2 w-[min(17.5rem,calc(100vw-2rem))] border border-[var(--nr-rule)] bg-[#151217] text-[var(--nr-ivory)] p-4 z-50">
-            <p className="nr-mono text-[10px] mb-3 text-[var(--nr-silver)]">Color Grading</p>
-            <div className="grid grid-cols-5 gap-2.5 justify-items-center">
+            <p className="nr-mono text-[10px] mb-3 text-[var(--nr-silver)]">Nuansa Warna</p>
+            <div className="grid grid-cols-5 gap-1 justify-items-center">
               {themeCtrl.themeNames.map((t) => (
                 <button
                   key={t}
                   type="button"
                   aria-label={themeCtrl.themes[t].label}
                   onClick={() => themeCtrl.setTheme(t)}
-                  className={`h-8 w-8 border transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nr-accent-text)] cursor-pointer ${
-                    themeCtrl.currentTheme === t
-                      ? "ring-2 ring-[var(--nr-ivory)] ring-offset-1 ring-offset-[#151217] border-transparent"
-                      : "border-[var(--nr-rule)]"
-                  }`}
-                  style={{ backgroundColor: themeCtrl.themes[t].accent }}
-                />
+                  className="flex h-11 w-11 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[var(--nr-accent-text)] cursor-pointer"
+                >
+                  <span
+                    className={`block h-8 w-8 border transition-transform hover:scale-105 ${
+                      themeCtrl.currentTheme === t
+                        ? "ring-2 ring-[var(--nr-ivory)] ring-offset-1 ring-offset-[#151217] border-transparent"
+                        : "border-[var(--nr-rule)]"
+                    }`}
+                    style={{ backgroundColor: themeCtrl.themes[t].accent }}
+                  />
+                </button>
               ))}
             </div>
           </div>

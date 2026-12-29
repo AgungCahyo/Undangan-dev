@@ -150,7 +150,7 @@ export function CelebrationOpening(props: TemplateOpeningProps) {
       data-kn-cover-variant={layoutVariant}
       data-inv-render-mode={resolvedRenderMode}
       data-inv-cover-editor={isEditorMode ? "true" : undefined}
-      className={`cb-cover ${isEditorMode ? "relative" : "fixed inset-0 z-50 overflow-y-auto"} transition-opacity duration-500 ${isEntering ? "opacity-0 scale-[1.01]" : "opacity-100"}`}
+      className={`cb-cover overflow-x-clip ${isEditorMode ? "relative" : "fixed inset-0 z-50 overflow-y-auto"} transition-opacity duration-500 ${isEntering ? "opacity-0 scale-[1.01]" : "opacity-100"}`}
       onClick={isEditorMode ? () => props.onSelectInEditor?.() : undefined}
     >
       {/* Top poster strip */}

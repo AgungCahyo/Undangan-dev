@@ -1,0 +1,97 @@
+/**
+ * KalaNikah — Centralized Indonesian Product Language & Microcopy (MC7)
+ *
+ * Single source of truth for consistent, warm, concise, mature Indonesian copy
+ * across personal, reseller, client-shared, and guest-facing platform surfaces.
+ * Uses respectful second-person "Anda" throughout operational actions and notices.
+ */
+
+export const PRODUCT_COPY = {
+  nav: {
+    personalDashboard: "Undanganmu",
+    personalInvitations: "Undangan",
+    personalTemplates: "Desain",
+    personalBilling: "Paket",
+    personalAccount: "Akun",
+    resellerHome: "Beranda",
+    resellerInvitations: "Undangan",
+    resellerPoints: "Poin",
+    resellerAccount: "Akun",
+    switchToPersonal: "Beralih ke Personal",
+    switchToReseller: "Beralih ke Reseller",
+    accountSettings: "Pengaturan akun",
+    businessProfile: "Profil usaha",
+    signOut: "Keluar",
+  },
+  builder: {
+    content: "Isi undangan",
+    photos: "Foto",
+    personalize: "Percantik",
+    preview: "Pratinjau",
+    review: "Tinjau",
+    advancedSettings: "Pengaturan lainnya",
+    autosaveSaved: "Tersimpan",
+    autosaveSaving: "Menyimpan...",
+    autosaveDirty: "Belum disimpan",
+    autosaveError: "Gagal menyimpan",
+    optionalAddons: "Tambahan opsional",
+    activeAddon: "Tambahan aktif",
+  },
+  guests: {
+    sectionTitle: "Tamu",
+    searchPlaceholder: "Cari nama tamu atau kelompok...",
+    copyLink: "Salin link",
+    linkCopied: "Link disalin",
+    share: "Bagikan",
+    shareOpeningWhatsApp: "Membuka WhatsApp untuk Anda kirim secara manual.",
+    rsvpLabel: "Konfirmasi kehadiran",
+    rsvpPending: "Belum konfirmasi",
+    rsvpAttending: "Hadir",
+    rsvpDeclined: "Tidak hadir",
+    addGuest: "Tambah tamu",
+    editGuest: "Ubah tamu",
+    importGuests: "Impor daftar tamu",
+    messageTemplate: "Pesan undangan",
+  },
+  publishing: {
+    personalPublish: "Terbitkan undangan",
+    personalPublishNow: "Terbitkan undangan sekarang",
+    personalPublishing: "Menerbitkan...",
+    resellerActivate: "Aktifkan undangan",
+    resellerActivating: "Mengaktifkan...",
+    billingSummary: "Ringkasan pembayaran",
+    resellerBalance: "Sisa poin",
+    clientWorkspace: "Persiapan undangan",
+  },
+  actions: {
+    save: "Simpan",
+    saving: "Menyimpan...",
+    cancel: "Batal",
+    close: "Tutup",
+    back: "Kembali",
+    continue: "Lanjut",
+    retry: "Coba lagi",
+    delete: "Hapus",
+    edit: "Ubah",
+    view: "Lihat",
+    refresh: "Muat ulang",
+    confirm: "Konfirmasi",
+    skip: "Lewati",
+  },
+  guestRuntime: {
+    coupleSectionFallback: "Pasangan",
+    openGalleryLabel: "Lihat foto",
+    closeGalleryLabel: "Tutup galeri",
+    prevPhotoLabel: "Foto sebelumnya",
+    nextPhotoLabel: "Foto berikutnya",
+    pauseAutoScroll: "Jeda gulir otomatis",
+    resumeAutoScroll: "Lanjutkan gulir otomatis",
+    presentedForPrefix: "DIPERSEMBAHKAN UNTUK",
+    openMagazineHint: "Buka untuk membaca edisi lengkap",
+    copyrightSuffix: "Hak cipta dilindungi.",
+    madeWithPrefix: "Dibuat dengan",
+    madeWithBy: "oleh",
+  },
+} as const;
+
+export type ProductCopy = typeof PRODUCT_COPY;

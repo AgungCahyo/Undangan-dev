@@ -1016,7 +1016,7 @@ export function GuidedWeddingStudio({
           <div className="space-y-6">
             <div className="space-y-1">
               <h3 className="text-xl sm:text-2xl font-semibold text-[var(--ws-text)] tracking-[-0.02em]">
-                Acara apa yang ingin kamu tampilkan?
+                Acara apa yang ingin Anda tampilkan?
               </h3>
               <p className="text-sm text-[var(--ws-text-secondary)]">
                 Ketuk kartu acara untuk menambah jadwal dengan cepat, lalu lengkapi tempatnya.
@@ -1562,12 +1562,12 @@ export function GuidedWeddingStudio({
             <div className="rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-soft)]/70 p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs font-semibold text-[var(--ws-text)]">
-                  Tulisan yang tampil di undanganmu
+                  Tulisan yang tampil di undangan Anda
                 </p>
                 <button
                   type="button"
                   onClick={() => setShowCustomWordsEditor((v) => !v)}
-                  className="text-xs font-medium text-[var(--accent-text)] hover:underline min-h-[34px]"
+                  className="text-xs font-medium text-[var(--accent-text)] hover:underline min-h-[44px] sm:min-h-[34px] inline-flex items-center"
                 >
                   {showCustomWordsEditor ? "Sembunyikan editor" : "Sesuaikan tulisan sendiri"}
                 </button>
@@ -1988,7 +1988,7 @@ export function GuidedWeddingStudio({
               </div>
             ) : (
               <div className="rounded-2xl border border-dashed border-[var(--ws-border)] bg-[var(--ws-canvas)] p-6 text-center text-sm text-[var(--ws-text-secondary)]">
-                Belum ada cerita ditambahkan — kamu bisa melewatinya kapan saja.
+                Belum ada cerita ditambahkan — Anda bisa melewatinya kapan saja.
               </div>
             )}
           </div>
@@ -2002,7 +2002,7 @@ export function GuidedWeddingStudio({
                 Konfirmasi kehadiran &amp; tanda kasih
               </h3>
               <p className="text-sm text-[var(--ws-text-secondary)]">
-                Nyalakan fitur yang kamu butuhkan. Semuanya opsional dan bisa diubah nanti.
+                Nyalakan fitur yang Anda butuhkan. Semuanya opsional dan bisa diubah nanti.
               </p>
             </div>
 
@@ -2128,7 +2128,7 @@ export function GuidedWeddingStudio({
                   <button
                     type="button"
                     onClick={() => setShowRsvpWa(true)}
-                    className="text-xs font-medium text-[var(--accent-text)] hover:underline min-h-[34px]"
+                    className="text-xs font-medium text-[var(--accent-text)] hover:underline min-h-[44px] sm:min-h-[34px] inline-flex items-center"
                   >
                     + Tambah nomor WhatsApp bantuan (opsional)
                   </button>
@@ -2182,7 +2182,7 @@ export function GuidedWeddingStudio({
                           ),
                         ]);
                       }}
-                      className="min-h-[38px] px-3 rounded-xl border border-[var(--ws-border)] bg-[var(--ws-canvas)] text-xs font-medium text-[var(--ws-text)] hover:border-[var(--ws-primary)] hover:bg-[var(--ws-soft)] inline-flex items-center gap-1"
+                      className="min-h-[44px] sm:min-h-[38px] px-3 rounded-xl border border-[var(--ws-border)] bg-[var(--ws-canvas)] text-xs font-medium text-[var(--ws-text)] hover:border-[var(--ws-primary)] hover:bg-[var(--ws-soft)] inline-flex items-center gap-1"
                     >
                       <Plus size={12} className="text-[var(--accent-text)]" />
                       {preset.label}
@@ -2210,7 +2210,7 @@ export function GuidedWeddingStudio({
                                 giftSection.props.methods.filter((_, i) => i !== idx)
                               )
                             }
-                            className="min-h-[36px] px-2 rounded-lg text-xs text-[var(--ws-text-muted)] hover:text-red-700 inline-flex items-center gap-1"
+                            className="min-h-[44px] sm:min-h-[36px] px-2.5 rounded-lg text-xs text-[var(--ws-text-muted)] hover:text-red-700 inline-flex items-center gap-1"
                           >
                             <Trash2 size={13} />
                             Hapus
@@ -2305,12 +2305,12 @@ export function GuidedWeddingStudio({
         )}
 
         {/* Bottom Guided Card Controls */}
-        <div className="pt-4 border-t border-[var(--ws-border-subtle)] flex items-center justify-between gap-2">
+        <div className="pt-4 border-t border-[var(--ws-border-subtle)] flex flex-wrap items-center justify-between gap-2">
           {prevCard ? (
             <button
               type="button"
               onClick={() => selectCard(prevCard.key)}
-              className="ws-btn-secondary !min-h-[42px] !px-3.5 !text-xs"
+              className="ws-btn-secondary !min-h-[44px] !px-3.5 !text-xs"
             >
               <ArrowLeft size={14} aria-hidden="true" />
               <span>{prevCard.label}</span>
@@ -2327,7 +2327,7 @@ export function GuidedWeddingStudio({
                 <button
                   type="button"
                   onClick={() => selectCard(nextCard.key)}
-                  className="text-xs font-medium text-[var(--ws-text-muted)] hover:text-[var(--ws-text)] px-2 min-h-[42px]"
+                  className="text-xs font-medium text-[var(--ws-text-muted)] hover:text-[var(--ws-text)] px-2.5 min-h-[44px]"
                 >
                   Lewati
                 </button>
@@ -2335,7 +2335,7 @@ export function GuidedWeddingStudio({
               <button
                 type="button"
                 onClick={() => selectCard(nextCard.key)}
-                className="ws-btn-primary !min-h-[42px] !px-4 !text-xs"
+                className="ws-btn-primary !min-h-[44px] !px-4 !text-xs"
               >
                 <span>Lanjut: {nextCard.label}</span>
                 <ArrowRight size={14} aria-hidden="true" />
@@ -2344,7 +2344,7 @@ export function GuidedWeddingStudio({
           ) : (
             <span className="text-xs font-medium text-[var(--accent-text)] ml-auto inline-flex items-center gap-1.5">
               <Check size={14} aria-hidden="true" />
-              Semua bagian isi selesai — lanjutkan ke tahap Foto di bawah
+              Isi selesai — lanjut ke Foto
             </span>
           )}
         </div>

@@ -22,7 +22,7 @@ function TimeUnit({
       viewport={viewportOnce}
       variants={fadeUp}
       transition={{ ...easeOut, delay }}
-      className="flex flex-col items-center min-w-[72px] sm:min-w-[88px] md:min-w-[100px]"
+      className="flex flex-col items-center min-w-[60px] sm:min-w-[88px] md:min-w-[100px]"
     >
       <span className="font-display text-[clamp(2.75rem,7vw,5rem)] text-[var(--text-primary)] tabular-nums leading-none tracking-tight">
         {String(value).padStart(2, "0")}
@@ -89,7 +89,7 @@ export function Countdown({
         ) : (
           <>
             <div
-              className="flex flex-wrap justify-center items-start gap-x-8 sm:gap-x-0 sm:justify-between sm:max-w-xl md:max-w-2xl mx-auto"
+              className="flex flex-wrap justify-center items-start gap-x-4 sm:gap-x-0 sm:justify-between sm:max-w-xl md:max-w-2xl mx-auto"
               role="timer"
               aria-label="Hitung mundur menuju hari pernikahan"
             >
@@ -100,7 +100,7 @@ export function Countdown({
               <TimeUnit value={time.minutes} label="Menit" delay={0.16} />
             </div>
             {displayDate && (
-              <p className="eyebrow text-center mt-12 md:mt-16">
+              <p className="eyebrow text-center mt-8 md:mt-16">
                 {displayDate}
               </p>
             )}

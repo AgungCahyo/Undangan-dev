@@ -64,12 +64,12 @@ export function FloatingMusicWidget() {
   if (playerPosition === "floating-bar" || playerStyle === "hidden") {
     if (!autoplayBlocked || isPlaying) return null;
     return (
-      <div className="fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-24 z-40 flex justify-center pointer-events-none px-3">
+      <div className="fixed inset-x-0 bottom-[calc(8.25rem+env(safe-area-inset-bottom))] md:bottom-24 z-40 flex justify-center pointer-events-none px-3">
         <div className="pointer-events-auto inline-flex items-center max-w-[calc(100vw-1.5rem)] gap-1 border border-[var(--border)] bg-[var(--bg-elevated)]/95 backdrop-blur-md px-2.5 py-1 shadow-lg">
           <button
             type="button"
             onClick={toggleMusic}
-            className="inline-flex items-center gap-2 font-body text-xs font-medium text-[var(--text-primary)] hover:text-[var(--accent)] min-h-[40px] px-1 min-w-0"
+            className="inline-flex items-center gap-2 font-body text-xs font-medium text-[var(--text-primary)] hover:text-[var(--accent)] min-h-[44px] px-1 min-w-0"
           >
             <Play size={14} className="text-[var(--accent)] shrink-0" />
             <span className="truncate max-w-[190px] sm:max-w-[260px]">Putar Musik · {trackTitle}</span>
@@ -78,7 +78,7 @@ export function FloatingMusicWidget() {
             type="button"
             onClick={dismissAutoplayPrompt}
             aria-label="Tutup pengingat musik"
-            className="min-h-[40px] min-w-[36px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)] shrink-0"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)] shrink-0"
           >
             <X size={14} />
           </button>
@@ -162,7 +162,7 @@ export function FloatingMusicWidget() {
           onClick={toggleMusic}
           aria-label={isPlaying ? `Jeda ${trackTitle}` : `Putar ${trackTitle}`}
           aria-pressed={isPlaying}
-          className="w-10 h-10 shrink-0 flex items-center justify-center bg-[var(--accent)] text-[var(--bg-primary)] hover:brightness-110 transition"
+          className="w-11 h-11 shrink-0 flex items-center justify-center bg-[var(--accent)] text-[var(--bg-primary)] hover:brightness-110 transition"
         >
           {isPlaying ? <Pause size={16} /> : <Play size={16} />}
         </button>
@@ -183,7 +183,7 @@ export function FloatingMusicWidget() {
           type="button"
           onClick={() => setLiveVolume(volume > 0 ? 0 : 0.75)}
           aria-label={volume === 0 ? "Nyalakan suara" : "Bisukan suara"}
-          className="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+          className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] shrink-0"
         >
           {volume === 0 ? <VolumeX size={15} /> : <Volume2 size={15} />}
         </button>

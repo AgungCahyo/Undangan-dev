@@ -43,7 +43,7 @@ function ThemePanel() {
         </button>
       )}
 
-      <div className="grid grid-cols-5 sm:grid-cols-7 gap-2.5 justify-items-center">
+      <div className="grid grid-cols-5 sm:grid-cols-6 gap-1 justify-items-center">
         {themeNames.map((name) => {
           const selected = name === currentTheme;
           return (
@@ -54,13 +54,17 @@ function ThemePanel() {
               title={themes[name].label}
               aria-label={themes[name].label}
               aria-pressed={selected && mode === "manual"}
-              className={`w-8 h-8 rounded-full border transition-transform hover:scale-110 ${
-                selected
-                  ? "ring-1 ring-offset-2 ring-[var(--text-primary)] ring-offset-[var(--bg-primary)] border-transparent"
-                  : "border-[var(--border)]"
-              }`}
-              style={{ backgroundColor: themes[name].accent }}
-            />
+              className="flex h-11 w-11 items-center justify-center rounded-full transition-transform hover:scale-105"
+            >
+              <span
+                className={`block h-8 w-8 rounded-full border ${
+                  selected
+                    ? "ring-1 ring-offset-2 ring-[var(--text-primary)] ring-offset-[var(--bg-primary)] border-transparent"
+                    : "border-[var(--border)]"
+                }`}
+                style={{ backgroundColor: themes[name].accent }}
+              />
+            </button>
           );
         })}
       </div>

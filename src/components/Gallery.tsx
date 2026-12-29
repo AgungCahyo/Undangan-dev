@@ -97,7 +97,7 @@ export function GalleryCarouselView({
                 setActiveIndex((prev) => (prev <= 0 ? gallery.length - 1 : prev - 1))
               }
               aria-label="Slide foto sebelumnya"
-              className="absolute left-3 top-1/2 -translate-y-1/2 h-9 w-9 flex items-center justify-center bg-[var(--bg-elevated)]/90 border border-[var(--border)] text-[var(--text-primary)] hover:border-[var(--accent)]"
+              className="absolute left-3 top-1/2 -translate-y-1/2 h-11 w-11 flex items-center justify-center bg-[var(--bg-elevated)]/90 border border-[var(--border)] text-[var(--text-primary)] hover:border-[var(--accent)]"
             >
               <ChevronLeft size={18} />
             </button>
@@ -107,7 +107,7 @@ export function GalleryCarouselView({
                 setActiveIndex((prev) => (prev >= gallery.length - 1 ? 0 : prev + 1))
               }
               aria-label="Slide foto berikutnya"
-              className="absolute right-3 top-1/2 -translate-y-1/2 h-9 w-9 flex items-center justify-center bg-[var(--bg-elevated)]/90 border border-[var(--border)] text-[var(--text-primary)] hover:border-[var(--accent)]"
+              className="absolute right-3 top-1/2 -translate-y-1/2 h-11 w-11 flex items-center justify-center bg-[var(--bg-elevated)]/90 border border-[var(--border)] text-[var(--text-primary)] hover:border-[var(--accent)]"
             >
               <ChevronRight size={18} />
             </button>
@@ -241,7 +241,7 @@ export function Gallery({
                     mediaCss.hasAspectOverride ? "" : resolveGalleryAspectClass(photo.aspect)
                   }`}
                   style={mediaCss.containerStyle}
-                  aria-label={`Open ${photo.alt || "foto galeri"}`}
+                  aria-label={`Lihat ${photo.alt || "foto galeri"}`}
                 >
                   {src ? (
                     <Image
@@ -286,7 +286,7 @@ export function Gallery({
                     layoutClasses[index % layoutClasses.length]
                   }`}
                   style={mediaCss.containerStyle}
-                  aria-label={`Open ${photo.alt || "foto galeri"}`}
+                  aria-label={`Lihat ${photo.alt || "foto galeri"}`}
                 >
                   {src ? (
                     <Image
@@ -325,11 +325,19 @@ export function Gallery({
               exit={{ opacity: 0 }}
               transition={{ duration: 0.3 }}
               onClick={() => setSelectedIndex(null)}
-              className="fixed inset-0 bg-[var(--overlay)]/92 z-50 flex items-center justify-center p-4 md:p-10"
+              className="fixed inset-0 bg-[var(--overlay)]/92 z-50 flex items-center justify-center p-4 pt-[max(4rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] md:p-10"
               role="dialog"
               aria-modal="true"
-              aria-label="Photo gallery lightbox"
+              aria-label="Galeri foto"
             >
+              <button
+                type="button"
+                onClick={() => setSelectedIndex(null)}
+                className="fixed top-[max(0.75rem,env(safe-area-inset-top))] right-3 md:right-6 h-11 w-11 inline-flex items-center justify-center text-[var(--background)]/85 hover:text-[var(--background)] bg-black/30 rounded-full transition-colors z-10"
+                aria-label="Tutup galeri"
+              >
+                <X size={24} strokeWidth={1.5} />
+              </button>
               <motion.div
                 initial="hidden"
                 animate="visible"
@@ -339,16 +347,7 @@ export function Gallery({
                 onClick={(e) => e.stopPropagation()}
                 className="relative w-full max-w-4xl"
               >
-                <button
-                  type="button"
-                  onClick={() => setSelectedIndex(null)}
-                  className="absolute -top-10 md:-top-12 right-0 text-[var(--background)]/70 hover:text-[var(--background)] transition-colors"
-                  aria-label="Close gallery"
-                >
-                  <X size={24} strokeWidth={1.5} />
-                </button>
-
-                <div className="relative w-full aspect-[4/5] md:aspect-[3/2] max-h-[75vh] bg-[var(--muted)]">
+                <div className="relative w-full aspect-[4/5] md:aspect-[3/2] max-h-[75dvh] bg-[var(--muted)]">
                   <Image
                     src={gallery[selectedIndex].src}
                     alt={gallery[selectedIndex].alt}
@@ -364,8 +363,8 @@ export function Gallery({
                 <button
                   type="button"
                   onClick={handlePrevious}
-                  className="absolute left-0 md:-left-14 top-1/2 -translate-y-1/2 text-[var(--background)]/60 hover:text-[var(--background)] transition-colors p-2"
-                  aria-label="Previous photo"
+                  className="absolute left-1 md:-left-14 top-1/2 -translate-y-1/2 h-11 w-11 inline-flex items-center justify-center rounded-full bg-black/30 md:bg-transparent text-[var(--background)]/80 hover:text-[var(--background)] transition-colors"
+                  aria-label="Foto sebelumnya"
                 >
                   <ChevronLeft size={28} strokeWidth={1.5} />
                 </button>
@@ -373,8 +372,8 @@ export function Gallery({
                 <button
                   type="button"
                   onClick={handleNext}
-                  className="absolute right-0 md:-right-14 top-1/2 -translate-y-1/2 text-[var(--background)]/60 hover:text-[var(--background)] transition-colors p-2"
-                  aria-label="Next photo"
+                  className="absolute right-1 md:-right-14 top-1/2 -translate-y-1/2 h-11 w-11 inline-flex items-center justify-center rounded-full bg-black/30 md:bg-transparent text-[var(--background)]/80 hover:text-[var(--background)] transition-colors"
+                  aria-label="Foto berikutnya"
                 >
                   <ChevronRight size={28} strokeWidth={1.5} />
                 </button>

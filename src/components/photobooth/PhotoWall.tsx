@@ -425,7 +425,7 @@ export function PhotoWall({
             type="button"
             onClick={() => void reconcile(true)}
             disabled={isRefreshing}
-            className={`inline-flex min-h-[36px] items-center gap-1.5 px-3 py-1 text-xs font-medium transition disabled:opacity-60 ${theme.buttonSecondaryClass}`}
+            className={`inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 px-3 py-1 text-xs font-medium transition disabled:opacity-60 ${theme.buttonSecondaryClass}`}
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin" : ""}`} />
             Coba Lagi
@@ -765,7 +765,7 @@ export function PhotoWall({
               onWheel={holdFollow}
               onTouchStart={holdFollow}
               onPointerDown={holdFollow}
-              className="flex-1 min-h-0 max-h-[68dvh] lg:max-h-none overflow-y-auto overscroll-contain [scrollbar-width:thin] px-1 py-2"
+              className="flex-1 min-h-0 lg:overflow-y-auto lg:overscroll-contain [scrollbar-width:thin] px-1 py-2"
             >
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-3 gap-3 sm:gap-3.5 lg:gap-[1.1vw] content-start">
                 <AnimatePresence initial={false}>

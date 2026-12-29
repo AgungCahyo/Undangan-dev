@@ -17,6 +17,7 @@ import {
   User,
 } from "lucide-react";
 import { BRAND_NAME } from "@/src/config/brand";
+import { PRODUCT_COPY } from "@/src/config/product-copy";
 import { useToast } from "@/src/components/ui/Toast";
 
 export type WorkspaceSection =
@@ -135,7 +136,7 @@ export function WorkspaceHeader({
   const isReseller = tenantType !== "personal";
   const navItems = isReseller ? RESELLER_NAV : PERSONAL_NAV;
   const switchHref = isReseller ? "/dashboard" : "/business/dashboard";
-  const switchLabel = isReseller ? "Beralih ke Personal" : "Beralih ke Reseller";
+  const switchLabel = isReseller ? PRODUCT_COPY.nav.switchToPersonal : PRODUCT_COPY.nav.switchToReseller;
   const homeHref = isReseller ? "/business/dashboard" : "/dashboard";
   const accountHref = isReseller ? "/dashboard/account?ctx=business" : "/dashboard/account";
   const businessProfileHref = "/business/dashboard?tab=profile";
@@ -211,10 +212,10 @@ export function WorkspaceHeader({
       <Link
         href={accountHref}
         onClick={close}
-        className="px-3.5 min-h-[42px] inline-flex items-center gap-2.5 text-[13px] font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] transition-colors"
+        className="px-3.5 min-h-[44px] inline-flex items-center gap-2.5 text-[13px] font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] transition-colors"
       >
         <Settings size={15} className="text-[var(--ws-text-muted)] shrink-0" aria-hidden="true" />
-        Pengaturan akun
+        {PRODUCT_COPY.nav.accountSettings}
       </Link>
 
       {isReseller ? (
@@ -226,10 +227,10 @@ export function WorkspaceHeader({
               e.preventDefault();
             }
           }}
-          className="px-3.5 min-h-[42px] inline-flex items-center gap-2.5 text-[13px] font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] transition-colors"
+          className="px-3.5 min-h-[44px] inline-flex items-center gap-2.5 text-[13px] font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] transition-colors"
         >
           <Store size={15} className="text-[var(--ws-text-muted)] shrink-0" aria-hidden="true" />
-          Profil usaha
+          {PRODUCT_COPY.nav.businessProfile}
         </Link>
       ) : null}
 
@@ -237,7 +238,7 @@ export function WorkspaceHeader({
         <Link
           href={switchHref}
           onClick={close}
-          className="px-3.5 min-h-[42px] inline-flex items-center gap-2.5 text-[13px] font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] transition-colors"
+          className="px-3.5 min-h-[44px] inline-flex items-center gap-2.5 text-[13px] font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] transition-colors"
         >
           <ArrowLeftRight
             size={15}
@@ -255,10 +256,10 @@ export function WorkspaceHeader({
           close();
           void handleSignOut();
         }}
-        className="mt-1 pt-1 border-t border-[var(--ws-border-subtle)] px-3.5 min-h-[42px] text-left inline-flex items-center gap-2.5 text-[13px] font-medium text-[var(--status-error)] hover:bg-[var(--status-error-bg)] transition-colors disabled:opacity-50"
+        className="mt-1 pt-1 border-t border-[var(--ws-border-subtle)] px-3.5 min-h-[44px] text-left inline-flex items-center gap-2.5 text-[13px] font-medium text-[var(--status-error)] hover:bg-[var(--status-error-bg)] transition-colors disabled:opacity-50"
       >
         <LogOut size={15} className="shrink-0" aria-hidden="true" />
-        {signingOut ? "Keluar..." : "Keluar"}
+        {signingOut ? "Keluar..." : PRODUCT_COPY.nav.signOut}
       </button>
     </div>
   );
@@ -404,7 +405,7 @@ export function WorkspaceHeader({
             aria-expanded={mobileMenuOpen}
             aria-haspopup="menu"
             aria-label="Buka menu akun"
-            className="h-10 min-w-[40px] px-2 rounded-[10px] inline-flex items-center gap-1.5 bg-[var(--ws-soft)] text-[var(--ws-primary)] text-xs font-semibold"
+            className="h-11 min-w-[44px] px-2.5 rounded-[10px] inline-flex items-center gap-1.5 bg-[var(--ws-soft)] text-[var(--ws-primary)] text-xs font-semibold"
           >
             <span>{initials}</span>
             <ChevronDown size={13} aria-hidden="true" />

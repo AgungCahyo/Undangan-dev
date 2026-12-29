@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { invitation } from "@/src/data/invitation";
 import {
@@ -485,5 +487,51 @@ describe("Starter templates & auth redirect safety", () => {
     expect(validateInvitationSlug("a").ok).toBe(false);
     expect(RESERVED_SLUGS.has("api")).toBe(true);
     expect(RESERVED_SLUGS.has("templates")).toBe(true);
+  });
+
+  it("ensures each dedicated-couple template renders bride, groom, and og assets from its own folder", () => {
+    const dedicatedTemplateIds = [
+      "botanical-sage",
+      "editorial-gold",
+      "minimal-ivory",
+      "rose-terracotta",
+      "coastal-navy",
+      "classic-burgundy",
+      "classic-signature",
+      "the-heritage",
+      "the-magazine",
+      "the-garden",
+      "the-riviera",
+      "the-letter",
+      "the-atelier",
+      "the-noir",
+      "the-celebration",
+    ] as const;
+
+    for (const id of dedicatedTemplateIds) {
+      const item = getTemplateCatalogItem(id);
+      expect(item).not.toBeNull();
+      if (!item) continue;
+
+      const doc = item.document;
+      const expectedBride = `/assets/wedding/${id}/bride.webp`;
+      const expectedGroom = `/assets/wedding/${id}/groom.webp`;
+      const expectedOg = `/assets/wedding/social/og-${id}.jpg`;
+
+      expect(doc.couple.bride.photo).toBe(expectedBride);
+      expect(doc.couple.groom.photo).toBe(expectedGroom);
+      expect(doc.meta.ogImage).toBe(expectedOg);
+
+      expect(existsSync(path.join(process.cwd(), "public", expectedBride))).toBe(true);
+      expect(existsSync(path.join(process.cwd(), "public", expectedGroom))).toBe(true);
+      expect(existsSync(path.join(process.cwd(), "public", expectedOg))).toBe(true);
+
+      if (id !== "botanical-sage") {
+        expect(doc.couple.bride.photo).not.toContain("/assets/wedding/botanical-sage/");
+        expect(doc.couple.groom.photo).not.toContain("/assets/wedding/botanical-sage/");
+        expect(JSON.stringify(doc.sections)).not.toContain("/assets/wedding/botanical-sage/");
+        expect(JSON.stringify(doc.sections)).not.toContain("/images/templates/botanical-sage-v2/");
+      }
+    }
   });
 });

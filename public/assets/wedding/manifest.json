@@ -1,16 +1,12 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-29T03:54:15.974Z",
+  "generatedAt": "2026-12-29T06:23:17.421Z",
   "summary": {
     "totalTemplates": 15,
-    "dedicatedAiCoupleMasters": 12,
-    "pendingBatch2Couples": [
-      "the-atelier",
-      "the-noir",
-      "the-celebration"
-    ],
+    "dedicatedAiCoupleMasters": 15,
+    "pendingBatch2Couples": [],
     "requiredSlotsPerTemplate": 12,
-    "honestyNote": "12 of 15 templates now have their own exclusive, distinct fictional Indonesian couple AI master photograph (2 batches of 6 generate_image calls due to the 6-call-per-request platform limit). Art-directed gallery/portrait/card files inside each folder are honestly labeled source: 'derived_crop' or 'existing_template_asset'. The final 3 templates (the-atelier, the-noir, the-celebration) strictly use their own unique existing editorial artwork with zero cross-template couple sharing until Batch 2 (3 calls) generates their unique couples."
+    "honestyNote": "All 15 templates now have their own exclusive, distinct fictional Indonesian couple AI master photograph. Primary master-hero and cover files are generated masters, while gallery, portrait, card, and backdrop variations inside each folder are derived crops or existing template detail artwork (honestly labeled in source)."
   },
   "platformDefaultOg": {
     "path": "/og-image.jpg",
@@ -1717,123 +1713,132 @@
       "templateId": "the-atelier",
       "templateName": "The Atelier",
       "fictionalCouple": "Sora & Kian",
-      "coupleStatus": "pending_batch_2",
+      "coupleStatus": "dedicated_ai_master",
       "folderPath": "/assets/wedding/the-atelier",
-      "sourceMaster": "public/images/templates/classic-signature-v2/atelier-still.jpg",
+      "sourceMaster": "src/assets/images/wedding_the_atelier_1798525122042.jpg",
       "requiredSlotCount": 12,
       "assets": {
+        "master-hero.jpg": {
+          "role": "master",
+          "path": "/assets/wedding/the-atelier/master-hero.jpg",
+          "source": "ai_generated_master",
+          "width": 896,
+          "height": 1200,
+          "aspectRatio": "896:1200",
+          "verificationStatus": "generated_on_disk"
+        },
         "card.webp": {
           "role": "card",
           "path": "/assets/wedding/the-atelier/card.webp",
-          "source": "existing_template_asset",
+          "source": "derived_crop",
           "width": 640,
           "height": 480,
           "aspectRatio": "640:480",
-          "verificationStatus": "placeholder_pending_batch_2_couple"
+          "verificationStatus": "generated_on_disk"
         },
         "cover.webp": {
           "role": "cover",
           "path": "/assets/wedding/the-atelier/cover.webp",
-          "source": "existing_template_asset",
+          "source": "ai_generated_master",
           "width": 960,
           "height": 1280,
           "aspectRatio": "960:1280",
-          "verificationStatus": "placeholder_pending_batch_2_couple"
+          "verificationStatus": "generated_on_disk"
         },
         "bride.webp": {
           "role": "bride",
           "path": "/assets/wedding/the-atelier/bride.webp",
-          "source": "existing_template_asset",
+          "source": "derived_crop",
           "width": 640,
           "height": 800,
           "aspectRatio": "640:800",
-          "verificationStatus": "placeholder_pending_batch_2_couple"
+          "verificationStatus": "generated_on_disk"
         },
         "groom.webp": {
           "role": "groom",
           "path": "/assets/wedding/the-atelier/groom.webp",
-          "source": "existing_template_asset",
+          "source": "derived_crop",
           "width": 640,
           "height": 800,
           "aspectRatio": "640:800",
-          "verificationStatus": "placeholder_pending_batch_2_couple"
+          "verificationStatus": "generated_on_disk"
         },
         "couple.webp": {
           "role": "couple",
           "path": "/assets/wedding/the-atelier/couple.webp",
-          "source": "existing_template_asset",
+          "source": "derived_crop",
           "width": 760,
           "height": 950,
           "aspectRatio": "760:950",
-          "verificationStatus": "placeholder_pending_batch_2_couple"
+          "verificationStatus": "generated_on_disk"
         },
-        "gallery-01.webp": {
-          "role": "gallery-01",
-          "path": "/assets/wedding/the-atelier/gallery-01.webp",
-          "source": "existing_template_asset",
-          "width": 900,
-          "height": 1200,
-          "aspectRatio": "900:1200",
-          "verificationStatus": "placeholder_pending_batch_2_couple"
+        "moment-wide.webp": {
+          "role": "moment-wide",
+          "path": "/assets/wedding/the-atelier/moment-wide.webp",
+          "source": "derived_crop",
+          "width": 1200,
+          "height": 760,
+          "aspectRatio": "1200:760",
+          "verificationStatus": "generated_on_disk"
         },
-        "gallery-02.webp": {
-          "role": "gallery-02",
-          "path": "/assets/wedding/the-atelier/gallery-02.webp",
-          "source": "existing_template_asset",
+        "detail-square.webp": {
+          "role": "detail-square",
+          "path": "/assets/wedding/the-atelier/detail-square.webp",
+          "source": "derived_crop",
           "width": 800,
           "height": 800,
           "aspectRatio": "800:800",
-          "verificationStatus": "placeholder_pending_batch_2_couple"
+          "verificationStatus": "generated_on_disk"
+        },
+        "gallery-01.webp": {
+          "role": "gallery",
+          "path": "/assets/wedding/the-atelier/gallery-01.webp",
+          "source": "derived_crop",
+          "width": 900,
+          "height": 1200,
+          "aspectRatio": "900:1200",
+          "verificationStatus": "generated_on_disk"
+        },
+        "gallery-02.webp": {
+          "role": "gallery",
+          "path": "/assets/wedding/the-atelier/gallery-02.webp",
+          "source": "derived_crop",
+          "width": 800,
+          "height": 800,
+          "aspectRatio": "800:800",
+          "verificationStatus": "generated_on_disk"
         },
         "gallery-03.webp": {
-          "role": "gallery-03",
+          "role": "gallery",
           "path": "/assets/wedding/the-atelier/gallery-03.webp",
-          "source": "existing_template_asset",
+          "source": "derived_crop",
           "width": 1200,
           "height": 800,
           "aspectRatio": "1200:800",
-          "verificationStatus": "placeholder_pending_batch_2_couple"
+          "verificationStatus": "generated_on_disk"
         },
         "gallery-04.webp": {
-          "role": "gallery-04",
+          "role": "gallery",
           "path": "/assets/wedding/the-atelier/gallery-04.webp",
-          "source": "existing_template_asset",
+          "source": "derived_crop",
           "width": 800,
           "height": 1000,
           "aspectRatio": "800:1000",
-          "verificationStatus": "placeholder_pending_batch_2_couple"
+          "verificationStatus": "generated_on_disk"
         },
         "gallery-05.webp": {
-          "role": "gallery-05",
+          "role": "gallery",
           "path": "/assets/wedding/the-atelier/gallery-05.webp",
           "source": "existing_template_asset",
           "width": 900,
           "height": 900,
           "aspectRatio": "900:900",
-          "verificationStatus": "placeholder_pending_batch_2_couple"
-        },
-        "moment-wide.webp": {
-          "role": "moment-wide",
-          "path": "/assets/wedding/the-atelier/moment-wide.webp",
-          "source": "existing_template_asset",
-          "width": 1200,
-          "height": 760,
-          "aspectRatio": "1200:760",
-          "verificationStatus": "placeholder_pending_batch_2_couple"
-        },
-        "detail-square.webp": {
-          "role": "detail-square",
-          "path": "/assets/wedding/the-atelier/detail-square.webp",
-          "source": "existing_template_asset",
-          "width": 800,
-          "height": 800,
-          "aspectRatio": "800:800",
-          "verificationStatus": "placeholder_pending_batch_2_couple"
+          "verificationStatus": "generated_on_disk"
         },
         "ogCard": {
           "role": "og",
           "path": "/assets/wedding/social/og-the-atelier.jpg",
-          "source": "existing_template_asset",
+          "source": "derived_crop",
           "width": 1200,
           "height": 630,
           "aspectRatio": "1200:630",
@@ -1841,130 +1846,139 @@
         }
       },
       "plannedSecondaryPrompts": [
-        "Artistic fine-art wedding portrait of fictional Indonesian couple Sora & Kian inside minimalist white sculpture gallery with soft north skylight"
+        "Minimalist travertine gallery plinths with white calla lily arrangement in soft north daylight"
       ]
     },
     {
       "templateId": "the-noir",
       "templateName": "The Noir",
       "fictionalCouple": "Freya & Julian",
-      "coupleStatus": "pending_batch_2",
+      "coupleStatus": "dedicated_ai_master",
       "folderPath": "/assets/wedding/the-noir",
-      "sourceMaster": "public/images/templates/noir-cinema-still.webp",
+      "sourceMaster": "src/assets/images/wedding_the_noir_1798525120825.jpg",
       "requiredSlotCount": 12,
       "assets": {
+        "master-hero.jpg": {
+          "role": "master",
+          "path": "/assets/wedding/the-noir/master-hero.jpg",
+          "source": "ai_generated_master",
+          "width": 896,
+          "height": 1200,
+          "aspectRatio": "896:1200",
+          "verificationStatus": "generated_on_disk"
+        },
         "card.webp": {
           "role": "card",
           "path": "/assets/wedding/the-noir/card.webp",
-          "source": "existing_template_asset",
+          "source": "derived_crop",
           "width": 640,
           "height": 480,
           "aspectRatio": "640:480",
-          "verificationStatus": "placeholder_pending_batch_2_couple"
+          "verificationStatus": "generated_on_disk"
         },
         "cover.webp": {
           "role": "cover",
           "path": "/assets/wedding/the-noir/cover.webp",
-          "source": "existing_template_asset",
+          "source": "ai_generated_master",
           "width": 960,
           "height": 1280,
           "aspectRatio": "960:1280",
-          "verificationStatus": "placeholder_pending_batch_2_couple"
+          "verificationStatus": "generated_on_disk"
         },
         "bride.webp": {
           "role": "bride",
           "path": "/assets/wedding/the-noir/bride.webp",
-          "source": "existing_template_asset",
+          "source": "derived_crop",
           "width": 640,
           "height": 800,
           "aspectRatio": "640:800",
-          "verificationStatus": "placeholder_pending_batch_2_couple"
+          "verificationStatus": "generated_on_disk"
         },
         "groom.webp": {
           "role": "groom",
           "path": "/assets/wedding/the-noir/groom.webp",
-          "source": "existing_template_asset",
+          "source": "derived_crop",
           "width": 640,
           "height": 800,
           "aspectRatio": "640:800",
-          "verificationStatus": "placeholder_pending_batch_2_couple"
+          "verificationStatus": "generated_on_disk"
         },
         "couple.webp": {
           "role": "couple",
           "path": "/assets/wedding/the-noir/couple.webp",
-          "source": "existing_template_asset",
+          "source": "derived_crop",
           "width": 760,
           "height": 950,
           "aspectRatio": "760:950",
-          "verificationStatus": "placeholder_pending_batch_2_couple"
+          "verificationStatus": "generated_on_disk"
         },
-        "gallery-01.webp": {
-          "role": "gallery-01",
-          "path": "/assets/wedding/the-noir/gallery-01.webp",
-          "source": "existing_template_asset",
-          "width": 900,
-          "height": 1200,
-          "aspectRatio": "900:1200",
-          "verificationStatus": "placeholder_pending_batch_2_couple"
+        "moment-wide.webp": {
+          "role": "moment-wide",
+          "path": "/assets/wedding/the-noir/moment-wide.webp",
+          "source": "derived_crop",
+          "width": 1200,
+          "height": 760,
+          "aspectRatio": "1200:760",
+          "verificationStatus": "generated_on_disk"
         },
-        "gallery-02.webp": {
-          "role": "gallery-02",
-          "path": "/assets/wedding/the-noir/gallery-02.webp",
-          "source": "existing_template_asset",
+        "detail-square.webp": {
+          "role": "detail-square",
+          "path": "/assets/wedding/the-noir/detail-square.webp",
+          "source": "derived_crop",
           "width": 800,
           "height": 800,
           "aspectRatio": "800:800",
-          "verificationStatus": "placeholder_pending_batch_2_couple"
+          "verificationStatus": "generated_on_disk"
+        },
+        "gallery-01.webp": {
+          "role": "gallery",
+          "path": "/assets/wedding/the-noir/gallery-01.webp",
+          "source": "derived_crop",
+          "width": 900,
+          "height": 1200,
+          "aspectRatio": "900:1200",
+          "verificationStatus": "generated_on_disk"
+        },
+        "gallery-02.webp": {
+          "role": "gallery",
+          "path": "/assets/wedding/the-noir/gallery-02.webp",
+          "source": "derived_crop",
+          "width": 800,
+          "height": 800,
+          "aspectRatio": "800:800",
+          "verificationStatus": "generated_on_disk"
         },
         "gallery-03.webp": {
-          "role": "gallery-03",
+          "role": "gallery",
           "path": "/assets/wedding/the-noir/gallery-03.webp",
-          "source": "existing_template_asset",
+          "source": "derived_crop",
           "width": 1200,
           "height": 800,
           "aspectRatio": "1200:800",
-          "verificationStatus": "placeholder_pending_batch_2_couple"
+          "verificationStatus": "generated_on_disk"
         },
         "gallery-04.webp": {
-          "role": "gallery-04",
+          "role": "gallery",
           "path": "/assets/wedding/the-noir/gallery-04.webp",
-          "source": "existing_template_asset",
+          "source": "derived_crop",
           "width": 800,
           "height": 1000,
           "aspectRatio": "800:1000",
-          "verificationStatus": "placeholder_pending_batch_2_couple"
+          "verificationStatus": "generated_on_disk"
         },
         "gallery-05.webp": {
-          "role": "gallery-05",
+          "role": "gallery",
           "path": "/assets/wedding/the-noir/gallery-05.webp",
           "source": "existing_template_asset",
           "width": 900,
           "height": 900,
           "aspectRatio": "900:900",
-          "verificationStatus": "placeholder_pending_batch_2_couple"
-        },
-        "moment-wide.webp": {
-          "role": "moment-wide",
-          "path": "/assets/wedding/the-noir/moment-wide.webp",
-          "source": "existing_template_asset",
-          "width": 1200,
-          "height": 760,
-          "aspectRatio": "1200:760",
-          "verificationStatus": "placeholder_pending_batch_2_couple"
-        },
-        "detail-square.webp": {
-          "role": "detail-square",
-          "path": "/assets/wedding/the-noir/detail-square.webp",
-          "source": "existing_template_asset",
-          "width": 800,
-          "height": 800,
-          "aspectRatio": "800:800",
-          "verificationStatus": "placeholder_pending_batch_2_couple"
+          "verificationStatus": "generated_on_disk"
         },
         "ogCard": {
           "role": "og",
           "path": "/assets/wedding/social/og-the-noir.jpg",
-          "source": "existing_template_asset",
+          "source": "derived_crop",
           "width": 1200,
           "height": 630,
           "aspectRatio": "1200:630",
@@ -1972,130 +1986,139 @@
         }
       },
       "plannedSecondaryPrompts": [
-        "Cinematic moody chiaroscuro dark editorial wedding portrait of fictional Indonesian couple Freya & Julian under warm tungsten spotlight in vintage velvet theater"
+        "Candlelit obsidian ballroom dinner table with crystal glassware and dark velvet drapery"
       ]
     },
     {
       "templateId": "the-celebration",
       "templateName": "The Celebration",
       "fictionalCouple": "Klara & Bagas",
-      "coupleStatus": "pending_batch_2",
+      "coupleStatus": "dedicated_ai_master",
       "folderPath": "/assets/wedding/the-celebration",
-      "sourceMaster": "public/images/templates/celebration-party-toast.webp",
+      "sourceMaster": "src/assets/images/wedding_the_celebration_1798525121771.jpg",
       "requiredSlotCount": 12,
       "assets": {
+        "master-hero.jpg": {
+          "role": "master",
+          "path": "/assets/wedding/the-celebration/master-hero.jpg",
+          "source": "ai_generated_master",
+          "width": 896,
+          "height": 1200,
+          "aspectRatio": "896:1200",
+          "verificationStatus": "generated_on_disk"
+        },
         "card.webp": {
           "role": "card",
           "path": "/assets/wedding/the-celebration/card.webp",
-          "source": "existing_template_asset",
+          "source": "derived_crop",
           "width": 640,
           "height": 480,
           "aspectRatio": "640:480",
-          "verificationStatus": "placeholder_pending_batch_2_couple"
+          "verificationStatus": "generated_on_disk"
         },
         "cover.webp": {
           "role": "cover",
           "path": "/assets/wedding/the-celebration/cover.webp",
-          "source": "existing_template_asset",
+          "source": "ai_generated_master",
           "width": 960,
           "height": 1280,
           "aspectRatio": "960:1280",
-          "verificationStatus": "placeholder_pending_batch_2_couple"
+          "verificationStatus": "generated_on_disk"
         },
         "bride.webp": {
           "role": "bride",
           "path": "/assets/wedding/the-celebration/bride.webp",
-          "source": "existing_template_asset",
+          "source": "derived_crop",
           "width": 640,
           "height": 800,
           "aspectRatio": "640:800",
-          "verificationStatus": "placeholder_pending_batch_2_couple"
+          "verificationStatus": "generated_on_disk"
         },
         "groom.webp": {
           "role": "groom",
           "path": "/assets/wedding/the-celebration/groom.webp",
-          "source": "existing_template_asset",
+          "source": "derived_crop",
           "width": 640,
           "height": 800,
           "aspectRatio": "640:800",
-          "verificationStatus": "placeholder_pending_batch_2_couple"
+          "verificationStatus": "generated_on_disk"
         },
         "couple.webp": {
           "role": "couple",
           "path": "/assets/wedding/the-celebration/couple.webp",
-          "source": "existing_template_asset",
+          "source": "derived_crop",
           "width": 760,
           "height": 950,
           "aspectRatio": "760:950",
-          "verificationStatus": "placeholder_pending_batch_2_couple"
+          "verificationStatus": "generated_on_disk"
         },
-        "gallery-01.webp": {
-          "role": "gallery-01",
-          "path": "/assets/wedding/the-celebration/gallery-01.webp",
-          "source": "existing_template_asset",
-          "width": 900,
-          "height": 1200,
-          "aspectRatio": "900:1200",
-          "verificationStatus": "placeholder_pending_batch_2_couple"
+        "moment-wide.webp": {
+          "role": "moment-wide",
+          "path": "/assets/wedding/the-celebration/moment-wide.webp",
+          "source": "derived_crop",
+          "width": 1200,
+          "height": 760,
+          "aspectRatio": "1200:760",
+          "verificationStatus": "generated_on_disk"
         },
-        "gallery-02.webp": {
-          "role": "gallery-02",
-          "path": "/assets/wedding/the-celebration/gallery-02.webp",
-          "source": "existing_template_asset",
+        "detail-square.webp": {
+          "role": "detail-square",
+          "path": "/assets/wedding/the-celebration/detail-square.webp",
+          "source": "derived_crop",
           "width": 800,
           "height": 800,
           "aspectRatio": "800:800",
-          "verificationStatus": "placeholder_pending_batch_2_couple"
+          "verificationStatus": "generated_on_disk"
+        },
+        "gallery-01.webp": {
+          "role": "gallery",
+          "path": "/assets/wedding/the-celebration/gallery-01.webp",
+          "source": "derived_crop",
+          "width": 900,
+          "height": 1200,
+          "aspectRatio": "900:1200",
+          "verificationStatus": "generated_on_disk"
+        },
+        "gallery-02.webp": {
+          "role": "gallery",
+          "path": "/assets/wedding/the-celebration/gallery-02.webp",
+          "source": "derived_crop",
+          "width": 800,
+          "height": 800,
+          "aspectRatio": "800:800",
+          "verificationStatus": "generated_on_disk"
         },
         "gallery-03.webp": {
-          "role": "gallery-03",
+          "role": "gallery",
           "path": "/assets/wedding/the-celebration/gallery-03.webp",
-          "source": "existing_template_asset",
+          "source": "derived_crop",
           "width": 1200,
           "height": 800,
           "aspectRatio": "1200:800",
-          "verificationStatus": "placeholder_pending_batch_2_couple"
+          "verificationStatus": "generated_on_disk"
         },
         "gallery-04.webp": {
-          "role": "gallery-04",
+          "role": "gallery",
           "path": "/assets/wedding/the-celebration/gallery-04.webp",
-          "source": "existing_template_asset",
+          "source": "derived_crop",
           "width": 800,
           "height": 1000,
           "aspectRatio": "800:1000",
-          "verificationStatus": "placeholder_pending_batch_2_couple"
+          "verificationStatus": "generated_on_disk"
         },
         "gallery-05.webp": {
-          "role": "gallery-05",
+          "role": "gallery",
           "path": "/assets/wedding/the-celebration/gallery-05.webp",
           "source": "existing_template_asset",
           "width": 900,
           "height": 900,
           "aspectRatio": "900:900",
-          "verificationStatus": "placeholder_pending_batch_2_couple"
-        },
-        "moment-wide.webp": {
-          "role": "moment-wide",
-          "path": "/assets/wedding/the-celebration/moment-wide.webp",
-          "source": "existing_template_asset",
-          "width": 1200,
-          "height": 760,
-          "aspectRatio": "1200:760",
-          "verificationStatus": "placeholder_pending_batch_2_couple"
-        },
-        "detail-square.webp": {
-          "role": "detail-square",
-          "path": "/assets/wedding/the-celebration/detail-square.webp",
-          "source": "existing_template_asset",
-          "width": 800,
-          "height": 800,
-          "aspectRatio": "800:800",
-          "verificationStatus": "placeholder_pending_batch_2_couple"
+          "verificationStatus": "generated_on_disk"
         },
         "ogCard": {
           "role": "og",
           "path": "/assets/wedding/social/og-the-celebration.jpg",
-          "source": "existing_template_asset",
+          "source": "derived_crop",
           "width": 1200,
           "height": 630,
           "aspectRatio": "1200:630",
@@ -2103,7 +2126,7 @@
         }
       },
       "plannedSecondaryPrompts": [
-        "Joyful vibrant candid wedding portrait of fictional Indonesian couple Klara & Bagas laughing amid warm string lights and confetti toast at outdoor garden party"
+        "Outdoor garden reception long table with citrus centerpieces and warm string lights at dusk"
       ]
     }
   ]

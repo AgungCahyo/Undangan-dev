@@ -161,4 +161,7 @@ export const CURATED_STUDIO_MEDIA = [
   { id: "preset-the-garden", label: "The Garden — Sampul", url: "/assets/wedding/the-garden/cover.webp" },
   { id: "preset-the-riviera", label: "The Riviera — Sampul", url: "/assets/wedding/the-riviera/cover.webp" },
   { id: "preset-the-letter", label: "The Letter — Sampul", url: "/assets/wedding/the-letter/cover.webp" },
+  { id: "preset-the-atelier", label: "The Atelier — Sampul", url: "/assets/wedding/the-atelier/cover.webp" },
+  { id: "preset-the-noir", label: "The Noir — Sampul", url: "/assets/wedding/the-noir/cover.webp" },
+  { id: "preset-the-celebration", label: "The Celebration — Sampul", url: "/assets/wedding/the-celebration/cover.webp" },
 ] as const;

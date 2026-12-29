@@ -995,11 +995,17 @@ function makeClassicSignatureDocument(): InvitationDocumentV1 {
     }
     return section;
   });
-  return ensureCoreTemplateSections(parseInvitationDocument(base), {
-    wishesLabel: "Ucapan & Doa",
-    giftLabel: "Tanda Kasih",
-    accountNumberPrefix: "76007890",
-  });
+  return syncTemplateDemoMetadata(
+    ensureCoreTemplateSections(parseInvitationDocument(base), {
+      wishesLabel: "Ucapan & Doa",
+      giftLabel: "Tanda Kasih",
+      accountNumberPrefix: "76007890",
+    }),
+    {
+      familyNote: "Beserta keluarga besar",
+      rsvpDeadline: "2 September 2027",
+    }
+  );
 }
 
 function makeTheHeritageDocument(): InvitationDocumentV1 {
@@ -1094,10 +1100,13 @@ function makeTheHeritageDocument(): InvitationDocumentV1 {
     }
     return section;
   });
-  return parseInvitationDocument(
+  return syncTemplateDemoMetadata(
     ensureCoreTemplateSections(base, {
       accountNumberPrefix: "61004500",
-    })
+    }),
+    {
+      familyNote: "Keluarga Besar Kusuma & Wijaya",
+    }
   );
 }
 
@@ -1209,10 +1218,13 @@ function makeTheMagazineDocument(): InvitationDocumentV1 {
     }
     return section;
   });
-  return parseInvitationDocument(
+  return syncTemplateDemoMetadata(
     ensureCoreTemplateSections(base, {
       accountNumberPrefix: "92007700",
-    })
+    }),
+    {
+      familyNote: "Keluarga Besar Putra & Mahendra",
+    }
   );
 }
 
@@ -1325,10 +1337,13 @@ function makeTheGardenDocument(): InvitationDocumentV1 {
     }
     return section;
   });
-  return parseInvitationDocument(
+  return syncTemplateDemoMetadata(
     ensureCoreTemplateSections(base, {
       accountNumberPrefix: "84003300",
-    })
+    }),
+    {
+      familyNote: "Keluarga Besar Larasati & Pratama",
+    }
   );
 }
 
@@ -1476,10 +1491,13 @@ function makeTheRivieraDocument(): InvitationDocumentV1 {
     }
     return section;
   });
-  return parseInvitationDocument(
+  return syncTemplateDemoMetadata(
     ensureCoreTemplateSections(base, {
       accountNumberPrefix: "88005500",
-    })
+    }),
+    {
+      familyNote: "Keluarga Besar Hartono & Bellini",
+    }
   );
 }
 
@@ -1655,10 +1673,13 @@ function makeTheLetterDocument(): InvitationDocumentV1 {
     }
   }
 
-  return parseInvitationDocument(
+  return syncTemplateDemoMetadata(
     ensureCoreTemplateSections(base, {
       accountNumberPrefix: "89004400",
-    })
+    }),
+    {
+      familyNote: "Keluarga Besar Puspita & Kusuma",
+    }
   );
 }
 
@@ -1833,10 +1854,13 @@ function makeTheAtelierDocument(): InvitationDocumentV1 {
     }
   }
 
-  return parseInvitationDocument(
+  return syncTemplateDemoMetadata(
     ensureCoreTemplateSections(base, {
       accountNumberPrefix: "89506600",
-    })
+    }),
+    {
+      familyNote: "Keluarga Besar Halim & Baskara",
+    }
   );
 }
 
@@ -2012,10 +2036,13 @@ function makeTheNoirDocument(): InvitationDocumentV1 {
     }
   }
 
-  return parseInvitationDocument(
+  return syncTemplateDemoMetadata(
     ensureCoreTemplateSections(base, {
       accountNumberPrefix: "89907700",
-    })
+    }),
+    {
+      familyNote: "Keluarga Besar Wijaya & Mahendra",
+    }
   );
 }
 
@@ -2215,10 +2242,13 @@ function makeTheCelebrationDocument(): InvitationDocumentV1 {
     }
   }
 
-  return parseInvitationDocument(
+  return syncTemplateDemoMetadata(
     ensureCoreTemplateSections(base, {
       accountNumberPrefix: "89908800",
-    })
+    }),
+    {
+      familyNote: "Keluarga Besar Kusuma & Rahardjo",
+    }
   );
 }
 

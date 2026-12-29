@@ -89,11 +89,11 @@ function buildRichComparisonDocument(): InvitationDocumentV1 {
           ...section.props,
           sectionLabel: "Moments",
           items: [
-            { id: "g1", src: "/assets/wedding/botanical-sage/hero.webp", alt: "Potret pasangan di taman", aspect: "tall" },
-            { id: "g2", src: "/assets/wedding/botanical-sage/moment-wide.webp", alt: "Detail cahaya sore", aspect: "wide" },
-            { id: "g3", src: "/assets/wedding/botanical-sage/detail-square.webp", alt: "Berjalan berdampingan", aspect: "square" },
-            { id: "g4", src: "/assets/wedding/botanical-sage/portrait-closeup.webp", alt: "Tawa bersama", aspect: "tall" },
-            { id: "g5", src: "/images/templates/botanical-sage-v2/conservatory-courtyard.jpg", alt: "Momen senja tenang", aspect: "square" },
+            { id: "g1", src: "/assets/wedding/botanical-sage/gallery-01.webp", alt: "Potret pasangan di taman", aspect: "tall" },
+            { id: "g2", src: "/assets/wedding/botanical-sage/gallery-03.webp", alt: "Detail cahaya sore", aspect: "wide" },
+            { id: "g3", src: "/assets/wedding/botanical-sage/gallery-02.webp", alt: "Berjalan berdampingan", aspect: "square" },
+            { id: "g4", src: "/assets/wedding/botanical-sage/gallery-04.webp", alt: "Tawa bersama", aspect: "tall" },
+            { id: "g5", src: "/assets/wedding/botanical-sage/gallery-05.webp", alt: "Momen senja tenang", aspect: "square" },
           ],
         },
       };

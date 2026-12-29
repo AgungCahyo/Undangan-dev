@@ -149,13 +149,16 @@ export function isAudioMime(mime: string): boolean {
 }
 
 export const CURATED_STUDIO_MEDIA = [
-  { id: "preset-opening", label: "Botanical Sage — Sampul", url: "/assets/wedding/botanical-sage/hero.webp" },
-  { id: "preset-bride", label: "Potret Mempelai Wanita", url: "/assets/wedding/botanical-sage/portrait-bride.webp" },
-  { id: "preset-groom", label: "Potret Mempelai Pria", url: "/assets/wedding/botanical-sage/portrait-groom.webp" },
-  { id: "preset-g0", label: "Editorial Gold — Ballroom", url: "/assets/wedding/editorial-gold/hero.webp" },
-  { id: "preset-g1", label: "Minimal Ivory — Studio", url: "/assets/wedding/minimal-ivory/hero.webp" },
-  { id: "preset-g2", label: "Rose Terracotta — Courtyard", url: "/assets/wedding/rose-terracotta/hero.webp" },
-  { id: "preset-g3", label: "Coastal Navy — Cliffside", url: "/assets/wedding/coastal-navy/hero.webp" },
-  { id: "preset-g4", label: "Classic Burgundy — Pendopo", url: "/assets/wedding/classic-burgundy/hero.webp" },
-  { id: "preset-g5", label: "Editorial Gold — Momen Lebar", url: "/assets/wedding/editorial-gold/moment-wide.webp" },
+  { id: "preset-botanical-sage", label: "Botanical Sage — Sampul", url: "/assets/wedding/botanical-sage/cover.webp" },
+  { id: "preset-editorial-gold", label: "Editorial Gold — Sampul", url: "/assets/wedding/editorial-gold/cover.webp" },
+  { id: "preset-minimal-ivory", label: "Minimal Ivory — Sampul", url: "/assets/wedding/minimal-ivory/cover.webp" },
+  { id: "preset-rose-terracotta", label: "Rose Terracotta — Sampul", url: "/assets/wedding/rose-terracotta/cover.webp" },
+  { id: "preset-coastal-navy", label: "Coastal Navy — Sampul", url: "/assets/wedding/coastal-navy/cover.webp" },
+  { id: "preset-classic-burgundy", label: "Classic Burgundy — Sampul", url: "/assets/wedding/classic-burgundy/cover.webp" },
+  { id: "preset-classic-signature", label: "Classic Signature — Sampul", url: "/assets/wedding/classic-signature/cover.webp" },
+  { id: "preset-the-heritage", label: "The Heritage — Sampul", url: "/assets/wedding/the-heritage/cover.webp" },
+  { id: "preset-the-magazine", label: "The Magazine — Sampul", url: "/assets/wedding/the-magazine/cover.webp" },
+  { id: "preset-the-garden", label: "The Garden — Sampul", url: "/assets/wedding/the-garden/cover.webp" },
+  { id: "preset-the-riviera", label: "The Riviera — Sampul", url: "/assets/wedding/the-riviera/cover.webp" },
+  { id: "preset-the-letter", label: "The Letter — Sampul", url: "/assets/wedding/the-letter/cover.webp" },
 ] as const;

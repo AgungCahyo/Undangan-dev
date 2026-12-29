@@ -18,12 +18,12 @@ import { evaluatePublicationReadiness } from "@/src/modules/invitations/readines
 import type { InvitationDocumentV1 } from "@/src/modules/invitations/schema";
 
 const SAMPLE_LIBRARY_IMAGES = [
-  "/assets/wedding/botanical-sage/hero.webp",
-  "/assets/wedding/botanical-sage/portrait-bride.webp",
-  "/assets/wedding/botanical-sage/portrait-groom.webp",
-  "/assets/wedding/editorial-gold/hero.webp",
-  "/assets/wedding/minimal-ivory/hero.webp",
-  "/assets/wedding/rose-terracotta/hero.webp",
+  "/assets/wedding/botanical-sage/cover.webp",
+  "/assets/wedding/botanical-sage/bride.webp",
+  "/assets/wedding/botanical-sage/groom.webp",
+  "/assets/wedding/editorial-gold/cover.webp",
+  "/assets/wedding/minimal-ivory/cover.webp",
+  "/assets/wedding/rose-terracotta/cover.webp",
 ];
 
 export function BuilderE2EHarness({

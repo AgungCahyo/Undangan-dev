@@ -27,7 +27,7 @@ export const nadiaDimasDocument: InvitationDocumentV1 = parseInvitationDocument(
   },
   cover: {
     label: "THE CELEBRATION OF",
-    image: "/assets/wedding/botanical-sage/hero.webp",
+    image: "/assets/wedding/botanical-sage/cover.webp",
     guestGreetingLabel: "Kepada Yth.",
     openHint: "",
   },
@@ -41,7 +41,7 @@ export const nadiaDimasDocument: InvitationDocumentV1 = parseInvitationDocument(
       roleLabel: "Bride",
       parentLabel: "Putri dari",
       parents: ["Bp. Hendra Wijaya", "Ibu Ratna Sari"],
-      photo: "/assets/wedding/botanical-sage/portrait-bride.webp",
+      photo: "/assets/wedding/botanical-sage/bride.webp",
     },
     groom: {
       name: "Dimas Arya Pratama",
@@ -52,7 +52,7 @@ export const nadiaDimasDocument: InvitationDocumentV1 = parseInvitationDocument(
       roleLabel: "Groom",
       parentLabel: "Putra dari",
       parents: ["Bp. Bambang Santoso", "Ibu Dewi Lestari"],
-      photo: "/assets/wedding/botanical-sage/portrait-groom.webp",
+      photo: "/assets/wedding/botanical-sage/groom.webp",
     },
     displayPair: "Nadia & Dimas",
   },
@@ -160,9 +160,9 @@ export const nadiaDimasDocument: InvitationDocumentV1 = parseInvitationDocument(
       props: {
         sectionLabel: "Moments",
         items: [
-          { id: "g1", src: "/assets/wedding/botanical-sage/portrait-closeup.webp", alt: "Nadia & Dimas 1", aspect: "tall" },
-          { id: "g2", src: "/assets/wedding/botanical-sage/detail-square.webp", alt: "Nadia & Dimas 2", aspect: "square" },
-          { id: "g3", src: "/images/templates/botanical-sage-v2/conservatory-courtyard.jpg", alt: "Nadia & Dimas 3", aspect: "tall" },
+          { id: "g1", src: "/assets/wedding/botanical-sage/gallery-01.webp", alt: "Nadia & Dimas 1", aspect: "tall" },
+          { id: "g2", src: "/assets/wedding/botanical-sage/gallery-02.webp", alt: "Nadia & Dimas 2", aspect: "square" },
+          { id: "g3", src: "/assets/wedding/botanical-sage/gallery-03.webp", alt: "Nadia & Dimas 3", aspect: "tall" },
         ],
       },
     },

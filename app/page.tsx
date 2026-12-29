@@ -153,7 +153,7 @@ export default async function KalaNikahHomePage() {
               <div className="col-span-8 relative overflow-hidden rounded-2xl bg-[var(--ws-soft)] shadow-[var(--ws-shadow-card)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={resolvePreviewImageUrl("/assets/wedding/botanical-sage/hero.webp", 828)}
+                  src={resolvePreviewImageUrl("/assets/wedding/botanical-sage/cover.webp", 828)}
                   alt="Contoh tampilan undangan pernikahan digital KalaNikah"
                   width={828}
                   height={1242}
@@ -461,7 +461,7 @@ export default async function KalaNikahHomePage() {
                 <div className="aspect-[4/5] overflow-hidden rounded-2xl bg-[var(--surface-ink-border)]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={resolvePreviewImageUrl("/assets/wedding/editorial-gold/hero.webp", 750)}
+                    src={resolvePreviewImageUrl("/assets/wedding/editorial-gold/cover.webp", 750)}
                     alt="Momen pasangan pada pratinjau undangan KalaNikah"
                     width={750}
                     height={938}

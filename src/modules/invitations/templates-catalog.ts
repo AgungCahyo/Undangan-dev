@@ -152,24 +152,34 @@ function formatIndonesianDayName(dateISO: string): string {
 }
 
 type TemplateCoupleSuite = {
+  card: string;
   cover: string;
   bride: string;
   groom: string;
-  closeup: string;
+  couple: string;
   wide: string;
   square: string;
+  gallery: string[];
   og: string;
 };
 
 function makeSuite(id: string): TemplateCoupleSuite {
   const base = `/assets/wedding/${id}`;
   return {
-    cover: `${base}/hero.webp`,
-    bride: `${base}/portrait-bride.webp`,
-    groom: `${base}/portrait-groom.webp`,
-    closeup: `${base}/portrait-closeup.webp`,
+    card: `${base}/card.webp`,
+    cover: `${base}/cover.webp`,
+    bride: `${base}/bride.webp`,
+    groom: `${base}/groom.webp`,
+    couple: `${base}/couple.webp`,
     wide: `${base}/moment-wide.webp`,
     square: `${base}/detail-square.webp`,
+    gallery: [
+      `${base}/gallery-01.webp`,
+      `${base}/gallery-02.webp`,
+      `${base}/gallery-03.webp`,
+      `${base}/gallery-04.webp`,
+      `${base}/gallery-05.webp`,
+    ],
     og: `/assets/wedding/social/og-${id}.jpg`,
   };
 }
@@ -181,24 +191,39 @@ const TEMPLATE_COUPLE_ASSET_SUITES: Record<string, TemplateCoupleSuite> = {
   "rose-terracotta": makeSuite("rose-terracotta"),
   "coastal-navy": makeSuite("coastal-navy"),
   "classic-burgundy": makeSuite("classic-burgundy"),
-  "classic-signature": makeSuite("editorial-gold"),
-  "the-heritage": makeSuite("classic-burgundy"),
-  "the-magazine": makeSuite("editorial-gold"),
-  "the-garden": makeSuite("botanical-sage"),
-  "the-riviera": makeSuite("coastal-navy"),
-  "the-letter": makeSuite("rose-terracotta"),
-  "the-atelier": makeSuite("minimal-ivory"),
-  "the-noir": makeSuite("classic-burgundy"),
-  "the-celebration": makeSuite("rose-terracotta"),
+  "classic-signature": makeSuite("classic-signature"),
+  "the-heritage": makeSuite("the-heritage"),
+  "the-magazine": makeSuite("the-magazine"),
+  "the-garden": makeSuite("the-garden"),
+  "the-riviera": makeSuite("the-riviera"),
+  "the-letter": makeSuite("the-letter"),
+  "the-atelier": makeSuite("the-atelier"),
+  "the-noir": makeSuite("the-noir"),
+  "the-celebration": makeSuite("the-celebration"),
 };
 
-function isLegacyCoupleAsset(src?: string): boolean {
+function needsTemplateOwnedAsset(templateId: string, src?: string): boolean {
   if (!src) return true;
-  return (
+  if (
     src.startsWith("/images/gallery-") ||
     src === "/images/bride.jpg" ||
     src === "/images/groom.jpg"
-  );
+  ) {
+    return true;
+  }
+  if (
+    src.startsWith("/assets/wedding/") &&
+    !src.startsWith(`/assets/wedding/${templateId}/`)
+  ) {
+    return true;
+  }
+  if (
+    templateId !== "botanical-sage" &&
+    src.startsWith("/images/templates/botanical-sage-v2/")
+  ) {
+    return true;
+  }
+  return false;
 }
 
 function syncTemplateDemoMetadata(
@@ -212,8 +237,9 @@ function syncTemplateDemoMetadata(
   const dayName = formatIndonesianDayName(doc.wedding.date);
   const brideFull = doc.couple.bride.fullName || doc.couple.bride.name || "Mempelai Wanita";
   const groomFull = doc.couple.groom.fullName || doc.couple.groom.name || "Mempelai Pria";
-  const suite = TEMPLATE_COUPLE_ASSET_SUITES[doc.template?.id ?? ""] ?? TEMPLATE_COUPLE_ASSET_SUITES["botanical-sage"];
-  const suiteGallery = [suite.cover, suite.closeup, suite.wide, suite.square, suite.bride];
+  const templateId = doc.template?.id ?? "botanical-sage";
+  const suite = TEMPLATE_COUPLE_ASSET_SUITES[templateId] ?? TEMPLATE_COUPLE_ASSET_SUITES["botanical-sage"];
+  const suiteGallery = suite.gallery;
 
   const sections = doc.sections.map((section) => {
     if (section.type === "quote") {
@@ -221,7 +247,7 @@ function syncTemplateDemoMetadata(
         ...section,
         props: {
           ...section.props,
-          ...(isLegacyCoupleAsset(section.props.backdropImage)
+          ...(needsTemplateOwnedAsset(templateId, section.props.backdropImage)
             ? { backdropImage: suite.wide }
             : {}),
         },
@@ -232,7 +258,7 @@ function syncTemplateDemoMetadata(
         ...section,
         props: {
           ...section.props,
-          ...(isLegacyCoupleAsset(section.props.backdropImage)
+          ...(needsTemplateOwnedAsset(templateId, section.props.backdropImage)
             ? { backdropImage: suite.square }
             : {}),
         },
@@ -243,7 +269,7 @@ function syncTemplateDemoMetadata(
         ...section,
         props: {
           ...section.props,
-          ...(isLegacyCoupleAsset(section.props.image)
+          ...(needsTemplateOwnedAsset(templateId, section.props.image)
             ? { image: suite.wide }
             : {}),
         },
@@ -256,7 +282,7 @@ function syncTemplateDemoMetadata(
           ...section.props,
           items: section.props.items.map((item, idx) => ({
             ...item,
-            src: isLegacyCoupleAsset(item.src)
+            src: needsTemplateOwnedAsset(templateId, item.src)
               ? suiteGallery[idx % suiteGallery.length]
               : item.src,
             alt: `${doc.couple.displayPair} ${idx + 1}`,
@@ -339,17 +365,17 @@ function syncTemplateDemoMetadata(
     },
     cover: {
       ...doc.cover,
-      image: isLegacyCoupleAsset(doc.cover.image) ? suite.cover : doc.cover.image,
+      image: needsTemplateOwnedAsset(templateId, doc.cover.image) ? suite.cover : doc.cover.image,
     },
     couple: {
       ...doc.couple,
       bride: {
         ...doc.couple.bride,
-        photo: isLegacyCoupleAsset(doc.couple.bride.photo) ? suite.bride : doc.couple.bride.photo,
+        photo: needsTemplateOwnedAsset(templateId, doc.couple.bride.photo) ? suite.bride : doc.couple.bride.photo,
       },
       groom: {
         ...doc.couple.groom,
-        photo: isLegacyCoupleAsset(doc.couple.groom.photo) ? suite.groom : doc.couple.groom.photo,
+        photo: needsTemplateOwnedAsset(templateId, doc.couple.groom.photo) ? suite.groom : doc.couple.groom.photo,
       },
     },
     sections,
@@ -516,7 +542,7 @@ function makeEditorialGoldCatalogDocument(): InvitationDocumentV1 {
   };
   base.cover = {
     label: "THE WEDDING OF",
-    image: "/assets/wedding/editorial-gold/hero.webp",
+    image: "/assets/wedding/editorial-gold/cover.webp",
     guestGreetingLabel: "Kepada Yth. Bapak/Ibu/Saudara/i",
     openHint: "Ketuk segel untuk membuka",
   };
@@ -575,7 +601,7 @@ function makeMinimalIvoryDocument(): InvitationDocumentV1 {
   };
   base.cover = {
     label: "THE MARRIAGE OF",
-    image: "/assets/wedding/minimal-ivory/hero.webp",
+    image: "/assets/wedding/minimal-ivory/cover.webp",
     guestGreetingLabel: "Kepada Yth.",
     openHint: "Ketuk untuk membuka",
   };
@@ -764,7 +790,7 @@ function makeCoastalNavyDocument(): InvitationDocumentV1 {
   };
   base.cover = {
     label: "SAVE THE DATE",
-    image: "/assets/wedding/coastal-navy/hero.webp",
+    image: "/assets/wedding/coastal-navy/cover.webp",
     guestGreetingLabel: "Dear",
     openHint: "Tap to open invitation",
   };
@@ -987,7 +1013,7 @@ function makeTheHeritageDocument(): InvitationDocumentV1 {
   };
   base.cover = {
     label: "UNDANGAN PERNIKAHAN",
-    image: "/assets/wedding/classic-burgundy/hero.webp",
+    image: "/assets/wedding/classic-burgundy/cover.webp",
     guestGreetingLabel: "Kepada Yth. Bapak/Ibu/Saudara/i",
     openHint: "Ketuk tombol di atas untuk membuka surat undangan",
     layoutVariant: "asymmetric",
@@ -1086,7 +1112,7 @@ function makeTheMagazineDocument(): InvitationDocumentV1 {
   };
   base.cover = {
     label: "WEDDING ISSUE",
-    image: "/assets/wedding/editorial-gold/hero.webp",
+    image: "/assets/wedding/the-magazine/cover.webp",
     guestGreetingLabel: "Prepared For",
     openHint: "Open to read the full edition",
     layoutVariant: "asymmetric",
@@ -1162,10 +1188,10 @@ function makeTheMagazineDocument(): InvitationDocumentV1 {
           ...section.props,
           sectionLabel: "Visual Essay",
           items: [
-            { id: "m1", src: "/assets/wedding/editorial-gold/moment-wide.webp", alt: "Lead spread portrait", aspect: "wide" },
-            { id: "m2", src: "/assets/wedding/editorial-gold/portrait-closeup.webp", alt: "Companion frame", aspect: "tall" },
-            { id: "m3", src: "/assets/wedding/editorial-gold/detail-square.webp", alt: "Afternoon study", aspect: "square" },
-            { id: "m4", src: "/assets/wedding/editorial-gold/hero.webp", alt: "Evening portrait", aspect: "tall" },
+            { id: "m1", src: "/assets/wedding/the-magazine/gallery-01.webp", alt: "Lead spread portrait", aspect: "wide" },
+            { id: "m2", src: "/assets/wedding/the-magazine/gallery-02.webp", alt: "Companion frame", aspect: "tall" },
+            { id: "m3", src: "/assets/wedding/the-magazine/gallery-03.webp", alt: "Afternoon study", aspect: "square" },
+            { id: "m4", src: "/assets/wedding/the-magazine/gallery-04.webp", alt: "Evening portrait", aspect: "tall" },
           ],
         },
       };
@@ -1201,7 +1227,7 @@ function makeTheGardenDocument(): InvitationDocumentV1 {
   };
   base.cover = {
     label: "HERBARIUM UNDANGAN",
-    image: "/assets/wedding/botanical-sage/hero.webp",
+    image: "/assets/wedding/the-garden/cover.webp",
     guestGreetingLabel: "Kepada Yth. Bapak/Ibu/Saudara/i",
     openHint: "Ketuk untuk membuka lembaran undangan",
     layoutVariant: "asymmetric",
@@ -1277,11 +1303,11 @@ function makeTheGardenDocument(): InvitationDocumentV1 {
           ...section.props,
           sectionLabel: "Galeri Kenangan",
           items: [
-            { id: "gd1", src: "/assets/wedding/botanical-sage/hero.webp", alt: "Potret di taman", aspect: "tall" },
-            { id: "gd2", src: "/assets/wedding/botanical-sage/detail-square.webp", alt: "Langkah bersama", aspect: "square" },
-            { id: "gd3", src: "/assets/wedding/botanical-sage/portrait-closeup.webp", alt: "Cahaya sore", aspect: "tall" },
-            { id: "gd4", src: "/assets/wedding/botanical-sage/moment-wide.webp", alt: "Halaman kebun", aspect: "wide" },
-            { id: "gd5", src: "/images/templates/botanical-sage-v2/conservatory-courtyard.jpg", alt: "Senja tenang", aspect: "square" },
+            { id: "gd1", src: "/assets/wedding/the-garden/gallery-01.webp", alt: "Potret di taman", aspect: "tall" },
+            { id: "gd2", src: "/assets/wedding/the-garden/gallery-02.webp", alt: "Langkah bersama", aspect: "square" },
+            { id: "gd3", src: "/assets/wedding/the-garden/gallery-03.webp", alt: "Cahaya sore", aspect: "tall" },
+            { id: "gd4", src: "/assets/wedding/the-garden/gallery-04.webp", alt: "Halaman kebun", aspect: "wide" },
+            { id: "gd5", src: "/assets/wedding/the-garden/gallery-05.webp", alt: "Senja tenang", aspect: "square" },
           ],
         },
       };
@@ -1317,7 +1343,7 @@ function makeTheRivieraDocument(): InvitationDocumentV1 {
   };
   base.cover = {
     label: "EDIZIONE AMALFI",
-    image: "/assets/wedding/coastal-navy/hero.webp",
+    image: "/assets/wedding/the-riviera/cover.webp",
     guestGreetingLabel: "Kepada Yth. Bapak/Ibu/Saudara/i",
     openHint: "Ketuk untuk membuka kartu perjalanan kami",
     layoutVariant: "asymmetric",
@@ -1428,11 +1454,11 @@ function makeTheRivieraDocument(): InvitationDocumentV1 {
           ...section.props,
           sectionLabel: "Galeri Pesisir",
           items: [
-            { id: "rv1", src: "/assets/wedding/coastal-navy/moment-wide.webp", alt: "Cahaya pagi pesisir", aspect: "wide" },
-            { id: "rv2", src: "/assets/wedding/coastal-navy/portrait-closeup.webp", alt: "Langkah di beranda batu", aspect: "tall" },
-            { id: "rv3", src: "/assets/wedding/coastal-navy/hero.webp", alt: "Musim panas berdua", aspect: "tall" },
-            { id: "rv4", src: "/images/templates/riviera-amalfi-villa.webp", alt: "Teras lemon sore", aspect: "tall" },
-            { id: "rv5", src: "/assets/wedding/coastal-navy/detail-square.webp", alt: "Senja Mediterania", aspect: "square" },
+            { id: "rv1", src: "/assets/wedding/the-riviera/gallery-01.webp", alt: "Cahaya pagi pesisir", aspect: "wide" },
+            { id: "rv2", src: "/assets/wedding/the-riviera/gallery-02.webp", alt: "Langkah di beranda batu", aspect: "tall" },
+            { id: "rv3", src: "/assets/wedding/the-riviera/gallery-03.webp", alt: "Musim panas berdua", aspect: "tall" },
+            { id: "rv4", src: "/assets/wedding/the-riviera/gallery-04.webp", alt: "Teras lemon sore", aspect: "tall" },
+            { id: "rv5", src: "/assets/wedding/the-riviera/gallery-05.webp", alt: "Senja Mediterania", aspect: "square" },
           ],
         },
       };
@@ -1468,7 +1494,7 @@ function makeTheLetterDocument(): InvitationDocumentV1 {
   };
   base.cover = {
     label: "SURAT UNDANGAN PRIBADI",
-    image: "/assets/wedding/rose-terracotta/hero.webp",
+    image: "/assets/wedding/the-letter/cover.webp",
     guestGreetingLabel: "Kepada Yth.",
     openHint: "Ketuk segel lilin untuk membuka amplop",
     layoutVariant: "asymmetric",
@@ -1585,11 +1611,11 @@ function makeTheLetterDocument(): InvitationDocumentV1 {
           ...section.props,
           sectionLabel: "Scrapbook Kenangan",
           items: [
-            { id: "lt1", src: "/assets/wedding/rose-terracotta/moment-wide.webp", alt: "Sore hangat berdua", aspect: "wide" },
-            { id: "lt2", src: "/assets/wedding/rose-terracotta/hero.webp", alt: "Langkah pertama", aspect: "tall" },
-            { id: "lt3", src: "/assets/wedding/rose-terracotta/portrait-closeup.webp", alt: "Tawa di balik tirai", aspect: "tall" },
-            { id: "lt4", src: "/assets/wedding/rose-terracotta/portrait-bride.webp", alt: "Cahaya jendela pagi", aspect: "tall" },
-            { id: "lt5", src: "/assets/wedding/rose-terracotta/detail-square.webp", alt: "Janji yang terjaga", aspect: "square" },
+            { id: "lt1", src: "/assets/wedding/the-letter/gallery-01.webp", alt: "Sore hangat berdua", aspect: "wide" },
+            { id: "lt2", src: "/assets/wedding/the-letter/gallery-02.webp", alt: "Langkah pertama", aspect: "tall" },
+            { id: "lt3", src: "/assets/wedding/the-letter/gallery-03.webp", alt: "Tawa di balik tirai", aspect: "tall" },
+            { id: "lt4", src: "/assets/wedding/the-letter/gallery-04.webp", alt: "Cahaya jendela pagi", aspect: "tall" },
+            { id: "lt5", src: "/assets/wedding/the-letter/gallery-05.webp", alt: "Janji yang terjaga", aspect: "square" },
           ],
         },
       };
@@ -1647,7 +1673,7 @@ function makeTheAtelierDocument(): InvitationDocumentV1 {
   };
   base.cover = {
     label: "PAMERAN PERNIKAHAN",
-    image: "/assets/wedding/minimal-ivory/hero.webp",
+    image: "/assets/wedding/the-atelier/cover.webp",
     guestGreetingLabel: "Kepada Yth.",
     openHint: "Masuk untuk melihat katalog acara & cerita kami",
     layoutVariant: "asymmetric",
@@ -1764,11 +1790,11 @@ function makeTheAtelierDocument(): InvitationDocumentV1 {
           ...section.props,
           sectionLabel: "Galeri Visual",
           items: [
-            { id: "at1", src: "/assets/wedding/minimal-ivory/moment-wide.webp", alt: "Potret utama pameran", aspect: "wide" },
-            { id: "at2", src: "/assets/wedding/minimal-ivory/portrait-closeup.webp", alt: "Studi cahaya sore", aspect: "tall" },
-            { id: "at3", src: "/assets/wedding/minimal-ivory/hero.webp", alt: "Komposisi arsitektur", aspect: "tall" },
-            { id: "at4", src: "/assets/wedding/minimal-ivory/detail-square.webp", alt: "Perspektif tenang", aspect: "square" },
-            { id: "at5", src: "/images/templates/classic-signature-v2/atelier-still.jpg", alt: "Senja di halaman", aspect: "tall" },
+            { id: "at1", src: "/assets/wedding/the-atelier/gallery-01.webp", alt: "Potret utama pameran", aspect: "wide" },
+            { id: "at2", src: "/assets/wedding/the-atelier/gallery-02.webp", alt: "Studi cahaya sore", aspect: "tall" },
+            { id: "at3", src: "/assets/wedding/the-atelier/gallery-03.webp", alt: "Komposisi arsitektur", aspect: "tall" },
+            { id: "at4", src: "/assets/wedding/the-atelier/gallery-04.webp", alt: "Perspektif tenang", aspect: "square" },
+            { id: "at5", src: "/assets/wedding/the-atelier/gallery-05.webp", alt: "Senja di halaman", aspect: "tall" },
           ],
         },
       };
@@ -1825,7 +1851,7 @@ function makeTheNoirDocument(): InvitationDocumentV1 {
   };
   base.cover = {
     label: "A WEDDING FILM",
-    image: "/assets/wedding/classic-burgundy/hero.webp",
+    image: "/assets/wedding/the-noir/cover.webp",
     guestGreetingLabel: "Undangan Khusus Kepada",
     openHint: "Ketuk untuk memulai pemutaran",
     layoutVariant: "asymmetric",
@@ -1943,11 +1969,11 @@ function makeTheNoirDocument(): InvitationDocumentV1 {
           ...section.props,
           sectionLabel: "Arsip Frame",
           items: [
-            { id: "nr1", src: "/assets/wedding/classic-burgundy/moment-wide.webp", alt: "Sorot cahaya senja", aspect: "wide" },
-            { id: "nr2", src: "/assets/wedding/classic-burgundy/portrait-closeup.webp", alt: "Jeda tenang berdua", aspect: "tall" },
-            { id: "nr3", src: "/assets/wedding/classic-burgundy/hero.webp", alt: "Koridor sore", aspect: "tall" },
-            { id: "nr4", src: "/assets/wedding/classic-burgundy/detail-square.webp", alt: "Siluet hangat", aspect: "square" },
-            { id: "nr5", src: "/images/templates/noir-cinema-still.webp", alt: "Penutup senja", aspect: "wide" },
+            { id: "nr1", src: "/assets/wedding/the-noir/gallery-01.webp", alt: "Sorot cahaya senja", aspect: "wide" },
+            { id: "nr2", src: "/assets/wedding/the-noir/gallery-02.webp", alt: "Jeda tenang berdua", aspect: "tall" },
+            { id: "nr3", src: "/assets/wedding/the-noir/gallery-03.webp", alt: "Koridor sore", aspect: "tall" },
+            { id: "nr4", src: "/assets/wedding/the-noir/gallery-04.webp", alt: "Siluet hangat", aspect: "square" },
+            { id: "nr5", src: "/assets/wedding/the-noir/gallery-05.webp", alt: "Penutup senja", aspect: "wide" },
           ],
         },
       };
@@ -2004,7 +2030,7 @@ function makeTheCelebrationDocument(): InvitationDocumentV1 {
   };
   base.cover = {
     label: "THE BIG CELEBRATION",
-    image: "/assets/wedding/rose-terracotta/hero.webp",
+    image: "/assets/wedding/the-celebration/cover.webp",
     guestGreetingLabel: "Special Pass Untuk",
     openHint: "Sobek tiket untuk masuk",
     layoutVariant: "asymmetric",
@@ -2133,11 +2159,11 @@ function makeTheCelebrationDocument(): InvitationDocumentV1 {
           ...section.props,
           sectionLabel: "The Good Times",
           items: [
-            { id: "cb1", src: "/assets/wedding/rose-terracotta/moment-wide.webp", alt: "Tawa hangat berdua", aspect: "wide" },
-            { id: "cb2", src: "/assets/wedding/rose-terracotta/hero.webp", alt: "Potret santai sore", aspect: "tall" },
-            { id: "cb3", src: "/assets/wedding/rose-terracotta/portrait-closeup.webp", alt: "Langkah seru bersama", aspect: "tall" },
-            { id: "cb4", src: "/assets/wedding/rose-terracotta/detail-square.webp", alt: "Sore penuh warna", aspect: "square" },
-            { id: "cb5", src: "/images/templates/celebration-party-toast.webp", alt: "Cerita favorit kami", aspect: "wide" },
+            { id: "cb1", src: "/assets/wedding/the-celebration/gallery-01.webp", alt: "Tawa hangat berdua", aspect: "wide" },
+            { id: "cb2", src: "/assets/wedding/the-celebration/gallery-02.webp", alt: "Potret santai sore", aspect: "tall" },
+            { id: "cb3", src: "/assets/wedding/the-celebration/gallery-03.webp", alt: "Langkah seru bersama", aspect: "tall" },
+            { id: "cb4", src: "/assets/wedding/the-celebration/gallery-04.webp", alt: "Sore penuh warna", aspect: "square" },
+            { id: "cb5", src: "/assets/wedding/the-celebration/gallery-05.webp", alt: "Cerita favorit kami", aspect: "wide" },
           ],
         },
       };

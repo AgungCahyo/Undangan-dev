@@ -64,7 +64,7 @@ export function ForgotPasswordClient({ isConfigured }: { isConfigured: boolean }
       <aside className="hidden lg:flex lg:col-span-5 xl:col-span-6 relative flex-col justify-between overflow-hidden bg-[var(--surface-ink)] text-[var(--surface-ink-fg)] p-10 xl:p-14 border-r border-[var(--surface-ink-border)]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/assets/wedding/minimal-ivory/hero.webp"
+          src="/assets/wedding/minimal-ivory/cover.webp"
           alt="KalaNikah Studio Undangan Pernikahan"
           className="absolute inset-0 h-full w-full object-cover object-center opacity-40"
         />

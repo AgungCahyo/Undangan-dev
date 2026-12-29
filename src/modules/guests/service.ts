@@ -99,8 +99,39 @@ function extractCoupleDisplayFromDoc(
   return { coupleDisplay, eventDateDisplay, rsvpDeadlineNote };
 }
 
+function toLegacyGuestCategoryColumn(groupLabel: string | null | undefined): "kudus" | "wonogiri" {
+  return groupLabel?.trim().toLowerCase() === "wonogiri" ? "wonogiri" : "kudus";
+}
+
+function stripColumnsFromRows(
+  rows: Array<Record<string, unknown>>,
+  columns: readonly string[]
+): Array<Record<string, unknown>> {
+  const dropSet = new Set(columns);
+  return rows.map((row) => {
+    const next: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(row)) {
+      if (!dropSet.has(k)) next[k] = v;
+    }
+    return next;
+  });
+}
+
 function mapGuestRow(raw: Record<string, unknown>): UnifiedGuestRow {
   const views = Number(raw.view_count ?? raw.views ?? 0);
+  const hasCategoryKey = "category_key" in raw;
+  const resolvedCategory = hasCategoryKey
+    ? typeof raw.category_key === "string" && raw.category_key.trim()
+      ? raw.category_key.trim()
+      : typeof raw.category === "string" &&
+          raw.category.trim() &&
+          raw.category.trim() !== "kudus"
+        ? raw.category.trim()
+        : null
+    : typeof raw.category === "string" && raw.category.trim()
+      ? raw.category.trim()
+      : null;
+
   return {
     id: (raw.id ?? raw.slug) as string | number,
     slug: String(raw.slug ?? ""),
@@ -112,7 +143,7 @@ function mapGuestRow(raw: Record<string, unknown>): UnifiedGuestRow {
         ? raw.personal_note.trim()
         : null,
     is_featured: Boolean(raw.is_featured),
-    category: typeof raw.category === "string" && raw.category.trim() ? raw.category.trim() : null,
+    category: resolvedCategory,
     side: raw.side === "groom" || raw.side === "bride" ? raw.side : null,
     companion_allowance:
       raw.companion_allowance !== null &&
@@ -184,52 +215,55 @@ export async function listInvitationGuests(
   let schemaSupportsExtended = true;
 
   const fullCols =
+    "id, slug, name, phone, view_count, first_viewed_at, last_viewed_at, created_at, updated_at, relation, personal_note, is_featured, category, category_key, side, companion_allowance, share_state, copied_at, shared_at, attended_at, access_token, qr_token";
+  const fullColsNoCatKey =
     "id, slug, name, phone, view_count, first_viewed_at, last_viewed_at, created_at, updated_at, relation, personal_note, is_featured, category, side, companion_allowance, share_state, copied_at, shared_at, attended_at, access_token, qr_token";
   const midCols =
+    "id, slug, name, view_count, first_viewed_at, last_viewed_at, created_at, relation, personal_note, is_featured, category, category_key, side, access_token, qr_token";
+  const midColsNoCatKey =
     "id, slug, name, view_count, first_viewed_at, last_viewed_at, created_at, relation, personal_note, is_featured, category, side, access_token, qr_token";
   const legacyCols =
     "id, slug, name, views, first_viewed_at, last_viewed_at, created_at, relation, personal_note, is_featured, category, side, access_token, qr_token";
 
-  let res = await fetchAllRowsPaged<Record<string, unknown>>(async (from, to) => {
-    const r = await db
-      .from("guest_links")
-      .select(fullCols)
-      .eq("invitation_id", invitationId)
-      .order("created_at", { ascending: false })
-      .range(from, to);
-    return { data: (r.data as Record<string, unknown>[] | null) ?? null, error: r.error };
-  });
+  const fetchGuestCols = (cols: string) =>
+    fetchAllRowsPaged<Record<string, unknown>>(async (from, to) => {
+      const r = await db
+        .from("guest_links")
+        .select(cols)
+        .eq("invitation_id", invitationId)
+        .order("created_at", { ascending: false })
+        .range(from, to);
+      return { data: (r.data as Record<string, unknown>[] | null) ?? null, error: r.error };
+    });
+
+  let res = await fetchGuestCols(fullCols);
+
+  if (res.error && isMissingColumnError(res.error, "category_key")) {
+    res = await fetchGuestCols(fullColsNoCatKey);
+  }
 
   if (
     res.error &&
     isMissingColumnError(res.error, "phone|companion_allowance|share_state|copied_at|shared_at|attended_at|updated_at")
   ) {
     schemaSupportsExtended = false;
-    res = await fetchAllRowsPaged<Record<string, unknown>>(async (from, to) => {
-      const r = await db
-        .from("guest_links")
-        .select(midCols)
-        .eq("invitation_id", invitationId)
-        .order("created_at", { ascending: false })
-        .range(from, to);
-      return { data: (r.data as Record<string, unknown>[] | null) ?? null, error: r.error };
-    });
+    res = await fetchGuestCols(midCols);
+    if (res.error && isMissingColumnError(res.error, "category_key")) {
+      res = await fetchGuestCols(midColsNoCatKey);
+    }
   }
 
   if (res.error && isMissingColumnError(res.error, "view_count")) {
     schemaSupportsExtended = false;
-    res = await fetchAllRowsPaged<Record<string, unknown>>(async (from, to) => {
-      const r = await db
-        .from("guest_links")
-        .select(legacyCols)
-        .eq("invitation_id", invitationId)
-        .order("created_at", { ascending: false })
-        .range(from, to);
-      return { data: (r.data as Record<string, unknown>[] | null) ?? null, error: r.error };
-    });
+    res = await fetchGuestCols(legacyCols);
   }
 
   if (res.error) {
+    console.error("[guests/list] Failed to load guest_links", {
+      invitationId,
+      code: res.error.code,
+      message: res.error.message,
+    });
     return { ok: false, status: 500, error: "Gagal memuat daftar tamu." };
   }
 
@@ -377,6 +411,7 @@ export async function createInvitationGuests(
     const slug = allocateUniqueGuestSlug(cleanName, existingSlugs, item.slug);
     const accessToken = randomBytes(8).toString("hex");
     const normalizedPhone = item.phone ? normalizeIdPhone(item.phone) : null;
+    const cleanGroup = item.category?.trim() || null;
 
     const baseRow: Record<string, unknown> = {
       invitation_id: invitationId,
@@ -385,7 +420,8 @@ export async function createInvitationGuests(
       access_token: accessToken,
       relation: item.relation?.trim() || null,
       personal_note: item.personal_note?.trim() || null,
-      category: item.category?.trim() || null,
+      category: toLegacyGuestCategoryColumn(cleanGroup),
+      category_key: cleanGroup,
       side: item.side ?? null,
       is_featured: Boolean(item.is_featured),
     };
@@ -403,19 +439,84 @@ export async function createInvitationGuests(
     return { ok: true, data: { created: 0, skipped, guests: [] } };
   }
 
+  let candidateRows = rowsToInsertExtended;
   let insertRes = await db
     .from("guest_links")
-    .insert(rowsToInsertExtended)
+    .insert(candidateRows)
     .select("id, slug, name");
 
-  if (insertRes.error && isMissingColumnError(insertRes.error, "phone|companion_allowance|share_state")) {
+  if (
+    insertRes.error &&
+    isMissingColumnError(insertRes.error, "phone|companion_allowance|share_state")
+  ) {
+    candidateRows = stripColumnsFromRows(candidateRows, [
+      "phone",
+      "companion_allowance",
+      "share_state",
+    ]);
     insertRes = await db
       .from("guest_links")
-      .insert(rowsToInsertBase)
+      .insert(candidateRows)
+      .select("id, slug, name");
+  }
+
+  if (insertRes.error && isMissingColumnError(insertRes.error, "category_key")) {
+    candidateRows = stripColumnsFromRows(candidateRows, ["category_key"]);
+    insertRes = await db
+      .from("guest_links")
+      .insert(candidateRows)
+      .select("id, slug, name");
+  }
+
+  if (
+    insertRes.error &&
+    insertRes.error.code === "23505" &&
+    /slug/i.test(String(insertRes.error.message ?? ""))
+  ) {
+    const disambiguatedRows = candidateRows.map((row) => {
+      const suffix = `-${randomBytes(2).toString("hex")}`;
+      const base = String(row.slug ?? "tamu")
+        .slice(0, 200 - suffix.length)
+        .replace(/%[0-9a-fA-F]?$/, "");
+      return {
+        ...row,
+        slug: `${base || "tamu"}${suffix}`,
+      };
+    });
+    insertRes = await db
+      .from("guest_links")
+      .insert(disambiguatedRows)
       .select("id, slug, name");
   }
 
   if (insertRes.error) {
+    console.error("[guests/create] Failed to insert guest_links", {
+      invitationId,
+      code: insertRes.error.code,
+      message: insertRes.error.message,
+      details: insertRes.error.details,
+    });
+    if (insertRes.error.code === "42501") {
+      return {
+        ok: false,
+        status: 403,
+        error: "Anda tidak memiliki izin menambahkan tamu ke undangan ini.",
+      };
+    }
+    if (insertRes.error.code === "23505") {
+      return {
+        ok: false,
+        status: 409,
+        error: "Nama atau tautan tamu bentrok dengan data yang sudah ada. Silakan coba lagi.",
+      };
+    }
+    if (insertRes.error.code === "23502" || insertRes.error.code === "23514") {
+      return {
+        ok: false,
+        status: 400,
+        error: "Data tamu tidak memenuhi format database yang berlaku.",
+      };
+    }
     return { ok: false, status: 500, error: "Gagal menambahkan daftar tamu." };
   }
 
@@ -449,7 +550,11 @@ export async function updateInvitationGuest(
   if (input.relation !== undefined) patch.relation = input.relation ? input.relation.trim() : null;
   if (input.personal_note !== undefined) patch.personal_note = input.personal_note ? input.personal_note.trim() : null;
   if (input.is_featured !== undefined) patch.is_featured = input.is_featured;
-  if (input.category !== undefined) patch.category = input.category ? input.category.trim() : null;
+  if (input.category !== undefined) {
+    const cleanGroup = input.category ? input.category.trim() || null : null;
+    patch.category_key = cleanGroup;
+    patch.category = toLegacyGuestCategoryColumn(cleanGroup);
+  }
   if (input.side !== undefined) patch.side = input.side;
   if (input.phone !== undefined) {
     if (!input.phone || !input.phone.trim()) {
@@ -488,26 +593,41 @@ export async function updateInvitationGuest(
     return q.select("id");
   };
 
-  let res = await runUpdate(patch);
+  const currentPatch = { ...patch };
+  let res = await runUpdate(currentPatch);
   if (
     res.error &&
     isMissingColumnError(res.error, "phone|companion_allowance|share_state|copied_at|shared_at|attended_at|updated_at")
   ) {
-    const safePatch: Record<string, unknown> = { ...patch };
     for (const col of ["phone", "companion_allowance", "share_state", "copied_at", "shared_at", "attended_at"]) {
-      delete safePatch[col];
+      delete currentPatch[col];
     }
-    if (Object.keys(safePatch).length === 0) {
+    if (Object.keys(currentPatch).length === 0) {
       return {
         ok: false,
         status: 409,
         error: "Fitur ini membutuhkan pembaruan skema database (migrasi 047).",
       };
     }
-    res = await runUpdate(safePatch);
+    res = await runUpdate(currentPatch);
   }
 
-  if (res.error) return { ok: false, status: 500, error: "Gagal memperbarui data tamu." };
+  if (res.error && isMissingColumnError(res.error, "category_key")) {
+    delete currentPatch.category_key;
+    if (Object.keys(currentPatch).length === 0) {
+      return { ok: true, data: { updated: false } };
+    }
+    res = await runUpdate(currentPatch);
+  }
+
+  if (res.error) {
+    console.error("[guests/update] Failed to update guest_links", {
+      invitationId,
+      code: res.error.code,
+      message: res.error.message,
+    });
+    return { ok: false, status: 500, error: "Gagal memperbarui data tamu." };
+  }
   if (!res.data || res.data.length === 0) {
     return { ok: false, status: 404, error: "Data tamu tidak ditemukan." };
   }

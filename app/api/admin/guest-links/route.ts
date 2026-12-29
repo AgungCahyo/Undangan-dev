@@ -57,8 +57,13 @@ export async function POST(req: Request) {
     if (!parsed.success) {
       return fail(parsed.error.issues[0]?.message ?? "Permintaan tidak valid.", 400);
     }
+    const rawSlug = parsed.data.slug?.trim() || encodeURIComponent(parsed.data.name);
+    const safeSlug =
+      rawSlug.length <= 200
+        ? rawSlug
+        : rawSlug.slice(0, 200).replace(/%[0-9a-fA-F]?$/, "") || "tamu";
     typedGuests.push({
-      slug: parsed.data.slug?.trim() || encodeURIComponent(parsed.data.name),
+      slug: safeSlug,
       name: parsed.data.name,
     });
   }

@@ -5,26 +5,36 @@ export function buildBaseGuestSlug(name: string): string {
   return encodeURIComponent(clean || "tamu");
 }
 
+function truncateSafePercentEncoded(value: string, maxLen: number): string {
+  if (value.length <= maxLen) return value;
+  return value.slice(0, maxLen).replace(/%[0-9a-fA-F]?$/, "");
+}
+
 export function allocateUniqueGuestSlug(
   name: string,
   existingSlugs: Set<string>,
   preferredSlug?: string
 ): string {
-  const rawBase = (preferredSlug?.trim() || buildBaseGuestSlug(name)).slice(0, 180);
+  const rawBase = truncateSafePercentEncoded(
+    preferredSlug?.trim() || buildBaseGuestSlug(name),
+    180
+  ) || "tamu";
   if (!existingSlugs.has(rawBase)) {
     existingSlugs.add(rawBase);
     return rawBase;
   }
 
   for (let suffix = 2; suffix < 1000; suffix++) {
-    const candidate = `${rawBase}-${suffix}`.slice(0, 200);
+    const tail = `-${suffix}`;
+    const candidate = `${truncateSafePercentEncoded(rawBase, 200 - tail.length)}${tail}`;
     if (!existingSlugs.has(candidate)) {
       existingSlugs.add(candidate);
       return candidate;
     }
   }
 
-  const fallback = `${rawBase}-${Date.now()}`.slice(0, 200);
+  const tail = `-${Date.now()}`;
+  const fallback = `${truncateSafePercentEncoded(rawBase, 200 - tail.length)}${tail}`;
   existingSlugs.add(fallback);
   return fallback;
 }

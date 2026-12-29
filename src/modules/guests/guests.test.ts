@@ -183,6 +183,11 @@ describe("guests/slug", () => {
     const existing = new Set<string>(["Budi%20Santoso"]);
     expect(allocateUniqueGuestSlug("Budi Santoso", existing)).toBe("Budi%20Santoso-2");
     expect(allocateUniqueGuestSlug("Budi Santoso", existing)).toBe("Budi%20Santoso-3");
+
+    const longName = "A ".repeat(55) + "End";
+    const longSlug = allocateUniqueGuestSlug(longName, new Set());
+    expect(longSlug.length).toBeLessThanOrEqual(200);
+    expect(() => decodeURIComponent(longSlug)).not.toThrow();
   });
 
   it("classifies existing and in-batch duplicate guest names", () => {

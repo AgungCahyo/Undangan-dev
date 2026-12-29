@@ -289,8 +289,7 @@ create table if not exists public.guest_links (
   relation         text,
   personal_note    text,
   is_featured      boolean not null default false,
-  category         text not null default 'kudus'
-    check (category in ('kudus', 'wonogiri')),
+  category         text default 'kudus',
   category_key     text,
   side             text check (side is null or side in ('groom', 'bride')),
   access_token     text not null default substr(replace(gen_random_uuid()::text, '-', ''), 1, 16),

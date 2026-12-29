@@ -6,6 +6,50 @@ export const botanicalSageV2BaseCss = `
   to { opacity: 1; transform: translateY(0); }
 }
 
+@keyframes kn-tpl-botanical-sage-v2-leaf-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(0, -6px, 0) rotate(1.6deg); }
+}
+
+@keyframes kn-tpl-botanical-sage-v2-crown-breath {
+  0%, 100% { transform: scale(1) translate3d(0, 0, 0); opacity: 0.9; }
+  50% { transform: scale(1.035) translate3d(0, -2px, 0); opacity: 1; }
+}
+
+@keyframes kn-tpl-botanical-sage-v2-wreath-pulse {
+  0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.2; }
+  50% { transform: scale(1.04) rotate(2deg); opacity: 0.3; }
+}
+
+${NS} .bs2-leaf-drift {
+  animation: kn-tpl-botanical-sage-v2-leaf-drift 8.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+${NS} .bs2-leaf-drift-slow {
+  animation: kn-tpl-botanical-sage-v2-leaf-drift 10.5s ease-in-out infinite reverse;
+  will-change: transform;
+}
+
+${NS} .bs2-crown-breath {
+  animation: kn-tpl-botanical-sage-v2-crown-breath 7.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+${NS} .bs2-wreath-pulse {
+  animation: kn-tpl-botanical-sage-v2-wreath-pulse 11s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ${NS} .bs2-leaf-drift,
+  ${NS} .bs2-leaf-drift-slow,
+  ${NS} .bs2-crown-breath,
+  ${NS} .bs2-wreath-pulse {
+    animation: none;
+  }
+}
+
 ${NS} {
   --bs2-cypress: #16291e;
   --bs2-cypress-elev: #20382a;
@@ -356,5 +400,23 @@ ${NS}[data-inv-viewport="mobile"] .bs2-events-grid {
 
 ${NS}[data-inv-viewport="mobile"] .bs2-gallery-lead {
   grid-column: span 1 / span 1;
+}
+
+${NS}[data-inv-viewport="mobile"] .bs2-edge-orn {
+  display: none !important;
+}
+
+${NS}[data-inv-viewport="mobile"] .bs2-cover-grid {
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 0.9rem !important;
+}
+
+${NS}[data-inv-viewport="mobile"] .bs2-cover-title {
+  font-size: 1.75rem !important;
+  line-height: 1.08 !important;
+}
+
+${NS}[data-inv-viewport="mobile"] .bs2-quote-wreath {
+  width: 12.5rem !important;
 }
 `;

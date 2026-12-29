@@ -2,8 +2,33 @@ const NS = ".kn-tpl-editorial-gold";
 
 export const editorialGoldBaseCss = `
 @keyframes kn-tpl-editorial-gold-reveal {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes kn-tpl-editorial-gold-crest-float {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -4px, 0); }
+}
+
+@keyframes kn-tpl-editorial-gold-breeze-sway {
+  0%, 100% { transform: rotate(0deg) translate3d(0, 0, 0); }
+  50% { transform: rotate(1.6deg) translate3d(2px, -2px, 0); }
+}
+
+@keyframes kn-tpl-editorial-gold-wreath-breath {
+  0%, 100% { transform: scale(1); opacity: 0.28; }
+  50% { transform: scale(1.03); opacity: 0.38; }
+}
+
+@keyframes kn-tpl-editorial-gold-foil-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1.02); opacity: 0.32; }
+  50% { transform: translate3d(-10px, -8px, 0) scale(1.06); opacity: 0.52; }
+}
+
+@keyframes kn-tpl-editorial-gold-seal-shimmer {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.035); }
 }
 
 ${NS} {
@@ -78,7 +103,37 @@ ${NS} .input-editorial {
 ${NS} [data-kn-role="editorial-plate"] {
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
-  animation: kn-tpl-editorial-gold-reveal 0.8s cubic-bezier(0.25, 0.1, 0.25, 1) both;
+}
+
+${NS} .eg-crest-float {
+  animation: kn-tpl-editorial-gold-crest-float 7.5s ease-in-out infinite;
+}
+
+${NS} .eg-breeze-sway {
+  animation: kn-tpl-editorial-gold-breeze-sway 8.5s ease-in-out infinite;
+  transform-origin: left center;
+}
+
+${NS} .eg-wreath-breath {
+  animation: kn-tpl-editorial-gold-wreath-breath 10s ease-in-out infinite;
+}
+
+${NS} .eg-foil-drift {
+  animation: kn-tpl-editorial-gold-foil-drift 12s ease-in-out infinite;
+}
+
+${NS} .eg-seal-shimmer {
+  animation: kn-tpl-editorial-gold-seal-shimmer 4.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ${NS} .eg-crest-float,
+  ${NS} .eg-breeze-sway,
+  ${NS} .eg-wreath-breath,
+  ${NS} .eg-foil-drift,
+  ${NS} .eg-seal-shimmer {
+    animation: none;
+  }
 }
 `;
 
@@ -225,5 +280,15 @@ ${NS}[data-inv-viewport="mobile"] [data-kn-role="editorial-wishes-mobile-arrows"
 }
 ${NS}[data-inv-viewport="mobile"] [data-kn-role="editorial-wishes-desktop-arrow"] {
   display: none;
+}
+${NS}[data-inv-viewport="mobile"] .eg-edge-orn {
+  display: none !important;
+}
+${NS}[data-inv-viewport="mobile"] .eg-corner-deco {
+  width: 2.5rem !important;
+}
+${NS}[data-inv-viewport="mobile"] .eg-quote-wreath {
+  width: 12.5rem !important;
+  height: 12.5rem !important;
 }
 `;

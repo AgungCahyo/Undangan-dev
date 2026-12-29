@@ -25,14 +25,21 @@ import {
 import { TemplateSectionBackdrop } from "@/src/templates/shared/motion-presets";
 import {
   MonogramCornerBracket,
-  SIGNATURE_V2_ASSETS,
   SignatureV2EngravedCorners,
   SignatureV2EngravedDivider,
+  SignatureV2JasmineBranch,
+  SignatureV2ScrollSpray,
   SignatureV2SectionHeader,
+  SignatureV2WaxSeal,
 } from "./SignatureV2Motifs";
+import {
+  SignatureV2CadenceCell,
+  SignatureV2DossierSlide,
+  SignatureV2PressReveal,
+  SignatureV2SealSettle,
+} from "./SignatureV2Motion";
 import { GsapMonogramEngraving } from "./primitives/GsapMonogramEngraving";
 import { CoutureSplitHeadline } from "./primitives/CoutureSplitHeadline";
-import { CoutureBlurFade } from "./primitives/CoutureBlurFade";
 import { AtelierMaskFrame } from "./primitives/AtelierMaskFrame";
 
 const ROMAN_NUMERALS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"] as const;
@@ -60,11 +67,23 @@ export function SignatureV2Quote(props: TemplateQuoteProps) {
         overlayClass="bg-[#efe6d5]/84"
         opacityClass="opacity-22"
       />
+      <div
+        aria-hidden="true"
+        className="cs2-edge-orn pointer-events-none hidden sm:block absolute -left-4 bottom-2 opacity-25"
+      >
+        <SignatureV2JasmineBranch className="w-28 md:w-36" />
+      </div>
+      <div
+        aria-hidden="true"
+        className="cs2-edge-orn pointer-events-none hidden sm:block absolute -right-4 top-4 opacity-25"
+      >
+        <SignatureV2ScrollSpray className="w-24 md:w-32" />
+      </div>
       <div className="cs2-inner max-w-3xl relative z-[1] text-center space-y-6">
-        <MonogramCornerBracket color="#6e5329" className="w-48 h-3.5 mx-auto" />
+        <MonogramCornerBracket color="#6e5329" className="w-48 mx-auto" />
 
         {text?.trim() ? (
-          <CoutureBlurFade disableMotion={isEditorMode}>
+          <SignatureV2PressReveal from="bottom">
             <p
               dir={props.dir ?? "auto"}
               lang={props.lang}
@@ -72,15 +91,17 @@ export function SignatureV2Quote(props: TemplateQuoteProps) {
             >
               {text}
             </p>
-          </CoutureBlurFade>
+          </SignatureV2PressReveal>
         ) : null}
 
         <SignatureV2EngravedDivider tone="ink" className="max-w-xs mx-auto" />
 
         {translation?.trim() ? (
-          <blockquote className="font-body italic text-base sm:text-lg leading-[1.82] text-[#4f4840] max-w-2xl mx-auto [overflow-wrap:anywhere]">
-            &ldquo;{translation}&rdquo;
-          </blockquote>
+          <SignatureV2DossierSlide side="up" delay={0.14}>
+            <blockquote className="font-body italic text-base sm:text-lg leading-[1.82] text-[#4f4840] max-w-2xl mx-auto [overflow-wrap:anywhere]">
+              &ldquo;{translation}&rdquo;
+            </blockquote>
+          </SignatureV2DossierSlide>
         ) : null}
 
         {reference?.trim() ? (
@@ -125,58 +146,73 @@ export function SignatureV2Couple(props: TemplateCoupleProps) {
 
     const portraitBlock = (
       <div
-        className={`mx-auto w-full ${
+        className={`relative mx-auto w-full ${
           isPortraitStack ? "max-w-[270px] sm:max-w-[300px]" : "max-w-[290px] sm:max-w-[330px]"
         } ${reversed ? "md:order-2" : "md:order-1"}`}
       >
-        <div
-          className={`relative p-2.5 sm:p-3 border border-[#6e5329]/30 bg-[#fcf8f0] shadow-[0_22px_52px_-32px_rgba(21,19,17,0.3)] ${
-            mediaCss.hasAspectOverride ? "" : "aspect-[3/4]"
-          }`}
-          style={
-            mediaCss.hasAspectOverride
-              ? { aspectRatio: mediaCss.containerStyle.aspectRatio }
-              : undefined
-          }
-        >
-          <SignatureV2EngravedCorners
-            tone="champagne"
-            insetClassName="inset-1"
-            sizeClassName="w-5 h-5"
-          />
-          <AtelierMaskFrame
-            maskShape={frameMask}
-            interactiveSheen
-            disableMotion={isEditorMode}
-            className="w-full h-full bg-[#e5dac5]"
+        <SignatureV2DossierSlide side={idx === 0 ? "left" : "right"} delay={idx * 0.1}>
+          <div
+            className={`relative p-2.5 sm:p-3 border border-[#6e5329]/30 bg-[#fcf8f0] shadow-[0_22px_52px_-32px_rgba(21,19,17,0.3)] ${
+              mediaCss.hasAspectOverride ? "" : "aspect-[3/4]"
+            }`}
+            style={
+              mediaCss.hasAspectOverride
+                ? { aspectRatio: mediaCss.containerStyle.aspectRatio }
+                : undefined
+            }
           >
-            <div
-              className="relative w-full h-full overflow-hidden"
-              style={{ ...mediaCss.containerStyle, aspectRatio: undefined }}
+            <SignatureV2EngravedCorners
+              tone="champagne"
+              insetClassName="inset-1"
+              sizeClassName="w-5 h-5"
+            />
+            <AtelierMaskFrame
+              maskShape={frameMask}
+              interactiveSheen
+              disableMotion={isEditorMode}
+              className="w-full h-full bg-[#e5dac5]"
             >
-              {hasPhoto ? (
-                <Image
-                  src={person.photo}
-                  alt={person.displayName}
-                  fill
-                  unoptimized={unoptimized}
-                  style={mediaCss.imgStyle}
-                  className="object-cover object-top cs2-image-filter"
-                  sizes="(max-width: 768px) 84vw, 330px"
-                  placeholder={blurUrl ? "blur" : "empty"}
-                  blurDataURL={blurUrl}
-                />
-              ) : (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 cs2-surface-vellum-warm px-4 text-center">
-                  <span className="font-display text-6xl text-[#6e5329]">
-                    {initialChar}
-                  </span>
-                  <span className="cs2-eyebrow text-[10px]">Monogram Portrait</span>
-                </div>
-              )}
-            </div>
-          </AtelierMaskFrame>
-        </div>
+              <div
+                className="relative w-full h-full overflow-hidden"
+                style={{ ...mediaCss.containerStyle, aspectRatio: undefined }}
+              >
+                {hasPhoto ? (
+                  <Image
+                    src={person.photo}
+                    alt={person.displayName}
+                    fill
+                    unoptimized={unoptimized}
+                    style={mediaCss.imgStyle}
+                    className="object-cover object-top cs2-image-filter"
+                    sizes="(max-width: 768px) 84vw, 330px"
+                    placeholder={blurUrl ? "blur" : "empty"}
+                    blurDataURL={blurUrl}
+                  />
+                ) : (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 cs2-surface-vellum-warm px-4 text-center">
+                    <span className="font-display text-6xl text-[#6e5329]">
+                      {initialChar}
+                    </span>
+                    <span className="cs2-eyebrow text-[10px]">Monogram Portrait</span>
+                  </div>
+                )}
+              </div>
+            </AtelierMaskFrame>
+          </div>
+        </SignatureV2DossierSlide>
+        <SignatureV2SealSettle
+          delay={0.22 + idx * 0.1}
+          tilt={idx === 0 ? -7 : 7}
+          className={`pointer-events-none absolute -bottom-5 ${
+            idx === 0 ? "-left-5" : "-right-5"
+          } z-10 opacity-75`}
+        >
+          {idx === 0 ? (
+            <SignatureV2JasmineBranch className="w-16 sm:w-20" />
+          ) : (
+            <SignatureV2ScrollSpray className="w-16 sm:w-20" />
+          )}
+        </SignatureV2SealSettle>
       </div>
     );
 
@@ -524,15 +560,19 @@ export function SignatureV2Countdown(props: TemplateCountdownProps) {
             </p>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#d2b47c]/25">
-              {units.map((unit) => (
-                <div key={unit.label} className="px-3 py-3 text-center space-y-1.5">
+              {units.map((unit, idx) => (
+                <SignatureV2CadenceCell
+                  key={unit.label}
+                  delay={0.06 + idx * 0.07}
+                  className="px-3 py-3 text-center space-y-1.5"
+                >
                   <span className="block font-display text-[clamp(2.25rem,4.5vw,3.35rem)] leading-none text-[#f7f1e6] cs2-tabular">
                     {unit.value}
                   </span>
                   <span className="block text-[10px] uppercase tracking-[0.26em] text-[#d2b47c] font-body">
                     {unit.label}
                   </span>
-                </div>
+                </SignatureV2CadenceCell>
               ))}
             </div>
           )}
@@ -692,21 +732,29 @@ export function SignatureV2Events(props: TemplateEventDetailsProps) {
               const split = splitEventDate(ev.dateISO);
               const actRoman = ROMAN_NUMERALS[idx] ?? String(idx + 1);
               return (
-                <article key={ev.id} className="cs2-programme-row">
-                  <div className="space-y-1 min-w-0">
-                    <p className="cs2-eyebrow-dark">Babak {actRoman}</p>
-                    <div className="flex items-baseline gap-2.5">
-                      <span className="font-display text-4xl sm:text-5xl text-[#f7f1e6] leading-none cs2-tabular">
-                        {split.day}
-                      </span>
-                      <div className="text-xs uppercase tracking-[0.2em] text-[#d2b47c] font-body leading-snug">
-                        <span className="block">{ev.dayName}</span>
-                        <span className="block text-[#cbbda4]">
-                          {split.month} {split.year}
+                <SignatureV2DossierSlide
+                  key={ev.id}
+                  side={idx % 2 === 0 ? "left" : "right"}
+                  delay={idx * 0.08}
+                >
+                  <article className="cs2-programme-row relative">
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <SignatureV2WaxSeal className="w-5 h-5 shrink-0" />
+                        <p className="cs2-eyebrow-dark">Babak {actRoman}</p>
+                      </div>
+                      <div className="flex items-baseline gap-2.5">
+                        <span className="font-display text-4xl sm:text-5xl text-[#f7f1e6] leading-none cs2-tabular">
+                          {split.day}
                         </span>
+                        <div className="text-xs uppercase tracking-[0.2em] text-[#d2b47c] font-body leading-snug">
+                          <span className="block">{ev.dayName}</span>
+                          <span className="block text-[#cbbda4]">
+                            {split.month} {split.year}
+                          </span>
+                        </div>
                       </div>
                     </div>
-                  </div>
 
                   <div className="space-y-3 min-w-0">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -753,7 +801,8 @@ export function SignatureV2Events(props: TemplateEventDetailsProps) {
                       </div>
                     ) : null}
                   </div>
-                </article>
+                  </article>
+                </SignatureV2DossierSlide>
               );
             })}
           </div>
@@ -778,7 +827,20 @@ export function SignatureV2Events(props: TemplateEventDetailsProps) {
 export function SignatureV2ImageBreak(props: TemplateImageBreakProps) {
   const { renderMode = "published" } = useInvitationRuntime();
   const isEditorMode = renderMode === "editor";
-  const imageSrc = props.image?.trim() || SIGNATURE_V2_ASSETS.atelierStill;
+  const imageSrc = props.image?.trim() || "";
+  if (!imageSrc) {
+    if (!isEditorMode) return null;
+    return (
+      <section
+        id="image-break"
+        data-kn-render-mode={renderMode}
+        data-kn-template-component="signature-image-break"
+        className="cs2-surface-vellum-warm cs2-section py-10 text-center"
+      >
+        <p className="cs2-eyebrow text-[10px]">Pemisah Foto · Belum ada foto dipilih</p>
+      </section>
+    );
+  }
   const unoptimized = shouldUseUnoptimizedImage(imageSrc);
   const blurUrl = !unoptimized ? getBlurDataURL(imageSrc) : undefined;
   const mediaCss = buildMediaStyleCss(props.mediaStyle);

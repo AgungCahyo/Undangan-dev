@@ -2,8 +2,23 @@ const NS = ".kn-tpl-rose-terracotta-v2";
 
 export const roseTerracottaV2BaseCss = `
 @keyframes kn-tpl-rose-terracotta-v2-sway {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  50% { transform: translateY(-4px) rotate(1deg); }
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(0, -4px, 0) rotate(1.2deg); }
+}
+
+@keyframes kn-tpl-rose-terracotta-v2-ranunculus {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(2px, -3px, 0) rotate(-1.4deg); }
+}
+
+@keyframes kn-tpl-rose-terracotta-v2-petal-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.2; }
+  50% { transform: translate3d(0, -6px, 0) scale(1.03); opacity: 0.3; }
+}
+
+@keyframes kn-tpl-rose-terracotta-v2-clay-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.028); }
 }
 
 ${NS} {
@@ -63,9 +78,9 @@ ${NS} .rt2-font-script {
 ${NS} .rt2-surface-limewash {
   background-color: var(--rt2-limewash);
   background-image:
-    linear-gradient(180deg, rgba(251, 245, 238, 0.88), rgba(251, 245, 238, 0.92)),
-    url("/images/templates/heritage-cotton-paper.jpg");
-  background-size: cover, 560px 420px;
+    linear-gradient(180deg, rgba(251, 245, 238, 0.86), rgba(251, 245, 238, 0.92)),
+    url("/images/templates/rose-terracotta-v2/plaster-cream.webp");
+  background-size: cover, 480px 480px;
   background-position: center, center;
   color: var(--rt2-ink);
 }
@@ -73,9 +88,9 @@ ${NS} .rt2-surface-limewash {
 ${NS} .rt2-surface-sand {
   background-color: var(--rt2-sand);
   background-image:
-    linear-gradient(180deg, rgba(242, 230, 218, 0.89), rgba(242, 230, 218, 0.94)),
-    url("/images/templates/letter-linen-texture.webp");
-  background-size: cover, 420px 420px;
+    linear-gradient(180deg, rgba(242, 230, 218, 0.87), rgba(242, 230, 218, 0.93)),
+    url("/images/templates/rose-terracotta-v2/linen-terracotta.webp");
+  background-size: cover, 480px 480px;
   background-position: center, center;
   color: var(--rt2-ink);
 }
@@ -258,7 +273,23 @@ ${NS} .rt2-input:focus {
 }
 
 ${NS} .rt2-olive-sway {
-  animation: kn-tpl-rose-terracotta-v2-sway 7s ease-in-out infinite;
+  animation: kn-tpl-rose-terracotta-v2-sway 7.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+${NS} .rt2-ranunculus-sway {
+  animation: kn-tpl-rose-terracotta-v2-ranunculus 8.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+${NS} .rt2-petal-drift {
+  animation: kn-tpl-rose-terracotta-v2-petal-drift 9.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+${NS} .rt2-clay-breathe {
+  animation: kn-tpl-rose-terracotta-v2-clay-breathe 6.8s ease-in-out infinite;
+  will-change: transform;
 }
 
 ${NS} .rt2-heading-balance {
@@ -287,7 +318,10 @@ ${NS} .rt2-gallery-lead {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  ${NS} .rt2-olive-sway {
+  ${NS} .rt2-olive-sway,
+  ${NS} .rt2-ranunculus-sway,
+  ${NS} .rt2-petal-drift,
+  ${NS} .rt2-clay-breathe {
     animation: none !important;
   }
 }
@@ -354,5 +388,32 @@ ${NS}[data-inv-viewport="mobile"] .rt2-events-grid {
 
 ${NS}[data-inv-viewport="mobile"] .rt2-gallery-lead {
   grid-column: span 1 / span 1;
+}
+
+${NS}[data-inv-viewport="mobile"] .rt2-edge-orn {
+  display: none !important;
+}
+
+${NS}[data-inv-viewport="mobile"] .rt2-quote-petals {
+  width: 12.5rem !important;
+}
+
+${NS}[data-inv-viewport="mobile"] .rt2-cover-grid {
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 0.75rem !important;
+}
+
+${NS}[data-inv-viewport="mobile"] .rt2-cover-arch {
+  width: 120px !important;
+}
+
+${NS}[data-inv-viewport="mobile"] .rt2-cover-copy {
+  align-items: center !important;
+  text-align: center !important;
+}
+
+${NS}[data-inv-viewport="mobile"] .rt2-cover-title {
+  font-size: 1.65rem !important;
+  line-height: 1.08 !important;
 }
 `;

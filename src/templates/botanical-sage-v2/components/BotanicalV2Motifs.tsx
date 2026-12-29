@@ -1,5 +1,46 @@
 "use client";
 
+import Image from "next/image";
+
+export const BOTANICAL_V2_ASSETS = {
+  heroCrown: {
+    src: "/images/templates/botanical-sage-v2/hero-crown.webp",
+    width: 559,
+    height: 284,
+  },
+  eucalyptusLeft: {
+    src: "/images/templates/botanical-sage-v2/eucalyptus-left.webp",
+    width: 263,
+    height: 400,
+  },
+  sageRight: {
+    src: "/images/templates/botanical-sage-v2/sage-right.webp",
+    width: 268,
+    height: 389,
+  },
+  dividerGarland: {
+    src: "/images/templates/botanical-sage-v2/divider-garland.webp",
+    width: 548,
+    height: 158,
+  },
+  wreathSeal: {
+    src: "/images/templates/botanical-sage-v2/wreath-seal.webp",
+    width: 277,
+    height: 278,
+  },
+  berryTwig: {
+    src: "/images/templates/botanical-sage-v2/berry-twig.webp",
+    width: 167,
+    height: 219,
+  },
+} as const;
+
+function toneFilterClass(tone: "sage" | "brass"): string {
+  return tone === "brass"
+    ? "brightness-[1.35] contrast-95 saturate-[0.82] opacity-85"
+    : "opacity-90";
+}
+
 export function BotanicalV2CornerMullion({
   tone = "brass",
 }: {
@@ -32,36 +73,134 @@ export function BotanicalV2CornerMullion({
   );
 }
 
-export function BotanicalV2Crest({
-  tone = "sage",
-  className = "w-10 h-8",
+export function BotanicalV2HeroCrown({
+  tone = "brass",
+  className = "w-36 sm:w-52 h-auto",
 }: {
   tone?: "sage" | "brass";
   className?: string;
 }) {
-  const stroke = tone === "brass" ? "#e2d2ae" : "#486853";
   return (
-    <svg
+    <Image
+      src={BOTANICAL_V2_ASSETS.heroCrown.src}
+      width={BOTANICAL_V2_ASSETS.heroCrown.width}
+      height={BOTANICAL_V2_ASSETS.heroCrown.height}
+      unoptimized
+      alt=""
       aria-hidden="true"
-      viewBox="0 0 64 44"
-      fill="none"
-      className={className}
-    >
-      <path
-        d="M8 38V18L32 4L56 18V38"
-        stroke={stroke}
-        strokeWidth="1.25"
-        strokeOpacity="0.8"
-      />
-      <path
-        d="M22 38C22 28 27 22 32 14C37 22 42 28 42 38"
-        stroke={stroke}
-        strokeWidth="1.15"
-        strokeOpacity="0.7"
-      />
-      <circle cx="32" cy="14" r="2" fill={stroke} fillOpacity="0.85" />
-    </svg>
+      className={`pointer-events-none select-none object-contain ${toneFilterClass(tone)} ${className}`}
+    />
   );
+}
+
+export function BotanicalV2EucalyptusLeft({
+  tone = "sage",
+  className = "w-20 sm:w-28 h-auto",
+}: {
+  tone?: "sage" | "brass";
+  className?: string;
+}) {
+  return (
+    <Image
+      src={BOTANICAL_V2_ASSETS.eucalyptusLeft.src}
+      width={BOTANICAL_V2_ASSETS.eucalyptusLeft.width}
+      height={BOTANICAL_V2_ASSETS.eucalyptusLeft.height}
+      unoptimized
+      alt=""
+      aria-hidden="true"
+      className={`pointer-events-none select-none object-contain ${toneFilterClass(tone)} ${className}`}
+    />
+  );
+}
+
+export function BotanicalV2SageRight({
+  tone = "sage",
+  className = "w-20 sm:w-28 h-auto",
+}: {
+  tone?: "sage" | "brass";
+  className?: string;
+}) {
+  return (
+    <Image
+      src={BOTANICAL_V2_ASSETS.sageRight.src}
+      width={BOTANICAL_V2_ASSETS.sageRight.width}
+      height={BOTANICAL_V2_ASSETS.sageRight.height}
+      unoptimized
+      alt=""
+      aria-hidden="true"
+      className={`pointer-events-none select-none object-contain ${toneFilterClass(tone)} ${className}`}
+    />
+  );
+}
+
+export function BotanicalV2GarlandDivider({
+  tone = "sage",
+  className = "w-44 sm:w-56 h-auto",
+}: {
+  tone?: "sage" | "brass";
+  className?: string;
+}) {
+  return (
+    <Image
+      src={BOTANICAL_V2_ASSETS.dividerGarland.src}
+      width={BOTANICAL_V2_ASSETS.dividerGarland.width}
+      height={BOTANICAL_V2_ASSETS.dividerGarland.height}
+      unoptimized
+      alt=""
+      aria-hidden="true"
+      className={`pointer-events-none select-none object-contain ${toneFilterClass(tone)} ${className}`}
+    />
+  );
+}
+
+export function BotanicalV2WreathSeal({
+  tone = "sage",
+  className = "w-28 sm:w-36 h-auto",
+}: {
+  tone?: "sage" | "brass";
+  className?: string;
+}) {
+  return (
+    <Image
+      src={BOTANICAL_V2_ASSETS.wreathSeal.src}
+      width={BOTANICAL_V2_ASSETS.wreathSeal.width}
+      height={BOTANICAL_V2_ASSETS.wreathSeal.height}
+      unoptimized
+      alt=""
+      aria-hidden="true"
+      className={`pointer-events-none select-none object-contain ${toneFilterClass(tone)} ${className}`}
+    />
+  );
+}
+
+export function BotanicalV2BerryTwig({
+  tone = "sage",
+  className = "w-10 sm:w-12 h-auto",
+}: {
+  tone?: "sage" | "brass";
+  className?: string;
+}) {
+  return (
+    <Image
+      src={BOTANICAL_V2_ASSETS.berryTwig.src}
+      width={BOTANICAL_V2_ASSETS.berryTwig.width}
+      height={BOTANICAL_V2_ASSETS.berryTwig.height}
+      unoptimized
+      alt=""
+      aria-hidden="true"
+      className={`pointer-events-none select-none object-contain ${toneFilterClass(tone)} ${className}`}
+    />
+  );
+}
+
+export function BotanicalV2Crest({
+  tone = "sage",
+  className = "w-9 sm:w-12 h-auto",
+}: {
+  tone?: "sage" | "brass";
+  className?: string;
+}) {
+  return <BotanicalV2BerryTwig tone={tone} className={className} />;
 }
 
 export function BotanicalV2Rule({
@@ -72,19 +211,18 @@ export function BotanicalV2Rule({
   className?: string;
 }) {
   const color =
-    tone === "brass" ? "rgba(226, 210, 174, 0.48)" : "rgba(72, 104, 83, 0.32)";
-  const accent = tone === "brass" ? "#e2d2ae" : "#486853";
+    tone === "brass" ? "rgba(226, 210, 174, 0.44)" : "rgba(72, 104, 83, 0.28)";
   return (
     <div
       aria-hidden="true"
-      className={`flex items-center justify-center gap-3 ${className}`}
+      className={`flex items-center justify-center gap-2.5 sm:gap-3 ${className}`}
     >
-      <span className="h-px flex-1 max-w-[96px]" style={{ backgroundColor: color }} />
-      <span
-        className="h-2 w-2 rotate-45 border"
-        style={{ borderColor: accent }}
+      <span className="h-px flex-1 max-w-[72px]" style={{ backgroundColor: color }} />
+      <BotanicalV2GarlandDivider
+        tone={tone}
+        className="w-20 sm:w-28 h-auto shrink-0"
       />
-      <span className="h-px flex-1 max-w-[96px]" style={{ backgroundColor: color }} />
+      <span className="h-px flex-1 max-w-[72px]" style={{ backgroundColor: color }} />
     </div>
   );
 }

@@ -10,11 +10,19 @@ import {
 } from "@/src/templates/shared/hooks";
 import {
   ROSE_V2_ASSETS,
+  RoseV2ArchCrown,
+  RoseV2ClayWaxSeal,
+  RoseV2OliveBranchLeft,
   RoseV2OliveDivider,
-  RoseV2OliveSprig,
+  RoseV2RanunculusRight,
   RoseV2TerracottaCorner,
   RoseV2TileBand,
 } from "./RoseV2Motifs";
+import {
+  RoseV2ArchCurtain,
+  RoseV2ClayStampSettle,
+  RoseV2TerracottaSlide,
+} from "./RoseV2Motion";
 
 export function RoseV2Opening(props: TemplateOpeningProps) {
   const {
@@ -56,7 +64,7 @@ export function RoseV2Opening(props: TemplateOpeningProps) {
   const archFrame = (
     <div
       data-kn-role="romantic-frame"
-      className={`relative mx-auto shrink-0 ${
+      className={`rt2-cover-arch relative mx-auto shrink-0 ${
         isEditorial
           ? "w-full max-w-xl"
           : isAsymmetric
@@ -65,56 +73,74 @@ export function RoseV2Opening(props: TemplateOpeningProps) {
       }`}
     >
       {showFlourish && (
-        <RoseV2OliveSprig
-          priority
-          sway={!disableMotion}
-          className="hidden sm:block absolute -top-7 -right-8 w-24 sm:w-32 h-auto z-20 opacity-90 rotate-12"
-        />
+        <>
+          <RoseV2ArchCrown
+            priority
+            className="rt2-edge-orn hidden sm:block absolute -top-9 left-1/2 -translate-x-1/2 w-24 sm:w-28 h-auto z-20 opacity-92"
+          />
+          <RoseV2OliveBranchLeft
+            priority
+            sway={!disableMotion}
+            className="rt2-edge-orn hidden sm:block absolute -bottom-3 -left-8 w-14 sm:w-20 h-auto z-20 opacity-90 -rotate-6"
+          />
+          <RoseV2RanunculusRight
+            priority
+            sway={!disableMotion}
+            className="rt2-edge-orn hidden sm:block absolute -top-4 -right-8 w-14 sm:w-20 h-auto z-20 opacity-90 rotate-6"
+          />
+        </>
       )}
 
-      <div
-        className={
-          isEditorial
-            ? "rt2-stationery-card p-1.5 sm:p-2.5"
-            : "rt2-arch-mask relative"
-        }
-      >
+      <RoseV2ArchCurtain immediate delay={0.1}>
         <div
-          className={`relative w-full overflow-hidden bg-[#e6d7c8] ${
+          className={
             isEditorial
-              ? "aspect-[16/9] max-h-[145px] sm:max-h-[260px] rounded-[3px]"
-              : "rt2-arch-inner aspect-[3/4]"
-          }`}
+              ? "rt2-stationery-card p-1.5 sm:p-2.5"
+              : "rt2-arch-mask relative"
+          }
         >
-          <Image
-            src={coverImage}
-            alt={
-              isCustomPhoto
-                ? `Potret ${brideHeading} dan ${groomHeading}`
-                : "Lengkung halaman villa terakota Mediterania"
-            }
-            fill
-            priority
-            unoptimized={shouldUseUnoptimizedImage(coverImage)}
-            style={isCustomPhoto ? mediaCss.imgStyle : undefined}
-            className="object-cover object-center"
-            sizes="(max-width: 640px) 240px, 420px"
-            placeholder={blurUrl ? "blur" : "empty"}
-            blurDataURL={blurUrl}
-          />
           <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-[#2f1d18]/45 via-transparent to-transparent"
-          />
+            className={`relative w-full overflow-hidden bg-[#e6d7c8] ${
+              isEditorial
+                ? "aspect-[16/9] max-h-[145px] sm:max-h-[260px] rounded-[3px]"
+                : "rt2-arch-inner aspect-[3/4]"
+            }`}
+          >
+            <Image
+              src={coverImage}
+              alt={
+                isCustomPhoto
+                  ? `Potret ${brideHeading} dan ${groomHeading}`
+                  : "Lengkung halaman villa terakota Mediterania"
+              }
+              fill
+              priority
+              unoptimized={shouldUseUnoptimizedImage(coverImage)}
+              style={isCustomPhoto ? mediaCss.imgStyle : undefined}
+              className="object-cover object-center"
+              sizes="(max-width: 640px) 240px, 420px"
+              placeholder={blurUrl ? "blur" : "empty"}
+              blurDataURL={blurUrl}
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-t from-[#2f1d18]/45 via-transparent to-transparent"
+            />
+          </div>
         </div>
-      </div>
+      </RoseV2ArchCurtain>
 
       {showMonogram && (
-        <div className="flex justify-center -mt-3.5 relative z-20">
-          <span className="inline-flex items-center justify-center px-3 py-0.5 rounded-[3px] bg-[#5c2419] text-[#fcf6ee] font-display text-[11px] sm:text-xs tracking-[0.22em] border border-[#f0d7c9]/45 shadow-sm">
-            {monogram}
-          </span>
-        </div>
+        <RoseV2ClayStampSettle
+          immediate
+          delay={0.28}
+          className="flex justify-center -mt-6 sm:-mt-7 relative z-20"
+        >
+          <RoseV2ClayWaxSeal
+            monogram={monogram}
+            className="w-12 h-12 sm:w-14 sm:h-14"
+          />
+        </RoseV2ClayStampSettle>
       )}
     </div>
   );
@@ -122,38 +148,42 @@ export function RoseV2Opening(props: TemplateOpeningProps) {
   const coverCopy = (
     <div
       data-kn-role="romantic-cover-copy"
-      className={`flex flex-col gap-1.5 sm:gap-3.5 min-w-0 ${
+      className={`rt2-cover-copy flex flex-col gap-1.5 sm:gap-3.5 min-w-0 ${
         isAsymmetric
           ? "items-center text-center lg:items-start lg:text-left"
           : "items-center text-center"
       }`}
     >
-      <p
-        className="rt2-eyebrow text-[10px] sm:text-xs max-w-md break-words"
-        style={secondaryTextStyle}
-      >
-        {kickerText}
-      </p>
-
-      <h1
-        data-kn-role="romantic-cover-title"
-        className="font-display rt2-heading-balance text-[1.45rem] sm:text-5xl lg:text-[3.65rem] leading-[1.06] font-medium text-[#2f1d18] tracking-[-0.012em] break-words max-w-xl"
-        style={headingFontStyle}
-      >
-        <span>{brideHeading}</span>
-        <span
-          aria-hidden="true"
-          className="mx-1.5 sm:mx-3 rt2-font-script text-[1.08em] text-[#8d3d28] font-normal"
+      <RoseV2TerracottaSlide immediate from="up" delay={0.14}>
+        <p
+          className="rt2-eyebrow text-[10px] sm:text-xs max-w-md break-words"
+          style={secondaryTextStyle}
         >
-          &amp;
-        </span>
-        <span>{groomHeading}</span>
-      </h1>
+          {kickerText}
+        </p>
+      </RoseV2TerracottaSlide>
+
+      <RoseV2TerracottaSlide immediate from="up" delay={0.22}>
+        <h1
+          data-kn-role="romantic-cover-title"
+          className="rt2-cover-title font-display rt2-heading-balance text-[1.45rem] sm:text-5xl lg:text-[3.65rem] leading-[1.06] font-medium text-[#2f1d18] tracking-[-0.012em] break-words max-w-xl"
+          style={headingFontStyle}
+        >
+          <span>{brideHeading}</span>
+          <span
+            aria-hidden="true"
+            className="mx-1.5 sm:mx-3 rt2-font-script text-[1.08em] text-[#8d3d28] font-normal"
+          >
+            &amp;
+          </span>
+          <span>{groomHeading}</span>
+        </h1>
+      </RoseV2TerracottaSlide>
 
       {showFlourish && (
         <RoseV2OliveDivider
           tone="terracotta"
-          className={`hidden sm:flex w-full max-w-[180px] sm:max-w-[220px] ${
+          className={`rt2-edge-orn hidden sm:flex w-full max-w-[180px] sm:max-w-[220px] ${
             isAsymmetric ? "lg:mx-0" : ""
           }`}
         />
@@ -218,7 +248,7 @@ export function RoseV2Opening(props: TemplateOpeningProps) {
   );
 
   const stageGridClass = isAsymmetric
-    ? "grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] items-center gap-2 sm:gap-8 lg:gap-12"
+    ? "rt2-cover-grid grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] items-center gap-2 sm:gap-8 lg:gap-12"
     : "flex flex-col items-center justify-center gap-2 sm:gap-5";
 
   const stageContent = (

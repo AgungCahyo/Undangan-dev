@@ -23,11 +23,20 @@ import {
   WISH_MESSAGE_MAX,
   WISH_NAME_MAX,
 } from "@/src/templates/shared/hooks";
+import { TemplateSectionBackdrop } from "@/src/templates/shared/motion-presets";
 import {
-  TemplateReveal,
-  TemplateSectionBackdrop,
-} from "@/src/templates/shared/motion-presets";
-import { MagazineSectionMasthead } from "./MagazineMotifs";
+  MagazineColophonSeal,
+  MagazineFleuronDivider,
+  MagazineLinenLayer,
+  MagazineOvalStamp,
+  MagazineSectionMasthead,
+} from "./MagazineMotifs";
+import {
+  MagazineAperture,
+  MagazineColumnGlide,
+  MagazinePressReveal,
+  MagazineStampSettle,
+} from "./MagazineMotion";
 
 export function MagazineStory(props: TemplateStoryProps) {
   const items = props.items ?? [];
@@ -51,6 +60,7 @@ export function MagazineStory(props: TemplateStoryProps) {
           label="Editorial Feature"
           title={props.sectionLabel || "Our Story"}
           note={props.subtitle}
+          divider="fleuron"
         />
 
         {items.length === 0 ? (
@@ -58,9 +68,9 @@ export function MagazineStory(props: TemplateStoryProps) {
         ) : variant === "stacked" ? (
           <div data-kn-story-layout="stacked" className="max-w-4xl space-y-10">
             {items.map((item, idx) => (
-              <TemplateReveal
+              <MagazineColumnGlide
                 key={item.id}
-                personality="magazine"
+                side="up"
                 delay={idx * 0.05}
                 className="border-t border-[#111110] pt-6 space-y-3"
               >
@@ -76,7 +86,7 @@ export function MagazineStory(props: TemplateStoryProps) {
                 <p className="text-sm sm:text-base text-[#3E3C37] leading-relaxed max-w-[60ch]">
                   {item.description}
                 </p>
-              </TemplateReveal>
+              </MagazineColumnGlide>
             ))}
           </div>
         ) : variant === "timeline" ? (
@@ -85,9 +95,9 @@ export function MagazineStory(props: TemplateStoryProps) {
             className="border-l-2 border-[#111110] pl-6 sm:pl-10 space-y-9 max-w-3xl"
           >
             {items.map((item, idx) => (
-              <TemplateReveal
+              <MagazineColumnGlide
                 key={item.id}
-                personality="magazine"
+                side="left"
                 delay={idx * 0.05}
                 className="space-y-2"
               >
@@ -98,7 +108,7 @@ export function MagazineStory(props: TemplateStoryProps) {
                 <p className="text-sm text-[#3E3C37] leading-relaxed max-w-[58ch]">
                   {item.description}
                 </p>
-              </TemplateReveal>
+              </MagazineColumnGlide>
             ))}
           </div>
         ) : (
@@ -107,9 +117,9 @@ export function MagazineStory(props: TemplateStoryProps) {
             className="border-t-2 border-b border-[#111110] divide-y divide-[#1A1918]/25"
           >
             {items.map((item, idx) => (
-              <TemplateReveal
+              <MagazineColumnGlide
                 key={item.id}
-                personality="magazine"
+                side={idx % 2 === 0 ? "left" : "right"}
                 delay={idx * 0.06}
                 className="py-8 sm:py-10 mg-story-chapter"
               >
@@ -127,7 +137,7 @@ export function MagazineStory(props: TemplateStoryProps) {
                 <p className="mg-story-chapter-body text-sm sm:text-[0.9375rem] text-[#3E3C37] leading-[1.7] max-w-[56ch]">
                   {item.description}
                 </p>
-              </TemplateReveal>
+              </MagazineColumnGlide>
             ))}
           </div>
         )}
@@ -225,25 +235,27 @@ export function MagazineGallery(props: TemplateGalleryProps) {
             {hasHeroSpread && leadPhoto && companionPhoto && (
               <div className="mg-gallery-hero-row">
                 <figure className="flex flex-col space-y-2">
-                  <button
-                    type="button"
-                    data-kn-hero="true"
-                    disabled={!leadPhoto.src?.trim()}
-                    onClick={() => leadPhoto.src?.trim() && setSelectedIndex(0)}
-                    aria-label={`Lihat ${leadPhoto.alt || "foto utama"}`}
-                    className="relative flex-1 block w-full min-h-[300px] sm:min-h-[420px] aspect-[4/3] overflow-hidden bg-[#EAE7E0] border border-[#1A1918] cursor-pointer"
-                  >
-                    {leadPhoto.src?.trim() ? (
-                      <Image
-                        src={leadPhoto.src}
-                        alt={leadPhoto.alt || "Foto utama"}
-                        fill
-                        unoptimized={shouldUseUnoptimizedImage(leadPhoto.src)}
-                        className="object-cover object-top mg-photo-editorial transition-transform duration-500 hover:scale-[1.02]"
-                        sizes="(max-width: 1024px) 100vw, 60vw"
-                      />
-                    ) : null}
-                  </button>
+                  <MagazineAperture className="flex-1 flex flex-col">
+                    <button
+                      type="button"
+                      data-kn-hero="true"
+                      disabled={!leadPhoto.src?.trim()}
+                      onClick={() => leadPhoto.src?.trim() && setSelectedIndex(0)}
+                      aria-label={`Lihat ${leadPhoto.alt || "foto utama"}`}
+                      className="relative flex-1 block w-full min-h-[300px] sm:min-h-[420px] aspect-[4/3] overflow-hidden bg-[#EAE7E0] border border-[#1A1918] cursor-pointer"
+                    >
+                      {leadPhoto.src?.trim() ? (
+                        <Image
+                          src={leadPhoto.src}
+                          alt={leadPhoto.alt || "Foto utama"}
+                          fill
+                          unoptimized={shouldUseUnoptimizedImage(leadPhoto.src)}
+                          className="object-cover object-top mg-photo-editorial transition-transform duration-500 hover:scale-[1.02]"
+                          sizes="(max-width: 1024px) 100vw, 60vw"
+                        />
+                      ) : null}
+                    </button>
+                  </MagazineAperture>
                   <figcaption className="flex items-center justify-between gap-3 mg-meta text-[9px] text-[#57534C] border-b border-[#D6D2C9] pb-1.5">
                     <span className="text-[#8F241E]">Fig. 01 &mdash; Lead Spread</span>
                     <span className="truncate">{leadPhoto.alt}</span>
@@ -356,6 +368,11 @@ export function MagazineRSVP(props: TemplateRSVPProps) {
               {ctrl.subtitle}
             </p>
           )}
+          <div className="pt-2 hidden md:block">
+            <MagazineStampSettle delay={0.14} fromRotate={-10} toRotate={-3}>
+              <MagazineOvalStamp className="w-32 opacity-70" />
+            </MagazineStampSettle>
+          </div>
         </div>
 
         <div className="bg-white border border-[#1A1918] p-6 sm:p-10">
@@ -493,7 +510,7 @@ export function MagazineDigitalGift(props: TemplateDigitalGiftProps) {
         />
 
         {!ctrl.isRevealed ? (
-          <div className="border-y border-[#1A1918] py-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="mg-gift-row border-y border-[#1A1918] py-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <p className="text-sm text-[#3E3C37] max-w-md">
               Nomor rekening &amp; dompet digital disembunyikan demi kerapian. Ketuk untuk membuka daftar.
             </p>
@@ -675,24 +692,40 @@ export function MagazineClosing({
     <section
       id="closing"
       data-kn-template-component="magazine-closing"
-      className="bg-[#111110] text-[#FCFCFA] py-20 sm:py-28 border-t border-[#111110]"
+      className="relative overflow-hidden bg-[#111110] text-[#FCFCFA] py-20 sm:py-28 border-t border-[#111110]"
     >
-      <div className="mg-container">
-        <TemplateReveal personality="magazine" className="space-y-12">
+      <MagazineLinenLayer className="opacity-[0.045] invert" />
+      <div className="mg-container relative z-10">
+        <div className="space-y-12">
           <div className="flex items-center justify-between gap-4 border-b border-white/25 pb-3 mg-meta text-[10px] text-white/75">
             <span>{eyebrow?.trim() || "Colophon"}</span>
             <span className="text-[#E09B95]">Back Cover</span>
           </div>
 
-          <div className="max-w-4xl space-y-6">
-            {message?.trim() && (
-              <p className="mg-serif-quote text-2xl sm:text-3xl italic text-white/90 leading-relaxed max-w-2xl">
-                {message}
-              </p>
-            )}
-            <h2 className="mg-display text-[clamp(3.2rem,9vw,7.4rem)] leading-[0.88] text-white text-balance">
-              {safeSignature}
-            </h2>
+          <div className="mg-closing-row flex flex-col md:flex-row md:items-end justify-between gap-8">
+            <div className="max-w-4xl min-w-0 space-y-6">
+              {message?.trim() && (
+                <MagazineColumnGlide side="up">
+                  <p className="mg-serif-quote text-xl sm:text-3xl italic text-white/90 leading-relaxed max-w-2xl break-words">
+                    {message}
+                  </p>
+                </MagazineColumnGlide>
+              )}
+              <MagazinePressReveal from="bottom" delay={0.1}>
+                <h2 className="mg-closing-heading mg-display text-[clamp(2.4rem,8vw,6.8rem)] leading-[0.94] text-white text-balance break-words">
+                  {safeSignature}
+                </h2>
+              </MagazinePressReveal>
+              <div className="max-w-[200px] pt-2">
+                <MagazineFleuronDivider inverted className="w-32 sm:w-40" />
+              </div>
+            </div>
+
+            <div className="mg-edge-orn hidden sm:block shrink-0 self-start md:self-end">
+              <MagazineStampSettle delay={0.2} fromRotate={-12} toRotate={0}>
+                <MagazineColophonSeal inverted className="w-20 sm:w-28" />
+              </MagazineStampSettle>
+            </div>
           </div>
 
           <div className="pt-6 border-t border-white/20 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -707,7 +740,7 @@ export function MagazineClosing({
               End Of Issue
             </span>
           </div>
-        </TemplateReveal>
+        </div>
       </div>
     </section>
   );

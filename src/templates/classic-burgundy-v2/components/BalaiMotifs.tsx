@@ -1,40 +1,134 @@
 "use client";
 
+import Image from "next/image";
+
+export const BALAI_ASSETS = {
+  gununganCrest: {
+    src: "/images/templates/classic-burgundy-v2/gunungan-crest.webp",
+    width: 233,
+    height: 389,
+  },
+  cornerUkiran: {
+    src: "/images/templates/classic-burgundy-v2/corner-ukiran.webp",
+    width: 359,
+    height: 357,
+  },
+  melatiSpray: {
+    src: "/images/templates/classic-burgundy-v2/melati-spray.webp",
+    width: 334,
+    height: 366,
+  },
+  dividerKawung: {
+    src: "/images/templates/classic-burgundy-v2/divider-kawung.webp",
+    width: 422,
+    height: 96,
+  },
+  waxSeal: {
+    src: "/images/templates/classic-burgundy-v2/wax-seal.webp",
+    width: 294,
+    height: 293,
+  },
+  lotusFlourish: {
+    src: "/images/templates/classic-burgundy-v2/lotus-flourish.webp",
+    width: 416,
+    height: 255,
+  },
+} as const;
+
+function toneClass(tone: "gold" | "ink"): string {
+  return tone === "gold"
+    ? "opacity-92 drop-shadow-[0_4px_12px_rgba(0,0,0,0.35)]"
+    : "brightness-[0.82] contrast-[1.08] opacity-88";
+}
+
 export function BalaiGununganCrest({
-  className = "",
+  className = "w-11 sm:w-14 h-auto",
   tone = "gold",
 }: {
   className?: string;
   tone?: "gold" | "ink";
 }) {
-  const stroke = tone === "gold" ? "#c8a25a" : "#7d5c24";
   return (
-    <svg
-      viewBox="0 0 64 56"
-      fill="none"
+    <Image
+      src={BALAI_ASSETS.gununganCrest.src}
+      width={BALAI_ASSETS.gununganCrest.width}
+      height={BALAI_ASSETS.gununganCrest.height}
+      unoptimized
+      alt=""
       aria-hidden="true"
-      className={className}
+      className={`pointer-events-none select-none object-contain ${toneClass(tone)} ${className}`}
+    />
+  );
+}
+
+export function BalaiMelatiSpray({
+  className = "w-24 sm:w-32 h-auto",
+  tone = "gold",
+}: {
+  className?: string;
+  tone?: "gold" | "ink";
+}) {
+  return (
+    <Image
+      src={BALAI_ASSETS.melatiSpray.src}
+      width={BALAI_ASSETS.melatiSpray.width}
+      height={BALAI_ASSETS.melatiSpray.height}
+      unoptimized
+      alt=""
+      aria-hidden="true"
+      className={`pointer-events-none select-none object-contain ${
+        tone === "gold" ? "opacity-88" : "brightness-[0.9] contrast-[1.06] opacity-82"
+      } ${className}`}
+    />
+  );
+}
+
+export function BalaiLotusFlourish({
+  className = "w-28 sm:w-40 h-auto",
+  tone = "gold",
+}: {
+  className?: string;
+  tone?: "gold" | "ink";
+}) {
+  return (
+    <Image
+      src={BALAI_ASSETS.lotusFlourish.src}
+      width={BALAI_ASSETS.lotusFlourish.width}
+      height={BALAI_ASSETS.lotusFlourish.height}
+      unoptimized
+      alt=""
+      aria-hidden="true"
+      className={`pointer-events-none select-none object-contain ${toneClass(tone)} ${className}`}
+    />
+  );
+}
+
+export function BalaiWaxSeal({
+  className = "w-14 h-14",
+  monogram = "",
+}: {
+  className?: string;
+  monogram?: string;
+}) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`relative inline-flex items-center justify-center shrink-0 ${className}`}
     >
-      <path
-        d="M32 3C26 14 14 21 10 34C7 43 16 50 32 50C48 50 57 43 54 34C50 21 38 14 32 3Z"
-        stroke={stroke}
-        strokeWidth="1.2"
+      <Image
+        src={BALAI_ASSETS.waxSeal.src}
+        width={BALAI_ASSETS.waxSeal.width}
+        height={BALAI_ASSETS.waxSeal.height}
+        unoptimized
+        alt=""
+        className="w-full h-full object-contain pointer-events-none select-none drop-shadow-[0_6px_14px_rgba(24,6,10,0.42)]"
       />
-      <path
-        d="M32 10C28 19 20 24 17 34C15 41 21 45 32 45C43 45 49 41 47 34C44 24 36 19 32 10Z"
-        stroke={stroke}
-        strokeWidth="0.75"
-        opacity="0.7"
-      />
-      <path d="M32 15V45" stroke={stroke} strokeWidth="0.8" opacity="0.65" />
-      <path
-        d="M25 32C27.5 30 30 28 32 24C34 28 36.5 30 39 32"
-        stroke={stroke}
-        strokeWidth="0.85"
-        opacity="0.8"
-      />
-      <circle cx="32" cy="34" r="2.2" fill={stroke} />
-    </svg>
+      {monogram && (
+        <span className="absolute inset-0 flex items-center justify-center font-display text-[0.72rem] tracking-[0.12em] text-[#f3e1b7] font-medium pl-[0.12em]">
+          {monogram}
+        </span>
+      )}
+    </div>
   );
 }
 
@@ -45,64 +139,28 @@ export function BalaiKawungRule({
   className?: string;
   tone?: "gold" | "ink";
 }) {
-  const stroke = tone === "gold" ? "#c8a25a" : "#7d5c24";
+  const lineGrad =
+    tone === "gold" ? "rgba(200,162,90,0.55)" : "rgba(125,92,36,0.42)";
   return (
     <div
       aria-hidden="true"
-      className={`flex items-center justify-center gap-3 ${className}`}
+      className={`flex items-center justify-center gap-2.5 sm:gap-3 ${className}`}
     >
       <span
-        className="h-px flex-1 max-w-[84px]"
-        style={{
-          background:
-            tone === "gold"
-              ? "linear-gradient(to left, rgba(200,162,90,0.6), transparent)"
-              : "linear-gradient(to left, rgba(125,92,36,0.45), transparent)",
-        }}
+        className="h-px flex-1 max-w-[72px]"
+        style={{ background: `linear-gradient(to left, ${lineGrad}, transparent)` }}
       />
-      <svg viewBox="0 0 28 28" className="w-5 h-5 shrink-0" fill="none">
-        <ellipse
-          cx="14"
-          cy="8"
-          rx="3.2"
-          ry="5.2"
-          stroke={stroke}
-          strokeWidth="0.95"
-        />
-        <ellipse
-          cx="14"
-          cy="20"
-          rx="3.2"
-          ry="5.2"
-          stroke={stroke}
-          strokeWidth="0.95"
-        />
-        <ellipse
-          cx="8"
-          cy="14"
-          rx="5.2"
-          ry="3.2"
-          stroke={stroke}
-          strokeWidth="0.95"
-        />
-        <ellipse
-          cx="20"
-          cy="14"
-          rx="5.2"
-          ry="3.2"
-          stroke={stroke}
-          strokeWidth="0.95"
-        />
-        <circle cx="14" cy="14" r="1.4" fill={stroke} />
-      </svg>
+      <Image
+        src={BALAI_ASSETS.dividerKawung.src}
+        width={BALAI_ASSETS.dividerKawung.width}
+        height={BALAI_ASSETS.dividerKawung.height}
+        unoptimized
+        alt=""
+        className={`w-28 sm:w-36 h-auto object-contain shrink-0 pointer-events-none select-none ${toneClass(tone)}`}
+      />
       <span
-        className="h-px flex-1 max-w-[84px]"
-        style={{
-          background:
-            tone === "gold"
-              ? "linear-gradient(to right, rgba(200,162,90,0.6), transparent)"
-              : "linear-gradient(to right, rgba(125,92,36,0.45), transparent)",
-        }}
+        className="h-px flex-1 max-w-[72px]"
+        style={{ background: `linear-gradient(to right, ${lineGrad}, transparent)` }}
       />
     </div>
   );
@@ -113,36 +171,31 @@ export function BalaiCornerLattice({
 }: {
   tone?: "gold" | "ink";
 }) {
-  const borderColor =
-    tone === "gold" ? "rgba(200, 162, 90, 0.42)" : "rgba(125, 92, 36, 0.34)";
   const corners = [
-    "top-4 left-4 border-t border-l",
-    "top-4 right-4 border-t border-r",
-    "bottom-4 left-4 border-b border-l",
-    "bottom-4 right-4 border-b border-r",
+    { pos: "top-2.5 left-2.5 sm:top-4 sm:left-4", tf: "" },
+    { pos: "top-2.5 right-2.5 sm:top-4 sm:right-4", tf: "scale-x-[-1]" },
+    { pos: "bottom-2.5 left-2.5 sm:bottom-4 sm:left-4", tf: "scale-y-[-1]" },
+    { pos: "bottom-2.5 right-2.5 sm:bottom-4 sm:right-4", tf: "scale-[-1]" },
   ];
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 overflow-hidden"
+      className="pointer-events-none absolute inset-0 overflow-hidden z-0"
     >
-      {corners.map((pos) => (
-        <span
+      {corners.map(({ pos, tf }) => (
+        <Image
           key={pos}
-          className={`absolute w-8 h-8 ${pos}`}
-          style={{ borderColor }}
-        >
-          <span
-            className="absolute w-1.5 h-1.5 rotate-45"
-            style={{
-              backgroundColor: borderColor,
-              top: pos.includes("top") ? "6px" : undefined,
-              bottom: pos.includes("bottom") ? "6px" : undefined,
-              left: pos.includes("left") ? "6px" : undefined,
-              right: pos.includes("right") ? "6px" : undefined,
-            }}
-          />
-        </span>
+          src={BALAI_ASSETS.cornerUkiran.src}
+          width={BALAI_ASSETS.cornerUkiran.width}
+          height={BALAI_ASSETS.cornerUkiran.height}
+          unoptimized
+          alt=""
+          className={`absolute ${pos} w-11 sm:w-16 lg:w-20 h-auto object-contain pointer-events-none select-none ${tf} ${
+            tone === "gold"
+              ? "opacity-75"
+              : "brightness-[0.8] contrast-[1.06] opacity-55"
+          }`}
+        />
       ))}
     </div>
   );
@@ -172,10 +225,7 @@ export function BalaiSectionHeader({
       >
         {title}
       </h2>
-      <BalaiKawungRule
-        tone={isSilk ? "gold" : "ink"}
-        className="pt-1"
-      />
+      <BalaiKawungRule tone={isSilk ? "gold" : "ink"} className="pt-1" />
       {subtitle && (
         <p
           className={`font-body text-base leading-relaxed pt-1 ${

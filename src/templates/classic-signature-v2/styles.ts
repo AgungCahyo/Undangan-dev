@@ -7,6 +7,43 @@ export const classicSignatureV2BaseCss = `
   100% { opacity: 0.45; }
 }
 
+@keyframes kn-tpl-classic-signature-v2-branch-sway {
+  0%, 100% { transform: rotate(-1.2deg) translate3d(0, 0, 0); }
+  50% { transform: rotate(1.4deg) translate3d(0, -4px, 0); }
+}
+
+@keyframes kn-tpl-classic-signature-v2-crest-breath {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.035); }
+}
+
+@keyframes kn-tpl-classic-signature-v2-seal-gleam {
+  0%, 100% { filter: drop-shadow(0 2px 6px rgba(110, 83, 41, 0.25)); }
+  50% { filter: drop-shadow(0 4px 12px rgba(210, 180, 124, 0.55)); }
+}
+
+${NS} .cs2-branch-sway {
+  animation: kn-tpl-classic-signature-v2-branch-sway 8.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+${NS} .cs2-crest-breath {
+  animation: kn-tpl-classic-signature-v2-crest-breath 9.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+${NS} .cs2-seal-gleam {
+  animation: kn-tpl-classic-signature-v2-seal-gleam 6.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ${NS} .cs2-branch-sway,
+  ${NS} .cs2-crest-breath,
+  ${NS} .cs2-seal-gleam {
+    animation: none;
+  }
+}
+
 ${NS} {
   --cs2-ivory: #f7f1e6;
   --cs2-vellum: #efe6d5;
@@ -343,5 +380,16 @@ ${NS}[data-inv-viewport="mobile"] .cs2-programme-row {
   gap: 0.85rem;
   padding-top: 1.65rem;
   padding-bottom: 1.65rem;
+}
+
+${NS}[data-inv-viewport="mobile"] .cs2-edge-orn,
+${NS}[data-inv-viewport="mobile"] .cs2-desktop-only,
+${NS}[data-inv-viewport="tablet"] .cs2-desktop-only {
+  display: none !important;
+}
+
+${NS}[data-inv-viewport="mobile"] .cs2-cover-title {
+  font-size: 2.25rem !important;
+  line-height: 1.06 !important;
 }
 `;

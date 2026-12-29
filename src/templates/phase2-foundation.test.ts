@@ -602,7 +602,7 @@ describe("Phase 2A — Catalog integrity", () => {
     );
     expect(v2Html).toContain('data-kn-template-version="2.0.0"');
     expect(v2Html).toContain("kn-tpl-classic-signature-v2");
-    expect(v2Html).toContain("atelier-still.jpg");
+    expect(v2Html).toContain("crest-wreath.webp");
     expect(v2Html).toContain("monogram-engraved-crest");
     expect(v2Html).not.toContain('src=""');
 

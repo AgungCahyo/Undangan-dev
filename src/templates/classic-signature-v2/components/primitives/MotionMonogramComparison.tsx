@@ -1,16 +1,12 @@
 "use client";
 
+import Image from "next/image";
 import { motion } from "motion/react";
 import { useHydratedReducedMotion } from "@/src/hooks/useHydratedReducedMotion";
-import {
-  GUILLOCHE_INNER_ROSETTE,
-  GUILLOCHE_OUTER_WAVE,
-  splitMonogramLetters,
-} from "../SignatureV2Motifs";
+import { SIGNATURE_V2_ASSETS, splitMonogramLetters } from "../SignatureV2Motifs";
 
 /**
- * Motion SVG pathLength comparison implementation for Prototype 1 & Prototype 2
- * head-to-head benchmarking against GSAP DrawSVGPlugin.
+ * Motion monogram comparison component backed by transparent raster wreath ornament.
  */
 export function MotionMonogramComparison({
   monogram = "S & D",
@@ -22,38 +18,25 @@ export function MotionMonogramComparison({
 
   return (
     <div className="relative inline-flex items-center justify-center w-40 h-40 sm:w-48 sm:h-48 select-none">
-      <svg viewBox="0 0 240 240" fill="none" className="w-full h-full" aria-hidden="true">
-        <motion.path
-          d={GUILLOCHE_OUTER_WAVE}
-          stroke="#9c7c46"
-          strokeWidth="0.65"
-          strokeOpacity="0.68"
-          initial={reduceMotion ? false : { pathLength: 0, opacity: 0.4 }}
-          animate={{ pathLength: 1, opacity: 0.68 }}
-          transition={{ duration: 1.25, ease: [0.22, 1, 0.36, 1] }}
+      <motion.div
+        initial={reduceMotion ? false : { opacity: 0.25, scale: 0.9, rotate: -6 }}
+        animate={{ opacity: 1, scale: 1, rotate: 0 }}
+        transition={{ duration: 0.95, ease: [0.22, 1, 0.36, 1] }}
+        className="w-full h-full flex items-center justify-center"
+      >
+        <Image
+          src={SIGNATURE_V2_ASSETS.crestWreath}
+          alt=""
+          aria-hidden="true"
+          width={388}
+          height={446}
+          unoptimized
+          className="w-full h-full object-contain pointer-events-none select-none"
         />
-        <motion.circle
-          cx="120"
-          cy="120"
-          r="82"
-          stroke="#191714"
-          strokeWidth="1.05"
-          initial={reduceMotion ? false : { pathLength: 0 }}
-          animate={{ pathLength: 1 }}
-          transition={{ duration: 1.1, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
-        />
-        <motion.path
-          d={GUILLOCHE_INNER_ROSETTE}
-          stroke="#9c7c46"
-          strokeWidth="0.55"
-          initial={reduceMotion ? false : { pathLength: 0 }}
-          animate={{ pathLength: 1 }}
-          transition={{ duration: 1.0, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
-        />
-      </svg>
+      </motion.div>
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
         <span
-          className="text-4xl tracking-[-0.04em] -mr-2 -translate-y-1 text-[#141210]"
+          className="text-3xl sm:text-4xl tracking-[-0.04em] -mr-2 -translate-y-1 text-[#141210]"
           style={{ fontFamily: 'var(--font-bodoni), Georgia, serif' }}
         >
           {left}
@@ -65,7 +48,7 @@ export function MotionMonogramComparison({
           &amp;
         </span>
         <span
-          className="text-4xl tracking-[-0.04em] -ml-2 translate-y-1 text-[#141210]"
+          className="text-3xl sm:text-4xl tracking-[-0.04em] -ml-2 translate-y-1 text-[#141210]"
           style={{ fontFamily: 'var(--font-italiana), Georgia, serif' }}
         >
           {right}

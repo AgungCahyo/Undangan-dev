@@ -34,11 +34,18 @@ import {
   MonogramCornerBracket,
   SignatureV2EngravedCorners,
   SignatureV2EngravedDivider,
+  SignatureV2JasmineBranch,
+  SignatureV2ScrollSpray,
   SignatureV2SectionHeader,
+  SignatureV2WaxSeal,
 } from "./SignatureV2Motifs";
+import {
+  SignatureV2DossierSlide,
+  SignatureV2PressReveal,
+  SignatureV2SealSettle,
+} from "./SignatureV2Motion";
 import { GsapMonogramEngraving } from "./primitives/GsapMonogramEngraving";
 import { CoutureSplitHeadline } from "./primitives/CoutureSplitHeadline";
-import { CoutureBlurFade } from "./primitives/CoutureBlurFade";
 import { AtelierMaskFrame } from "./primitives/AtelierMaskFrame";
 import { AnimateCopyBadgeButton, AnimatePlateButton } from "./primitives/AnimatePlateButton";
 
@@ -155,9 +162,9 @@ export function SignatureV2Story({
               const roman = STORY_ROMAN[idx] ?? String(idx + 1);
               const alignRight = idx % 2 === 1;
               return (
-                <CoutureBlurFade
+                <SignatureV2DossierSlide
                   key={item.id ?? `${item.title}-${idx}`}
-                  disableMotion={isEditorMode}
+                  side={alignRight ? "right" : "left"}
                   delay={Math.min(idx * 0.08, 0.24)}
                 >
                   <article
@@ -194,7 +201,7 @@ export function SignatureV2Story({
                       </p>
                     ) : null}
                   </article>
-                </CoutureBlurFade>
+                </SignatureV2DossierSlide>
               );
             })}
           </div>
@@ -416,6 +423,11 @@ export function SignatureV2RSVP(props: TemplateRSVPProps) {
           />
 
           <div className="relative z-10">
+            <div className="flex justify-center mb-3">
+              <SignatureV2SealSettle delay={0.12} tilt={-8}>
+                <SignatureV2WaxSeal className="w-11 h-11 drop-shadow-[0_4px_10px_rgba(110,83,41,0.22)]" />
+              </SignatureV2SealSettle>
+            </div>
             <SignatureV2SectionHeader
               chapterCode="R.S.V.P."
               eyebrow="Répondez s'il vous plaît"
@@ -925,6 +937,18 @@ export function SignatureV2Closing({
         insetClassName="inset-3 sm:inset-6 lg:inset-10"
         sizeClassName="w-8 h-8 sm:w-11 sm:h-11"
       />
+      <div
+        aria-hidden="true"
+        className="cs2-edge-orn pointer-events-none hidden sm:block absolute left-4 sm:left-10 bottom-8 opacity-40"
+      >
+        <SignatureV2JasmineBranch tone="dark" className="w-24 md:w-32" />
+      </div>
+      <div
+        aria-hidden="true"
+        className="cs2-edge-orn pointer-events-none hidden sm:block absolute right-4 sm:right-10 top-10 opacity-40"
+      >
+        <SignatureV2ScrollSpray tone="dark" className="w-24 md:w-32" />
+      </div>
 
       <div className="cs2-inner max-w-2xl relative z-10 text-center space-y-7 py-6 sm:py-10">
         <div className="flex justify-center">
@@ -939,9 +963,11 @@ export function SignatureV2Closing({
         </div>
 
         {message ? (
-          <p className="font-body text-sm sm:text-base text-[#dcd2c0] leading-[1.82] max-w-lg mx-auto [overflow-wrap:anywhere]">
-            {message}
-          </p>
+          <SignatureV2PressReveal from="center" delay={0.1}>
+            <p className="font-body text-sm sm:text-base text-[#dcd2c0] leading-[1.82] max-w-lg mx-auto [overflow-wrap:anywhere]">
+              {message}
+            </p>
+          </SignatureV2PressReveal>
         ) : null}
 
         <SignatureV2EngravedDivider tone="ivory" className="max-w-xs mx-auto" />

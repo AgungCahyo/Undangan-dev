@@ -321,12 +321,13 @@ export function Cs2PrototypesWorkbench({ view }: Cs2PrototypesWorkbenchProps) {
               maskShape="rect-passepartout"
               className="w-full max-w-xl h-28 sm:h-44 border border-[#9f7e48]/45 p-1 bg-[#fbf8f1]"
             >
-              <div className="relative w-full h-full overflow-hidden">
+              <div className="relative w-full h-full overflow-hidden flex items-center justify-center p-2">
                 <Image
-                  src={SIGNATURE_V2_ASSETS.atelierStill}
-                  alt="Couture stationery flatlay"
+                  src={SIGNATURE_V2_ASSETS.crestWreath}
+                  alt="Couture engraved crest"
                   fill
-                  className="object-cover object-center"
+                  unoptimized
+                  className="object-contain object-center"
                 />
               </div>
             </AtelierMaskFrame>
@@ -509,8 +510,8 @@ export function Cs2PrototypesWorkbench({ view }: Cs2PrototypesWorkbenchProps) {
                 <p className="mt-1.5 text-[10px] uppercase tracking-[0.14em]">Oval + Sheen</p>
               </div>
               <div>
-                <AtelierMaskFrame maskShape="tall-aperture" className="aspect-[3/4] border border-[#161412]/25">
-                  <Image src={SIGNATURE_V2_ASSETS.atelierStill} alt="Mask Aperture" width={200} height={260} className="w-full h-full object-cover" />
+                <AtelierMaskFrame maskShape="tall-aperture" className="aspect-[3/4] border border-[#161412]/25 bg-[#f7f4ec] flex items-center justify-center p-3">
+                  <Image src={SIGNATURE_V2_ASSETS.crestWreath} alt="Mask Aperture" width={200} height={260} unoptimized className="w-full h-full object-contain" />
                 </AtelierMaskFrame>
                 <p className="mt-1.5 text-[10px] uppercase tracking-[0.14em]">Couture Bevel</p>
               </div>

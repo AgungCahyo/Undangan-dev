@@ -11,8 +11,17 @@ import {
 import {
   BotanicalV2CornerMullion,
   BotanicalV2Crest,
+  BotanicalV2EucalyptusLeft,
+  BotanicalV2HeroCrown,
   BotanicalV2Rule,
+  BotanicalV2SageRight,
 } from "./BotanicalV2Motifs";
+import {
+  BOTANICAL_EASE,
+  BotanicalV2ApertureFrame,
+  BotanicalV2CanopyReveal,
+  BotanicalV2SpecimenSettle,
+} from "./BotanicalV2Motion";
 
 const CONSERVATORY_HERO_IMAGE =
   "/images/templates/botanical-sage-v2/conservatory-hero.jpg";
@@ -54,9 +63,12 @@ export function BotanicalV2Opening(props: TemplateOpeningProps) {
   const isEditorial = layoutVariant === "editorial";
 
   const conservatoryPhotoFrame = (
-    <div
-      data-kn-role="botanical-cover-photo"
-      className={`bs2-glasshouse-pane relative overflow-hidden bg-[#101e15] shrink-0 mx-auto ${
+    <BotanicalV2ApertureFrame
+      disabled={disableMotion}
+      immediate
+      delay={0.14}
+      duration={0.82}
+      className={`bs2-glasshouse-pane relative bg-[#101e15] shrink-0 mx-auto ${
         isEditorial
           ? "w-full max-w-2xl aspect-[16/9] max-h-[160px] sm:max-h-[290px]"
           : isAsymmetric
@@ -64,6 +76,7 @@ export function BotanicalV2Opening(props: TemplateOpeningProps) {
             : "w-[146px] sm:w-[240px] aspect-[4/3]"
       }`}
     >
+      <div data-kn-role="botanical-cover-photo" className="relative h-full w-full">
       <Image
         src={coverImage}
         alt={
@@ -94,7 +107,8 @@ export function BotanicalV2Opening(props: TemplateOpeningProps) {
           </span>
         </div>
       )}
-    </div>
+      </div>
+    </BotanicalV2ApertureFrame>
   );
 
   const invitationCopy = (
@@ -107,12 +121,19 @@ export function BotanicalV2Opening(props: TemplateOpeningProps) {
       }`}
     >
       {showFlourish && (
-        <BotanicalV2Crest
-          tone="brass"
-          className={`w-7 h-5 sm:w-11 sm:h-8 shrink-0 ${
-            isAsymmetric ? "lg:self-start" : ""
-          }`}
-        />
+        <BotanicalV2SpecimenSettle
+          disabled={disableMotion}
+          immediate
+          fromRotate={-5}
+          delay={0.22}
+          duration={0.7}
+          className={isAsymmetric ? "lg:self-start" : ""}
+        >
+          <BotanicalV2Crest
+            tone="brass"
+            className="w-8 sm:w-11 h-auto shrink-0 bs2-crown-breath"
+          />
+        </BotanicalV2SpecimenSettle>
       )}
 
       <p
@@ -122,20 +143,27 @@ export function BotanicalV2Opening(props: TemplateOpeningProps) {
         {kickerText}
       </p>
 
-      <h1
-        data-kn-role="botanical-cover-title"
-        className="font-display bs2-heading-balance text-[1.6rem] sm:text-5xl lg:text-[3.5rem] leading-[1.06] font-medium text-[#f1f5ef] tracking-[-0.015em] break-words max-w-xl"
-        style={headingFontStyle}
+      <BotanicalV2CanopyReveal
+        disabled={disableMotion}
+        immediate
+        delay={0.28}
+        duration={0.68}
       >
-        <span>{brideHeading}</span>
-        <span
-          aria-hidden="true"
-          className="mx-1.5 sm:mx-3 font-normal italic text-[#e2d2ae]"
+        <h1
+          data-kn-role="botanical-cover-title"
+          className="bs2-cover-title font-display bs2-heading-balance text-[1.6rem] sm:text-5xl lg:text-[3.5rem] leading-[1.06] font-medium text-[#f1f5ef] tracking-[-0.015em] break-words max-w-xl"
+          style={headingFontStyle}
         >
-          &amp;
-        </span>
-        <span>{groomHeading}</span>
-      </h1>
+          <span>{brideHeading}</span>
+          <span
+            aria-hidden="true"
+            className="mx-1.5 sm:mx-3 font-normal italic text-[#e2d2ae]"
+          >
+            &amp;
+          </span>
+          <span>{groomHeading}</span>
+        </h1>
+      </BotanicalV2CanopyReveal>
 
       {showFlourish && (
         <BotanicalV2Rule
@@ -198,7 +226,7 @@ export function BotanicalV2Opening(props: TemplateOpeningProps) {
   );
 
   const stageClass = isAsymmetric
-    ? "grid grid-cols-1 lg:grid-cols-[1.08fr_0.92fr] items-center gap-3.5 sm:gap-9 lg:gap-12"
+    ? "bs2-cover-grid grid grid-cols-1 lg:grid-cols-[1.08fr_0.92fr] items-center gap-3.5 sm:gap-9 lg:gap-12"
     : "flex flex-col items-center justify-center gap-2.5 sm:gap-6";
 
   const stageContent = (
@@ -206,9 +234,49 @@ export function BotanicalV2Opening(props: TemplateOpeningProps) {
       data-kn-role="botanical-cover-stage"
       data-inv-cover-layout={layoutVariant}
       data-inv-cover-monogram={showMonogram ? "visible" : "hidden"}
-      className="relative z-10 my-auto w-full max-w-5xl mx-auto bs2-pavilion-frame px-3.5 py-3.5 sm:px-10 sm:py-10 bg-[#16291e]/68"
+      className="relative z-10 my-auto w-full max-w-5xl mx-auto bs2-pavilion-frame px-3.5 py-3.5 sm:px-10 sm:py-10 bg-[#16291e]/68 overflow-hidden"
     >
-      <div className={stageClass}>
+      {showFlourish && (
+        <>
+          <motion.div
+            aria-hidden="true"
+            initial={disableMotion ? false : { opacity: 0, x: -24, rotate: -6 }}
+            animate={{ opacity: 1, x: 0, rotate: 0 }}
+            transition={{ duration: 0.85, delay: 0.16, ease: BOTANICAL_EASE }}
+            className="bs2-edge-orn pointer-events-none hidden sm:block absolute -left-5 -top-4 z-0 opacity-68"
+          >
+            <BotanicalV2EucalyptusLeft
+              tone="brass"
+              className="w-24 lg:w-32 h-auto bs2-leaf-drift"
+            />
+          </motion.div>
+          <motion.div
+            aria-hidden="true"
+            initial={disableMotion ? false : { opacity: 0, x: 24, rotate: 6 }}
+            animate={{ opacity: 1, x: 0, rotate: 0 }}
+            transition={{ duration: 0.85, delay: 0.22, ease: BOTANICAL_EASE }}
+            className="bs2-edge-orn pointer-events-none hidden sm:block absolute -right-5 -bottom-4 z-0 opacity-68"
+          >
+            <BotanicalV2SageRight
+              tone="brass"
+              className="w-24 lg:w-32 h-auto bs2-leaf-drift-slow"
+            />
+          </motion.div>
+          <motion.div
+            aria-hidden="true"
+            initial={disableMotion ? false : { opacity: 0, y: -12, scale: 0.94 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.72, delay: 0.08, ease: BOTANICAL_EASE }}
+            className="flex justify-center mb-2 sm:mb-4 relative z-[1]"
+          >
+            <BotanicalV2HeroCrown
+              tone="brass"
+              className="w-32 sm:w-48 lg:w-56 h-auto bs2-crown-breath"
+            />
+          </motion.div>
+        </>
+      )}
+      <div className={`relative z-[1] ${stageClass}`}>
         {isAsymmetric ? (
           <>
             <div className="order-2 lg:order-1 min-w-0">{invitationCopy}</div>

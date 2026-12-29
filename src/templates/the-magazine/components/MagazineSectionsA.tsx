@@ -16,11 +16,23 @@ import {
   useResolvedCouple,
   useResolvedEvents,
 } from "@/src/templates/shared/hooks";
+import { TemplateSectionBackdrop } from "@/src/templates/shared/motion-presets";
 import {
-  TemplateReveal,
-  TemplateSectionBackdrop,
-} from "@/src/templates/shared/motion-presets";
-import { MagazineSectionMasthead } from "./MagazineMotifs";
+  MagazineCompassDivider,
+  MagazineFleuronDivider,
+  MagazineOliveLily,
+  MagazineOvalStamp,
+  MagazinePoppyEtching,
+  MagazineRoseEtching,
+  MagazineSectionMasthead,
+} from "./MagazineMotifs";
+import {
+  MagazineAperture,
+  MagazineColumnGlide,
+  MagazinePressReveal,
+  MagazineStampSettle,
+  MagazineTickCell,
+} from "./MagazineMotion";
 
 function EditorialPortrait({
   photo,
@@ -122,90 +134,115 @@ export function MagazineCouple(props: TemplateCoupleProps) {
           folio="PP. 01 — 02"
           label="Profile Feature"
           title={sectionLabel}
+          divider="compass"
         />
 
         {effectiveVariant === "portrait" ? (
           <div data-kn-role="magazine-couple-grid" className="max-w-2xl mx-auto space-y-16">
-            <TemplateReveal personality="magazine" className="space-y-6">
-              <EditorialPortrait
-                photo={bride.photo}
-                alt={bride.fullName || bride.displayName}
-                imgStyle={bride.mediaCss.imgStyle}
-                indexLabel="FIG. 01"
-                initials={bride.displayName.charAt(0).toUpperCase() || "B"}
-              />
+            <MagazineColumnGlide side="left" className="relative space-y-6">
+              <div className="mg-edge-orn pointer-events-none hidden sm:block absolute -left-8 top-6 opacity-60">
+                <MagazineOliveLily className="w-20" />
+              </div>
+              <MagazineAperture>
+                <EditorialPortrait
+                  photo={bride.photo}
+                  alt={bride.fullName || bride.displayName}
+                  imgStyle={bride.mediaCss.imgStyle}
+                  indexLabel="FIG. 01"
+                  initials={bride.displayName.charAt(0).toUpperCase() || "B"}
+                />
+              </MagazineAperture>
               {renderBio(bride, "01")}
-            </TemplateReveal>
-            <TemplateReveal personality="magazine" delay={0.07} className="space-y-6">
-              <EditorialPortrait
-                photo={groom.photo}
-                alt={groom.fullName || groom.displayName}
-                imgStyle={groom.mediaCss.imgStyle}
-                indexLabel="FIG. 02"
-                initials={groom.displayName.charAt(0).toUpperCase() || "G"}
-              />
-              {renderBio(groom, "02")}
-            </TemplateReveal>
-          </div>
-        ) : effectiveVariant === "editorial" ? (
-          <div data-kn-role="magazine-couple-grid" className="space-y-12">
-            <TemplateReveal
-              personality="magazine"
-              className="grid grid-cols-1 md:grid-cols-[0.85fr_1.15fr] gap-8 items-center border-b border-[#D6D2C9] pb-12"
-            >
-              <EditorialPortrait
-                photo={bride.photo}
-                alt={bride.fullName || bride.displayName}
-                imgStyle={bride.mediaCss.imgStyle}
-                indexLabel="FIG. 01"
-                initials={bride.displayName.charAt(0).toUpperCase() || "B"}
-                aspectClass="aspect-[4/4]"
-              />
-              <div className="md:pl-6">{renderBio(bride, "01")}</div>
-            </TemplateReveal>
-            <TemplateReveal
-              personality="magazine"
-              delay={0.07}
-              className="grid grid-cols-1 md:grid-cols-[1.15fr_0.85fr] gap-8 items-center"
-            >
-              <div className="order-2 md:order-1 md:pr-6">{renderBio(groom, "02")}</div>
-              <div className="order-1 md:order-2">
+            </MagazineColumnGlide>
+            <MagazineColumnGlide side="right" delay={0.07} className="relative space-y-6">
+              <div className="mg-edge-orn pointer-events-none hidden sm:block absolute -right-6 top-6 opacity-65">
+                <MagazinePoppyEtching className="w-11" />
+              </div>
+              <MagazineAperture delay={0.06}>
                 <EditorialPortrait
                   photo={groom.photo}
                   alt={groom.fullName || groom.displayName}
                   imgStyle={groom.mediaCss.imgStyle}
                   indexLabel="FIG. 02"
                   initials={groom.displayName.charAt(0).toUpperCase() || "G"}
+                />
+              </MagazineAperture>
+              {renderBio(groom, "02")}
+            </MagazineColumnGlide>
+          </div>
+        ) : effectiveVariant === "editorial" ? (
+          <div data-kn-role="magazine-couple-grid" className="space-y-12">
+            <MagazineColumnGlide
+              side="left"
+              className="relative grid grid-cols-1 md:grid-cols-[0.85fr_1.15fr] gap-8 items-center border-b border-[#D6D2C9] pb-12"
+            >
+              <MagazineAperture>
+                <EditorialPortrait
+                  photo={bride.photo}
+                  alt={bride.fullName || bride.displayName}
+                  imgStyle={bride.mediaCss.imgStyle}
+                  indexLabel="FIG. 01"
+                  initials={bride.displayName.charAt(0).toUpperCase() || "B"}
                   aspectClass="aspect-[4/4]"
                 />
+              </MagazineAperture>
+              <div className="md:pl-6">{renderBio(bride, "01")}</div>
+            </MagazineColumnGlide>
+            <MagazineColumnGlide
+              side="right"
+              delay={0.07}
+              className="relative grid grid-cols-1 md:grid-cols-[1.15fr_0.85fr] gap-8 items-center"
+            >
+              <div className="order-2 md:order-1 md:pr-6">{renderBio(groom, "02")}</div>
+              <div className="order-1 md:order-2">
+                <MagazineAperture delay={0.06}>
+                  <EditorialPortrait
+                    photo={groom.photo}
+                    alt={groom.fullName || groom.displayName}
+                    imgStyle={groom.mediaCss.imgStyle}
+                    indexLabel="FIG. 02"
+                    initials={groom.displayName.charAt(0).toUpperCase() || "G"}
+                    aspectClass="aspect-[4/4]"
+                  />
+                </MagazineAperture>
               </div>
-            </TemplateReveal>
+            </MagazineColumnGlide>
           </div>
         ) : (
           <div data-kn-role="magazine-couple-grid" className="mg-couple-spread">
-            <TemplateReveal personality="magazine" className="space-y-6">
-              <EditorialPortrait
-                photo={bride.photo}
-                alt={bride.fullName || bride.displayName}
-                imgStyle={bride.mediaCss.imgStyle}
-                indexLabel="FIG. 01"
-                initials={bride.displayName.charAt(0).toUpperCase() || "B"}
-              />
+            <MagazineColumnGlide side="left" className="relative space-y-6">
+              <div className="mg-edge-orn pointer-events-none hidden md:block absolute -left-4 -top-4 opacity-55 z-10">
+                <MagazineOliveLily className="w-16" />
+              </div>
+              <MagazineAperture>
+                <EditorialPortrait
+                  photo={bride.photo}
+                  alt={bride.fullName || bride.displayName}
+                  imgStyle={bride.mediaCss.imgStyle}
+                  indexLabel="FIG. 01"
+                  initials={bride.displayName.charAt(0).toUpperCase() || "B"}
+                />
+              </MagazineAperture>
               {renderBio(bride, "01")}
-            </TemplateReveal>
+            </MagazineColumnGlide>
 
             <div className="mg-couple-gutter self-stretch bg-[#1A1918]" aria-hidden="true" />
 
-            <TemplateReveal personality="magazine" delay={0.08} className="space-y-6 md:mt-14">
+            <MagazineColumnGlide side="right" delay={0.08} className="relative space-y-6 md:mt-14">
               {renderBio(groom, "02")}
-              <EditorialPortrait
-                photo={groom.photo}
-                alt={groom.fullName || groom.displayName}
-                imgStyle={groom.mediaCss.imgStyle}
-                indexLabel="FIG. 02"
-                initials={groom.displayName.charAt(0).toUpperCase() || "G"}
-              />
-            </TemplateReveal>
+              <div className="mg-edge-orn pointer-events-none hidden md:block absolute -right-3 top-6 opacity-60 z-10">
+                <MagazinePoppyEtching className="w-10" />
+              </div>
+              <MagazineAperture delay={0.08}>
+                <EditorialPortrait
+                  photo={groom.photo}
+                  alt={groom.fullName || groom.displayName}
+                  imgStyle={groom.mediaCss.imgStyle}
+                  indexLabel="FIG. 02"
+                  initials={groom.displayName.charAt(0).toUpperCase() || "G"}
+                />
+              </MagazineAperture>
+            </MagazineColumnGlide>
           </div>
         )}
       </div>
@@ -229,8 +266,14 @@ export function MagazineQuote(props: TemplateQuoteProps) {
         opacityClass="opacity-14"
         overlayClass="bg-[#F3F1EC]/88"
       />
+      <div
+        aria-hidden="true"
+        className="mg-edge-orn pointer-events-none hidden sm:block absolute right-4 bottom-3 opacity-[0.22]"
+      >
+        <MagazineRoseEtching className="w-28 sm:w-40" />
+      </div>
       <div className="mg-container relative z-10">
-        <TemplateReveal personality="magazine" className="max-w-5xl border-t-2 border-b border-[#111110] py-10 sm:py-14 space-y-6">
+        <div className="max-w-5xl border-t-2 border-b border-[#111110] py-10 sm:py-14 space-y-6">
           <div className="flex items-center justify-between gap-4">
             <span className="mg-meta text-[10px] text-[#8F241E]">Epigraph</span>
             {props.reference?.trim() && (
@@ -238,20 +281,27 @@ export function MagazineQuote(props: TemplateQuoteProps) {
             )}
           </div>
           {props.text?.trim() && (
-            <blockquote
-              dir={props.dir}
-              lang={props.lang}
-              className="mg-italic text-[clamp(1.65rem,4.2vw,3.15rem)] leading-[1.2] text-[#111110] text-balance"
-            >
-              &ldquo;{props.text}&rdquo;
-            </blockquote>
+            <MagazinePressReveal from="bottom">
+              <blockquote
+                dir={props.dir}
+                lang={props.lang}
+                className="mg-italic text-[clamp(1.65rem,4.2vw,3.15rem)] leading-[1.2] text-[#111110] text-balance"
+              >
+                &ldquo;{props.text}&rdquo;
+              </blockquote>
+            </MagazinePressReveal>
           )}
+          <div className="max-w-[200px]">
+            <MagazineFleuronDivider className="w-28 sm:w-36" />
+          </div>
           {props.translation?.trim() && (
-            <p className="text-sm sm:text-base text-[#3E3C37] max-w-2xl leading-relaxed">
-              {props.translation}
-            </p>
+            <MagazineColumnGlide side="up" delay={0.12}>
+              <p className="text-sm sm:text-base text-[#3E3C37] max-w-2xl leading-relaxed">
+                {props.translation}
+              </p>
+            </MagazineColumnGlide>
           )}
-        </TemplateReveal>
+        </div>
       </div>
     </section>
   );
@@ -267,13 +317,16 @@ export function MagazineCountdown(props: TemplateCountdownProps) {
       className="py-8 sm:py-10 bg-[#111110] text-[#FCFCFA]"
     >
       <div className="mg-container mg-countdown-strip">
-        <div className="space-y-1">
+        <div className="space-y-2">
           <span className="mg-meta text-[10px] text-[#E09B95]">Save The Date</span>
           {displayDate && (
             <p className="mg-display text-2xl sm:text-3xl text-white tabular-nums">
               {displayDate}
             </p>
           )}
+          <div className="max-w-[180px] pt-1">
+            <MagazineCompassDivider inverted className="w-40" />
+          </div>
         </div>
 
         {time?.isUnset ? (
@@ -287,13 +340,17 @@ export function MagazineCountdown(props: TemplateCountdownProps) {
               { value: time ? String(time.hours).padStart(2, "0") : "--", label: "Hrs" },
               { value: time ? String(time.minutes).padStart(2, "0") : "--", label: "Min" },
               { value: time ? String(time.seconds).padStart(2, "0") : "--", label: "Sec" },
-            ].map((item) => (
-              <div key={item.label} className="space-y-0.5 text-left sm:text-right">
+            ].map((item, idx) => (
+              <MagazineTickCell
+                key={item.label}
+                delay={0.05 + idx * 0.06}
+                className="space-y-0.5 text-left sm:text-right"
+              >
                 <p className="mg-display text-3xl sm:text-4xl leading-none text-white tabular-nums">
                   {item.value}
                 </p>
                 <p className="mg-meta text-[9px] text-white/65">{item.label}</p>
-              </div>
+              </MagazineTickCell>
             ))}
           </div>
         )}
@@ -373,7 +430,12 @@ export function MagazineEvents(props: TemplateEventDetailsProps) {
             className="border-l-2 border-[#111110] pl-6 sm:pl-10 space-y-10 max-w-3xl"
           >
             {resolvedItems.map((item, idx) => (
-              <TemplateReveal key={item.id} personality="magazine" delay={idx * 0.06} className="space-y-2.5 border-b border-[#D6D2C9] pb-8">
+              <MagazineColumnGlide
+                key={item.id}
+                side="up"
+                delay={idx * 0.06}
+                className="space-y-2.5 border-b border-[#D6D2C9] pb-8"
+              >
                 <p className="mg-meta text-[10px] text-[#8F241E]">
                   Session {String(idx + 1).padStart(2, "0")} &mdash; {item.dayName} {item.dateISO}
                 </p>
@@ -397,7 +459,7 @@ export function MagazineEvents(props: TemplateEventDetailsProps) {
                     Directions
                   </a>
                 )}
-              </TemplateReveal>
+              </MagazineColumnGlide>
             ))}
           </div>
         ) : (
@@ -408,15 +470,20 @@ export function MagazineEvents(props: TemplateEventDetailsProps) {
             }`}
           >
             {resolvedItems.map((item, idx) => (
-              <TemplateReveal
+              <MagazineColumnGlide
                 key={item.id}
-                personality="magazine"
+                side={idx % 2 === 0 ? "left" : "right"}
                 delay={idx * 0.07}
-                className={`p-7 sm:p-10 flex flex-col justify-between gap-7 border-b md:border-b-0 border-[#D6D2C9] ${
+                className={`relative overflow-hidden p-7 sm:p-10 flex flex-col justify-between gap-7 border-b md:border-b-0 border-[#D6D2C9] ${
                   idx % 2 === 1 ? "md:border-l md:border-[#111110]" : ""
                 } ${idx >= 2 ? "md:border-t md:border-[#111110]" : ""}`}
               >
-                <div className="space-y-4">
+                <div className="mg-edge-orn pointer-events-none hidden sm:block absolute right-3 bottom-3 opacity-22">
+                  <MagazineStampSettle delay={0.2 + idx * 0.08} fromRotate={-11} toRotate={-4}>
+                    <MagazineOvalStamp className="w-20 sm:w-28" />
+                  </MagazineStampSettle>
+                </div>
+                <div className="space-y-4 relative z-[1]">
                   <div className="flex items-baseline justify-between gap-3 border-b border-[#D6D2C9] pb-3">
                     <span className="mg-display text-4xl sm:text-5xl text-[#8F241E] leading-none tabular-nums">
                       {String(idx + 1).padStart(2, "0")}
@@ -458,7 +525,7 @@ export function MagazineEvents(props: TemplateEventDetailsProps) {
                 </div>
 
                 {item.mapsUrl && (
-                  <div>
+                  <div className="relative z-[1]">
                     <a
                       href={item.mapsUrl}
                       target="_blank"
@@ -470,7 +537,7 @@ export function MagazineEvents(props: TemplateEventDetailsProps) {
                     </a>
                   </div>
                 )}
-              </TemplateReveal>
+              </MagazineColumnGlide>
             ))}
           </div>
         )}

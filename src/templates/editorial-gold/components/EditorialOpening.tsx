@@ -5,7 +5,16 @@ import { motion } from "motion/react";
 import { getBlurDataURL } from "@/src/data/blur-placeholders";
 import type { TemplateOpeningProps } from "@/src/templates/shared/contracts";
 import { shouldUseUnoptimizedImage, useResolvedOpening } from "@/src/templates/shared/hooks";
-import { EditorialMuseumCornerHairlines, EditorialWaxSealBadge } from "./EditorialMotifs";
+import {
+  EditorialBotanicalDivider,
+  EditorialFoilMistLayer,
+  EditorialHeroCrest,
+  EditorialLaurelRibbon,
+  EditorialMuseumCornerHairlines,
+  EditorialWaxSealBadge,
+} from "./EditorialMotifs";
+
+const EG_COVER_EASE: [number, number, number, number] = [0.19, 1, 0.22, 1];
 
 export function EditorialOpening(props: TemplateOpeningProps) {
   const {
@@ -33,22 +42,30 @@ export function EditorialOpening(props: TemplateOpeningProps) {
   const isEditorialMinimal = layoutVariant === "editorial";
   const hasCoverImage = Boolean(resolvedCover.image?.trim());
   const blurUrl = hasCoverImage ? getBlurDataURL(resolvedCover.image) : undefined;
+  const staticCover = isEditorMode || reduceMotion;
 
   const backgroundBackdrop = (
     <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
       {hasCoverImage ? (
-        <Image
-          src={resolvedCover.image}
-          alt="Wedding cover"
-          fill
-          priority
-          unoptimized={shouldUseUnoptimizedImage(resolvedCover.image)}
-          style={mediaCss.imgStyle}
-          className="object-cover object-center"
-          sizes="100vw"
-          placeholder={blurUrl ? "blur" : "empty"}
-          blurDataURL={blurUrl}
-        />
+        <motion.div
+          initial={staticCover ? false : { scale: 1.05, opacity: 0.86 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ duration: 0.92, ease: EG_COVER_EASE }}
+          className="absolute inset-0"
+        >
+          <Image
+            src={resolvedCover.image}
+            alt="Wedding cover"
+            fill
+            priority
+            unoptimized={shouldUseUnoptimizedImage(resolvedCover.image)}
+            style={mediaCss.imgStyle}
+            className="object-cover object-center"
+            sizes="100vw"
+            placeholder={blurUrl ? "blur" : "empty"}
+            blurDataURL={blurUrl}
+          />
+        </motion.div>
       ) : (
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,var(--bg-secondary),var(--bg-primary))]" />
       )}
@@ -67,6 +84,28 @@ export function EditorialOpening(props: TemplateOpeningProps) {
         <div className="absolute inset-0 bg-[var(--bg-primary)]/40" />
       )}
       <div className="absolute inset-0 bg-gradient-to-b from-[var(--bg-primary)]/88 via-[var(--bg-primary)]/28 to-[var(--bg-primary)]/97" />
+      <EditorialFoilMistLayer className="opacity-35" />
+    </div>
+  );
+
+  const framingOrnaments = (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden z-[5]" aria-hidden="true">
+      <motion.div
+        initial={staticCover ? false : { opacity: 0, x: -24, rotate: -6 }}
+        animate={{ opacity: 0.42, x: 0, rotate: 0 }}
+        transition={{ duration: 0.85, delay: 0.12, ease: EG_COVER_EASE }}
+        className="eg-edge-orn hidden sm:block absolute top-[22%] left-2 md:left-4 opacity-40"
+      >
+        <EditorialLaurelRibbon className="w-28 md:w-44" />
+      </motion.div>
+      <motion.div
+        initial={staticCover ? false : { opacity: 0, x: 24, rotate: 6 }}
+        animate={{ opacity: 0.36, x: 0, rotate: 0 }}
+        transition={{ duration: 0.85, delay: 0.18, ease: EG_COVER_EASE }}
+        className="eg-edge-orn hidden sm:block absolute top-[18%] right-2 md:right-4"
+      >
+        <EditorialLaurelRibbon flip className="w-28 md:w-44" />
+      </motion.div>
     </div>
   );
 
@@ -81,8 +120,11 @@ export function EditorialOpening(props: TemplateOpeningProps) {
     >
       {/* Top Exhibition Broadsheet Header */}
       {(resolvedCover.label || (!isCentered && displayDate)) && (
-        <div
-          className={`flex flex-wrap items-center gap-2 sm:gap-3 pt-1 sm:pt-2 ${
+        <motion.div
+          initial={staticCover ? false : { opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, delay: 0.08, ease: EG_COVER_EASE }}
+          className={`flex flex-wrap items-center gap-2 sm:gap-3 pt-4 sm:pt-3 px-6 sm:px-10 ${
             isCentered ? "justify-center" : "justify-between w-full border-b border-[var(--text-primary)]/15 pb-3.5 sm:pb-4"
           }`}
         >
@@ -98,13 +140,23 @@ export function EditorialOpening(props: TemplateOpeningProps) {
               {displayDate}
             </span>
           )}
-        </div>
+        </motion.div>
       )}
+
+      {/* Signature Crest Centerpiece */}
+      <motion.div
+        initial={staticCover ? false : { opacity: 0, scale: 0.92, y: 10 }}
+        animate={{ opacity: 0.92, scale: 1, y: 0 }}
+        transition={{ duration: 0.72, delay: 0.16, ease: EG_COVER_EASE }}
+        className="mt-6 sm:mt-8 mx-auto self-center"
+      >
+        <EditorialHeroCrest priority className="w-28 sm:w-40 md:w-48" />
+      </motion.div>
 
       {/* Bottom Split Broadsheet Stage */}
       <div
         data-kn-role="editorial-cover-inner"
-        className={`mt-auto pt-8 sm:pt-14 flex flex-col gap-6 sm:gap-8 w-full ${
+        className={`mt-auto pt-6 sm:pt-12 flex flex-col gap-6 sm:gap-8 w-full ${
           isCentered
             ? "items-center text-center"
             : isEditorialMinimal
@@ -116,48 +168,66 @@ export function EditorialOpening(props: TemplateOpeningProps) {
           data-kn-role="editorial-cover-copy"
           className={`min-w-0 space-y-3.5 sm:space-y-5 ${isCentered ? "text-center" : "text-left"}`}
         >
-          <h1
+          <motion.h1
             data-kn-role="editorial-cover-title"
             style={headingFontStyle}
+            initial={staticCover ? false : { opacity: 0, clipPath: "inset(0 0 100% 0)", y: 18 }}
+            animate={{ opacity: 1, clipPath: "inset(0 0 0% 0)", y: 0 }}
+            transition={{ duration: 0.78, delay: 0.24, ease: EG_COVER_EASE }}
             className="font-display text-[clamp(2.25rem,8.2vw,5.75rem)] font-normal leading-[1.03] tracking-[-0.03em] text-[var(--text-primary)] break-words max-w-full"
           >
             <span className="block sm:inline">{brideHeading}</span>
-            <span
-              className="inline-block mx-2 sm:mx-3.5 italic font-normal text-[var(--accent)]"
-            >
+            <span className="inline-block mx-2 sm:mx-3.5 italic font-normal text-[var(--accent)]">
               &amp;
             </span>
             <span className="block sm:inline">{groomHeading}</span>
-          </h1>
+          </motion.h1>
 
           {showFlourish && (
-            <div className={`flex items-center gap-3 ${isCentered ? "justify-center" : ""}`} aria-hidden="true">
-              <span className="w-12 sm:w-16 h-px bg-[var(--accent)]/75" />
-              <span className="h-1.5 w-1.5 rotate-45 bg-[var(--accent)]" />
-              <span className="w-12 sm:w-16 h-px bg-[var(--accent)]/75" />
-            </div>
+            <motion.div
+              initial={staticCover ? false : { opacity: 0, scaleX: 0.7 }}
+              animate={{ opacity: 1, scaleX: 1 }}
+              transition={{ duration: 0.65, delay: 0.36, ease: EG_COVER_EASE }}
+              className={`flex ${isCentered ? "justify-center max-w-xs mx-auto" : "max-w-[260px]"}`}
+            >
+              <EditorialBotanicalDivider variant="botanical" className="w-32 sm:w-44" />
+            </motion.div>
           )}
 
           {isCentered && displayDate && (
-            <p style={secondaryTextStyle} className="eyebrow tabular-nums text-[var(--text-secondary)]">
+            <motion.p
+              initial={staticCover ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.42, ease: EG_COVER_EASE }}
+              style={secondaryTextStyle}
+              className="eyebrow tabular-nums text-[var(--text-secondary)]"
+            >
               {displayDate}
-            </p>
+            </motion.p>
           )}
 
           {showGuestName && (
-            <div className="pt-1 sm:pt-2">
+            <motion.div
+              initial={staticCover ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.48, ease: EG_COVER_EASE }}
+              className="pt-1 sm:pt-2"
+            >
               <p style={secondaryTextStyle} className="font-body text-xs text-[var(--text-secondary)]">
                 {resolvedCover.guestGreetingLabel ?? "Kepada Yth. Bapak/Ibu/Saudara/i"}
               </p>
               <p style={secondaryTextStyle} className="font-display text-lg sm:text-xl text-[var(--text-primary)] break-words">
                 {props.guestName}
               </p>
-            </div>
+            </motion.div>
           )}
         </div>
 
-        <div
+        <motion.div
           data-kn-role="editorial-cover-cta"
+          initial={staticCover ? false : { opacity: 0, scale: 0.9, y: 12 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          transition={{ duration: 0.68, delay: 0.5, ease: EG_COVER_EASE }}
           className="flex flex-col items-center md:items-end gap-2.5 shrink-0"
         >
           {showMonogram ? (
@@ -186,7 +256,7 @@ export function EditorialOpening(props: TemplateOpeningProps) {
           >
             {resolvedCover.openHint ?? "Ketuk segel untuk membuka"}
           </span>
-        </div>
+        </motion.div>
       </div>
     </div>
   );
@@ -221,6 +291,7 @@ export function EditorialOpening(props: TemplateOpeningProps) {
           </span>
         </div>
         {backgroundBackdrop}
+        {framingOrnaments}
         {showCornerFrame && <EditorialMuseumCornerHairlines />}
         {innerContent}
       </div>
@@ -241,6 +312,7 @@ export function EditorialOpening(props: TemplateOpeningProps) {
       className="fixed inset-0 z-50 overflow-y-auto overflow-x-hidden bg-[var(--bg-primary)]"
     >
       {backgroundBackdrop}
+      {framingOrnaments}
       {showCornerFrame && <EditorialMuseumCornerHairlines />}
       {innerContent}
     </motion.div>

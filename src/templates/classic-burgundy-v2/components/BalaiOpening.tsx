@@ -12,7 +12,14 @@ import {
   BalaiCornerLattice,
   BalaiGununganCrest,
   BalaiKawungRule,
+  BalaiMelatiSpray,
 } from "./BalaiMotifs";
+import {
+  BALAI_EASE,
+  BalaiArchFrame,
+  BalaiCrestSettle,
+  BalaiPendopoReveal,
+} from "./BalaiMotion";
 
 const PENDOPO_DEFAULT_IMAGE = "/images/templates/balai-keraton/pendopo-arch.jpg";
 
@@ -50,13 +57,18 @@ export function BalaiOpening(props: TemplateOpeningProps) {
       : "Buka Undangan";
 
   const archImageBlock = (
-    <div
-      className={`bk-arch-door relative overflow-hidden bg-[#1a080b] shrink-0 mx-auto ${
+    <BalaiArchFrame
+      disabled={disableMotion}
+      immediate
+      delay={0.12}
+      duration={0.86}
+      className={`bk-arch-door relative bg-[#1a080b] shrink-0 mx-auto ${
         layoutVariant === "asymmetric"
           ? "w-[156px] sm:w-[235px] lg:w-[305px] aspect-[3/4]"
           : "w-[150px] sm:w-[205px] md:w-[235px] aspect-[3/4]"
       }`}
     >
+      <div className="relative w-full h-full">
       <Image
         src={coverImage}
         alt={
@@ -87,24 +99,30 @@ export function BalaiOpening(props: TemplateOpeningProps) {
           </span>
         </div>
       )}
-    </div>
+      </div>
+    </BalaiArchFrame>
   );
 
   const ceremonialCopy = (
     <div
       className={`flex flex-col gap-3 sm:gap-4 min-w-0 ${
         layoutVariant === "asymmetric"
-          ? "items-center text-center lg:items-start lg:text-left"
-          : "items-center text-center"
+          ? "bk-cover-copy items-center text-center lg:items-start lg:text-left"
+          : "bk-cover-copy items-center text-center"
       }`}
     >
       {showFlourish && (
-        <BalaiGununganCrest
-          tone="gold"
-          className={`w-10 h-9 sm:w-12 sm:h-10 shrink-0 ${
-            layoutVariant === "asymmetric" ? "lg:self-start" : ""
-          }`}
-        />
+        <BalaiCrestSettle
+          disabled={disableMotion}
+          immediate
+          delay={0.08}
+          className={layoutVariant === "asymmetric" ? "bk-cover-crest lg:self-start" : "bk-cover-crest"}
+        >
+          <BalaiGununganCrest
+            tone="gold"
+            className="w-11 sm:w-14 h-auto shrink-0 bk-crest-gleam"
+          />
+        </BalaiCrestSettle>
       )}
 
       <p
@@ -114,24 +132,26 @@ export function BalaiOpening(props: TemplateOpeningProps) {
         {kickerText}
       </p>
 
-      <h1
-        className="font-display bk-heading-balance text-[1.9rem] sm:text-5xl lg:text-[3.35rem] leading-[1.1] font-medium text-[#f5ecdf] tracking-[0.01em] break-words max-w-xl"
-        style={headingFontStyle}
-      >
-        <span>{brideHeading}</span>
-        <span
-          aria-hidden="true"
-          className="mx-2 sm:mx-3 font-normal italic text-[#c8a25a]"
+      <BalaiPendopoReveal disabled={disableMotion} immediate delay={0.22}>
+        <h1
+          className="bk-cover-title font-display bk-heading-balance text-[1.9rem] sm:text-5xl lg:text-[3.35rem] leading-[1.1] font-medium text-[#f5ecdf] tracking-[0.01em] break-words max-w-xl"
+          style={headingFontStyle}
         >
-          &amp;
-        </span>
-        <span>{groomHeading}</span>
-      </h1>
+          <span>{brideHeading}</span>
+          <span
+            aria-hidden="true"
+            className="mx-2 sm:mx-3 font-normal italic text-[#c8a25a]"
+          >
+            &amp;
+          </span>
+          <span>{groomHeading}</span>
+        </h1>
+      </BalaiPendopoReveal>
 
       {showFlourish && (
         <BalaiKawungRule
           tone="gold"
-          className={`w-full max-w-[240px] ${
+          className={`bk-cover-rule w-full max-w-[240px] ${
             layoutVariant === "asymmetric" ? "lg:justify-start" : ""
           }`}
         />
@@ -174,7 +194,7 @@ export function BalaiOpening(props: TemplateOpeningProps) {
 
   const stageClass =
     layoutVariant === "asymmetric"
-      ? "grid grid-cols-1 lg:grid-cols-[0.88fr_1.12fr] items-center gap-4 sm:gap-9 lg:gap-14"
+      ? "bk-cover-grid grid grid-cols-1 lg:grid-cols-[0.88fr_1.12fr] items-center gap-4 sm:gap-9 lg:gap-14"
       : "flex flex-col items-center justify-center gap-4 sm:gap-6";
 
   const stageContent = (
@@ -182,11 +202,22 @@ export function BalaiOpening(props: TemplateOpeningProps) {
       data-kn-role="balai-cover-stage"
       data-inv-cover-layout={layoutVariant}
       data-inv-cover-monogram={showMonogram ? "visible" : "hidden"}
-      className={`relative z-10 my-auto w-full max-w-5xl mx-auto bk-cover-frame px-4 py-5 sm:px-10 sm:py-10 bg-[#260c11]/55 ${
+      className={`relative z-10 my-auto w-full max-w-5xl mx-auto bk-cover-frame px-4 py-5 sm:px-10 sm:py-10 bg-[#260c11]/62 overflow-hidden ${
         isEntering && !disableMotion ? "bk-entering-left" : ""
       }`}
     >
-      <div className={stageClass}>
+      {showFlourish && (
+        <motion.div
+          aria-hidden="true"
+          initial={disableMotion ? false : { opacity: 0, x: 20, rotate: 6 }}
+          animate={{ opacity: 0.72, x: 0, rotate: 0 }}
+          transition={{ duration: 0.85, delay: 0.24, ease: BALAI_EASE }}
+          className="bk-edge-orn pointer-events-none hidden sm:block absolute -right-4 -top-4 z-0"
+        >
+          <BalaiMelatiSpray tone="gold" className="w-24 lg:w-32 h-auto bk-melati-sway" />
+        </motion.div>
+      )}
+      <div className={`relative z-[1] ${stageClass}`}>
         {archImageBlock}
         {ceremonialCopy}
       </div>

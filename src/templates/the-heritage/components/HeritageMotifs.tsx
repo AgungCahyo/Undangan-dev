@@ -1,6 +1,23 @@
 "use client";
 
-import { TemplateDividerReveal } from "@/src/templates/shared/motion-presets";
+import Image from "next/image";
+import {
+  TemplateDividerReveal,
+  useTemplateMotion,
+} from "@/src/templates/shared/motion-presets";
+
+export const HERITAGE_ASSETS = {
+  cottonPaper: "/images/templates/the-heritage/cotton-paper.webp",
+  wreathCrest: "/images/templates/the-heritage/wreath-crest.webp",
+  acanthusLeft: "/images/templates/the-heritage/acanthus-left.webp",
+  laurelRight: "/images/templates/the-heritage/laurel-right.webp",
+  dividerBaroque: "/images/templates/the-heritage/divider-baroque.webp",
+  dividerRibbon: "/images/templates/the-heritage/divider-ribbon.webp",
+  waxSeal: "/images/templates/the-heritage/wax-seal.webp",
+  cornerScroll: "/images/templates/the-heritage/corner-scroll.webp",
+  fernSpecimen: "/images/templates/the-heritage/fern-specimen.webp",
+  cardCartouche: "/images/templates/the-heritage/card-cartouche.webp",
+} as const;
 
 export function toRomanNumeral(num: number): string {
   const numerals: [number, string][] = [
@@ -24,37 +41,45 @@ export function toRomanNumeral(num: number): string {
 export function HeritageCornerScrolls() {
   return (
     <div aria-hidden="true" className="pointer-events-none select-none">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/images/templates/heritage-corner-scroll.png"
+      <Image
+        src={HERITAGE_ASSETS.cornerScroll}
         alt=""
-        width={240}
-        height={255}
-        className="hr-engraving hr-corner-ornament hr-corner-tl"
+        aria-hidden="true"
+        width={298}
+        height={304}
+        loading="lazy"
+        unoptimized
+        className="hr-engraving hr-corner-ornament hr-corner-tl object-contain"
       />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/images/templates/heritage-corner-scroll.png"
+      <Image
+        src={HERITAGE_ASSETS.cornerScroll}
         alt=""
-        width={240}
-        height={255}
-        className="hr-engraving hr-corner-ornament hr-corner-tr"
+        aria-hidden="true"
+        width={298}
+        height={304}
+        loading="lazy"
+        unoptimized
+        className="hr-engraving hr-corner-ornament hr-corner-tr object-contain"
       />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/images/templates/heritage-corner-scroll.png"
+      <Image
+        src={HERITAGE_ASSETS.cornerScroll}
         alt=""
-        width={240}
-        height={255}
-        className="hr-engraving hr-corner-ornament hr-corner-bl"
+        aria-hidden="true"
+        width={298}
+        height={304}
+        loading="lazy"
+        unoptimized
+        className="hr-engraving hr-corner-ornament hr-corner-bl object-contain"
       />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/images/templates/heritage-corner-scroll.png"
+      <Image
+        src={HERITAGE_ASSETS.cornerScroll}
         alt=""
-        width={240}
-        height={255}
-        className="hr-engraving hr-corner-ornament hr-corner-br"
+        aria-hidden="true"
+        width={298}
+        height={304}
+        loading="lazy"
+        unoptimized
+        className="hr-engraving hr-corner-ornament hr-corner-br object-contain"
       />
     </div>
   );
@@ -69,15 +94,167 @@ export function HeritageFloralSpray({
 }) {
   return (
     <div aria-hidden="true" className={`flex justify-center ${className}`}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/images/templates/heritage-floral-spray.png"
+      <Image
+        src={HERITAGE_ASSETS.dividerBaroque}
         alt=""
-        width={680}
-        height={172}
+        aria-hidden="true"
+        width={456}
+        height={127}
+        priority={priority}
         loading={priority ? "eager" : "lazy"}
-        className="hr-engraving w-full h-auto opacity-85"
+        unoptimized
+        className="hr-engraving w-full h-auto object-contain opacity-88"
       />
+    </div>
+  );
+}
+
+export function HeritageRibbonDivider({
+  className = "w-52 sm:w-64 mx-auto",
+}: {
+  className?: string;
+}) {
+  return (
+    <div aria-hidden="true" className={`flex justify-center ${className}`}>
+      <Image
+        src={HERITAGE_ASSETS.dividerRibbon}
+        alt=""
+        aria-hidden="true"
+        width={509}
+        height={121}
+        loading="lazy"
+        unoptimized
+        className="hr-engraving w-full h-auto object-contain opacity-85"
+      />
+    </div>
+  );
+}
+
+export function HeritageAcanthusLeft({
+  className = "",
+  priority = false,
+  sway = false,
+}: {
+  className?: string;
+  priority?: boolean;
+  sway?: boolean;
+}) {
+  const { disabled } = useTemplateMotion("heritage");
+  return (
+    <Image
+      src={HERITAGE_ASSETS.acanthusLeft}
+      alt=""
+      aria-hidden="true"
+      width={348}
+      height={338}
+      priority={priority}
+      loading={priority ? "eager" : "lazy"}
+      unoptimized
+      className={`hr-engraving object-contain ${
+        sway && !disabled ? "hr-spray-sway" : ""
+      } ${className}`}
+    />
+  );
+}
+
+export function HeritageLaurelRight({
+  className = "",
+  priority = false,
+  sway = false,
+}: {
+  className?: string;
+  priority?: boolean;
+  sway?: boolean;
+}) {
+  const { disabled } = useTemplateMotion("heritage");
+  return (
+    <Image
+      src={HERITAGE_ASSETS.laurelRight}
+      alt=""
+      aria-hidden="true"
+      width={325}
+      height={332}
+      priority={priority}
+      loading={priority ? "eager" : "lazy"}
+      unoptimized
+      className={`hr-engraving object-contain ${
+        sway && !disabled ? "hr-spray-sway" : ""
+      } ${className}`}
+    />
+  );
+}
+
+export function HeritageFernSpecimen({
+  className = "",
+}: {
+  className?: string;
+}) {
+  return (
+    <Image
+      src={HERITAGE_ASSETS.fernSpecimen}
+      alt=""
+      aria-hidden="true"
+      width={175}
+      height={336}
+      loading="lazy"
+      unoptimized
+      className={`hr-engraving object-contain ${className}`}
+    />
+  );
+}
+
+export function HeritageCardCartouche({
+  className = "",
+}: {
+  className?: string;
+}) {
+  return (
+    <Image
+      src={HERITAGE_ASSETS.cardCartouche}
+      alt=""
+      aria-hidden="true"
+      width={294}
+      height={178}
+      loading="lazy"
+      unoptimized
+      className={`hr-engraving object-contain ${className}`}
+    />
+  );
+}
+
+export function HeritageWaxSeal({
+  className = "",
+  monogram,
+}: {
+  className?: string;
+  monogram?: string;
+}) {
+  const { disabled } = useTemplateMotion("heritage");
+  return (
+    <div
+      aria-hidden="true"
+      className={`relative inline-flex items-center justify-center pointer-events-none select-none ${className}`}
+    >
+      <Image
+        src={HERITAGE_ASSETS.waxSeal}
+        alt=""
+        aria-hidden="true"
+        width={325}
+        height={327}
+        loading="lazy"
+        unoptimized
+        className={`w-full h-full object-contain drop-shadow-sm ${
+          !disabled ? "hr-seal-gleam" : ""
+        }`}
+      />
+      {monogram && (
+        <span
+          className="absolute inset-0 flex items-center justify-center font-[var(--font-cinzel)] font-medium text-xs sm:text-sm tracking-[0.12em] pl-[0.12em] select-none drop-shadow-[0_1px_2px_rgba(31,22,17,0.85)]"
+          style={{ color: "#FAF5EB" }}
+        >
+          {monogram}
+        </span>
+      )}
     </div>
   );
 }
@@ -91,6 +268,7 @@ export function HeritageWreathCrest({
   sizeClass?: string;
   priority?: boolean;
 }) {
+  const { disabled } = useTemplateMotion("heritage");
   const safeMono = monogram.trim() || "H";
   const fontSizeClass =
     safeMono.length >= 3
@@ -100,15 +278,19 @@ export function HeritageWreathCrest({
   return (
     <div
       data-kn-role="heritage-monogram-crest"
-      className={`relative mx-auto flex items-center justify-center ${sizeClass}`}
+      className={`relative mx-auto flex items-center justify-center ${sizeClass} ${
+        !disabled ? "hr-crest-breath" : ""
+      }`}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/images/templates/heritage-wreath.png"
+      <Image
+        src={HERITAGE_ASSETS.wreathCrest}
         alt=""
-        width={412}
-        height={439}
+        aria-hidden="true"
+        width={334}
+        height={441}
+        priority={priority}
         loading={priority ? "eager" : "lazy"}
+        unoptimized
         className="hr-engraving absolute inset-0 w-full h-full object-contain opacity-92"
       />
       <span
@@ -121,31 +303,27 @@ export function HeritageWreathCrest({
 }
 
 export function HeritageEngravedRule({
-  className = "max-w-[14rem] mx-auto",
+  className = "max-w-[16rem] mx-auto",
 }: {
   className?: string;
 }) {
   return (
-    <div aria-hidden="true" className={`flex items-center gap-3 ${className}`}>
+    <div aria-hidden="true" className={`flex items-center gap-2.5 ${className}`}>
       <TemplateDividerReveal
         personality="heritage"
         origin="right"
         className="h-px flex-1 bg-[#B79F7A]"
       />
-      <svg
-        width="16"
-        height="10"
-        viewBox="0 0 16 10"
-        fill="none"
-        className="shrink-0 text-[#8A6A3E]"
-      >
-        <path
-          d="M1 5L8 1L15 5L8 9L1 5Z"
-          stroke="currentColor"
-          strokeWidth="0.9"
-        />
-        <circle cx="8" cy="5" r="1.4" fill="currentColor" />
-      </svg>
+      <Image
+        src={HERITAGE_ASSETS.dividerRibbon}
+        alt=""
+        aria-hidden="true"
+        width={509}
+        height={121}
+        loading="lazy"
+        unoptimized
+        className="hr-engraving w-20 sm:w-24 h-auto shrink-0 object-contain opacity-80"
+      />
       <TemplateDividerReveal
         personality="heritage"
         origin="left"

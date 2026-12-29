@@ -26,11 +26,20 @@ import {
   BalaiCornerLattice,
   BalaiGununganCrest,
   BalaiKawungRule,
+  BalaiLotusFlourish,
+  BalaiMelatiSpray,
   BalaiSectionHeader,
+  BalaiWaxSeal,
 } from "./BalaiMotifs";
+import {
+  BalaiCrestSettle,
+  BalaiDiptychGlide,
+  BalaiPendopoReveal,
+} from "./BalaiMotion";
 
 export function BalaiStory(props: TemplateStoryProps) {
   const { renderMode = "published" } = useInvitationRuntime();
+  const isEditorMode = renderMode === "editor";
   const items = props.items ?? invitation.story;
   const resolvedLayout = props.layoutVariant ?? "alternating";
   const sectionLabel =
@@ -115,22 +124,29 @@ export function BalaiStory(props: TemplateStoryProps) {
             {items.map((item, idx) => {
               const alignRight = idx % 2 === 1;
               return (
-                <article
+                <BalaiDiptychGlide
                   key={`${"id" in item && item.id ? item.id : item.title}-${idx}`}
-                  className={`bk-hairline-plate p-6 sm:p-8 space-y-2 max-w-xl ${
-                    alignRight ? "md:ml-auto md:text-right" : ""
-                  }`}
+                  side={alignRight ? "right" : "left"}
+                  delay={isEditorMode ? 0 : Math.min(idx * 0.06, 0.2)}
+                  disabled={isEditorMode}
+                  className={`max-w-xl ${alignRight ? "md:ml-auto" : ""}`}
                 >
-                  {item.date && <time className="bk-eyebrow block bk-tabular">{item.date}</time>}
-                  <h3 className="font-display text-2xl text-[#231416] break-words">
-                    {item.title}
-                  </h3>
-                  {item.description && (
-                    <p className="font-body text-base text-[#5a4044] leading-relaxed break-words">
-                      {item.description}
-                    </p>
-                  )}
-                </article>
+                  <article
+                    className={`bk-hairline-plate p-6 sm:p-8 space-y-2 ${
+                      alignRight ? "md:text-right" : ""
+                    }`}
+                  >
+                    {item.date && <time className="bk-eyebrow block bk-tabular">{item.date}</time>}
+                    <h3 className="font-display text-2xl text-[#231416] break-words">
+                      {item.title}
+                    </h3>
+                    {item.description && (
+                      <p className="font-body text-base text-[#5a4044] leading-relaxed break-words">
+                        {item.description}
+                      </p>
+                    )}
+                  </article>
+                </BalaiDiptychGlide>
               );
             })}
           </div>
@@ -182,7 +198,10 @@ export function BalaiRSVP(props: TemplateRSVPProps) {
           subtitle={subtitle}
         />
 
-        <div className="bk-hairline-plate p-6 sm:p-10">
+        <div className="bk-hairline-plate relative p-6 sm:p-10">
+          <div aria-hidden="true" className="hidden sm:flex justify-center -mt-16 mb-4">
+            <BalaiWaxSeal className="w-14 h-14 bk-seal-breathe" />
+          </div>
           {submitted ? (
             <div className="text-center space-y-4 py-6">
               <div className="w-12 h-12 mx-auto rounded-full border border-[#7d5c24]/50 flex items-center justify-center text-[#7d5c24]">
@@ -534,6 +553,7 @@ export function BalaiDigitalGift(props: TemplateDigitalGiftProps) {
 
 export function BalaiClosing(props: TemplateClosingProps) {
   const { renderMode = "published" } = useInvitationRuntime();
+  const isEditorMode = renderMode === "editor";
   const eyebrow = props.eyebrow || "Matur Nuwun";
   const message = props.message ?? invitation.closing.message;
   const signatureHeading = props.signatureHeading ?? invitation.closing.couple;
@@ -548,27 +568,48 @@ export function BalaiClosing(props: TemplateClosingProps) {
       className="bk-surface-silk bk-section relative overflow-x-clip text-center"
     >
       <BalaiCornerLattice tone="gold" />
+      <div
+        aria-hidden="true"
+        className="bk-edge-orn pointer-events-none hidden md:block absolute left-8 bottom-8 z-0 opacity-45"
+      >
+        <BalaiMelatiSpray tone="gold" className="w-28 h-auto bk-melati-sway" />
+      </div>
+      <div
+        aria-hidden="true"
+        className="bk-edge-orn pointer-events-none hidden md:block absolute right-8 top-8 z-0 opacity-45"
+      >
+        <BalaiMelatiSpray tone="gold" className="w-28 h-auto scale-x-[-1] bk-melati-sway" />
+      </div>
       <div className="bk-inner max-w-2xl relative z-[1] space-y-6">
-        <BalaiGununganCrest tone="gold" className="w-11 h-10 mx-auto" />
+        <BalaiCrestSettle disabled={isEditorMode} delay={0.08} className="flex justify-center">
+          <BalaiGununganCrest tone="gold" className="w-14 sm:w-16 h-auto bk-crest-gleam" />
+        </BalaiCrestSettle>
         <p className="bk-eyebrow-dark">{eyebrow}</p>
         {message && (
-          <p className="font-body text-base sm:text-lg leading-[1.8] text-[#e8dac6] break-words">
-            {message}
-          </p>
+          <BalaiPendopoReveal disabled={isEditorMode} delay={0.14}>
+            <p className="font-body text-base sm:text-lg leading-[1.8] text-[#e8dac6] break-words">
+              {message}
+            </p>
+          </BalaiPendopoReveal>
         )}
         <BalaiKawungRule tone="gold" />
-        <div className="space-y-2 pt-2">
+        <div className="space-y-3 pt-2">
+          {monogram && (
+            <div className="flex justify-center pb-1">
+              <BalaiWaxSeal className="w-16 h-16 bk-seal-breathe" monogram={monogram} />
+            </div>
+          )}
           <p className="bk-font-accent text-xs tracking-[0.2em] text-[#dfd0ad]">
             Kami Yang Berbahagia
           </p>
-          <h2 className="font-display bk-heading-balance text-3xl sm:text-4xl text-[#f5ecdf] break-words">
-            {signatureHeading}
-          </h2>
-          {monogram && (
-            <p className="bk-font-accent text-sm tracking-[0.28em] text-[#c8a25a] pt-1">
-              {monogram}
-            </p>
-          )}
+          <BalaiPendopoReveal disabled={isEditorMode} delay={0.2}>
+            <h2 className="font-display bk-heading-balance text-3xl sm:text-4xl text-[#f5ecdf] break-words">
+              {signatureHeading}
+            </h2>
+          </BalaiPendopoReveal>
+          <div className="flex justify-center pt-1">
+            <BalaiLotusFlourish tone="gold" className="w-28 sm:w-36 h-auto opacity-78" />
+          </div>
         </div>
         {familyNote && (
           <div className="pt-5 border-t border-[#c8a25a]/28 max-w-md mx-auto">

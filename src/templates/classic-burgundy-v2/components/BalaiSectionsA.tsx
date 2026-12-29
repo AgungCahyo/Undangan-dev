@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import { motion } from "motion/react";
 import { Calendar, MapPin } from "lucide-react";
 import { invitation } from "@/src/data/invitation";
 import { getBlurDataURL } from "@/src/data/blur-placeholders";
@@ -31,15 +30,25 @@ import {
 import { TemplateSectionBackdrop } from "@/src/templates/shared/motion-presets";
 import {
   BalaiCornerLattice,
-  BalaiGununganCrest,
   BalaiKawungRule,
+  BalaiLotusFlourish,
+  BalaiMelatiSpray,
   BalaiSectionHeader,
+  BalaiWaxSeal,
 } from "./BalaiMotifs";
+import {
+  BalaiArchFrame,
+  BalaiCrestSettle,
+  BalaiDiptychGlide,
+  BalaiPendopoReveal,
+  BalaiProcessionTick,
+} from "./BalaiMotion";
 
 const PENDOPO_FALLBACK = "/images/templates/balai-keraton/pendopo-arch.jpg";
 
 export function BalaiQuote(props: TemplateQuoteProps) {
   const { renderMode = "published" } = useInvitationRuntime();
+  const isEditorMode = renderMode === "editor";
   const text = props.text ?? invitation.quote.quranic;
   const translation = props.translation ?? invitation.quote.quranicTranslation;
   const reference = props.reference ?? invitation.quote.quranicReference;
@@ -61,21 +70,27 @@ export function BalaiQuote(props: TemplateQuoteProps) {
         opacityClass="opacity-20"
       />
       <div className="bk-inner max-w-3xl relative z-[1] text-center space-y-5">
-        <BalaiGununganCrest tone="ink" className="w-9 h-8 mx-auto" />
+        <BalaiCrestSettle disabled={isEditorMode} delay={0.08} className="flex justify-center">
+          <BalaiLotusFlourish tone="ink" className="w-28 sm:w-36 h-auto" />
+        </BalaiCrestSettle>
         {text?.trim() && (
-          <p
-            dir={props.dir ?? "auto"}
-            lang={props.lang}
-            className="font-display text-xl sm:text-2xl leading-relaxed text-[#231416] break-words"
-          >
-            {text}
-          </p>
+          <BalaiPendopoReveal disabled={isEditorMode} delay={0.14}>
+            <p
+              dir={props.dir ?? "auto"}
+              lang={props.lang}
+              className="font-display text-xl sm:text-2xl leading-relaxed text-[#231416] break-words"
+            >
+              {text}
+            </p>
+          </BalaiPendopoReveal>
         )}
         <BalaiKawungRule tone="ink" />
         {translation?.trim() && (
-          <blockquote className="font-body italic text-base sm:text-lg leading-[1.8] text-[#5a4044] max-w-2xl mx-auto break-words">
-            &ldquo;{translation}&rdquo;
-          </blockquote>
+          <BalaiPendopoReveal disabled={isEditorMode} delay={0.22}>
+            <blockquote className="font-body italic text-base sm:text-lg leading-[1.8] text-[#5a4044] max-w-2xl mx-auto break-words">
+              &ldquo;{translation}&rdquo;
+            </blockquote>
+          </BalaiPendopoReveal>
         )}
         {reference?.trim() && (
           <p className="bk-eyebrow pt-1 break-words">{reference}</p>
@@ -106,7 +121,7 @@ export function BalaiCouple(props: TemplateCoupleProps) {
         }`}
       >
         <div
-          className={`bk-hairline-plate p-2.5 ${
+          className={`relative bk-hairline-plate p-2.5 ${
             mediaCss.hasAspectOverride ? "" : "aspect-[3/4]"
           }`}
           style={
@@ -115,31 +130,50 @@ export function BalaiCouple(props: TemplateCoupleProps) {
               : undefined
           }
         >
-          <div
-            className="relative w-full h-full overflow-hidden bg-[#e6dac6]"
-            style={{ ...mediaCss.containerStyle, aspectRatio: undefined }}
+          <BalaiCrestSettle
+            disabled={isEditorMode}
+            fromRotate={idx === 0 ? -8 : 8}
+            delay={isEditorMode ? 0 : 0.2}
+            className={`bk-edge-orn pointer-events-none hidden sm:block absolute -top-6 z-10 ${
+              idx === 0 ? "-left-7" : "-right-7"
+            }`}
           >
-            {person.photo ? (
-              <Image
-                src={person.photo}
-                alt={person.displayName}
-                fill
-                unoptimized={shouldUseUnoptimizedImage(person.photo)}
-                style={mediaCss.imgStyle}
-                className="object-cover object-top bk-image-filter"
-                sizes="(max-width: 768px) 290px, 330px"
-                placeholder={getBlurDataURL(person.photo) ? "blur" : "empty"}
-                blurDataURL={getBlurDataURL(person.photo)}
-              />
-            ) : (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#ede3d3] px-4 text-center">
-                <span className="font-display text-5xl text-[#7d5c24]">
-                  {person.displayName.charAt(0).toUpperCase() || "♡"}
-                </span>
-                <span className="bk-eyebrow">Potret Mempelai</span>
-              </div>
-            )}
-          </div>
+            <BalaiMelatiSpray
+              tone="ink"
+              className={`w-16 h-auto ${idx === 1 ? "scale-x-[-1]" : ""}`}
+            />
+          </BalaiCrestSettle>
+          <BalaiArchFrame
+            disabled={isEditorMode}
+            delay={isEditorMode ? 0 : 0.08 + idx * 0.08}
+            className="relative w-full h-full bg-[#e6dac6]"
+          >
+            <div
+              className="relative w-full h-full"
+              style={{ ...mediaCss.containerStyle, aspectRatio: undefined }}
+            >
+              {person.photo ? (
+                <Image
+                  src={person.photo}
+                  alt={person.displayName}
+                  fill
+                  unoptimized={shouldUseUnoptimizedImage(person.photo)}
+                  style={mediaCss.imgStyle}
+                  className="object-cover object-top bk-image-filter"
+                  sizes="(max-width: 768px) 290px, 330px"
+                  placeholder={getBlurDataURL(person.photo) ? "blur" : "empty"}
+                  blurDataURL={getBlurDataURL(person.photo)}
+                />
+              ) : (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#ede3d3] px-4 text-center">
+                  <span className="font-display text-5xl text-[#7d5c24]">
+                    {person.displayName.charAt(0).toUpperCase() || "♡"}
+                  </span>
+                  <span className="bk-eyebrow">Potret Mempelai</span>
+                </div>
+              )}
+            </div>
+          </BalaiArchFrame>
         </div>
       </div>
     );
@@ -203,21 +237,23 @@ export function BalaiCouple(props: TemplateCoupleProps) {
     );
 
     return (
-      <motion.article
+      <BalaiDiptychGlide
         key={`balai-person-${idx}`}
-        initial={false}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: "some" }}
-        transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1], delay: isEditorMode ? 0 : idx * 0.08 }}
-        className={
-          isPortraitStack || isEditorialPair
-            ? "flex flex-col items-center gap-6"
-            : `bk-diptych-row ${reversed ? "bk-diptych-row-reverse" : ""}`
-        }
+        side={reversed ? "right" : "left"}
+        delay={isEditorMode ? 0 : idx * 0.1}
+        disabled={isEditorMode}
       >
-        {portraitBlock}
-        {bioBlock}
-      </motion.article>
+        <article
+          className={
+            isPortraitStack || isEditorialPair
+              ? "flex flex-col items-center gap-6"
+              : `bk-diptych-row ${reversed ? "bk-diptych-row-reverse" : ""}`
+          }
+        >
+          {portraitBlock}
+          {bioBlock}
+        </article>
+      </BalaiDiptychGlide>
     );
   };
 
@@ -254,6 +290,7 @@ export function BalaiCouple(props: TemplateCoupleProps) {
 
 export function BalaiEventDetails(props: TemplateEventDetailsProps) {
   const { renderMode = "published" } = useInvitationRuntime();
+  const isEditorMode = renderMode === "editor";
   const { sectionLabel, layoutVariant, resolvedItems, resolvedCalendarHref } =
     useResolvedEvents(props);
   const { extraEvents } = useGuestEvents();
@@ -389,68 +426,75 @@ export function BalaiEventDetails(props: TemplateEventDetailsProps) {
               const split = splitEventDate(ev.dateISO);
               const ordinal = String(idx + 1).padStart(2, "0");
               return (
-                <article
+                <BalaiDiptychGlide
                   key={`${ev.id}-${idx}`}
-                  className="bk-ledger-row items-start"
+                  side={idx % 2 === 0 ? "left" : "right"}
+                  delay={isEditorMode ? 0 : idx * 0.08}
+                  disabled={isEditorMode}
                 >
-                  <div className="space-y-1 min-w-0">
-                    <p className="bk-eyebrow bk-tabular">Prosesi {ordinal}</p>
-                    <p className="font-display text-3xl sm:text-4xl text-[#260c11] bk-tabular leading-none pt-1">
-                      {split.day}
-                    </p>
-                    <p className="bk-font-accent text-xs tracking-[0.14em] text-[#5a4044] bk-tabular">
-                      {split.month} {split.year}
-                    </p>
-                    {ev.dayName && (
-                      <p className="font-body italic text-sm text-[#6e5457]">
-                        {ev.dayName}
+                  <article className="bk-ledger-row items-start relative">
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <BalaiWaxSeal className="w-8 h-8" />
+                        <p className="bk-eyebrow bk-tabular">Prosesi {ordinal}</p>
+                      </div>
+                      <p className="font-display text-3xl sm:text-4xl text-[#260c11] bk-tabular leading-none pt-1">
+                        {split.day}
                       </p>
-                    )}
-                  </div>
+                      <p className="bk-font-accent text-xs tracking-[0.14em] text-[#5a4044] bk-tabular">
+                        {split.month} {split.year}
+                      </p>
+                      {ev.dayName && (
+                        <p className="font-body italic text-sm text-[#6e5457]">
+                          {ev.dayName}
+                        </p>
+                      )}
+                    </div>
 
-                  <div className="space-y-3 min-w-0">
-                    <h3 className="font-display text-2xl sm:text-3xl text-[#231416] leading-tight break-words">
-                      {ev.title}
-                    </h3>
-                    {ev.times?.length > 0 && (
-                      <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm font-body text-[#7d5c24] bk-tabular">
-                        {ev.times.map((t, tIdx) => (
-                          <span key={`${ev.id}-time-${tIdx}`}>
-                            {t.label ? `${t.label}: ` : ""}
-                            {t.value}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                    {(ev.venue || ev.address) && (
-                      <div className="space-y-0.5 text-[#5a4044] font-body text-base">
-                        {ev.venue && (
-                          <p className="font-medium text-[#231416] break-words">
-                            {ev.venue}
-                          </p>
-                        )}
-                        {ev.address && (
-                          <p className="leading-relaxed break-words">
-                            {ev.address}
-                          </p>
-                        )}
-                      </div>
-                    )}
-                    {ev.mapsUrl && (
-                      <div className="pt-2">
-                        <a
-                          href={ev.mapsUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="bk-btn-outline-bone inline-flex whitespace-nowrap"
-                        >
-                          <MapPin size={15} aria-hidden="true" />
-                          <span>Petunjuk Arah</span>
-                        </a>
-                      </div>
-                    )}
-                  </div>
-                </article>
+                    <div className="space-y-3 min-w-0">
+                      <h3 className="font-display text-2xl sm:text-3xl text-[#231416] leading-tight break-words">
+                        {ev.title}
+                      </h3>
+                      {ev.times?.length > 0 && (
+                        <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm font-body text-[#7d5c24] bk-tabular">
+                          {ev.times.map((t, tIdx) => (
+                            <span key={`${ev.id}-time-${tIdx}`}>
+                              {t.label ? `${t.label}: ` : ""}
+                              {t.value}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      {(ev.venue || ev.address) && (
+                        <div className="space-y-0.5 text-[#5a4044] font-body text-base">
+                          {ev.venue && (
+                            <p className="font-medium text-[#231416] break-words">
+                              {ev.venue}
+                            </p>
+                          )}
+                          {ev.address && (
+                            <p className="leading-relaxed break-words">
+                              {ev.address}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                      {ev.mapsUrl && (
+                        <div className="pt-2">
+                          <a
+                            href={ev.mapsUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="bk-btn-outline-bone inline-flex whitespace-nowrap"
+                          >
+                            <MapPin size={15} aria-hidden="true" />
+                            <span>Petunjuk Arah</span>
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                  </article>
+                </BalaiDiptychGlide>
               );
             })}
           </div>
@@ -475,6 +519,7 @@ export function BalaiEventDetails(props: TemplateEventDetailsProps) {
 export function BalaiCountdown(props: TemplateCountdownProps) {
   const { renderMode, displayDate, pastMessage, time } =
     useCountdownTimer(props);
+  const isEditorMode = renderMode === "editor";
 
   const units = time
     ? [
@@ -503,9 +548,11 @@ export function BalaiCountdown(props: TemplateCountdownProps) {
         <BalaiKawungRule tone="gold" />
         {time ? (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6 pt-2">
-            {units.map((u) => (
-              <div
+            {units.map((u, idx) => (
+              <BalaiProcessionTick
                 key={u.label}
+                index={idx}
+                disabled={isEditorMode}
                 className="border-t border-b border-[#c8a25a]/35 py-5 px-2"
               >
                 <p className="font-display text-4xl sm:text-5xl text-[#f5ecdf] bk-tabular leading-none">
@@ -514,7 +561,7 @@ export function BalaiCountdown(props: TemplateCountdownProps) {
                 <p className="bk-font-accent text-xs tracking-[0.2em] text-[#dfd0ad] mt-2">
                   {u.label}
                 </p>
-              </div>
+              </BalaiProcessionTick>
             ))}
           </div>
         ) : (

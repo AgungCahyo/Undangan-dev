@@ -1,16 +1,22 @@
 "use client";
 
 import type { ReactNode } from "react";
+import Image from "next/image";
+import { useTemplateMotion } from "@/src/templates/shared/motion-presets";
 
 export const SIGNATURE_V2_ASSETS = {
   cottonVellum: "/images/templates/classic-signature-v2/cotton-vellum.webp",
-  atelierStill: "/images/templates/classic-signature-v2/atelier-still.jpg",
+  crestWreath: "/images/templates/classic-signature-v2/crest-wreath.webp",
+  jasmineBranch: "/images/templates/classic-signature-v2/jasmine-branch.webp",
+  scrollSpray: "/images/templates/classic-signature-v2/scroll-spray.webp",
+  dividerFiligree: "/images/templates/classic-signature-v2/divider-filigree.webp",
+  waxSeal: "/images/templates/classic-signature-v2/wax-seal.webp",
+  cornerMiter: "/images/templates/classic-signature-v2/corner-miter.webp",
 } as const;
 
 /**
- * Generates deterministic rose-curve / guilloche security engraving SVG path strings.
- * Built mathematically from harmonic epitrochoid waves so GSAP DrawSVGPlugin can
- * trace the complete filigree hairline stroke with zero raster artifacts.
+ * Deterministic rose-curve / guilloche path builders kept exported for backwards
+ * compatibility with benchmarking utilities.
  */
 export function buildGuillocheWavePath(options?: {
   cx?: number;
@@ -90,9 +96,106 @@ export function splitMonogramLetters(
   return { left: "S", right: "D" };
 }
 
+export function SignatureV2CrestWreath({
+  className = "w-36 sm:w-44",
+  tone = "light",
+}: {
+  className?: string;
+  tone?: "light" | "dark";
+}) {
+  const { disabled } = useTemplateMotion("signature");
+  return (
+    <Image
+      src={SIGNATURE_V2_ASSETS.crestWreath}
+      alt=""
+      aria-hidden="true"
+      width={388}
+      height={446}
+      unoptimized
+      className={`h-auto object-contain pointer-events-none select-none ${
+        tone === "dark" ? "brightness-125 contrast-105" : ""
+      } ${disabled ? "" : "cs2-crest-breath"} ${className}`}
+    />
+  );
+}
+
+export function SignatureV2JasmineBranch({
+  className = "w-24 sm:w-32",
+  flip = false,
+  tone = "light",
+}: {
+  className?: string;
+  flip?: boolean;
+  tone?: "light" | "dark";
+}) {
+  const { disabled } = useTemplateMotion("signature");
+  return (
+    <Image
+      src={SIGNATURE_V2_ASSETS.jasmineBranch}
+      alt=""
+      aria-hidden="true"
+      width={267}
+      height={417}
+      unoptimized
+      className={`h-auto object-contain pointer-events-none select-none ${
+        flip ? "-scale-x-100" : ""
+      } ${tone === "dark" ? "brightness-125 opacity-75" : ""} ${
+        disabled ? "" : "cs2-branch-sway"
+      } ${className}`}
+    />
+  );
+}
+
+export function SignatureV2ScrollSpray({
+  className = "w-24 sm:w-32",
+  flip = false,
+  tone = "light",
+}: {
+  className?: string;
+  flip?: boolean;
+  tone?: "light" | "dark";
+}) {
+  const { disabled } = useTemplateMotion("signature");
+  return (
+    <Image
+      src={SIGNATURE_V2_ASSETS.scrollSpray}
+      alt=""
+      aria-hidden="true"
+      width={248}
+      height={409}
+      unoptimized
+      className={`h-auto object-contain pointer-events-none select-none ${
+        flip ? "-scale-x-100" : ""
+      } ${tone === "dark" ? "brightness-125 opacity-75" : ""} ${
+        disabled ? "" : "cs2-branch-sway"
+      } ${className}`}
+    />
+  );
+}
+
+export function SignatureV2WaxSeal({
+  className = "w-6 h-6",
+}: {
+  className?: string;
+}) {
+  const { disabled } = useTemplateMotion("signature");
+  return (
+    <Image
+      src={SIGNATURE_V2_ASSETS.waxSeal}
+      alt=""
+      aria-hidden="true"
+      width={300}
+      height={293}
+      unoptimized
+      className={`h-auto object-contain pointer-events-none select-none ${
+        disabled ? "" : "cs2-seal-gleam"
+      } ${className}`}
+    />
+  );
+}
+
 /**
- * Engraved copperplate bevel corner marks — replaces straight v1 L-brackets
- * with chamfered miter corners, inner hairline register, and keystone lozenges.
+ * Engraved copperplate corner ornaments rendered via transparent raster `.webp`.
  */
 export function SignatureV2EngravedCorners({
   tone = "ink",
@@ -103,12 +206,12 @@ export function SignatureV2EngravedCorners({
   insetClassName?: string;
   sizeClassName?: string;
 }) {
-  const strokeColor =
+  const filterClass =
     tone === "ivory"
-      ? "#f6f0e4"
-      : tone === "champagne"
-        ? "#b39059"
-        : "#171513";
+      ? "brightness-150 saturate-50 opacity-80"
+      : tone === "ink"
+        ? "brightness-50 saturate-50 opacity-60"
+        : "opacity-85";
 
   const corners = [
     "top-0 left-0",
@@ -121,41 +224,24 @@ export function SignatureV2EngravedCorners({
     <div
       aria-hidden="true"
       className={`pointer-events-none absolute ${insetClassName} z-[3]`}
-      style={{ color: strokeColor }}
     >
       {corners.map((pos, idx) => (
-        <svg
+        <Image
           key={idx}
-          viewBox="0 0 48 48"
-          fill="none"
-          className={`absolute ${pos} ${sizeClassName}`}
-          focusable="false"
-        >
-          <path
-            d="M 46 2 L 10 2 L 2 10 L 2 46"
-            stroke="currentColor"
-            strokeWidth="0.9"
-            strokeOpacity="0.65"
-          />
-          <path
-            d="M 46 7 L 13 7 L 7 13 L 7 46"
-            stroke="currentColor"
-            strokeWidth="0.55"
-            strokeOpacity="0.38"
-          />
-          <path
-            d="M 8 2 L 11 5 L 8 8 L 5 5 Z"
-            fill="currentColor"
-            fillOpacity="0.7"
-          />
-        </svg>
+          src={SIGNATURE_V2_ASSETS.cornerMiter}
+          alt=""
+          width={238}
+          height={245}
+          unoptimized
+          className={`absolute object-contain pointer-events-none select-none ${pos} ${sizeClassName} ${filterClass}`}
+        />
       ))}
     </div>
   );
 }
 
 /**
- * Engraved copperplate horizontal divider with tapering hairline & chamfered keystone.
+ * Engraved horizontal filigree divider rendered via transparent raster `.webp`.
  */
 export function SignatureV2EngravedDivider({
   tone = "champagne",
@@ -166,78 +252,56 @@ export function SignatureV2EngravedDivider({
   className?: string;
   label?: ReactNode;
 }) {
-  const color =
+  const filterClass =
     tone === "ivory"
-      ? "#e9ddc8"
+      ? "brightness-150 saturate-50 opacity-85"
       : tone === "ink"
-        ? "#171513"
-        : "#9f7e48";
+        ? "brightness-75 opacity-75"
+        : "opacity-90";
 
   return (
     <div
       aria-hidden={!label}
       className={`flex items-center justify-center gap-3 w-full ${className}`}
-      style={{ color }}
     >
-      <svg
-        viewBox="0 0 110 14"
-        fill="none"
-        className="w-20 sm:w-28 h-auto shrink-0"
-        aria-hidden="true"
-      >
-        <path
-          d="M 2 7 L 94 7"
-          stroke="currentColor"
-          strokeWidth="0.65"
-          strokeOpacity="0.55"
-        />
-        <path
-          d="M 74 7 C 81 2, 87 2, 94 7 C 87 12, 81 12, 74 7 Z"
-          stroke="currentColor"
-          strokeWidth="0.6"
-          strokeOpacity="0.68"
-        />
-        <path
-          d="M 101 3 L 105 7 L 101 11 L 97 7 Z"
-          fill="currentColor"
-          fillOpacity="0.75"
-        />
-      </svg>
+      <span className="h-px flex-1 max-w-[80px] bg-current opacity-25" />
       {label ? (
-        <span className="shrink-0">{label}</span>
+        <div className="flex items-center gap-3 shrink-0">
+          <Image
+            src={SIGNATURE_V2_ASSETS.dividerFiligree}
+            alt=""
+            width={480}
+            height={167}
+            unoptimized
+            className={`w-16 sm:w-20 h-auto object-contain pointer-events-none select-none ${filterClass}`}
+          />
+          <span className="shrink-0">{label}</span>
+          <Image
+            src={SIGNATURE_V2_ASSETS.dividerFiligree}
+            alt=""
+            width={480}
+            height={167}
+            unoptimized
+            className={`w-16 sm:w-20 h-auto object-contain pointer-events-none select-none -scale-x-100 ${filterClass}`}
+          />
+        </div>
       ) : (
-        <span className="w-1.5 h-1.5 rotate-45 border border-current shrink-0 opacity-75" />
+        <Image
+          src={SIGNATURE_V2_ASSETS.dividerFiligree}
+          alt=""
+          width={480}
+          height={167}
+          unoptimized
+          className={`w-28 sm:w-36 h-auto object-contain pointer-events-none select-none shrink-0 ${filterClass}`}
+        />
       )}
-      <svg
-        viewBox="0 0 110 14"
-        fill="none"
-        className="w-20 sm:w-28 h-auto shrink-0 scale-x-[-1]"
-        aria-hidden="true"
-      >
-        <path
-          d="M 2 7 L 94 7"
-          stroke="currentColor"
-          strokeWidth="0.65"
-          strokeOpacity="0.55"
-        />
-        <path
-          d="M 74 7 C 81 2, 87 2, 94 7 C 87 12, 81 12, 74 7 Z"
-          stroke="currentColor"
-          strokeWidth="0.6"
-          strokeOpacity="0.68"
-        />
-        <path
-          d="M 101 3 L 105 7 L 101 11 L 97 7 Z"
-          fill="currentColor"
-          fillOpacity="0.75"
-        />
-      </svg>
+      <span className="h-px flex-1 max-w-[80px] bg-current opacity-25" />
     </div>
   );
 }
 
 /**
- * Chamfered architectural bevel corner plaque mark for formal stationery cards.
+ * Stationery filigree bracket rule rendered via transparent raster `.webp`.
  */
 export function MonogramCornerBracket({
   className = "",
@@ -246,34 +310,25 @@ export function MonogramCornerBracket({
   className?: string;
   color?: string;
 }) {
+  const isLight = color.toLowerCase().includes("d2b4") || color.toLowerCase().includes("f7f1");
   return (
-    <svg
-      viewBox="0 0 280 20"
-      fill="none"
+    <div
       aria-hidden="true"
-      className={className}
-      style={{ color }}
+      className={`flex items-center justify-center gap-2 ${className}`}
     >
-      <path
-        d="M 2 10 L 122 10"
-        stroke="currentColor"
-        strokeWidth="0.65"
-        strokeOpacity="0.5"
+      <span className="h-px flex-1 opacity-35" style={{ backgroundColor: color }} />
+      <Image
+        src={SIGNATURE_V2_ASSETS.dividerFiligree}
+        alt=""
+        width={480}
+        height={167}
+        unoptimized
+        className={`w-20 sm:w-24 h-auto object-contain pointer-events-none select-none shrink-0 ${
+          isLight ? "brightness-135 opacity-85" : "opacity-80"
+        }`}
       />
-      <path
-        d="M 158 10 L 278 10"
-        stroke="currentColor"
-        strokeWidth="0.65"
-        strokeOpacity="0.5"
-      />
-      <polygon
-        points="140,2 148,10 140,18 132,10"
-        stroke="currentColor"
-        strokeWidth="0.75"
-        fill="none"
-      />
-      <circle cx="140" cy="10" r="1.5" fill="currentColor" />
-    </svg>
+      <span className="h-px flex-1 opacity-35" style={{ backgroundColor: color }} />
+    </div>
   );
 }
 
@@ -344,10 +399,10 @@ export function SignatureV2SectionHeader({
         </p>
       ) : null}
 
-      <div className={`mt-5 ${isLeft ? "max-w-[12rem]" : "max-w-[15rem] mx-auto"}`}>
+      <div className={`mt-5 ${isLeft ? "max-w-[14rem]" : "max-w-[17rem] mx-auto"}`}>
         <MonogramCornerBracket
           color={isDark ? "#d2b47c" : "#8b6b38"}
-          className="w-full h-3.5"
+          className="w-full"
         />
       </div>
     </header>

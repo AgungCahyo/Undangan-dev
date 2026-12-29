@@ -9,9 +9,12 @@ import {
   useResolvedOpening,
 } from "@/src/templates/shared/hooks";
 import {
-  SIGNATURE_V2_ASSETS,
+  SignatureV2CrestWreath,
   SignatureV2EngravedCorners,
   SignatureV2EngravedDivider,
+  SignatureV2JasmineBranch,
+  SignatureV2ScrollSpray,
+  SignatureV2WaxSeal,
   splitMonogramLetters,
 } from "./SignatureV2Motifs";
 import { GsapMonogramEngraving } from "./primitives/GsapMonogramEngraving";
@@ -25,7 +28,6 @@ function MiniMonogramSealBadge({
   monogram,
   brideHeading,
   groomHeading,
-  tone = "light",
 }: {
   monogram: string;
   brideHeading: string;
@@ -33,21 +35,14 @@ function MiniMonogramSealBadge({
   tone?: "light" | "dark";
 }) {
   const { left, right } = splitMonogramLetters(monogram, brideHeading, groomHeading);
-  const stroke = tone === "dark" ? "#151311" : "#d2b47c";
 
   return (
     <span
       aria-hidden="true"
-      className="relative inline-flex items-center justify-center w-6 h-6 shrink-0"
+      className="relative inline-flex items-center justify-center w-7 h-7 shrink-0"
     >
-      <svg viewBox="0 0 28 28" fill="none" className="w-full h-full">
-        <circle cx="14" cy="14" r="12.5" stroke={stroke} strokeWidth="0.9" strokeOpacity="0.8" />
-        <circle cx="14" cy="14" r="9.5" stroke={stroke} strokeWidth="0.55" strokeOpacity="0.45" />
-      </svg>
-      <span
-        className="absolute inset-0 flex items-center justify-center text-[8px] font-display tracking-tighter"
-        style={{ color: stroke }}
-      >
+      <SignatureV2WaxSeal className="w-full h-full" />
+      <span className="absolute inset-0 flex items-center justify-center text-[8px] font-display font-semibold tracking-tighter text-[#2c1f0e]">
         {left}
         {right}
       </span>
@@ -79,10 +74,10 @@ export function SignatureV2Opening(props: TemplateOpeningProps) {
 
   const disableMotion = isEditorMode || Boolean(reduceMotion);
   const rawCoverImage = resolvedCover.image?.trim() || "";
-  const coverImage = rawCoverImage || SIGNATURE_V2_ASSETS.atelierStill;
+  const coverImage = rawCoverImage;
   const isCustomPhoto = Boolean(rawCoverImage);
-  const unoptimized = shouldUseUnoptimizedImage(coverImage);
-  const blurUrl = !unoptimized ? getBlurDataURL(coverImage) : undefined;
+  const unoptimized = coverImage ? shouldUseUnoptimizedImage(coverImage) : true;
+  const blurUrl = coverImage && !unoptimized ? getBlurDataURL(coverImage) : undefined;
   const { left, right } = splitMonogramLetters(monogram, brideHeading, groomHeading);
   const kickerText = resolvedCover.label?.trim() || "THE WEDDING OF";
   const ctaText = resolvedCover.openHint?.trim() || "Ketuk segel untuk membuka";
@@ -155,6 +150,18 @@ export function SignatureV2Opening(props: TemplateOpeningProps) {
           sizeClassName="w-8 h-8 sm:w-11 sm:h-11"
         />
       ) : null}
+      <div
+        aria-hidden="true"
+        className="cs2-edge-orn pointer-events-none hidden sm:block absolute left-3 top-1/4 opacity-45 z-[2]"
+      >
+        <SignatureV2JasmineBranch className="w-24 md:w-32" />
+      </div>
+      <div
+        aria-hidden="true"
+        className="cs2-edge-orn pointer-events-none hidden sm:block absolute right-3 bottom-1/4 opacity-45 z-[2]"
+      >
+        <SignatureV2ScrollSpray className="w-24 md:w-32" />
+      </div>
 
       <div className="relative z-10 max-w-xl w-full flex flex-col items-center gap-3 sm:gap-4 min-w-0">
         {showMonogram ? (
@@ -181,7 +188,7 @@ export function SignatureV2Opening(props: TemplateOpeningProps) {
           disableMotion={disableMotion}
           data-kn-role="signature-cover-title"
           style={headingFontStyle}
-          className="font-display cs2-heading-balance text-[clamp(2rem,6vw,3.85rem)] leading-[1.06] font-normal text-[#151311] tracking-[-0.025em] [overflow-wrap:anywhere]"
+          className="cs2-cover-title font-display cs2-heading-balance text-[clamp(2rem,6vw,3.85rem)] leading-[1.06] font-normal text-[#151311] tracking-[-0.025em] [overflow-wrap:anywhere]"
         >
           {brideHeading}{" "}
           <span className="italic font-light text-[#6e5329]">&amp;</span>{" "}
@@ -199,18 +206,24 @@ export function SignatureV2Opening(props: TemplateOpeningProps) {
             className="w-full h-full border border-[#8b6b38]/40 bg-[#e5dac5]"
           >
             <div className="relative w-full h-full" style={isCustomPhoto ? mediaCss.containerStyle : undefined}>
-              <Image
-                src={coverImage}
-                alt={isCustomPhoto ? `${brideHeading} & ${groomHeading}` : "Stationery wedding crest"}
-                fill
-                priority
-                unoptimized={unoptimized}
-                style={isCustomPhoto ? mediaCss.imgStyle : undefined}
-                className="object-cover object-top cs2-image-filter"
-                sizes="190px"
-                placeholder={blurUrl ? "blur" : "empty"}
-                blurDataURL={blurUrl}
-              />
+              {isCustomPhoto ? (
+                <Image
+                  src={coverImage}
+                  alt={`${brideHeading} & ${groomHeading}`}
+                  fill
+                  priority
+                  unoptimized={unoptimized}
+                  style={mediaCss.imgStyle}
+                  className="object-cover object-top cs2-image-filter"
+                  sizes="190px"
+                  placeholder={blurUrl ? "blur" : "empty"}
+                  blurDataURL={blurUrl}
+                />
+              ) : (
+                <div className="absolute inset-0 flex items-center justify-center cs2-surface-vellum-warm p-3">
+                  <SignatureV2CrestWreath className="w-24 sm:w-28 opacity-85" />
+                </div>
+              )}
             </div>
           </AtelierMaskFrame>
         </div>
@@ -258,18 +271,24 @@ export function SignatureV2Opening(props: TemplateOpeningProps) {
               className="w-44 md:w-56 aspect-[3/4] border border-[#151311]/25 bg-[#e5dac5]"
             >
               <div className="relative w-full h-full" style={isCustomPhoto ? mediaCss.containerStyle : undefined}>
-                <Image
-                  src={coverImage}
-                  alt={isCustomPhoto ? `${brideHeading} & ${groomHeading}` : "Couture engraving plate"}
-                  fill
-                  priority
-                  unoptimized={unoptimized}
-                  style={isCustomPhoto ? mediaCss.imgStyle : undefined}
-                  className="object-cover object-top cs2-image-filter"
-                  sizes="(max-width: 768px) 200px, 260px"
-                  placeholder={blurUrl ? "blur" : "empty"}
-                  blurDataURL={blurUrl}
-                />
+                {isCustomPhoto ? (
+                  <Image
+                    src={coverImage}
+                    alt={`${brideHeading} & ${groomHeading}`}
+                    fill
+                    priority
+                    unoptimized={unoptimized}
+                    style={mediaCss.imgStyle}
+                    className="object-cover object-top cs2-image-filter"
+                    sizes="(max-width: 768px) 200px, 260px"
+                    placeholder={blurUrl ? "blur" : "empty"}
+                    blurDataURL={blurUrl}
+                  />
+                ) : (
+                  <div className="absolute inset-0 flex items-center justify-center cs2-surface-vellum-warm p-4">
+                    <SignatureV2CrestWreath className="w-32 md:w-36 opacity-85" />
+                  </div>
+                )}
               </div>
             </AtelierMaskFrame>
           </div>
@@ -300,7 +319,7 @@ export function SignatureV2Opening(props: TemplateOpeningProps) {
               disableMotion={disableMotion}
               data-kn-role="signature-cover-title"
               style={headingFontStyle}
-              className="font-display cs2-heading-balance text-[clamp(2rem,5.2vw,3.55rem)] leading-[1.06] font-normal text-[#151311] tracking-[-0.025em] [overflow-wrap:anywhere]"
+              className="cs2-cover-title font-display cs2-heading-balance text-[clamp(2rem,5.2vw,3.55rem)] leading-[1.06] font-normal text-[#151311] tracking-[-0.025em] [overflow-wrap:anywhere]"
             >
               {brideHeading}{" "}
               <span className="italic font-light text-[#6e5329]">&amp;</span>{" "}
@@ -340,7 +359,7 @@ export function SignatureV2Opening(props: TemplateOpeningProps) {
       {/* Left Ink Atelier Spine (Desktop >= 1024px) */}
       <aside
         aria-hidden="true"
-        className="hidden lg:flex flex-col items-center justify-between py-9 bg-[#151311] text-[#d2b47c] border-r border-[#d2b47c]/25"
+        className="cs2-desktop-only hidden lg:flex flex-col items-center justify-between py-9 bg-[#151311] text-[#d2b47c] border-r border-[#d2b47c]/25"
       >
         <span className="text-[10px] tracking-[0.34em] uppercase font-display">
           {left}·{right}
@@ -413,18 +432,24 @@ export function SignatureV2Opening(props: TemplateOpeningProps) {
               className="w-full h-full border border-[#8b6b38]/40 bg-[#e5dac5]"
             >
               <div className="relative w-full h-full" style={isCustomPhoto ? mediaCss.containerStyle : undefined}>
-                <Image
-                  src={coverImage}
-                  alt={isCustomPhoto ? `${brideHeading} & ${groomHeading}` : "Stationery detail"}
-                  fill
-                  priority
-                  unoptimized={unoptimized}
-                  style={isCustomPhoto ? mediaCss.imgStyle : undefined}
-                  className="object-cover object-top cs2-image-filter"
-                  sizes="110px"
-                  placeholder={blurUrl ? "blur" : "empty"}
-                  blurDataURL={blurUrl}
-                />
+                {isCustomPhoto ? (
+                  <Image
+                    src={coverImage}
+                    alt={`${brideHeading} & ${groomHeading}`}
+                    fill
+                    priority
+                    unoptimized={unoptimized}
+                    style={mediaCss.imgStyle}
+                    className="object-cover object-top cs2-image-filter"
+                    sizes="110px"
+                    placeholder={blurUrl ? "blur" : "empty"}
+                    blurDataURL={blurUrl}
+                  />
+                ) : (
+                  <div className="absolute inset-0 flex items-center justify-center cs2-surface-vellum-warm p-2">
+                    <SignatureV2CrestWreath className="w-16 opacity-85" />
+                  </div>
+                )}
               </div>
             </AtelierMaskFrame>
           </div>
@@ -440,7 +465,7 @@ export function SignatureV2Opening(props: TemplateOpeningProps) {
               disableMotion={disableMotion}
               data-kn-role="signature-cover-title"
               style={headingFontStyle}
-              className="font-display cs2-heading-balance text-[clamp(2.15rem,6.4vw,4.35rem)] leading-[1.03] font-normal text-[#151311] tracking-[-0.028em] [overflow-wrap:anywhere]"
+              className="cs2-cover-title font-display cs2-heading-balance text-[clamp(2.15rem,6.4vw,4.35rem)] leading-[1.03] font-normal text-[#151311] tracking-[-0.028em] [overflow-wrap:anywhere]"
             >
               {brideHeading}
               <span
@@ -468,7 +493,7 @@ export function SignatureV2Opening(props: TemplateOpeningProps) {
       </div>
 
       {/* Right Atelier Chamfered Portrait Plate (Desktop >= 1024px) */}
-      <div className="hidden lg:flex items-center justify-center p-10 xl:p-14 bg-[#efe6d5] border-l border-[#8b6b38]/22">
+      <div className="cs2-desktop-only hidden lg:flex items-center justify-center p-10 xl:p-14 bg-[#efe6d5] border-l border-[#8b6b38]/22">
         <div className="w-full max-w-[360px] space-y-3">
           <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.26em] text-[#6e5329] font-body">
             <span>Monogram Edition</span>
@@ -481,18 +506,25 @@ export function SignatureV2Opening(props: TemplateOpeningProps) {
             className="w-full aspect-[3/4] border border-[#151311]/25 bg-[#e5dac5] shadow-[0_24px_60px_-28px_rgba(21,19,17,0.34)]"
           >
             <div className="relative w-full h-full" style={isCustomPhoto ? mediaCss.containerStyle : undefined}>
-              <Image
-                src={coverImage}
-                alt={isCustomPhoto ? `Potret ${brideHeading} & ${groomHeading}` : "Atelier couture wedding stationery"}
-                fill
-                priority
-                unoptimized={unoptimized}
-                style={isCustomPhoto ? mediaCss.imgStyle : undefined}
-                className="object-cover object-top cs2-image-filter"
-                sizes="380px"
-                placeholder={blurUrl ? "blur" : "empty"}
-                blurDataURL={blurUrl}
-              />
+              {isCustomPhoto ? (
+                <Image
+                  src={coverImage}
+                  alt={`Potret ${brideHeading} & ${groomHeading}`}
+                  fill
+                  priority
+                  unoptimized={unoptimized}
+                  style={mediaCss.imgStyle}
+                  className="object-cover object-top cs2-image-filter"
+                  sizes="380px"
+                  placeholder={blurUrl ? "blur" : "empty"}
+                  blurDataURL={blurUrl}
+                />
+              ) : (
+                <div className="absolute inset-0 flex flex-col items-center justify-center cs2-surface-vellum-warm gap-4 p-6">
+                  <SignatureV2CrestWreath className="w-44 opacity-90" />
+                  <SignatureV2EngravedDivider tone="champagne" className="max-w-[160px]" />
+                </div>
+              )}
             </div>
           </AtelierMaskFrame>
           <p className="text-[11px] font-body italic text-[#585046] text-right">

@@ -8,6 +8,11 @@ import {
   shouldUseUnoptimizedImage,
   useResolvedOpening,
 } from "@/src/templates/shared/hooks";
+import {
+  MagazineBookmarkRibbon,
+  MagazineCompassDivider,
+  MagazineLinenLayer,
+} from "./MagazineMotifs";
 
 function extractYearLabel(displayDate: string): string {
   const match = displayDate.match(/\b(19|20)\d{2}\b/);
@@ -77,6 +82,13 @@ export function MagazineOpening(props: TemplateOpeningProps) {
           aria-hidden="true"
           className="absolute inset-0 bg-gradient-to-b from-[#0E0E0D]/75 via-[#0E0E0D]/25 to-[#0E0E0D]/88"
         />
+        <MagazineLinenLayer className="opacity-[0.04] invert" />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 right-4 sm:right-10 z-20"
+        >
+          <MagazineBookmarkRibbon inverted className="w-8 sm:w-12" />
+        </div>
 
         <motion.div
           initial={disableAnim ? false : { opacity: 0, y: 10 }}
@@ -154,6 +166,13 @@ export function MagazineOpening(props: TemplateOpeningProps) {
           : "fixed inset-0 z-50 overflow-y-auto overflow-x-hidden w-full min-h-[100svh] bg-[#FCFCFA] text-[#111110] flex flex-col"
       }
     >
+      <MagazineLinenLayer className="opacity-[0.055]" />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none hidden sm:block absolute top-0 right-3 sm:right-8 z-20"
+      >
+        <MagazineBookmarkRibbon className="w-7 sm:w-11" />
+      </div>
       <motion.div
         initial={disableAnim ? false : { opacity: 0, y: 10 }}
         animate={
@@ -162,7 +181,7 @@ export function MagazineOpening(props: TemplateOpeningProps) {
             : { opacity: 1, y: 0 }
         }
         transition={motionTransition}
-        className="flex-1 flex flex-col mg-container py-5 sm:py-7 justify-between"
+        className="relative z-10 flex-1 flex flex-col mg-container py-5 sm:py-7 justify-between"
       >
         {/* Top Masthead Band */}
         <header
@@ -253,14 +272,22 @@ export function MagazineOpening(props: TemplateOpeningProps) {
             <div className="flex flex-col justify-between gap-7 sm:gap-10 h-full">
               <div className="space-y-3 sm:space-y-4">
                 {showFlourish && (
-                  <div className="flex items-center gap-3">
-                    <span className="h-[2px] w-8 bg-[#8F241E]" aria-hidden="true" />
-                    <span className="mg-meta text-[10px] text-[#8F241E]">
-                      Cover Story &mdash; {yearLabel}
-                    </span>
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-3">
+                      <span className="h-[2px] w-8 bg-[#8F241E]" aria-hidden="true" />
+                      <span className="mg-meta text-[10px] text-[#8F241E]">
+                        Cover Story &mdash; {yearLabel}
+                      </span>
+                    </div>
+                    <div className="max-w-[210px]">
+                      <MagazineCompassDivider className="w-44 sm:w-52" />
+                    </div>
                   </div>
                 )}
-                <h1
+                <motion.h1
+                  initial={disableAnim ? false : { opacity: 0, clipPath: "inset(0 0 100% 0)", y: 12 }}
+                  animate={{ opacity: 1, clipPath: "inset(0 0 0% 0)", y: 0 }}
+                  transition={{ ...motionTransition, delay: disableAnim ? 0 : 0.14 }}
                   className="mg-display text-[clamp(3rem,7.8vw,6.4rem)] leading-[0.93] tracking-[-0.035em] text-[#111110] break-words"
                   style={headingFontStyle}
                 >
@@ -269,7 +296,7 @@ export function MagazineOpening(props: TemplateOpeningProps) {
                     &amp;
                   </span>
                   <span className="block">{groomHeading}</span>
-                </h1>
+                </motion.h1>
               </div>
 
               <div className="space-y-5 max-w-md border-t border-[#1A1918] pt-5">

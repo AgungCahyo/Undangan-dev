@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import { motion } from "motion/react";
 import { Calendar, ExternalLink, MapPin } from "lucide-react";
 import { invitation } from "@/src/data/invitation";
 import { getBlurDataURL } from "@/src/data/blur-placeholders";
@@ -30,13 +29,24 @@ import {
 } from "@/src/templates/shared/hooks";
 import { TemplateSectionBackdrop } from "@/src/templates/shared/motion-presets";
 import {
+  RoseV2OliveBranchLeft,
   RoseV2OliveDivider,
   RoseV2OliveSprig,
+  RoseV2PetalCluster,
+  RoseV2RanunculusRight,
+  RoseV2RoseRibbon,
   RoseV2SectionHeader,
+  RoseV2SunStamp,
   RoseV2TerracottaCorner,
   RoseV2TileBand,
-  RoseV2WatercolorRose,
 } from "./RoseV2Motifs";
+import {
+  RoseV2ArchCurtain,
+  RoseV2ClayStampSettle,
+  RoseV2PetalFloat,
+  RoseV2SunTick,
+  RoseV2TerracottaSlide,
+} from "./RoseV2Motion";
 
 export function RoseV2Quote({
   text = invitation.quote.quranic,
@@ -60,7 +70,11 @@ export function RoseV2Quote({
         opacityClass="opacity-22"
       />
       <RoseV2TerracottaCorner tone="cream" />
-      <div className="rt2-inner max-w-2xl relative z-[1] space-y-5">
+      <RoseV2PetalCluster
+        drift
+        className="rt2-quote-petals absolute -bottom-8 left-1/2 -translate-x-1/2 w-52 sm:w-72 h-auto opacity-18 z-0 brightness-125"
+      />
+      <RoseV2PetalFloat className="rt2-inner max-w-2xl relative z-[1] space-y-5">
         <RoseV2OliveDivider tone="cream" />
         <p className="font-display italic text-[1.45rem] sm:text-[2.1rem] leading-[1.34] text-[#fcf6ee] rt2-heading-balance break-words">
           &ldquo;{text}&rdquo;
@@ -73,13 +87,13 @@ export function RoseV2Quote({
         {reference && (
           <p className="rt2-eyebrow-dark pt-1">{reference}</p>
         )}
-      </div>
+      </RoseV2PetalFloat>
     </section>
   );
 }
 
 export function RoseV2Couple(props: TemplateCoupleProps) {
-  const { renderMode, isEditorMode, sectionLabel, layoutVariant, bride, groom } =
+  const { renderMode, sectionLabel, layoutVariant, bride, groom } =
     useResolvedCouple(props);
 
   const isPortrait = layoutVariant === "portrait";
@@ -105,13 +119,13 @@ export function RoseV2Couple(props: TemplateCoupleProps) {
           showDivider
         />
 
-        {/* Existing lightweight watercolor rose sprig anchoring desktop symmetrical arch diptych */}
+        {/* Mediterranean olive & rose ribbon anchoring desktop symmetrical arch diptych */}
         {!isPortrait && (
           <div
             aria-hidden="true"
-            className="hidden md:flex justify-center pointer-events-none select-none -mb-14 relative z-[1]"
+            className="hidden md:flex justify-center pointer-events-none select-none -mb-10 relative z-[1]"
           >
-            <RoseV2WatercolorRose className="w-24 h-24 opacity-85" />
+            <RoseV2RoseRibbon className="w-40 opacity-90" />
           </div>
         )}
 
@@ -127,38 +141,48 @@ export function RoseV2Couple(props: TemplateCoupleProps) {
             const mediaCss = buildMediaStyleCss(person.mediaStyle);
             const stagger = !isPortrait && isEditorial && idx === 1;
             return (
-              <motion.article
+              <RoseV2TerracottaSlide
                 key={`${person.roleLabel}-${idx}`}
-                data-kn-role={stagger ? "romantic-couple-stagger" : undefined}
-                initial={isEditorMode ? false : { opacity: 0.92, y: 12 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: "some" }}
-                transition={{
-                  duration: isEditorMode ? 0 : 0.72,
-                  delay: isEditorMode ? 0 : idx * 0.08,
-                  ease: [0.22, 0.9, 0.3, 1],
-                }}
-                className={`rt2-stationery-card p-5 sm:p-7 flex flex-col items-center text-center min-w-0 ${
-                  stagger ? "md:mt-10" : ""
-                }`}
+                from={idx === 0 ? "left" : "right"}
+                delay={idx * 0.1}
+                className={stagger ? "md:mt-10" : ""}
               >
-                <div className="w-full flex items-center justify-between gap-2 pb-3 mb-5 border-b border-[#8d3d28]/18">
-                  <span className="rt2-eyebrow">{person.roleLabel}</span>
-                  <span className="font-display italic text-sm text-[#425437] rt2-tabular">
-                    0{idx + 1}
-                  </span>
-                </div>
-
-                <div
-                  className={`rt2-arch-mask w-full max-w-[260px] mb-5 ${
-                    mediaCss.hasAspectOverride ? "" : "aspect-[3/4]"
-                  }`}
-                  style={
-                    mediaCss.hasAspectOverride
-                      ? { aspectRatio: mediaCss.containerStyle.aspectRatio }
-                      : undefined
-                  }
+                <article
+                  data-kn-role={stagger ? "romantic-couple-stagger" : undefined}
+                  className="relative rt2-stationery-card p-5 sm:p-7 flex flex-col items-center text-center min-w-0"
                 >
+                  {idx === 0 ? (
+                    <RoseV2OliveBranchLeft
+                      sway
+                      className="rt2-edge-orn hidden sm:block absolute -top-5 -left-6 w-14 h-auto opacity-85 -rotate-12 z-10"
+                    />
+                  ) : (
+                    <RoseV2RanunculusRight
+                      sway
+                      className="rt2-edge-orn hidden sm:block absolute -top-5 -right-6 w-14 h-auto opacity-85 rotate-12 z-10"
+                    />
+                  )}
+                  <div className="w-full flex items-center justify-between gap-2 pb-3 mb-5 border-b border-[#8d3d28]/18">
+                    <span className="rt2-eyebrow">{person.roleLabel}</span>
+                    <span className="font-display italic text-sm text-[#425437] rt2-tabular">
+                      0{idx + 1}
+                    </span>
+                  </div>
+
+                  <RoseV2ArchCurtain
+                    delay={idx * 0.12}
+                    className={`rt2-arch-mask w-full max-w-[260px] mb-5 ${
+                      mediaCss.hasAspectOverride ? "" : "aspect-[3/4]"
+                    }`}
+                  >
+                    <div
+                      className="w-full h-full"
+                      style={
+                        mediaCss.hasAspectOverride
+                          ? { aspectRatio: mediaCss.containerStyle.aspectRatio }
+                          : undefined
+                      }
+                    >
                   <div
                     className="rt2-arch-inner relative w-full h-full bg-[#e6d7c8]"
                     style={{
@@ -191,7 +215,8 @@ export function RoseV2Couple(props: TemplateCoupleProps) {
                       </div>
                     )}
                   </div>
-                </div>
+                  </div>
+                </RoseV2ArchCurtain>
 
                 <div className="space-y-1.5 min-w-0 w-full">
                   <h3 className="font-display text-2xl sm:text-[1.9rem] leading-tight text-[#2f1d18] break-words">
@@ -224,7 +249,8 @@ export function RoseV2Couple(props: TemplateCoupleProps) {
                     </div>
                   )}
                 </div>
-              </motion.article>
+              </article>
+            </RoseV2TerracottaSlide>
             );
           })}
         </div>
@@ -279,6 +305,8 @@ export function RoseV2Events(props: TemplateEventDetailsProps) {
             eyebrow="Susunan Prosesi"
             title={title}
             subtitle="Merupakan suatu kehormatan apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu."
+            showDivider
+            useCeramicDivider
           />
 
           {allItems.length === 0 ? (
@@ -416,11 +444,21 @@ export function RoseV2Events(props: TemplateEventDetailsProps) {
                   Boolean(t.label?.trim() || t.value?.trim())
                 );
                 return (
-                  <article
+                  <RoseV2TerracottaSlide
                     key={`${ev.id}-${idx}`}
-                    className="rt2-stationery-card p-6 sm:p-8 flex flex-col justify-between gap-5 min-w-0"
+                    from={idx % 2 === 0 ? "left" : "right"}
+                    delay={idx * 0.08}
                   >
-                    <div className="space-y-4">
+                    <article
+                      className="relative rt2-stationery-card p-6 sm:p-8 flex flex-col justify-between gap-5 min-w-0 h-full"
+                    >
+                      <RoseV2ClayStampSettle
+                        delay={0.14 + idx * 0.06}
+                        className="rt2-edge-orn hidden sm:block absolute -bottom-3 -right-3 w-12 h-auto opacity-55 pointer-events-none z-0"
+                      >
+                        <RoseV2SunStamp className="w-12 h-auto" />
+                      </RoseV2ClayStampSettle>
+                      <div className="space-y-4 relative z-[1]">
                       <div className="flex items-start justify-between gap-4 border-b border-[#8d3d28]/18 pb-4">
                         <div className="space-y-1 min-w-0">
                           <p className="rt2-eyebrow">{ev.title || "Acara"}</p>
@@ -497,6 +535,7 @@ export function RoseV2Events(props: TemplateEventDetailsProps) {
                       </div>
                     )}
                   </article>
+                </RoseV2TerracottaSlide>
                 );
               })}
             </div>
@@ -562,18 +601,17 @@ export function RoseV2Countdown(props: TemplateCountdownProps) {
             data-kn-role="rose-countdown-grid"
             className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-5 pt-2"
           >
-            {units.map((u) => (
-              <div
-                key={u.label}
-                className="rounded-t-full rounded-b-[4px] border border-[#f0d7c9]/35 bg-[#4a1d14]/75 py-5 px-3"
-              >
-                <p className="font-display text-4xl sm:text-5xl text-[#fcf6ee] rt2-tabular leading-none">
-                  {String(u.value).padStart(2, "0")}
-                </p>
-                <p className="font-body text-[11px] uppercase tracking-[0.2em] text-[#f0d7c9] mt-2">
-                  {u.label}
-                </p>
-              </div>
+            {units.map((u, idx) => (
+              <RoseV2SunTick key={u.label} index={idx}>
+                <div className="rounded-t-full rounded-b-[4px] border border-[#f0d7c9]/35 bg-[#4a1d14]/75 py-5 px-3">
+                  <p className="font-display text-4xl sm:text-5xl text-[#fcf6ee] rt2-tabular leading-none">
+                    {String(u.value).padStart(2, "0")}
+                  </p>
+                  <p className="font-body text-[11px] uppercase tracking-[0.2em] text-[#f0d7c9] mt-2">
+                    {u.label}
+                  </p>
+                </div>
+              </RoseV2SunTick>
             ))}
           </div>
         ) : (
@@ -665,8 +703,15 @@ export function RoseV2Gallery(props: TemplateGalleryProps) {
     >
       <div className="rt2-inner max-w-5xl">
         <div className="relative">
-          <RoseV2SectionHeader eyebrow="Potret Kenangan" title={title} />
-          <RoseV2OliveSprig className="hidden lg:block absolute -top-4 right-2 w-24 h-auto opacity-75 pointer-events-none" />
+          <RoseV2SectionHeader
+            eyebrow="Potret Kenangan"
+            title={title}
+            showDivider
+          />
+          <RoseV2OliveSprig
+            sway
+            className="rt2-edge-orn hidden lg:block absolute -top-4 right-2 w-24 h-auto opacity-80 pointer-events-none"
+          />
         </div>
 
         {gallery.length === 0 ? (

@@ -24,13 +24,22 @@ import {
 import { TemplateSectionBackdrop } from "@/src/templates/shared/motion-presets";
 import {
   BotanicalV2CornerMullion,
-  BotanicalV2Crest,
+  BotanicalV2EucalyptusLeft,
+  BotanicalV2HeroCrown,
   BotanicalV2Rule,
+  BotanicalV2SageRight,
   BotanicalV2SectionHeader,
+  BotanicalV2WreathSeal,
 } from "./BotanicalV2Motifs";
+import {
+  BotanicalV2CanopyReveal,
+  BotanicalV2FoliageSlide,
+  BotanicalV2SpecimenSettle,
+} from "./BotanicalV2Motion";
 
 export function BotanicalV2Story(props: TemplateStoryProps) {
   const { renderMode = "published" } = useInvitationRuntime();
+  const isEditorMode = renderMode === "editor";
   const items = props.items ?? invitation.story;
   const resolvedLayout = props.layoutVariant ?? "alternating";
   const sectionLabel =
@@ -74,63 +83,17 @@ export function BotanicalV2Story(props: TemplateStoryProps) {
               className="absolute left-2 top-2 bottom-2 w-px bg-[#486853]/35"
             />
             {items.map((item, idx) => (
-              <article
+              <BotanicalV2FoliageSlide
                 key={`${"id" in item && item.id ? item.id : item.title}-${idx}`}
-                className="relative space-y-1.5 min-w-0"
+                side="left"
+                delay={isEditorMode ? 0 : Math.min(idx * 0.06, 0.2)}
+                disabled={isEditorMode}
               >
-                <span
-                  aria-hidden="true"
-                  className="absolute -left-[25px] sm:-left-[37px] top-1.5 h-3 w-3 border border-[#486853] bg-[#e7ede5]"
-                />
-                {item.date && (
-                  <time className="bs2-eyebrow block bs2-tabular">{item.date}</time>
-                )}
-                <h3 className="font-display text-2xl text-[#18261d] break-words">
-                  {item.title}
-                </h3>
-                {item.description && (
-                  <p className="font-body text-sm sm:text-base text-[#43574a] leading-relaxed break-words">
-                    {item.description}
-                  </p>
-                )}
-              </article>
-            ))}
-          </div>
-        ) : resolvedLayout === "stacked" ? (
-          <div
-            data-kn-story-layout="stacked"
-            className="max-w-2xl mx-auto divide-y divide-[#486853]/22 border-y border-[#486853]/22"
-          >
-            {items.map((item, idx) => (
-              <article
-                key={`${"id" in item && item.id ? item.id : item.title}-${idx}`}
-                className="py-7 text-center space-y-2 min-w-0"
-              >
-                {item.date && (
-                  <time className="bs2-eyebrow block bs2-tabular">{item.date}</time>
-                )}
-                <h3 className="font-display text-2xl text-[#18261d] break-words">
-                  {item.title}
-                </h3>
-                {item.description && (
-                  <p className="font-body text-sm sm:text-base text-[#43574a] leading-relaxed max-w-xl mx-auto break-words">
-                    {item.description}
-                  </p>
-                )}
-              </article>
-            ))}
-          </div>
-        ) : (
-          <div data-kn-story-layout="alternating" className="space-y-6">
-            {items.map((item, idx) => {
-              const alignRight = idx % 2 === 1;
-              return (
-                <article
-                  key={`${"id" in item && item.id ? item.id : item.title}-${idx}`}
-                  className={`bs2-plate p-6 sm:p-8 space-y-2 max-w-xl ${
-                    alignRight ? "md:ml-auto md:text-right" : ""
-                  }`}
-                >
+                <article className="relative space-y-1.5 min-w-0">
+                  <span
+                    aria-hidden="true"
+                    className="absolute -left-[25px] sm:-left-[37px] top-1.5 h-3 w-3 border border-[#486853] bg-[#e7ede5]"
+                  />
                   {item.date && (
                     <time className="bs2-eyebrow block bs2-tabular">{item.date}</time>
                   )}
@@ -143,6 +106,67 @@ export function BotanicalV2Story(props: TemplateStoryProps) {
                     </p>
                   )}
                 </article>
+              </BotanicalV2FoliageSlide>
+            ))}
+          </div>
+        ) : resolvedLayout === "stacked" ? (
+          <div
+            data-kn-story-layout="stacked"
+            className="max-w-2xl mx-auto divide-y divide-[#486853]/22 border-y border-[#486853]/22"
+          >
+            {items.map((item, idx) => (
+              <BotanicalV2FoliageSlide
+                key={`${"id" in item && item.id ? item.id : item.title}-${idx}`}
+                side="up"
+                delay={isEditorMode ? 0 : Math.min(idx * 0.06, 0.2)}
+                disabled={isEditorMode}
+              >
+                <article className="py-7 text-center space-y-2 min-w-0">
+                  {item.date && (
+                    <time className="bs2-eyebrow block bs2-tabular">{item.date}</time>
+                  )}
+                  <h3 className="font-display text-2xl text-[#18261d] break-words">
+                    {item.title}
+                  </h3>
+                  {item.description && (
+                    <p className="font-body text-sm sm:text-base text-[#43574a] leading-relaxed max-w-xl mx-auto break-words">
+                      {item.description}
+                    </p>
+                  )}
+                </article>
+              </BotanicalV2FoliageSlide>
+            ))}
+          </div>
+        ) : (
+          <div data-kn-story-layout="alternating" className="space-y-6">
+            {items.map((item, idx) => {
+              const alignRight = idx % 2 === 1;
+              return (
+                <BotanicalV2FoliageSlide
+                  key={`${"id" in item && item.id ? item.id : item.title}-${idx}`}
+                  side={alignRight ? "right" : "left"}
+                  delay={isEditorMode ? 0 : Math.min(idx * 0.06, 0.22)}
+                  disabled={isEditorMode}
+                  className={`max-w-xl ${alignRight ? "md:ml-auto" : ""}`}
+                >
+                  <article
+                    className={`bs2-plate p-6 sm:p-8 space-y-2 ${
+                      alignRight ? "md:text-right" : ""
+                    }`}
+                  >
+                    {item.date && (
+                      <time className="bs2-eyebrow block bs2-tabular">{item.date}</time>
+                    )}
+                    <h3 className="font-display text-2xl text-[#18261d] break-words">
+                      {item.title}
+                    </h3>
+                    {item.description && (
+                      <p className="font-body text-sm sm:text-base text-[#43574a] leading-relaxed break-words">
+                        {item.description}
+                      </p>
+                    )}
+                  </article>
+                </BotanicalV2FoliageSlide>
               );
             })}
           </div>
@@ -548,6 +572,7 @@ export function BotanicalV2DigitalGift(props: TemplateDigitalGiftProps) {
 
 export function BotanicalV2Closing(props: TemplateClosingProps) {
   const { renderMode = "published" } = useInvitationRuntime();
+  const isEditorMode = renderMode === "editor";
   const eyebrow = props.eyebrow || "Terima Kasih";
   const message = props.message ?? invitation.closing.message;
   const signatureHeading = props.signatureHeading ?? invitation.closing.couple;
@@ -562,26 +587,68 @@ export function BotanicalV2Closing(props: TemplateClosingProps) {
       className="bs2-surface-cypress bs2-section relative overflow-x-clip text-center"
     >
       <BotanicalV2CornerMullion tone="brass" />
+      <div
+        aria-hidden="true"
+        className="bs2-edge-orn pointer-events-none hidden sm:block absolute left-2 bottom-4 z-0 opacity-45"
+      >
+        <BotanicalV2EucalyptusLeft
+          tone="brass"
+          className="w-24 sm:w-32 h-auto bs2-leaf-drift"
+        />
+      </div>
+      <div
+        aria-hidden="true"
+        className="bs2-edge-orn pointer-events-none hidden sm:block absolute right-2 top-4 z-0 opacity-45"
+      >
+        <BotanicalV2SageRight
+          tone="brass"
+          className="w-24 sm:w-32 h-auto bs2-leaf-drift-slow"
+        />
+      </div>
       <div className="bs2-inner max-w-2xl relative z-[1] space-y-6">
-        <BotanicalV2Crest tone="brass" className="w-10 h-8 mx-auto" />
+        <BotanicalV2SpecimenSettle
+          disabled={isEditorMode}
+          fromRotate={-4}
+          delay={0.08}
+          className="flex justify-center"
+        >
+          <BotanicalV2HeroCrown
+            tone="brass"
+            className="w-36 sm:w-48 h-auto bs2-crown-breath"
+          />
+        </BotanicalV2SpecimenSettle>
         <p className="bs2-eyebrow-dark">{eyebrow}</p>
         {message && (
-          <p className="font-body text-sm sm:text-base leading-[1.8] text-[#c9d6cb] break-words">
-            {message}
-          </p>
+          <BotanicalV2CanopyReveal disabled={isEditorMode} delay={0.14}>
+            <p className="font-body text-sm sm:text-base leading-[1.8] text-[#c9d6cb] break-words">
+              {message}
+            </p>
+          </BotanicalV2CanopyReveal>
         )}
         <BotanicalV2Rule tone="brass" />
-        <div className="space-y-2 pt-2">
-          <p className="bs2-font-accent text-xs uppercase tracking-[0.2em] text-[#c9d6cb]">
-            Kami Yang Berbahagia
-          </p>
-          <h2 className="font-display bs2-heading-balance text-3xl sm:text-5xl text-[#f1f5ef] break-words">
-            {signatureHeading}
-          </h2>
-          {monogram && (
-            <p className="bs2-font-accent text-xs tracking-[0.26em] text-[#e2d2ae] pt-1">
-              {monogram}
+        <div className="relative space-y-3 py-4 sm:py-6">
+          <div className="relative z-[1] space-y-2">
+            <p className="bs2-font-accent text-xs uppercase tracking-[0.2em] text-[#c9d6cb]">
+              Kami Yang Berbahagia
             </p>
+            <BotanicalV2CanopyReveal disabled={isEditorMode} delay={0.2}>
+              <h2 className="font-display bs2-heading-balance text-3xl sm:text-5xl text-[#f1f5ef] break-words">
+                {signatureHeading}
+              </h2>
+            </BotanicalV2CanopyReveal>
+          </div>
+          {monogram && (
+            <div className="pt-2 flex justify-center">
+              <div className="relative inline-flex items-center justify-center w-20 h-20 sm:w-24 sm:h-24">
+                <BotanicalV2WreathSeal
+                  tone="brass"
+                  className="pointer-events-none absolute inset-0 w-full h-full object-contain opacity-65 bs2-wreath-pulse"
+                />
+                <p className="relative z-[1] bs2-font-accent text-xs tracking-[0.22em] text-[#e2d2ae]">
+                  {monogram}
+                </p>
+              </div>
+            </div>
           )}
         </div>
         {familyNote && (

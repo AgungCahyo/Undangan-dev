@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import { motion } from "motion/react";
 import { Calendar, ExternalLink, MapPin } from "lucide-react";
 import { invitation } from "@/src/data/invitation";
 import { getBlurDataURL } from "@/src/data/blur-placeholders";
@@ -30,14 +29,26 @@ import {
 } from "@/src/templates/shared/hooks";
 import { TemplateSectionBackdrop } from "@/src/templates/shared/motion-presets";
 import {
+  BotanicalV2BerryTwig,
   BotanicalV2CornerMullion,
   BotanicalV2Crest,
+  BotanicalV2EucalyptusLeft,
   BotanicalV2Rule,
+  BotanicalV2SageRight,
   BotanicalV2SectionHeader,
+  BotanicalV2WreathSeal,
 } from "./BotanicalV2Motifs";
+import {
+  BotanicalV2ApertureFrame,
+  BotanicalV2CanopyReveal,
+  BotanicalV2FoliageSlide,
+  BotanicalV2SeasonTick,
+  BotanicalV2SpecimenSettle,
+} from "./BotanicalV2Motion";
 
 export function BotanicalV2Quote(props: TemplateQuoteProps) {
   const { renderMode = "published" } = useInvitationRuntime();
+  const isEditorMode = renderMode === "editor";
   const text = props.text ?? invitation.quote.quranic;
   const translation = props.translation ?? invitation.quote.quranicTranslation;
   const reference = props.reference ?? invitation.quote.quranicReference;
@@ -59,26 +70,47 @@ export function BotanicalV2Quote(props: TemplateQuoteProps) {
         opacityClass="opacity-20"
       />
       <div className="bs2-inner max-w-3xl relative z-[1]">
-        <div className="bs2-plate px-6 py-9 sm:px-12 sm:py-12 text-center space-y-5 relative">
-          <BotanicalV2Crest tone="sage" className="w-9 h-7 mx-auto" />
-          {text?.trim() && (
-            <p
-              dir={props.dir ?? "auto"}
-              lang={props.lang}
-              className="font-display text-xl sm:text-2xl leading-relaxed text-[#18261d] break-words"
+        <div className="bs2-plate px-6 py-9 sm:px-12 sm:py-12 text-center space-y-5 relative overflow-hidden">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 flex items-center justify-center z-0"
+          >
+            <BotanicalV2WreathSeal
+              tone="sage"
+              className="bs2-quote-wreath w-52 sm:w-72 h-auto opacity-20 bs2-wreath-pulse"
+            />
+          </div>
+          <div className="relative z-[1] space-y-5">
+            <BotanicalV2SpecimenSettle
+              disabled={isEditorMode}
+              fromRotate={-6}
+              delay={0.08}
             >
-              {text}
-            </p>
-          )}
-          <BotanicalV2Rule tone="sage" />
-          {translation?.trim() && (
-            <blockquote className="font-body text-sm sm:text-base italic leading-[1.8] text-[#43574a] max-w-2xl mx-auto break-words">
-              &ldquo;{translation}&rdquo;
-            </blockquote>
-          )}
-          {reference?.trim() && (
-            <p className="bs2-eyebrow pt-1 break-words">{reference}</p>
-          )}
+              <BotanicalV2Crest tone="sage" className="w-10 sm:w-12 h-auto mx-auto" />
+            </BotanicalV2SpecimenSettle>
+            {text?.trim() && (
+              <BotanicalV2CanopyReveal disabled={isEditorMode} delay={0.14}>
+                <p
+                  dir={props.dir ?? "auto"}
+                  lang={props.lang}
+                  className="font-display text-xl sm:text-2xl leading-relaxed text-[#18261d] break-words"
+                >
+                  {text}
+                </p>
+              </BotanicalV2CanopyReveal>
+            )}
+            <BotanicalV2Rule tone="sage" />
+            {translation?.trim() && (
+              <BotanicalV2CanopyReveal disabled={isEditorMode} delay={0.22}>
+                <blockquote className="font-body text-sm sm:text-base italic leading-[1.8] text-[#43574a] max-w-2xl mx-auto break-words">
+                  &ldquo;{translation}&rdquo;
+                </blockquote>
+              </BotanicalV2CanopyReveal>
+            )}
+            {reference?.trim() && (
+              <p className="bs2-eyebrow pt-1 break-words">{reference}</p>
+            )}
+          </div>
         </div>
       </div>
     </section>
@@ -125,56 +157,79 @@ export function BotanicalV2Couple(props: TemplateCoupleProps) {
             const ordinal = idx === 0 ? "01" : "02";
 
             return (
-              <motion.article
+              <BotanicalV2FoliageSlide
                 key={`bs2-person-${idx}`}
-                initial={false}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: "some" }}
-                transition={{
-                  duration: 0.65,
-                  ease: [0.22, 1, 0.36, 1],
-                  delay: isEditorMode ? 0 : idx * 0.08,
-                }}
-                className={`bs2-plate p-5 sm:p-8 flex flex-col gap-5 min-w-0 ${staggerOffset}`}
+                side={idx === 0 ? "left" : "right"}
+                delay={isEditorMode ? 0 : idx * 0.1}
+                disabled={isEditorMode}
+                className={`min-w-0 ${staggerOffset}`}
               >
-                <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
-                  <span className="bs2-eyebrow">{person.roleLabel}</span>
-                  <span className="bs2-font-accent text-xs font-medium tracking-[0.16em] text-[#6a562d] bs2-tabular">
-                    {ordinal}
-                  </span>
-                </div>
+                <article className="bs2-plate relative overflow-hidden p-5 sm:p-8 flex flex-col gap-5 min-w-0">
+                  <BotanicalV2SpecimenSettle
+                    disabled={isEditorMode}
+                    fromRotate={idx === 0 ? -8 : 8}
+                    delay={isEditorMode ? 0 : 0.22 + idx * 0.08}
+                    className={`bs2-edge-orn pointer-events-none hidden sm:block absolute bottom-2 z-0 opacity-22 ${
+                      idx === 0 ? "-left-4" : "-right-4"
+                    }`}
+                  >
+                    {idx === 0 ? (
+                      <BotanicalV2EucalyptusLeft
+                        tone="sage"
+                        className="w-20 h-auto bs2-leaf-drift"
+                      />
+                    ) : (
+                      <BotanicalV2SageRight
+                        tone="sage"
+                        className="w-20 h-auto bs2-leaf-drift-slow"
+                      />
+                    )}
+                  </BotanicalV2SpecimenSettle>
 
-                <div
-                  className={`relative w-full overflow-hidden border border-[#18261d]/12 bg-[#dce4da] ${
-                    mediaCss.hasAspectOverride ? "" : "aspect-[3/4]"
-                  }`}
-                  style={
-                    mediaCss.hasAspectOverride
-                      ? { aspectRatio: mediaCss.containerStyle.aspectRatio }
-                      : undefined
-                  }
-                >
-                  {person.photo ? (
-                    <Image
-                      src={person.photo}
-                      alt={person.displayName}
-                      fill
-                      unoptimized={shouldUseUnoptimizedImage(person.photo)}
-                      style={mediaCss.imgStyle}
-                      className="object-cover object-top bs2-image-filter"
-                      sizes="(max-width: 768px) 92vw, 420px"
-                      placeholder={getBlurDataURL(person.photo) ? "blur" : "empty"}
-                      blurDataURL={getBlurDataURL(person.photo)}
-                    />
-                  ) : (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#e7ede5] px-4 text-center">
-                      <span className="font-display text-5xl italic text-[#486853]">
-                        {person.displayName.charAt(0).toUpperCase() || "♡"}
-                      </span>
-                      <span className="bs2-eyebrow">Potret Mempelai</span>
+                  <div className="relative z-[1] flex items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
+                    <span className="bs2-eyebrow">{person.roleLabel}</span>
+                    <span className="bs2-font-accent text-xs font-medium tracking-[0.16em] text-[#6a562d] bs2-tabular">
+                      {ordinal}
+                    </span>
+                  </div>
+
+                  <BotanicalV2ApertureFrame
+                    disabled={isEditorMode}
+                    delay={isEditorMode ? 0 : 0.12 + idx * 0.08}
+                    className={`relative z-[1] w-full border border-[#18261d]/12 bg-[#dce4da] ${
+                      mediaCss.hasAspectOverride ? "" : "aspect-[3/4]"
+                    }`}
+                  >
+                    <div
+                      className="relative h-full w-full"
+                      style={
+                        mediaCss.hasAspectOverride
+                          ? { aspectRatio: mediaCss.containerStyle.aspectRatio }
+                          : undefined
+                      }
+                    >
+                      {person.photo ? (
+                        <Image
+                          src={person.photo}
+                          alt={person.displayName}
+                          fill
+                          unoptimized={shouldUseUnoptimizedImage(person.photo)}
+                          style={mediaCss.imgStyle}
+                          className="object-cover object-top bs2-image-filter"
+                          sizes="(max-width: 768px) 92vw, 420px"
+                          placeholder={getBlurDataURL(person.photo) ? "blur" : "empty"}
+                          blurDataURL={getBlurDataURL(person.photo)}
+                        />
+                      ) : (
+                        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#e7ede5] px-4 text-center">
+                          <span className="font-display text-5xl italic text-[#486853]">
+                            {person.displayName.charAt(0).toUpperCase() || "♡"}
+                          </span>
+                          <span className="bs2-eyebrow">Potret Mempelai</span>
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
+                  </BotanicalV2ApertureFrame>
 
                 <div className="space-y-2.5 min-w-0 text-center">
                   <h3 className="font-display bs2-heading-balance text-3xl sm:text-4xl text-[#18261d] leading-[1.12] break-words">
@@ -211,7 +266,8 @@ export function BotanicalV2Couple(props: TemplateCoupleProps) {
                     </div>
                   )}
                 </div>
-              </motion.article>
+                </article>
+              </BotanicalV2FoliageSlide>
             );
           })}
         </div>
@@ -222,6 +278,7 @@ export function BotanicalV2Couple(props: TemplateCoupleProps) {
 
 export function BotanicalV2Events(props: TemplateEventDetailsProps) {
   const { renderMode = "published" } = useInvitationRuntime();
+  const isEditorMode = renderMode === "editor";
   const {
     sectionLabel,
     layoutVariant,
@@ -400,14 +457,26 @@ export function BotanicalV2Events(props: TemplateEventDetailsProps) {
                 Boolean(t.label?.trim() || t.value?.trim())
               );
               return (
-                <article
+                <BotanicalV2FoliageSlide
                   key={`${ev.id}-${idx}`}
-                  className="bs2-plate p-6 sm:p-8 flex flex-col justify-between gap-5 min-w-0"
+                  side={idx % 2 === 0 ? "left" : "right"}
+                  delay={isEditorMode ? 0 : idx * 0.09}
+                  disabled={isEditorMode}
+                  className="min-w-0 h-full"
                 >
-                  <div className="space-y-4">
-                    <div className="flex items-start justify-between gap-4 border-b border-[var(--border)] pb-4">
-                      <div className="space-y-1 min-w-0">
-                        <p className="bs2-eyebrow">{ev.title || "Acara"}</p>
+                  <article className="bs2-plate relative overflow-hidden p-6 sm:p-8 flex flex-col justify-between gap-5 min-w-0 h-full">
+                    <BotanicalV2SpecimenSettle
+                      disabled={isEditorMode}
+                      fromRotate={idx % 2 === 0 ? -7 : 7}
+                      delay={isEditorMode ? 0 : 0.2 + idx * 0.06}
+                      className="pointer-events-none absolute bottom-16 sm:bottom-20 right-3 z-0 opacity-28"
+                    >
+                      <BotanicalV2BerryTwig tone="sage" className="w-11 sm:w-13 h-auto" />
+                    </BotanicalV2SpecimenSettle>
+                    <div className="relative z-[1] space-y-4">
+                      <div className="flex items-start justify-between gap-4 border-b border-[var(--border)] pb-4">
+                        <div className="space-y-1 min-w-0">
+                          <p className="bs2-eyebrow">{ev.title || "Acara"}</p>
                         {ev.dayName && (
                           <p className="font-body text-xs text-[#5c7063]">
                             {ev.dayName}
@@ -479,7 +548,8 @@ export function BotanicalV2Events(props: TemplateEventDetailsProps) {
                       </a>
                     </div>
                   )}
-                </article>
+                  </article>
+                </BotanicalV2FoliageSlide>
               );
             })}
           </div>
@@ -504,6 +574,7 @@ export function BotanicalV2Events(props: TemplateEventDetailsProps) {
 export function BotanicalV2Countdown(props: TemplateCountdownProps) {
   const { renderMode, displayDate, pastMessage, time } =
     useCountdownTimer(props);
+  const isEditorMode = renderMode === "editor";
 
   const units =
     time && !time.isUnset && !time.isPast
@@ -523,12 +594,26 @@ export function BotanicalV2Countdown(props: TemplateCountdownProps) {
       className="bs2-surface-cypress bs2-section relative overflow-x-clip"
     >
       <BotanicalV2CornerMullion tone="brass" />
+      <div
+        aria-hidden="true"
+        className="bs2-edge-orn pointer-events-none hidden md:block absolute left-3 bottom-3 z-0 opacity-32"
+      >
+        <BotanicalV2EucalyptusLeft tone="brass" className="w-24 h-auto bs2-leaf-drift" />
+      </div>
+      <div
+        aria-hidden="true"
+        className="bs2-edge-orn pointer-events-none hidden md:block absolute right-3 top-3 z-0 opacity-32"
+      >
+        <BotanicalV2SageRight tone="brass" className="w-24 h-auto bs2-leaf-drift-slow" />
+      </div>
       <div className="bs2-inner max-w-3xl relative z-[1] text-center space-y-6">
         <p className="bs2-eyebrow-dark">Menuju Hari Bahagia</p>
         {displayDate && (
-          <h2 className="font-display text-2xl sm:text-4xl text-[#f1f5ef] bs2-tabular">
-            {displayDate}
-          </h2>
+          <BotanicalV2CanopyReveal disabled={isEditorMode}>
+            <h2 className="font-display text-2xl sm:text-4xl text-[#f1f5ef] bs2-tabular">
+              {displayDate}
+            </h2>
+          </BotanicalV2CanopyReveal>
         )}
         <BotanicalV2Rule tone="brass" />
 
@@ -543,9 +628,11 @@ export function BotanicalV2Countdown(props: TemplateCountdownProps) {
             data-kn-role="botanical-countdown-grid"
             className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-5 pt-2"
           >
-            {units.map((u) => (
-              <div
+            {units.map((u, idx) => (
+              <BotanicalV2SeasonTick
                 key={u.label}
+                index={idx}
+                disabled={isEditorMode}
                 className="border border-[#e2d2ae]/38 bg-[#16291e]/75 py-5 px-3 rounded-[4px]"
               >
                 <p className="font-display text-4xl sm:text-5xl text-[#f1f5ef] bs2-tabular leading-none">
@@ -554,7 +641,7 @@ export function BotanicalV2Countdown(props: TemplateCountdownProps) {
                 <p className="bs2-font-accent text-[11px] uppercase tracking-[0.2em] text-[#e2d2ae] mt-2.5">
                   {u.label}
                 </p>
-              </div>
+              </BotanicalV2SeasonTick>
             ))}
           </div>
         ) : (
@@ -701,35 +788,39 @@ export function BotanicalV2Gallery(props: TemplateGalleryProps) {
             {gallery.map((item, idx) => {
               const isLead = gallery.length >= 3 && idx === 0;
               return (
-                <button
+                <BotanicalV2ApertureFrame
                   key={`${item.id}-${idx}`}
-                  type="button"
-                  data-kn-hero={isLead ? "true" : undefined}
-                  onClick={() => setSelectedIndex(idx)}
                   disabled={isEditorMode}
-                  className={`group bs2-plate p-2 text-left cursor-pointer ${
-                    isLead ? "sm:col-span-2 bs2-gallery-lead" : ""
-                  }`}
+                  delay={isEditorMode ? 0 : Math.min(idx * 0.06, 0.24)}
+                  className={isLead ? "sm:col-span-2 bs2-gallery-lead" : ""}
                 >
-                  <div
-                    className={`relative w-full overflow-hidden bg-[#dce4da] ${
-                      isLead ? "aspect-[16/9]" : "aspect-[4/5]"
-                    }`}
+                  <button
+                    type="button"
+                    data-kn-hero={isLead ? "true" : undefined}
+                    onClick={() => setSelectedIndex(idx)}
+                    disabled={isEditorMode}
+                    className="group bs2-plate p-2 text-left cursor-pointer w-full"
                   >
-                    <Image
-                      src={item.src}
-                      alt={item.alt || `Foto ${idx + 1}`}
-                      fill
-                      unoptimized={shouldUseUnoptimizedImage(item.src)}
-                      className="object-cover bs2-image-filter transition-transform duration-500 group-hover:scale-[1.03]"
-                      sizes={
-                        isLead
-                          ? "(max-width: 1024px) 100vw, 960px"
-                          : "(max-width: 640px) 100vw, 480px"
-                      }
-                    />
-                  </div>
-                </button>
+                    <div
+                      className={`relative w-full overflow-hidden bg-[#dce4da] ${
+                        isLead ? "aspect-[16/9]" : "aspect-[4/5]"
+                      }`}
+                    >
+                      <Image
+                        src={item.src}
+                        alt={item.alt || `Foto ${idx + 1}`}
+                        fill
+                        unoptimized={shouldUseUnoptimizedImage(item.src)}
+                        className="object-cover bs2-image-filter transition-transform duration-500 group-hover:scale-[1.03]"
+                        sizes={
+                          isLead
+                            ? "(max-width: 1024px) 100vw, 960px"
+                            : "(max-width: 640px) 100vw, 480px"
+                        }
+                      />
+                    </div>
+                  </button>
+                </BotanicalV2ApertureFrame>
               );
             })}
           </div>

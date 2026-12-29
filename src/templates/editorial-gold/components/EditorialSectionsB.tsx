@@ -5,7 +5,6 @@ import { motion, AnimatePresence } from "motion/react";
 import { ChevronLeft, ChevronRight, Pin } from "lucide-react";
 import { invitation } from "@/src/data/invitation";
 import { useInvitationRuntime } from "@/src/context/InvitationRuntimeContext";
-import { easeOut, fadeUp, viewportOnce } from "@/src/lib/motion";
 import { formatEventDate } from "@/src/lib/event-date";
 import { ATTENDANCE_OPTIONS } from "@/src/types/rsvp";
 import type {
@@ -24,12 +23,22 @@ import {
   useRsvpController,
   useWishesController,
 } from "@/src/templates/shared/hooks";
-import { EditorialFolioHeader } from "./EditorialMotifs";
+import {
+  EditorialBotanicalDivider,
+  EditorialCardFlourish,
+  EditorialFoilMistLayer,
+  EditorialFolioHeader,
+  EditorialWreathSeal,
+} from "./EditorialMotifs";
+import {
+  EditorialAccentSettle,
+  EditorialMaskReveal,
+  EditorialRhythmItem,
+} from "./EditorialMotion";
 import { TemplateSectionBackdrop } from "@/src/templates/shared/motion-presets";
 
 export function EditorialStory(props: TemplateStoryProps) {
   const { renderMode = "published" } = useInvitationRuntime();
-  const isEditorMode = renderMode === "editor";
   const items: NonNullable<TemplateStoryProps["items"]> = props.items ?? invitation.story;
   const sectionLabel = props.sectionLabel ?? "Kisah Kami";
   const subtitle =
@@ -49,7 +58,12 @@ export function EditorialStory(props: TemplateStoryProps) {
         opacityClass="opacity-18"
       />
       <div className="section-inner max-w-4xl relative z-[1]">
-        <EditorialFolioHeader folio="04" title={sectionLabel} subtitle={subtitle} />
+        <EditorialFolioHeader
+          folio="04"
+          title={sectionLabel}
+          subtitle={subtitle}
+          dividerVariant="botanical"
+        />
 
         {items.length === 0 ? (
           <p className="border-t border-[var(--border)] py-8 text-center font-body text-sm text-[var(--text-secondary)]">
@@ -61,97 +75,23 @@ export function EditorialStory(props: TemplateStoryProps) {
             className="relative border-l border-[var(--border)] pl-5 sm:pl-8 space-y-10 max-w-2xl mx-auto"
           >
             {items.map((item, idx) => (
-              <motion.article
+              <EditorialRhythmItem
                 key={item.id ?? `${item.title}-${idx}`}
-                initial={isEditorMode ? false : "hidden"}
-                whileInView="visible"
-                viewport={viewportOnce}
-                variants={fadeUp}
-                transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.08 }}
-                data-kn-role="editorial-story-row"
-                className="relative space-y-2.5 min-w-0"
+                delay={idx * 0.08}
+                x={-12}
+                y={12}
               >
-                <span
-                  aria-hidden="true"
-                  className="absolute -left-[25px] sm:-left-[37px] top-1.5 h-2.5 w-2.5 rotate-45 border border-[var(--accent)] bg-[var(--bg-primary)]"
-                />
-                <div className="flex items-baseline gap-3">
-                  <span className="font-mono text-xs text-[var(--accent)]">
-                    {String(idx + 1).padStart(2, "0")}
-                  </span>
-                  {item.date && <time className="eyebrow">{item.date}</time>}
-                </div>
-                <h3 className="font-display text-2xl sm:text-[1.75rem] text-[var(--text-primary)] break-words">
-                  {item.title || "Momen"}
-                </h3>
-                {item.description && (
-                  <p className="font-body text-sm md:text-[0.95rem] leading-relaxed text-[var(--text-secondary)] break-words">
-                    {item.description}
-                  </p>
-                )}
-              </motion.article>
-            ))}
-          </div>
-        ) : layoutVariant === "stacked" ? (
-          <div
-            data-kn-story-layout="stacked"
-            className="max-w-2xl mx-auto text-center divide-y divide-[var(--border)] border-t border-[var(--border)]"
-          >
-            {items.map((item, idx) => (
-              <motion.article
-                key={item.id ?? `${item.title}-${idx}`}
-                initial={isEditorMode ? false : "hidden"}
-                whileInView="visible"
-                viewport={viewportOnce}
-                variants={fadeUp}
-                transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.08 }}
-                data-kn-role="editorial-story-row"
-                className="py-9 space-y-3 min-w-0"
-              >
-                {item.date && <time className="eyebrow block">{item.date}</time>}
-                <h3 className="font-display text-2xl sm:text-[1.85rem] text-[var(--text-primary)] break-words">
-                  {item.title || "Momen"}
-                </h3>
-                <span className="block w-10 h-px bg-[var(--accent)] mx-auto" aria-hidden="true" />
-                {item.description && (
-                  <p className="font-body text-sm md:text-[0.95rem] leading-relaxed text-[var(--text-secondary)] break-words">
-                    {item.description}
-                  </p>
-                )}
-              </motion.article>
-            ))}
-          </div>
-        ) : (
-          <div
-            data-kn-story-layout="alternating"
-            className="border-t border-[var(--border)] divide-y divide-[var(--border)]"
-          >
-            {items.map((item, idx) => (
-              <motion.article
-                key={item.id ?? `${item.title}-${idx}`}
-                initial={isEditorMode ? false : "hidden"}
-                whileInView="visible"
-                viewport={viewportOnce}
-                variants={fadeUp}
-                transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.08 }}
-                data-kn-role="editorial-story-row"
-                className={`py-8 md:py-10 grid grid-cols-1 gap-4 md:gap-10 items-baseline min-w-0 ${
-                  idx % 2 === 1
-                    ? "md:grid-cols-[0.7fr_0.3fr] md:text-right"
-                    : "md:grid-cols-[0.3fr_0.7fr]"
-                }`}
-              >
-                <div
-                  className={`flex items-baseline gap-3 ${
-                    idx % 2 === 1 ? "md:order-2 md:justify-end" : ""
-                  }`}
-                >
-                  <span className="font-mono text-xs text-[var(--accent)]">
-                    {String(idx + 1).padStart(2, "0")}
-                  </span>
-                  {item.date && <time className="eyebrow">{item.date}</time>}
-                </div>
-                <div className={`space-y-2.5 min-w-0 ${idx % 2 === 1 ? "md:order-1" : ""}`}>
+                <article data-kn-role="editorial-story-row" className="relative space-y-2.5 min-w-0">
+                  <span
+                    aria-hidden="true"
+                    className="absolute -left-[25px] sm:-left-[37px] top-1.5 h-2.5 w-2.5 rotate-45 border border-[var(--accent)] bg-[var(--bg-primary)]"
+                  />
+                  <div className="flex items-baseline gap-3">
+                    <span className="font-mono text-xs text-[var(--accent)]">
+                      {String(idx + 1).padStart(2, "0")}
+                    </span>
+                    {item.date && <time className="eyebrow">{item.date}</time>}
+                  </div>
                   <h3 className="font-display text-2xl sm:text-[1.75rem] text-[var(--text-primary)] break-words">
                     {item.title || "Momen"}
                   </h3>
@@ -160,8 +100,80 @@ export function EditorialStory(props: TemplateStoryProps) {
                       {item.description}
                     </p>
                   )}
-                </div>
-              </motion.article>
+                </article>
+              </EditorialRhythmItem>
+            ))}
+          </div>
+        ) : layoutVariant === "stacked" ? (
+          <div
+            data-kn-story-layout="stacked"
+            className="max-w-2xl mx-auto text-center divide-y divide-[var(--border)] border-t border-[var(--border)]"
+          >
+            {items.map((item, idx) => (
+              <EditorialRhythmItem
+                key={item.id ?? `${item.title}-${idx}`}
+                delay={idx * 0.08}
+                y={16}
+              >
+                <article data-kn-role="editorial-story-row" className="py-9 space-y-3 min-w-0">
+                  {item.date && <time className="eyebrow block">{item.date}</time>}
+                  <h3 className="font-display text-2xl sm:text-[1.85rem] text-[var(--text-primary)] break-words">
+                    {item.title || "Momen"}
+                  </h3>
+                  <div className="max-w-[180px] mx-auto">
+                    <EditorialBotanicalDivider variant="botanical" className="w-24 sm:w-28 opacity-80" />
+                  </div>
+                  {item.description && (
+                    <p className="font-body text-sm md:text-[0.95rem] leading-relaxed text-[var(--text-secondary)] break-words">
+                      {item.description}
+                    </p>
+                  )}
+                </article>
+              </EditorialRhythmItem>
+            ))}
+          </div>
+        ) : (
+          <div
+            data-kn-story-layout="alternating"
+            className="border-t border-[var(--border)] divide-y divide-[var(--border)]"
+          >
+            {items.map((item, idx) => (
+              <EditorialRhythmItem
+                key={item.id ?? `${item.title}-${idx}`}
+                delay={idx * 0.08}
+                x={idx % 2 === 1 ? 18 : -18}
+                y={10}
+              >
+                <article
+                  data-kn-role="editorial-story-row"
+                  className={`py-8 md:py-10 grid grid-cols-1 gap-4 md:gap-10 items-baseline min-w-0 ${
+                    idx % 2 === 1
+                      ? "md:grid-cols-[0.7fr_0.3fr] md:text-right"
+                      : "md:grid-cols-[0.3fr_0.7fr]"
+                  }`}
+                >
+                  <div
+                    className={`flex items-baseline gap-3 ${
+                      idx % 2 === 1 ? "md:order-2 md:justify-end" : ""
+                    }`}
+                  >
+                    <span className="font-mono text-xs text-[var(--accent)]">
+                      {String(idx + 1).padStart(2, "0")}
+                    </span>
+                    {item.date && <time className="eyebrow">{item.date}</time>}
+                  </div>
+                  <div className={`space-y-2.5 min-w-0 ${idx % 2 === 1 ? "md:order-1" : ""}`}>
+                    <h3 className="font-display text-2xl sm:text-[1.75rem] text-[var(--text-primary)] break-words">
+                      {item.title || "Momen"}
+                    </h3>
+                    {item.description && (
+                      <p className="font-body text-sm md:text-[0.95rem] leading-relaxed text-[var(--text-secondary)] break-words">
+                        {item.description}
+                      </p>
+                    )}
+                  </div>
+                </article>
+              </EditorialRhythmItem>
             ))}
           </div>
         )}
@@ -413,8 +425,9 @@ export function EditorialWishes(props: TemplateWishesProps) {
             {w.pinnedWishes.map((wish) => (
               <div
                 key={wish.id}
-                className="border border-[var(--accent)]/40 bg-[var(--bg-primary)] px-6 py-6"
+                className="relative overflow-hidden border border-[var(--accent)]/40 bg-[var(--bg-primary)] px-6 py-6"
               >
+                <EditorialCardFlourish corner="bottom-right" className="w-16 opacity-45" />
                 <div className="flex items-center gap-1.5 mb-3 text-[var(--accent)]">
                   <Pin size={12} />
                   <span className="eyebrow">Ucapan Keluarga</span>
@@ -638,7 +651,6 @@ export function EditorialClosing({
   monogram = "",
 }: TemplateClosingProps) {
   const { renderMode = "published" } = useInvitationRuntime();
-  const isEditorMode = renderMode === "editor";
   const displayMonogram = monogram.trim() || "♡";
   const displayHeading = signatureHeading.trim() || "Mempelai Berbahagia";
 
@@ -646,35 +658,44 @@ export function EditorialClosing({
     <section
       id="closing"
       data-kn-render-mode={renderMode}
-      className="section bg-[var(--bg-secondary)] overflow-x-clip border-t border-[var(--border-subtle)]"
+      className="relative section bg-[var(--bg-secondary)] overflow-x-clip border-t border-[var(--border-subtle)]"
     >
-      <div className="section-inner max-w-2xl text-center">
-        <motion.div
-          initial={isEditorMode ? false : "hidden"}
-          whileInView="visible"
-          viewport={viewportOnce}
-          variants={fadeUp}
-          transition={easeOut}
-          className="space-y-7"
-        >
-          {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-          {message && (
-            <p className="font-display italic text-lg sm:text-xl leading-relaxed text-[var(--text-secondary)] max-w-md mx-auto break-words">
-              {message}
-            </p>
+      <EditorialFoilMistLayer className="opacity-30" />
+      <div className="section-inner max-w-2xl text-center relative z-[1]">
+        <div className="space-y-7">
+          {eyebrow && (
+            <EditorialMaskReveal from="center">
+              <p className="eyebrow">{eyebrow}</p>
+            </EditorialMaskReveal>
           )}
-          <div className="flex items-center justify-center gap-4" aria-hidden="true">
-            <span className="w-12 h-px bg-[var(--border)]" />
-            <span className="font-display text-2xl tracking-[0.14em] text-[var(--accent)]">
-              {displayMonogram}
-            </span>
-            <span className="w-12 h-px bg-[var(--border)]" />
+          {message && (
+            <EditorialRhythmItem delay={0.1} y={12}>
+              <p className="font-display italic text-lg sm:text-xl leading-relaxed text-[var(--text-secondary)] max-w-md mx-auto break-words">
+                {message}
+              </p>
+            </EditorialRhythmItem>
+          )}
+          <EditorialAccentSettle delay={0.16} tilt={-5} className="py-1">
+            <EditorialWreathSeal className="w-36 h-36 sm:w-44 sm:h-44">
+              <span className="font-display text-2xl sm:text-3xl tracking-[0.14em] text-[var(--accent)]">
+                {displayMonogram}
+              </span>
+            </EditorialWreathSeal>
+          </EditorialAccentSettle>
+          <div className="max-w-xs mx-auto">
+            <EditorialBotanicalDivider variant="lozenge" className="w-28 sm:w-36" />
           </div>
-          <h2 className="font-display text-[clamp(2rem,5vw,3.5rem)] leading-tight text-[var(--text-primary)] break-words">
-            {displayHeading}
-          </h2>
-          {familyNote && <p className="eyebrow break-words">{familyNote}</p>}
-        </motion.div>
+          <EditorialMaskReveal from="bottom" delay={0.2}>
+            <h2 className="font-display text-[clamp(2rem,5vw,3.5rem)] leading-tight text-[var(--text-primary)] break-words">
+              {displayHeading}
+            </h2>
+          </EditorialMaskReveal>
+          {familyNote && (
+            <EditorialRhythmItem delay={0.26} y={8}>
+              <p className="eyebrow break-words">{familyNote}</p>
+            </EditorialRhythmItem>
+          )}
+        </div>
       </div>
     </section>
   );

@@ -11,6 +11,44 @@ export const classicBurgundyV2BaseCss = `
   to { transform: translateX(18px); opacity: 0; }
 }
 
+@keyframes kn-tpl-classic-burgundy-v2-melati-sway {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(0, -5px, 0) rotate(1.4deg); }
+}
+
+@keyframes kn-tpl-classic-burgundy-v2-crest-gleam {
+  0%, 100% { transform: scale(1); filter: brightness(1); }
+  50% { transform: scale(1.028); filter: brightness(1.1); }
+}
+
+@keyframes kn-tpl-classic-burgundy-v2-seal-breathe {
+  0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.92; }
+  50% { transform: scale(1.03) rotate(-1.5deg); opacity: 1; }
+}
+
+${NS} .bk-melati-sway {
+  animation: kn-tpl-classic-burgundy-v2-melati-sway 9s ease-in-out infinite;
+  will-change: transform;
+}
+
+${NS} .bk-crest-gleam {
+  animation: kn-tpl-classic-burgundy-v2-crest-gleam 7.5s ease-in-out infinite;
+  will-change: transform, filter;
+}
+
+${NS} .bk-seal-breathe {
+  animation: kn-tpl-classic-burgundy-v2-seal-breathe 8.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ${NS} .bk-melati-sway,
+  ${NS} .bk-crest-gleam,
+  ${NS} .bk-seal-breathe {
+    animation: none;
+  }
+}
+
 ${NS} {
   --bk-burgundy: #260c11;
   --bk-burgundy-elev: #341118;
@@ -380,5 +418,34 @@ ${NS}[data-inv-viewport="mobile"] .bk-diptych-row-reverse {
 
 ${NS}[data-inv-viewport="mobile"] .bk-tapestry-wide {
   grid-column: span 1 / span 1;
+}
+
+${NS}[data-inv-viewport="mobile"] .bk-edge-orn {
+  display: none !important;
+}
+
+${NS}[data-inv-viewport="mobile"] .bk-cover-grid {
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 1rem !important;
+}
+
+${NS}[data-inv-viewport="mobile"] .bk-cover-copy {
+  align-items: center !important;
+  text-align: center !important;
+}
+
+${NS}[data-inv-viewport="mobile"] .bk-cover-title {
+  font-size: 1.9rem !important;
+  line-height: 1.1 !important;
+}
+
+${NS}[data-inv-viewport="mobile"] .bk-cover-crest {
+  align-self: center !important;
+}
+
+${NS}[data-inv-viewport="mobile"] .bk-cover-rule {
+  justify-content: center !important;
+  margin-left: auto;
+  margin-right: auto;
 }
 `;

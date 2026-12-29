@@ -230,11 +230,47 @@ export const theMagazineBaseCss = `
   gap: clamp(1rem, 2.5vw, 2.5rem);
 }
 
+@keyframes kn-tpl-the-magazine-ribbon-sway {
+  0%, 100% { transform: rotate(-1deg) translate3d(0, 0, 0); }
+  50% { transform: rotate(1.6deg) translate3d(0, 3px, 0); }
+}
+
+@keyframes kn-tpl-the-magazine-etching-breathe {
+  0%, 100% { transform: scale(1) translate3d(0, 0, 0); opacity: 0.72; }
+  50% { transform: scale(1.028) translate3d(0, -3px, 0); opacity: 0.9; }
+}
+
+@keyframes kn-tpl-the-magazine-seal-turn {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.kn-tpl-the-magazine .mg-ribbon-sway {
+  transform-origin: top center;
+  animation: kn-tpl-the-magazine-ribbon-sway 7.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.kn-tpl-the-magazine .mg-etching-breathe {
+  animation: kn-tpl-the-magazine-etching-breathe 9.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.kn-tpl-the-magazine .mg-seal-turn {
+  animation: kn-tpl-the-magazine-seal-turn 42s linear infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .kn-tpl-the-magazine .mg-btn-ink,
   .kn-tpl-the-magazine .mg-btn-line,
   .kn-tpl-the-magazine .mg-input {
     transition: none;
+  }
+  .kn-tpl-the-magazine .mg-ribbon-sway,
+  .kn-tpl-the-magazine .mg-etching-breathe,
+  .kn-tpl-the-magazine .mg-seal-turn {
+    animation: none;
   }
 }
 `;
@@ -356,5 +392,24 @@ export const theMagazineResponsiveCss = `
 }
 .kn-tpl-the-magazine[data-inv-viewport="mobile"] .mg-btn-ink {
   width: 100%;
+}
+.kn-tpl-the-magazine[data-inv-viewport="mobile"] .mg-edge-orn {
+  display: none !important;
+}
+.kn-tpl-the-magazine[data-inv-viewport="mobile"] .mg-closing-row {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.kn-tpl-the-magazine[data-inv-viewport="mobile"] .mg-closing-heading {
+  font-size: 2.5rem !important;
+  line-height: 0.98 !important;
+}
+.kn-tpl-the-magazine[data-inv-viewport="mobile"] .mg-gift-row {
+  flex-direction: column;
+  align-items: stretch;
+}
+.kn-tpl-the-magazine[data-inv-viewport="mobile"],
+.kn-tpl-the-magazine[data-inv-viewport="mobile"] section {
+  overflow-x: hidden;
 }
 `;

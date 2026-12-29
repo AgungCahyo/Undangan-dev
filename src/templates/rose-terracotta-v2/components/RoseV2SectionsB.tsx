@@ -23,11 +23,21 @@ import {
 } from "@/src/templates/shared/hooks";
 import { TemplateSectionBackdrop } from "@/src/templates/shared/motion-presets";
 import {
+  RoseV2ArchCrown,
+  RoseV2ClayWaxSeal,
+  RoseV2OliveBranchLeft,
   RoseV2OliveDivider,
-  RoseV2OliveSprig,
+  RoseV2PetalCluster,
+  RoseV2RanunculusRight,
+  RoseV2RoseRibbon,
   RoseV2SectionHeader,
   RoseV2TerracottaCorner,
 } from "./RoseV2Motifs";
+import {
+  RoseV2ClayStampSettle,
+  RoseV2PetalFloat,
+  RoseV2TerracottaSlide,
+} from "./RoseV2Motion";
 
 export function RoseV2Story(props: TemplateStoryProps) {
   const { renderMode = "published" } = useInvitationRuntime();
@@ -56,6 +66,8 @@ export function RoseV2Story(props: TemplateStoryProps) {
           eyebrow="Jejak Langkah"
           title={sectionLabel}
           subtitle={props.subtitle}
+          showDivider
+          useCeramicDivider
         />
 
         {items.length === 0 ? (
@@ -125,26 +137,32 @@ export function RoseV2Story(props: TemplateStoryProps) {
             {items.map((item, idx) => {
               const alignRight = idx % 2 === 1;
               return (
-                <article
+                <RoseV2TerracottaSlide
                   key={`${"id" in item && item.id ? item.id : item.title}-${idx}`}
-                  className={`rt2-stationery-card p-6 sm:p-8 space-y-2 max-w-xl ${
-                    alignRight ? "md:ml-auto md:text-right" : ""
-                  }`}
+                  from={alignRight ? "right" : "left"}
+                  delay={idx * 0.06}
+                  className={alignRight ? "md:ml-auto max-w-xl" : "max-w-xl"}
                 >
-                  {item.date && (
-                    <time className="rt2-eyebrow block rt2-tabular">
-                      {item.date}
-                    </time>
-                  )}
-                  <h3 className="font-display text-2xl text-[#2f1d18] break-words">
-                    {item.title}
-                  </h3>
-                  {item.description && (
-                    <p className="font-body text-sm sm:text-base text-[#5b4139] leading-relaxed break-words">
-                      {item.description}
-                    </p>
-                  )}
-                </article>
+                  <article
+                    className={`rt2-stationery-card p-6 sm:p-8 space-y-2 ${
+                      alignRight ? "md:text-right" : ""
+                    }`}
+                  >
+                    {item.date && (
+                      <time className="rt2-eyebrow block rt2-tabular">
+                        {item.date}
+                      </time>
+                    )}
+                    <h3 className="font-display text-2xl text-[#2f1d18] break-words">
+                      {item.title}
+                    </h3>
+                    {item.description && (
+                      <p className="font-body text-sm sm:text-base text-[#5b4139] leading-relaxed break-words">
+                        {item.description}
+                      </p>
+                    )}
+                  </article>
+                </RoseV2TerracottaSlide>
               );
             })}
           </div>
@@ -190,13 +208,19 @@ export function RoseV2RSVP(props: TemplateRSVPProps) {
       className="rt2-surface-sand rt2-section relative overflow-x-clip"
     >
       <div className="rt2-inner max-w-2xl">
+        <div className="flex justify-center mb-3">
+          <RoseV2ClayStampSettle>
+            <RoseV2ClayWaxSeal className="w-12 h-12 sm:w-14 sm:h-14" />
+          </RoseV2ClayStampSettle>
+        </div>
         <RoseV2SectionHeader
           eyebrow="Reservasi Tamu"
           title={title}
           subtitle={subtitle}
         />
 
-        <div className="rt2-stationery-card p-6 sm:p-10">
+        <RoseV2TerracottaSlide from="up">
+          <div className="rt2-stationery-card p-6 sm:p-10">
           {submitted ? (
             <div className="text-center space-y-4 py-6">
               <div className="w-12 h-12 mx-auto rounded-full border border-[#425437]/45 flex items-center justify-center text-[#425437]">
@@ -333,6 +357,7 @@ export function RoseV2RSVP(props: TemplateRSVPProps) {
             </form>
           )}
         </div>
+      </RoseV2TerracottaSlide>
       </div>
     </section>
   );
@@ -372,8 +397,12 @@ export function RoseV2Wishes(props: TemplateWishesProps) {
       data-kn-template-component="rose-wishes"
       className="rt2-surface-limewash rt2-section relative overflow-x-clip"
     >
-      <div className="rt2-inner max-w-3xl space-y-12">
-        <RoseV2SectionHeader eyebrow="Buku Tamu" title={title} />
+      <RoseV2PetalCluster
+        drift
+        className="rt2-edge-orn hidden sm:block absolute top-10 -right-8 w-52 h-auto opacity-22 pointer-events-none"
+      />
+      <div className="rt2-inner max-w-3xl space-y-12 relative z-[1]">
+        <RoseV2SectionHeader eyebrow="Buku Tamu" title={title} showDivider />
 
         {!unavailable && (
           <form
@@ -498,6 +527,7 @@ export function RoseV2DigitalGift(props: TemplateDigitalGiftProps) {
       className="rt2-surface-sand rt2-section relative overflow-x-clip"
     >
       <div className="rt2-inner max-w-2xl text-center space-y-6">
+        <RoseV2RoseRibbon className="mb-1 opacity-88" />
         <RoseV2SectionHeader
           eyebrow="Tali Asih"
           title={title}
@@ -575,7 +605,7 @@ export function RoseV2Closing(props: TemplateClosingProps) {
       className="rt2-surface-terracotta rt2-section relative overflow-x-clip text-center"
     >
       <RoseV2TerracottaCorner tone="cream" />
-      <div className="rt2-inner max-w-2xl relative z-[1] space-y-6">
+      <RoseV2PetalFloat className="rt2-inner max-w-2xl relative z-[1] space-y-6">
         <RoseV2OliveDivider tone="cream" />
         <p className="rt2-eyebrow-dark">{eyebrow}</p>
         {message && (
@@ -583,18 +613,32 @@ export function RoseV2Closing(props: TemplateClosingProps) {
             {message}
           </p>
         )}
-        <div className="relative pt-4 pb-2 space-y-2">
-          <div className="flex justify-center">
-            <RoseV2OliveSprig className="w-24 sm:w-28 h-auto opacity-85" />
+        <div className="relative pt-4 pb-2 space-y-3">
+          <div className="relative flex items-center justify-center gap-3 sm:gap-5">
+            <RoseV2OliveBranchLeft
+              sway
+              className="w-10 sm:w-14 h-auto opacity-82 brightness-125 -rotate-6"
+            />
+            <RoseV2ArchCrown
+              tone="cream"
+              className="w-24 sm:w-28 h-auto opacity-92"
+            />
+            <RoseV2RanunculusRight
+              sway
+              className="w-10 sm:w-14 h-auto opacity-82 brightness-125 rotate-6"
+            />
           </div>
           <p className="rt2-eyebrow-dark">Kami Yang Berbahagia</p>
           <h2 className="font-display text-3xl sm:text-5xl text-[#fcf6ee] rt2-heading-balance break-words">
             {signatureHeading}
           </h2>
           {monogram && (
-            <p className="font-body text-xs tracking-[0.24em] text-[#f0d7c9] uppercase">
-              {monogram}
-            </p>
+            <RoseV2ClayStampSettle className="flex justify-center pt-1">
+              <RoseV2ClayWaxSeal
+                monogram={monogram}
+                className="w-12 h-12 sm:w-14 sm:h-14"
+              />
+            </RoseV2ClayStampSettle>
           )}
         </div>
         {familyNote && (
@@ -605,7 +649,7 @@ export function RoseV2Closing(props: TemplateClosingProps) {
             </p>
           </div>
         )}
-      </div>
+      </RoseV2PetalFloat>
     </section>
   );
 }

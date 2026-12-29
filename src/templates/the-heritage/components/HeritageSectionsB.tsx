@@ -24,17 +24,26 @@ import {
   WISH_NAME_MAX,
 } from "@/src/templates/shared/hooks";
 import {
-  TemplateReveal,
   TemplateSectionBackdrop,
 } from "@/src/templates/shared/motion-presets";
 import {
+  HeritageAcanthusLeft,
   HeritageCornerScrolls,
   HeritageEngravedRule,
+  HeritageFernSpecimen,
   HeritageFloralSpray,
+  HeritageLaurelRight,
+  HeritageRibbonDivider,
   HeritageSectionHeader,
+  HeritageWaxSeal,
   HeritageWreathCrest,
   toRomanNumeral,
 } from "./HeritageMotifs";
+import {
+  HeritageFolioReveal,
+  HeritagePlateSlide,
+  HeritageSealSettle,
+} from "./HeritageMotion";
 
 export function HeritageStory(props: TemplateStoryProps) {
   const items = props.items ?? [];
@@ -52,6 +61,7 @@ export function HeritageStory(props: TemplateStoryProps) {
         opacityClass="opacity-12"
         overlayClass="bg-[#EFE6D5]/90"
       />
+      <HeritageFernSpecimen className="hr-edge-orn hidden lg:block absolute right-6 top-16 w-16 h-auto opacity-24 pointer-events-none rotate-12" />
       <div className="hr-container relative z-10">
         <HeritageSectionHeader
           eyebrow="Kisah Kami"
@@ -66,9 +76,8 @@ export function HeritageStory(props: TemplateStoryProps) {
         ) : variant === "stacked" ? (
           <div data-kn-story-layout="stacked" className="max-w-2xl mx-auto space-y-6">
             {items.map((item, idx) => (
-              <TemplateReveal
+              <HeritageFolioReveal
                 key={item.id}
-                personality="heritage"
                 delay={idx * 0.06}
                 className="hr-plate-subtle hr-paper-surface p-7 sm:p-9 text-center space-y-2.5"
               >
@@ -81,7 +90,7 @@ export function HeritageStory(props: TemplateStoryProps) {
                 <p className="text-xs sm:text-[0.875rem] leading-relaxed text-[#534135]">
                   {item.description}
                 </p>
-              </TemplateReveal>
+              </HeritageFolioReveal>
             ))}
           </div>
         ) : variant === "timeline" ? (
@@ -90,9 +99,9 @@ export function HeritageStory(props: TemplateStoryProps) {
             className="max-w-2xl mx-auto relative pl-8 sm:pl-11 border-l border-[#B79F7A] space-y-8"
           >
             {items.map((item, idx) => (
-              <TemplateReveal
+              <HeritagePlateSlide
                 key={item.id}
-                personality="heritage"
+                from="left"
                 delay={idx * 0.06}
                 className="relative space-y-1.5"
               >
@@ -107,7 +116,7 @@ export function HeritageStory(props: TemplateStoryProps) {
                 <p className="text-xs sm:text-[0.875rem] leading-relaxed text-[#534135]">
                   {item.description}
                 </p>
-              </TemplateReveal>
+              </HeritagePlateSlide>
             ))}
           </div>
         ) : (
@@ -120,13 +129,11 @@ export function HeritageStory(props: TemplateStoryProps) {
               {items.map((item, idx) => {
                 const isRight = idx % 2 === 1;
                 return (
-                  <TemplateReveal
+                  <HeritagePlateSlide
                     key={item.id}
-                    personality="heritage"
+                    from={isRight ? "right" : "left"}
                     delay={idx * 0.07}
-                    className={`relative grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-12 items-start ${
-                      isRight ? "" : ""
-                    }`}
+                    className="relative grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-12 items-start"
                   >
                     <span
                       aria-hidden="true"
@@ -147,7 +154,7 @@ export function HeritageStory(props: TemplateStoryProps) {
                         {item.description}
                       </p>
                     </div>
-                  </TemplateReveal>
+                  </HeritagePlateSlide>
                 );
               })}
             </div>
@@ -305,13 +312,16 @@ export function HeritageRSVP(props: TemplateRSVPProps) {
       <div className="hr-container max-w-2xl">
         <div className="hr-plate hr-paper-surface p-7 sm:p-12 relative">
           <div className="text-center space-y-2.5 mb-8">
+            <HeritageSealSettle className="flex justify-center mb-1">
+              <HeritageWaxSeal className="w-12 h-12 sm:w-14 sm:h-14" />
+            </HeritageSealSettle>
             <p className="hr-eyebrow text-[10px] tracking-[0.3em] text-[#8A6A3E]">
               Mohon Konfirmasi
             </p>
             <h2 className="hr-ink-display text-2xl sm:text-3xl text-[#2B1F18]">
               {ctrl.sectionLabel}
             </h2>
-            <HeritageEngravedRule className="max-w-[9rem] mx-auto" />
+            <HeritageEngravedRule className="max-w-[11rem] mx-auto" />
             {ctrl.subtitle && (
               <p className="hr-italic-serif text-base text-[#5D493A]">
                 {ctrl.subtitle}
@@ -459,7 +469,7 @@ export function HeritageDigitalGift(props: TemplateDigitalGiftProps) {
 
         {!ctrl.isRevealed ? (
           <div className="hr-plate-subtle hr-paper-surface p-8 sm:p-10 max-w-md mx-auto space-y-5">
-            <HeritageFloralSpray className="w-40 mx-auto" />
+            <HeritageRibbonDivider className="w-44 mx-auto" />
             <button
               type="button"
               onClick={() => ctrl.setIsRevealed(true)}
@@ -664,13 +674,24 @@ export function HeritageClosing({
       className="hr-section-pad bg-[var(--bg-primary)] relative"
     >
       <div className="hr-container max-w-3xl">
-        <TemplateReveal
-          personality="heritage"
+        <HeritageFolioReveal
           className="hr-plate hr-paper-surface relative px-7 sm:px-14 py-14 sm:py-20 text-center space-y-5"
         >
           <HeritageCornerScrolls />
           <div className="relative z-10 space-y-4">
-            <HeritageWreathCrest monogram={initials || "H"} sizeClass="w-24 h-24 sm:w-28 sm:h-28" />
+            <div className="flex items-center justify-center gap-3 sm:gap-5">
+              <HeritageAcanthusLeft
+                sway
+                className="w-10 sm:w-16 h-auto opacity-55"
+              />
+              <HeritageSealSettle>
+                <HeritageWreathCrest monogram={initials || "H"} sizeClass="w-24 h-24 sm:w-28 sm:h-28" />
+              </HeritageSealSettle>
+              <HeritageLaurelRight
+                sway
+                className="w-10 sm:w-16 h-auto opacity-55"
+              />
+            </div>
             {eyebrow?.trim() && (
               <p className="hr-eyebrow text-[10px] tracking-[0.3em] text-[#8A6A3E]">
                 {eyebrow}
@@ -685,13 +706,16 @@ export function HeritageClosing({
               {safeSignature}
             </h2>
             <HeritageFloralSpray className="w-48 sm:w-60 mx-auto" />
+            <HeritageSealSettle className="flex justify-center pt-1">
+              <HeritageWaxSeal monogram={initials || "H"} className="w-11 h-11 sm:w-13 sm:h-13" />
+            </HeritageSealSettle>
             {familyNote?.trim() && (
               <p className="hr-eyebrow text-[10px] tracking-[0.24em] text-[#665345]">
                 {familyNote}
               </p>
             )}
           </div>
-        </TemplateReveal>
+        </HeritageFolioReveal>
       </div>
     </section>
   );

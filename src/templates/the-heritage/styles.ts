@@ -1,4 +1,19 @@
 export const theHeritageBaseCss = `
+@keyframes kn-tpl-the-heritage-crest-breath {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.022); }
+}
+
+@keyframes kn-tpl-the-heritage-spray-sway {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(0, -3px, 0) rotate(1deg); }
+}
+
+@keyframes kn-tpl-the-heritage-seal-gleam {
+  0%, 100% { transform: scale(1); opacity: 0.94; }
+  50% { transform: scale(1.03); opacity: 1; }
+}
+
 .kn-tpl-the-heritage {
   --bg-primary: #F4EDE0;
   --bg-secondary: #ECE2CF;
@@ -22,7 +37,7 @@ export const theHeritageBaseCss = `
   background-color: var(--bg-primary);
   background-image:
     radial-gradient(ellipse at 50% 0%, rgba(255, 250, 240, 0.72), transparent 62%),
-    url("/images/templates/heritage-cotton-paper.jpg");
+    url("/images/templates/the-heritage/cotton-paper.webp");
   background-repeat: repeat;
   background-size: auto, 640px auto;
   overflow-x: clip;
@@ -30,7 +45,7 @@ export const theHeritageBaseCss = `
 
 .kn-tpl-the-heritage .hr-paper-surface {
   background-color: var(--bg-elevated);
-  background-image: url("/images/templates/heritage-cotton-paper.jpg");
+  background-image: url("/images/templates/the-heritage/cotton-paper.webp");
   background-size: 540px auto;
   background-repeat: repeat;
 }
@@ -293,11 +308,31 @@ export const theHeritageBaseCss = `
   gap: 1rem;
 }
 
+.kn-tpl-the-heritage .hr-crest-breath {
+  animation: kn-tpl-the-heritage-crest-breath 7.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.kn-tpl-the-heritage .hr-spray-sway {
+  animation: kn-tpl-the-heritage-spray-sway 8.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.kn-tpl-the-heritage .hr-seal-gleam {
+  animation: kn-tpl-the-heritage-seal-gleam 6.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .kn-tpl-the-heritage .hr-btn-primary,
   .kn-tpl-the-heritage .hr-btn-outline,
   .kn-tpl-the-heritage .hr-ledger-input {
     transition: none;
+  }
+  .kn-tpl-the-heritage .hr-crest-breath,
+  .kn-tpl-the-heritage .hr-spray-sway,
+  .kn-tpl-the-heritage .hr-seal-gleam {
+    animation: none !important;
   }
 }
 `;
@@ -410,5 +445,12 @@ export const theHeritageResponsiveCss = `
 .kn-tpl-the-heritage[data-inv-viewport="mobile"] .hr-btn-primary {
   width: 100%;
   padding: 0.75rem 1rem;
+}
+.kn-tpl-the-heritage[data-inv-viewport="mobile"] .hr-edge-orn {
+  display: none !important;
+}
+.kn-tpl-the-heritage[data-inv-viewport="mobile"],
+.kn-tpl-the-heritage[data-inv-viewport="mobile"] section {
+  overflow-x: hidden;
 }
 `;

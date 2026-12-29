@@ -17,15 +17,25 @@ import {
   useResolvedEvents,
 } from "@/src/templates/shared/hooks";
 import {
-  TemplateReveal,
   TemplateSectionBackdrop,
 } from "@/src/templates/shared/motion-presets";
 import {
+  HeritageAcanthusLeft,
+  HeritageCardCartouche,
   HeritageEngravedRule,
+  HeritageFernSpecimen,
   HeritageFloralSpray,
+  HeritageLaurelRight,
+  HeritageRibbonDivider,
   HeritageSectionHeader,
   toRomanNumeral,
 } from "./HeritageMotifs";
+import {
+  HeritageChronicleTick,
+  HeritageEngravingAperture,
+  HeritageFolioReveal,
+  HeritagePlateSlide,
+} from "./HeritageMotion";
 
 function CameoPortrait({
   photo,
@@ -129,43 +139,49 @@ export function HeritageCouple(props: TemplateCoupleProps) {
 
         {effectiveVariant === "portrait" ? (
           <div data-kn-role="heritage-couple-grid" className="max-w-xl mx-auto space-y-12">
-            <TemplateReveal personality="heritage" className="space-y-5">
-              <CameoPortrait
-                photo={bride.photo}
-                alt={bride.fullName || bride.displayName}
-                imgStyle={bride.mediaCss.imgStyle}
-                initials={bride.displayName.charAt(0).toUpperCase() || "B"}
-              />
+            <HeritagePlateSlide from="left" className="space-y-5">
+              <HeritageEngravingAperture>
+                <CameoPortrait
+                  photo={bride.photo}
+                  alt={bride.fullName || bride.displayName}
+                  imgStyle={bride.mediaCss.imgStyle}
+                  initials={bride.displayName.charAt(0).toUpperCase() || "B"}
+                />
+              </HeritageEngravingAperture>
               {renderPersonText(bride)}
-            </TemplateReveal>
-            <HeritageFloralSpray className="w-48 mx-auto" />
-            <TemplateReveal personality="heritage" delay={0.08} className="space-y-5">
-              <CameoPortrait
-                photo={groom.photo}
-                alt={groom.fullName || groom.displayName}
-                imgStyle={groom.mediaCss.imgStyle}
-                initials={groom.displayName.charAt(0).toUpperCase() || "G"}
-              />
+            </HeritagePlateSlide>
+            <HeritageRibbonDivider className="w-48 mx-auto" />
+            <HeritagePlateSlide from="right" delay={0.08} className="space-y-5">
+              <HeritageEngravingAperture delay={0.12}>
+                <CameoPortrait
+                  photo={groom.photo}
+                  alt={groom.fullName || groom.displayName}
+                  imgStyle={groom.mediaCss.imgStyle}
+                  initials={groom.displayName.charAt(0).toUpperCase() || "G"}
+                />
+              </HeritageEngravingAperture>
               {renderPersonText(groom)}
-            </TemplateReveal>
+            </HeritagePlateSlide>
           </div>
         ) : effectiveVariant === "editorial" ? (
           <div data-kn-role="heritage-couple-grid" className="max-w-4xl mx-auto space-y-10">
-            <TemplateReveal
-              personality="heritage"
+            <HeritagePlateSlide
+              from="left"
               className="hr-plate-subtle hr-paper-surface p-6 sm:p-10 grid grid-cols-1 sm:grid-cols-[auto_1fr] gap-7 items-center"
             >
-              <CameoPortrait
-                photo={bride.photo}
-                alt={bride.fullName || bride.displayName}
-                imgStyle={bride.mediaCss.imgStyle}
-                initials={bride.displayName.charAt(0).toUpperCase() || "B"}
-                sizeClass="w-36 h-44 sm:w-44 sm:h-56"
-              />
+              <HeritageEngravingAperture>
+                <CameoPortrait
+                  photo={bride.photo}
+                  alt={bride.fullName || bride.displayName}
+                  imgStyle={bride.mediaCss.imgStyle}
+                  initials={bride.displayName.charAt(0).toUpperCase() || "B"}
+                  sizeClass="w-36 h-44 sm:w-44 sm:h-56"
+                />
+              </HeritageEngravingAperture>
               {renderPersonText(bride, "text-center sm:text-left")}
-            </TemplateReveal>
-            <TemplateReveal
-              personality="heritage"
+            </HeritagePlateSlide>
+            <HeritagePlateSlide
+              from="right"
               delay={0.08}
               className="hr-plate-subtle hr-paper-surface p-6 sm:p-10 grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-7 items-center"
             >
@@ -173,27 +189,35 @@ export function HeritageCouple(props: TemplateCoupleProps) {
                 {renderPersonText(groom, "text-center sm:text-right")}
               </div>
               <div className="order-1 sm:order-2">
-                <CameoPortrait
-                  photo={groom.photo}
-                  alt={groom.fullName || groom.displayName}
-                  imgStyle={groom.mediaCss.imgStyle}
-                  initials={groom.displayName.charAt(0).toUpperCase() || "G"}
-                  sizeClass="w-36 h-44 sm:w-44 sm:h-56"
-                />
+                <HeritageEngravingAperture delay={0.1}>
+                  <CameoPortrait
+                    photo={groom.photo}
+                    alt={groom.fullName || groom.displayName}
+                    imgStyle={groom.mediaCss.imgStyle}
+                    initials={groom.displayName.charAt(0).toUpperCase() || "G"}
+                    sizeClass="w-36 h-44 sm:w-44 sm:h-56"
+                  />
+                </HeritageEngravingAperture>
               </div>
-            </TemplateReveal>
+            </HeritagePlateSlide>
           </div>
         ) : (
-          <div data-kn-role="heritage-couple-grid" className="hr-couple-grid max-w-5xl mx-auto">
-            <TemplateReveal personality="heritage" className="space-y-6">
-              <CameoPortrait
-                photo={bride.photo}
-                alt={bride.fullName || bride.displayName}
-                imgStyle={bride.mediaCss.imgStyle}
-                initials={bride.displayName.charAt(0).toUpperCase() || "B"}
+          <div data-kn-role="heritage-couple-grid" className="hr-couple-grid max-w-5xl mx-auto relative">
+            <HeritagePlateSlide from="left" className="space-y-6 relative">
+              <HeritageAcanthusLeft
+                sway
+                className="hr-edge-orn hidden sm:block absolute -top-4 -left-4 w-16 md:w-20 h-auto opacity-45"
               />
+              <HeritageEngravingAperture>
+                <CameoPortrait
+                  photo={bride.photo}
+                  alt={bride.fullName || bride.displayName}
+                  imgStyle={bride.mediaCss.imgStyle}
+                  initials={bride.displayName.charAt(0).toUpperCase() || "B"}
+                />
+              </HeritageEngravingAperture>
               {renderPersonText(bride)}
-            </TemplateReveal>
+            </HeritagePlateSlide>
 
             <div className="flex flex-col items-center justify-center gap-3 py-2" aria-hidden="true">
               <span className="hidden sm:block w-px h-14 bg-[#C5B293]" />
@@ -203,15 +227,21 @@ export function HeritageCouple(props: TemplateCoupleProps) {
               <span className="hidden sm:block w-px h-14 bg-[#C5B293]" />
             </div>
 
-            <TemplateReveal personality="heritage" delay={0.1} className="space-y-6">
-              <CameoPortrait
-                photo={groom.photo}
-                alt={groom.fullName || groom.displayName}
-                imgStyle={groom.mediaCss.imgStyle}
-                initials={groom.displayName.charAt(0).toUpperCase() || "G"}
+            <HeritagePlateSlide from="right" delay={0.1} className="space-y-6 relative">
+              <HeritageLaurelRight
+                sway
+                className="hr-edge-orn hidden sm:block absolute -top-4 -right-4 w-16 md:w-20 h-auto opacity-45"
               />
+              <HeritageEngravingAperture delay={0.12}>
+                <CameoPortrait
+                  photo={groom.photo}
+                  alt={groom.fullName || groom.displayName}
+                  imgStyle={groom.mediaCss.imgStyle}
+                  initials={groom.displayName.charAt(0).toUpperCase() || "G"}
+                />
+              </HeritageEngravingAperture>
               {renderPersonText(groom)}
-            </TemplateReveal>
+            </HeritagePlateSlide>
           </div>
         )}
       </div>
@@ -235,9 +265,10 @@ export function HeritageQuote(props: TemplateQuoteProps) {
         opacityClass="opacity-14"
         overlayClass="bg-[#EFE6D5]/88"
       />
+      <HeritageFernSpecimen className="hr-edge-orn hidden sm:block absolute left-6 bottom-2 w-16 md:w-20 h-auto opacity-26 z-0 -rotate-12" />
       <div className="hr-container relative z-10">
-        <TemplateReveal personality="heritage" className="hr-plate-subtle hr-paper-surface max-w-2xl mx-auto px-7 sm:px-14 py-12 sm:py-16 text-center space-y-5">
-          <HeritageFloralSpray className="w-44 sm:w-52 mx-auto opacity-80" />
+        <HeritageFolioReveal className="hr-plate-subtle hr-paper-surface max-w-2xl mx-auto px-7 sm:px-14 py-12 sm:py-16 text-center space-y-5">
+          <HeritageFloralSpray className="w-44 sm:w-52 mx-auto opacity-85" />
           {props.text?.trim() && (
             <blockquote
               dir={props.dir}
@@ -254,13 +285,13 @@ export function HeritageQuote(props: TemplateQuoteProps) {
           )}
           {props.reference?.trim() && (
             <div className="pt-2 space-y-3">
-              <HeritageEngravedRule className="max-w-[9rem] mx-auto" />
+              <HeritageEngravedRule className="max-w-[11rem] mx-auto" />
               <p className="hr-eyebrow text-[10px] tracking-[0.26em] text-[#756051]">
                 {props.reference}
               </p>
             </div>
           )}
-        </TemplateReveal>
+        </HeritageFolioReveal>
       </div>
     </section>
   );
@@ -299,8 +330,9 @@ export function HeritageCountdown(props: TemplateCountdownProps) {
               { value: time ? String(time.minutes).padStart(2, "0") : "--", label: "Menit" },
               { value: time ? String(time.seconds).padStart(2, "0") : "--", label: "Detik" },
             ].map((unit, idx) => (
-              <div
+              <HeritageChronicleTick
                 key={unit.label}
+                index={idx}
                 className={`space-y-1 ${idx > 0 ? "border-l border-[#D4C4A8]" : ""}`}
               >
                 <p className="hr-ink-display text-2xl sm:text-4xl text-[#2B1F18] tabular-nums leading-none">
@@ -309,7 +341,7 @@ export function HeritageCountdown(props: TemplateCountdownProps) {
                 <p className="hr-eyebrow text-[9px] sm:text-[10px] tracking-[0.22em]">
                   {unit.label}
                 </p>
-              </div>
+              </HeritageChronicleTick>
             ))}
           </div>
         )}
@@ -389,7 +421,7 @@ export function HeritageEvents(props: TemplateEventDetailsProps) {
         ) : effectiveVariant === "timeline" ? (
           <div data-kn-events-layout="timeline" className="max-w-2xl mx-auto relative pl-8 sm:pl-12 border-l border-[#B79F7A] space-y-10">
             {resolvedItems.map((item, idx) => (
-              <TemplateReveal key={item.id} personality="heritage" delay={idx * 0.06} className="relative space-y-2.5">
+              <HeritagePlateSlide key={item.id} from="left" delay={idx * 0.06} className="relative space-y-2.5">
                 <span
                   aria-hidden="true"
                   className="absolute -left-[calc(2rem+6px)] sm:-left-[calc(3rem+6px)] top-1.5 h-3 w-3 rotate-45 border border-[#6A2E2B] bg-[#FAF5EB]"
@@ -418,7 +450,7 @@ export function HeritageEvents(props: TemplateEventDetailsProps) {
                     Petunjuk Arah
                   </a>
                 )}
-              </TemplateReveal>
+              </HeritagePlateSlide>
             ))}
           </div>
         ) : (
@@ -429,20 +461,23 @@ export function HeritageEvents(props: TemplateEventDetailsProps) {
             } max-w-5xl mx-auto`}
           >
             {resolvedItems.map((item, idx) => (
-              <TemplateReveal
+              <HeritagePlateSlide
                 key={item.id}
-                personality="heritage"
+                from={idx % 2 === 0 ? "left" : "right"}
                 delay={idx * 0.08}
                 className="hr-plate-subtle hr-paper-surface p-7 sm:p-10 text-center flex flex-col justify-between gap-5"
               >
                 <div className="space-y-4">
+                  <div className="flex justify-center -mb-2">
+                    <HeritageCardCartouche className="w-24 sm:w-28 h-auto opacity-68" />
+                  </div>
                   <p className="hr-eyebrow text-[10px] tracking-[0.28em] text-[#8A6A3E]">
                     {toRomanNumeral(idx + 1)}
                   </p>
                   <h3 className="hr-ink-display text-xl sm:text-2xl text-[#2B1F18] text-balance">
                     {item.title}
                   </h3>
-                  <HeritageEngravedRule className="max-w-[8rem] mx-auto" />
+                  <HeritageEngravedRule className="max-w-[10rem] mx-auto" />
                   {(item.dayName || item.dateISO) && (
                     <p className="hr-italic-serif text-lg sm:text-xl text-[#4A382C] tabular-nums">
                       {[item.dayName, item.dateISO].filter(Boolean).join(", ")}
@@ -488,7 +523,7 @@ export function HeritageEvents(props: TemplateEventDetailsProps) {
                     </a>
                   </div>
                 )}
-              </TemplateReveal>
+              </HeritagePlateSlide>
             ))}
           </div>
         )}

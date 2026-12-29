@@ -8,11 +8,18 @@ import {
   useResolvedOpening,
 } from "@/src/templates/shared/hooks";
 import {
+  HeritageAcanthusLeft,
   HeritageCornerScrolls,
   HeritageEngravedRule,
   HeritageFloralSpray,
+  HeritageLaurelRight,
   HeritageWreathCrest,
 } from "./HeritageMotifs";
+import {
+  HeritageEngravingAperture,
+  HeritageFolioReveal,
+  HeritageSealSettle,
+} from "./HeritageMotion";
 
 export function HeritageOpening(props: TemplateOpeningProps) {
   const {
@@ -62,7 +69,7 @@ export function HeritageOpening(props: TemplateOpeningProps) {
       style={{
         backgroundColor: "#EFE6D5",
         backgroundImage:
-          'radial-gradient(circle at 50% 42%, rgba(255,250,240,0.68), rgba(214,199,173,0.28) 100%), url("/images/templates/heritage-cotton-paper.jpg")',
+          'radial-gradient(circle at 50% 42%, rgba(255,250,240,0.68), rgba(214,199,173,0.28) 100%), url("/images/templates/the-heritage/cotton-paper.webp")',
         backgroundRepeat: "repeat",
         backgroundSize: "auto, 620px auto",
       }}
@@ -97,18 +104,34 @@ export function HeritageOpening(props: TemplateOpeningProps) {
         } mx-auto flex flex-col items-center justify-center text-center px-6 sm:px-14 md:px-16 py-9 sm:py-11`}
       >
         {showCornerFrame && <HeritageCornerScrolls />}
+        {showFlourish && (
+          <>
+            <HeritageAcanthusLeft
+              priority
+              sway={!disableAnim}
+              className="hr-edge-orn hidden sm:block absolute left-3 top-1/2 -translate-y-1/2 w-16 md:w-24 h-auto opacity-32"
+            />
+            <HeritageLaurelRight
+              priority
+              sway={!disableAnim}
+              className="hr-edge-orn hidden sm:block absolute right-3 top-1/2 -translate-y-1/2 w-16 md:w-24 h-auto opacity-32"
+            />
+          </>
+        )}
 
         <div className="relative z-10 w-full max-w-xl mx-auto flex flex-col items-center gap-3 sm:gap-3.5">
           {showMonogram && (
-            <HeritageWreathCrest
-              monogram={monogram}
-              sizeClass={
-                layoutVariant === "centered"
-                  ? "w-24 h-24 sm:w-32 sm:h-32"
-                  : "w-24 h-24 sm:w-28 sm:h-28"
-              }
-              priority
-            />
+            <HeritageSealSettle immediate delay={0.08}>
+              <HeritageWreathCrest
+                monogram={monogram}
+                sizeClass={
+                  layoutVariant === "centered"
+                    ? "w-24 h-24 sm:w-32 sm:h-32"
+                    : "w-24 h-24 sm:w-28 sm:h-28"
+                }
+                priority
+              />
+            </HeritageSealSettle>
           )}
 
           {resolvedCover.label?.trim() ? (
@@ -128,7 +151,7 @@ export function HeritageOpening(props: TemplateOpeningProps) {
           )}
 
           {showCameoInset && (
-            <div className="hr-cameo w-28 h-36 sm:w-32 sm:h-40 my-1">
+            <HeritageEngravingAperture immediate delay={0.14} className="hr-cameo w-28 h-36 sm:w-32 sm:h-40 my-1">
               <div className="hr-cameo-inner">
                 <Image
                   src={coverImage}
@@ -141,22 +164,24 @@ export function HeritageOpening(props: TemplateOpeningProps) {
                   priority
                 />
               </div>
-            </div>
+            </HeritageEngravingAperture>
           )}
 
-          <h1
-            className="hr-script text-[clamp(2.55rem,8vw,4.6rem)] leading-[1.12] px-2 text-balance text-[#2B1F18]"
-            style={headingFontStyle}
-          >
-            <span className="block">{brideHeading}</span>
-            <span
-              className="hr-italic-serif block text-[0.42em] tracking-[0.2em] text-[#8A6A3E] my-1 sm:my-1.5"
-              aria-hidden="true"
+          <HeritageFolioReveal immediate delay={0.18}>
+            <h1
+              className="hr-script text-[clamp(2.55rem,8vw,4.6rem)] leading-[1.12] px-2 text-balance text-[#2B1F18]"
+              style={headingFontStyle}
             >
-              &amp;
-            </span>
-            <span className="block">{groomHeading}</span>
-          </h1>
+              <span className="block">{brideHeading}</span>
+              <span
+                className="hr-italic-serif block text-[0.42em] tracking-[0.2em] text-[#8A6A3E] my-1 sm:my-1.5"
+                aria-hidden="true"
+              >
+                &amp;
+              </span>
+              <span className="block">{groomHeading}</span>
+            </h1>
+          </HeritageFolioReveal>
 
           {showFlourish ? (
             <HeritageFloralSpray className="w-52 sm:w-64 my-0.5" priority />

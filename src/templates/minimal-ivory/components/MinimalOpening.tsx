@@ -2,11 +2,18 @@
 
 import Image from "next/image";
 import { motion } from "motion/react";
-import { ArrowUpRight } from "lucide-react";
 import { getBlurDataURL } from "@/src/data/blur-placeholders";
 import type { TemplateOpeningProps } from "@/src/templates/shared/contracts";
 import { shouldUseUnoptimizedImage, useResolvedOpening } from "@/src/templates/shared/hooks";
-import { MinimalArchitecturalGridFrame } from "./MinimalMotifs";
+import {
+  ATELIER_EASE,
+  MinimalArchitecturalGridFrame,
+  MinimalCosmosStem,
+  MinimalEucalyptusBranch,
+  MinimalHandDrawnDivider,
+  MinimalOrganicArchOutline,
+  MinimalWindowLightShadow,
+} from "./MinimalMotifs";
 
 export function MinimalOpening(props: TemplateOpeningProps) {
   const {
@@ -34,18 +41,46 @@ export function MinimalOpening(props: TemplateOpeningProps) {
   const isEditorial = layoutVariant === "editorial";
   const hasCoverImage = Boolean(resolvedCover.image?.trim());
   const blurUrl = hasCoverImage ? getBlurDataURL(resolvedCover.image) : undefined;
+  const staticMode = isEditorMode || Boolean(reduceMotion);
 
   const backgroundBackdrop = (
-    <div className="absolute inset-0 bg-[var(--bg-primary)]" aria-hidden="true">
+    <div className="absolute inset-0 overflow-hidden bg-[#FAF8F2]" aria-hidden="true">
+      {/* Layered asymmetric linen paper plane */}
+      <div
+        className="hidden md:block absolute top-0 right-0 w-[44%] h-full bg-[#EEE8DC]/65"
+        style={{ clipPath: "polygon(12% 0, 100% 0, 100% 100%, 0% 100%)" }}
+      />
+      <div className="absolute inset-0 mi-paper-grain opacity-90" />
+      <MinimalWindowLightShadow />
+
       {resolvedCover.overlayOpacity !== undefined && (
         <div
           className="absolute inset-0"
           style={{
-            backgroundColor: resolvedCover.overlayColor ?? "var(--bg-primary)",
-            opacity: resolvedCover.overlayOpacity,
+            backgroundColor: resolvedCover.overlayColor ?? "#FAF8F2",
+            opacity: Math.min(0.45, resolvedCover.overlayOpacity),
           }}
         />
       )}
+
+      {/* Hand-drawn botanical cosmos stems extending toward edges */}
+      <MinimalCosmosStem
+        draw={!staticMode}
+        delay={0.1}
+        ambient
+        className="hidden sm:block absolute -left-3 bottom-6 w-28 sm:w-36 h-48 sm:h-64 text-[#8A806F]/65"
+      />
+      <MinimalCosmosStem
+        flip
+        draw={!staticMode}
+        delay={0.28}
+        ambient
+        className="hidden md:block absolute -right-2 top-8 w-28 lg:w-36 h-48 lg:h-64 text-[#8A806F]/55"
+      />
+      {/* Delicate mobile corner botanical stem tucked above footer metadata */}
+      <MinimalEucalyptusBranch
+        className="sm:hidden absolute right-1 bottom-14 w-20 h-16 text-[#8A806F]/30 rotate-6"
+      />
     </div>
   );
 
@@ -53,124 +88,183 @@ export function MinimalOpening(props: TemplateOpeningProps) {
     <div
       data-inv-cover-layout={layoutVariant}
       data-inv-cover-monogram={showMonogram ? "visible" : "hidden"}
-      className={`relative z-10 flex h-full min-h-[inherit] flex-col justify-between px-5 pt-[calc(var(--kn-preview-header-h,0px)+1.15rem)] pb-6 sm:px-10 sm:pt-[calc(var(--kn-preview-header-h,0px)+2rem)] sm:pb-10 max-w-6xl mx-auto ${
+      className={`relative z-20 flex h-full min-h-[inherit] flex-col justify-between px-7 pt-[calc(var(--kn-preview-header-h,0px)+1.2rem)] pb-[calc(1.75rem+env(safe-area-inset-bottom))] sm:px-11 sm:pt-[calc(var(--kn-preview-header-h,0px)+2.25rem)] sm:pb-11 max-w-6xl mx-auto ${
         isCentered ? "items-center text-center" : ""
       }`}
     >
-      {/* Top Swiss Hairline Meta Row */}
-      <div className="w-full flex flex-wrap items-center justify-between gap-1.5 sm:gap-3 border-b border-[var(--border)] pb-2 sm:pb-3.5 text-[10px] sm:text-[11px] font-display uppercase tracking-[0.14em] sm:tracking-[0.18em] text-[var(--text-tertiary)]">
-        <span style={secondaryTextStyle}>{resolvedCover.label || "Undangan"}</span>
+      {/* Delicate top editorial row */}
+      <motion.div
+        initial={staticMode ? false : { opacity: 0, y: -6 }}
+        animate={staticMode ? undefined : { opacity: 1, y: 0 }}
+        transition={{ duration: 0.72, delay: 0.05, ease: ATELIER_EASE }}
+        className="w-full flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-[#8A806F]/24 pb-2 sm:pb-3.5 text-[10px] sm:text-[11px] font-body uppercase tracking-[0.18em] sm:tracking-[0.2em] text-[#8A806F]"
+      >
+        <span style={secondaryTextStyle}>{resolvedCover.label || "Undangan Pernikahan"}</span>
         <span style={secondaryTextStyle} className="tabular-nums">
-          {displayDate || "Hari Pernikahan"}
+          {displayDate || "Atelier"}
         </span>
-      </div>
+      </motion.div>
 
-      {/* Main Split Architectural Stage */}
+      {/* Main Quiet Bloom Stage */}
       <div
         data-kn-role="minimal-cover-grid"
-        className={`my-auto py-2 sm:py-8 w-full ${
+        className={`my-auto py-1.5 sm:py-8 w-full ${
           isCentered
-            ? "flex flex-col items-center gap-2.5 sm:gap-6 max-w-lg mx-auto"
-            : "grid grid-cols-1 md:grid-cols-[1fr_1.05fr] gap-2.5 sm:gap-8 md:gap-12 items-center"
+            ? "flex flex-col items-center gap-3 sm:gap-6 max-w-lg mx-auto"
+            : "grid grid-cols-1 md:grid-cols-[0.95fr_1.05fr] gap-3.5 sm:gap-8 md:gap-14 items-center"
         }`}
       >
         <div
           data-kn-role="minimal-cover-photo"
-          className={`w-full ${
+          className={`relative w-full mx-auto ${
             isCentered
-              ? "max-w-[185px] sm:max-w-[270px]"
+              ? "max-w-[152px] min-[360px]:max-w-[190px] sm:max-w-[260px]"
               : isEditorial
-                ? "max-w-[185px] mx-auto sm:max-w-[270px] md:max-w-none md:mx-0 md:order-2"
-                : "max-w-[185px] mx-auto sm:max-w-[270px] md:max-w-none md:mx-0"
+                ? "max-w-[152px] min-[360px]:max-w-[190px] sm:max-w-[260px] md:max-w-[340px] md:order-2"
+                : "max-w-[152px] min-[360px]:max-w-[190px] sm:max-w-[260px] md:max-w-[340px]"
           }`}
         >
-          <div className="border border-[var(--border)] p-1 sm:p-1.5 bg-[var(--bg-elevated)]">
-            <div className="relative aspect-[4/5] w-full overflow-hidden bg-[var(--muted)]">
+          <div className="relative">
+            <MinimalOrganicArchOutline draw={!staticMode} delay={0.18} />
+            <motion.div
+              initial={
+                staticMode
+                  ? false
+                  : { opacity: 0.25, clipPath: "inset(14% 0% 0% 0% round 9999px 9999px 6px 6px)" }
+              }
+              animate={
+                staticMode
+                  ? undefined
+                  : { opacity: 1, clipPath: "inset(0% 0% 0% 0% round 9999px 9999px 6px 6px)" }
+              }
+              transition={{ duration: 1.08, delay: 0.26, ease: ATELIER_EASE }}
+              className="relative aspect-[3/4] w-full overflow-hidden mi-arch-mask bg-[#EEE8DC] shadow-[0_24px_48px_-28px_rgba(52,53,46,0.34)]"
+            >
               {hasCoverImage ? (
                 <Image
                   src={resolvedCover.image}
-                  alt="Wedding cover"
+                  alt={`${brideHeading} & ${groomHeading}`}
                   fill
                   priority
                   unoptimized={shouldUseUnoptimizedImage(resolvedCover.image)}
                   style={mediaCss.imgStyle}
                   className="object-cover object-center"
-                  sizes="(max-width: 768px) 60vw, 45vw"
+                  sizes="(max-width: 768px) 60vw, 42vw"
                   placeholder={blurUrl ? "blur" : "empty"}
                   blurDataURL={blurUrl}
                 />
               ) : (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-[var(--bg-secondary)] px-3 text-center">
-                  <span className="font-mono text-lg sm:text-2xl tracking-[0.2em] text-[var(--text-primary)]/60">
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#EEE8DC] px-3 text-center">
+                  <MinimalEucalyptusBranch className="w-16 h-14 text-[#8A806F]/60" />
+                  <span className="font-display text-3xl italic tracking-[0.12em] text-[#34352E]/80">
                     {monogram}
                   </span>
-                  <span className="font-mono text-[9px] sm:text-[10px] uppercase tracking-[0.16em] text-[var(--text-tertiary)]">
+                  <span className="font-body text-[10px] uppercase tracking-[0.18em] text-[#8A806F]">
                     Foto Sampul
                   </span>
                 </div>
               )}
-            </div>
+            </motion.div>
           </div>
         </div>
 
         <div
           data-kn-role="minimal-cover-copy"
-          className={`min-w-0 flex flex-col gap-2 sm:gap-5 ${
+          className={`min-w-0 flex flex-col gap-3 sm:gap-5 ${
             isCentered ? "items-center text-center" : "items-start text-left"
           }`}
         >
           {showMonogram && (
-            <span className="inline-flex items-center px-2.5 py-0.5 sm:px-3 sm:py-1 border border-[var(--border)] font-mono text-[11px] sm:text-xs tracking-[0.2em] text-[var(--text-primary)]">
+            <motion.span
+              initial={staticMode ? false : { opacity: 0 }}
+              animate={staticMode ? undefined : { opacity: 1 }}
+              transition={{ duration: 0.72, delay: 0.36, ease: ATELIER_EASE }}
+              className="inline-flex items-center px-3 py-1 border-y border-[#8A806F]/36 font-display italic text-sm tracking-[0.22em] text-[#8A806F]"
+            >
               {monogram}
-            </span>
+            </motion.span>
           )}
 
           <h1
             data-kn-role="minimal-cover-title"
             style={headingFontStyle}
-            className="font-display text-[clamp(1.45rem,5.4vw,4.35rem)] font-semibold leading-[1.06] tracking-[-0.03em] text-[var(--text-primary)] break-words max-w-full"
+            className="font-display text-[clamp(2.2rem,5.8vw,4.5rem)] font-normal leading-[1.06] tracking-[0.01em] text-[#34352E] break-words max-w-full"
           >
-            <span className="inline sm:block">{brideHeading}</span>
-            <span className="inline sm:block text-[var(--accent)] font-normal text-[0.72em] mx-1.5 sm:mx-0 sm:my-1">&amp;</span>
-            <span className="inline sm:block">{groomHeading}</span>
+            <motion.span
+              initial={staticMode ? false : { opacity: 0, y: 12 }}
+              animate={staticMode ? undefined : { opacity: 1, y: 0 }}
+              transition={{ duration: 0.88, delay: 0.44, ease: ATELIER_EASE }}
+              className="inline sm:block"
+            >
+              {brideHeading}
+            </motion.span>
+            <motion.span
+              initial={staticMode ? false : { opacity: 0, scale: 0.88 }}
+              animate={staticMode ? undefined : { opacity: 1, scale: 1 }}
+              transition={{ duration: 0.68, delay: 0.58, ease: ATELIER_EASE }}
+              className="inline sm:block italic text-[#8A806F] font-light text-[0.76em] mx-2 sm:mx-0 sm:my-0.5"
+            >
+              &amp;
+            </motion.span>
+            <motion.span
+              initial={staticMode ? false : { opacity: 0, y: 12 }}
+              animate={staticMode ? undefined : { opacity: 1, y: 0 }}
+              transition={{ duration: 0.88, delay: 0.68, ease: ATELIER_EASE }}
+              className="inline sm:block"
+            >
+              {groomHeading}
+            </motion.span>
           </h1>
 
           {showFlourish && (
-            <span className="w-12 sm:w-16 h-px bg-[var(--text-primary)]" aria-hidden="true" />
+            <motion.div
+              initial={staticMode ? false : { opacity: 0, scaleX: 0.65 }}
+              animate={staticMode ? undefined : { opacity: 1, scaleX: 1 }}
+              transition={{ duration: 0.78, delay: 0.72, ease: ATELIER_EASE }}
+            >
+              <MinimalHandDrawnDivider />
+            </motion.div>
           )}
 
           {showGuestName && (
-            <div className="border-t border-[var(--border)] pt-2 sm:pt-3 w-full max-w-sm">
+            <motion.div
+              initial={staticMode ? false : { opacity: 0, y: 8 }}
+              animate={staticMode ? undefined : { opacity: 1, y: 0 }}
+              transition={{ duration: 0.72, delay: 0.78, ease: ATELIER_EASE }}
+              className="border-t border-[#8A806F]/28 pt-2.5 sm:pt-3.5 w-full max-w-sm"
+            >
               <p
                 style={secondaryTextStyle}
-                className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--text-tertiary)]"
+                className="font-body text-[11px] uppercase tracking-[0.2em] text-[#8A806F]"
               >
                 {resolvedCover.guestGreetingLabel ?? "Kepada Yth."}
               </p>
               <p
                 style={secondaryTextStyle}
-                className="font-display text-base sm:text-lg font-medium text-[var(--text-primary)] mt-0.5 sm:mt-1 break-words"
+                className="font-display text-xl sm:text-2xl text-[#34352E] mt-0.5 break-words leading-snug"
               >
                 {props.guestName}
               </p>
-            </div>
+            </motion.div>
           )}
 
-          <button
+          <motion.button
             type="button"
             onClick={handleEnter}
             aria-label="Buka undangan"
-            className="btn-editorial-filled inline-flex items-center gap-2 min-h-[44px] px-5 sm:px-6 py-2 sm:py-2.5"
+            initial={staticMode ? false : { opacity: 0, y: 10 }}
+            animate={staticMode ? undefined : { opacity: 1, y: 0 }}
+            transition={{ duration: 0.76, delay: 0.88, ease: ATELIER_EASE }}
+            className="btn-editorial-filled w-auto max-w-full min-h-[46px] px-8 sm:px-10 py-3 cursor-pointer"
           >
             <span>Buka Undangan</span>
-            <ArrowUpRight size={15} aria-hidden="true" />
-          </button>
+          </motion.button>
 
           {resolvedCover.openHint?.trim() &&
             resolvedCover.openHint.trim().toLowerCase() !== "buka undangan" && (
               <p
                 style={secondaryTextStyle}
-                className="font-mono text-[10px] uppercase tracking-[0.12em] sm:tracking-[0.14em] text-[var(--text-tertiary)]"
+                className="font-body text-[11px] italic text-[#8A806F]"
                 aria-hidden="true"
               >
                 {resolvedCover.openHint}
@@ -179,14 +273,14 @@ export function MinimalOpening(props: TemplateOpeningProps) {
         </div>
       </div>
 
-      {/* Bottom Swiss Rule */}
-      <div className="w-full border-t border-[var(--border)] pt-2 sm:pt-3 flex flex-wrap items-center justify-between gap-2 font-display text-[10px] text-[var(--text-tertiary)] uppercase tracking-[0.14em] sm:tracking-[0.18em]">
+      {/* Quiet bottom row */}
+      <div className="w-full border-t border-[#8A806F]/22 pt-2.5 sm:pt-3 flex flex-wrap items-center justify-between gap-2 font-body text-[11px] text-[#8A806F] uppercase tracking-[0.18em]">
         <span>
           {(props.maker === undefined ? "KalaNikah" : props.maker?.name?.trim() || null)
             ? (props.maker === undefined ? "KalaNikah" : props.maker!.name!.trim())
             : monogram}
         </span>
-        <span className="tabular-nums">{displayDate || "Undangan Digital"}</span>
+        <span className="tabular-nums">{displayDate || "Undangan Pernikahan"}</span>
       </div>
     </div>
   );
@@ -198,23 +292,23 @@ export function MinimalOpening(props: TemplateOpeningProps) {
         data-inv-cover-editor="true"
         data-inv-render-mode="editor"
         onClick={() => props.onSelectInEditor?.()}
-        className={`group relative w-full min-h-[700px] md:min-h-[780px] overflow-hidden bg-[var(--bg-primary)] cursor-pointer transition-shadow ${
+        className={`group relative w-full min-h-[700px] md:min-h-[780px] overflow-hidden bg-[#FAF8F2] cursor-pointer transition-shadow ${
           props.isSelectedInEditor
-            ? "ring-2 ring-[var(--accent)] ring-inset z-[2]"
-            : "hover:ring-1 hover:ring-[var(--accent)]/60 hover:ring-inset"
+            ? "ring-2 ring-[#8A806F] ring-inset z-[2]"
+            : "hover:ring-1 hover:ring-[#8A806F]/60 hover:ring-inset"
         }`}
       >
         <div
           data-editor-quickbar=""
-          className={`absolute top-2 left-2 right-2 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none transition-opacity ${
+          className={`absolute top-2 left-2 right-2 z-30 flex flex-wrap items-center justify-between gap-2 pointer-events-none transition-opacity ${
             props.isSelectedInEditor ? "opacity-100" : "opacity-0 group-hover:opacity-100"
           }`}
         >
           <span
-            className={`inline-flex items-center gap-1 px-2 py-0.5 font-body text-[10px] uppercase tracking-[0.12em] pointer-events-auto shadow-xs ${
+            className={`inline-flex items-center gap-1 px-2.5 py-0.5 font-body text-[10px] uppercase tracking-[0.12em] pointer-events-auto shadow-xs ${
               props.isSelectedInEditor
-                ? "bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                : "bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border)]"
+                ? "bg-[#34352E] text-[#FAF8F2]"
+                : "bg-[#FCFBF7] text-[#34352E] border border-[#8A806F]/35"
             }`}
           >
             Sampul · Minimal Ivory
@@ -233,8 +327,8 @@ export function MinimalOpening(props: TemplateOpeningProps) {
       data-inv-render-mode={resolvedRenderMode}
       initial={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
       animate={reduceMotion ? { opacity: isEntering ? 0 : 1 } : { opacity: isEntering ? 0 : 1, y: isEntering ? -24 : 0 }}
-      transition={{ duration: reduceMotion ? 0.35 : 0.65, ease: [0.16, 1, 0.3, 1] }}
-      className="fixed inset-0 z-50 overflow-y-auto overflow-x-hidden bg-[var(--bg-primary)]"
+      transition={{ duration: reduceMotion ? 0.35 : 0.72, ease: ATELIER_EASE }}
+      className="fixed inset-0 z-50 overflow-y-auto overflow-x-hidden bg-[#FAF8F2]"
     >
       {backgroundBackdrop}
       {showCornerFrame && <MinimalArchitecturalGridFrame />}

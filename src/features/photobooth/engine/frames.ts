@@ -20,6 +20,15 @@ export function resolveFramePalette(
   theme: PhotoboothThemeTokens
 ): ResolvedFramePalette {
   if (frame.surfacePolarity === "ivory") {
+    if (resolveActiveCompositionId(frame, theme) === "ivory-gallery-mat") {
+      return {
+        background: theme.frameBackgroundColor,
+        ink: theme.frameInkColor,
+        muted: theme.frameMutedColor,
+        accent: theme.frameAccentColor,
+        hairline: withAlpha(theme.frameAccentColor, 0.28),
+      };
+    }
     return {
       background: "#FCFAF6",
       ink: "#1E1B18",
@@ -132,6 +141,125 @@ function drawBotanicalSprig(
     ctx.stroke();
     ctx.restore();
   }
+
+  ctx.restore();
+}
+
+function drawDelicateCornerSpray(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  scale: number,
+  rotationRad: number,
+  color: string,
+  alpha = 0.72
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rotationRad);
+  ctx.scale(scale, scale);
+  ctx.strokeStyle = withAlpha(color, alpha);
+  ctx.fillStyle = withAlpha(color, alpha * 0.2);
+  ctx.lineWidth = 1.4;
+  ctx.lineCap = "round";
+
+  // Graceful curved twig
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(22, -6, 46, -22);
+  ctx.stroke();
+
+  // Three fine slender leaves tucked close to the margin
+  const leaves: Array<[number, number, number, number]> = [
+    [13, -4, -0.78, 0.82],
+    [25, -10, 0.48, 0.72],
+    [38, -18, -0.35, 0.62],
+  ];
+  for (const [lx, ly, angle, size] of leaves) {
+    ctx.save();
+    ctx.translate(lx, ly);
+    ctx.rotate(angle);
+    ctx.scale(size, size);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(9, -7, 20, -1);
+    ctx.quadraticCurveTo(9, 6, 0, 0);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Tiny bud at tip
+  ctx.beginPath();
+  ctx.arc(48, -23, 2, 0, Math.PI * 2);
+  ctx.fillStyle = withAlpha(color, alpha * 0.8);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawShellCrest(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  r: number,
+  color: string
+) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.strokeStyle = withAlpha(color, 0.88);
+  ctx.fillStyle = withAlpha(color, 0.14);
+  ctx.lineWidth = 1.5;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  // Scalloped fan outline
+  ctx.beginPath();
+  const fanSpan = Math.PI * 0.88;
+  const startA = -Math.PI / 2 - fanSpan / 2;
+  const endA = -Math.PI / 2 + fanSpan / 2;
+  ctx.moveTo(0, r * 0.42);
+  const lobes = 7;
+  for (let i = 0; i <= lobes; i++) {
+    const t0 = i / lobes;
+    const a = startA + (endA - startA) * t0;
+    const px = Math.cos(a) * r;
+    const py = Math.sin(a) * r + r * 0.25;
+    if (i === 0) {
+      ctx.lineTo(px, py);
+    } else {
+      const prevA = startA + (endA - startA) * ((i - 0.5) / lobes);
+      const qx = Math.cos(prevA) * (r * 1.14);
+      const qy = Math.sin(prevA) * (r * 1.14) + r * 0.25;
+      ctx.quadraticCurveTo(qx, qy, px, py);
+    }
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Radiating engraved ribs
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = withAlpha(color, 0.55);
+  for (let i = 1; i < lobes; i++) {
+    const a = startA + (endA - startA) * (i / lobes);
+    ctx.beginPath();
+    ctx.moveTo(0, r * 0.42);
+    ctx.lineTo(Math.cos(a) * (r * 0.96), Math.sin(a) * (r * 0.96) + r * 0.25);
+    ctx.stroke();
+  }
+
+  // Hinge wings + tiny pearl dot
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.34, r * 0.44);
+  ctx.lineTo(r * 0.34, r * 0.44);
+  ctx.strokeStyle = withAlpha(color, 0.78);
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(0, r * 0.58, Math.max(2, r * 0.12), 0, Math.PI * 2);
+  ctx.fillStyle = withAlpha(color, 0.92);
+  ctx.fill();
 
   ctx.restore();
 }
@@ -310,10 +438,11 @@ export function paintFrameBackground(
     compositionId !== "magazine-cover-issue" &&
     compositionId !== "noir-cinema-frame" &&
     compositionId !== "atelier-proof-sheet" &&
+    compositionId !== "navy-maritime-crest" &&
     frame.ornamentStyle !== "editorial"
   ) {
     const step = compositionId === "letter-wax-seal" ? 18 : 24;
-    ctx.strokeStyle = withAlpha(palette.ink, compositionId === "letter-wax-seal" ? 0.028 : 0.018);
+    ctx.strokeStyle = withAlpha(palette.ink, compositionId === "letter-wax-seal" ? 0.028 : 0.016);
     ctx.lineWidth = 1;
     for (let y = 0; y < h; y += step) {
       ctx.beginPath();
@@ -324,7 +453,32 @@ export function paintFrameBackground(
   }
 
   // Template-native background washes (always pure procedural Canvas 2D).
-  if (compositionId === "terracotta-sun-arch") {
+  if (compositionId === "navy-maritime-crest") {
+    // Deep oceanic vignette with soft moonlight sheen near top center
+    const depth = ctx.createRadialGradient(w * 0.5, h * 0.36, w * 0.08, w * 0.5, h * 0.5, Math.max(w, h) * 0.78);
+    depth.addColorStop(0, "rgba(41, 76, 99, 0.42)");
+    depth.addColorStop(0.55, "rgba(19, 43, 67, 0.25)");
+    depth.addColorStop(1, "rgba(5, 11, 18, 0.55)");
+    ctx.fillStyle = depth;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle engraved horizon lines near bottom margin
+    ctx.strokeStyle = withAlpha(palette.accent, 0.06);
+    ctx.lineWidth = 1;
+    for (let y = 0; y < h; y += 34) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+      ctx.stroke();
+    }
+  } else if (compositionId === "ivory-gallery-mat") {
+    // Warm cotton paper glow
+    const cotton = ctx.createRadialGradient(w * 0.5, h * 0.28, w * 0.1, w * 0.5, h * 0.5, Math.max(w, h) * 0.75);
+    cotton.addColorStop(0, "rgba(255, 255, 255, 0.42)");
+    cotton.addColorStop(1, "rgba(200, 194, 175, 0.18)");
+    ctx.fillStyle = cotton;
+    ctx.fillRect(0, 0, w, h);
+  } else if (compositionId === "terracotta-sun-arch") {
     drawTerracottaArch(ctx, layout, palette.accent, true);
   } else if (compositionId === "celebration-confetti-arch") {
     drawTerracottaArch(ctx, layout, palette.accent, false);
@@ -417,15 +571,27 @@ function drawCompositionBorder(
     }
 
     case "ivory-gallery-mat": {
-      ctx.strokeStyle = withAlpha(palette.ink, 0.14);
-      ctx.lineWidth = 1.4;
-      ctx.strokeRect(outer, outer, w - outer * 2, h - outer * 2);
-      // Quiet museum mat hairline inside padding
-      ctx.strokeStyle = withAlpha(palette.ink, 0.22);
+      // Soft organic rounded hairline border echoing Minimal Ivory atelier framing
+      const archR = Math.round(w * 0.048);
+      ctx.strokeStyle = withAlpha(palette.accent, 0.36);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(outer, outer, w - outer * 2, h - outer * 2, [archR, archR, 14, 14]);
+      ctx.stroke();
+
+      // Delicate inner mat hairline around each photo slot
+      ctx.strokeStyle = withAlpha(palette.ink, 0.15);
       ctx.lineWidth = 1;
       for (const s of slots) {
         ctx.strokeRect(s.x - 8, s.y - 8, s.width + 16, s.height + 16);
       }
+
+      // Fine botanical corner sprays tucked strictly outside the photo safe zone
+      const sprayScale = Math.max(0.65, Math.min(1.05, w / 1180));
+      drawDelicateCornerSpray(ctx, outer + 18, outer + 38 * sprayScale, sprayScale, 0.28, palette.accent, 0.62);
+      drawDelicateCornerSpray(ctx, w - outer - 18, outer + 38 * sprayScale, sprayScale, Math.PI - 0.28, palette.accent, 0.62);
+      drawDelicateCornerSpray(ctx, outer + 18, h - outer - 22 * sprayScale, sprayScale * 0.9, -0.32, palette.accent, 0.56);
+      drawDelicateCornerSpray(ctx, w - outer - 18, h - outer - 22 * sprayScale, sprayScale * 0.9, Math.PI + 0.32, palette.accent, 0.56);
       break;
     }
 
@@ -441,25 +607,48 @@ function drawCompositionBorder(
     }
 
     case "navy-maritime-crest": {
-      ctx.strokeStyle = withAlpha(palette.accent, 0.75);
-      ctx.lineWidth = 2.4;
+      // Thin antique-gold double border
+      ctx.strokeStyle = withAlpha(palette.accent, 0.82);
+      ctx.lineWidth = 1.9;
       ctx.strokeRect(outer, outer, w - outer * 2, h - outer * 2);
       const inner = outer + 10;
-      ctx.strokeStyle = withAlpha(palette.accent, 0.35);
-      ctx.lineWidth = 1.3;
+      ctx.strokeStyle = withAlpha(palette.accent, 0.42);
+      ctx.lineWidth = 1;
       ctx.strokeRect(inner, inner, w - inner * 2, h - inner * 2);
-      // Corner nautical tick squares
-      const t = 14;
-      ctx.strokeStyle = palette.accent;
-      ctx.lineWidth = 2;
-      for (const [tx, ty] of [
+
+      // Tiny gold compass diamond pins on outer corners
+      for (const [px, py] of [
         [outer, outer],
-        [w - outer - t, outer],
-        [outer, h - outer - t],
-        [w - outer - t, h - outer - t],
+        [w - outer, outer],
+        [outer, h - outer],
+        [w - outer, h - outer],
       ]) {
-        ctx.strokeRect(tx, ty, t, t);
+        drawDiamond(ctx, px, py, 5.5, palette.accent);
       }
+
+      // Engraved scallop shell crest centered in top margin (outside photo safe area)
+      const shellR = Math.max(14, Math.min(24, Math.round(paddingTop * 0.16)));
+      const shellY = Math.round(paddingTop * 0.36);
+      drawShellCrest(ctx, w / 2, shellY, shellR, palette.accent);
+
+      // Fine flanking gold rules beside the shell crest
+      const ruleGap = shellR * 1.65;
+      const ruleLen = Math.min(Math.round(w * 0.16), Math.max(48, Math.round(w * 0.12)));
+      ctx.strokeStyle = withAlpha(palette.accent, 0.45);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(w / 2 - ruleGap - ruleLen, shellY + shellR * 0.18);
+      ctx.lineTo(w / 2 - ruleGap, shellY + shellR * 0.18);
+      ctx.moveTo(w / 2 + ruleGap, shellY + shellR * 0.18);
+      ctx.lineTo(w / 2 + ruleGap + ruleLen, shellY + shellR * 0.18);
+      ctx.stroke();
+
+      // Fine botanical corner sprays in antique gold strictly outside the photo safe zone
+      const sprayScale = Math.max(0.62, Math.min(1.0, w / 1200));
+      drawDelicateCornerSpray(ctx, inner + 12, inner + 32 * sprayScale, sprayScale, 0.25, palette.accent, 0.65);
+      drawDelicateCornerSpray(ctx, w - inner - 12, inner + 32 * sprayScale, sprayScale, Math.PI - 0.25, palette.accent, 0.65);
+      drawDelicateCornerSpray(ctx, inner + 12, h - inner - 20 * sprayScale, sprayScale * 0.9, -0.32, palette.accent, 0.58);
+      drawDelicateCornerSpray(ctx, w - inner - 12, h - inner - 20 * sprayScale, sprayScale * 0.9, Math.PI + 0.32, palette.accent, 0.58);
       break;
     }
 
@@ -822,11 +1011,14 @@ export function paintFrameOverlay(
   drawCompositionBorder(ctx, layout, frame, palette, compositionId, metadata, theme);
 
   // Subtle inset edge around every photo slot
-  ctx.strokeStyle = withAlpha(
-    palette.ink,
-    compositionId === "noir-cinema-frame" || frame.ornamentStyle === "editorial" ? 0.22 : 0.12
-  );
-  ctx.lineWidth = frame.ornamentStyle === "editorial" ? 1.5 : 2;
+  ctx.strokeStyle =
+    compositionId === "navy-maritime-crest"
+      ? withAlpha(palette.accent, 0.42)
+      : withAlpha(
+          palette.ink,
+          compositionId === "noir-cinema-frame" || frame.ornamentStyle === "editorial" ? 0.22 : 0.12
+        );
+  ctx.lineWidth = frame.ornamentStyle === "editorial" ? 1.5 : compositionId === "navy-maritime-crest" ? 1.5 : 2;
   for (const slot of slots) {
     ctx.strokeRect(slot.x, slot.y, slot.width, slot.height);
   }
@@ -834,7 +1026,10 @@ export function paintFrameOverlay(
   // Header caption inside paddingTop
   if (frame.showHeaderMeta) {
     ctx.textBaseline = "middle";
-    const headerY = Math.round(paddingTop * 0.56);
+    const headerY =
+      compositionId === "navy-maritime-crest"
+        ? Math.round(paddingTop * 0.72)
+        : Math.round(paddingTop * 0.56);
     const mastheadText =
       (compositionId ? theme.mastheadLabel : undefined) ??
       (frame.ornamentStyle === "editorial"
@@ -863,7 +1058,10 @@ export function paintFrameOverlay(
     } else {
       ctx.textAlign = "center";
       ctx.font = `500 ${Math.round(w * 0.0155)}px ${theme.bodyFont}`;
-      ctx.fillStyle = compositionId === "ivory-gallery-mat" ? palette.accent : palette.muted;
+      ctx.fillStyle =
+        compositionId === "ivory-gallery-mat" || compositionId === "navy-maritime-crest"
+          ? palette.accent
+          : palette.muted;
       ctx.fillText(mastheadText, w / 2, headerY);
     }
   }
@@ -882,8 +1080,7 @@ export function paintFrameOverlay(
     : footerCenterY - Math.round(paddingBottom * 0.1);
 
   const maxTextWidth = w - layout.paddingX * 2;
-  const isLeftAligned =
-    compositionId === "ivory-gallery-mat" || compositionId === "magazine-cover-issue";
+  const isLeftAligned = compositionId === "magazine-cover-issue";
   const textX = isLeftAligned ? layout.paddingX : w / 2;
   ctx.textAlign = isLeftAligned ? "left" : "center";
   ctx.textBaseline = "middle";

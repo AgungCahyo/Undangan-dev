@@ -5,7 +5,6 @@ import { motion, AnimatePresence } from "motion/react";
 import { ChevronLeft, ChevronRight, Pin } from "lucide-react";
 import { invitation } from "@/src/data/invitation";
 import { useInvitationRuntime } from "@/src/context/InvitationRuntimeContext";
-import { easeOut, fadeUp, viewportOnce } from "@/src/lib/motion";
 import { formatEventDate } from "@/src/lib/event-date";
 import { ATTENDANCE_OPTIONS } from "@/src/types/rsvp";
 import type {
@@ -24,8 +23,18 @@ import {
   useRsvpController,
   useWishesController,
 } from "@/src/templates/shared/hooks";
-import { CoastalHorizonRule, CoastalSectionBanner } from "./CoastalMotifs";
 import { TemplateSectionBackdrop } from "@/src/templates/shared/motion-presets";
+import {
+  CoastalCornerFlourish,
+  CoastalEngravedShell,
+  CoastalHorizonRule,
+  CoastalMoonHalo,
+  CoastalMotionReveal,
+  CoastalSectionBanner,
+  CoastalWaveEngraving,
+  OCEAN_EASE,
+  OCEAN_VIEWPORT,
+} from "./CoastalMotifs";
 
 export function CoastalStory(props: TemplateStoryProps) {
   const { renderMode = "published" } = useInvitationRuntime();
@@ -38,21 +47,26 @@ export function CoastalStory(props: TemplateStoryProps) {
     <section
       id="story"
       data-kn-render-mode={renderMode}
-      className="relative section bg-[var(--bg-primary)] overflow-x-clip"
+      className="relative section bg-[#0D1E30] cn-paper-grain overflow-x-clip"
     >
       <TemplateSectionBackdrop
         image={props.backdropImage}
         position={props.backdropPosition}
-        overlayClass="bg-[var(--bg-primary)]/85"
+        overlayClass="bg-[#091522]/85"
         opacityClass="opacity-18"
       />
       <div className="section-inner max-w-4xl relative z-[1]">
-        <CoastalSectionBanner title={sectionLabel} subtitle={props.subtitle} />
+        <CoastalSectionBanner
+          eyebrow="Perjalanan Cinta"
+          title={sectionLabel}
+          subtitle={props.subtitle}
+          motif="wave"
+        />
 
         {items.length === 0 ? (
           <p
             data-kn-role="gala-card"
-            className="p-8 text-center font-body text-sm text-[var(--text-tertiary)]"
+            className="p-8 text-center font-body text-sm text-[var(--cn-pearl-dim)]"
           >
             Cerita cinta belum ditambahkan.
           </p>
@@ -62,7 +76,7 @@ export function CoastalStory(props: TemplateStoryProps) {
             data-kn-story-layout={layoutVariant}
             className={
               layoutVariant === "timeline"
-                ? "relative border-l-2 border-[var(--text-primary)]/40 pl-5 sm:pl-8 space-y-6 max-w-2xl mx-auto"
+                ? "relative border-l border-[var(--cn-gold)]/40 pl-5 sm:pl-8 space-y-6 max-w-2xl mx-auto"
                 : layoutVariant === "stacked"
                   ? "space-y-6 max-w-2xl mx-auto"
                   : items.length === 1
@@ -74,41 +88,41 @@ export function CoastalStory(props: TemplateStoryProps) {
               <motion.article
                 key={`${item.id ?? item.title}-${idx}`}
                 data-kn-role="gala-card"
-                initial={isEditorMode ? false : "hidden"}
-                whileInView="visible"
-                viewport={viewportOnce}
-                variants={fadeUp}
-                transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.08 }}
+                initial={isEditorMode ? false : { opacity: 0, x: idx % 2 === 0 ? -12 : 12 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={OCEAN_VIEWPORT}
+                transition={{ duration: 0.78, delay: isEditorMode ? 0 : idx * 0.08, ease: OCEAN_EASE }}
                 className={`relative flex flex-col min-w-0 ${
                   layoutVariant === "alternating" && items.length > 1 && idx % 2 === 1
-                    ? "md:mt-8"
+                    ? "md:mt-10"
                     : ""
                 }`}
               >
                 {layoutVariant === "timeline" && (
                   <span
                     aria-hidden="true"
-                    className="absolute -left-[27px] sm:-left-[39px] top-6 h-3 w-3 bg-[var(--accent)] ring-4 ring-[var(--bg-primary)]"
+                    className="absolute -left-[26px] sm:-left-[38px] top-6 h-2.5 w-2.5 rotate-45 bg-[var(--cn-gold)] ring-4 ring-[#0D1E30]"
                   />
                 )}
                 <div
                   data-kn-role="gala-date-band"
-                  className="px-5 py-2 flex items-center justify-between text-[10px] font-display uppercase tracking-[0.22em]"
+                  className="px-5 py-2.5 flex items-center justify-between text-[11px] uppercase tracking-[0.2em]"
+                  style={{ fontFamily: "var(--kn-tpl-font-accent)" }}
                 >
-                  <span>Chapter 0{idx + 1}</span>
-                  {item.date && <time>{item.date}</time>}
+                  <span>Babak 0{idx + 1}</span>
+                  {item.date && <time className="text-[var(--cn-pearl-muted)]">{item.date}</time>}
                 </div>
                 <div
                   className={`p-6 space-y-2.5 flex-1 ${
                     layoutVariant === "stacked" ? "text-center" : ""
                   }`}
                 >
-                  <h3 className="font-display text-xl uppercase tracking-[0.04em] text-[var(--text-primary)] break-words">
+                  <h3 className="font-display text-2xl text-[var(--cn-pearl)] break-words">
                     {item.title || "Momen"}
                   </h3>
                   {item.description && (
                     <p
-                      className={`font-body text-sm leading-relaxed text-[var(--text-secondary)] break-words ${
+                      className={`font-body text-sm sm:text-[0.95rem] leading-relaxed text-[var(--cn-pearl-muted)] break-words ${
                         layoutVariant === "stacked" ? "max-w-xl mx-auto" : ""
                       }`}
                     >
@@ -132,184 +146,196 @@ export function CoastalRSVP(props: TemplateRSVPProps) {
     <section
       id="rsvp"
       data-kn-render-mode={rsvp.renderMode}
-      className="section bg-[var(--bg-primary)] overflow-x-clip"
+      className="section bg-[#091522] overflow-x-clip"
     >
       <div className="section-inner max-w-2xl">
-        <CoastalSectionBanner title={rsvp.sectionLabel} subtitle={rsvp.subtitle} />
+        <CoastalSectionBanner
+          eyebrow="Konfirmasi Kehadiran"
+          title={rsvp.sectionLabel}
+          subtitle={rsvp.subtitle}
+          motif="pearl"
+        />
 
-        <form
-          onSubmit={rsvp.handleSubmit}
-          noValidate
-          data-kn-role="gala-card"
-          className="overflow-hidden"
-        >
-          <div data-kn-role="gala-date-band" className="px-6 py-3 text-center">
-            <span className="font-display text-xs uppercase tracking-[0.24em]">
-              Kartu Konfirmasi Kehadiran
-            </span>
-          </div>
+        <CoastalMotionReveal variant="poise">
+          <form
+            onSubmit={rsvp.handleSubmit}
+            noValidate
+            className="relative cn-double-border bg-[#0D1E30]/82 overflow-hidden"
+          >
+            <CoastalCornerFlourish corner="tl" className="absolute top-1.5 left-1.5 w-7 h-7 text-[var(--cn-gold)]/55" />
+            <CoastalCornerFlourish corner="tr" className="absolute top-1.5 right-1.5 w-7 h-7 text-[var(--cn-gold)]/55" />
 
-          <div className="p-6 sm:p-8 space-y-6">
-            <div>
-              <label htmlFor="coastal-rsvp-name" className="eyebrow block mb-2">
-                Nama Lengkap
-              </label>
-              <input
-                id="coastal-rsvp-name"
-                type="text"
-                name="name"
-                value={rsvp.formData.name}
-                onChange={rsvp.handleFieldChange}
-                placeholder="Nama Lengkap Anda"
-                className="input-editorial w-full capitalize"
-                aria-invalid={!!rsvp.errors.name}
-              />
-              {rsvp.errors.name && (
-                <p className="text-red-600/85 text-xs mt-1.5 font-body">{rsvp.errors.name}</p>
-              )}
+            <div className="px-6 pt-7 pb-3 text-center">
+              <span className="eyebrow">Kartu Konfirmasi</span>
             </div>
 
-            <fieldset>
-              <legend className="eyebrow block mb-3">Status Kehadiran</legend>
-              <div className="divide-y divide-[var(--border)] border-y border-[var(--border)]">
-                {[
-                  {
-                    id: "main",
-                    title: rsvp.mainEventTitle,
-                    date: formatEventDate(rsvp.mainEventDateISO, rsvp.mainEventDayName),
-                  },
-                  ...rsvp.rsvpEvents.map((ev) => ({
-                    id: ev.id,
-                    title: ev.title,
-                    date: formatEventDate(ev.dateISO, ev.dayName),
-                  })),
-                ].map((row) => {
-                  const isMain = row.id === "main";
-                  const val = isMain
-                    ? rsvp.formData.attendance
-                    : (rsvp.formData.eventResponses[row.id] ?? "");
-                  return (
-                    <div
-                      key={row.id}
-                      className="py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
-                    >
-                      <div className="min-w-0">
-                        <p className="font-display text-base uppercase tracking-[0.04em] text-[var(--text-primary)] break-words">
-                          {row.title}
-                        </p>
-                        {row.date && (
-                          <p className="font-body text-xs text-[var(--text-tertiary)]">{row.date}</p>
-                        )}
-                      </div>
-                      <div className="flex flex-wrap gap-2 sm:gap-0 sm:inline-flex sm:border sm:border-[var(--text-primary)] sm:shrink-0" role="radiogroup" aria-label={row.title}>
-                        {ATTENDANCE_OPTIONS.map((opt, idx) => {
-                          const active = val === opt.value;
-                          return (
-                            <button
-                              key={opt.value}
-                              type="button"
-                              role="radio"
-                              aria-checked={active}
-                              onClick={() =>
-                                isMain
-                                  ? rsvp.setMainAttendance(active ? "" : opt.value)
-                                  : rsvp.setExtraEventAttendance(row.id, active ? null : opt.value)
-                              }
-                              className={`flex-1 min-w-[92px] sm:flex-none px-3 sm:px-4 py-2 min-h-[44px] border border-[var(--text-primary)] sm:border-0 font-display text-[11px] uppercase tracking-[0.14em] sm:tracking-[0.18em] transition-colors ${
-                                idx > 0 ? "sm:border-l sm:border-[var(--text-primary)]" : ""
-                              } ${
-                                active
-                                  ? "bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                                  : "text-[var(--text-secondary)]"
-                              }`}
-                            >
-                              {opt.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-              {rsvp.errors.attendance && (
-                <p className="text-red-600/85 text-xs mt-1.5 font-body">{rsvp.errors.attendance}</p>
-              )}
-            </fieldset>
-
-            {rsvp.formData.attendance === "attending" && (
+            <div className="p-6 sm:p-8 space-y-6">
               <div>
-                <p className="eyebrow block mb-2.5" id="coastal-rsvp-guests">
-                  Jumlah Tamu
-                </p>
-                <div
-                  role="radiogroup"
-                  aria-labelledby="coastal-rsvp-guests"
-                  className="flex flex-wrap gap-2"
-                >
-                  {["1", "2", "3", "4", "5"].map((count) => {
-                    const active = rsvp.formData.guestCount === count;
+                <label htmlFor="coastal-rsvp-name" className="eyebrow block mb-2">
+                  Nama Lengkap
+                </label>
+                <input
+                  id="coastal-rsvp-name"
+                  type="text"
+                  name="name"
+                  value={rsvp.formData.name}
+                  onChange={rsvp.handleFieldChange}
+                  placeholder="Nama Lengkap Anda"
+                  className="input-editorial w-full capitalize"
+                  aria-invalid={!!rsvp.errors.name}
+                />
+                {rsvp.errors.name && (
+                  <p className="text-rose-300 text-xs mt-1.5 font-body">{rsvp.errors.name}</p>
+                )}
+              </div>
+
+              <fieldset>
+                <legend className="eyebrow block mb-3">Status Kehadiran</legend>
+                <div className="divide-y divide-[var(--cn-gold)]/20 border-y border-[var(--cn-gold)]/24">
+                  {[
+                    {
+                      id: "main",
+                      title: rsvp.mainEventTitle,
+                      date: formatEventDate(rsvp.mainEventDateISO, rsvp.mainEventDayName),
+                    },
+                    ...rsvp.rsvpEvents.map((ev) => ({
+                      id: ev.id,
+                      title: ev.title,
+                      date: formatEventDate(ev.dateISO, ev.dayName),
+                    })),
+                  ].map((row) => {
+                    const isMain = row.id === "main";
+                    const val = isMain
+                      ? rsvp.formData.attendance
+                      : (rsvp.formData.eventResponses[row.id] ?? "");
                     return (
-                      <button
-                        key={count}
-                        type="button"
-                        role="radio"
-                        aria-checked={active}
-                        onClick={() => rsvp.setGuestCount(count)}
-                        className={`h-11 w-11 border font-display text-base tabular-nums transition-colors ${
-                          active
-                            ? "bg-[var(--text-primary)] border-[var(--text-primary)] text-[var(--bg-primary)]"
-                            : "border-[var(--border)] text-[var(--text-secondary)]"
-                        }`}
+                      <div
+                        key={row.id}
+                        className="py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
                       >
-                        {count}
-                      </button>
+                        <div className="min-w-0">
+                          <p className="font-display text-lg text-[var(--cn-pearl)] break-words">
+                            {row.title}
+                          </p>
+                          {row.date && (
+                            <p className="font-body text-xs text-[var(--cn-pearl-dim)]">{row.date}</p>
+                          )}
+                        </div>
+                        <div
+                          className="flex flex-wrap gap-2 sm:gap-0 sm:inline-flex sm:border sm:border-[var(--cn-gold)]/45 sm:shrink-0"
+                          role="radiogroup"
+                          aria-label={row.title}
+                        >
+                          {ATTENDANCE_OPTIONS.map((opt, idx) => {
+                            const active = val === opt.value;
+                            return (
+                              <button
+                                key={opt.value}
+                                type="button"
+                                role="radio"
+                                aria-checked={active}
+                                onClick={() =>
+                                  isMain
+                                    ? rsvp.setMainAttendance(active ? "" : opt.value)
+                                    : rsvp.setExtraEventAttendance(row.id, active ? null : opt.value)
+                                }
+                                style={{ fontFamily: "var(--kn-tpl-font-accent)" }}
+                                className={`flex-1 min-w-[92px] sm:flex-none px-3 sm:px-4 py-2 min-h-[44px] border border-[var(--cn-gold)]/45 sm:border-0 text-[11px] uppercase tracking-[0.14em] transition-colors cursor-pointer ${
+                                  idx > 0 ? "sm:border-l sm:border-[var(--cn-gold)]/35" : ""
+                                } ${
+                                  active
+                                    ? "bg-[#C5A572] text-[#091522] font-semibold"
+                                    : "text-[var(--cn-pearl-muted)] hover:bg-[#132B43]"
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
                     );
                   })}
                 </div>
-                {rsvp.errors.guestCount && (
-                  <p className="text-red-600/85 text-xs mt-1.5 font-body">{rsvp.errors.guestCount}</p>
+                {rsvp.errors.attendance && (
+                  <p className="text-rose-300 text-xs mt-1.5 font-body">{rsvp.errors.attendance}</p>
                 )}
+              </fieldset>
+
+              {rsvp.formData.attendance === "attending" && (
+                <div>
+                  <p className="eyebrow block mb-2.5" id="coastal-rsvp-guests">
+                    Jumlah Tamu
+                  </p>
+                  <div
+                    role="radiogroup"
+                    aria-labelledby="coastal-rsvp-guests"
+                    className="flex flex-wrap gap-2"
+                  >
+                    {["1", "2", "3", "4", "5"].map((count) => {
+                      const active = rsvp.formData.guestCount === count;
+                      return (
+                        <button
+                          key={count}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          onClick={() => rsvp.setGuestCount(count)}
+                          className={`h-11 w-11 border font-display text-lg tabular-nums transition-colors cursor-pointer ${
+                            active
+                              ? "bg-[#C5A572] border-[#C5A572] text-[#091522]"
+                              : "border-[var(--cn-gold)]/38 text-[var(--cn-pearl-muted)] hover:border-[#C5A572]"
+                          }`}
+                        >
+                          {count}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {rsvp.errors.guestCount && (
+                    <p className="text-rose-300 text-xs mt-1.5 font-body">{rsvp.errors.guestCount}</p>
+                  )}
+                </div>
+              )}
+
+              <div>
+                <label htmlFor="coastal-rsvp-message" className="eyebrow block mb-2">
+                  Pesan (Opsional)
+                </label>
+                <textarea
+                  id="coastal-rsvp-message"
+                  name="message"
+                  value={rsvp.formData.message}
+                  onChange={rsvp.handleFieldChange}
+                  placeholder="Pesan singkat untuk mempelai..."
+                  rows={3}
+                  className="input-editorial w-full resize-none"
+                />
               </div>
-            )}
 
-            <div>
-              <label htmlFor="coastal-rsvp-message" className="eyebrow block mb-2">
-                Pesan (Opsional)
-              </label>
-              <textarea
-                id="coastal-rsvp-message"
-                name="message"
-                value={rsvp.formData.message}
-                onChange={rsvp.handleFieldChange}
-                placeholder="Pesan singkat untuk mempelai..."
-                rows={3}
-                className="input-editorial w-full resize-none"
-              />
+              <button
+                type="submit"
+                disabled={rsvp.submitted || rsvp.isLoading}
+                className="btn-editorial-filled w-full min-h-[46px] text-center cursor-pointer"
+              >
+                {rsvp.isLoading
+                  ? "Mengirim..."
+                  : rsvp.submitted
+                    ? "Terima Kasih"
+                    : "Kirim Konfirmasi"}
+              </button>
+
+              {rsvp.submitted && (
+                <p className="text-center text-sm text-[var(--cn-gold)]">
+                  ✓ Konfirmasi kehadiran telah kami terima.
+                </p>
+              )}
+              {rsvp.submitError && (
+                <p className="text-center text-xs text-rose-300">{rsvp.submitError}</p>
+              )}
             </div>
-
-            <button
-              type="submit"
-              disabled={rsvp.submitted || rsvp.isLoading}
-              className="btn-editorial-filled w-full min-h-[46px] text-center"
-            >
-              {rsvp.isLoading
-                ? "Mengirim..."
-                : rsvp.submitted
-                  ? "Terima Kasih"
-                  : "Kirim Konfirmasi"}
-            </button>
-
-            {rsvp.submitted && (
-              <p className="text-center text-sm text-[var(--accent)]">
-                ✓ Konfirmasi kehadiran telah kami terima.
-              </p>
-            )}
-            {rsvp.submitError && (
-              <p className="text-center text-xs text-red-600/85">{rsvp.submitError}</p>
-            )}
-          </div>
-        </form>
+          </form>
+        </CoastalMotionReveal>
       </div>
     </section>
   );
@@ -324,21 +350,22 @@ export function CoastalWishes(props: TemplateWishesProps) {
     <section
       id="wishes"
       data-kn-render-mode={w.renderMode}
-      className="section bg-[var(--bg-secondary)] overflow-x-clip"
+      className="section bg-[#0D1E30] cn-paper-grain overflow-x-clip"
     >
       <div className="section-inner max-w-4xl">
-        <CoastalSectionBanner title={w.sectionLabel} />
+        <CoastalSectionBanner eyebrow="Doa & Harapan" title={w.sectionLabel} motif="pearl" />
 
         {w.unavailable ? (
-          <p className="text-center text-sm text-[var(--text-tertiary)] mb-10">
+          <p className="text-center text-sm text-[var(--cn-pearl-dim)] mb-10">
             Fitur ucapan sedang tidak tersedia saat ini.
           </p>
         ) : (
           <form
             onSubmit={w.handleSubmit}
-            data-kn-role="gala-card"
-            className="p-6 sm:p-7 space-y-4 mb-12 max-w-2xl mx-auto"
+            className="relative cn-double-border bg-[#091522]/68 p-6 sm:p-8 space-y-4 mb-12 max-w-2xl mx-auto"
           >
+            <CoastalCornerFlourish corner="tl" className="absolute top-1.5 left-1.5 w-6 h-6 text-[var(--cn-gold)]/45" />
+            <CoastalCornerFlourish corner="br" className="absolute bottom-1.5 right-1.5 w-6 h-6 text-[var(--cn-gold)]/45" />
             <input
               type="text"
               value={w.newName}
@@ -363,16 +390,16 @@ export function CoastalWishes(props: TemplateWishesProps) {
               <button
                 type="submit"
                 disabled={w.isLoading || !w.newName.trim() || !w.newWish.trim()}
-                className="btn-editorial-filled min-h-[44px] px-6"
+                className="btn-editorial-filled min-h-[44px] px-6 cursor-pointer"
               >
                 {w.isLoading ? "Mengirim..." : "Kirim Ucapan"}
               </button>
-              <span className="font-body text-xs text-[var(--text-tertiary)] tabular-nums">
+              <span className="font-body text-xs text-[var(--cn-pearl-dim)] tabular-nums">
                 {w.newWish.length}/{WISH_MESSAGE_MAX}
               </span>
             </div>
-            {w.submitted && <p className="text-sm text-[var(--accent)]">Terima kasih atas ucapannya</p>}
-            {w.submitError && <p className="text-xs text-red-600/85">{w.submitError}</p>}
+            {w.submitted && <p className="text-sm text-[var(--cn-gold)]">Terima kasih atas ucapannya</p>}
+            {w.submitError && <p className="text-xs text-rose-300">{w.submitError}</p>}
           </form>
         )}
 
@@ -382,17 +409,18 @@ export function CoastalWishes(props: TemplateWishesProps) {
               <article key={wish.id} data-kn-role="gala-card" className="overflow-hidden">
                 <div
                   data-kn-role="gala-date-band"
-                  className="px-5 py-2 flex items-center gap-1.5 text-[10px] font-display uppercase tracking-[0.22em]"
+                  className="px-5 py-2 flex items-center gap-1.5 text-[11px] uppercase tracking-[0.2em]"
+                  style={{ fontFamily: "var(--kn-tpl-font-accent)" }}
                 >
-                  <Pin size={11} />
+                  <Pin size={12} />
                   <span>Ucapan Keluarga</span>
                 </div>
                 <div className="p-6 space-y-3">
-                  <p className="font-body text-base text-[var(--text-primary)] leading-relaxed break-words">
+                  <p className="font-body text-base text-[var(--cn-pearl)] leading-relaxed break-words">
                     {wish.message}
                   </p>
-                  <div className="flex justify-between text-xs text-[var(--text-tertiary)]">
-                    <span className="font-medium text-[var(--text-primary)]">{wish.name}</span>
+                  <div className="flex justify-between text-xs text-[var(--cn-pearl-dim)]">
+                    <span className="font-medium text-[var(--cn-gold)]">{wish.name}</span>
                     <time dateTime={wish.date}>{formatWishDate(wish.date)}</time>
                   </div>
                 </div>
@@ -402,9 +430,9 @@ export function CoastalWishes(props: TemplateWishesProps) {
         )}
 
         {w.effectiveIsFetching ? (
-          <p className="text-center text-sm text-[var(--text-tertiary)] py-6">Memuat ucapan...</p>
+          <p className="text-center text-sm text-[var(--cn-pearl-dim)] py-6">Memuat ucapan...</p>
         ) : w.wishes.length === 0 ? (
-          <p className="text-center text-sm text-[var(--text-tertiary)] py-6">Belum ada ucapan.</p>
+          <p className="text-center text-sm text-[var(--cn-pearl-dim)] py-6">Belum ada ucapan.</p>
         ) : w.regularWishes.length > 0 ? (
           <div className="relative" onMouseEnter={pause} onMouseLeave={resume}>
             <div
@@ -423,14 +451,14 @@ export function CoastalWishes(props: TemplateWishesProps) {
                         data-kn-role="gala-card"
                         className="shrink-0 w-[78vw] sm:w-[300px] p-5 space-y-3"
                       >
-                        <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed line-clamp-5 break-words">
+                        <p className="font-body text-sm text-[var(--cn-pearl-muted)] leading-relaxed line-clamp-5 break-words">
                           {wish.message}
                         </p>
-                        <div className="flex justify-between gap-2 text-xs border-t border-[var(--border-subtle)] pt-3">
-                          <span className="font-medium text-[var(--text-primary)] truncate">
+                        <div className="flex justify-between gap-2 text-xs border-t border-[var(--cn-gold)]/18 pt-3">
+                          <span className="font-medium text-[var(--cn-pearl)] truncate">
                             {wish.name}
                           </span>
-                          <time dateTime={wish.date} className="text-[var(--text-tertiary)] shrink-0">
+                          <time dateTime={wish.date} className="text-[var(--cn-pearl-dim)] shrink-0">
                             {formatWishDate(wish.date)}
                           </time>
                         </div>
@@ -445,7 +473,7 @@ export function CoastalWishes(props: TemplateWishesProps) {
                 type="button"
                 onClick={() => scrollByCard(-1)}
                 aria-label="Ucapan sebelumnya"
-                className="h-11 w-11 border border-[var(--text-primary)] flex items-center justify-center bg-[var(--bg-elevated)]"
+                className="h-11 w-11 border border-[var(--cn-gold)]/45 text-[var(--cn-pearl)] flex items-center justify-center bg-[#091522]/80 hover:border-[#C5A572] cursor-pointer"
               >
                 <ChevronLeft size={16} />
               </button>
@@ -453,7 +481,7 @@ export function CoastalWishes(props: TemplateWishesProps) {
                 type="button"
                 onClick={() => scrollByCard(1)}
                 aria-label="Ucapan berikutnya"
-                className="h-11 w-11 border border-[var(--text-primary)] flex items-center justify-center bg-[var(--bg-elevated)]"
+                className="h-11 w-11 border border-[var(--cn-gold)]/45 text-[var(--cn-pearl)] flex items-center justify-center bg-[#091522]/80 hover:border-[#C5A572] cursor-pointer"
               >
                 <ChevronRight size={16} />
               </button>
@@ -472,7 +500,7 @@ export function CoastalDigitalGift(props: TemplateDigitalGiftProps) {
     <section
       id="gift"
       data-kn-render-mode={gift.renderMode}
-      className="section bg-[var(--bg-primary)] overflow-x-clip"
+      className="section bg-[#091522] overflow-x-clip"
     >
       <div className="section-inner max-w-xl">
         <AnimatePresence mode="wait">
@@ -482,14 +510,26 @@ export function CoastalDigitalGift(props: TemplateDigitalGiftProps) {
               initial={gift.isEditorMode ? false : { opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              data-kn-role="gala-card"
-              className="p-8 text-center space-y-5"
+              className="relative cn-double-border bg-[#0D1E30]/82 p-8 sm:p-10 text-center space-y-5"
             >
-              <CoastalSectionBanner title={gift.sectionLabel} subtitle={gift.note} />
+              <CoastalCornerFlourish corner="tl" className="absolute top-1.5 left-1.5 w-6 h-6 text-[var(--cn-gold)]/55" />
+              <CoastalCornerFlourish corner="tr" className="absolute top-1.5 right-1.5 w-6 h-6 text-[var(--cn-gold)]/55" />
+              <CoastalCornerFlourish corner="bl" className="absolute bottom-1.5 left-1.5 w-6 h-6 text-[var(--cn-gold)]/55" />
+              <CoastalCornerFlourish corner="br" className="absolute bottom-1.5 right-1.5 w-6 h-6 text-[var(--cn-gold)]/55" />
+              <div className="flex justify-center text-[var(--cn-gold)]">
+                <CoastalEngravedShell className="w-12 h-8" />
+              </div>
+              <p className="eyebrow">Tanda Kasih</p>
+              <h2 className="font-display text-3xl text-[var(--cn-pearl)]">{gift.sectionLabel}</h2>
+              {gift.note && (
+                <p className="font-body text-sm text-[var(--cn-pearl-muted)] leading-relaxed break-words">
+                  {gift.note}
+                </p>
+              )}
               <button
                 type="button"
                 onClick={() => gift.setIsRevealed(true)}
-                className="btn-editorial min-h-[44px]"
+                className="btn-editorial min-h-[44px] cursor-pointer"
               >
                 Lihat Rekening
               </button>
@@ -499,24 +539,33 @@ export function CoastalDigitalGift(props: TemplateDigitalGiftProps) {
               key="content"
               initial={gift.isEditorMode ? false : { opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              data-kn-role="gala-card"
-              className="overflow-hidden"
+              className="cn-double-border bg-[#0D1E30]/86 overflow-hidden"
             >
-              <div data-kn-role="gala-date-band" className="px-6 py-3 text-center">
-                <p className="font-display text-xs uppercase tracking-[0.24em]">{gift.sectionLabel}</p>
+              <div data-kn-role="gala-date-band" className="px-6 py-3.5 text-center flex items-center justify-center gap-2.5">
+                <CoastalEngravedShell className="w-8 h-5 text-[var(--cn-gold)]" />
+                <p
+                  style={{ fontFamily: "var(--kn-tpl-font-accent)" }}
+                  className="text-xs uppercase tracking-[0.24em]"
+                >
+                  {gift.sectionLabel}
+                </p>
               </div>
               <div className="p-6 sm:p-8 text-center space-y-6">
-                <p className="font-body text-sm text-[var(--text-secondary)]">
+                <p className="font-body text-sm text-[var(--cn-pearl-muted)]">
                   {gift.revealedSubtitle}
                 </p>
 
                 {gift.allMethods.length === 0 ? (
-                  <p className="font-body text-sm text-[var(--text-tertiary)] py-4">
+                  <p className="font-body text-sm text-[var(--cn-pearl-dim)] py-4">
                     Informasi rekening belum ditambahkan.
                   </p>
                 ) : (
                   <>
-                    <div role="tablist" aria-label="Pilih mempelai" className="flex flex-wrap justify-center gap-2 sm:gap-0 sm:inline-flex sm:border sm:border-[var(--text-primary)]">
+                    <div
+                      role="tablist"
+                      aria-label="Pilih mempelai"
+                      className="flex flex-wrap justify-center gap-2 sm:gap-0 sm:inline-flex sm:border sm:border-[var(--cn-gold)]/45"
+                    >
                       {gift.owners.map((owner, idx) => {
                         const active = owner.id === gift.activeOwner;
                         return (
@@ -529,12 +578,13 @@ export function CoastalDigitalGift(props: TemplateDigitalGiftProps) {
                               gift.setActiveOwner(owner.id);
                               gift.setCopiedId(null);
                             }}
-                            className={`flex-1 sm:flex-none px-5 py-2 min-h-[44px] border border-[var(--text-primary)] sm:border-0 font-display text-xs uppercase tracking-[0.2em] ${
-                              idx > 0 ? "sm:border-l sm:border-[var(--text-primary)]" : ""
+                            style={{ fontFamily: "var(--kn-tpl-font-accent)" }}
+                            className={`flex-1 sm:flex-none px-5 py-2 min-h-[44px] border border-[var(--cn-gold)]/45 sm:border-0 text-xs uppercase tracking-[0.18em] cursor-pointer ${
+                              idx > 0 ? "sm:border-l sm:border-[var(--cn-gold)]/35" : ""
                             } ${
                               active
-                                ? "bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                                : "text-[var(--text-secondary)]"
+                                ? "bg-[#C5A572] text-[#091522] font-semibold"
+                                : "text-[var(--cn-pearl-muted)]"
                             }`}
                           >
                             {owner.name}
@@ -544,24 +594,24 @@ export function CoastalDigitalGift(props: TemplateDigitalGiftProps) {
                     </div>
 
                     {gift.ownerMethods.length === 0 ? (
-                      <p className="font-body text-sm text-[var(--text-tertiary)] py-4 border-t border-[var(--border)]">
+                      <p className="font-body text-sm text-[var(--cn-pearl-dim)] py-4 border-t border-[var(--cn-gold)]/20">
                         Belum ada rekening terdaftar untuk mempelai ini.
                       </p>
                     ) : (
-                      <div className="divide-y divide-[var(--border)] border-y border-[var(--border)]">
+                      <div className="divide-y divide-[var(--cn-gold)]/20 border-y border-[var(--cn-gold)]/20">
                         {gift.ownerMethods.map((method) => (
                           <div key={method.id} className="py-5 space-y-2">
                             <p className="eyebrow">{method.label}</p>
-                            <p className="font-body text-xl sm:text-2xl tabular-nums text-[var(--text-primary)] break-all">
+                            <p className="font-body text-xl sm:text-2xl tabular-nums text-[var(--cn-pearl)] break-all">
                               {method.accountNumber}
                             </p>
-                            <p className="font-display text-lg text-[var(--text-secondary)] break-words">
+                            <p className="font-display text-lg text-[var(--cn-pearl-muted)] break-words">
                               {method.accountHolder}
                             </p>
                             <button
                               type="button"
                               onClick={() => gift.copyValue(method.accountNumber, method.id)}
-                              className="btn-editorial min-h-[44px]"
+                              className="btn-editorial min-h-[44px] cursor-pointer"
                             >
                               {gift.copiedId === method.id ? "Tersalin" : "Salin Nomor"}
                             </button>
@@ -576,7 +626,7 @@ export function CoastalDigitalGift(props: TemplateDigitalGiftProps) {
                   <button
                     type="button"
                     onClick={() => gift.setIsRevealed(false)}
-                    className="font-display text-xs uppercase tracking-[0.2em] text-[var(--text-tertiary)] underline min-h-[44px] inline-flex items-center"
+                    className="eyebrow text-[var(--cn-pearl-dim)] underline min-h-[44px] inline-flex items-center cursor-pointer"
                   >
                     Sembunyikan
                   </button>
@@ -598,7 +648,6 @@ export function CoastalClosing({
   monogram = "",
 }: TemplateClosingProps) {
   const { renderMode = "published" } = useInvitationRuntime();
-  const isEditorMode = renderMode === "editor";
   const displayMonogram = monogram.trim() || "♡";
   const displayHeading = signatureHeading.trim() || "Mempelai Berbahagia";
 
@@ -607,40 +656,41 @@ export function CoastalClosing({
       id="closing"
       data-kn-render-mode={renderMode}
       data-kn-role="gala-closing"
-      className="section overflow-x-clip"
+      className="relative section overflow-x-clip pb-28 sm:pb-36"
     >
-      <div className="section-inner max-w-2xl text-center">
-        <motion.div
-          initial={isEditorMode ? false : "hidden"}
-          whileInView="visible"
-          viewport={viewportOnce}
-          variants={fadeUp}
-          transition={easeOut}
-          className="space-y-6"
-        >
-          {eyebrow && (
-            <p className="font-display text-xs uppercase tracking-[0.28em] opacity-80">{eyebrow}</p>
-          )}
+      <div className="absolute inset-x-0 bottom-0 text-[#C5A572]/70" aria-hidden="true">
+        <CoastalWaveEngraving className="w-full h-24 sm:h-32" ambient />
+      </div>
+
+      <div className="section-inner max-w-2xl text-center relative z-[1]">
+        <CoastalMotionReveal variant="halo" className="space-y-6">
+          <div className="flex justify-center text-[var(--cn-gold)]">
+            <CoastalMoonHalo className="w-20 h-20" />
+          </div>
+          {eyebrow && <p className="eyebrow">{eyebrow}</p>}
           <div className="flex justify-center">
-            <CoastalHorizonRule className="text-[var(--bg-primary)]" />
+            <CoastalHorizonRule variant="wave" />
           </div>
           {message && (
-            <p className="font-body text-sm sm:text-base leading-relaxed opacity-90 max-w-md mx-auto break-words">
+            <p className="font-body text-sm sm:text-base leading-relaxed text-[var(--cn-pearl-muted)] max-w-md mx-auto break-words">
               {message}
             </p>
           )}
-          <div className="inline-flex px-4 py-2 border border-current/40 font-display text-xl tracking-[0.22em]">
+          <div className="inline-flex px-5 py-2 border-y border-[var(--cn-gold)]/45 font-display text-2xl tracking-[0.26em] text-[var(--cn-gold)]">
             {displayMonogram}
           </div>
-          <h2 className="font-display text-3xl sm:text-4xl uppercase tracking-[0.08em] break-words">
+          <h2 className="font-display text-4xl sm:text-5xl text-[var(--cn-pearl)] break-words">
             {displayHeading}
           </h2>
           {familyNote && (
-            <p className="font-display text-[11px] uppercase tracking-[0.2em] opacity-75 break-words">
+            <p
+              style={{ fontFamily: "var(--kn-tpl-font-accent)" }}
+              className="text-xs uppercase tracking-[0.22em] text-[var(--cn-pearl-dim)] break-words"
+            >
               {familyNote}
             </p>
           )}
-        </motion.div>
+        </CoastalMotionReveal>
       </div>
     </section>
   );

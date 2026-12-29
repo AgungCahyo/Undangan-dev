@@ -5,7 +5,6 @@ import { motion, AnimatePresence } from "motion/react";
 import { ChevronLeft, ChevronRight, Pin } from "lucide-react";
 import { invitation } from "@/src/data/invitation";
 import { useInvitationRuntime } from "@/src/context/InvitationRuntimeContext";
-import { easeOut, fadeUp, viewportOnce } from "@/src/lib/motion";
 import { formatEventDate } from "@/src/lib/event-date";
 import { ATTENDANCE_OPTIONS } from "@/src/types/rsvp";
 import type {
@@ -24,8 +23,18 @@ import {
   useRsvpController,
   useWishesController,
 } from "@/src/templates/shared/hooks";
-import { MinimalIndexHeading } from "./MinimalMotifs";
 import { TemplateSectionBackdrop } from "@/src/templates/shared/motion-presets";
+import {
+  ATELIER_EASE,
+  ATELIER_VIEWPORT,
+  MinimalBotanicalCornerSpray,
+  MinimalBotanicalReveal,
+  MinimalCosmosStem,
+  MinimalEucalyptusBranch,
+  MinimalFallingLeaves,
+  MinimalHandDrawnDivider,
+  MinimalIndexHeading,
+} from "./MinimalMotifs";
 
 export function MinimalStory(props: TemplateStoryProps) {
   const { renderMode = "published" } = useInvitationRuntime();
@@ -38,19 +47,24 @@ export function MinimalStory(props: TemplateStoryProps) {
     <section
       id="story"
       data-kn-render-mode={renderMode}
-      className="relative section bg-[var(--bg-primary)] overflow-x-clip"
+      className="relative section bg-[#EEE8DC]/65 mi-paper-grain overflow-x-clip"
     >
       <TemplateSectionBackdrop
         image={props.backdropImage}
         position={props.backdropPosition}
-        overlayClass="bg-[var(--bg-primary)]/88"
+        overlayClass="bg-[#EEE8DC]/88"
         opacityClass="opacity-16"
       />
-      <div className="section-inner relative z-[1]">
-        <MinimalIndexHeading index="04" title={sectionLabel} subtitle={props.subtitle} />
+      <div className="section-inner max-w-4xl relative z-[1]">
+        <MinimalIndexHeading
+          eyebrow="Perjalanan Cinta"
+          title={sectionLabel}
+          subtitle={props.subtitle}
+          motif="wildflower"
+        />
 
         {items.length === 0 ? (
-          <p className="font-body text-sm text-[var(--text-secondary)] py-6">
+          <p className="font-body text-sm text-[#59554B] text-center py-6">
             Cerita cinta akan segera ditambahkan.
           </p>
         ) : (
@@ -59,11 +73,11 @@ export function MinimalStory(props: TemplateStoryProps) {
             data-kn-story-layout={layoutVariant}
             className={
               layoutVariant === "timeline"
-                ? "relative border-l border-[var(--border)] pl-5 sm:pl-8 space-y-6 max-w-2xl"
+                ? "relative border-l border-[#8A806F]/35 pl-5 sm:pl-8 space-y-6 max-w-2xl mx-auto"
                 : layoutVariant === "stacked"
-                  ? "max-w-2xl space-y-6"
+                  ? "max-w-2xl mx-auto space-y-6"
                   : items.length === 1
-                    ? "max-w-xl grid grid-cols-1 gap-6"
+                    ? "max-w-xl mx-auto grid grid-cols-1 gap-6"
                     : items.length === 2
                       ? "grid grid-cols-1 md:grid-cols-2 gap-6"
                       : "grid grid-cols-1 md:grid-cols-3 gap-6"
@@ -73,28 +87,27 @@ export function MinimalStory(props: TemplateStoryProps) {
               <motion.article
                 key={item.id ?? `${item.title}-${idx}`}
                 data-kn-role="modern-card"
-                initial={isEditorMode ? false : "hidden"}
-                whileInView="visible"
-                viewport={viewportOnce}
-                variants={fadeUp}
-                transition={{ ...easeOut, delay: isEditorMode ? 0 : idx * 0.06 }}
-                className="relative space-y-3 min-w-0"
+                initial={isEditorMode ? false : { opacity: 0, y: 12 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={ATELIER_VIEWPORT}
+                transition={{ duration: 0.78, delay: isEditorMode ? 0 : idx * 0.08, ease: ATELIER_EASE }}
+                className="relative mi-paper-layer rounded-[12px] p-6 space-y-3 min-w-0"
               >
                 {layoutVariant === "timeline" && (
                   <span
                     aria-hidden="true"
-                    className="absolute -left-[25px] sm:-left-[37px] top-6 h-2.5 w-2.5 bg-[var(--text-primary)]"
+                    className="absolute -left-[25px] sm:-left-[37px] top-7 h-2.5 w-2.5 rounded-full bg-[#8A806F] ring-4 ring-[#EEE8DC]"
                   />
                 )}
-                <div className="flex items-center justify-between font-mono text-[10px] text-[var(--text-tertiary)] uppercase tracking-[0.14em]">
-                  <span>{String(idx + 1).padStart(2, "0")}</span>
-                  {item.date && <time>{item.date}</time>}
+                <div className="flex items-center justify-between font-display italic text-sm text-[#8A806F]">
+                  <span>0{idx + 1}</span>
+                  {item.date && <time className="not-italic font-body text-xs tracking-[0.06em]">{item.date}</time>}
                 </div>
-                <h3 className="font-display text-xl font-semibold tracking-tight text-[var(--text-primary)] break-words">
+                <h3 className="font-display text-2xl text-[#34352E] break-words">
                   {item.title || "Momen"}
                 </h3>
                 {item.description && (
-                  <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed break-words">
+                  <p className="font-body text-sm text-[#59554B] leading-relaxed break-words">
                     {item.description}
                   </p>
                 )}
@@ -114,171 +127,185 @@ export function MinimalRSVP(props: TemplateRSVPProps) {
     <section
       id="rsvp"
       data-kn-render-mode={rsvp.renderMode}
-      className="section bg-[var(--bg-primary)] overflow-x-clip"
+      className="section bg-[#FAF8F2] overflow-x-clip"
     >
       <div className="section-inner max-w-2xl">
-        <MinimalIndexHeading index="05" title={rsvp.sectionLabel} subtitle={rsvp.subtitle} />
+        <MinimalIndexHeading
+          eyebrow="Konfirmasi Kehadiran"
+          title={rsvp.sectionLabel}
+          subtitle={rsvp.subtitle}
+          motif="divider"
+        />
 
-        <form onSubmit={rsvp.handleSubmit} noValidate className="space-y-6">
-          <div>
-            <label htmlFor="minimal-rsvp-name" className="eyebrow block mb-2">
-              Nama Lengkap
-            </label>
-            <input
-              id="minimal-rsvp-name"
-              type="text"
-              name="name"
-              value={rsvp.formData.name}
-              onChange={rsvp.handleFieldChange}
-              placeholder="Nama Anda"
-              className="input-editorial w-full capitalize"
-              aria-invalid={!!rsvp.errors.name}
-            />
-            {rsvp.errors.name && (
-              <p className="text-red-600/85 text-xs mt-1.5 font-body">{rsvp.errors.name}</p>
-            )}
-          </div>
+        <MinimalBotanicalReveal variant="paper-lift">
+          <form
+            onSubmit={rsvp.handleSubmit}
+            noValidate
+            className="relative mi-paper-layer rounded-[14px] p-6 sm:p-9 space-y-6"
+          >
+            <MinimalBotanicalCornerSpray corner="tl" className="absolute -top-1 -left-1 w-14 h-14 text-[#8A806F]/45" />
+            <MinimalBotanicalCornerSpray corner="tr" className="absolute -top-1 -right-1 w-14 h-14 text-[#8A806F]/45" />
 
-          <fieldset>
-            <legend className="eyebrow block mb-2">Kehadiran</legend>
-            <div className="border border-[var(--border)] divide-y divide-[var(--border)] bg-[var(--bg-elevated)]">
-              {[
-                {
-                  id: "main",
-                  title: rsvp.mainEventTitle,
-                  date: formatEventDate(rsvp.mainEventDateISO, rsvp.mainEventDayName),
-                },
-                ...rsvp.rsvpEvents.map((ev) => ({
-                  id: ev.id,
-                  title: ev.title,
-                  date: formatEventDate(ev.dateISO, ev.dayName),
-                })),
-              ].map((row) => {
-                const isMain = row.id === "main";
-                const val = isMain
-                  ? rsvp.formData.attendance
-                  : (rsvp.formData.eventResponses[row.id] ?? "");
-                return (
-                  <div
-                    key={row.id}
-                    className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="font-display text-base font-semibold text-[var(--text-primary)] break-words">
-                        {row.title}
-                      </p>
-                      {row.date && (
-                        <p className="font-mono text-[11px] text-[var(--text-tertiary)]">{row.date}</p>
-                      )}
-                    </div>
-                    <div
-                      className="flex flex-wrap gap-2 sm:gap-0 sm:inline-flex sm:border sm:border-[var(--border)] sm:rounded-[4px] sm:overflow-hidden sm:shrink-0"
-                      role="radiogroup"
-                      aria-label={row.title}
-                    >
-                      {ATTENDANCE_OPTIONS.map((opt, idx) => {
-                        const active = val === opt.value;
-                        return (
-                          <button
-                            key={opt.value}
-                            type="button"
-                            role="radio"
-                            aria-checked={active}
-                            onClick={() =>
-                              isMain
-                                ? rsvp.setMainAttendance(active ? "" : opt.value)
-                                : rsvp.setExtraEventAttendance(row.id, active ? null : opt.value)
-                            }
-                            className={`flex-1 min-w-[92px] sm:flex-none px-3 sm:px-3.5 py-2 min-h-[44px] border border-[var(--border)] rounded-[4px] sm:rounded-none sm:border-0 font-display text-xs font-semibold uppercase tracking-wider transition-colors ${
-                              idx > 0 ? "sm:border-l sm:border-[var(--border)]" : ""
-                            } ${
-                              active
-                                ? "bg-[var(--text-primary)] text-[var(--bg-primary)] border-[var(--text-primary)]"
-                                : "text-[var(--text-secondary)]"
-                            }`}
-                          >
-                            {opt.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            {rsvp.errors.attendance && (
-              <p className="text-red-600/85 text-xs mt-1.5 font-body">{rsvp.errors.attendance}</p>
-            )}
-          </fieldset>
-
-          {rsvp.formData.attendance === "attending" && (
             <div>
-              <p className="eyebrow block mb-2" id="minimal-rsvp-guests">
-                Jumlah Tamu
-              </p>
-              <div
-                role="radiogroup"
-                aria-labelledby="minimal-rsvp-guests"
-                className="flex flex-wrap gap-2"
-              >
-                {["1", "2", "3", "4", "5"].map((count) => {
-                  const active = rsvp.formData.guestCount === count;
+              <label htmlFor="minimal-rsvp-name" className="eyebrow block mb-2">
+                Nama Lengkap
+              </label>
+              <input
+                id="minimal-rsvp-name"
+                type="text"
+                name="name"
+                value={rsvp.formData.name}
+                onChange={rsvp.handleFieldChange}
+                placeholder="Nama Anda"
+                className="input-editorial w-full capitalize"
+                aria-invalid={!!rsvp.errors.name}
+              />
+              {rsvp.errors.name && (
+                <p className="text-red-700/85 text-xs mt-1.5 font-body">{rsvp.errors.name}</p>
+              )}
+            </div>
+
+            <fieldset>
+              <legend className="eyebrow block mb-2">Kehadiran</legend>
+              <div className="border border-[#8A806F]/28 rounded-[8px] divide-y divide-[#8A806F]/20 bg-[#FAF8F2]/60 overflow-hidden">
+                {[
+                  {
+                    id: "main",
+                    title: rsvp.mainEventTitle,
+                    date: formatEventDate(rsvp.mainEventDateISO, rsvp.mainEventDayName),
+                  },
+                  ...rsvp.rsvpEvents.map((ev) => ({
+                    id: ev.id,
+                    title: ev.title,
+                    date: formatEventDate(ev.dateISO, ev.dayName),
+                  })),
+                ].map((row) => {
+                  const isMain = row.id === "main";
+                  const val = isMain
+                    ? rsvp.formData.attendance
+                    : (rsvp.formData.eventResponses[row.id] ?? "");
                   return (
-                    <button
-                      key={count}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      onClick={() => rsvp.setGuestCount(count)}
-                      className={`h-11 w-11 rounded-[4px] border font-mono text-sm tabular-nums transition-colors ${
-                        active
-                          ? "bg-[var(--text-primary)] border-[var(--text-primary)] text-[var(--bg-primary)]"
-                          : "border-[var(--border)] text-[var(--text-secondary)]"
-                      }`}
+                    <div
+                      key={row.id}
+                      className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
                     >
-                      {count}
-                    </button>
+                      <div className="min-w-0">
+                        <p className="font-display text-xl text-[#34352E] break-words">
+                          {row.title}
+                        </p>
+                        {row.date && (
+                          <p className="font-body text-xs text-[#797265]">{row.date}</p>
+                        )}
+                      </div>
+                      <div
+                        className="flex flex-wrap gap-2 sm:gap-1.5 sm:shrink-0"
+                        role="radiogroup"
+                        aria-label={row.title}
+                      >
+                        {ATTENDANCE_OPTIONS.map((opt) => {
+                          const active = val === opt.value;
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              role="radio"
+                              aria-checked={active}
+                              onClick={() =>
+                                isMain
+                                  ? rsvp.setMainAttendance(active ? "" : opt.value)
+                                  : rsvp.setExtraEventAttendance(row.id, active ? null : opt.value)
+                              }
+                              className={`flex-1 min-w-[92px] sm:flex-none px-4 py-2 min-h-[44px] rounded-full border font-body text-xs tracking-[0.06em] transition-colors cursor-pointer ${
+                                active
+                                  ? "bg-[#34352E] text-[#FAF8F2] border-[#34352E]"
+                                  : "border-[#8A806F]/35 text-[#59554B] hover:border-[#34352E]"
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
                   );
                 })}
               </div>
-              {rsvp.errors.guestCount && (
-                <p className="text-red-600/85 text-xs mt-1.5 font-body">{rsvp.errors.guestCount}</p>
+              {rsvp.errors.attendance && (
+                <p className="text-red-700/85 text-xs mt-1.5 font-body">{rsvp.errors.attendance}</p>
               )}
+            </fieldset>
+
+            {rsvp.formData.attendance === "attending" && (
+              <div>
+                <p className="eyebrow block mb-2" id="minimal-rsvp-guests">
+                  Jumlah Tamu
+                </p>
+                <div
+                  role="radiogroup"
+                  aria-labelledby="minimal-rsvp-guests"
+                  className="flex flex-wrap gap-2"
+                >
+                  {["1", "2", "3", "4", "5"].map((count) => {
+                    const active = rsvp.formData.guestCount === count;
+                    return (
+                      <button
+                        key={count}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() => rsvp.setGuestCount(count)}
+                        className={`h-11 w-11 rounded-full border font-display text-lg tabular-nums transition-colors cursor-pointer ${
+                          active
+                            ? "bg-[#34352E] border-[#34352E] text-[#FAF8F2]"
+                            : "border-[#8A806F]/35 text-[#59554B] hover:border-[#34352E]"
+                        }`}
+                      >
+                        {count}
+                      </button>
+                    );
+                  })}
+                </div>
+                {rsvp.errors.guestCount && (
+                  <p className="text-red-700/85 text-xs mt-1.5 font-body">{rsvp.errors.guestCount}</p>
+                )}
+              </div>
+            )}
+
+            <div>
+              <label htmlFor="minimal-rsvp-message" className="eyebrow block mb-2">
+                Pesan (Opsional)
+              </label>
+              <textarea
+                id="minimal-rsvp-message"
+                name="message"
+                value={rsvp.formData.message}
+                onChange={rsvp.handleFieldChange}
+                placeholder="Tuliskan pesan singkat untuk mempelai..."
+                rows={3}
+                className="input-editorial w-full resize-none"
+              />
             </div>
-          )}
 
-          <div>
-            <label htmlFor="minimal-rsvp-message" className="eyebrow block mb-2">
-              Pesan (Opsional)
-            </label>
-            <textarea
-              id="minimal-rsvp-message"
-              name="message"
-              value={rsvp.formData.message}
-              onChange={rsvp.handleFieldChange}
-              placeholder="Tuliskan pesan..."
-              rows={3}
-              className="input-editorial w-full resize-none"
-            />
-          </div>
+            <button
+              type="submit"
+              disabled={rsvp.submitted || rsvp.isLoading}
+              className="btn-editorial-filled w-full min-h-[46px] text-center cursor-pointer"
+            >
+              {rsvp.isLoading
+                ? "Mengirim..."
+                : rsvp.submitted
+                  ? "Terima Kasih"
+                  : "Kirim Konfirmasi"}
+            </button>
 
-          <button
-            type="submit"
-            disabled={rsvp.submitted || rsvp.isLoading}
-            className="btn-editorial-filled w-full min-h-[46px] text-center"
-          >
-            {rsvp.isLoading
-              ? "Mengirim..."
-              : rsvp.submitted
-                ? "Terima Kasih"
-                : "Kirim Konfirmasi"}
-          </button>
-
-          {rsvp.submitted && (
-            <p className="text-sm text-[var(--accent)]">✓ Konfirmasi Anda telah tercatat.</p>
-          )}
-          {rsvp.submitError && <p className="text-sm text-red-600/85">{rsvp.submitError}</p>}
-        </form>
+            {rsvp.submitted && (
+              <p className="text-center text-sm text-[#8A806F]">✓ Konfirmasi Anda telah tercatat.</p>
+            )}
+            {rsvp.submitError && (
+              <p className="text-center text-sm text-red-700/85">{rsvp.submitError}</p>
+            )}
+          </form>
+        </MinimalBotanicalReveal>
       </div>
     </section>
   );
@@ -293,17 +320,20 @@ export function MinimalWishes(props: TemplateWishesProps) {
     <section
       id="wishes"
       data-kn-render-mode={w.renderMode}
-      className="section bg-[var(--bg-secondary)] overflow-x-clip"
+      className="section bg-[#EEE8DC]/68 mi-paper-grain overflow-x-clip"
     >
       <div className="section-inner max-w-4xl">
-        <MinimalIndexHeading index="06" title={w.sectionLabel} />
+        <MinimalIndexHeading eyebrow="Doa & Ucapan" title={w.sectionLabel} motif="wildflower" />
 
         {w.unavailable ? (
-          <p className="text-sm text-[var(--text-tertiary)] mb-10">
+          <p className="text-sm text-[#59554B] text-center mb-10">
             Fitur ucapan sedang tidak tersedia saat ini.
           </p>
         ) : (
-          <form onSubmit={w.handleSubmit} className="mb-12 space-y-4 max-w-2xl">
+          <form
+            onSubmit={w.handleSubmit}
+            className="mi-paper-layer rounded-[12px] p-6 sm:p-8 mb-12 space-y-4 max-w-2xl mx-auto"
+          >
             <input
               type="text"
               value={w.newName}
@@ -317,7 +347,7 @@ export function MinimalWishes(props: TemplateWishesProps) {
             <textarea
               value={w.newWish}
               onChange={(e) => w.setNewWish(e.target.value)}
-              placeholder="Tulis ucapan..."
+              placeholder="Tulis ucapan & doa restu..."
               rows={3}
               maxLength={WISH_MESSAGE_MAX}
               className="input-editorial w-full resize-none"
@@ -328,16 +358,16 @@ export function MinimalWishes(props: TemplateWishesProps) {
               <button
                 type="submit"
                 disabled={w.isLoading || !w.newName.trim() || !w.newWish.trim()}
-                className="btn-editorial-filled min-h-[44px] px-5"
+                className="btn-editorial-filled min-h-[44px] px-6 cursor-pointer"
               >
                 {w.isLoading ? "Mengirim..." : "Kirim Ucapan"}
               </button>
-              <span className="font-mono text-[11px] text-[var(--text-tertiary)] tabular-nums">
+              <span className="font-body text-xs text-[#797265] tabular-nums">
                 {w.newWish.length}/{WISH_MESSAGE_MAX}
               </span>
             </div>
-            {w.submitted && <p className="text-sm text-[var(--accent)]">Terima kasih atas ucapannya</p>}
-            {w.submitError && <p className="text-sm text-red-600/85">{w.submitError}</p>}
+            {w.submitted && <p className="text-sm text-[#8A806F]">Terima kasih atas ucapannya</p>}
+            {w.submitError && <p className="text-sm text-red-700/85">{w.submitError}</p>}
           </form>
         )}
 
@@ -346,17 +376,17 @@ export function MinimalWishes(props: TemplateWishesProps) {
             {w.pinnedWishes.map((wish) => (
               <div
                 key={wish.id}
-                className="border border-[var(--text-primary)] bg-[var(--bg-elevated)] p-5 space-y-3"
+                className="mi-paper-layer rounded-[12px] p-5 space-y-3"
               >
-                <div className="flex items-center gap-1.5 text-[var(--accent)]">
+                <div className="flex items-center gap-1.5 text-[#8A806F]">
                   <Pin size={12} />
-                  <span className="font-mono text-[10px] uppercase tracking-wider">Ucapan Keluarga</span>
+                  <span className="eyebrow">Ucapan Keluarga</span>
                 </div>
-                <p className="font-body text-sm text-[var(--text-primary)] leading-relaxed break-words">
+                <p className="font-body text-sm text-[#34352E] leading-relaxed break-words">
                   {wish.message}
                 </p>
-                <div className="flex justify-between font-mono text-[10px] text-[var(--text-tertiary)]">
-                  <span>{wish.name}</span>
+                <div className="flex justify-between font-body text-xs text-[#797265]">
+                  <span className="font-medium text-[#34352E]">{wish.name}</span>
                   <time dateTime={wish.date}>{formatWishDate(wish.date)}</time>
                 </div>
               </div>
@@ -365,9 +395,9 @@ export function MinimalWishes(props: TemplateWishesProps) {
         )}
 
         {w.effectiveIsFetching ? (
-          <p className="text-sm text-[var(--text-tertiary)] py-6">Memuat ucapan...</p>
+          <p className="text-sm text-[#59554B] text-center py-6">Memuat ucapan...</p>
         ) : w.wishes.length === 0 ? (
-          <p className="text-sm text-[var(--text-tertiary)] py-6">Belum ada ucapan.</p>
+          <p className="text-sm text-[#59554B] text-center py-6">Belum ada ucapan.</p>
         ) : w.regularWishes.length > 0 ? (
           <div className="relative" onMouseEnter={pause} onMouseLeave={resume}>
             <div
@@ -383,13 +413,13 @@ export function MinimalWishes(props: TemplateWishesProps) {
                       <div
                         key={`${dup}-${wish.id}`}
                         data-scroll-card
-                        className="shrink-0 w-[76vw] sm:w-[290px] border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-3"
+                        className="shrink-0 w-[76vw] sm:w-[290px] mi-paper-layer rounded-[12px] p-5 space-y-3"
                       >
-                        <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed line-clamp-5 break-words">
+                        <p className="font-body text-sm text-[#59554B] leading-relaxed line-clamp-5 break-words">
                           {wish.message}
                         </p>
-                        <div className="flex justify-between font-mono text-[10px] text-[var(--text-tertiary)] pt-2 border-t border-[var(--border-subtle)]">
-                          <span className="text-[var(--text-primary)] truncate">{wish.name}</span>
+                        <div className="flex justify-between font-body text-xs text-[#797265] pt-2 border-t border-[#8A806F]/18">
+                          <span className="text-[#34352E] font-medium truncate">{wish.name}</span>
                           <time dateTime={wish.date} className="shrink-0 ml-2">
                             {formatWishDate(wish.date)}
                           </time>
@@ -400,12 +430,12 @@ export function MinimalWishes(props: TemplateWishesProps) {
                 ))}
               </div>
             </div>
-            <div className="mt-3 flex gap-2">
+            <div className="mt-4 flex justify-center gap-2.5">
               <button
                 type="button"
                 onClick={() => scrollByCard(-1)}
                 aria-label="Ucapan sebelumnya"
-                className="h-11 w-11 border border-[var(--border)] flex items-center justify-center bg-[var(--bg-elevated)]"
+                className="h-11 w-11 rounded-full border border-[#8A806F]/38 flex items-center justify-center bg-[#FCFBF7] text-[#34352E] hover:border-[#34352E] cursor-pointer"
               >
                 <ChevronLeft size={16} />
               </button>
@@ -413,7 +443,7 @@ export function MinimalWishes(props: TemplateWishesProps) {
                 type="button"
                 onClick={() => scrollByCard(1)}
                 aria-label="Ucapan berikutnya"
-                className="h-11 w-11 border border-[var(--border)] flex items-center justify-center bg-[var(--bg-elevated)]"
+                className="h-11 w-11 rounded-full border border-[#8A806F]/38 flex items-center justify-center bg-[#FCFBF7] text-[#34352E] hover:border-[#34352E] cursor-pointer"
               >
                 <ChevronRight size={16} />
               </button>
@@ -432,10 +462,10 @@ export function MinimalDigitalGift(props: TemplateDigitalGiftProps) {
     <section
       id="gift"
       data-kn-render-mode={gift.renderMode}
-      className="section bg-[var(--bg-primary)] overflow-x-clip"
+      className="section bg-[#FAF8F2] overflow-x-clip"
     >
-      <div className="section-inner max-w-2xl">
-        <MinimalIndexHeading index="07" title={gift.sectionLabel} />
+      <div className="section-inner max-w-xl">
+        <MinimalIndexHeading eyebrow="Tanda Kasih" title={gift.sectionLabel} motif="eucalyptus" />
 
         <AnimatePresence mode="wait">
           {!gift.isRevealed ? (
@@ -444,15 +474,15 @@ export function MinimalDigitalGift(props: TemplateDigitalGiftProps) {
               initial={gift.isEditorMode ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5"
+              className="mi-paper-layer rounded-[14px] p-8 text-center space-y-5"
             >
-              <p className="font-body text-sm text-[var(--text-secondary)] max-w-sm break-words">
+              <p className="font-body text-sm text-[#59554B] leading-relaxed break-words">
                 {gift.note}
               </p>
               <button
                 type="button"
                 onClick={() => gift.setIsRevealed(true)}
-                className="btn-editorial shrink-0 min-h-[44px]"
+                className="btn-editorial min-h-[44px] cursor-pointer"
               >
                 Lihat Rekening
               </button>
@@ -462,17 +492,17 @@ export function MinimalDigitalGift(props: TemplateDigitalGiftProps) {
               key="content"
               initial={gift.isEditorMode ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-8 space-y-6"
+              className="mi-paper-layer rounded-[14px] p-6 sm:p-8 space-y-6 text-center"
             >
-              <p className="font-body text-sm text-[var(--text-secondary)]">{gift.revealedSubtitle}</p>
+              <p className="font-body text-sm text-[#59554B]">{gift.revealedSubtitle}</p>
               {gift.allMethods.length === 0 ? (
-                <p className="font-body text-xs text-[var(--text-tertiary)] py-3">
+                <p className="font-body text-sm text-[#797265] py-3">
                   Belum ada informasi rekening atau dompet digital yang ditambahkan.
                 </p>
               ) : (
                 <>
-                  <div role="tablist" aria-label="Pilih mempelai" className="flex flex-wrap gap-2 sm:gap-0 sm:inline-flex sm:border sm:border-[var(--border)]">
-                    {gift.owners.map((owner, idx) => {
+                  <div role="tablist" aria-label="Pilih mempelai" className="flex flex-wrap justify-center gap-2">
+                    {gift.owners.map((owner) => {
                       const active = owner.id === gift.activeOwner;
                       return (
                         <button
@@ -484,12 +514,10 @@ export function MinimalDigitalGift(props: TemplateDigitalGiftProps) {
                             gift.setActiveOwner(owner.id);
                             gift.setCopiedId(null);
                           }}
-                          className={`flex-1 sm:flex-none px-4 py-2 min-h-[44px] border border-[var(--border)] sm:border-0 font-display text-xs uppercase tracking-wider ${
-                            idx > 0 ? "sm:border-l sm:border-[var(--border)]" : ""
-                          } ${
+                          className={`px-5 py-2 min-h-[44px] rounded-full border font-body text-xs uppercase tracking-[0.14em] transition-colors cursor-pointer ${
                             active
-                              ? "bg-[var(--text-primary)] text-[var(--bg-primary)] border-[var(--text-primary)]"
-                              : "text-[var(--text-secondary)]"
+                              ? "bg-[#34352E] text-[#FAF8F2] border-[#34352E]"
+                              : "border-[#8A806F]/35 text-[#59554B]"
                           }`}
                         >
                           {owner.name}
@@ -499,28 +527,24 @@ export function MinimalDigitalGift(props: TemplateDigitalGiftProps) {
                   </div>
 
                   {gift.ownerMethods.length === 0 ? (
-                    <p className="font-body text-xs text-[var(--text-tertiary)] py-3">
+                    <p className="font-body text-sm text-[#797265] py-3">
                       Belum ada rekening terdaftar untuk mempelai ini.
                     </p>
                   ) : (
-                    <div
-                      className={`grid grid-cols-1 gap-4 ${
-                        gift.ownerMethods.length >= 2 ? "sm:grid-cols-2" : ""
-                      }`}
-                    >
+                    <div className="divide-y divide-[#8A806F]/22 border-y border-[#8A806F]/22">
                       {gift.ownerMethods.map((method) => (
-                        <div key={method.id} className="border border-[var(--border-subtle)] p-4 space-y-2">
+                        <div key={method.id} className="py-5 space-y-2">
                           <p className="eyebrow">{method.label}</p>
-                          <p className="font-mono text-lg tabular-nums text-[var(--text-primary)] break-all">
+                          <p className="font-body text-xl tabular-nums text-[#34352E] break-all">
                             {method.accountNumber}
                           </p>
-                          <p className="font-body text-sm text-[var(--text-secondary)] break-words">
+                          <p className="font-display text-lg text-[#59554B] break-words">
                             {method.accountHolder}
                           </p>
                           <button
                             type="button"
                             onClick={() => void gift.copyValue(method.accountNumber, method.id)}
-                            className="btn-editorial min-h-[44px]"
+                            className="btn-editorial min-h-[44px] cursor-pointer"
                           >
                             {gift.copiedId === method.id ? "Tersalin" : "Salin Nomor"}
                           </button>
@@ -535,7 +559,7 @@ export function MinimalDigitalGift(props: TemplateDigitalGiftProps) {
                 <button
                   type="button"
                   onClick={() => gift.setIsRevealed(false)}
-                  className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-tertiary)] underline min-h-[44px] inline-flex items-center"
+                  className="font-body text-xs uppercase tracking-[0.16em] text-[#797265] underline min-h-[44px] inline-flex items-center cursor-pointer"
                 >
                   Sembunyikan
                 </button>
@@ -556,7 +580,6 @@ export function MinimalClosing({
   monogram = "",
 }: TemplateClosingProps) {
   const { renderMode = "published" } = useInvitationRuntime();
-  const isEditorMode = renderMode === "editor";
   const displayMonogram = monogram.trim() || "♡";
   const displayHeading = signatureHeading.trim() || "Mempelai Berbahagia";
 
@@ -564,39 +587,40 @@ export function MinimalClosing({
     <section
       id="closing"
       data-kn-render-mode={renderMode}
-      className="section bg-[var(--bg-secondary)] overflow-x-clip"
+      className="relative section bg-[#EEE8DC] mi-paper-grain overflow-x-clip pb-28 sm:pb-36"
     >
-      <div className="section-inner">
-        <motion.div
-          initial={isEditorMode ? false : "hidden"}
-          whileInView="visible"
-          viewport={viewportOnce}
-          variants={fadeUp}
-          transition={easeOut}
-          className="grid grid-cols-1 md:grid-cols-[0.35fr_0.65fr] gap-8 items-end border-t border-[var(--border)] pt-10"
-        >
-          <div className="space-y-3">
-            <span className="inline-flex px-3 py-1 border border-[var(--border)] font-mono text-xs text-[var(--text-primary)]">
-              {displayMonogram}
-            </span>
-            {eyebrow && <p className="eyebrow">{eyebrow}</p>}
+      <MinimalFallingLeaves />
+      <MinimalCosmosStem
+        className="hidden sm:block absolute left-3 bottom-0 w-24 h-44 text-[#8A806F]/45"
+      />
+      <MinimalEucalyptusBranch
+        flip
+        className="hidden sm:block absolute right-3 bottom-4 w-24 h-20 text-[#8A806F]/45"
+      />
+
+      <div className="section-inner max-w-2xl text-center relative z-[1]">
+        <MinimalBotanicalReveal variant="breeze" className="space-y-5 flex flex-col items-center">
+          <div className="text-[#8A806F]">
+            <MinimalHandDrawnDivider />
           </div>
-          <div className="space-y-4 min-w-0">
-            {message && (
-              <p className="font-body text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed max-w-lg break-words">
-                {message}
-              </p>
-            )}
-            <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[var(--text-primary)] break-words">
-              {displayHeading}
-            </h2>
-            {familyNote && (
-              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--text-tertiary)] break-words">
-                {familyNote}
-              </p>
-            )}
-          </div>
-        </motion.div>
+          {eyebrow && <p className="eyebrow">{eyebrow}</p>}
+          {message && (
+            <p className="font-body text-sm sm:text-base text-[#59554B] leading-relaxed max-w-md mx-auto break-words">
+              {message}
+            </p>
+          )}
+          <span className="inline-flex px-4 py-1 border-y border-[#8A806F]/40 font-display italic text-2xl text-[#8A806F]">
+            {displayMonogram}
+          </span>
+          <h2 className="font-display text-4xl sm:text-5xl text-[#34352E] break-words">
+            {displayHeading}
+          </h2>
+          {familyNote && (
+            <p className="font-body text-xs uppercase tracking-[0.18em] text-[#797265] break-words">
+              {familyNote}
+            </p>
+          )}
+        </MinimalBotanicalReveal>
       </div>
     </section>
   );

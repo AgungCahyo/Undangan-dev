@@ -62,10 +62,10 @@ export function BalaiOpening(props: TemplateOpeningProps) {
       immediate
       delay={0.12}
       duration={0.86}
-      className={`bk-arch-door relative bg-[#1a080b] shrink-0 mx-auto ${
+      className={`bk-arch-door bk-cover-arch relative bg-[#1a080b] shrink-0 mx-auto ${
         layoutVariant === "asymmetric"
-          ? "w-[156px] sm:w-[235px] lg:w-[305px] aspect-[3/4]"
-          : "w-[150px] sm:w-[205px] md:w-[235px] aspect-[3/4]"
+          ? "w-[132px] sm:w-[190px] lg:w-[295px] aspect-[3/4]"
+          : "w-[132px] sm:w-[180px] lg:w-[230px] aspect-[3/4]"
       }`}
     >
       <div className="relative w-full h-full">
@@ -105,7 +105,7 @@ export function BalaiOpening(props: TemplateOpeningProps) {
 
   const ceremonialCopy = (
     <div
-      className={`flex flex-col gap-3 sm:gap-4 min-w-0 ${
+      className={`flex flex-col gap-2.5 sm:gap-3.5 min-w-0 ${
         layoutVariant === "asymmetric"
           ? "bk-cover-copy items-center text-center lg:items-start lg:text-left"
           : "bk-cover-copy items-center text-center"
@@ -134,17 +134,17 @@ export function BalaiOpening(props: TemplateOpeningProps) {
 
       <BalaiPendopoReveal disabled={disableMotion} immediate delay={0.22}>
         <h1
-          className="bk-cover-title font-display bk-heading-balance text-[1.9rem] sm:text-5xl lg:text-[3.35rem] leading-[1.1] font-medium text-[#f5ecdf] tracking-[0.01em] break-words max-w-xl"
+          className="bk-cover-title font-display bk-heading-balance text-[1.8rem] sm:text-[2.65rem] lg:text-[3.35rem] leading-[1.08] font-medium text-[#f5ecdf] tracking-[0.01em] break-words max-w-xl"
           style={headingFontStyle}
         >
-          <span>{brideHeading}</span>
+          <span className="block">{brideHeading}</span>
           <span
             aria-hidden="true"
-            className="mx-2 sm:mx-3 font-normal italic text-[#c8a25a]"
+            className="block my-0.5 text-[0.78em] font-normal italic text-[#c8a25a]"
           >
             &amp;
           </span>
-          <span>{groomHeading}</span>
+          <span className="block">{groomHeading}</span>
         </h1>
       </BalaiPendopoReveal>
 
@@ -166,7 +166,7 @@ export function BalaiOpening(props: TemplateOpeningProps) {
 
       {showGuestName && (
         <div
-          className={`mt-1 px-5 py-2.5 border-t border-b border-[#c8a25a]/38 max-w-sm w-full ${
+          className={`bk-cover-guest mt-1 px-5 py-2.5 border-t border-b border-[#c8a25a]/38 max-w-sm w-full ${
             layoutVariant === "asymmetric" ? "lg:text-left" : "text-center"
           }`}
         >
@@ -202,19 +202,19 @@ export function BalaiOpening(props: TemplateOpeningProps) {
       data-kn-role="balai-cover-stage"
       data-inv-cover-layout={layoutVariant}
       data-inv-cover-monogram={showMonogram ? "visible" : "hidden"}
-      className={`relative z-10 my-auto w-full max-w-5xl mx-auto bk-cover-frame px-4 py-5 sm:px-10 sm:py-10 bg-[#260c11]/62 overflow-hidden ${
+      className={`relative z-10 my-auto shrink-0 w-full max-w-5xl mx-auto bk-cover-frame px-4 py-5 sm:px-9 sm:py-8 lg:px-10 lg:py-10 bg-[#260c11]/62 overflow-hidden ${
         isEntering && !disableMotion ? "bk-entering-left" : ""
       }`}
     >
       {showFlourish && (
         <motion.div
           aria-hidden="true"
-          initial={disableMotion ? false : { opacity: 0, x: 20, rotate: 6 }}
+          initial={disableMotion ? false : { opacity: 0, x: 16, rotate: 5 }}
           animate={{ opacity: 0.72, x: 0, rotate: 0 }}
           transition={{ duration: 0.85, delay: 0.24, ease: BALAI_EASE }}
-          className="bk-edge-orn pointer-events-none hidden sm:block absolute -right-4 -top-4 z-0"
+          className="bk-edge-orn pointer-events-none hidden sm:block absolute right-2 top-2 lg:right-3 lg:top-3 z-0"
         >
-          <BalaiMelatiSpray tone="gold" className="w-24 lg:w-32 h-auto bk-melati-sway" />
+          <BalaiMelatiSpray tone="gold" className="w-20 lg:w-28 h-auto bk-melati-sway" />
         </motion.div>
       )}
       <div className={`relative z-[1] ${stageClass}`}>
@@ -282,14 +282,20 @@ export function BalaiOpening(props: TemplateOpeningProps) {
           : { opacity: 1, scale: 1 }
       }
       transition={{ duration: reduceMotion ? 0.35 : 0.72, ease: [0.22, 1, 0.36, 1] }}
-      className="fixed inset-0 z-50 bk-surface-silk flex flex-col overflow-y-auto overflow-x-clip px-4 sm:px-8 py-6 sm:py-10"
+      className="fixed inset-0 z-50 bk-surface-silk overflow-y-auto overflow-x-clip"
       style={{
-        paddingTop: "calc(var(--kn-preview-header-h, 0px) + 1.25rem)",
-        paddingBottom: "max(1.25rem, env(safe-area-inset-bottom))",
+        paddingTop: "calc(var(--kn-preview-header-h, 0px))",
       }}
     >
-      {showCornerFrame && <BalaiCornerLattice tone="gold" />}
-      {stageContent}
+      <div
+        className="relative min-h-full w-full flex flex-col justify-center px-3.5 sm:px-8 py-5 sm:py-8 lg:py-10"
+        style={{
+          paddingBottom: "max(1.25rem, env(safe-area-inset-bottom))",
+        }}
+      >
+        {showCornerFrame && <BalaiCornerLattice tone="gold" />}
+        {stageContent}
+      </div>
     </motion.div>
   );
 }

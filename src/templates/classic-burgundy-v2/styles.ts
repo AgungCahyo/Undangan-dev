@@ -435,8 +435,12 @@ ${NS}[data-inv-viewport="mobile"] .bk-cover-copy {
 }
 
 ${NS}[data-inv-viewport="mobile"] .bk-cover-title {
-  font-size: 1.9rem !important;
+  font-size: 1.65rem !important;
   line-height: 1.1 !important;
+}
+
+${NS}[data-inv-viewport="mobile"] .bk-cover-guest {
+  text-align: center !important;
 }
 
 ${NS}[data-inv-viewport="mobile"] .bk-cover-crest {
@@ -447,5 +451,9 @@ ${NS}[data-inv-viewport="mobile"] .bk-cover-rule {
   justify-content: center !important;
   margin-left: auto;
   margin-right: auto;
+}
+
+${NS}[data-inv-viewport="mobile"] .bk-cover-arch {
+  width: 132px !important;
 }
 `;

@@ -8,8 +8,10 @@ import { shouldUseUnoptimizedImage, useResolvedOpening } from "@/src/templates/s
 import {
   ATELIER_EASE,
   MinimalArchitecturalGridFrame,
+  MinimalCallaLily,
   MinimalCosmosStem,
   MinimalEucalyptusBranch,
+  MinimalGypsophilaSpray,
   MinimalHandDrawnDivider,
   MinimalOrganicArchOutline,
   MinimalWindowLightShadow,
@@ -63,26 +65,18 @@ export function MinimalOpening(props: TemplateOpeningProps) {
         />
       )}
 
-      {/* Watercolor botanical cosmos stems extending gracefully along cover edges */}
+      {/* Asymmetric watercolor botanical cosmos & calla lily stems along cover edges */}
       <MinimalCosmosStem
         draw={!staticMode}
         delay={0.1}
         ambient
         priority
-        className="hidden sm:block absolute left-1 sm:left-4 bottom-4 w-28 sm:w-36 md:w-40 h-auto opacity-85"
+        className="mi-edge-orn hidden sm:block absolute left-2 sm:left-5 bottom-4 w-24 sm:w-32 md:w-36 h-auto opacity-85"
       />
-      <MinimalCosmosStem
-        flip
-        draw={!staticMode}
-        delay={0.28}
-        ambient
+      <MinimalCallaLily
+        sway={!staticMode}
         priority
-        className="hidden md:block absolute right-3 lg:right-8 top-12 w-28 lg:w-36 h-auto opacity-80"
-      />
-      {/* Delicate mobile corner eucalyptus stem peeking softly at lower right */}
-      <MinimalEucalyptusBranch
-        priority
-        className="sm:hidden absolute right-2 bottom-9 w-16 h-auto opacity-38 rotate-6"
+        className="mi-edge-orn hidden md:block absolute right-4 lg:right-10 top-14 w-24 lg:w-32 h-auto opacity-80"
       />
     </div>
   );
@@ -127,6 +121,11 @@ export function MinimalOpening(props: TemplateOpeningProps) {
                 : "max-w-[152px] min-[360px]:max-w-[190px] sm:max-w-[260px] md:max-w-[340px]"
           }`}
         >
+          <MinimalGypsophilaSpray
+            sway={!staticMode}
+            priority
+            className="mi-edge-orn hidden md:block absolute -right-14 -bottom-4 w-28 opacity-65"
+          />
           <div className="relative">
             <MinimalOrganicArchOutline draw={!staticMode} delay={0.18} />
             <motion.div

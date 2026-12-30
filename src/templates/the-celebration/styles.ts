@@ -489,10 +489,33 @@ export const CELEBRATION_BASE_CSS = `
   word-break: break-word;
 }
 
+@keyframes kn-tpl-the-celebration-confetti {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(0, -6px, 0) rotate(2deg); }
+}
+
+@keyframes kn-tpl-the-celebration-bow {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-3deg); }
+  50% { transform: translate3d(0, -4px, 0) rotate(2deg); }
+}
+
+.kn-tpl-the-celebration .cb-confetti-float {
+  animation: kn-tpl-the-celebration-confetti 7.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.kn-tpl-the-celebration .cb-bow-sway {
+  animation: kn-tpl-the-celebration-bow 6.2s ease-in-out infinite;
+  transform-origin: top center;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .kn-tpl-the-celebration .cb-ribbon-track,
   .kn-tpl-the-celebration .cb-spin-slow,
-  .kn-tpl-the-celebration .cb-float-gentle {
+  .kn-tpl-the-celebration .cb-float-gentle,
+  .kn-tpl-the-celebration .cb-confetti-float,
+  .kn-tpl-the-celebration .cb-bow-sway {
     animation: none !important;
   }
   .kn-tpl-the-celebration .cb-card,
@@ -500,6 +523,13 @@ export const CELEBRATION_BASE_CSS = `
   .kn-tpl-the-celebration .cb-gallery-item {
     transition: none !important;
   }
+}
+
+.kn-tpl-the-celebration[data-inv-render-mode="editor"] .cb-confetti-float,
+.kn-tpl-the-celebration[data-inv-render-mode="editor"] .cb-bow-sway,
+.kn-tpl-the-celebration[data-inv-render-mode="editor"] .cb-spin-slow,
+.kn-tpl-the-celebration[data-inv-render-mode="editor"] .cb-float-gentle {
+  animation: none !important;
 }
 `;
 
@@ -650,5 +680,12 @@ export const CELEBRATION_RESPONSIVE_CSS = `
 }
 .kn-tpl-the-celebration[data-inv-viewport="mobile"] .cb-nav-btn {
   padding: 0 0.5rem;
+}
+.kn-tpl-the-celebration[data-inv-viewport="mobile"] .cb-edge-orn {
+  display: none !important;
+}
+.kn-tpl-the-celebration[data-inv-viewport="mobile"] .cb-cover-title {
+  font-size: 2.2rem !important;
+  line-height: 1.02 !important;
 }
 `;

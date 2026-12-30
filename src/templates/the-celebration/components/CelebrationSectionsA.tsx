@@ -23,6 +23,8 @@ import {
   TemplateSectionBackdrop,
 } from "@/src/templates/shared/motion-presets";
 import {
+  CelebrationChampagneRibbon,
+  CelebrationConfettiCluster,
   CelebrationSectionHeader,
   CelebrationSparkle,
   CelebrationSquiggle,
@@ -66,15 +68,28 @@ export function CelebrationQuote(props: TemplateQuoteProps) {
         opacityClass="opacity-26"
       />
 
+      <CelebrationConfettiCluster
+        float
+        className="hidden md:block cb-edge-orn absolute -left-6 top-6 w-44 lg:w-52 h-auto opacity-85 -rotate-12 z-0"
+      />
+      <CelebrationConfettiCluster
+        float
+        className="hidden md:block cb-edge-orn absolute -right-6 bottom-6 w-44 lg:w-52 h-auto opacity-80 rotate-12 -scale-x-100 z-0"
+      />
+
       <div className="relative z-10 cb-container">
         <TemplateReveal personality="celebration">
           <div
             className="max-w-4xl mx-auto bg-[var(--cb-paper)] text-[var(--cb-ink)] border-2 border-[var(--cb-ink)] rounded-[28px] p-7 sm:p-11 md:p-14 relative"
             style={{ boxShadow: "8px 8px 0 var(--cb-ink)" }}
           >
-            <div className="hidden sm:block absolute -top-7 -right-5 w-16 h-16 pointer-events-none" aria-hidden="true">
-              <CelebrationStarburst color="#ffc928" stroke="#1c1815" className="w-full h-full cb-spin-slow" points={10} />
+            <div className="hidden sm:block cb-edge-orn absolute -top-7 -right-5 w-16 h-16 pointer-events-none" aria-hidden="true">
+              <CelebrationStarburst className="w-full h-full cb-spin-slow" />
             </div>
+            <CelebrationChampagneRibbon
+              sway
+              className="hidden sm:block cb-edge-orn absolute -left-9 -bottom-10 w-24 h-auto -rotate-12 z-20"
+            />
 
             <div className="flex items-center gap-3 mb-5">
               <CelebrationSquiggle color="#e03e1a" className="w-20 h-4 shrink-0" />
@@ -125,9 +140,19 @@ export function CelebrationCouple(props: TemplateCoupleProps) {
         className={extraClass}
       >
         <article
-          className="bg-[var(--cb-paper)] border-2 border-[var(--cb-ink)] rounded-[24px] p-4 sm:p-5 h-full flex flex-col"
+          className="relative bg-[var(--cb-paper)] border-2 border-[var(--cb-ink)] rounded-[24px] p-4 sm:p-5 h-full flex flex-col"
           style={{ boxShadow: `6px 6px 0 ${accentHex === "#ffc928" ? "#1c1815" : accentHex}` }}
         >
+          {cardIndex === 0 ? (
+            <CelebrationChampagneRibbon
+              sway
+              className="hidden sm:block cb-edge-orn absolute -left-7 -top-8 w-20 h-auto -rotate-12 z-20"
+            />
+          ) : (
+            <CelebrationStarburst
+              className="hidden sm:block cb-edge-orn absolute -right-5 -top-5 w-14 h-14 cb-spin-slow z-20"
+            />
+          )}
           <div className="cb-portrait-frame mb-5">
             {hasPhoto ? (() => {
               const blur = getBlurDataURL(person.photo);
@@ -268,9 +293,17 @@ export function CelebrationCountdown(props: TemplateCountdownProps) {
     <section
       id="countdown"
       data-kn-template-component="celebration-countdown"
-      className="cb-section cb-surface-marigold overflow-hidden"
+      className="relative cb-section cb-surface-marigold overflow-hidden"
     >
-      <div className="cb-container">
+      <CelebrationConfettiCluster
+        float
+        className="hidden md:block cb-edge-orn absolute -left-8 top-1/2 -translate-y-1/2 w-44 lg:w-56 h-auto opacity-85 -rotate-12 z-0"
+      />
+      <CelebrationConfettiCluster
+        float
+        className="hidden md:block cb-edge-orn absolute -right-8 top-1/2 -translate-y-1/2 w-44 lg:w-56 h-auto opacity-85 rotate-12 -scale-x-100 z-0"
+      />
+      <div className="relative z-10 cb-container">
         <TemplateReveal personality="celebration" className="text-center max-w-3xl mx-auto">
           <p className="cb-mono text-[0.74rem] font-bold text-[var(--cb-ink)] mb-2">
             Hitung Mundur · The Big Day
@@ -466,13 +499,14 @@ export function CelebrationEvents(props: TemplateEventDetailsProps) {
               const onAccent = accent === "#ffc928" ? "#1c1815" : "#fffdf7";
               return (
                 <TemplateReveal key={item.id} personality="celebration" delay={idx * 0.07} className="h-full">
-                  <article className="cb-ticket h-full">
+                  <article className="relative cb-ticket h-full">
                     <div
                       className="px-5 py-4 border-b-2 border-[var(--cb-ink)] flex items-center justify-between gap-2"
                       style={{ backgroundColor: accent, color: onAccent }}
                     >
-                      <span className="cb-mono text-[0.7rem] font-bold">
-                        PASS {String(idx + 1).padStart(2, "0")}
+                      <span className="inline-flex items-center gap-2 cb-mono text-[0.7rem] font-bold">
+                        <CelebrationSparkle className="w-3.5 h-3.5 shrink-0" />
+                        <span>PASS {String(idx + 1).padStart(2, "0")}</span>
                       </span>
                       <span className="cb-mono text-[0.68rem] font-bold">
                         {item.dayName || "EVENT"}

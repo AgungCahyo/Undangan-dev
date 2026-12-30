@@ -27,13 +27,16 @@ import { TemplateSectionBackdrop } from "@/src/templates/shared/motion-presets";
 import {
   ATELIER_EASE,
   ATELIER_VIEWPORT,
-  MinimalBotanicalCornerSpray,
   MinimalBotanicalReveal,
+  MinimalBotanicalSeal,
+  MinimalCallaLily,
   MinimalCosmosStem,
-  MinimalEucalyptusBranch,
   MinimalFallingLeaves,
+  MinimalGypsophilaSpray,
   MinimalHandDrawnDivider,
   MinimalIndexHeading,
+  MinimalJasmineCorner,
+  MinimalWhiteOrchid,
 } from "./MinimalMotifs";
 
 export function MinimalStory(props: TemplateStoryProps) {
@@ -99,6 +102,13 @@ export function MinimalStory(props: TemplateStoryProps) {
                     className="absolute -left-[25px] sm:-left-[37px] top-7 h-2.5 w-2.5 rounded-full bg-[#8A806F] ring-4 ring-[#EEE8DC]"
                   />
                 )}
+                {idx % 3 === 0 ? (
+                  <MinimalJasmineCorner corner="br" className="hidden sm:block absolute bottom-1.5 right-1.5 w-12 opacity-34" />
+                ) : idx % 3 === 1 ? (
+                  <MinimalWhiteOrchid className="hidden sm:block absolute bottom-2 right-2 w-10 opacity-38" />
+                ) : (
+                  <MinimalCallaLily className="hidden sm:block absolute bottom-2 right-2.5 w-9 opacity-38" />
+                )}
                 <div className="flex items-center justify-between font-display italic text-sm text-[#8A806F]">
                   <span>0{idx + 1}</span>
                   {item.date && <time className="not-italic font-body text-xs tracking-[0.06em]">{item.date}</time>}
@@ -143,8 +153,11 @@ export function MinimalRSVP(props: TemplateRSVPProps) {
             noValidate
             className="relative mi-paper-layer rounded-[14px] p-6 sm:p-9 space-y-6"
           >
-            <MinimalBotanicalCornerSpray corner="tl" className="hidden sm:block absolute -top-2 -left-2 w-16 h-auto opacity-45" />
-            <MinimalBotanicalCornerSpray corner="tr" className="hidden sm:block absolute -top-2 -right-2 w-16 h-auto opacity-45" />
+            <MinimalJasmineCorner corner="tl" className="mi-edge-orn hidden sm:block absolute -top-2 -left-2 w-16 h-auto opacity-42" />
+            <MinimalGypsophilaSpray className="mi-edge-orn hidden sm:block absolute -top-3 -right-3 w-18 h-auto opacity-42" />
+            <div className="flex justify-center">
+              <MinimalBotanicalSeal className="w-14 opacity-90" inView />
+            </div>
 
             <div>
               <label htmlFor="minimal-rsvp-name" className="eyebrow block mb-2">
@@ -332,8 +345,9 @@ export function MinimalWishes(props: TemplateWishesProps) {
         ) : (
           <form
             onSubmit={w.handleSubmit}
-            className="mi-paper-layer rounded-[12px] p-6 sm:p-8 mb-12 space-y-4 max-w-2xl mx-auto"
+            className="relative mi-paper-layer rounded-[12px] p-6 sm:p-8 mb-12 space-y-4 max-w-2xl mx-auto"
           >
+            <MinimalCallaLily className="hidden sm:block absolute top-2 right-2 w-12 opacity-40" />
             <input
               type="text"
               value={w.newName}
@@ -474,8 +488,13 @@ export function MinimalDigitalGift(props: TemplateDigitalGiftProps) {
               initial={gift.isEditorMode ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              className="mi-paper-layer rounded-[14px] p-8 text-center space-y-5"
+              className="relative mi-paper-layer rounded-[14px] p-8 text-center space-y-5"
             >
+              <MinimalJasmineCorner corner="tl" className="hidden sm:block absolute top-1 left-1 w-14 opacity-35" />
+              <MinimalJasmineCorner corner="br" className="hidden sm:block absolute bottom-1 right-1 w-14 opacity-35" />
+              <div className="flex justify-center">
+                <MinimalBotanicalSeal className="w-14 opacity-90" />
+              </div>
               <p className="font-body text-sm text-[#59554B] leading-relaxed break-words">
                 {gift.note}
               </p>
@@ -492,8 +511,9 @@ export function MinimalDigitalGift(props: TemplateDigitalGiftProps) {
               key="content"
               initial={gift.isEditorMode ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              className="mi-paper-layer rounded-[14px] p-6 sm:p-8 space-y-6 text-center"
+              className="relative mi-paper-layer rounded-[14px] p-6 sm:p-8 space-y-6 text-center"
             >
+              <MinimalWhiteOrchid className="hidden sm:block absolute top-3 right-3 w-11 opacity-55" />
               <p className="font-body text-sm text-[#59554B]">{gift.revealedSubtitle}</p>
               {gift.allMethods.length === 0 ? (
                 <p className="font-body text-sm text-[#797265] py-3">
@@ -592,15 +612,16 @@ export function MinimalClosing({
       <MinimalFallingLeaves />
       <MinimalCosmosStem
         ambient
-        className="hidden sm:block absolute left-3 lg:left-10 bottom-0 w-24 sm:w-28 h-auto opacity-85"
+        className="mi-edge-orn hidden sm:block absolute left-3 lg:left-10 bottom-0 w-24 sm:w-28 h-auto opacity-85"
       />
-      <MinimalEucalyptusBranch
-        flip
-        className="hidden sm:block absolute right-3 lg:right-10 bottom-4 w-24 sm:w-28 h-auto opacity-80"
+      <MinimalGypsophilaSpray
+        sway
+        className="mi-edge-orn hidden sm:block absolute right-3 lg:right-10 bottom-4 w-28 sm:w-32 h-auto opacity-80"
       />
 
       <div className="section-inner max-w-2xl text-center relative z-[1]">
         <MinimalBotanicalReveal variant="breeze" className="space-y-5 flex flex-col items-center">
+          <MinimalBotanicalSeal className="w-14 opacity-90" inView />
           <MinimalHandDrawnDivider />
           {eyebrow && <p className="eyebrow">{eyebrow}</p>}
           {message && (

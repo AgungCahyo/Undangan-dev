@@ -22,8 +22,11 @@ import {
 } from "@/src/templates/shared/motion-presets";
 import {
   RivieraAmalfiVilla,
+  RivieraCitrusBlossom,
   RivieraLemonBranch,
+  RivieraMajolicaCorner,
   RivieraMajolicaRibbon,
+  RivieraPostmarkStamp,
   RivieraSunEmblem,
   RivieraWaveRule,
 } from "./RivieraMotifs";
@@ -104,11 +107,25 @@ function VillaPortrait({
             </div>
           )}
         </div>
-        {accentSide === "left" && (
-          <RivieraLemonBranch
-            className="pointer-events-none absolute -left-8 -bottom-7 w-20 sm:w-24 h-auto opacity-95 -scale-x-100"
-            sway={false}
-          />
+        {accentSide === "left" ? (
+          <>
+            <RivieraMajolicaCorner className="hidden sm:block rv-edge-orn absolute left-0 top-0 w-12 h-12 opacity-60 z-10" />
+            <RivieraLemonBranch
+              className="hidden sm:block rv-edge-orn absolute -left-8 -bottom-7 w-24 h-auto opacity-95 -scale-x-100 z-20"
+              sway={false}
+            />
+          </>
+        ) : (
+          <>
+            <RivieraMajolicaCorner
+              flip="xy"
+              className="hidden sm:block rv-edge-orn absolute right-0 bottom-0 w-12 h-12 opacity-55 z-10"
+            />
+            <RivieraCitrusBlossom
+              className="hidden sm:block rv-edge-orn absolute -right-9 -top-7 w-24 h-auto opacity-95 z-20"
+              sway
+            />
+          </>
         )}
       </div>
     </figure>
@@ -264,7 +281,7 @@ export function RivieraCouple(props: TemplateCoupleProps) {
               </TemplateReveal>
             </div>
             <div className="flex justify-center pt-2" aria-hidden="true">
-              <RivieraSunEmblem className="w-24 sm:w-28 h-auto opacity-85" />
+              <RivieraSunEmblem className="w-24 sm:w-28 h-auto opacity-85" drift />
             </div>
           </div>
         )}
@@ -291,8 +308,20 @@ export function RivieraQuote(props: TemplateQuoteProps) {
         overlayClass="bg-[var(--rv-sand)]/85"
       />
 
+      <RivieraSunEmblem
+        drift
+        className="hidden md:block rv-edge-orn absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-auto opacity-[0.09] z-0"
+      />
+      <RivieraCitrusBlossom
+        className="hidden md:block rv-edge-orn absolute -right-4 -bottom-6 w-36 lg:w-44 h-auto opacity-55 z-0"
+        sway
+      />
+      <RivieraMajolicaCorner
+        className="hidden lg:block rv-edge-orn absolute left-4 top-4 w-16 h-16 opacity-35 z-0"
+      />
+
       <div className="relative z-10 rv-container max-w-3xl text-center space-y-6">
-        <RivieraWaveRule className="w-28 h-5 mx-auto text-[var(--rv-sea-deep)]" />
+        <RivieraWaveRule className="w-32 sm:w-36 h-auto mx-auto opacity-85" />
         {hasContent ? (
           <>
             {text && (
@@ -341,10 +370,16 @@ export function RivieraCountdown(props: TemplateCountdownProps) {
     <section
       id="countdown"
       data-kn-template-component="riviera-countdown"
-      className="rv-surface-sea"
+      className="relative overflow-hidden rv-surface-sea"
     >
       <RivieraMajolicaRibbon />
-      <div className="rv-container py-14 sm:py-16 text-center space-y-6">
+      <RivieraPostmarkStamp
+        className="hidden md:block rv-edge-orn absolute -left-8 top-1/2 -translate-y-1/2 w-36 h-36 opacity-20 brightness-[2.6] grayscale -rotate-12"
+      />
+      <RivieraPostmarkStamp
+        className="hidden md:block rv-edge-orn absolute -right-8 top-1/2 -translate-y-1/2 w-36 h-36 opacity-20 brightness-[2.6] grayscale rotate-12"
+      />
+      <div className="relative z-10 rv-container py-14 sm:py-16 text-center space-y-6">
         <div className="space-y-2">
           <p className="rv-mono text-[10px] text-[var(--rv-on-sea)]/90">
             Menuju Hari Bahagia
@@ -535,8 +570,12 @@ export function RivieraEvents(props: TemplateEventDetailsProps) {
           <div data-kn-events-layout="cards" className="rv-events-grid">
             {events.map((item, idx) => (
               <TemplateReveal key={item.id || idx} personality="riviera" delay={idx * 0.06}>
-                <article className="h-full border border-[var(--rv-rule)] rv-surface-card flex flex-col justify-between">
-                  <div>
+                <article className="relative overflow-hidden h-full border border-[var(--rv-rule)] rv-surface-card flex flex-col justify-between">
+                  <RivieraMajolicaCorner
+                    flip="x"
+                    className="hidden sm:block rv-edge-orn absolute right-0 top-0 w-12 h-12 opacity-40 z-0"
+                  />
+                  <div className="relative z-10">
                     {/* Boarding-pass date header bar */}
                     <div className="flex items-center justify-between gap-4 border-b border-[var(--rv-rule)] rv-surface-sand px-6 py-4">
                       <div className="flex items-baseline gap-3">
@@ -550,9 +589,14 @@ export function RivieraEvents(props: TemplateEventDetailsProps) {
                           </span>
                         </div>
                       </div>
-                      <span className="rv-mono text-[9.5px] text-[var(--rv-terra)]">
-                        Tappa {String(idx + 1).padStart(2, "0")}
-                      </span>
+                      <div className="flex items-center gap-2.5 shrink-0">
+                        <span className="rv-mono text-[9.5px] text-[var(--rv-terra)]">
+                          Tappa {String(idx + 1).padStart(2, "0")}
+                        </span>
+                        <RivieraPostmarkStamp
+                          className={`w-10 h-10 sm:w-12 sm:h-12 opacity-55 ${idx % 2 === 0 ? "rotate-6" : "-rotate-6"}`}
+                        />
+                      </div>
                     </div>
 
                     <div className="p-6 space-y-4">

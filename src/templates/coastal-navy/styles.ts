@@ -398,8 +398,11 @@ ${NS}[data-inv-viewport="mobile"] [data-kn-role="gala-cover-copy"] {
   align-items: center;
   text-align: center;
 }
+${NS}[data-inv-viewport="mobile"] .cn-edge-orn {
+  display: none !important;
+}
 ${NS}[data-inv-viewport="mobile"] [data-kn-role="gala-cover-title"] {
-  font-size: 1.95rem;
+  font-size: 1.9rem;
   line-height: 1.1;
 }
 ${NS}[data-inv-viewport="tablet"] [data-kn-role="gala-cover-stage"] {

@@ -8,9 +8,11 @@ import {
   useResolvedOpening,
 } from "@/src/templates/shared/hooks";
 import {
+  GardenDriedPetalScatter,
   GardenFernSpray,
   GardenSpecimenBranch,
   GardenStemTick,
+  GardenWildflowerStem,
 } from "./GardenMotifs";
 
 function extractYear(displayDate: string): string {
@@ -67,12 +69,22 @@ export function GardenOpening(props: TemplateOpeningProps) {
       onClick={isEditorMode ? () => props.onSelectInEditor?.() : undefined}
       className={shellClasses}
     >
-      {/* Subtle asymmetrical botanical specimen accent anchored away from text */}
+      {/* Asymmetrical botanical specimens anchored organically away from copy */}
       {showCornerFrame && (
-        <GardenFernSpray
-          className="hidden md:block absolute -bottom-16 -left-24 w-[210px] lg:w-[250px] h-auto opacity-[0.18] -rotate-6 z-0"
-          sway={!disableAnim}
-        />
+        <>
+          <GardenFernSpray
+            className="hidden md:block gd-edge-orn absolute -bottom-16 -left-24 w-[210px] lg:w-[250px] h-auto opacity-[0.18] -rotate-6 z-0"
+            sway={!disableAnim}
+          />
+          <GardenWildflowerStem
+            className="hidden lg:block gd-edge-orn absolute top-14 -right-6 w-[112px] h-auto opacity-[0.26] rotate-[12deg] z-0"
+            sway={!disableAnim}
+          />
+          <GardenDriedPetalScatter
+            className="hidden lg:block gd-edge-orn absolute bottom-10 left-[38%] w-[165px] h-auto opacity-[0.38] -rotate-6 z-0"
+            drift={!disableAnim}
+          />
+        </>
       )}
 
       <motion.div
@@ -134,17 +146,23 @@ export function GardenOpening(props: TemplateOpeningProps) {
                 )}
               </div>
               {showFlourish && (
-                <GardenSpecimenBranch
-                  className="absolute -right-10 sm:-right-14 -bottom-4 w-24 sm:w-32 h-auto"
-                  sway={!disableAnim}
-                  priority
-                />
+                <>
+                  <GardenWildflowerStem
+                    className="hidden sm:block gd-edge-orn absolute -left-11 -top-3 w-18 sm:w-22 h-auto opacity-85 -rotate-[14deg] z-10"
+                    sway={!disableAnim}
+                  />
+                  <GardenSpecimenBranch
+                    className="absolute -right-5 sm:-right-12 -bottom-4 w-22 sm:w-30 h-auto z-10"
+                    sway={!disableAnim}
+                    priority
+                  />
+                </>
               )}
             </div>
 
             <div className="space-y-2.5">
               <h1
-                className="gd-display text-[clamp(2.35rem,7vw,4.25rem)] leading-[1.03] text-[var(--gd-ink)]"
+                className="gd-display gd-cover-title text-[clamp(2.35rem,7vw,4.25rem)] leading-[1.03] text-[var(--gd-ink)]"
                 style={headingFontStyle}
               >
                 {brideHeading}{" "}
@@ -193,9 +211,9 @@ export function GardenOpening(props: TemplateOpeningProps) {
         ) : isEditorial ? (
           <div className="space-y-7">
             <div className="space-y-3">
-              {showFlourish && <GardenStemTick className="w-9 h-6 text-[var(--gd-accent-decor)]" />}
+              {showFlourish && <GardenStemTick className="w-12 h-auto opacity-85" />}
               <h1
-                className="gd-display text-[clamp(2.5rem,7.5vw,5.4rem)] leading-[0.98] text-[var(--gd-ink)]"
+                className="gd-display gd-cover-title text-[clamp(2.5rem,7.5vw,5.4rem)] leading-[0.98] text-[var(--gd-ink)]"
                 style={headingFontStyle}
               >
                 {brideHeading}{" "}
@@ -271,7 +289,7 @@ export function GardenOpening(props: TemplateOpeningProps) {
               <div className="space-y-3 sm:space-y-4">
                 {showFlourish && (
                   <div className="flex items-center gap-2.5">
-                    <GardenStemTick className="w-8 h-5 text-[var(--gd-accent-decor)] shrink-0" />
+                    <GardenStemTick className="w-11 h-auto opacity-85 shrink-0" />
                     <span className="gd-mono text-[10px] text-[var(--gd-accent)]">
                       Plate 00 &mdash; Specimen Undangan
                     </span>
@@ -280,7 +298,7 @@ export function GardenOpening(props: TemplateOpeningProps) {
 
                 <h1
                   data-kn-role="garden-cover-title"
-                  className="gd-display text-[clamp(2.45rem,6.4vw,4.85rem)] leading-[1.02] text-[var(--gd-ink)]"
+                  className="gd-display gd-cover-title text-[clamp(2.45rem,6.4vw,4.85rem)] leading-[1.02] text-[var(--gd-ink)]"
                   style={headingFontStyle}
                 >
                   <span className="block">{brideHeading}</span>
@@ -370,13 +388,19 @@ export function GardenOpening(props: TemplateOpeningProps) {
                   )}
                 </div>
 
-                {/* Layered watercolor olive & chamomile branch overlapping arch corner */}
+                {/* Layered wildflower + watercolor olive & chamomile branch framing the arch */}
                 {showFlourish && coverImage && (
-                  <GardenSpecimenBranch
-                    className="absolute -right-8 sm:-right-14 -bottom-6 sm:-bottom-9 w-22 sm:w-32 md:w-36 h-auto z-10"
-                    sway={!disableAnim}
-                    priority
-                  />
+                  <>
+                    <GardenWildflowerStem
+                      className="hidden md:block gd-edge-orn absolute -left-12 -top-6 w-22 lg:w-24 h-auto opacity-85 -rotate-[12deg] z-10"
+                      sway={!disableAnim}
+                    />
+                    <GardenSpecimenBranch
+                      className="absolute -right-4 sm:-right-12 -bottom-4 sm:-bottom-9 w-20 sm:w-30 md:w-36 h-auto z-10"
+                      sway={!disableAnim}
+                      priority
+                    />
+                  </>
                 )}
               </div>
 

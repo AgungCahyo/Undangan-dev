@@ -12,7 +12,13 @@ export const OCEAN_VIEWPORT = { once: true, amount: "some" as const };
 export const COASTAL_ASSETS = {
   shellCrest: "/images/templates/coastal-navy/shell-crest.webp",
   botanicalCoral: "/images/templates/coastal-navy/botanical-coral.webp",
+  seaFanRight: "/images/templates/coastal-navy/sea-fan-right.webp",
   moonCompass: "/images/templates/coastal-navy/moon-compass.webp",
+  pearlGarland: "/images/templates/coastal-navy/pearl-garland.webp",
+  waveCrest: "/images/templates/coastal-navy/wave-crest.webp",
+  constellationSeal: "/images/templates/coastal-navy/constellation-seal.webp",
+  ropeKnot: "/images/templates/coastal-navy/rope-knot.webp",
+  shellCorner: "/images/templates/coastal-navy/shell-corner.webp",
 } as const;
 
 function useOceanMotionDisabled(): boolean {
@@ -43,8 +49,8 @@ export function CoastalEngravedShell({
       src={COASTAL_ASSETS.shellCrest}
       alt=""
       aria-hidden="true"
-      width={560}
-      height={478}
+      width={452}
+      height={298}
       priority={priority}
       unoptimized
       className={`pointer-events-none select-none object-contain h-auto ${className}`}
@@ -66,7 +72,7 @@ export function CoastalEngravedShell({
 }
 
 /**
- * Fine botanical olive & coral engraving branch rendered from bespoke raster illustration asset.
+ * Left-curving sea-sage coral botanical branch rendered from bespoke raster illustration asset.
  */
 export function CoastalBotanicalBranch({
   className = "w-24 h-auto",
@@ -91,10 +97,42 @@ export function CoastalBotanicalBranch({
         src={COASTAL_ASSETS.botanicalCoral}
         alt=""
         width={359}
-        height={680}
+        height={394}
         priority={priority}
         unoptimized
         data-cn-ambient={shouldSway ? "sway" : undefined}
+        className="w-full h-auto object-contain"
+      />
+    </div>
+  );
+}
+
+/**
+ * Asymmetric right-sweeping sea-fan coral botanical companion (distinct form, never a mirrored clone).
+ */
+export function CoastalSeaFanRight({
+  className = "w-24 h-auto",
+  sway = true,
+  priority = false,
+}: {
+  className?: string;
+  sway?: boolean;
+  priority?: boolean;
+}) {
+  const disabled = useOceanMotionDisabled();
+  const shouldSway = sway && !disabled;
+
+  return (
+    <div aria-hidden="true" className={`pointer-events-none select-none ${className}`}>
+      <Image
+        src={COASTAL_ASSETS.seaFanRight}
+        alt=""
+        width={410}
+        height={393}
+        priority={priority}
+        unoptimized
+        data-cn-ambient={shouldSway ? "sway" : undefined}
+        style={shouldSway ? { animationDelay: "-5.2s" } : undefined}
         className="w-full h-auto object-contain"
       />
     </div>
@@ -132,8 +170,8 @@ export function CoastalCompassDial({
       <Image
         src={COASTAL_ASSETS.moonCompass}
         alt=""
-        width={554}
-        height={560}
+        width={408}
+        height={408}
         priority={priority}
         unoptimized
         className="relative z-10 w-full h-auto object-contain"
@@ -168,8 +206,8 @@ export function CoastalMoonHalo({
       <Image
         src={COASTAL_ASSETS.moonCompass}
         alt=""
-        width={554}
-        height={560}
+        width={408}
+        height={408}
         priority={priority}
         unoptimized
         className="relative z-10 w-full h-auto object-contain"
@@ -179,7 +217,156 @@ export function CoastalMoonHalo({
 }
 
 /**
- * Starlight horizontal hairline accent replacing vector constellation paths.
+ * Engraved brushed-gold & slate ocean wave crest vignette.
+ */
+export function CoastalWaveCrest({
+  className = "w-28 h-auto",
+  flip = false,
+}: {
+  className?: string;
+  flip?: boolean;
+}) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`pointer-events-none select-none ${flip ? "-scale-x-100" : ""} ${className}`}
+    >
+      <Image
+        src={COASTAL_ASSETS.waveCrest}
+        alt=""
+        width={428}
+        height={215}
+        unoptimized
+        className="w-full h-auto object-contain"
+      />
+    </div>
+  );
+}
+
+/**
+ * Antique-gold sextant & celestial wax crest medallion seal.
+ */
+export function CoastalConstellationSeal({
+  className = "w-14 h-auto",
+  reveal = false,
+}: {
+  className?: string;
+  reveal?: boolean;
+}) {
+  const disabled = useOceanMotionDisabled();
+  const shouldAnimate = reveal && !disabled;
+
+  const content = (
+    <Image
+      src={COASTAL_ASSETS.constellationSeal}
+      alt=""
+      aria-hidden="true"
+      width={312}
+      height={313}
+      unoptimized
+      className={`pointer-events-none select-none object-contain h-auto ${className}`}
+    />
+  );
+
+  if (!shouldAnimate) return content;
+
+  return (
+    <motion.div
+      aria-hidden="true"
+      initial={{ opacity: 0, scale: 0.85, rotate: -10 }}
+      whileInView={{ opacity: 1, scale: 1, rotate: 0 }}
+      viewport={OCEAN_VIEWPORT}
+      transition={{ duration: 0.82, ease: OCEAN_EASE }}
+      className="inline-flex justify-center pointer-events-none select-none"
+    >
+      {content}
+    </motion.div>
+  );
+}
+
+/**
+ * Curved ivory pearl strand & coastal starlight cradle.
+ */
+export function CoastalPearlGarland({
+  className = "w-44 h-auto",
+}: {
+  className?: string;
+}) {
+  return (
+    <div aria-hidden="true" className={`pointer-events-none select-none ${className}`}>
+      <Image
+        src={COASTAL_ASSETS.pearlGarland}
+        alt=""
+        width={416}
+        height={333}
+        unoptimized
+        className="w-full h-auto object-contain"
+      />
+    </div>
+  );
+}
+
+/**
+ * Braided antique-gold maritime rope knot emblem.
+ */
+export function CoastalRopeKnot({
+  className = "w-24 h-auto",
+}: {
+  className?: string;
+}) {
+  return (
+    <div aria-hidden="true" className={`pointer-events-none select-none ${className}`}>
+      <Image
+        src={COASTAL_ASSETS.ropeKnot}
+        alt=""
+        width={342}
+        height={91}
+        unoptimized
+        className="w-full h-auto object-contain"
+      />
+    </div>
+  );
+}
+
+/**
+ * Engraved scalloped shell & baroque filigree L-corner bracket (natural orientation = br).
+ */
+export function CoastalShellCorner({
+  corner,
+  className = "w-12 h-auto",
+}: {
+  corner: "tl" | "tr" | "bl" | "br";
+  className?: string;
+}) {
+  const transform =
+    corner === "bl"
+      ? "scale(-1, 1)"
+      : corner === "tr"
+        ? "scale(1, -1)"
+        : corner === "tl"
+          ? "scale(-1, -1)"
+          : undefined;
+
+  return (
+    <div
+      aria-hidden="true"
+      style={transform ? { transform } : undefined}
+      className={`pointer-events-none select-none ${className}`}
+    >
+      <Image
+        src={COASTAL_ASSETS.shellCorner}
+        alt=""
+        width={213}
+        height={164}
+        unoptimized
+        className="w-full h-auto object-contain"
+      />
+    </div>
+  );
+}
+
+/**
+ * Starlight horizontal hairline accent.
  */
 export function CoastalConstellation({
   className = "w-56",
@@ -298,33 +485,36 @@ export function CoastalHorizonRule({
   return (
     <div
       aria-hidden="true"
-      className={`flex items-center justify-center gap-3 w-full max-w-[220px] text-[var(--cn-gold)] pointer-events-none ${className}`}
+      className={`flex items-center justify-center gap-3 w-full max-w-[230px] text-[var(--cn-gold)] pointer-events-none ${className}`}
     >
       <span className="h-px flex-1 bg-gradient-to-r from-transparent via-current/45 to-current/70" />
       {variant === "compass" ? (
         <Image
           src={COASTAL_ASSETS.moonCompass}
           alt=""
-          width={554}
-          height={560}
+          width={408}
+          height={408}
           unoptimized
           className="w-7 h-auto object-contain shrink-0"
         />
       ) : variant === "wave" ? (
         <Image
-          src={COASTAL_ASSETS.shellCrest}
+          src={COASTAL_ASSETS.waveCrest}
           alt=""
-          width={560}
-          height={478}
+          width={428}
+          height={215}
           unoptimized
-          className="w-9 h-auto object-contain shrink-0"
+          className="w-14 h-auto object-contain shrink-0"
         />
       ) : (
-        <span className="inline-flex items-center gap-1.5 shrink-0">
-          <span className="h-1 w-1 rounded-full bg-current/70" />
-          <span className="h-2 w-2 rotate-45 border border-current/85 bg-current/20" />
-          <span className="h-1 w-1 rounded-full bg-current/70" />
-        </span>
+        <Image
+          src={COASTAL_ASSETS.ropeKnot}
+          alt=""
+          width={342}
+          height={91}
+          unoptimized
+          className="w-14 h-auto object-contain shrink-0 opacity-85"
+        />
       )}
       <span className="h-px flex-1 bg-gradient-to-l from-transparent via-current/45 to-current/70" />
     </div>

@@ -11,9 +11,12 @@ import {
 } from "@/src/templates/shared/hooks";
 import {
   AtelierCatalogStamp,
+  AtelierCobaltBrushArc,
   AtelierExhibitionArtwork,
+  AtelierExhibitionSeal,
   AtelierGridRule,
   AtelierInkBrush,
+  AtelierPaperFoldTape,
 } from "./AtelierMotifs";
 
 function extractYear(displayDate: string): string {
@@ -132,10 +135,19 @@ export function AtelierOpening(props: TemplateOpeningProps) {
       >
         {isCentered ? (
           /* Monolithic Centered Gallery Plakat */
-          <div className="max-w-3xl mx-auto border border-[var(--at-rule-strong)] bg-[var(--at-paper)] p-6 sm:p-11 md:p-14 text-center space-y-6">
-            {showMonogram && (
-              <AtelierCatalogStamp monogram={monogram} index={`EX. ${yearLabel}`} />
+          <div className="relative max-w-3xl mx-auto border border-[var(--at-rule-strong)] bg-[var(--at-paper)] p-6 sm:p-11 md:p-14 text-center space-y-6">
+            {showFlourish && (
+              <AtelierPaperFoldTape
+                priority
+                className="at-edge-orn hidden sm:block absolute -top-5 -left-5 w-18 h-18 -rotate-6 z-20"
+              />
             )}
+            <div className="flex items-center justify-center gap-3">
+              {showMonogram && (
+                <AtelierCatalogStamp monogram={monogram} index={`EX. ${yearLabel}`} />
+              )}
+              <AtelierExhibitionSeal priority className="w-11 h-11 opacity-90" />
+            </div>
 
             <div className="space-y-2">
               <p className="at-mono text-[10px] text-[var(--at-cobalt)]">
@@ -237,6 +249,13 @@ export function AtelierOpening(props: TemplateOpeningProps) {
             </div>
 
             <div className="relative">
+              {showFlourish && (
+                <AtelierCobaltBrushArc
+                  float
+                  priority
+                  className="at-edge-orn hidden md:block absolute -right-6 -bottom-6 w-28 h-28 opacity-75 z-20"
+                />
+              )}
               <div className="relative w-full aspect-[4/5] overflow-hidden at-mask-chamfer bg-[var(--at-stone)]">
                 {coverImage ? (
                   <Image
@@ -356,10 +375,17 @@ export function AtelierOpening(props: TemplateOpeningProps) {
             <figure className="at-cover-poster-media relative flex flex-col justify-center p-5 pt-0 sm:p-7 sm:pl-0">
               <div className="relative w-full">
                 {showFlourish && (
-                  <AtelierInkBrush
-                    priority
-                    className="hidden md:block absolute -right-5 -top-7 w-36 h-36 opacity-80 z-0 rotate-12"
-                  />
+                  <>
+                    <AtelierInkBrush
+                      float
+                      priority
+                      className="at-edge-orn hidden md:block absolute -right-5 -top-7 w-36 h-36 opacity-80 z-0 rotate-12"
+                    />
+                    <AtelierPaperFoldTape
+                      priority
+                      className="at-edge-orn hidden sm:block absolute -left-5 top-8 w-14 h-14 opacity-90 z-20 -rotate-12"
+                    />
+                  </>
                 )}
                 <div className="relative z-10 w-full aspect-[4/5] max-h-[26rem] overflow-hidden at-mask-arch border border-[var(--at-rule-strong)] bg-[var(--at-stone)]">
                   {coverImage ? (
@@ -381,7 +407,7 @@ export function AtelierOpening(props: TemplateOpeningProps) {
                   <span className="at-mono text-[9.5px] text-[var(--at-muted)] truncate">
                     FIG. 01 &mdash; {brideHeading} &amp; {groomHeading}
                   </span>
-                  <span className="h-2 w-2 bg-[var(--at-cobalt)] shrink-0" aria-hidden="true" />
+                  <AtelierExhibitionSeal priority className="w-8 h-8 shrink-0 opacity-90" />
                 </figcaption>
               </div>
             </figure>

@@ -34,6 +34,8 @@ import {
   LetterBotanicalRose,
   LetterInkFlourish,
   LetterPostmarkRing,
+  LetterPressedPetals,
+  LetterRoseBudSpray,
   LetterWaxSeal,
 } from "./LetterMotifs";
 
@@ -101,6 +103,14 @@ export function LetterStory(props: TemplateStoryProps) {
         overlayClass="bg-[var(--lt-cream)]/88"
       />
 
+      <LetterPressedPetals
+        drift
+        className="hidden md:block lt-edge-orn absolute right-6 top-16 w-40 h-auto opacity-65 rotate-12 z-0"
+      />
+      <LetterRoseBudSpray
+        sway
+        className="hidden lg:block lt-edge-orn absolute -left-2 bottom-20 w-28 h-auto opacity-50 -rotate-6 z-0"
+      />
       <div className="relative z-10 lt-container">
         <LetterHeader
           scriptNote="Dari satu surat ke surat berikutnya"
@@ -425,12 +435,13 @@ export function LetterRSVP(props: TemplateRSVPProps) {
               <p className="lt-display text-2xl text-[var(--lt-ink)]">{ctrl.mainEventTitle}</p>
             </div>
             <div className="hidden lg:block pt-2">
-              <LetterBotanicalRose className="w-32 h-32 opacity-85" />
+              <LetterRoseBudSpray sway className="lt-edge-orn w-32 h-auto opacity-85" />
             </div>
           </div>
 
-          <div className="relative border border-[var(--lt-rule)] lt-surface-card p-6 sm:p-10 shadow-[0_22px_48px_-32px_rgba(45,31,33,0.28)]">
-            <div className="border-b border-[var(--lt-rule-soft)] pb-4 mb-6 flex items-center justify-between gap-3">
+          <div className="relative overflow-hidden border border-[var(--lt-rule)] lt-surface-card p-6 sm:p-10 shadow-[0_22px_48px_-32px_rgba(45,31,33,0.28)]">
+            <LetterPressedPetals className="hidden sm:block lt-edge-orn absolute -left-4 -bottom-4 w-24 h-auto opacity-45 rotate-12 z-0" />
+            <div className="relative z-10 border-b border-[var(--lt-rule-soft)] pb-4 mb-6 flex items-center justify-between gap-3">
               <div>
                 <p className="lt-mono text-[9.5px] text-[var(--lt-muted)]">Carte de Réponse</p>
                 <p className="lt-script text-xl text-[var(--lt-wax)] leading-tight">
@@ -441,7 +452,7 @@ export function LetterRSVP(props: TemplateRSVPProps) {
                 label="BALASAN"
                 subLabel="RSVP"
                 dateLabel="REPLY"
-                className="hidden sm:block w-16 h-16 text-[var(--lt-ink-soft)] opacity-55 shrink-0"
+                className="hidden sm:block lt-edge-orn w-16 h-16 opacity-60 shrink-0 rotate-6"
               />
             </div>
 
@@ -601,8 +612,10 @@ export function LetterDigitalGift(props: TemplateDigitalGiftProps) {
         />
 
         {!ctrl.isRevealed ? (
-          <div className="max-w-md mx-auto lt-envelope-body p-8 sm:p-11 space-y-5">
+          <div className="relative max-w-md mx-auto lt-envelope-body p-8 sm:p-11 space-y-5">
             <div className="lt-envelope-pocket" aria-hidden="true" />
+            <LetterPressedPetals className="hidden sm:block lt-edge-orn absolute -left-8 -bottom-5 w-24 h-auto opacity-75 -rotate-12 z-20" />
+            <LetterPostmarkRing className="hidden sm:block lt-edge-orn absolute right-3 top-3 w-14 h-14 opacity-45 rotate-12 z-20" />
             <div className="relative z-10 flex flex-col items-center gap-4">
               <LetterWaxSeal size={74} />
               <p className="lt-script text-xl text-[var(--lt-ink-soft)]">
@@ -712,9 +725,10 @@ export function LetterWishes(props: TemplateWishesProps) {
         <div className="lt-wishes-grid">
           <form
             onSubmit={ctrl.handleSubmit}
-            className="border border-[var(--lt-rule)] lt-surface-card p-6 sm:p-8 space-y-5"
+            className="relative overflow-hidden border border-[var(--lt-rule)] lt-surface-card p-6 sm:p-8 space-y-5"
             noValidate
           >
+            <LetterPostmarkRing className="hidden sm:block lt-edge-orn absolute right-3 top-3 w-14 h-14 opacity-35 -rotate-12" />
             <div>
               <label
                 htmlFor="lt-wish-name"
@@ -838,8 +852,18 @@ export function LetterClosing(props: TemplateClosingProps) {
       data-kn-template-component="letter-closing"
       className="lt-surface-blush border-t border-[var(--lt-rule)]"
     >
-      <div className="lt-container max-w-2xl py-16 sm:py-22 text-center space-y-6">
-        <LetterBotanicalRose className="w-28 h-28 mx-auto opacity-90" />
+      <div className="relative z-10 lt-container max-w-2xl py-16 sm:py-22 text-center space-y-6">
+        <div className="relative flex items-center justify-center">
+          <LetterRoseBudSpray
+            sway
+            className="hidden sm:block lt-edge-orn w-20 h-auto -mr-4 -rotate-18 opacity-80"
+          />
+          <LetterBotanicalRose sway className="w-28 h-28 opacity-90 relative z-10" />
+          <LetterPressedPetals
+            drift
+            className="hidden sm:block lt-edge-orn w-24 h-auto -ml-4 rotate-12 opacity-75"
+          />
+        </div>
 
         <div className="space-y-4">
           <p className="lt-body text-sm sm:text-[1.06rem] text-[var(--lt-ink-soft)] leading-relaxed">
@@ -858,7 +882,7 @@ export function LetterClosing(props: TemplateClosingProps) {
 
         <div className="flex flex-col items-center gap-4 pt-2">
           <LetterWaxSeal monogram={monogram || undefined} size={66} />
-          <LetterInkFlourish className="w-40 h-6 text-[var(--lt-rose)]" />
+          <LetterInkFlourish className="w-48 sm:w-56 h-auto opacity-80" />
         </div>
       </div>
     </section>

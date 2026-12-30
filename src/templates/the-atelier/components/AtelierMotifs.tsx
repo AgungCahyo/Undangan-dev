@@ -1,11 +1,87 @@
 "use client";
 
 import Image from "next/image";
+import { useInvitationRuntime } from "@/src/context/InvitationRuntimeContext";
+import { useHydratedReducedMotion } from "@/src/hooks/useHydratedReducedMotion";
+
+export const ATELIER_ASSETS = {
+  inkBrush: "/images/templates/atelier-ink-brush.webp",
+  sculptureForm: "/images/templates/atelier-sculpture-form.webp",
+  exhibitionPoster: "/images/templates/atelier-exhibition-poster.webp",
+  cobaltBrushArc: "/images/templates/the-atelier/cobalt-brush-arc.webp",
+  paperFoldTape: "/images/templates/the-atelier/paper-fold-tape.webp",
+  exhibitionSeal: "/images/templates/the-atelier/exhibition-seal.webp",
+  monolithSketch: "/images/templates/the-atelier/monolith-sketch.webp",
+} as const;
+
+function useAtelierFloatDisabled(): boolean {
+  const { renderMode = "published" } = useInvitationRuntime();
+  const reduceMotion = useHydratedReducedMotion();
+  return renderMode === "editor" || Boolean(reduceMotion);
+}
 
 /**
  * Alpha-transparent charcoal dry-brush & International Klein ultramarine arc.
  */
 export function AtelierInkBrush({
+  className = "",
+  priority = false,
+  float = false,
+}: {
+  className?: string;
+  priority?: boolean;
+  float?: boolean;
+}) {
+  const disabled = useAtelierFloatDisabled();
+  return (
+    <Image
+      src={ATELIER_ASSETS.inkBrush}
+      alt=""
+      width={717}
+      height={725}
+      priority={priority}
+      unoptimized
+      aria-hidden="true"
+      className={`pointer-events-none select-none object-contain ${
+        float && !disabled ? "at-brush-float" : ""
+      } ${className}`}
+    />
+  );
+}
+
+/**
+ * Asymmetric curved charcoal & ultramarine sweeping brush gesture cutout.
+ */
+export function AtelierCobaltBrushArc({
+  className = "",
+  priority = false,
+  float = false,
+}: {
+  className?: string;
+  priority?: boolean;
+  float?: boolean;
+}) {
+  const disabled = useAtelierFloatDisabled();
+  return (
+    <Image
+      src={ATELIER_ASSETS.cobaltBrushArc}
+      alt=""
+      width={378}
+      height={381}
+      priority={priority}
+      unoptimized
+      aria-hidden="true"
+      className={`pointer-events-none select-none object-contain ${
+        float && !disabled ? "at-brush-float" : ""
+      } ${className}`}
+    />
+  );
+}
+
+/**
+ * Deckled warm cotton archival paper scrap pinned with minimalist masking tape.
+ */
+export function AtelierPaperFoldTape({
   className = "",
   priority = false,
 }: {
@@ -14,11 +90,60 @@ export function AtelierInkBrush({
 }) {
   return (
     <Image
-      src="/images/templates/atelier-ink-brush.webp"
+      src={ATELIER_ASSETS.paperFoldTape}
       alt=""
-      width={717}
-      height={725}
+      width={386}
+      height={397}
       priority={priority}
+      unoptimized
+      aria-hidden="true"
+      className={`pointer-events-none select-none object-contain ${className}`}
+    />
+  );
+}
+
+/**
+ * Geometric Bauhaus vermilion-red & cobalt-blue exhibition stamp block.
+ */
+export function AtelierExhibitionSeal({
+  className = "",
+  priority = false,
+}: {
+  className?: string;
+  priority?: boolean;
+}) {
+  return (
+    <Image
+      src={ATELIER_ASSETS.exhibitionSeal}
+      alt=""
+      width={378}
+      height={339}
+      priority={priority}
+      unoptimized
+      aria-hidden="true"
+      className={`pointer-events-none select-none object-contain ${className}`}
+    />
+  );
+}
+
+/**
+ * Brutalist charcoal & cobalt abstract steel arch sculpture cutout.
+ */
+export function AtelierMonolithSketch({
+  className = "",
+  priority = false,
+}: {
+  className?: string;
+  priority?: boolean;
+}) {
+  return (
+    <Image
+      src={ATELIER_ASSETS.monolithSketch}
+      alt=""
+      width={378}
+      height={340}
+      priority={priority}
+      unoptimized
       aria-hidden="true"
       className={`pointer-events-none select-none object-contain ${className}`}
     />
@@ -37,11 +162,12 @@ export function AtelierSculpturePlate({
 }) {
   return (
     <Image
-      src="/images/templates/atelier-sculpture-form.webp"
+      src={ATELIER_ASSETS.sculptureForm}
       alt=""
       width={896}
       height={984}
       priority={priority}
+      unoptimized
       aria-hidden="true"
       className={`select-none object-cover ${className}`}
     />
@@ -62,11 +188,12 @@ export function AtelierExhibitionArtwork({
 }) {
   return (
     <Image
-      src="/images/templates/atelier-exhibition-poster.webp"
+      src={ATELIER_ASSETS.exhibitionPoster}
       alt={alt}
       width={1376}
       height={768}
       priority={priority}
+      unoptimized
       className={`object-cover ${className}`}
     />
   );

@@ -29,6 +29,8 @@ import {
   TemplateSectionBackdrop,
 } from "@/src/templates/shared/motion-presets";
 import {
+  CelebrationChampagneRibbon,
+  CelebrationConfettiCluster,
   CelebrationPerforatedDivider,
   CelebrationSectionHeader,
   CelebrationSparkle,
@@ -56,6 +58,10 @@ export function CelebrationStory(props: TemplateStoryProps) {
         opacityClass="opacity-22"
       />
 
+      <CelebrationConfettiCluster
+        float
+        className="hidden lg:block cb-edge-orn absolute right-2 top-8 w-44 h-auto opacity-75 rotate-12 z-0"
+      />
       <div className="relative z-10 cb-container">
         <CelebrationSectionHeader
           eyebrow={sectionLabel}
@@ -292,17 +298,27 @@ export function CelebrationRSVP(props: TemplateRSVPProps) {
               accentColor="#e03e1a"
               subtitle={ctrl.subtitle || "Konfirmasi kehadiran supaya kursi & porsi terbaik sudah aman untuk Anda."}
             />
-            <div className="hidden lg:block w-52 mt-4" aria-hidden="true">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+            <div className="hidden lg:block cb-edge-orn relative w-56 mt-4" aria-hidden="true">
+              <CelebrationConfettiCluster
+                float
+                className="absolute -left-6 -top-6 w-36 h-auto opacity-85 -rotate-12 z-0"
+              />
+              <Image
                 src="/images/templates/celebration-cake.webp"
                 alt=""
-                className="cb-spot-img cb-float-gentle"
+                width={520}
+                height={520}
+                unoptimized
+                className="relative z-10 cb-spot-img cb-float-gentle"
               />
             </div>
           </div>
 
-          <TemplateReveal personality="celebration">
+          <TemplateReveal personality="celebration" className="relative">
+            <CelebrationChampagneRibbon
+              sway
+              className="hidden sm:block cb-edge-orn absolute -right-8 -top-9 w-22 h-auto rotate-12 z-20"
+            />
             <div className="cb-ticket">
               <div className="px-6 py-4 bg-[var(--cb-ink)] text-[var(--cb-cream)] flex items-center justify-between gap-2">
                 <span className="cb-mono text-[0.72rem] font-bold">
@@ -473,9 +489,13 @@ export function CelebrationWishes(props: TemplateWishesProps) {
     <section
       id="wishes"
       data-kn-template-component="celebration-wishes"
-      className="cb-section cb-surface-cream overflow-hidden"
+      className="relative cb-section cb-surface-cream overflow-hidden"
     >
-      <div className="cb-container">
+      <CelebrationConfettiCluster
+        float
+        className="hidden md:block cb-edge-orn absolute -right-8 top-10 w-44 h-auto opacity-75 rotate-12 -scale-x-100 z-0"
+      />
+      <div className="relative z-10 cb-container">
         <CelebrationSectionHeader
           eyebrow={ctrl.sectionLabel}
           title="Leave a Little Love"
@@ -717,13 +737,21 @@ export function CelebrationClosing(props: TemplateClosingProps) {
     <section
       id="closing"
       data-kn-template-component="celebration-closing"
-      className="cb-section cb-surface-ink overflow-hidden text-center"
+      className="relative cb-section cb-surface-ink overflow-hidden text-center"
     >
-      <div className="cb-container max-w-3xl mx-auto">
+      <CelebrationConfettiCluster
+        float
+        className="hidden sm:block cb-edge-orn absolute -left-10 top-10 w-44 md:w-56 h-auto opacity-80 -rotate-12 z-0"
+      />
+      <CelebrationConfettiCluster
+        float
+        className="hidden sm:block cb-edge-orn absolute -right-10 bottom-10 w-44 md:w-56 h-auto opacity-80 rotate-12 -scale-x-100 z-0"
+      />
+      <div className="relative z-10 cb-container max-w-3xl mx-auto">
         <TemplateReveal personality="celebration">
           {monogram && (
             <div className="relative w-20 h-20 mx-auto mb-6 flex items-center justify-center">
-              <CelebrationStarburst color="#ffc928" stroke="#fff7e8" className="absolute inset-0 w-full h-full cb-spin-slow" points={12} />
+              <CelebrationStarburst className="absolute inset-0 w-full h-full cb-spin-slow" />
               <span className="relative z-10 cb-display text-[1.15rem] text-[var(--cb-ink)]">
                 {monogram}
               </span>

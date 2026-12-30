@@ -28,12 +28,15 @@ import {
   TemplateSectionBackdrop,
 } from "@/src/templates/shared/motion-presets";
 import {
+  GardenDriedPetalScatter,
   GardenFernSpray,
+  GardenOliveSpecimen,
   GardenPressedDivider,
   GardenSectionHeader,
   GardenSpecimenBranch,
   GardenSpecimenStamp,
   GardenStemTick,
+  GardenWildflowerStem,
 } from "./GardenMotifs";
 
 export function GardenStory(props: TemplateStoryProps) {
@@ -51,6 +54,10 @@ export function GardenStory(props: TemplateStoryProps) {
         position={props.backdropPosition}
         opacityClass="opacity-12"
         overlayClass="bg-[#ECE6D8]/90"
+      />
+      <GardenDriedPetalScatter
+        className="hidden lg:block gd-edge-orn absolute top-14 right-10 w-[160px] h-auto opacity-[0.38] rotate-[10deg] z-0"
+        drift
       />
       <div className="gd-container relative z-10">
         <GardenSectionHeader
@@ -155,12 +162,14 @@ export function GardenStory(props: TemplateStoryProps) {
                       flip ? "scale-x-[-1]" : ""
                     }`}
                   >
-                    {idx % 3 === 0 ? (
+                    {idx % 4 === 0 ? (
+                      <GardenWildflowerStem className="w-15 h-auto opacity-88" sway={false} />
+                    ) : idx % 4 === 1 ? (
+                      <GardenOliveSpecimen className="w-15 h-auto opacity-85" sway={false} />
+                    ) : idx % 4 === 2 ? (
                       <GardenSpecimenBranch className="w-16 h-auto opacity-85" sway={false} />
-                    ) : idx % 3 === 1 ? (
-                      <GardenFernSpray className="w-16 h-auto opacity-80" sway={false} />
                     ) : (
-                      <GardenStemTick className="w-12 h-8 text-[var(--gd-accent-decor)]" />
+                      <GardenFernSpray className="w-16 h-auto opacity-80" sway={false} />
                     )}
                   </div>
                 </TemplateReveal>
@@ -343,11 +352,19 @@ export function GardenRSVP(props: TemplateRSVPProps) {
     <section
       id="rsvp"
       data-kn-template-component="garden-rsvp"
-      className="gd-section-pad gd-paper-alt border-y border-[var(--gd-rule)]"
+      className="gd-section-pad gd-paper-alt border-y border-[var(--gd-rule)] relative overflow-hidden"
     >
-      <div className="gd-container max-w-2xl">
-        <div className="gd-specimen-card p-6 sm:p-11 relative">
-          <div className="text-center space-y-2.5 mb-8">
+      <div className="gd-container max-w-2xl relative">
+        <GardenWildflowerStem
+          className="hidden sm:block gd-edge-orn absolute -right-4 sm:-right-7 -top-10 w-20 sm:w-24 h-auto opacity-80 rotate-[14deg] z-20"
+          sway
+        />
+        <div className="gd-specimen-card p-6 sm:p-11 relative overflow-hidden">
+          <GardenDriedPetalScatter
+            className="hidden sm:block gd-edge-orn absolute -left-3 -bottom-2 w-32 h-auto opacity-[0.26] -rotate-6 z-0"
+            drift={false}
+          />
+          <div className="relative z-10 text-center space-y-2.5 mb-8">
             <p className="gd-mono text-[10px] text-[var(--gd-accent)]">
               05 / Kartu Korespondensi
             </p>
@@ -362,7 +379,7 @@ export function GardenRSVP(props: TemplateRSVPProps) {
           </div>
 
           {ctrl.submitted ? (
-            <div role="status" aria-live="polite" className="py-10 text-center space-y-3">
+            <div role="status" aria-live="polite" className="relative z-10 py-10 text-center space-y-3">
               <Check className="mx-auto text-[var(--gd-accent)]" size={28} aria-hidden="true" />
               <p className="gd-display text-2xl text-[var(--gd-ink)]">
                 Konfirmasi Telah Diterima
@@ -372,7 +389,7 @@ export function GardenRSVP(props: TemplateRSVPProps) {
               </p>
             </div>
           ) : (
-            <form onSubmit={ctrl.handleSubmit} className="space-y-6" noValidate>
+            <form onSubmit={ctrl.handleSubmit} className="relative z-10 space-y-6" noValidate>
               <div>
                 <label htmlFor="gd-rsvp-name" className="gd-mono text-[10px] text-[var(--gd-ink-soft)] block mb-1">
                   Nama Lengkap
@@ -510,23 +527,32 @@ export function GardenDigitalGift(props: TemplateDigitalGiftProps) {
         />
 
         {!ctrl.isRevealed ? (
-          <div className="gd-seed-envelope p-9 sm:p-12 max-w-md mx-auto space-y-5">
-            <Flower2
-              size={28}
-              strokeWidth={1.35}
-              className="mx-auto text-[var(--gd-accent)]"
-              aria-hidden="true"
+          <div className="relative max-w-md mx-auto">
+            <GardenOliveSpecimen
+              className="hidden sm:block gd-edge-orn absolute -left-10 -bottom-6 w-20 h-auto opacity-80 -rotate-[12deg] z-10"
+              sway
             />
-            <p className="gd-mono text-[10px] text-[var(--gd-muted)]">
-              Seed Packet Keepsake
-            </p>
-            <button
-              type="button"
-              onClick={() => ctrl.setIsRevealed(true)}
-              className="gd-btn-outline w-full sm:w-auto"
-            >
-              Buka Tanda Kasih
-            </button>
+            <div className="gd-seed-envelope relative p-9 sm:p-12 space-y-5">
+              <div className="flex flex-col items-center gap-2">
+                <Flower2
+                  size={26}
+                  strokeWidth={1.35}
+                  className="mx-auto text-[var(--gd-accent)]"
+                  aria-hidden="true"
+                />
+                <GardenStemTick className="w-12 h-auto opacity-75" />
+              </div>
+              <p className="gd-mono text-[10px] text-[var(--gd-muted)]">
+                Seed Packet Keepsake
+              </p>
+              <button
+                type="button"
+                onClick={() => ctrl.setIsRevealed(true)}
+                className="gd-btn-outline w-full sm:w-auto"
+              >
+                Buka Tanda Kasih
+              </button>
+            </div>
           </div>
         ) : (
           <div className="gd-seed-envelope p-6 sm:p-10 space-y-6">
@@ -610,9 +636,13 @@ export function GardenWishes(props: TemplateWishesProps) {
     <section
       id="wishes"
       data-kn-template-component="garden-wishes"
-      className="gd-section-pad gd-paper-alt border-t border-[var(--gd-rule)]"
+      className="gd-section-pad gd-paper-alt border-t border-[var(--gd-rule)] relative overflow-hidden"
     >
-      <div className="gd-container">
+      <GardenDriedPetalScatter
+        className="hidden lg:block gd-edge-orn absolute top-12 right-10 w-[155px] h-auto opacity-[0.36] -rotate-[8deg] z-0"
+        drift
+      />
+      <div className="gd-container relative z-10">
         <GardenSectionHeader
           index="07"
           eyebrow="Buku Doa"
@@ -731,9 +761,17 @@ export function GardenClosing({
     <section
       id="closing"
       data-kn-template-component="garden-closing"
-      className="gd-section-pad gd-paper-surface border-t border-[var(--gd-rule)]"
+      className="gd-section-pad gd-paper-surface border-t border-[var(--gd-rule)] relative overflow-hidden"
     >
-      <div className="gd-container max-w-2xl text-center">
+      <GardenWildflowerStem
+        className="hidden sm:block gd-edge-orn absolute bottom-4 left-4 md:left-12 w-24 md:w-32 h-auto opacity-[0.42] -rotate-[8deg] z-0"
+        sway
+      />
+      <GardenOliveSpecimen
+        className="hidden sm:block gd-edge-orn absolute bottom-4 right-4 md:right-12 w-24 md:w-32 h-auto opacity-[0.38] rotate-[10deg] z-0"
+        sway
+      />
+      <div className="gd-container relative z-10 max-w-2xl text-center">
         <TemplateReveal personality="garden" className="space-y-6">
           <p className="gd-mono text-[10px] text-[var(--gd-muted)]">
             Endplate &middot; Arsip Koleksi

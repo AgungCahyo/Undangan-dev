@@ -9,7 +9,9 @@ import {
 } from "@/src/templates/shared/hooks";
 import {
   RivieraAmalfiVilla,
+  RivieraCitrusBlossom,
   RivieraLemonBranch,
+  RivieraMajolicaCorner,
   RivieraMajolicaRibbon,
   RivieraPostmarkStamp,
   RivieraSunEmblem,
@@ -73,6 +75,20 @@ export function RivieraOpening(props: TemplateOpeningProps) {
       {/* Top Italian majolica tile hairline anchoring sunlit limestone canvas */}
       <RivieraMajolicaRibbon />
 
+      {/* Outer Vietri ceramic corner inlays framing the sunlit limestone canvas cleanly away from copy */}
+      {showCornerFrame && (
+        <>
+          <RivieraMajolicaCorner
+            priority
+            className="hidden lg:block rv-edge-orn absolute left-5 top-[calc(var(--kn-preview-header-h,0px)+1.5rem)] w-22 h-22 opacity-50 z-0"
+          />
+          <RivieraMajolicaCorner
+            flip="xy"
+            className="hidden lg:block rv-edge-orn absolute right-5 bottom-8 w-22 h-22 opacity-45 z-0"
+          />
+        </>
+      )}
+
       <motion.div
         data-inv-cover-layout={layoutVariant}
         data-inv-cover-monogram={showMonogram ? "visible" : "hidden"}
@@ -89,8 +105,9 @@ export function RivieraOpening(props: TemplateOpeningProps) {
         }
         className="relative z-10 my-auto w-full rv-container rv-cover-shell"
       >
+
         {/* Top Destination Airmail Dispatch Header */}
-        <header className="flex items-center justify-between gap-3 border-b border-[var(--rv-rule)] pb-3 mb-7 sm:mb-10">
+        <header className="relative z-10 flex items-center justify-between gap-3 border-b border-[var(--rv-rule)] pb-3 mb-7 sm:mb-10">
           <div className="flex items-center gap-2.5 min-w-0">
             <span
               className="inline-block h-2 w-2 bg-[var(--rv-terra)] shrink-0"
@@ -114,12 +131,22 @@ export function RivieraOpening(props: TemplateOpeningProps) {
         </header>
 
         {isCentered ? (
-          <div className="max-w-xl mx-auto text-center space-y-6">
+          <div className="relative z-10 max-w-xl mx-auto text-center space-y-6">
             {showFlourish && (
-              <RivieraSunEmblem className="w-24 sm:w-28 h-auto mx-auto -mb-2" priority />
+              <RivieraSunEmblem
+                className="w-24 sm:w-28 h-auto mx-auto -mb-2"
+                priority
+                drift={!disableAnim}
+              />
             )}
 
             <div className="relative mx-auto w-[min(15.5rem,68vw)] sm:w-[18rem]">
+              {showFlourish && (
+                <RivieraCitrusBlossom
+                  className="hidden sm:block rv-edge-orn absolute -left-14 top-3 w-24 h-auto opacity-90 z-20"
+                  sway={!disableAnim}
+                />
+              )}
               <div className="rv-stamp-mat">
                 <div className="rv-arch-frame relative w-full aspect-[3/4]">
                   {coverImage ? (
@@ -144,7 +171,7 @@ export function RivieraOpening(props: TemplateOpeningProps) {
                 <RivieraPostmarkStamp
                   label="POSTA"
                   subLabel={monogram}
-                  className="hidden sm:block absolute -right-10 -top-6 w-24 h-24 text-[var(--rv-sea-deep)] opacity-75 rotate-12"
+                  className="hidden sm:block rv-edge-orn absolute -right-10 -top-6 w-24 h-24 opacity-75 rotate-12"
                 />
               )}
             </div>
@@ -152,7 +179,7 @@ export function RivieraOpening(props: TemplateOpeningProps) {
             <div className="space-y-2.5">
               <h1
                 data-kn-role="riviera-cover-title"
-                className="rv-display text-[clamp(2.4rem,7vw,4.3rem)] leading-[1.03] text-[var(--rv-ink)]"
+                className="rv-display rv-cover-title text-[clamp(2.4rem,7vw,4.3rem)] leading-[1.03] text-[var(--rv-ink)]"
                 style={headingFontStyle}
               >
                 {brideHeading}{" "}
@@ -202,15 +229,15 @@ export function RivieraOpening(props: TemplateOpeningProps) {
             </div>
           </div>
         ) : isEditorial ? (
-          <div className="space-y-7">
+          <div className="relative z-10 space-y-7">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div className="space-y-2.5 min-w-0">
                 {showFlourish && (
-                  <RivieraWaveRule className="w-28 h-5 text-[var(--rv-sea-deep)]" />
+                  <RivieraWaveRule className="w-32 sm:w-36 h-auto opacity-85" />
                 )}
                 <h1
                   data-kn-role="riviera-cover-title"
-                  className="rv-display text-[clamp(2.5rem,7.4vw,5.4rem)] leading-[0.98] text-[var(--rv-ink)]"
+                  className="rv-display rv-cover-title text-[clamp(2.5rem,7.4vw,5.4rem)] leading-[0.98] text-[var(--rv-ink)]"
                   style={headingFontStyle}
                 >
                   {brideHeading}{" "}
@@ -222,13 +249,13 @@ export function RivieraOpening(props: TemplateOpeningProps) {
                 <RivieraPostmarkStamp
                   label="DESTINAZIONE"
                   subLabel={yearLabel}
-                  className="hidden md:block w-24 h-24 text-[var(--rv-sea-deep)] opacity-75 shrink-0"
+                  className="hidden md:block rv-edge-orn w-24 h-24 opacity-80 shrink-0"
                 />
               )}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-[1.35fr_0.65fr] gap-6 md:gap-10 items-end">
-              <div className="rv-stamp-mat">
+              <div className="relative rv-stamp-mat">
                 <div className="rv-portal-frame relative w-full aspect-[16/10]">
                   {coverImage ? (
                     <Image
@@ -247,6 +274,12 @@ export function RivieraOpening(props: TemplateOpeningProps) {
                     </div>
                   )}
                 </div>
+                {showFlourish && (
+                  <RivieraCitrusBlossom
+                    className="hidden md:block rv-edge-orn absolute -right-10 -top-9 w-28 h-auto z-20"
+                    sway={!disableAnim}
+                  />
+                )}
               </div>
 
               <div className="space-y-5 border-t md:border-t-0 md:border-l border-[var(--rv-rule)] pt-4 md:pt-0 md:pl-7">
@@ -290,13 +323,13 @@ export function RivieraOpening(props: TemplateOpeningProps) {
           </div>
         ) : (
           /* Default Asymmetric Amalfi Destination Poster & Postcard Mat */
-          <div className="rv-cover-grid">
+          <div className="relative z-10 rv-cover-grid">
             {/* Left Sunlit Typographic Manifesto & Guest Boarding Block */}
             <div className="space-y-6 sm:space-y-7 min-w-0 order-2 md:order-1">
               <div className="space-y-3 sm:space-y-4">
                 {showFlourish && (
                   <div className="flex items-center gap-3">
-                    <RivieraWaveRule className="w-24 h-4 text-[var(--rv-sea-deep)] shrink-0" />
+                    <RivieraWaveRule className="w-24 sm:w-28 h-auto shrink-0 opacity-85" />
                     <span className="rv-mono text-[10px] text-[var(--rv-terra)]">
                       Viaggio d&rsquo;Amore
                     </span>
@@ -305,7 +338,7 @@ export function RivieraOpening(props: TemplateOpeningProps) {
 
                 <h1
                   data-kn-role="riviera-cover-title"
-                  className="rv-display text-[clamp(2.55rem,6.5vw,4.95rem)] leading-[1.02] text-[var(--rv-ink)]"
+                  className="rv-display rv-cover-title text-[clamp(2.45rem,6.5vw,4.95rem)] leading-[1.02] text-[var(--rv-ink)]"
                   style={headingFontStyle}
                 >
                   <span className="block break-words">{brideHeading}</span>
@@ -352,7 +385,7 @@ export function RivieraOpening(props: TemplateOpeningProps) {
                       handleEnter();
                     }}
                     aria-label="Buka undangan"
-                    className="rv-btn-primary w-full sm:w-auto"
+                    className="rv-btn-primary w-full sm:w-auto whitespace-nowrap"
                   >
                     Buka Undangan
                   </button>
@@ -366,14 +399,22 @@ export function RivieraOpening(props: TemplateOpeningProps) {
               </div>
             </div>
 
-            {/* Right Amalfi Limestone Arch inside Italian Postage Mat + Sorrento Lemon Branch */}
+            {/* Right Amalfi Limestone Arch framed asymmetrically by Citrus Blossom (top-right) & Lemon Branch (bottom-left) */}
             <figure className="relative order-1 md:order-2 flex flex-col items-center md:items-end">
               <div className="relative w-[min(14rem,66vw)] sm:w-[min(22rem,70vw)] md:w-full md:max-w-[24rem]">
                 {showCornerFrame && (
                   <RivieraPostmarkStamp
                     label="RIVIERA"
                     subLabel={showMonogram ? monogram : yearLabel}
-                    className="hidden sm:block absolute -left-8 -top-7 w-22 h-22 text-[var(--rv-sea-deep)] opacity-75 -rotate-12 z-20"
+                    className="hidden sm:block rv-edge-orn absolute -left-10 -top-8 w-24 h-24 opacity-80 -rotate-12 z-20"
+                  />
+                )}
+
+                {showFlourish && (
+                  <RivieraCitrusBlossom
+                    className="hidden sm:block rv-edge-orn absolute -right-12 -top-10 w-28 md:w-32 h-auto z-20 opacity-95"
+                    sway={!disableAnim}
+                    priority
                   />
                 )}
 
@@ -400,7 +441,7 @@ export function RivieraOpening(props: TemplateOpeningProps) {
 
                 {showFlourish && (
                   <RivieraLemonBranch
-                    className="absolute -right-7 sm:-right-12 -bottom-7 sm:-bottom-10 w-24 sm:w-32 md:w-36 h-auto z-20"
+                    className="absolute -left-5 sm:-left-11 -bottom-5 sm:-bottom-9 w-16 sm:w-28 md:w-32 h-auto z-20 -scale-x-100"
                     sway={!disableAnim}
                     priority
                   />

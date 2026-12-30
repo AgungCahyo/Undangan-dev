@@ -9,7 +9,16 @@ import {
   shouldUseUnoptimizedImage,
   useResolvedOpening,
 } from "@/src/templates/shared/hooks";
-import { NoirCinemaStill, NoirFilmRule, NoirLightLeak } from "./NoirMotifs";
+import {
+  NoirCallaSilhouette,
+  NoirCinemaCrestSeal,
+  NoirCinemaStill,
+  NoirFilmRule,
+  NoirFilmSprocketMark,
+  NoirLightLeak,
+  NoirLightLeakCorner,
+  NoirSilkRibbonSwirl,
+} from "./NoirMotifs";
 
 export function NoirOpening(props: TemplateOpeningProps) {
   const {
@@ -116,11 +125,41 @@ export function NoirOpening(props: TemplateOpeningProps) {
           />
         )}
 
-        {/* Subtle analog 35mm oxblood/halogen light leak */}
+        {/* Subtle analog 35mm oxblood/halogen light leak + corner flare */}
         {showFlourish && (
-          <NoirLightLeak opacity={0.34} drift={!isEditorMode && !reduceMotion} />
+          <>
+            <NoirLightLeak opacity={0.3} drift={!isEditorMode && !reduceMotion} />
+            <NoirLightLeakCorner
+              corner="tr"
+              priority
+              float={!isEditorMode && !reduceMotion}
+              className="absolute top-0 right-0 w-[210px] sm:w-[320px] h-auto opacity-65 z-[1]"
+            />
+          </>
         )}
       </div>
+
+      {/* Organic cinema edge accents (desktop/tablet margin only, hidden in mobile preview) */}
+      {showFlourish && (
+        <>
+          <NoirFilmSprocketMark
+            corner="tl"
+            priority
+            className="nr-edge-orn hidden lg:block absolute top-16 left-5 w-24 h-auto opacity-40 z-10"
+          />
+          <NoirSilkRibbonSwirl
+            float={!isEditorMode && !reduceMotion}
+            priority
+            className="nr-edge-orn hidden md:block absolute bottom-0 left-4 lg:left-8 w-24 lg:w-28 h-auto opacity-38 z-10 rotate-180"
+          />
+          <NoirCallaSilhouette
+            flip
+            float={!isEditorMode && !reduceMotion}
+            priority
+            className="nr-edge-orn hidden md:block absolute bottom-10 right-4 lg:right-8 w-28 lg:w-36 h-auto opacity-45 z-10"
+          />
+        </>
+      )}
 
       {/* Hairline viewfinder corner markers */}
       {showCornerFrame && (
@@ -160,6 +199,12 @@ export function NoirOpening(props: TemplateOpeningProps) {
       {isCentered ? (
         <div className="relative z-20 nr-container pb-12 sm:pb-16 pt-24 text-center flex flex-col items-center">
           <div className="max-w-3xl">
+            {showFlourish && (
+              <NoirCinemaCrestSeal
+                priority
+                className="w-11 h-11 sm:w-12 sm:h-12 mx-auto mb-3.5 opacity-90"
+              />
+            )}
             <p
               style={secondaryTextStyle}
               className="nr-mono text-[10px] sm:text-[11px] text-[var(--nr-accent-text)] mb-3 sm:mb-4"
@@ -167,8 +212,9 @@ export function NoirOpening(props: TemplateOpeningProps) {
               Premiere · <span className="nr-num text-[#f2ede6]">{displayDate}</span>
             </p>
             <h1
+              data-kn-role="noir-cover-title"
               style={headingFontStyle}
-              className="nr-display text-[#faf6f0] tracking-[-0.02em] text-[clamp(3rem,8.5vw,6.8rem)]"
+              className="nr-display nr-cover-title text-[#faf6f0] tracking-[-0.02em] text-[clamp(2.5rem,8.5vw,6.8rem)]"
             >
               <span>{brideHeading}</span>
               <span className="italic font-normal text-[var(--nr-accent-text)] mx-2 sm:mx-3.5 text-[0.78em]">
@@ -213,6 +259,12 @@ export function NoirOpening(props: TemplateOpeningProps) {
         >
           {/* Title Sequence Column */}
           <div className="nr-cover-stage-text">
+            {showFlourish && (
+              <NoirCinemaCrestSeal
+                priority
+                className="w-10 h-10 sm:w-12 sm:h-12 mb-3 opacity-90"
+              />
+            )}
             <p
               style={secondaryTextStyle}
               className="nr-mono text-[10px] sm:text-[11px] text-[var(--nr-accent-text)] mb-2 sm:mb-4"
@@ -221,8 +273,9 @@ export function NoirOpening(props: TemplateOpeningProps) {
             </p>
 
             <h1
+              data-kn-role="noir-cover-title"
               style={headingFontStyle}
-              className="nr-display text-[#faf6f0] tracking-[-0.02em] text-[clamp(2.35rem,6.6vw,5.9rem)] leading-[0.98]"
+              className="nr-display nr-cover-title text-[#faf6f0] tracking-[-0.02em] text-[clamp(2.2rem,6.6vw,5.9rem)] leading-[0.98]"
             >
               <span>{brideHeading}</span>
               <span className="italic font-normal text-[var(--nr-accent-text)] mx-2 sm:mx-3 text-[0.76em]">
@@ -286,6 +339,13 @@ export function NoirOpening(props: TemplateOpeningProps) {
                 aria-hidden="true"
                 className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#09070a]/78 via-[#09070a]/18 to-transparent pointer-events-none"
               />
+              {showFlourish && (
+                <NoirFilmSprocketMark
+                  corner="tr"
+                  priority
+                  className="absolute top-2.5 right-2.5 w-11 sm:w-14 h-auto opacity-55 z-10"
+                />
+              )}
               <span className="nr-mono nr-num absolute bottom-3 left-3.5 text-[9.5px] tracking-[0.2em] text-[#f2ede6]/90 z-10">
                 35MM · FRAME 01
               </span>

@@ -251,14 +251,49 @@ export const RIVIERA_BASE_CSS = `
   }
 }
 
+.kn-tpl-the-riviera .rv-ink-blend {
+  mix-blend-mode: multiply;
+}
+
+@keyframes kn-tpl-the-riviera-blossom {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(-2px, 3px, 0) rotate(-1.6deg);
+  }
+}
+
+@keyframes kn-tpl-the-riviera-sun {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -3px, 0) scale(1.03);
+  }
+}
+
 .kn-tpl-the-riviera .rv-tide-sway {
   animation: kn-tpl-the-riviera-tide 8.5s ease-in-out infinite;
   transform-origin: top right;
   will-change: transform;
 }
 
+.kn-tpl-the-riviera .rv-blossom-sway {
+  animation: kn-tpl-the-riviera-blossom 10s ease-in-out infinite;
+  transform-origin: top right;
+  will-change: transform;
+}
+
+.kn-tpl-the-riviera .rv-sun-drift {
+  animation: kn-tpl-the-riviera-sun 9s ease-in-out infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .kn-tpl-the-riviera .rv-tide-sway,
+  .kn-tpl-the-riviera .rv-blossom-sway,
+  .kn-tpl-the-riviera .rv-sun-drift,
   .kn-tpl-the-riviera [data-kn-reveal] {
     animation: none !important;
     transition: none !important;
@@ -266,7 +301,9 @@ export const RIVIERA_BASE_CSS = `
   }
 }
 
-.kn-tpl-the-riviera[data-inv-render-mode="editor"] .rv-tide-sway {
+.kn-tpl-the-riviera[data-inv-render-mode="editor"] .rv-tide-sway,
+.kn-tpl-the-riviera[data-inv-render-mode="editor"] .rv-blossom-sway,
+.kn-tpl-the-riviera[data-inv-render-mode="editor"] .rv-sun-drift {
   animation: none !important;
   transform: none !important;
 }
@@ -376,5 +413,14 @@ export const RIVIERA_RESPONSIVE_CSS = `
 
 .kn-tpl-the-riviera[data-inv-viewport="mobile"] .rv-stamp-mat {
   padding: 0.55rem;
+}
+
+.kn-tpl-the-riviera[data-inv-viewport="mobile"] .rv-edge-orn {
+  display: none !important;
+}
+
+.kn-tpl-the-riviera[data-inv-viewport="mobile"] .rv-cover-title {
+  font-size: 2.35rem !important;
+  line-height: 1.03 !important;
 }
 `;

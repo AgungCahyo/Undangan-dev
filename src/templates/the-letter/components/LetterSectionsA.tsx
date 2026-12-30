@@ -24,6 +24,8 @@ import {
   LetterBotanicalRose,
   LetterInkFlourish,
   LetterPostmarkRing,
+  LetterPressedPetals,
+  LetterRoseBudSpray,
 } from "./LetterMotifs";
 
 function LetterSectionHeader({
@@ -103,8 +105,16 @@ function CorrespondencePortrait({
           )}
         </div>
       </div>
-      {showRose && (
-        <LetterBotanicalRose className="pointer-events-none absolute -right-7 -bottom-6 w-24 h-24 opacity-90 rotate-12" />
+      {showRose ? (
+        <LetterBotanicalRose
+          sway
+          className="hidden sm:block lt-edge-orn absolute -right-7 -bottom-6 w-24 h-24 opacity-90 rotate-12 z-20"
+        />
+      ) : (
+        <LetterRoseBudSpray
+          sway
+          className="hidden sm:block lt-edge-orn absolute -left-9 -top-7 w-20 h-auto opacity-85 -rotate-12 z-20"
+        />
       )}
     </figure>
   );
@@ -251,7 +261,7 @@ export function LetterCouple(props: TemplateCoupleProps) {
               </TemplateReveal>
             </div>
             <div className="flex justify-center pt-1" aria-hidden="true">
-              <LetterInkFlourish className="w-44 h-7 text-[var(--lt-rose)]" />
+              <LetterInkFlourish className="w-56 sm:w-64 h-auto opacity-75" />
             </div>
           </div>
         )}
@@ -278,6 +288,15 @@ export function LetterQuote(props: TemplateQuoteProps) {
         overlayClass="bg-[var(--lt-blush)]/86"
       />
 
+      <LetterPressedPetals
+        drift
+        className="hidden sm:block lt-edge-orn absolute -left-4 top-6 w-36 lg:w-44 h-auto opacity-75 -rotate-12 z-0"
+      />
+      <LetterRoseBudSpray
+        sway
+        className="hidden md:block lt-edge-orn absolute right-2 -bottom-6 w-28 lg:w-36 h-auto opacity-45 rotate-12 z-0"
+      />
+
       <div className="relative z-10 lt-container max-w-3xl text-center space-y-6">
         <p className="lt-script text-2xl sm:text-3xl text-[var(--lt-wax)]">Catatan pembuka</p>
         {hasContent ? (
@@ -302,7 +321,7 @@ export function LetterQuote(props: TemplateQuoteProps) {
           </p>
         )}
         <div className="flex justify-center pt-1">
-          <LetterInkFlourish className="w-40 h-6 text-[var(--lt-wax)]/70" />
+          <LetterInkFlourish className="w-48 sm:w-56 h-auto opacity-75" />
         </div>
       </div>
     </section>
@@ -329,9 +348,17 @@ export function LetterCountdown(props: TemplateCountdownProps) {
     <section
       id="countdown"
       data-kn-template-component="letter-countdown"
-      className="lt-surface-ink border-y border-[var(--lt-ink)]"
+      className="relative overflow-hidden lt-surface-ink border-y border-[var(--lt-ink)]"
     >
-      <div className="lt-container py-14 sm:py-16 text-center space-y-6">
+      <LetterPostmarkRing
+        lightOnDark
+        className="hidden md:block lt-edge-orn absolute -left-8 top-1/2 -translate-y-1/2 w-36 h-36 opacity-[0.14] -rotate-12"
+      />
+      <LetterPostmarkRing
+        lightOnDark
+        className="hidden md:block lt-edge-orn absolute -right-8 top-1/2 -translate-y-1/2 w-36 h-36 opacity-[0.14] rotate-12"
+      />
+      <div className="relative z-10 lt-container py-14 sm:py-16 text-center space-y-6">
         <div className="space-y-1.5">
           <p className="lt-script text-2xl text-[var(--lt-on-wax)]/90">
             Menghitung hari hingga surat ini menjadi nyata
@@ -532,8 +559,13 @@ export function LetterEvents(props: TemplateEventDetailsProps) {
           <div data-kn-events-layout="cards" className="lt-events-grid">
             {events.map((item, idx) => (
               <TemplateReveal key={item.id || idx} personality="letter" delay={idx * 0.06}>
-                <article className="relative h-full border border-[var(--lt-rule)] lt-surface-card p-6 sm:p-8 flex flex-col justify-between gap-6">
-                  <div className="space-y-5">
+                <article className="relative overflow-hidden h-full border border-[var(--lt-rule)] lt-surface-card p-6 sm:p-8 flex flex-col justify-between gap-6">
+                  <LetterPressedPetals
+                    className={`hidden sm:block lt-edge-orn absolute right-3 bottom-3 w-20 h-auto opacity-35 z-0 ${
+                      idx % 2 === 0 ? "rotate-12" : "-rotate-12 -scale-x-100"
+                    }`}
+                  />
+                  <div className="relative z-10 space-y-5">
                     <div className="flex items-start justify-between gap-4 border-b border-[var(--lt-rule-soft)] pb-4">
                       <div className="flex items-baseline gap-3">
                         <span className="lt-display text-4xl sm:text-5xl leading-none text-[var(--lt-wax)] lt-num">
@@ -550,7 +582,9 @@ export function LetterEvents(props: TemplateEventDetailsProps) {
                         label={`SLIP 0${idx + 1}`}
                         subLabel="UNDANGAN"
                         dateLabel={formatDayNumber(item.dateISO)}
-                        className="w-16 h-16 text-[var(--lt-wax)]/75 shrink-0 -mt-1 -mr-1"
+                        className={`w-16 h-16 opacity-65 shrink-0 -mt-1 -mr-1 ${
+                          idx % 2 === 0 ? "rotate-6" : "-rotate-12"
+                        }`}
                       />
                     </div>
 

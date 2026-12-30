@@ -26,12 +26,17 @@ import {
 import { TemplateSectionBackdrop } from "@/src/templates/shared/motion-presets";
 import {
   CoastalBotanicalBranch,
-  CoastalCornerFlourish,
+  CoastalConstellationSeal,
   CoastalEngravedShell,
   CoastalHorizonRule,
   CoastalMoonHalo,
   CoastalMotionReveal,
+  CoastalPearlGarland,
+  CoastalRopeKnot,
+  CoastalSeaFanRight,
   CoastalSectionBanner,
+  CoastalShellCorner,
+  CoastalWaveCrest,
   CoastalWaveEngraving,
   OCEAN_EASE,
   OCEAN_VIEWPORT,
@@ -114,10 +119,14 @@ export function CoastalStory(props: TemplateStoryProps) {
                   {item.date && <time className="text-[var(--cn-pearl-muted)]">{item.date}</time>}
                 </div>
                 <div
-                  className={`p-6 space-y-2.5 flex-1 ${
+                  className={`relative p-6 space-y-2.5 flex-1 ${
                     layoutVariant === "stacked" ? "text-center" : ""
                   }`}
                 >
+                  <CoastalShellCorner
+                    corner={idx % 2 === 0 ? "br" : "bl"}
+                    className={`hidden sm:block absolute bottom-2 ${idx % 2 === 0 ? "right-2" : "left-2"} w-9 opacity-45`}
+                  />
                   <h3 className="font-display text-2xl text-[var(--cn-pearl)] break-words">
                     {item.title || "Momen"}
                   </h3>
@@ -163,10 +172,11 @@ export function CoastalRSVP(props: TemplateRSVPProps) {
             noValidate
             className="relative cn-double-border bg-[#0D1E30]/82 overflow-hidden"
           >
-            <CoastalCornerFlourish corner="tl" className="absolute top-1.5 left-1.5 w-7 h-7 text-[var(--cn-gold)]/55" />
-            <CoastalCornerFlourish corner="tr" className="absolute top-1.5 right-1.5 w-7 h-7 text-[var(--cn-gold)]/55" />
+            <CoastalShellCorner corner="tl" className="absolute top-2 left-2 w-10 sm:w-12 opacity-65" />
+            <CoastalShellCorner corner="tr" className="absolute top-2 right-2 w-10 sm:w-12 opacity-65" />
 
-            <div className="px-6 pt-7 pb-3 text-center">
+            <div className="px-6 pt-7 pb-2 text-center flex flex-col items-center gap-2">
+              <CoastalConstellationSeal className="w-12 sm:w-14 opacity-90" reveal />
               <span className="eyebrow">Kartu Konfirmasi</span>
             </div>
 
@@ -365,8 +375,8 @@ export function CoastalWishes(props: TemplateWishesProps) {
             onSubmit={w.handleSubmit}
             className="relative cn-double-border bg-[#091522]/68 p-6 sm:p-8 space-y-4 mb-12 max-w-2xl mx-auto"
           >
-            <CoastalCornerFlourish corner="tl" className="absolute top-1.5 left-1.5 w-6 h-6 text-[var(--cn-gold)]/45" />
-            <CoastalCornerFlourish corner="br" className="absolute bottom-1.5 right-1.5 w-6 h-6 text-[var(--cn-gold)]/45" />
+            <CoastalShellCorner corner="tl" className="hidden sm:block absolute top-1.5 left-1.5 w-9 opacity-55" />
+            <CoastalWaveCrest className="hidden sm:block absolute bottom-2 right-3 w-20 opacity-24" />
             <input
               type="text"
               value={w.newName}
@@ -513,12 +523,13 @@ export function CoastalDigitalGift(props: TemplateDigitalGiftProps) {
               exit={{ opacity: 0, y: -8 }}
               className="relative cn-double-border bg-[#0D1E30]/82 p-8 sm:p-10 text-center space-y-5"
             >
-              <CoastalCornerFlourish corner="tl" className="absolute top-1.5 left-1.5 w-6 h-6 text-[var(--cn-gold)]/55" />
-              <CoastalCornerFlourish corner="tr" className="absolute top-1.5 right-1.5 w-6 h-6 text-[var(--cn-gold)]/55" />
-              <CoastalCornerFlourish corner="bl" className="absolute bottom-1.5 left-1.5 w-6 h-6 text-[var(--cn-gold)]/55" />
-              <CoastalCornerFlourish corner="br" className="absolute bottom-1.5 right-1.5 w-6 h-6 text-[var(--cn-gold)]/55" />
-              <div className="flex justify-center">
-                <CoastalEngravedShell className="w-16 sm:w-20 h-auto" />
+              <CoastalShellCorner corner="tl" className="hidden sm:block absolute top-2 left-2 w-10 opacity-60" />
+              <CoastalShellCorner corner="tr" className="hidden sm:block absolute top-2 right-2 w-10 opacity-60" />
+              <CoastalShellCorner corner="bl" className="hidden sm:block absolute bottom-2 left-2 w-10 opacity-60" />
+              <CoastalShellCorner corner="br" className="hidden sm:block absolute bottom-2 right-2 w-10 opacity-60" />
+              <div className="relative flex justify-center items-center py-1">
+                <CoastalPearlGarland className="w-36 opacity-70" />
+                <CoastalEngravedShell className="absolute w-14 sm:w-16 h-auto" />
               </div>
               <p className="eyebrow">Tanda Kasih</p>
               <h2 className="font-display text-3xl text-[var(--cn-pearl)]">{gift.sectionLabel}</h2>
@@ -543,7 +554,7 @@ export function CoastalDigitalGift(props: TemplateDigitalGiftProps) {
               className="cn-double-border bg-[#0D1E30]/86 overflow-hidden"
             >
               <div data-kn-role="gala-date-band" className="px-6 py-3.5 text-center flex items-center justify-center gap-2.5">
-                <CoastalEngravedShell className="w-9 h-auto" />
+                <CoastalConstellationSeal className="w-9 h-auto" />
                 <p
                   style={{ fontFamily: "var(--kn-tpl-font-accent)" }}
                   className="text-xs uppercase tracking-[0.24em]"
@@ -661,17 +672,17 @@ export function CoastalClosing({
     >
       <div className="absolute inset-x-0 bottom-0 text-[#C5A572]/70" aria-hidden="true">
         <CoastalWaveEngraving className="w-full h-24 sm:h-32" ambient />
+        <CoastalWaveCrest className="cn-edge-orn hidden md:block absolute left-10 bottom-2 w-36 opacity-28" />
+        <CoastalWaveCrest flip className="cn-edge-orn hidden md:block absolute right-10 bottom-2 w-36 opacity-28" />
       </div>
-      <CoastalBotanicalBranch className="hidden sm:block absolute left-4 lg:left-12 bottom-16 w-24 sm:w-28 h-auto opacity-70 -rotate-6" />
-      <CoastalBotanicalBranch
-        flip
-        className="hidden sm:block absolute right-4 lg:right-12 bottom-16 w-24 sm:w-28 h-auto opacity-70 rotate-6"
-      />
+      <CoastalBotanicalBranch className="cn-edge-orn hidden sm:block absolute left-4 lg:left-12 bottom-16 w-24 sm:w-28 h-auto opacity-70 -rotate-6" />
+      <CoastalSeaFanRight className="cn-edge-orn hidden sm:block absolute right-4 lg:right-12 bottom-16 w-24 sm:w-28 h-auto opacity-70 rotate-6" />
 
       <div className="section-inner max-w-2xl text-center relative z-[1]">
         <CoastalMotionReveal variant="halo" className="space-y-6">
-          <div className="flex justify-center">
-            <CoastalMoonHalo className="w-24 sm:w-28 h-auto" />
+          <div className="relative flex justify-center items-center">
+            <CoastalPearlGarland className="w-40 sm:w-48 opacity-75" />
+            <CoastalMoonHalo className="absolute -top-2 w-22 sm:w-26 h-auto" />
           </div>
           {eyebrow && <p className="eyebrow">{eyebrow}</p>}
           <div className="flex justify-center">
@@ -696,6 +707,9 @@ export function CoastalClosing({
               {familyNote}
             </p>
           )}
+          <div className="flex justify-center pt-1">
+            <CoastalRopeKnot className="w-20 opacity-65" />
+          </div>
         </CoastalMotionReveal>
       </div>
     </section>

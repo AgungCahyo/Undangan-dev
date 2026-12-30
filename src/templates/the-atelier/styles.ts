@@ -272,8 +272,17 @@ export const ATELIER_BASE_CSS = `
   to { transform: rotate(360deg); }
 }
 
+@keyframes kn-tpl-the-atelier-float {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(0, -4px, 0) rotate(0.9deg); }
+}
+
 .kn-tpl-the-atelier .at-disc-spin {
   animation: kn-tpl-the-atelier-spin 7s linear infinite;
+}
+
+.kn-tpl-the-atelier .at-brush-float {
+  animation: kn-tpl-the-atelier-float 11s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -416,6 +425,15 @@ export const ATELIER_RESPONSIVE_CSS = `
   grid-column: auto;
   padding-left: 1.25rem;
   padding-right: 1.25rem;
+}
+
+.kn-tpl-the-atelier[data-inv-viewport="mobile"] .at-edge-orn {
+  display: none !important;
+}
+
+.kn-tpl-the-atelier[data-inv-viewport="mobile"] [data-kn-role="atelier-cover-title"] {
+  font-size: 2.05rem;
+  line-height: 0.98;
 }
 
 .kn-tpl-the-atelier[data-inv-viewport="mobile"] .at-vertical-tag {

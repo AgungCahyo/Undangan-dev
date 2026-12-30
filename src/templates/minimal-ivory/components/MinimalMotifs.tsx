@@ -14,6 +14,10 @@ export const MINIMAL_ASSETS = {
   eucalyptusSpray: "/images/templates/minimal-ivory/eucalyptus-spray.webp",
   orchidBloom: "/images/templates/minimal-ivory/orchid-bloom.webp",
   oliveSprig: "/images/templates/minimal-ivory/olive-sprig.webp",
+  gypsophilaSpray: "/images/templates/minimal-ivory/gypsophila-spray.webp",
+  callaLily: "/images/templates/minimal-ivory/calla-lily.webp",
+  jasmineCorner: "/images/templates/minimal-ivory/jasmine-corner.webp",
+  botanicalSeal: "/images/templates/minimal-ivory/botanical-seal.webp",
 } as const;
 
 function useAtelierMotionDisabled(): boolean {
@@ -48,8 +52,8 @@ export function MinimalCosmosStem({
       src={MINIMAL_ASSETS.cosmosStem}
       alt=""
       aria-hidden="true"
-      width={305}
-      height={680}
+      width={174}
+      height={412}
       priority={priority}
       unoptimized
       data-mi-ambient={ambient && !disabled ? "sway" : undefined}
@@ -112,8 +116,8 @@ export function MinimalEucalyptusBranch({
       <Image
         src={MINIMAL_ASSETS.eucalyptusSpray}
         alt=""
-        width={534}
-        height={680}
+        width={291}
+        height={386}
         priority={priority}
         unoptimized
         data-mi-ambient={sway && !disabled ? "sway" : undefined}
@@ -138,8 +142,8 @@ export function MinimalWhiteOrchid({
       src={MINIMAL_ASSETS.orchidBloom}
       alt=""
       aria-hidden="true"
-      width={331}
-      height={458}
+      width={297}
+      height={377}
       priority={priority}
       unoptimized
       className={`pointer-events-none select-none object-contain h-auto ${className}`}
@@ -160,11 +164,148 @@ export function MinimalWildflowerSprig({
       src={MINIMAL_ASSETS.oliveSprig}
       alt=""
       aria-hidden="true"
-      width={309}
-      height={458}
+      width={279}
+      height={393}
       unoptimized
       className={`pointer-events-none select-none object-contain h-auto ${className}`}
     />
+  );
+}
+
+/**
+ * Airy dried gypsophila (baby's breath) herbarium spray.
+ */
+export function MinimalGypsophilaSpray({
+  className = "w-24 h-auto",
+  sway = false,
+  priority = false,
+}: {
+  className?: string;
+  sway?: boolean;
+  priority?: boolean;
+}) {
+  const disabled = useAtelierMotionDisabled();
+  return (
+    <div aria-hidden="true" className={`pointer-events-none select-none ${className}`}>
+      <Image
+        src={MINIMAL_ASSETS.gypsophilaSpray}
+        alt=""
+        width={429}
+        height={441}
+        priority={priority}
+        unoptimized
+        data-mi-ambient={sway && !disabled ? "sway" : undefined}
+        style={sway && !disabled ? { animationDelay: "-4s" } : undefined}
+        className="w-full h-auto object-contain"
+      />
+    </div>
+  );
+}
+
+/**
+ * Sculptural ivory calla lily line-and-wash botanical stem.
+ */
+export function MinimalCallaLily({
+  className = "w-20 h-auto",
+  sway = false,
+  priority = false,
+}: {
+  className?: string;
+  sway?: boolean;
+  priority?: boolean;
+}) {
+  const disabled = useAtelierMotionDisabled();
+  return (
+    <div aria-hidden="true" className={`pointer-events-none select-none ${className}`}>
+      <Image
+        src={MINIMAL_ASSETS.callaLily}
+        alt=""
+        width={223}
+        height={386}
+        priority={priority}
+        unoptimized
+        data-mi-ambient={sway && !disabled ? "sway" : undefined}
+        style={sway && !disabled ? { animationDelay: "-6.5s" } : undefined}
+        className="w-full h-auto object-contain"
+      />
+    </div>
+  );
+}
+
+/**
+ * Pressed jasmine blossoms & fern L-shaped corner arrangement (natural orientation = bl).
+ */
+export function MinimalJasmineCorner({
+  corner,
+  className = "w-20 h-auto",
+}: {
+  corner: "tl" | "tr" | "bl" | "br";
+  className?: string;
+}) {
+  const orientation =
+    corner === "br"
+      ? "-scale-x-100"
+      : corner === "tl"
+        ? "-scale-y-100"
+        : corner === "tr"
+          ? "-scale-x-100 -scale-y-100"
+          : "";
+
+  return (
+    <div
+      aria-hidden="true"
+      className={`pointer-events-none select-none ${orientation} ${className}`}
+    >
+      <Image
+        src={MINIMAL_ASSETS.jasmineCorner}
+        alt=""
+        width={384}
+        height={410}
+        unoptimized
+        className="w-full h-auto object-contain"
+      />
+    </div>
+  );
+}
+
+/**
+ * Stone-taupe oval botanical wax seal embossed with olive sprig.
+ */
+export function MinimalBotanicalSeal({
+  className = "w-14 h-auto",
+  inView = false,
+}: {
+  className?: string;
+  inView?: boolean;
+}) {
+  const disabled = useAtelierMotionDisabled();
+  const shouldAnimate = inView && !disabled;
+
+  const img = (
+    <Image
+      src={MINIMAL_ASSETS.botanicalSeal}
+      alt=""
+      aria-hidden="true"
+      width={300}
+      height={302}
+      unoptimized
+      className={`pointer-events-none select-none object-contain h-auto ${className}`}
+    />
+  );
+
+  if (!shouldAnimate) return img;
+
+  return (
+    <motion.div
+      aria-hidden="true"
+      initial={{ opacity: 0, scale: 0.88, rotate: -6 }}
+      whileInView={{ opacity: 1, scale: 1, rotate: 0 }}
+      viewport={ATELIER_VIEWPORT}
+      transition={{ duration: 0.78, ease: ATELIER_EASE }}
+      className="inline-flex justify-center pointer-events-none select-none"
+    >
+      {img}
+    </motion.div>
   );
 }
 
@@ -195,8 +336,8 @@ export function MinimalBotanicalCornerSpray({
       <Image
         src={MINIMAL_ASSETS.eucalyptusSpray}
         alt=""
-        width={534}
-        height={680}
+        width={291}
+        height={386}
         unoptimized
         className="w-full h-auto object-contain"
       />
@@ -215,13 +356,13 @@ export function MinimalArchitecturalGridFrame() {
     >
       <div className="relative h-full w-full border border-[var(--mi-taupe)]/28 rounded-[10px]">
         <div className="absolute inset-[6px] border border-[var(--mi-sage)]/45 rounded-[6px]" />
-        <MinimalBotanicalCornerSpray
+        <MinimalJasmineCorner
           corner="tl"
-          className="hidden sm:block absolute -top-2 -left-2 w-20 md:w-24 h-auto opacity-32"
+          className="mi-edge-orn hidden sm:block absolute top-0 left-0 w-20 md:w-24 h-auto opacity-38"
         />
-        <MinimalBotanicalCornerSpray
+        <MinimalJasmineCorner
           corner="br"
-          className="hidden sm:block absolute -bottom-2 -right-2 w-20 md:w-24 h-auto opacity-32"
+          className="mi-edge-orn hidden sm:block absolute bottom-0 right-0 w-20 md:w-24 h-auto opacity-38"
         />
       </div>
     </div>
@@ -267,8 +408,8 @@ export function MinimalHandDrawnDivider({ className = "" }: { className?: string
       <Image
         src={MINIMAL_ASSETS.oliveSprig}
         alt=""
-        width={309}
-        height={458}
+        width={279}
+        height={393}
         unoptimized
         className="w-8 sm:w-9 h-auto object-contain shrink-0 opacity-90"
       />

@@ -21,11 +21,13 @@ import {
   TemplateSectionBackdrop,
 } from "@/src/templates/shared/motion-presets";
 import {
+  GardenDriedPetalScatter,
   GardenFernSpray,
+  GardenOliveSpecimen,
   GardenPressedDivider,
   GardenSectionHeader,
-  GardenSpecimenBranch,
   GardenStemTick,
+  GardenWildflowerStem,
 } from "./GardenMotifs";
 
 function HerbariumPortrait({
@@ -71,13 +73,13 @@ function HerbariumPortrait({
           )}
         </div>
         {leafSide === "left" ? (
-          <GardenSpecimenBranch
-            className="pointer-events-none absolute -left-8 -bottom-6 w-20 sm:w-24 h-auto opacity-90 -scale-x-100"
+          <GardenWildflowerStem
+            className="hidden sm:block gd-edge-orn pointer-events-none absolute -left-8 -bottom-6 w-20 sm:w-22 h-auto opacity-92 -rotate-6"
             sway={false}
           />
         ) : (
-          <GardenFernSpray
-            className="pointer-events-none absolute -right-7 -bottom-6 w-20 sm:w-28 h-auto opacity-85"
+          <GardenOliveSpecimen
+            className="hidden sm:block gd-edge-orn pointer-events-none absolute -right-8 -bottom-6 w-20 sm:w-24 h-auto opacity-90 rotate-6"
             sway={false}
           />
         )}
@@ -275,6 +277,14 @@ export function GardenQuote(props: TemplateQuoteProps) {
         opacityClass="opacity-14"
         overlayClass="bg-[#EFEADE]/88"
       />
+      <GardenDriedPetalScatter
+        className="hidden md:block gd-edge-orn absolute top-8 left-6 lg:left-14 w-[140px] lg:w-[175px] h-auto opacity-[0.42] -rotate-12 z-0"
+        drift
+      />
+      <GardenOliveSpecimen
+        className="hidden md:block gd-edge-orn absolute -bottom-10 right-3 lg:right-10 w-[108px] lg:w-[128px] h-auto opacity-[0.28] rotate-[10deg] z-0"
+        sway
+      />
       <div className="gd-container relative z-10 max-w-3xl text-center">
         <TemplateReveal personality="garden" className="space-y-6">
           <GardenPressedDivider />
@@ -313,9 +323,17 @@ export function GardenCountdown(props: TemplateCountdownProps) {
     <section
       id="countdown"
       data-kn-template-component="garden-countdown"
-      className="py-9 sm:py-11 bg-[var(--gd-accent)] text-[var(--gd-on-accent)]"
+      className="relative overflow-hidden py-9 sm:py-11 bg-[var(--gd-accent)] text-[var(--gd-on-accent)]"
     >
-      <div className="gd-container gd-countdown-grid">
+      <GardenFernSpray
+        className="hidden md:block gd-edge-orn absolute -left-14 -bottom-14 w-36 h-auto invert opacity-[0.14] -rotate-12 z-0"
+        sway={false}
+      />
+      <GardenFernSpray
+        className="hidden md:block gd-edge-orn absolute -right-14 -top-12 w-32 h-auto invert opacity-[0.12] rotate-[168deg] z-0"
+        sway={false}
+      />
+      <div className="gd-container relative z-10 gd-countdown-grid">
         <div className="space-y-1">
           <span className="gd-mono text-[10px] text-[var(--gd-on-accent)]/80">
             Almanak Hari Bahagia
@@ -501,12 +519,23 @@ export function GardenEvents(props: TemplateEventDetailsProps) {
                 key={item.id}
                 personality="garden"
                 delay={idx * 0.08}
-                className="gd-specimen-card p-6 sm:p-9 flex flex-col justify-between gap-7"
+                className="gd-specimen-card relative overflow-hidden p-6 sm:p-9 flex flex-col justify-between gap-7"
               >
-                <div className="space-y-4">
+                {idx % 2 === 0 ? (
+                  <GardenOliveSpecimen
+                    className="hidden sm:block gd-edge-orn absolute -right-5 -bottom-6 w-24 h-auto opacity-[0.18] rotate-[-8deg] z-0"
+                    sway={false}
+                  />
+                ) : (
+                  <GardenWildflowerStem
+                    className="hidden sm:block gd-edge-orn absolute -right-4 -bottom-6 w-22 h-auto opacity-[0.2] rotate-[8deg] z-0"
+                    sway={false}
+                  />
+                )}
+                <div className="relative z-10 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--gd-rule-soft)] pb-3">
                     <div className="flex items-center gap-2 shrink-0">
-                      <GardenStemTick className="w-6 h-4 text-[var(--gd-accent-decor)] shrink-0" />
+                      <GardenStemTick className="w-9 h-auto opacity-80 shrink-0" />
                       <span className="gd-mono text-[10px] text-[var(--gd-accent)] whitespace-nowrap">
                         Itinerari {String(idx + 1).padStart(2, "0")}
                       </span>
@@ -550,7 +579,7 @@ export function GardenEvents(props: TemplateEventDetailsProps) {
                 </div>
 
                 {item.mapsUrl && (
-                  <div className="pt-1">
+                  <div className="relative z-10 pt-1">
                     <a
                       href={item.mapsUrl}
                       target="_blank"

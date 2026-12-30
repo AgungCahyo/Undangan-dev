@@ -32,9 +32,13 @@ import {
 } from "@/src/templates/shared/motion-presets";
 import {
   AtelierCatalogStamp,
+  AtelierCobaltBrushArc,
   AtelierExhibitionArtwork,
+  AtelierExhibitionSeal,
   AtelierGridRule,
   AtelierInkBrush,
+  AtelierMonolithSketch,
+  AtelierPaperFoldTape,
 } from "./AtelierMotifs";
 
 function AtelierHeader({
@@ -193,7 +197,12 @@ export function AtelierStory(props: TemplateStoryProps) {
                         ROOM
                       </span>
                     </div>
-                    <div className="p-6 sm:p-8 space-y-2.5 min-w-0">
+                    <div className="relative p-6 sm:p-8 space-y-2.5 min-w-0">
+                      {isRight ? (
+                        <AtelierExhibitionSeal className="hidden sm:block absolute top-4 right-4 w-9 h-9 opacity-85" />
+                      ) : (
+                        <AtelierMonolithSketch className="hidden sm:block absolute bottom-3 right-4 w-11 h-11 opacity-55" />
+                      )}
                       <span className="at-mono text-[10px] text-[var(--at-vermilion)] at-num block">
                         {item.date}
                       </span>
@@ -332,7 +341,10 @@ export function AtelierGallery(props: TemplateGalleryProps) {
                 : GALLERY_MASKS[idx % GALLERY_MASKS.length];
 
               return (
-                <figure key={`${String(photo.id)}-${idx}`} className={`${spanClass} space-y-2.5`}>
+                <figure key={`${String(photo.id)}-${idx}`} className={`${spanClass} relative space-y-2.5`}>
+                  {isHero && (
+                    <AtelierPaperFoldTape className="at-edge-orn hidden sm:block absolute -top-3 -right-3 w-14 h-14 rotate-6 z-20" />
+                  )}
                   <button
                     type="button"
                     data-kn-hero={isHero ? "true" : undefined}
@@ -418,8 +430,8 @@ export function AtelierRSVP(props: TemplateRSVPProps) {
                 {ctrl.mainEventTitle}
               </p>
             </div>
-            <div className="hidden lg:block pt-2">
-              <AtelierInkBrush className="w-44 h-44 opacity-85" />
+            <div className="at-edge-orn hidden lg:block pt-2">
+              <AtelierInkBrush float className="w-44 h-44 opacity-85" />
             </div>
           </div>
 
@@ -428,9 +440,12 @@ export function AtelierRSVP(props: TemplateRSVPProps) {
               <span className="at-mono text-[10px] text-[var(--at-ink)] font-medium">
                 Formulir Check-In
               </span>
-              <span className="at-mono text-[9.5px] text-[var(--at-vermilion)]">
-                RSVP
-              </span>
+              <div className="flex items-center gap-2.5">
+                <span className="at-mono text-[9.5px] text-[var(--at-vermilion)]">
+                  RSVP
+                </span>
+                <AtelierExhibitionSeal className="w-8 h-8 opacity-90" />
+              </div>
             </div>
 
             {ctrl.submitted ? (
@@ -589,8 +604,12 @@ export function AtelierDigitalGift(props: TemplateDigitalGiftProps) {
         />
 
         {!ctrl.isRevealed ? (
-          <div className="max-w-md mx-auto border border-[var(--at-rule-strong)] bg-[var(--at-paper)] p-8 sm:p-11 space-y-5">
-            <AtelierCatalogStamp monogram="GIFT" index="AR. 06" />
+          <div className="relative max-w-md mx-auto border border-[var(--at-rule-strong)] bg-[var(--at-paper)] p-8 sm:p-11 space-y-5">
+            <AtelierPaperFoldTape className="at-edge-orn hidden sm:block absolute -top-4 -right-4 w-14 h-14 rotate-6" />
+            <div className="flex items-center justify-center gap-3">
+              <AtelierCatalogStamp monogram="GIFT" index="AR. 06" />
+              <AtelierExhibitionSeal className="w-11 h-11 opacity-90" />
+            </div>
             <p className="at-body text-sm text-[var(--at-ink-soft)]">
               Informasi tanda kasih tersedia di balik arsip ini.
             </p>
@@ -699,9 +718,10 @@ export function AtelierWishes(props: TemplateWishesProps) {
         <div className="at-wishes-grid">
           <form
             onSubmit={ctrl.handleSubmit}
-            className="border border-[var(--at-rule-strong)] bg-[var(--at-plaster)] p-6 sm:p-8 space-y-5"
+            className="relative border border-[var(--at-rule-strong)] bg-[var(--at-plaster)] p-6 sm:p-8 space-y-5"
             noValidate
           >
+            <AtelierMonolithSketch className="hidden sm:block absolute top-3 right-3 w-11 h-11 opacity-45" />
             <div>
               <label
                 htmlFor="at-wish-name"
@@ -832,8 +852,11 @@ export function AtelierClosing(props: TemplateClosingProps) {
     >
       <div className="at-container py-16 sm:py-24 space-y-12">
         <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] gap-8 lg:gap-12 items-center">
-          <div className="relative aspect-[16/9] overflow-hidden border border-[#3a3a36]">
-            <AtelierExhibitionArtwork className="h-full w-full" />
+          <div className="relative">
+            <AtelierCobaltBrushArc float className="at-edge-orn hidden sm:block absolute -left-8 -bottom-6 w-28 h-28 opacity-65 z-20" />
+            <div className="relative aspect-[16/9] overflow-hidden border border-[#3a3a36]">
+              <AtelierExhibitionArtwork className="h-full w-full" />
+            </div>
           </div>
 
           <div className="space-y-6">
@@ -855,7 +878,7 @@ export function AtelierClosing(props: TemplateClosingProps) {
               <div className="border border-[#454540] bg-[#1d1d1b] px-3.5 py-2 at-mono text-[10px] text-[var(--at-on-dark)]">
                 {monogram}
               </div>
-              <span className="h-2 w-14 bg-[var(--at-cobalt)]" aria-hidden="true" />
+              <AtelierExhibitionSeal className="w-10 h-10 opacity-90" />
             </div>
           </div>
         </div>

@@ -21,9 +21,12 @@ import {
   TemplateSectionBackdrop,
 } from "@/src/templates/shared/motion-presets";
 import {
+  AtelierCobaltBrushArc,
   AtelierExhibitionArtwork,
+  AtelierExhibitionSeal,
   AtelierGridRule,
-  AtelierInkBrush,
+  AtelierMonolithSketch,
+  AtelierPaperFoldTape,
   AtelierSculpturePlate,
 } from "./AtelierMotifs";
 
@@ -244,7 +247,8 @@ export function AtelierCouple(props: TemplateCoupleProps) {
           /* Default Editorial Sculptural Exhibition Spread */
           <div data-kn-role="atelier-couple-grid" className="space-y-12">
             <div className="at-couple-grid">
-              <TemplateReveal personality="atelier" className="space-y-6">
+              <TemplateReveal personality="atelier" className="relative space-y-6">
+                <AtelierPaperFoldTape className="at-edge-orn hidden sm:block absolute -top-4 -right-3 w-16 h-16 rotate-6 z-20" />
                 <ExhibitionPortrait
                   photo={bride.photo}
                   alt={bride.fullName || bride.displayName}
@@ -259,8 +263,12 @@ export function AtelierCouple(props: TemplateCoupleProps) {
               <TemplateReveal
                 personality="atelier"
                 delay={0.08}
-                className="space-y-6 md:mt-16"
+                className="relative space-y-6 md:mt-16"
               >
+                <AtelierCobaltBrushArc
+                  float
+                  className="at-edge-orn hidden sm:block absolute -right-4 top-6 w-24 h-24 opacity-60 z-20"
+                />
                 <ExhibitionPortrait
                   photo={groom.photo}
                   alt={groom.fullName || groom.displayName}
@@ -279,9 +287,12 @@ export function AtelierCouple(props: TemplateCoupleProps) {
                 <AtelierSculpturePlate className="h-full w-full" />
               </div>
               <div className="p-6 sm:p-8 md:p-10 flex flex-col justify-between gap-4">
-                <span className="at-mono text-[9.5px] text-[var(--at-vermilion)]">
-                  Catatan Kurator &mdash; Bentuk &amp; Keseimbangan
-                </span>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="at-mono text-[9.5px] text-[var(--at-vermilion)]">
+                    Catatan Kurator &mdash; Bentuk &amp; Keseimbangan
+                  </span>
+                  <AtelierExhibitionSeal className="w-8 h-8 opacity-90 shrink-0" />
+                </div>
                 <p className="at-display text-[clamp(1.25rem,2.4vw,1.8rem)] leading-[1.28] font-semibold text-[var(--at-ink)]">
                   Seperti dua lengkungan plester yang saling menopang ruang kosong di tengahnya, pertemuan kami merayakan perbedaan sebagai harmoni.
                 </p>
@@ -289,7 +300,7 @@ export function AtelierCouple(props: TemplateCoupleProps) {
                   <span className="at-mono text-[9.5px] text-[var(--at-muted)]">
                     PLATE 01 &middot; MONOLIT
                   </span>
-                  <span className="h-2 w-8 bg-[var(--at-cobalt)]" aria-hidden="true" />
+                  <AtelierMonolithSketch className="w-10 h-10 opacity-85" />
                 </div>
               </div>
             </div>
@@ -317,14 +328,17 @@ export function AtelierQuote(props: TemplateQuoteProps) {
         position={props.backdropPosition}
         overlayClass="bg-[var(--at-cobalt)]/85"
       />
-      <AtelierInkBrush className="hidden md:block absolute -right-14 -bottom-16 w-72 h-72 opacity-20 mix-blend-multiply" />
+      <AtelierCobaltBrushArc float className="at-edge-orn hidden md:block absolute -right-10 -bottom-10 w-64 h-64 opacity-26" />
 
       <div className="relative z-10 at-container max-w-4xl space-y-6">
-        <div className="flex items-center gap-3">
-          <span className="h-2 w-2 bg-[var(--at-on-cobalt)]" aria-hidden="true" />
-          <span className="at-mono text-[10px] text-[var(--at-on-cobalt)]/90">
-            Manifesto &middot; Kutipan
-          </span>
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="h-2 w-2 bg-[var(--at-on-cobalt)]" aria-hidden="true" />
+            <span className="at-mono text-[10px] text-[var(--at-on-cobalt)]/90">
+              Manifesto &middot; Kutipan
+            </span>
+          </div>
+          <AtelierExhibitionSeal className="w-10 h-10 opacity-90 shrink-0" />
         </div>
 
         {hasContent ? (
@@ -375,9 +389,10 @@ export function AtelierCountdown(props: TemplateCountdownProps) {
     <section
       id="countdown"
       data-kn-template-component="atelier-countdown"
-      className="at-surface-ink border-y border-[#2a2a28]"
+      className="relative overflow-hidden at-surface-ink border-y border-[#2a2a28]"
     >
-      <div className="at-container py-14 sm:py-16 space-y-8">
+      <AtelierMonolithSketch className="at-edge-orn hidden lg:block absolute right-8 bottom-3 w-36 h-36 opacity-16" />
+      <div className="at-container relative z-10 py-14 sm:py-16 space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#2e2e2a] pb-4">
           <span className="at-mono text-[10px] text-[var(--at-on-dark-muted)]">
             Hitung Mundur Pembukaan
@@ -592,11 +607,18 @@ export function AtelierEvents(props: TemplateEventDetailsProps) {
                       </span>
                     </div>
 
-                    <div className="p-6 sm:p-7 flex-1 flex flex-col justify-between gap-6">
-                      <div className="space-y-4">
+                    <div className="relative p-6 sm:p-7 flex-1 flex flex-col justify-between gap-6">
+                      <div className="flex items-start justify-between gap-3">
                         <h3 className="at-display text-[clamp(1.65rem,3vw,2.15rem)] leading-[1.06] font-bold text-[var(--at-ink)]">
                           {item.title}
                         </h3>
+                        {isAccent ? (
+                          <AtelierExhibitionSeal className="w-9 h-9 shrink-0 opacity-90" />
+                        ) : (
+                          <AtelierMonolithSketch className="w-10 h-10 shrink-0 opacity-80" />
+                        )}
+                      </div>
+                      <div className="space-y-4">
                         {item.times.length > 0 && (
                           <div className="space-y-1.5 border-y border-[var(--at-rule-soft)] py-3">
                             {item.times.map((t, tidx) => (
@@ -669,25 +691,28 @@ export function AtelierImageBreak(props: TemplateImageBreakProps) {
       className="at-surface-plaster py-12 sm:py-16 border-b border-[var(--at-rule)]"
     >
       <div className="at-container space-y-3">
-        <div className="relative w-full aspect-[16/9] overflow-hidden border border-[var(--at-rule-strong)] bg-[var(--at-stone)]">
-          {imageSrc ? (
-            <Image
-              src={imageSrc}
-              alt={caption}
-              fill
-              unoptimized={shouldUseUnoptimizedImage(imageSrc)}
-              className="object-cover at-photo-grade"
-              sizes="(max-width: 768px) 100vw, 1180px"
-            />
-          ) : (
-            <AtelierExhibitionArtwork className="h-full w-full" alt={caption} />
-          )}
+        <div className="relative">
+          <AtelierPaperFoldTape className="at-edge-orn hidden sm:block absolute -top-4 -left-4 w-18 h-18 -rotate-6 z-20" />
+          <div className="relative w-full aspect-[16/9] overflow-hidden border border-[var(--at-rule-strong)] bg-[var(--at-stone)]">
+            {imageSrc ? (
+              <Image
+                src={imageSrc}
+                alt={caption}
+                fill
+                unoptimized={shouldUseUnoptimizedImage(imageSrc)}
+                className="object-cover at-photo-grade"
+                sizes="(max-width: 768px) 100vw, 1180px"
+              />
+            ) : (
+              <AtelierExhibitionArtwork className="h-full w-full" alt={caption} />
+            )}
+          </div>
         </div>
         <div className="flex items-center justify-between gap-4 border-b border-[var(--at-rule)] pb-2.5">
           <p className="at-mono text-[10px] text-[var(--at-ink)] truncate">
             PLATE 02 &mdash; {caption}
           </p>
-          <span className="h-2 w-2 bg-[var(--at-vermilion)] shrink-0" aria-hidden="true" />
+          <AtelierExhibitionSeal className="w-7 h-7 shrink-0 opacity-90" />
         </div>
       </div>
     </section>

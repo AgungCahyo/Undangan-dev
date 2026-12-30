@@ -32,7 +32,9 @@ import {
 } from "@/src/templates/shared/motion-presets";
 import {
   RivieraAmalfiVilla,
+  RivieraCitrusBlossom,
   RivieraLemonBranch,
+  RivieraMajolicaCorner,
   RivieraMajolicaRibbon,
   RivieraPostmarkStamp,
   RivieraSunEmblem,
@@ -164,14 +166,22 @@ export function RivieraStory(props: TemplateStoryProps) {
                 delay={idx * 0.06}
                 className={idx % 2 === 1 ? "md:mt-8" : ""}
               >
-                <article className="rv-stamp-mat h-full">
-                  <div className="h-full border border-[var(--rv-rule-soft)] p-6 sm:p-7 flex flex-col justify-between gap-4 bg-[var(--rv-card)]">
-                    <div className="space-y-3">
+                <article className="relative rv-stamp-mat h-full">
+                  <div className="relative overflow-hidden h-full border border-[var(--rv-rule-soft)] p-6 sm:p-7 flex flex-col justify-between gap-4 bg-[var(--rv-card)]">
+                    {idx % 2 === 0 ? (
+                      <RivieraPostmarkStamp className="absolute -right-2 -top-2 w-14 h-14 opacity-30 rotate-12 z-0" />
+                    ) : (
+                      <RivieraMajolicaCorner
+                        flip="xy"
+                        className="hidden sm:block rv-edge-orn absolute right-0 bottom-0 w-12 h-12 opacity-35 z-0"
+                      />
+                    )}
+                    <div className="relative z-10 space-y-3">
                       <div className="flex items-center justify-between gap-3">
                         <span className="rv-mono text-[10px] text-[var(--rv-terra)]">
                           Kartu Pos {String(idx + 1).padStart(2, "0")}
                         </span>
-                        <span className="rv-mono text-[10px] text-[var(--rv-sea-deep)] rv-num">
+                        <span className="rv-mono text-[10px] text-[var(--rv-sea-deep)] rv-num pr-8 sm:pr-10">
                           {item.date}
                         </span>
                       </div>
@@ -182,7 +192,7 @@ export function RivieraStory(props: TemplateStoryProps) {
                         {item.description}
                       </p>
                     </div>
-                    <div className="pt-2 border-t border-[var(--rv-rule-soft)] flex items-center justify-between">
+                    <div className="relative z-10 pt-2 border-t border-[var(--rv-rule-soft)] flex items-center justify-between">
                       <span className="rv-mono text-[9px] text-[var(--rv-muted)]">
                         Costiera Italiana
                       </span>
@@ -403,13 +413,15 @@ export function RivieraRSVP(props: TemplateRSVPProps) {
               <p className="rv-display text-2xl text-[var(--rv-ink)]">{ctrl.mainEventTitle}</p>
             </div>
             <div className="hidden lg:block pt-2">
-              <RivieraLemonBranch className="w-36 h-auto opacity-90" sway={false} />
+              <RivieraCitrusBlossom className="rv-edge-orn w-40 h-auto opacity-90" sway />
             </div>
           </div>
 
           {/* Correspondence Card */}
-          <div className="rv-stamp-mat">
-            <div className="border border-[var(--rv-rule-soft)] p-6 sm:p-10 bg-[var(--rv-card)]">
+          <div className="relative rv-stamp-mat">
+            <RivieraMajolicaCorner className="hidden sm:block rv-edge-orn absolute left-0 top-0 w-14 h-14 opacity-55 z-10" />
+            <RivieraMajolicaCorner flip="xy" className="hidden sm:block rv-edge-orn absolute right-0 bottom-0 w-14 h-14 opacity-50 z-10" />
+            <div className="relative border border-[var(--rv-rule-soft)] p-6 sm:p-10 bg-[var(--rv-card)]">
               {ctrl.submitted ? (
                 <div role="status" aria-live="polite" className="py-10 text-center space-y-3">
                   <Check
@@ -571,8 +583,10 @@ export function RivieraDigitalGift(props: TemplateDigitalGiftProps) {
         />
 
         {!ctrl.isRevealed ? (
-          <div className="rv-stamp-mat max-w-md mx-auto">
-            <div className="border border-[var(--rv-rule-soft)] p-8 sm:p-11 bg-[var(--rv-card)] space-y-5">
+          <div className="relative rv-stamp-mat max-w-md mx-auto">
+            <RivieraMajolicaCorner className="hidden sm:block rv-edge-orn absolute left-0 top-0 w-11 h-11 opacity-55 z-10" />
+            <RivieraPostmarkStamp className="absolute right-3 top-3 w-11 h-11 opacity-40 rotate-12 z-10" />
+            <div className="relative border border-[var(--rv-rule-soft)] p-8 sm:p-11 bg-[var(--rv-card)] space-y-5">
               <Mail
                 size={26}
                 strokeWidth={1.35}
@@ -689,9 +703,10 @@ export function RivieraWishes(props: TemplateWishesProps) {
           {/* Postcard Composer */}
           <form
             onSubmit={ctrl.handleSubmit}
-            className="border border-[var(--rv-rule)] rv-surface-card p-6 sm:p-7 space-y-5"
+            className="relative overflow-hidden border border-[var(--rv-rule)] rv-surface-card p-6 sm:p-7 space-y-5"
             noValidate
           >
+            <RivieraPostmarkStamp className="hidden sm:block rv-edge-orn absolute right-3 top-3 w-12 h-12 opacity-30 -rotate-12" />
             <div>
               <label
                 htmlFor="rv-wish-name"
@@ -818,7 +833,7 @@ export function RivieraClosing(props: TemplateClosingProps) {
     >
       <div className="rv-container pt-14 sm:pt-20 pb-12 sm:pb-16 text-center space-y-8">
         <div className="max-w-xl mx-auto space-y-4">
-          <RivieraSunEmblem className="w-24 sm:w-28 h-auto mx-auto" />
+          <RivieraSunEmblem className="w-24 sm:w-28 h-auto mx-auto" drift />
           <p className="rv-mono text-[10px] text-[var(--rv-terra)]">{eyebrow}</p>
           <p className="rv-body text-sm sm:text-base text-[var(--rv-ink-soft)] leading-relaxed">
             {message}
@@ -826,6 +841,14 @@ export function RivieraClosing(props: TemplateClosingProps) {
         </div>
 
         <div className="relative max-w-2xl mx-auto">
+          <RivieraLemonBranch
+            className="hidden sm:block rv-edge-orn absolute -left-10 -bottom-8 w-28 h-auto -scale-x-100 z-20 opacity-95"
+            sway
+          />
+          <RivieraCitrusBlossom
+            className="hidden sm:block rv-edge-orn absolute -right-10 -top-8 w-28 h-auto z-20 opacity-90"
+            sway
+          />
           <div className="rv-stamp-mat">
             <div className="relative aspect-[16/9] w-full overflow-hidden bg-[var(--rv-limestone)]">
               <RivieraAmalfiVilla className="w-full h-full object-cover" />
@@ -835,7 +858,7 @@ export function RivieraClosing(props: TemplateClosingProps) {
             <RivieraPostmarkStamp
               label="GRAZIE"
               subLabel={monogram}
-              className="hidden sm:block absolute -right-8 -top-8 w-24 h-24 text-[var(--rv-sea-deep)] opacity-80 rotate-12"
+              className="hidden sm:block rv-edge-orn absolute -right-7 -bottom-7 w-22 h-22 opacity-80 rotate-12 z-20"
             />
           )}
         </div>
@@ -850,7 +873,7 @@ export function RivieraClosing(props: TemplateClosingProps) {
             <p className="rv-mono text-[10px] text-[var(--rv-muted)]">{familyNote}</p>
           )}
           <div className="pt-2 flex justify-center">
-            <RivieraWaveRule className="w-28 h-5 text-[var(--rv-sea-deep)]" />
+            <RivieraWaveRule className="w-32 sm:w-36 h-auto opacity-80" />
           </div>
         </div>
       </div>

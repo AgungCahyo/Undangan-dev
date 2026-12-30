@@ -14,6 +14,8 @@ import {
   LetterInkFlourish,
   LetterPostageStamp,
   LetterPostmarkRing,
+  LetterPressedPetals,
+  LetterRoseBudSpray,
   LetterWaxSeal,
 } from "./LetterMotifs";
 
@@ -138,15 +140,19 @@ export function LetterOpening(props: TemplateOpeningProps) {
       >
         {isEditorial ? (
           /* Open Folio Correspondence Sheet Variant */
-          <div className="max-w-4xl mx-auto lt-story-sheet p-6 sm:p-11 md:p-14">
-            <div className="grid grid-cols-1 md:grid-cols-[1.08fr_0.92fr] gap-8 md:gap-12 items-center">
+          <div className="relative max-w-4xl mx-auto lt-story-sheet p-6 sm:p-11 md:p-14">
+            <LetterPressedPetals
+              drift
+              className="hidden md:block lt-edge-orn absolute -right-10 -bottom-8 w-36 h-auto opacity-80 rotate-12 z-0"
+            />
+            <div className="relative z-10 grid grid-cols-1 md:grid-cols-[1.08fr_0.92fr] gap-8 md:gap-12 items-center">
               <div className="space-y-5 min-w-0">
                 <p className="lt-script text-2xl sm:text-[1.9rem] text-[var(--lt-wax)]">
                   Kepada sahabat terkasih,
                 </p>
                 <h1
                   data-kn-role="letter-cover-title"
-                  className="lt-display text-[clamp(2.35rem,5.5vw,3.9rem)] leading-[1.05] text-[var(--lt-ink)]"
+                  className="lt-display lt-cover-title text-[clamp(2.35rem,5.5vw,3.9rem)] leading-[1.05] text-[var(--lt-ink)]"
                   style={headingFontStyle}
                 >
                   {brideHeading}{" "}
@@ -242,7 +248,7 @@ export function LetterOpening(props: TemplateOpeningProps) {
                       label="PAR AVION"
                       subLabel="LOVE POST"
                       dateLabel={yearLabel}
-                      className="hidden sm:block absolute right-7 -top-3 w-20 h-20 text-[var(--lt-ink-soft)] opacity-55 -rotate-12 z-10"
+                      className="hidden sm:block lt-edge-orn absolute right-7 -top-4 w-22 h-22 opacity-60 -rotate-12 z-10"
                     />
                   </>
                 )}
@@ -334,7 +340,7 @@ export function LetterOpening(props: TemplateOpeningProps) {
                         label="LOVE POST"
                         subLabel="EDITION"
                         dateLabel={yearLabel}
-                        className="hidden sm:block w-20 h-20 -mr-7 -mt-2 text-[var(--lt-ink-soft)] opacity-55 -rotate-12"
+                        className="hidden sm:block lt-edge-orn w-22 h-22 -mr-8 -mt-3 opacity-60 -rotate-12"
                       />
                       <LetterPostageStamp
                         priority
@@ -351,7 +357,7 @@ export function LetterOpening(props: TemplateOpeningProps) {
                       </p>
                       <h1
                         data-kn-role="letter-cover-title"
-                        className="lt-display text-[clamp(2rem,5.4vw,3.9rem)] leading-[1.04] text-[var(--lt-ink)]"
+                        className="lt-display lt-cover-title text-[clamp(2rem,5.4vw,3.9rem)] leading-[1.04] text-[var(--lt-ink)]"
                         style={headingFontStyle}
                       >
                         <span className="block break-words">{brideHeading}</span>
@@ -459,10 +465,17 @@ export function LetterOpening(props: TemplateOpeningProps) {
                   <>
                     <LetterBotanicalRose
                       priority
-                      className="hidden md:block absolute -right-11 -top-10 w-24 h-24 opacity-90 rotate-[24deg] z-20"
+                      sway={!disableAnim}
+                      className="hidden md:block lt-edge-orn absolute -right-11 -top-10 w-24 h-24 opacity-90 rotate-[24deg] z-20"
                     />
-                    <LetterBotanicalRose
-                      className="hidden md:block absolute -left-12 -bottom-10 w-28 h-28 opacity-85 -rotate-[18deg] z-0"
+                    <LetterRoseBudSpray
+                      priority
+                      sway={!disableAnim}
+                      className="hidden md:block lt-edge-orn absolute -left-14 -bottom-8 w-24 h-auto opacity-85 -rotate-[14deg] z-0"
+                    />
+                    <LetterPressedPetals
+                      drift={!disableAnim}
+                      className="hidden lg:block lt-edge-orn absolute -right-10 -bottom-12 w-32 h-auto opacity-80 rotate-[-8deg] z-20"
                     />
                   </>
                 )}

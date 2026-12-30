@@ -11,7 +11,10 @@ import {
   CoastalEngravedShell,
   CoastalGalaCornerBorder,
   CoastalHorizonRule,
+  CoastalPearlGarland,
+  CoastalSeaFanRight,
   CoastalWaterLightAmbient,
+  CoastalWaveCrest,
   CoastalWaveEngraving,
   OCEAN_EASE,
 } from "./CoastalMotifs";
@@ -83,9 +86,11 @@ export function CoastalOpening(props: TemplateOpeningProps) {
       <span className="hidden sm:block absolute top-[38%] left-[22%] h-0.5 w-0.5 rounded-full bg-[#F3EDE2]/45" />
       <span className="hidden sm:block absolute top-[46%] right-[20%] h-0.5 w-0.5 rounded-full bg-[#C5A572]/55" />
 
-      {/* Layered oceanic wave engraving pinned along the cover floor */}
+      {/* Layered oceanic wave engraving + crest silhouettes pinned along cover floor */}
       <div className="absolute inset-x-0 bottom-0 text-[#C5A572]/75">
         <CoastalWaveEngraving className="w-full h-14 sm:h-24 md:h-28" ambient />
+        <CoastalWaveCrest className="cn-edge-orn hidden md:block absolute left-8 bottom-3 w-36 opacity-32" />
+        <CoastalWaveCrest flip className="cn-edge-orn hidden md:block absolute right-8 bottom-3 w-36 opacity-32" />
       </div>
     </div>
   );
@@ -99,15 +104,14 @@ export function CoastalOpening(props: TemplateOpeningProps) {
           : "max-w-[150px] min-[360px]:max-w-[174px] sm:max-w-[196px] md:max-w-[208px]"
       }`}
     >
-      {/* Flanking engraved sea-laurel & coral branches behind the arch on desktop */}
+      {/* Asymmetric coral & sea-fan branches cradling the cover arch on desktop */}
       <CoastalBotanicalBranch
         priority
-        className="hidden md:block absolute -left-24 bottom-2 w-24 lg:w-28 h-auto opacity-85 -rotate-12"
+        className="cn-edge-orn hidden md:block absolute -left-24 bottom-2 w-24 lg:w-28 h-auto opacity-85 -rotate-12"
       />
-      <CoastalBotanicalBranch
-        flip
+      <CoastalSeaFanRight
         priority
-        className="hidden md:block absolute -right-24 bottom-2 w-24 lg:w-28 h-auto opacity-85 rotate-12"
+        className="cn-edge-orn hidden md:block absolute -right-24 bottom-2 w-24 lg:w-28 h-auto opacity-85 rotate-6"
       />
 
       {/* Crown engraved scallop shell */}
@@ -117,6 +121,7 @@ export function CoastalOpening(props: TemplateOpeningProps) {
 
       <div className="relative">
         <CoastalDoubleArchOutline draw={!staticMode} delay={0.08} />
+        <CoastalPearlGarland className="cn-edge-orn hidden sm:block absolute -bottom-7 left-1/2 -translate-x-1/2 w-[112%] opacity-70 z-20" />
         <motion.div
           initial={
             staticMode

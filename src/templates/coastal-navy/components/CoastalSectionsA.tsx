@@ -32,12 +32,17 @@ import {
   CoastalBotanicalBranch,
   CoastalCompassDial,
   CoastalConstellation,
-  CoastalCornerFlourish,
+  CoastalConstellationSeal,
   CoastalEngravedShell,
   CoastalMoonHalo,
   CoastalMotionReveal,
+  CoastalPearlGarland,
+  CoastalRopeKnot,
+  CoastalSeaFanRight,
   CoastalSectionBanner,
+  CoastalShellCorner,
   CoastalWaterLightAmbient,
+  CoastalWaveCrest,
   OCEAN_EASE,
   OCEAN_VIEWPORT,
 } from "./CoastalMotifs";
@@ -79,10 +84,8 @@ export function CoastalCouple(props: TemplateCoupleProps) {
                   data-kn-role="gala-card"
                   className="relative w-full p-6 sm:p-8 flex flex-col gap-5 items-center text-center flex-1"
                 >
-                  <CoastalCornerFlourish corner="tl" className="absolute top-1.5 left-1.5 w-7 h-7 text-[var(--cn-gold)]/70" />
-                  <CoastalCornerFlourish corner="tr" className="absolute top-1.5 right-1.5 w-7 h-7 text-[var(--cn-gold)]/70" />
-                  <CoastalCornerFlourish corner="bl" className="absolute bottom-1.5 left-1.5 w-7 h-7 text-[var(--cn-gold)]/70" />
-                  <CoastalCornerFlourish corner="br" className="absolute bottom-1.5 right-1.5 w-7 h-7 text-[var(--cn-gold)]/70" />
+                  <CoastalShellCorner corner="tl" className="absolute top-1.5 left-1.5 w-10 sm:w-12 opacity-75" />
+                  <CoastalShellCorner corner="tr" className="absolute top-1.5 right-1.5 w-10 sm:w-12 opacity-75" />
 
                   <p
                     style={{ fontFamily: "var(--kn-tpl-font-accent)" }}
@@ -92,12 +95,15 @@ export function CoastalCouple(props: TemplateCoupleProps) {
                   </p>
 
                   <div className="relative w-full max-w-[248px] sm:max-w-[268px] mx-auto">
-                    <CoastalBotanicalBranch
-                      flip={idx === 1}
-                      className={`hidden sm:block absolute ${
-                        idx === 0 ? "-left-14 -rotate-12" : "-right-14 rotate-12"
-                      } bottom-1 w-20 sm:w-24 h-auto opacity-80`}
-                    />
+                    {idx === 0 ? (
+                      <CoastalBotanicalBranch
+                        className="cn-edge-orn hidden sm:block absolute -left-14 bottom-1 w-20 sm:w-24 h-auto opacity-85 -rotate-12"
+                      />
+                    ) : (
+                      <CoastalSeaFanRight
+                        className="cn-edge-orn hidden sm:block absolute -right-14 bottom-1 w-20 sm:w-24 h-auto opacity-85 rotate-6"
+                      />
+                    )}
                     <div
                       style={mediaCss.containerStyle}
                       className={`relative w-full overflow-hidden cn-arch-mask border border-[var(--cn-gold)]/55 p-1.5 bg-[#0E2034] ${
@@ -167,6 +173,8 @@ export function CoastalCouple(props: TemplateCoupleProps) {
                     </a>
                   )}
 
+                  <CoastalRopeKnot className="w-16 opacity-60 pt-1" />
+
                   {!isEditorMode && <span className="sr-only">{person.displayName}</span>}
                 </article>
               </CoastalMotionReveal>
@@ -199,9 +207,14 @@ export function CoastalQuote(props: TemplateQuoteProps) {
       />
       <div className="section-inner max-w-4xl relative z-[1]">
         <CoastalMotionReveal variant="halo">
-          <div className="cn-double-border px-6 py-10 sm:px-12 sm:py-14 text-center space-y-6 bg-[#0B1A2B]/80">
-            <div className="flex flex-col items-center gap-3 text-[var(--cn-gold)]">
-              <CoastalMoonHalo className="w-20 sm:w-24 h-auto" />
+          <div className="relative cn-double-border px-6 py-10 sm:px-12 sm:py-14 text-center space-y-6 bg-[#0B1A2B]/80">
+            <CoastalShellCorner corner="bl" className="hidden sm:block absolute bottom-2 left-2 w-10 opacity-65" />
+            <CoastalShellCorner corner="br" className="hidden sm:block absolute bottom-2 right-2 w-10 opacity-65" />
+            <div className="relative flex flex-col items-center gap-3 text-[var(--cn-gold)]">
+              <div className="relative flex items-center justify-center">
+                <CoastalPearlGarland className="w-40 sm:w-48 opacity-80" />
+                <CoastalMoonHalo className="absolute -top-2 w-20 sm:w-24 h-auto" />
+              </div>
               <CoastalConstellation className="w-48 sm:w-60" />
             </div>
             {!hasQuoteContent ? (
@@ -241,9 +254,11 @@ export function CoastalCountdown(props: TemplateCountdownProps) {
     <section
       id="countdown"
       data-kn-render-mode={renderMode}
-      className="section bg-[#091522] overflow-x-clip"
+      className="relative section bg-[#091522] overflow-x-clip"
     >
-      <div className="section-inner max-w-3xl text-center">
+      <CoastalWaveCrest className="cn-edge-orn hidden lg:block absolute left-8 bottom-8 w-36 opacity-20" />
+      <CoastalWaveCrest flip className="cn-edge-orn hidden lg:block absolute right-8 bottom-8 w-36 opacity-20" />
+      <div className="section-inner max-w-3xl text-center relative z-[1]">
         {time === null ? (
           <div className="h-32" aria-hidden="true" />
         ) : time.isUnset ? (
@@ -267,8 +282,10 @@ export function CoastalCountdown(props: TemplateCountdownProps) {
             <div
               role="timer"
               aria-label="Hitung mundur menuju hari pernikahan"
-              className="cn-double-border grid grid-cols-3 divide-x divide-[var(--cn-gold)]/24 bg-[#0D1E30]/75 py-7 sm:py-9"
+              className="relative cn-double-border grid grid-cols-3 divide-x divide-[var(--cn-gold)]/24 bg-[#0D1E30]/75 py-7 sm:py-9"
             >
+              <CoastalShellCorner corner="tl" className="hidden sm:block absolute top-1.5 left-1.5 w-8 opacity-55" />
+              <CoastalShellCorner corner="br" className="hidden sm:block absolute bottom-1.5 right-1.5 w-8 opacity-55" />
               {[
                 { value: time.days, label: "Hari" },
                 { value: time.hours, label: "Jam" },
@@ -375,7 +392,7 @@ export function CoastalEventDetails(props: TemplateEventDetailsProps) {
       className="section bg-[#0D1E30] cn-paper-grain overflow-x-clip"
     >
       <div className="section-inner max-w-4xl">
-        <CoastalSectionBanner eyebrow="Rangkaian Acara" title={sectionLabel} motif="shell" />
+        <CoastalSectionBanner eyebrow="Rangkaian Acara" title={sectionLabel} motif="compass" />
 
         {resolvedItems.length === 0 ? (
           <p
@@ -468,7 +485,11 @@ export function CoastalEventDetails(props: TemplateEventDetailsProps) {
                     data-kn-role="gala-date-band"
                     className="p-6 flex flex-col items-center justify-center text-center md:border-r md:border-b-0 border-[#C5A572]/24"
                   >
-                    <CoastalEngravedShell className="w-12 h-auto opacity-90 mb-2.5" />
+                    {idx % 2 === 0 ? (
+                      <CoastalEngravedShell className="w-12 h-auto opacity-90 mb-2.5" />
+                    ) : (
+                      <CoastalConstellationSeal className="w-12 h-auto opacity-90 mb-2.5" reveal />
+                    )}
                     {isValid ? (
                       <>
                         {item.dayName && (
@@ -494,8 +515,13 @@ export function CoastalEventDetails(props: TemplateEventDetailsProps) {
                     )}
                   </div>
 
-                  <div className="p-6 sm:p-8 flex flex-col justify-between gap-5 min-w-0">
-                    <div className="space-y-3">
+                  <div className="relative p-6 sm:p-8 flex flex-col justify-between gap-5 min-w-0">
+                    <CoastalShellCorner corner="tr" className="hidden sm:block absolute top-2 right-2 w-10 opacity-55" />
+                    <CoastalWaveCrest
+                      flip={idx % 2 === 1}
+                      className="hidden sm:block absolute bottom-2 right-3 w-24 opacity-22"
+                    />
+                    <div className="space-y-3 relative z-[1]">
                       <h3 className="font-display text-2xl sm:text-[1.75rem] text-[var(--cn-pearl)] break-words">
                         {item.title || "Acara"}
                       </h3>
@@ -585,7 +611,9 @@ export function CoastalImageBreak({
     >
       <div className="section-inner max-w-5xl">
         <CoastalMotionReveal variant="halo">
-          <div className="cn-double-border p-2 sm:p-3 bg-[#0D1E30]/75">
+          <div className="relative cn-double-border p-2 sm:p-3 bg-[#0D1E30]/75">
+            <CoastalShellCorner corner="tl" className="hidden sm:block absolute -top-2 -left-2 w-10 opacity-75 z-20" />
+            <CoastalShellCorner corner="br" className="hidden sm:block absolute -bottom-2 -right-2 w-10 opacity-75 z-20" />
             <div
               style={containerStyle}
               className={`relative w-full overflow-hidden bg-[#132B43] ${
@@ -633,10 +661,12 @@ export function CoastalGallery(props: TemplateGalleryProps) {
     <section
       id="gallery"
       data-kn-render-mode={renderMode}
-      className="section bg-[#091522] overflow-x-clip"
+      className="relative section bg-[#091522] overflow-x-clip"
     >
-      <div className="section-inner">
-        <CoastalSectionBanner eyebrow="Potret Kenangan" title={sectionLabel} motif="pearl" />
+      <CoastalSeaFanRight className="cn-edge-orn hidden lg:block absolute right-6 top-16 w-28 opacity-25 rotate-12" />
+      <CoastalBotanicalBranch className="cn-edge-orn hidden lg:block absolute left-6 bottom-12 w-24 opacity-25 -rotate-12" />
+      <div className="section-inner relative z-[1]">
+        <CoastalSectionBanner eyebrow="Potret Kenangan" title={sectionLabel} motif="moon" />
 
         {gallery.length === 0 ? (
           <p

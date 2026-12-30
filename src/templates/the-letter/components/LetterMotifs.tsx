@@ -2,6 +2,16 @@
 
 import Image from "next/image";
 
+export const LETTER_ASSETS = {
+  waxSeal: "/images/templates/letter-wax-seal.webp",
+  botanicalRose: "/images/templates/letter-botanical-rose.webp",
+  postageStamp: "/images/templates/letter-postage-stamp.webp",
+  pressedPetals: "/images/templates/the-letter/pressed-petals.webp",
+  roseBudSpray: "/images/templates/the-letter/rose-bud-spray.webp",
+  postmarkRing: "/images/templates/the-letter/postmark-ring.webp",
+  inkFlourish: "/images/templates/the-letter/ink-flourish.webp",
+} as const;
+
 /**
  * Bespoke realistic bordeaux wax seal (WebP alpha-extracted)
  * with optional live couple monogram centered inside the wreath ring.
@@ -24,7 +34,7 @@ export function LetterWaxSeal({
       aria-hidden={!monogram}
     >
       <Image
-        src="/images/templates/letter-wax-seal.webp"
+        src={LETTER_ASSETS.waxSeal}
         alt=""
         fill
         priority={priority}
@@ -53,20 +63,71 @@ export function LetterWaxSeal({
 export function LetterBotanicalRose({
   className = "",
   priority = false,
+  sway = false,
 }: {
   className?: string;
   priority?: boolean;
+  sway?: boolean;
 }) {
   return (
     <Image
-      src="/images/templates/letter-botanical-rose.webp"
+      src={LETTER_ASSETS.botanicalRose}
       alt=""
       width={360}
       height={360}
       priority={priority}
       unoptimized
       aria-hidden="true"
-      className={`pointer-events-none select-none object-contain ${className}`}
+      className={`pointer-events-none select-none object-contain ${sway ? "lt-rose-breathe" : ""} ${className}`}
+    />
+  );
+}
+
+/**
+ * Slender sepia-ink blush rosebud spray (WebP alpha-extracted), paired asymmetrically with full rose.
+ */
+export function LetterRoseBudSpray({
+  className = "",
+  priority = false,
+  sway = false,
+}: {
+  className?: string;
+  priority?: boolean;
+  sway?: boolean;
+}) {
+  return (
+    <Image
+      src={LETTER_ASSETS.roseBudSpray}
+      alt=""
+      width={434}
+      height={700}
+      priority={priority}
+      unoptimized
+      aria-hidden="true"
+      className={`pointer-events-none select-none object-contain ${sway ? "lt-rose-breathe" : ""} ${className}`}
+    />
+  );
+}
+
+/**
+ * Scattered dried dusty-rose & ivory pressed petals (WebP alpha-extracted).
+ */
+export function LetterPressedPetals({
+  className = "",
+  drift = false,
+}: {
+  className?: string;
+  drift?: boolean;
+}) {
+  return (
+    <Image
+      src={LETTER_ASSETS.pressedPetals}
+      alt=""
+      width={700}
+      height={529}
+      unoptimized
+      aria-hidden="true"
+      className={`pointer-events-none select-none object-contain ${drift ? "lt-petal-drift" : ""} ${className}`}
     />
   );
 }
@@ -83,7 +144,7 @@ export function LetterPostageStamp({
 }) {
   return (
     <Image
-      src="/images/templates/letter-postage-stamp.webp"
+      src={LETTER_ASSETS.postageStamp}
       alt=""
       width={220}
       height={264}
@@ -96,114 +157,60 @@ export function LetterPostageStamp({
 }
 
 /**
- * Circular sepia-ink postmark cancellation stamp (inline SVG).
+ * Distressed sepia-burgundy postal cancellation ring ink stamp (WebP alpha-extracted).
  */
 export function LetterPostmarkRing({
-  label = "CORRESPONDANCE",
-  subLabel = "PARIS · ID",
-  dateLabel = "",
+  label,
+  subLabel,
+  dateLabel,
   className = "",
+  lightOnDark = false,
 }: {
   label?: string;
   subLabel?: string;
   dateLabel?: string;
   className?: string;
+  lightOnDark?: boolean;
 }) {
-  const safeTop = (label || "CORRESPONDANCE").toUpperCase().slice(0, 18);
-  const safeBottom = (subLabel || "PAR AVION").toUpperCase().slice(0, 16);
-  const safeCenter = (dateLabel || "LOVE POST").toUpperCase().slice(0, 12);
-
+  const caption = [label, dateLabel, subLabel].filter(Boolean).join(" · ");
   return (
-    <svg
-      viewBox="0 0 120 120"
-      fill="none"
+    <span
       aria-hidden="true"
-      className={`pointer-events-none select-none ${className}`}
+      className={`pointer-events-none select-none inline-flex items-center justify-center ${className}`}
     >
-      <circle cx="60" cy="60" r="54" stroke="currentColor" strokeWidth="1.2" opacity="0.72" />
-      <circle cx="60" cy="60" r="46" stroke="currentColor" strokeWidth="0.7" opacity="0.52" />
-      <path d="M22 49h76M22 71h76" stroke="currentColor" strokeWidth="0.75" opacity="0.5" />
-      <text
-        x="60"
-        y="34"
-        textAnchor="middle"
-        fill="currentColor"
-        fontSize="7"
-        letterSpacing="1.8"
-        fontFamily="var(--kn-tpl-font-mono)"
-        opacity="0.82"
-      >
-        {safeTop}
-      </text>
-      <text
-        x="60"
-        y="63"
-        textAnchor="middle"
-        fill="currentColor"
-        fontSize="9"
-        letterSpacing="1.4"
-        fontWeight="600"
-        fontFamily="var(--kn-tpl-font-mono)"
-        opacity="0.9"
-      >
-        {safeCenter}
-      </text>
-      <text
-        x="60"
-        y="89"
-        textAnchor="middle"
-        fill="currentColor"
-        fontSize="6.5"
-        letterSpacing="1.5"
-        fontFamily="var(--kn-tpl-font-mono)"
-        opacity="0.75"
-      >
-        {safeBottom}
-      </text>
-    </svg>
+      <Image
+        src={LETTER_ASSETS.postmarkRing}
+        alt=""
+        width={480}
+        height={479}
+        unoptimized
+        className={`w-full h-full object-contain ${
+          lightOnDark ? "invert brightness-150" : "lt-stamp-ink"
+        }`}
+      />
+      {caption && <span className="sr-only">{caption}</span>}
+    </span>
   );
 }
 
 /**
- * Fountain-pen ink flourish divider with hollow delicate heart center (inline SVG).
+ * Antique sepia-burgundy copperplate fountain-pen flourish with heart loop (WebP alpha-extracted).
  */
-export function LetterInkFlourish({ className = "w-44 h-7 text-[var(--lt-rose)]" }: { className?: string }) {
+export function LetterInkFlourish({
+  className = "w-48 h-auto",
+}: {
+  className?: string;
+}) {
   return (
-    <svg
-      viewBox="0 0 220 32"
-      fill="none"
+    <Image
+      src={LETTER_ASSETS.inkFlourish}
+      alt=""
+      width={780}
+      height={91}
+      unoptimized
       aria-hidden="true"
-      className={`pointer-events-none select-none ${className}`}
-    >
-      <path
-        d="M8 17c26 0 42-6 64-6 14 0 23 5 30 9"
-        stroke="currentColor"
-        strokeWidth="1.05"
-        strokeLinecap="round"
-        opacity="0.78"
-      />
-      <path
-        d="M212 17c-26 0-42-6-64-6-14 0-23 5-30 9"
-        stroke="currentColor"
-        strokeWidth="1.05"
-        strokeLinecap="round"
-        opacity="0.78"
-      />
-      <path
-        d="M52 17c8 5 18 5 26 0M168 17c-8 5-18 5-26 0"
-        stroke="currentColor"
-        strokeWidth="0.7"
-        strokeLinecap="round"
-        opacity="0.48"
-      />
-      <path
-        d="M110 23.2c-4.6-3.4-8.2-6.5-8.2-10 0-2.7 2.1-4.7 4.7-4.7 1.6 0 2.9.8 3.5 2 .6-1.2 1.9-2 3.5-2 2.6 0 4.7 2 4.7 4.7 0 3.5-3.6 6.6-8.2 10Z"
-        stroke="currentColor"
-        strokeWidth="1.15"
-        strokeLinejoin="round"
-        opacity="0.9"
-      />
-    </svg>
+      className={`pointer-events-none select-none object-contain lt-stamp-ink ${className}`}
+    />
   );
 }
 

@@ -320,10 +320,37 @@ export const LETTER_BASE_CSS = `
   align-items: start;
 }
 
+.kn-tpl-the-letter .lt-stamp-ink {
+  mix-blend-mode: multiply;
+}
+
+@keyframes kn-tpl-the-letter-rose {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(0, -3px, 0) rotate(1.1deg); }
+}
+
+@keyframes kn-tpl-the-letter-petal {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(3px, -4px, 0) rotate(1.8deg); }
+}
+
+.kn-tpl-the-letter .lt-rose-breathe {
+  animation: kn-tpl-the-letter-rose 9.5s ease-in-out infinite;
+  transform-origin: bottom center;
+  will-change: transform;
+}
+
+.kn-tpl-the-letter .lt-petal-drift {
+  animation: kn-tpl-the-letter-petal 11s ease-in-out infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .kn-tpl-the-letter .lt-envelope-flap,
   .kn-tpl-the-letter .lt-letter-slip,
   .kn-tpl-the-letter .lt-polaroid,
+  .kn-tpl-the-letter .lt-rose-breathe,
+  .kn-tpl-the-letter .lt-petal-drift,
   .kn-tpl-the-letter [data-kn-reveal] {
     animation: none !important;
     transition: none !important;
@@ -332,7 +359,10 @@ export const LETTER_BASE_CSS = `
 }
 
 .kn-tpl-the-letter[data-inv-render-mode="editor"] .lt-envelope-flap,
-.kn-tpl-the-letter[data-inv-render-mode="editor"] .lt-letter-slip {
+.kn-tpl-the-letter[data-inv-render-mode="editor"] .lt-letter-slip,
+.kn-tpl-the-letter[data-inv-render-mode="editor"] .lt-rose-breathe,
+.kn-tpl-the-letter[data-inv-render-mode="editor"] .lt-petal-drift {
+  animation: none !important;
   transition: none !important;
 }
 `;
@@ -400,5 +430,14 @@ export const LETTER_RESPONSIVE_CSS = `
 .kn-tpl-the-letter[data-inv-viewport="mobile"] .lt-polaroid {
   transform: none !important;
   padding: 0.5rem 0.5rem 0.95rem;
+}
+
+.kn-tpl-the-letter[data-inv-viewport="mobile"] .lt-edge-orn {
+  display: none !important;
+}
+
+.kn-tpl-the-letter[data-inv-viewport="mobile"] .lt-cover-title {
+  font-size: 2rem !important;
+  line-height: 1.05 !important;
 }
 `;

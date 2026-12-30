@@ -8,6 +8,8 @@ import {
   useResolvedOpening,
 } from "@/src/templates/shared/hooks";
 import {
+  CelebrationChampagneRibbon,
+  CelebrationConfettiCluster,
   CelebrationMarqueeRibbon,
   CelebrationSparkle,
   CelebrationSquiggle,
@@ -61,11 +63,14 @@ export function CelebrationOpening(props: TemplateOpeningProps) {
         />
       ) : (
         <div className="w-full h-full flex flex-col items-center justify-center p-6 bg-[var(--cb-marigold)]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <Image
             src="/images/templates/celebration-party-toast.webp"
             alt=""
-            className="w-4/5 max-w-[260px] h-auto object-contain cb-float-gentle"
+            aria-hidden="true"
+            width={620}
+            height={520}
+            unoptimized
+            className="w-4/5 max-w-[260px] h-auto object-contain cb-float-gentle pointer-events-none select-none"
           />
         </div>
       )}
@@ -154,7 +159,7 @@ export function CelebrationOpening(props: TemplateOpeningProps) {
       onClick={isEditorMode ? () => props.onSelectInEditor?.() : undefined}
     >
       {/* Top poster strip */}
-      <header className="cb-container flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-4 sm:mb-6">
+      <header className="relative z-10 cb-container flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-4 sm:mb-6">
         <div className="inline-flex items-center gap-2 min-w-0">
           <span
             aria-hidden="true"
@@ -172,7 +177,23 @@ export function CelebrationOpening(props: TemplateOpeningProps) {
       </header>
 
       {/* Main hero layout */}
-      <main className="cb-container flex-1 flex items-center py-2 sm:py-4">
+      <main className="relative z-10 cb-container flex-1 flex items-center py-2 sm:py-4">
+        {showFlourish && (
+          <>
+            <CelebrationConfettiCluster
+              float
+              className="hidden lg:block cb-edge-orn absolute left-[36%] top-0 w-40 h-auto opacity-80 -rotate-12 z-0"
+            />
+            <CelebrationConfettiCluster
+              float
+              className="hidden lg:block cb-edge-orn absolute -left-12 -bottom-10 w-32 h-auto opacity-65 rotate-[16deg] z-0"
+            />
+            <CelebrationConfettiCluster
+              float
+              className="hidden lg:block cb-edge-orn absolute right-0 -bottom-6 w-48 h-auto opacity-75 rotate-12 -scale-x-100 z-0"
+            />
+          </>
+        )}
         {layoutVariant === "centered" ? (
           <div className="w-full max-w-2xl mx-auto text-center">
             <div
@@ -186,7 +207,7 @@ export function CelebrationOpening(props: TemplateOpeningProps) {
               )}
               <h1
                 style={headingFontStyle}
-                className="cb-display cb-word-safe text-[clamp(2.35rem,7.2vw,4.5rem)] text-[var(--cb-ink)]"
+                className="cb-display cb-cover-title cb-word-safe text-[clamp(2.35rem,7.2vw,4.5rem)] text-[var(--cb-ink)]"
               >
                 <span className="block">{brideHeading}</span>
                 <span className="inline-flex items-center gap-2 my-1 text-[var(--cb-coral)] text-[0.55em] align-middle">
@@ -252,7 +273,7 @@ export function CelebrationOpening(props: TemplateOpeningProps) {
 
               <h1
                 style={headingFontStyle}
-                className="cb-display cb-word-safe text-[clamp(2.4rem,7.2vw,4.9rem)] text-[var(--cb-ink)] leading-[0.98]"
+                className="cb-display cb-cover-title cb-word-safe text-[clamp(2.4rem,7.2vw,4.9rem)] text-[var(--cb-ink)] leading-[0.98]"
               >
                 <span className="block">{brideHeading}</span>
                 <span className="flex items-center gap-3 my-1 sm:my-1.5">
@@ -277,20 +298,28 @@ export function CelebrationOpening(props: TemplateOpeningProps) {
               {renderGuestPassAndCta(false)}
             </div>
 
-            <div className="flex justify-center lg:justify-end">
+            <div className="relative z-10 flex justify-center lg:justify-end">
               <div className="relative w-full max-w-[380px] sm:max-w-[420px]">
                 {showFlourish && (
-                  <div
-                    className="hidden lg:block absolute -left-24 bottom-20 w-24 z-20 pointer-events-none cb-float-gentle"
-                    aria-hidden="true"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src="/images/templates/celebration-party-toast.webp"
-                      alt=""
-                      className="cb-spot-img"
+                  <>
+                    <CelebrationChampagneRibbon
+                      sway
+                      className="hidden sm:block cb-edge-orn absolute -left-10 -top-9 w-24 md:w-28 h-auto -rotate-12 z-20"
                     />
-                  </div>
+                    <div
+                      className="hidden lg:block cb-edge-orn absolute -left-24 bottom-20 w-24 z-20 pointer-events-none cb-float-gentle"
+                      aria-hidden="true"
+                    >
+                      <Image
+                        src="/images/templates/celebration-party-toast.webp"
+                        alt=""
+                        width={480}
+                        height={480}
+                        unoptimized
+                        className="cb-spot-img"
+                      />
+                    </div>
+                  </>
                 )}
                 {renderPosterPhoto()}
               </div>

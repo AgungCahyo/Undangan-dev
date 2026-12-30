@@ -417,8 +417,11 @@ ${NS}[data-inv-viewport="mobile"] [data-kn-role="minimal-cover-copy"] {
   align-items: center;
   text-align: center;
 }
+${NS}[data-inv-viewport="mobile"] .mi-edge-orn {
+  display: none !important;
+}
 ${NS}[data-inv-viewport="mobile"] [data-kn-role="minimal-cover-title"] {
-  font-size: 2.25rem;
+  font-size: 2.15rem;
   line-height: 1.08;
 }
 `;

@@ -562,6 +562,28 @@ export const NOIR_BASE_CSS = `
   }
 }
 
+@keyframes kn-tpl-the-noir-silk-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -7px, 0);
+  }
+}
+
+@keyframes kn-tpl-the-noir-leak-breathe {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.92;
+    transform: scale(1.035);
+  }
+}
+
 .kn-tpl-the-noir .nr-disc-spin {
   animation: kn-tpl-the-noir-disc-spin 9s linear infinite;
 }
@@ -570,10 +592,20 @@ export const NOIR_BASE_CSS = `
   animation: kn-tpl-the-noir-leak-drift 14s ease-in-out infinite;
 }
 
+.kn-tpl-the-noir .nr-silk-float {
+  animation: kn-tpl-the-noir-silk-float 11s ease-in-out infinite;
+}
+
+.kn-tpl-the-noir .nr-leak-breathe {
+  animation: kn-tpl-the-noir-leak-breathe 9s ease-in-out infinite;
+}
+
 /* Respect prefers-reduced-motion */
 @media (prefers-reduced-motion: reduce) {
   .kn-tpl-the-noir .nr-disc-spin,
-  .kn-tpl-the-noir .nr-leak-drift {
+  .kn-tpl-the-noir .nr-leak-drift,
+  .kn-tpl-the-noir .nr-silk-float,
+  .kn-tpl-the-noir .nr-leak-breathe {
     animation: none !important;
   }
   .kn-tpl-the-noir .nr-cinema-photo,
@@ -777,5 +809,12 @@ export const NOIR_RESPONSIVE_CSS = `
 }
 .kn-tpl-the-noir[data-inv-viewport="mobile"] .nr-countdown-cell:nth-child(-n+2) {
   border-bottom: 1px solid var(--nr-rule-soft);
+}
+.kn-tpl-the-noir[data-inv-viewport="mobile"] .nr-edge-orn {
+  display: none !important;
+}
+.kn-tpl-the-noir[data-inv-viewport="mobile"] .nr-cover-title {
+  font-size: 2.1rem;
+  line-height: 0.98;
 }
 `;

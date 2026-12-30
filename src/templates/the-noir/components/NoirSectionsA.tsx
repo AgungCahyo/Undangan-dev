@@ -22,9 +22,14 @@ import {
   TemplateSectionBackdrop,
 } from "@/src/templates/shared/motion-presets";
 import {
+  NoirCallaSilhouette,
+  NoirCinemaCrestSeal,
   NoirCinemaStill,
   NoirFilmRule,
+  NoirFilmSprocketMark,
   NoirLightLeak,
+  NoirLightLeakCorner,
+  NoirSilkRibbonSwirl,
   NoirSilkShadow,
   NoirTimecodeBadge,
 } from "./NoirMotifs";
@@ -53,11 +58,13 @@ function formatDayBadge(dateISO: string): { day: string; monthYear: string } {
 function CouplePlate({
   person,
   indexLabel,
+  cornerAccent = "sprocket",
   aspectClass = "aspect-[3/4]",
   className = "",
 }: {
   person: ReturnType<typeof useResolvedCouple>["bride"];
   indexLabel: string;
+  cornerAccent?: "sprocket" | "leak";
   aspectClass?: string;
   className?: string;
 }) {
@@ -88,6 +95,17 @@ function CouplePlate({
           />
         ) : (
           <NoirSilkShadow className="h-full w-full object-cover object-center opacity-90" />
+        )}
+        {cornerAccent === "sprocket" ? (
+          <NoirFilmSprocketMark
+            corner="tl"
+            className="absolute top-2 left-2 w-12 sm:w-14 h-auto opacity-55 z-10"
+          />
+        ) : (
+          <NoirLightLeakCorner
+            corner="tr"
+            className="absolute top-0 right-0 w-28 sm:w-36 h-auto opacity-45 z-10"
+          />
         )}
         <div
           aria-hidden="true"
@@ -144,9 +162,14 @@ export function NoirCouple(props: TemplateCoupleProps) {
     <section
       id="couple"
       data-kn-template-component="noir-couple"
-      className="nr-section nr-surface-obsidian border-t border-[var(--nr-rule-soft)]"
+      className="nr-section nr-surface-obsidian border-t border-[var(--nr-rule-soft)] overflow-hidden"
     >
-      <div className="nr-container">
+      <NoirSilkRibbonSwirl
+        float
+        className="nr-edge-orn hidden lg:block absolute top-0 right-4 w-24 h-auto opacity-32 z-[1]"
+      />
+
+      <div className="relative z-10 nr-container">
         <TemplateReveal personality="noir" className="mb-12 sm:mb-16 max-w-2xl">
           <NoirTimecodeBadge reel="REEL 01" label={sectionLabel} />
           <h2 className="nr-display text-[clamp(2.35rem,5vw,3.9rem)] text-[var(--nr-ivory-bright)] mt-4">
@@ -171,6 +194,7 @@ export function NoirCouple(props: TemplateCoupleProps) {
             <CouplePlate
               person={bride}
               indexLabel="CAST 01"
+              cornerAccent="sprocket"
               aspectClass={layoutVariant === "portrait" ? "aspect-[4/5]" : "aspect-[3/4]"}
             />
           </TemplateReveal>
@@ -196,6 +220,7 @@ export function NoirCouple(props: TemplateCoupleProps) {
             <CouplePlate
               person={groom}
               indexLabel="CAST 02"
+              cornerAccent="leak"
               aspectClass={layoutVariant === "portrait" ? "aspect-[4/5]" : "aspect-[3/4]"}
             />
           </TemplateReveal>
@@ -225,6 +250,15 @@ export function NoirQuote(props: TemplateQuoteProps) {
         opacityClass="opacity-28"
       />
       <NoirLightLeak opacity={0.18} />
+      <NoirLightLeakCorner
+        corner="tl"
+        className="absolute top-0 left-0 w-[190px] sm:w-[270px] h-auto opacity-45 z-[1]"
+      />
+      <NoirCallaSilhouette
+        flip
+        float
+        className="nr-edge-orn hidden md:block absolute bottom-6 right-5 lg:right-10 w-24 lg:w-28 h-auto opacity-32 z-[1]"
+      />
 
       <div className="relative z-10 nr-container-narrow text-center">
         <TemplateReveal personality="noir">
@@ -248,6 +282,7 @@ export function NoirQuote(props: TemplateQuoteProps) {
               — {reference}
             </p>
           )}
+          <NoirCinemaCrestSeal className="w-10 h-10 mx-auto mt-7 opacity-75" />
         </TemplateReveal>
       </div>
     </section>
@@ -268,10 +303,15 @@ export function NoirCountdown(props: TemplateCountdownProps) {
     <section
       id="countdown"
       data-kn-template-component="noir-countdown"
-      className="nr-section nr-surface-charcoal"
+      className="nr-section nr-surface-charcoal overflow-hidden"
     >
-      <div className="nr-container">
+      <NoirFilmSprocketMark
+        corner="br"
+        className="nr-edge-orn hidden lg:block absolute bottom-6 right-5 w-20 h-auto opacity-30 z-[1]"
+      />
+      <div className="relative z-10 nr-container">
         <TemplateReveal personality="noir" className="text-center mb-10 sm:mb-12">
+          <NoirCinemaCrestSeal className="w-11 h-11 mx-auto mb-3.5 opacity-85" />
           <NoirTimecodeBadge reel="REEL 02" label="Hitungan Mundur" />
           <p className="nr-condensed text-[0.9rem] text-[var(--nr-silver)] mt-4 tracking-[0.24em]">
             Pemutaran Perdana · <span className="nr-num text-[var(--nr-ivory-bright)]">{displayDate}</span>
@@ -344,9 +384,14 @@ export function NoirEvents(props: TemplateEventDetailsProps) {
     <section
       id="events"
       data-kn-template-component="noir-events"
-      className="nr-section nr-surface-obsidian border-t border-[var(--nr-rule-soft)]"
+      className="nr-section nr-surface-obsidian border-t border-[var(--nr-rule-soft)] overflow-hidden"
     >
-      <div className="nr-container">
+      <NoirSilkRibbonSwirl
+        flip
+        float
+        className="nr-edge-orn hidden lg:block absolute top-0 left-3 w-20 h-auto opacity-28 z-[1]"
+      />
+      <div className="relative z-10 nr-container">
         <TemplateReveal
           personality="noir"
           className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-12 sm:mb-14"
@@ -464,8 +509,16 @@ export function NoirEvents(props: TemplateEventDetailsProps) {
               const badge = formatDayBadge(item.dateISO);
               return (
                 <TemplateReveal key={item.id} personality="noir" delay={idx * 0.08}>
-                  <article className="nr-frame-card h-full flex flex-col justify-between p-6 sm:p-9">
-                    <div>
+                  <article className="nr-frame-card h-full flex flex-col justify-between p-6 sm:p-9 overflow-hidden">
+                    {idx % 2 === 0 ? (
+                      <NoirFilmSprocketMark
+                        corner="br"
+                        className="absolute bottom-2.5 right-2.5 w-11 h-auto opacity-28 z-0"
+                      />
+                    ) : (
+                      <NoirCinemaCrestSeal className="absolute bottom-3.5 right-3.5 w-10 h-auto opacity-30 z-0" />
+                    )}
+                    <div className="relative z-10">
                       <div className="flex items-start justify-between gap-4 pb-6 border-b border-[var(--nr-rule-soft)]">
                         <div>
                           <span className="nr-mono nr-num text-[10px] text-[var(--nr-accent-text)]">
@@ -517,7 +570,7 @@ export function NoirEvents(props: TemplateEventDetailsProps) {
                     </div>
 
                     {item.mapsUrl && (
-                      <div className="pt-7">
+                      <div className="relative z-10 pt-7">
                         <a
                           href={item.mapsUrl}
                           target="_blank"
@@ -568,6 +621,14 @@ export function NoirImageBreak(props: TemplateImageBreakProps) {
           <NoirCinemaStill className="h-full w-full object-cover object-center" />
         )}
         <NoirLightLeak opacity={0.2} />
+        <NoirLightLeakCorner
+          corner="bl"
+          className="absolute bottom-0 left-0 w-[180px] sm:w-[250px] h-auto opacity-45 z-[1]"
+        />
+        <NoirFilmSprocketMark
+          corner="tr"
+          className="absolute top-3 right-3 w-12 sm:w-16 h-auto opacity-45 z-[1]"
+        />
         <div
           aria-hidden="true"
           className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#060507]/85 via-[#060507]/25 to-transparent"

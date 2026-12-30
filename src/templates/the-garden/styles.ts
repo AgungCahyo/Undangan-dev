@@ -268,9 +268,23 @@ export const theGardenBaseCss = `
   50% { transform: rotate(1.1deg) translateY(-3px); }
 }
 
+@keyframes kn-tpl-the-garden-petal {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-1deg); }
+  50% { transform: translate3d(3px, -5px, 0) rotate(1.4deg); }
+}
+
+.kn-tpl-the-garden .gd-ink-blend {
+  mix-blend-mode: multiply;
+}
+
 .kn-tpl-the-garden .gd-breeze-sway {
   transform-origin: 50% 94%;
   animation: kn-tpl-the-garden-breeze 9.5s ease-in-out infinite;
+}
+
+.kn-tpl-the-garden .gd-petal-float {
+  transform-origin: 50% 50%;
+  animation: kn-tpl-the-garden-petal 11s ease-in-out infinite;
 }
 
 .kn-tpl-the-garden .gd-cover-shell {
@@ -279,7 +293,8 @@ export const theGardenBaseCss = `
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .kn-tpl-the-garden .gd-breeze-sway {
+  .kn-tpl-the-garden .gd-breeze-sway,
+  .kn-tpl-the-garden .gd-petal-float {
     animation: none;
     transform: none;
   }
@@ -355,5 +370,13 @@ export const theGardenResponsiveCss = `
 .kn-tpl-the-garden[data-inv-viewport="mobile"] .gd-contact-sheet {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.9rem;
+}
+
+.kn-tpl-the-garden[data-inv-viewport="mobile"] .gd-edge-orn {
+  display: none !important;
+}
+
+.kn-tpl-the-garden[data-inv-viewport="mobile"] .gd-cover-title {
+  font-size: clamp(1.85rem, 6.2vw, 2.25rem) !important;
 }
 `;

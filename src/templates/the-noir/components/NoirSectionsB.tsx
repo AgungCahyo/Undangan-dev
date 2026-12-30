@@ -30,9 +30,14 @@ import {
   TemplateSectionBackdrop,
 } from "@/src/templates/shared/motion-presets";
 import {
+  NoirCallaSilhouette,
+  NoirCinemaCrestSeal,
   NoirCinemaStill,
   NoirFilmRule,
+  NoirFilmSprocketMark,
   NoirLightLeak,
+  NoirLightLeakCorner,
+  NoirSilkRibbonSwirl,
   NoirTimecodeBadge,
 } from "./NoirMotifs";
 
@@ -56,9 +61,21 @@ export function NoirStory(props: TemplateStoryProps) {
         opacityClass="opacity-22"
       />
 
+      <NoirSilkRibbonSwirl
+        float
+        className="nr-edge-orn hidden lg:block absolute top-0 right-4 w-24 h-auto opacity-32 z-[1]"
+      />
+      <NoirCallaSilhouette
+        float
+        className="nr-edge-orn hidden lg:block absolute bottom-10 left-4 w-24 h-auto opacity-28 z-[1]"
+      />
+
       <div className="relative z-10 nr-container">
         <TemplateReveal personality="noir" className="mb-12 sm:mb-16 max-w-2xl">
-          <NoirTimecodeBadge reel="REEL 04" label={sectionLabel} />
+          <div className="flex items-center gap-3">
+            <NoirTimecodeBadge reel="REEL 04" label={sectionLabel} />
+            <NoirFilmSprocketMark corner="tr" className="w-8 h-auto opacity-45" />
+          </div>
           <h2 className="nr-display text-[clamp(2.35rem,5vw,3.9rem)] text-[var(--nr-ivory-bright)] mt-4">
             Babak demi Babak
           </h2>
@@ -153,9 +170,17 @@ export function NoirGallery(props: TemplateGalleryProps) {
     <section
       id="gallery"
       data-kn-template-component="noir-gallery"
-      className="nr-section nr-surface-obsidian border-t border-[var(--nr-rule-soft)]"
+      className="nr-section nr-surface-obsidian border-t border-[var(--nr-rule-soft)] overflow-hidden"
     >
-      <div className="nr-container">
+      <NoirLightLeakCorner
+        corner="tr"
+        className="absolute top-0 right-0 w-[190px] sm:w-[270px] h-auto opacity-36 z-[1]"
+      />
+      <NoirFilmSprocketMark
+        corner="tl"
+        className="nr-edge-orn hidden md:block absolute top-10 left-4 w-16 h-auto opacity-35 z-[1]"
+      />
+      <div className="relative z-10 nr-container">
         <TemplateReveal personality="noir" className="mb-12 sm:mb-14 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <NoirTimecodeBadge reel="REEL 05" label={sectionLabel} />
@@ -299,9 +324,13 @@ export function NoirRSVP(props: TemplateRSVPProps) {
     <section
       id="rsvp"
       data-kn-template-component="noir-rsvp"
-      className="nr-section nr-surface-charcoal border-t border-[var(--nr-rule-soft)]"
+      className="nr-section nr-surface-charcoal border-t border-[var(--nr-rule-soft)] overflow-hidden"
     >
-      <div className="nr-container-narrow">
+      <NoirLightLeakCorner
+        corner="bl"
+        className="nr-edge-orn hidden sm:block absolute bottom-0 left-0 w-[210px] h-auto opacity-32 z-[1]"
+      />
+      <div className="relative z-10 nr-container-narrow">
         <TemplateReveal personality="noir" className="mb-10 sm:mb-12 text-center">
           <NoirTimecodeBadge reel="REEL 06" label={sectionLabel} />
           <h2 className="nr-display text-[clamp(2.3rem,5vw,3.75rem)] text-[var(--nr-ivory-bright)] mt-4">
@@ -315,6 +344,7 @@ export function NoirRSVP(props: TemplateRSVPProps) {
         </TemplateReveal>
 
         <div className="nr-frame-card p-6 sm:p-10">
+          <NoirCinemaCrestSeal className="absolute -top-5 right-4 sm:right-6 w-11 h-11 opacity-90 z-10" />
           {submitted ? (
             <div className="py-10 text-center space-y-3" role="status">
               <p className="nr-mono text-[10px] text-[var(--nr-accent-text)]">
@@ -492,9 +522,14 @@ export function NoirDigitalGift(props: TemplateDigitalGiftProps) {
     <section
       id="gift"
       data-kn-template-component="noir-digital-gift"
-      className="nr-section nr-surface-obsidian border-t border-[var(--nr-rule-soft)]"
+      className="nr-section nr-surface-obsidian border-t border-[var(--nr-rule-soft)] overflow-hidden"
     >
-      <div className="nr-container-narrow">
+      <NoirSilkRibbonSwirl
+        flip
+        float
+        className="nr-edge-orn hidden md:block absolute top-0 left-4 w-22 h-auto opacity-30 z-[1]"
+      />
+      <div className="relative z-10 nr-container-narrow">
         <TemplateReveal personality="noir" className="text-center mb-10">
           <NoirTimecodeBadge reel="REEL 07" label={sectionLabel} />
           <h2 className="nr-display text-[clamp(2.2rem,4.6vw,3.5rem)] text-[var(--nr-ivory-bright)] mt-4">
@@ -509,7 +544,8 @@ export function NoirDigitalGift(props: TemplateDigitalGiftProps) {
 
         {!isRevealed ? (
           <div className="nr-frame-card p-8 sm:p-10 text-center">
-            <Lock size={20} className="mx-auto text-[var(--nr-accent-text)] mb-4" aria-hidden="true" />
+            <NoirCinemaCrestSeal className="w-11 h-11 mx-auto mb-3.5 opacity-85" />
+            <Lock size={18} className="mx-auto text-[var(--nr-accent-text)] mb-3" aria-hidden="true" />
             <p className="nr-body text-[0.95rem] text-[var(--nr-silver)] mb-6">
               Detail rekening dan dompet digital disembunyikan demi privasi.
             </p>
@@ -621,7 +657,15 @@ export function NoirWishes(props: TemplateWishesProps) {
       data-kn-template-component="noir-wishes"
       className="nr-section nr-surface-charcoal border-t border-[var(--nr-rule-soft)] overflow-hidden"
     >
-      <div className="nr-container">
+      <NoirCallaSilhouette
+        float
+        className="nr-edge-orn hidden md:block absolute top-16 left-4 lg:left-8 w-24 h-auto opacity-30 z-[1]"
+      />
+      <NoirLightLeakCorner
+        corner="br"
+        className="absolute bottom-0 right-0 w-[200px] sm:w-[270px] h-auto opacity-32 z-[1]"
+      />
+      <div className="relative z-10 nr-container">
         <TemplateReveal personality="noir" className="mb-10 sm:mb-12 text-center">
           <NoirTimecodeBadge reel="REEL 08" label={sectionLabel} />
           <h2 className="nr-display text-[clamp(2.3rem,5vw,3.75rem)] text-[var(--nr-ivory-bright)] mt-4">
@@ -756,10 +800,26 @@ export function NoirClosing(props: TemplateClosingProps) {
           className="absolute inset-0 bg-gradient-to-b from-[#09070a]/88 via-[#09070a]/62 to-[#09070a]/96"
         />
         <NoirLightLeak opacity={0.28} />
+        <NoirLightLeakCorner
+          corner="tr"
+          float
+          className="absolute top-0 right-0 w-[210px] sm:w-[320px] h-auto opacity-48"
+        />
       </div>
+
+      <NoirCallaSilhouette
+        float
+        className="nr-edge-orn hidden md:block absolute bottom-12 left-4 lg:left-10 w-28 lg:w-36 h-auto opacity-45 z-[1]"
+      />
+      <NoirSilkRibbonSwirl
+        flip
+        float
+        className="nr-edge-orn hidden md:block absolute top-0 right-4 lg:right-10 w-24 lg:w-28 h-auto opacity-42 z-[1]"
+      />
 
       <div className="relative z-10 nr-container-narrow text-center">
         <TemplateReveal personality="noir">
+          <NoirCinemaCrestSeal className="w-12 h-12 mx-auto mb-5 opacity-90" />
           <p className="nr-mono text-[10px] text-[var(--nr-accent-text)] tracking-[0.26em]">
             {eyebrow}
           </p>

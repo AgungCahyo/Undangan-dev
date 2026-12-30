@@ -31,11 +31,15 @@ import { TemplateSectionBackdrop } from "@/src/templates/shared/motion-presets";
 import {
   ATELIER_EASE,
   ATELIER_VIEWPORT,
-  MinimalBotanicalCornerSpray,
   MinimalBotanicalReveal,
+  MinimalBotanicalSeal,
+  MinimalCallaLily,
   MinimalEucalyptusBranch,
+  MinimalGypsophilaSpray,
   MinimalIndexHeading,
+  MinimalJasmineCorner,
   MinimalWhiteOrchid,
+  MinimalWildflowerSprig,
   MinimalWindowLightShadow,
 } from "./MinimalMotifs";
 
@@ -73,20 +77,25 @@ export function MinimalCouple(props: TemplateCoupleProps) {
                 className="flex flex-col items-center text-center min-w-0"
               >
                 <article className="relative mi-paper-layer rounded-[12px] p-6 sm:p-9 w-full flex flex-col gap-5 items-center text-center">
-                  <MinimalBotanicalCornerSpray
+                  <MinimalJasmineCorner
                     corner={idx === 0 ? "tl" : "tr"}
-                    className={`hidden sm:block absolute -top-2 ${idx === 0 ? "-left-2" : "-right-2"} w-20 h-auto opacity-45`}
+                    className={`mi-edge-orn hidden sm:block absolute top-1 ${idx === 0 ? "left-1" : "right-1"} w-16 h-auto opacity-42`}
                   />
 
                   <p className="eyebrow">{person.roleLabel}</p>
 
                   <div className="relative w-full max-w-[238px] sm:max-w-[260px] mx-auto">
-                    <MinimalEucalyptusBranch
-                      flip={idx === 1}
-                      className={`hidden sm:block absolute bottom-1 ${
-                        idx === 0 ? "-left-12 -rotate-12" : "-right-12 rotate-12"
-                      } w-20 sm:w-24 h-auto opacity-80`}
-                    />
+                    {idx === 0 ? (
+                      <MinimalEucalyptusBranch
+                        sway
+                        className="mi-edge-orn hidden sm:block absolute bottom-1 -left-12 -rotate-12 w-20 sm:w-24 h-auto opacity-80"
+                      />
+                    ) : (
+                      <MinimalGypsophilaSpray
+                        sway
+                        className="mi-edge-orn hidden sm:block absolute bottom-1 -right-12 rotate-6 w-22 sm:w-26 h-auto opacity-80"
+                      />
+                    )}
                     <div
                       style={mediaCss.containerStyle}
                       className={`relative w-full overflow-hidden mi-arch-mask border border-[#8A806F]/38 p-1.5 bg-[#FAF8F2] ${
@@ -153,6 +162,8 @@ export function MinimalCouple(props: TemplateCoupleProps) {
                       </a>
                     </div>
                   )}
+
+                  <MinimalWildflowerSprig className="w-8 opacity-55 pt-1" />
                 </article>
               </MinimalBotanicalReveal>
             );
@@ -185,6 +196,8 @@ export function MinimalQuote(props: TemplateQuoteProps) {
       <div className="section-inner max-w-3xl relative z-[1]">
         <MinimalBotanicalReveal variant="breeze">
           <div className="relative mi-blind-emboss rounded-[12px] bg-[#FCFBF7]/86 px-6 py-10 sm:px-12 sm:py-14 text-center space-y-6">
+            <MinimalJasmineCorner corner="bl" className="hidden sm:block absolute bottom-1.5 left-1.5 w-14 opacity-36" />
+            <MinimalJasmineCorner corner="br" className="hidden sm:block absolute bottom-1.5 right-1.5 w-14 opacity-36" />
             <div className="flex justify-center">
               <MinimalWhiteOrchid className="w-16 sm:w-20 h-auto" />
             </div>
@@ -224,9 +237,11 @@ export function MinimalCountdown(props: TemplateCountdownProps) {
     <section
       id="countdown"
       data-kn-render-mode={renderMode}
-      className="section bg-[#FAF8F2] overflow-x-clip"
+      className="relative section bg-[#FAF8F2] overflow-x-clip"
     >
-      <div className="section-inner max-w-3xl text-center">
+      <MinimalCallaLily className="mi-edge-orn hidden lg:block absolute left-8 bottom-6 w-20 opacity-45 -rotate-6" />
+      <MinimalGypsophilaSpray className="mi-edge-orn hidden lg:block absolute right-8 top-10 w-24 opacity-40" />
+      <div className="section-inner max-w-3xl text-center relative z-[1]">
         {time === null ? (
           <div className="h-28" aria-hidden="true" />
         ) : time.isUnset ? (
@@ -235,7 +250,8 @@ export function MinimalCountdown(props: TemplateCountdownProps) {
           <p className="font-display text-3xl text-[#34352E]">{pastMessage}</p>
         ) : (
           <MinimalBotanicalReveal variant="gentle-scale" className="space-y-6">
-            <div className="space-y-1.5">
+            <div className="space-y-2 flex flex-col items-center">
+              <MinimalBotanicalSeal className="w-12 opacity-85" inView />
               <p className="eyebrow">Menuju Hari Bahagia</p>
               {displayDate && (
                 <p className="font-display italic text-xl text-[#59554B] break-words">{displayDate}</p>
@@ -379,6 +395,13 @@ export function MinimalEventDetails(props: TemplateEventDetailsProps) {
                       className="absolute -left-[25px] sm:-left-[37px] top-8 h-2.5 w-2.5 rounded-full bg-[#8A806F] ring-4 ring-[#EEE8DC]"
                     />
                   )}
+                  {(isCards || isTimeline) && (
+                    idx % 2 === 0 ? (
+                      <MinimalJasmineCorner corner="tr" className="hidden sm:block absolute top-1.5 right-1.5 w-12 opacity-36" />
+                    ) : (
+                      <MinimalCallaLily className="hidden sm:block absolute top-2 right-3 w-10 opacity-40" />
+                    )
+                  )}
                   <div className="space-y-1 min-w-0">
                     <span
                       data-kn-role="modern-index"
@@ -479,7 +502,9 @@ export function MinimalImageBreak({
     >
       <div className="section-inner max-w-5xl">
         <MinimalBotanicalReveal variant="breeze">
-          <div className="mi-paper-layer rounded-[12px] p-2.5 sm:p-3.5">
+          <div className="relative mi-paper-layer rounded-[12px] p-2.5 sm:p-3.5">
+            <MinimalJasmineCorner corner="tl" className="hidden sm:block absolute -top-3 -left-3 w-16 opacity-45 z-20" />
+            <MinimalBotanicalSeal className="hidden sm:block absolute -bottom-3 right-6 w-12 opacity-85 z-20" />
             <div
               style={containerStyle}
               className={`relative w-full overflow-hidden rounded-[8px] bg-[#EEE8DC] ${
@@ -527,9 +552,11 @@ export function MinimalGallery(props: TemplateGalleryProps) {
     <section
       id="gallery"
       data-kn-render-mode={renderMode}
-      className="section bg-[#FAF8F2] overflow-x-clip"
+      className="relative section bg-[#FAF8F2] overflow-x-clip"
     >
-      <div className="section-inner">
+      <MinimalGypsophilaSpray className="mi-edge-orn hidden lg:block absolute left-6 top-16 w-24 opacity-35" />
+      <MinimalCallaLily className="mi-edge-orn hidden lg:block absolute right-6 bottom-12 w-20 opacity-38" />
+      <div className="section-inner relative z-[1]">
         <MinimalIndexHeading eyebrow="Potret Kenangan" title={sectionLabel} motif="divider" />
 
         {gallery.length === 0 ? (

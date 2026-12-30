@@ -9,24 +9,27 @@ export const GARDEN_ASSETS = {
   pressedSprig: "/images/templates/garden-pressed-sprig.webp",
   specimenStamp: "/images/templates/garden-specimen-stamp.webp",
   paper: "/images/templates/garden-herbarium-paper.webp",
+  wildflowerStem: "/images/templates/the-garden/wildflower-stem.webp",
+  oliveSpecimen: "/images/templates/the-garden/olive-specimen.webp",
+  driedPetalScatter: "/images/templates/the-garden/dried-petal-scatter.webp",
+  stemTick: "/images/templates/the-garden/stem-tick.webp",
 } as const;
 
-export function GardenStemTick({ className = "w-7 h-5 text-[var(--gd-accent-decor)]" }: { className?: string }) {
+export function GardenStemTick({
+  className = "w-11 h-auto",
+}: {
+  className?: string;
+}) {
   return (
-    <svg
-      viewBox="0 0 36 22"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.2"
-      strokeLinecap="round"
+    <Image
+      src={GARDEN_ASSETS.stemTick}
+      alt=""
       aria-hidden="true"
-      className={className}
-    >
-      <path d="M2 18 C10 13, 19 8, 34 4" />
-      <path d="M12 13 C10 8, 7 6, 5 7" />
-      <path d="M20 9 C24 6, 28 7, 29 10" />
-      <path d="M22 8 C21 4, 18 3, 17 4" />
-    </svg>
+      width={420}
+      height={148}
+      unoptimized
+      className={`pointer-events-none select-none object-contain gd-ink-blend ${className}`}
+    />
   );
 }
 
@@ -75,6 +78,75 @@ export function GardenFernSpray({
       height={839}
       unoptimized
       className={`pointer-events-none select-none object-contain ${shouldSway ? "gd-breeze-sway" : ""} ${className}`}
+    />
+  );
+}
+
+export function GardenWildflowerStem({
+  className = "",
+  sway = false,
+}: {
+  className?: string;
+  sway?: boolean;
+}) {
+  const { disabled } = useTemplateMotion("garden");
+  const shouldSway = sway && !disabled;
+
+  return (
+    <Image
+      src={GARDEN_ASSETS.wildflowerStem}
+      alt=""
+      aria-hidden="true"
+      width={372}
+      height={720}
+      unoptimized
+      className={`pointer-events-none select-none object-contain ${shouldSway ? "gd-breeze-sway" : ""} ${className}`}
+    />
+  );
+}
+
+export function GardenOliveSpecimen({
+  className = "",
+  sway = false,
+}: {
+  className?: string;
+  sway?: boolean;
+}) {
+  const { disabled } = useTemplateMotion("garden");
+  const shouldSway = sway && !disabled;
+
+  return (
+    <Image
+      src={GARDEN_ASSETS.oliveSpecimen}
+      alt=""
+      aria-hidden="true"
+      width={389}
+      height={720}
+      unoptimized
+      className={`pointer-events-none select-none object-contain ${shouldSway ? "gd-breeze-sway" : ""} ${className}`}
+    />
+  );
+}
+
+export function GardenDriedPetalScatter({
+  className = "",
+  drift = false,
+}: {
+  className?: string;
+  drift?: boolean;
+}) {
+  const { disabled } = useTemplateMotion("garden");
+  const shouldDrift = drift && !disabled;
+
+  return (
+    <Image
+      src={GARDEN_ASSETS.driedPetalScatter}
+      alt=""
+      aria-hidden="true"
+      width={740}
+      height={360}
+      unoptimized
+      className={`pointer-events-none select-none object-contain ${shouldDrift ? "gd-petal-float" : ""} ${className}`}
     />
   );
 }

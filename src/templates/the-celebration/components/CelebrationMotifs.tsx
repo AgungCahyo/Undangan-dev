@@ -1,88 +1,128 @@
 "use client";
 
+import Image from "next/image";
+
+export const CELEBRATION_ASSETS = {
+  confettiCluster: "/images/templates/the-celebration/confetti-cluster.webp",
+  champagneRibbon: "/images/templates/the-celebration/champagne-ribbon.webp",
+  starburstBadge: "/images/templates/the-celebration/starburst-badge.webp",
+  sparkleMark: "/images/templates/the-celebration/sparkle-mark.webp",
+  partyToast: "/images/templates/celebration-party-toast.webp",
+  bouquet: "/images/templates/celebration-bouquet.webp",
+  cake: "/images/templates/celebration-cake.webp",
+} as const;
+
 export function CelebrationStarburst({
-  color = "#ffc928",
-  stroke = "#1c1815",
   className = "w-12 h-12",
-  points = 12,
 }: {
   color?: string;
   stroke?: string;
   className?: string;
   points?: number;
 }) {
-  const cx = 50;
-  const cy = 50;
-  const outerR = 45;
-  const innerR = 27;
-  const d = Array.from({ length: points * 2 }, (_, i) => {
-    const r = i % 2 === 0 ? outerR : innerR;
-    const angle = (Math.PI * i) / points - Math.PI / 2;
-    const x = cx + r * Math.cos(angle);
-    const y = cy + r * Math.sin(angle);
-    return `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
-  }).join(" ") + " Z";
-
   return (
-    <svg
-      viewBox="0 0 100 100"
-      className={className}
+    <Image
+      src={CELEBRATION_ASSETS.starburstBadge}
+      alt=""
       aria-hidden="true"
-      focusable="false"
-    >
-      <path d={d} fill={color} stroke={stroke} strokeWidth="3.5" strokeLinejoin="round" />
-    </svg>
+      width={420}
+      height={419}
+      unoptimized
+      className={`pointer-events-none select-none object-contain ${className}`}
+    />
   );
 }
 
 export function CelebrationSquiggle({
   color = "#e03e1a",
-  className = "w-28 h-5",
+  className = "w-24 h-4",
 }: {
   color?: string;
   className?: string;
 }) {
   return (
-    <svg
-      viewBox="0 0 140 24"
-      fill="none"
-      className={className}
+    <span
       aria-hidden="true"
-      focusable="false"
+      className={`inline-flex items-center gap-1.5 pointer-events-none select-none ${className}`}
     >
-      <path
-        d="M4 12 C16 2, 28 22, 40 12 C52 2, 64 22, 76 12 C88 2, 100 22, 112 12 C124 2, 130 16, 136 12"
-        stroke={color}
-        strokeWidth="4.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+      <span
+        className="h-1 flex-1 rounded-full"
+        style={{
+          background: `repeating-linear-gradient(125deg, ${color} 0px, ${color} 6px, transparent 6px, transparent 10px)`,
+        }}
       />
-    </svg>
+      <Image
+        src={CELEBRATION_ASSETS.sparkleMark}
+        alt=""
+        width={318}
+        height={320}
+        unoptimized
+        className="w-3.5 h-3.5 object-contain shrink-0"
+      />
+    </span>
   );
 }
 
 export function CelebrationSparkle({
-  color = "#b8296b",
   className = "w-6 h-6",
 }: {
   color?: string;
   className?: string;
 }) {
   return (
-    <svg
-      viewBox="0 0 40 40"
-      className={className}
+    <Image
+      src={CELEBRATION_ASSETS.sparkleMark}
+      alt=""
       aria-hidden="true"
-      focusable="false"
-    >
-      <path
-        d="M20 2 L24.5 15.5 L38 20 L24.5 24.5 L20 38 L15.5 24.5 L2 20 L15.5 15.5 Z"
-        fill={color}
-        stroke="#1c1815"
-        strokeWidth="2.5"
-        strokeLinejoin="round"
-      />
-    </svg>
+      width={318}
+      height={320}
+      unoptimized
+      className={`pointer-events-none select-none object-contain ${className}`}
+    />
+  );
+}
+
+export function CelebrationConfettiCluster({
+  className = "",
+  float = false,
+}: {
+  className?: string;
+  float?: boolean;
+}) {
+  return (
+    <Image
+      src={CELEBRATION_ASSETS.confettiCluster}
+      alt=""
+      aria-hidden="true"
+      width={740}
+      height={539}
+      unoptimized
+      className={`pointer-events-none select-none object-contain ${
+        float ? "cb-confetti-float" : ""
+      } ${className}`}
+    />
+  );
+}
+
+export function CelebrationChampagneRibbon({
+  className = "",
+  sway = false,
+}: {
+  className?: string;
+  sway?: boolean;
+}) {
+  return (
+    <Image
+      src={CELEBRATION_ASSETS.champagneRibbon}
+      alt=""
+      aria-hidden="true"
+      width={468}
+      height={680}
+      unoptimized
+      className={`pointer-events-none select-none object-contain ${
+        sway ? "cb-bow-sway" : ""
+      } ${className}`}
+    />
   );
 }
 
@@ -152,7 +192,7 @@ export function CelebrationPerforatedDivider({
           {label}
         </span>
       ) : (
-        <CelebrationSparkle color="#ffc928" className="w-5 h-5 shrink-0" />
+        <CelebrationSparkle className="w-5 h-5 shrink-0" />
       )}
       <span className={ruleClass} />
     </div>
@@ -174,7 +214,7 @@ export function CelebrationMarqueeRibbon({
             className="inline-flex items-center gap-4 cb-mono text-[0.75rem] font-bold tracking-[0.14em] whitespace-nowrap"
           >
             <span>{text}</span>
-            <CelebrationSparkle color={idx % 2 === 0 ? "#e03e1a" : "#1b7a5c"} className="w-4 h-4 shrink-0" />
+            <CelebrationSparkle className="w-4 h-4 shrink-0" />
           </span>
         ))}
       </div>

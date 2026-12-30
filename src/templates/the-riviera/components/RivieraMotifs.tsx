@@ -2,6 +2,16 @@
 
 import Image from "next/image";
 
+export const RIVIERA_ASSETS = {
+  lemonBranch: "/images/templates/riviera-lemon-branch.webp",
+  sunEmblem: "/images/templates/riviera-sun-emblem.webp",
+  amalfiVilla: "/images/templates/riviera-amalfi-villa.webp",
+  majolicaCorner: "/images/templates/the-riviera/majolica-corner.webp",
+  citrusBlossomRight: "/images/templates/the-riviera/citrus-blossom-right.webp",
+  coastalShellStamp: "/images/templates/the-riviera/coastal-shell-stamp.webp",
+  waveCrestDivider: "/images/templates/the-riviera/wave-crest-divider.webp",
+} as const;
+
 export function RivieraLemonBranch({
   className = "",
   sway = false,
@@ -13,12 +23,13 @@ export function RivieraLemonBranch({
 }) {
   return (
     <Image
-      src="/images/templates/riviera-lemon-branch.webp"
+      src={RIVIERA_ASSETS.lemonBranch}
       alt=""
       aria-hidden="true"
       width={640}
       height={815}
       priority={priority}
+      unoptimized
       className={`pointer-events-none select-none object-contain ${
         sway ? "rv-tide-sway" : ""
       } ${className}`}
@@ -26,22 +37,83 @@ export function RivieraLemonBranch({
   );
 }
 
-export function RivieraSunEmblem({
+export function RivieraCitrusBlossom({
   className = "",
+  sway = false,
   priority = false,
 }: {
   className?: string;
+  sway?: boolean;
   priority?: boolean;
 }) {
   return (
     <Image
-      src="/images/templates/riviera-sun-emblem.webp"
+      src={RIVIERA_ASSETS.citrusBlossomRight}
+      alt=""
+      aria-hidden="true"
+      width={602}
+      height={720}
+      priority={priority}
+      unoptimized
+      className={`pointer-events-none select-none object-contain ${
+        sway ? "rv-blossom-sway" : ""
+      } ${className}`}
+    />
+  );
+}
+
+export function RivieraMajolicaCorner({
+  className = "",
+  flip = "none",
+  priority = false,
+}: {
+  className?: string;
+  flip?: "none" | "x" | "y" | "xy";
+  priority?: boolean;
+}) {
+  const flipClass =
+    flip === "x"
+      ? "-scale-x-100"
+      : flip === "y"
+        ? "-scale-y-100"
+        : flip === "xy"
+          ? "-scale-x-100 -scale-y-100"
+          : "";
+  return (
+    <Image
+      src={RIVIERA_ASSETS.majolicaCorner}
+      alt=""
+      aria-hidden="true"
+      width={676}
+      height={680}
+      priority={priority}
+      unoptimized
+      className={`pointer-events-none select-none object-contain ${flipClass} ${className}`}
+    />
+  );
+}
+
+export function RivieraSunEmblem({
+  className = "",
+  priority = false,
+  drift = false,
+}: {
+  className?: string;
+  priority?: boolean;
+  drift?: boolean;
+}) {
+  return (
+    <Image
+      src={RIVIERA_ASSETS.sunEmblem}
       alt=""
       aria-hidden="true"
       width={560}
       height={460}
       priority={priority}
-      className={`pointer-events-none select-none object-contain ${className}`}
+      unoptimized
+      className={`pointer-events-none select-none object-contain ${
+        drift ? "rv-sun-drift" : ""
+      } ${className}`}
     />
   );
 }
@@ -55,11 +127,12 @@ export function RivieraAmalfiVilla({
 }) {
   return (
     <Image
-      src="/images/templates/riviera-amalfi-villa.webp"
+      src={RIVIERA_ASSETS.amalfiVilla}
       alt="Ilustrasi tebing pesisir Mediterranean Amalfi"
       width={960}
       height={680}
       priority={priority}
+      unoptimized
       className={`pointer-events-none select-none object-cover ${className}`}
     />
   );
@@ -69,90 +142,46 @@ export function RivieraMajolicaRibbon({ className = "" }: { className?: string }
   return <div aria-hidden="true" className={`rv-majolica-strip ${className}`} />;
 }
 
-export function RivieraWaveRule({ className = "w-28 h-5" }: { className?: string }) {
+export function RivieraWaveRule({ className = "w-28 h-auto" }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 140 24"
-      fill="none"
+    <Image
+      src={RIVIERA_ASSETS.waveCrestDivider}
+      alt=""
       aria-hidden="true"
-      className={className}
-    >
-      <path
-        d="M4 12 C20 5, 36 19, 52 12 C62 8, 66 12, 70 12 C74 12, 78 8, 88 12 C104 19, 120 5, 136 12"
-        stroke="currentColor"
-        strokeWidth="1.25"
-        strokeLinecap="round"
-      />
-      <path
-        d="M70 5.5 L75 12 L70 18.5 L65 12 Z"
-        stroke="var(--rv-terra)"
-        strokeWidth="1.15"
-        fill="var(--rv-limestone)"
-      />
-    </svg>
+      width={760}
+      height={402}
+      unoptimized
+      className={`pointer-events-none select-none object-contain rv-ink-blend ${className}`}
+    />
   );
 }
 
 export function RivieraPostmarkStamp({
-  label = "COSTIERA",
-  subLabel = "AMALFI",
+  label,
+  subLabel,
   className = "",
 }: {
   label?: string;
   subLabel?: string;
   className?: string;
 }) {
+  const caption = [label, subLabel].filter(Boolean).join(" · ");
   return (
-    <svg
-      viewBox="0 0 112 112"
-      fill="none"
+    <span
       aria-hidden="true"
-      className={`pointer-events-none select-none ${className}`}
+      className={`pointer-events-none select-none inline-flex flex-col items-center justify-center ${className}`}
     >
-      <circle
-        cx="56"
-        cy="56"
-        r="49"
-        stroke="currentColor"
-        strokeWidth="1.2"
-        strokeDasharray="3 3"
+      <Image
+        src={RIVIERA_ASSETS.coastalShellStamp}
+        alt=""
+        width={478}
+        height={480}
+        unoptimized
+        className="w-full h-full object-contain rv-ink-blend"
       />
-      <circle cx="56" cy="56" r="39" stroke="currentColor" strokeWidth="1" />
-      <path d="M12 48 H100 M12 64 H100" stroke="currentColor" strokeWidth="0.9" opacity="0.65" />
-      <text
-        x="56"
-        y="34"
-        textAnchor="middle"
-        fill="currentColor"
-        fontSize="8"
-        letterSpacing="2.2"
-        fontFamily="monospace"
-      >
-        {label.slice(0, 12)}
-      </text>
-      <text
-        x="56"
-        y="59"
-        textAnchor="middle"
-        fill="currentColor"
-        fontSize="9.5"
-        fontWeight="600"
-        letterSpacing="2"
-        fontFamily="monospace"
-      >
-        {subLabel.slice(0, 10)}
-      </text>
-      <text
-        x="56"
-        y="83"
-        textAnchor="middle"
-        fill="currentColor"
-        fontSize="7"
-        letterSpacing="2"
-        fontFamily="monospace"
-      >
-        EDITIO · RIVIERA
-      </text>
-    </svg>
+      {caption && (
+        <span className="sr-only">{caption}</span>
+      )}
+    </span>
   );
 }

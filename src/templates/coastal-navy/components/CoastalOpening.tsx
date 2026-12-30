@@ -128,12 +128,8 @@ export function CoastalOpening(props: TemplateOpeningProps) {
               ? false
               : { opacity: 0.25, clipPath: "inset(18% 0% 0% 0% round 9999px 9999px 4px 4px)" }
           }
-          animate={
-            staticMode
-              ? undefined
-              : { opacity: 1, clipPath: "inset(0% 0% 0% 0% round 9999px 9999px 4px 4px)" }
-          }
-          transition={{ duration: 1.05, delay: 0.28, ease: OCEAN_EASE }}
+          animate={{ opacity: 1, clipPath: "inset(0% 0% 0% 0% round 9999px 9999px 4px 4px)" }}
+          transition={staticMode ? { duration: 0 } : { duration: 1.05, delay: 0.28, ease: OCEAN_EASE }}
           className="relative aspect-[3/4] w-full overflow-hidden cn-arch-mask bg-[#132B43] shadow-[0_24px_60px_-20px_rgba(3,9,18,0.9)]"
         >
           {hasCoverImage ? (
@@ -179,8 +175,8 @@ export function CoastalOpening(props: TemplateOpeningProps) {
       {/* Delicate top metadata bar (unboxed hairline — no heavy opaque rectangle) */}
       <motion.div
         initial={staticMode ? false : { opacity: 0, y: -6 }}
-        animate={staticMode ? undefined : { opacity: 1, y: 0 }}
-        transition={{ duration: 0.7, delay: 0.05, ease: OCEAN_EASE }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={staticMode ? { duration: 0 } : { duration: 0.7, delay: 0.05, ease: OCEAN_EASE }}
         className="w-full shrink-0 border-b border-[var(--cn-gold)]/28 pb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[10px] sm:text-[11px] uppercase tracking-[0.18em] sm:tracking-[0.28em] text-[var(--cn-gold)]"
         style={{ fontFamily: "var(--kn-tpl-font-accent)" }}
       >
@@ -212,8 +208,8 @@ export function CoastalOpening(props: TemplateOpeningProps) {
           {showMonogram && (
             <motion.span
               initial={staticMode ? false : { opacity: 0 }}
-              animate={staticMode ? undefined : { opacity: 1 }}
-              transition={{ duration: 0.45, delay: 0.14, ease: OCEAN_EASE }}
+              animate={{ opacity: 1 }}
+              transition={staticMode ? { duration: 0 } : { duration: 0.45, delay: 0.14, ease: OCEAN_EASE }}
               style={{ fontFamily: "var(--kn-tpl-font-accent)" }}
               className="inline-flex items-center px-3.5 py-1 border-y border-[var(--cn-gold)]/45 text-[11px] uppercase tracking-[0.32em] text-[var(--cn-gold)]"
             >
@@ -228,24 +224,24 @@ export function CoastalOpening(props: TemplateOpeningProps) {
           >
             <motion.span
               initial={staticMode ? false : { opacity: 0, y: 10 }}
-              animate={staticMode ? undefined : { opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, delay: 0.18, ease: OCEAN_EASE }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={staticMode ? { duration: 0 } : { duration: 0.55, delay: 0.18, ease: OCEAN_EASE }}
               className="inline-block"
             >
               {brideHeading}
             </motion.span>
             <motion.span
               initial={staticMode ? false : { opacity: 0, scale: 0.88 }}
-              animate={staticMode ? undefined : { opacity: 1, scale: 1 }}
-              transition={{ duration: 0.45, delay: 0.24, ease: OCEAN_EASE }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={staticMode ? { duration: 0 } : { duration: 0.45, delay: 0.24, ease: OCEAN_EASE }}
               className="inline-block mx-2.5 sm:mx-3.5 italic text-[var(--cn-gold)] font-light"
             >
               &amp;
             </motion.span>
             <motion.span
               initial={staticMode ? false : { opacity: 0, y: 10 }}
-              animate={staticMode ? undefined : { opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, delay: 0.28, ease: OCEAN_EASE }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={staticMode ? { duration: 0 } : { duration: 0.55, delay: 0.28, ease: OCEAN_EASE }}
               className="inline-block"
             >
               {groomHeading}
@@ -255,8 +251,8 @@ export function CoastalOpening(props: TemplateOpeningProps) {
           {showFlourish && (
             <motion.div
               initial={staticMode ? false : { opacity: 0, scaleX: 0.7 }}
-              animate={staticMode ? undefined : { opacity: 1, scaleX: 1 }}
-              transition={{ duration: 0.5, delay: 0.32, ease: OCEAN_EASE }}
+              animate={{ opacity: 1, scaleX: 1 }}
+              transition={staticMode ? { duration: 0 } : { duration: 0.5, delay: 0.32, ease: OCEAN_EASE }}
               className={isEditorial ? "md:self-start" : "mx-auto"}
             >
               <CoastalHorizonRule variant="pearl" />
@@ -266,8 +262,8 @@ export function CoastalOpening(props: TemplateOpeningProps) {
           {showGuestName && (
             <motion.div
               initial={staticMode ? false : { opacity: 0, y: 8 }}
-              animate={staticMode ? undefined : { opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.36, ease: OCEAN_EASE }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={staticMode ? { duration: 0 } : { duration: 0.5, delay: 0.36, ease: OCEAN_EASE }}
               className={`border-y border-[var(--cn-gold)]/28 px-5 py-2 sm:py-2.5 max-w-full sm:max-w-sm ${
                 isEditorial ? "md:px-0" : ""
               }`}
@@ -289,8 +285,8 @@ export function CoastalOpening(props: TemplateOpeningProps) {
             onClick={handleEnter}
             aria-label="Buka undangan"
             initial={staticMode ? false : { opacity: 0, y: 8 }}
-            animate={staticMode ? undefined : { opacity: 1, y: 0 }}
-            transition={{ duration: 0.52, delay: 0.42, ease: OCEAN_EASE }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={staticMode ? { duration: 0 } : { duration: 0.52, delay: 0.42, ease: OCEAN_EASE }}
             className="btn-editorial-filled w-auto max-w-full min-h-[46px] px-8 sm:px-10 py-3 mt-1 cursor-pointer text-center break-words"
           >
             {resolvedCover.openHint ?? "Buka Undangan"}

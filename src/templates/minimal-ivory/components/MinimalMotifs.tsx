@@ -386,8 +386,8 @@ export function MinimalOrganicArchOutline({
     <motion.div
       aria-hidden="true"
       initial={shouldAnimate ? { opacity: 0.25, scale: 0.96 } : false}
-      animate={shouldAnimate ? { opacity: 1, scale: 1 } : undefined}
-      transition={shouldAnimate ? { duration: 1.0, delay, ease: ATELIER_EASE } : undefined}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={shouldAnimate ? { duration: 1.0, delay, ease: ATELIER_EASE } : { duration: 0 }}
       className="pointer-events-none absolute -inset-2 sm:-inset-3 z-10 mi-arch-mask border border-[var(--mi-taupe)]/55"
     >
       <div className="absolute inset-[5px] mi-arch-mask border border-[var(--mi-taupe)]/26" />

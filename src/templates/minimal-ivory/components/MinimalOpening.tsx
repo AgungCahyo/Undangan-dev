@@ -92,8 +92,8 @@ export function MinimalOpening(props: TemplateOpeningProps) {
       {/* Delicate top editorial row */}
       <motion.div
         initial={staticMode ? false : { opacity: 0, y: -6 }}
-        animate={staticMode ? undefined : { opacity: 1, y: 0 }}
-        transition={{ duration: 0.72, delay: 0.05, ease: ATELIER_EASE }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={staticMode ? { duration: 0 } : { duration: 0.72, delay: 0.05, ease: ATELIER_EASE }}
         className="w-full flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-[#8A806F]/24 pb-2 sm:pb-3.5 text-[10px] sm:text-[11px] font-body uppercase tracking-[0.18em] sm:tracking-[0.2em] text-[#8A806F]"
       >
         <span style={secondaryTextStyle}>{resolvedCover.label || "Undangan Pernikahan"}</span>
@@ -134,12 +134,8 @@ export function MinimalOpening(props: TemplateOpeningProps) {
                   ? false
                   : { opacity: 0.25, clipPath: "inset(14% 0% 0% 0% round 9999px 9999px 6px 6px)" }
               }
-              animate={
-                staticMode
-                  ? undefined
-                  : { opacity: 1, clipPath: "inset(0% 0% 0% 0% round 9999px 9999px 6px 6px)" }
-              }
-              transition={{ duration: 1.08, delay: 0.26, ease: ATELIER_EASE }}
+              animate={{ opacity: 1, clipPath: "inset(0% 0% 0% 0% round 9999px 9999px 6px 6px)" }}
+              transition={staticMode ? { duration: 0 } : { duration: 1.08, delay: 0.26, ease: ATELIER_EASE }}
               className="relative aspect-[3/4] w-full overflow-hidden mi-arch-mask bg-[#EEE8DC] shadow-[0_24px_48px_-28px_rgba(52,53,46,0.34)]"
             >
               {hasCoverImage ? (
@@ -179,8 +175,8 @@ export function MinimalOpening(props: TemplateOpeningProps) {
           {showMonogram && (
             <motion.span
               initial={staticMode ? false : { opacity: 0 }}
-              animate={staticMode ? undefined : { opacity: 1 }}
-              transition={{ duration: 0.45, delay: 0.14, ease: ATELIER_EASE }}
+              animate={{ opacity: 1 }}
+              transition={staticMode ? { duration: 0 } : { duration: 0.45, delay: 0.14, ease: ATELIER_EASE }}
               className="inline-flex items-center px-3 py-1 border-y border-[#8A806F]/36 font-display italic text-sm tracking-[0.22em] text-[#8A806F]"
             >
               {monogram}
@@ -194,24 +190,24 @@ export function MinimalOpening(props: TemplateOpeningProps) {
           >
             <motion.span
               initial={staticMode ? false : { opacity: 0, y: 10 }}
-              animate={staticMode ? undefined : { opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, delay: 0.18, ease: ATELIER_EASE }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={staticMode ? { duration: 0 } : { duration: 0.55, delay: 0.18, ease: ATELIER_EASE }}
               className="inline sm:block"
             >
               {brideHeading}
             </motion.span>
             <motion.span
               initial={staticMode ? false : { opacity: 0, scale: 0.88 }}
-              animate={staticMode ? undefined : { opacity: 1, scale: 1 }}
-              transition={{ duration: 0.45, delay: 0.24, ease: ATELIER_EASE }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={staticMode ? { duration: 0 } : { duration: 0.45, delay: 0.24, ease: ATELIER_EASE }}
               className="inline sm:block italic text-[#8A806F] font-light text-[0.76em] mx-2 sm:mx-0 sm:my-0.5"
             >
               &amp;
             </motion.span>
             <motion.span
               initial={staticMode ? false : { opacity: 0, y: 10 }}
-              animate={staticMode ? undefined : { opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, delay: 0.28, ease: ATELIER_EASE }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={staticMode ? { duration: 0 } : { duration: 0.55, delay: 0.28, ease: ATELIER_EASE }}
               className="inline sm:block"
             >
               {groomHeading}
@@ -221,8 +217,8 @@ export function MinimalOpening(props: TemplateOpeningProps) {
           {showFlourish && (
             <motion.div
               initial={staticMode ? false : { opacity: 0, scaleX: 0.7 }}
-              animate={staticMode ? undefined : { opacity: 1, scaleX: 1 }}
-              transition={{ duration: 0.5, delay: 0.32, ease: ATELIER_EASE }}
+              animate={{ opacity: 1, scaleX: 1 }}
+              transition={staticMode ? { duration: 0 } : { duration: 0.5, delay: 0.32, ease: ATELIER_EASE }}
             >
               <MinimalHandDrawnDivider />
             </motion.div>
@@ -231,8 +227,8 @@ export function MinimalOpening(props: TemplateOpeningProps) {
           {showGuestName && (
             <motion.div
               initial={staticMode ? false : { opacity: 0, y: 8 }}
-              animate={staticMode ? undefined : { opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.36, ease: ATELIER_EASE }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={staticMode ? { duration: 0 } : { duration: 0.5, delay: 0.36, ease: ATELIER_EASE }}
               className="border-t border-[#8A806F]/28 pt-2.5 sm:pt-3.5 w-full max-w-sm"
             >
               <p
@@ -255,8 +251,8 @@ export function MinimalOpening(props: TemplateOpeningProps) {
             onClick={handleEnter}
             aria-label="Buka undangan"
             initial={staticMode ? false : { opacity: 0, y: 8 }}
-            animate={staticMode ? undefined : { opacity: 1, y: 0 }}
-            transition={{ duration: 0.52, delay: 0.42, ease: ATELIER_EASE }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={staticMode ? { duration: 0 } : { duration: 0.52, delay: 0.42, ease: ATELIER_EASE }}
             className="btn-editorial-filled w-auto max-w-full min-h-[46px] px-8 sm:px-10 py-3 cursor-pointer"
           >
             <span>Buka Undangan</span>

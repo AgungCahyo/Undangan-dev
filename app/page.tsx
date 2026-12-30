@@ -185,7 +185,7 @@ export default async function KalaNikahHomePage() {
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={resolvePreviewImageUrl("/images/templates/thumb-editorial-gold.jpg", 384)}
+                    src={resolvePreviewImageUrl("/images/templates/thumb-editorial-gold.jpg?v=20261230", 384)}
                     alt="Pratinjau desain Editorial Gold"
                     width={384}
                     height={560}
@@ -205,7 +205,7 @@ export default async function KalaNikahHomePage() {
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={resolvePreviewImageUrl("/images/templates/thumb-the-letter.jpg", 384)}
+                    src={resolvePreviewImageUrl("/images/templates/thumb-the-letter.jpg?v=20261230", 384)}
                     alt="Pratinjau desain The Letter"
                     width={384}
                     height={560}

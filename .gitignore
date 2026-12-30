@@ -40,3 +40,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# generated QA & Playwright artifacts
+/test-results/
+/remediation-shots/
+/tests/e2e/artifacts/
+*.zip
+

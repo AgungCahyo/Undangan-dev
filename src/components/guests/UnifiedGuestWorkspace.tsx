@@ -698,7 +698,7 @@ export function UnifiedGuestWorkspace({
                       maxLength={120}
                       value={quickName}
                       onChange={(e) => setQuickName(e.target.value)}
-                      placeholder="Nama tamu (mis. Budi Santoso & Keluarga)"
+                      placeholder="Nama tamu (mis. Budi Santoso)"
                       className="ws-input !text-base sm:!text-sm flex-1 min-h-[44px]"
                     />
                     <button
@@ -788,7 +788,7 @@ export function UnifiedGuestWorkspace({
                         onChange={(e) =>
                           setBulkDuplicateMode(e.target.value as "skip" | "allow_duplicate_name")
                         }
-                        className="border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 min-h-[44px] sm:min-h-0 !text-base sm:!text-xs"
+                        className="w-full sm:w-auto max-w-full min-w-0 border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 min-h-[44px] sm:min-h-0 !text-base sm:!text-xs"
                       >
                         <option value="skip">Lewati nama duplikat</option>
                         <option value="allow_duplicate_name">Buat tautan terpisah</option>
@@ -832,7 +832,7 @@ export function UnifiedGuestWorkspace({
                     aria-label="Filter grup tamu"
                     value={groupFilter}
                     onChange={(e) => setGroupFilter(e.target.value)}
-                    className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 min-h-[44px] sm:min-h-[42px] font-body !text-base sm:!text-xs"
+                    className="flex-1 min-w-[140px] max-w-full sm:flex-none sm:w-auto rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 min-h-[44px] sm:min-h-[42px] font-body !text-base sm:!text-xs"
                   >
                     <option value="all">Semua Grup</option>
                     {availableGroups.map((grp) => (
@@ -846,7 +846,7 @@ export function UnifiedGuestWorkspace({
                   aria-label="Filter pihak keluarga"
                   value={sideFilter}
                   onChange={(e) => setSideFilter(e.target.value as "all" | "groom" | "bride")}
-                  className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 min-h-[44px] sm:min-h-[42px] font-body !text-base sm:!text-xs"
+                  className="flex-1 min-w-[140px] max-w-full sm:flex-none sm:w-auto rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 min-h-[44px] sm:min-h-[42px] font-body !text-base sm:!text-xs"
                 >
                   <option value="all">Semua Pihak</option>
                   <option value="groom">Pihak Pria</option>
@@ -856,7 +856,7 @@ export function UnifiedGuestWorkspace({
                   aria-label="Filter status berbagi"
                   value={shareFilter}
                   onChange={(e) => setShareFilter(e.target.value as "all" | GuestShareState)}
-                  className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 min-h-[44px] sm:min-h-[42px] font-body !text-base sm:!text-xs"
+                  className="flex-1 min-w-[140px] max-w-full sm:flex-none sm:w-auto rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 min-h-[44px] sm:min-h-[42px] font-body !text-base sm:!text-xs"
                 >
                   <option value="all">Semua Berbagi</option>
                   <option value="not_shared">Belum dibagikan</option>
@@ -1132,10 +1132,10 @@ export function UnifiedGuestWorkspace({
                       <article key={idKey} className="p-4 space-y-3">
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
-                            <p className="font-body text-base font-semibold text-[var(--text-primary)] leading-snug">
+                            <p className="font-body text-base font-semibold text-[var(--text-primary)] leading-snug break-words">
                               {guest.name}
                             </p>
-                            <p className="font-body text-xs text-[var(--text-tertiary)] tabular-nums mt-0.5">
+                            <p className="font-body text-xs text-[var(--text-tertiary)] tabular-nums mt-0.5 break-words">
                               {SHARE_STATE_LABELS[guest.share_state]} ·{" "}
                               {guest.views > 0 ? `${guest.views}× dibuka` : "Belum dibuka"}
                               {capabilities.canViewRsvp && (
@@ -1164,7 +1164,7 @@ export function UnifiedGuestWorkspace({
                               aria-label={`Pilih ${guest.name}`}
                               checked={selectedIds.has(idKey)}
                               onChange={() => toggleSelectOne(idKey)}
-                              className="h-5 w-5 accent-[var(--accent)] mt-1"
+                              className="h-5 w-5 accent-[var(--accent)] mt-1 shrink-0"
                             />
                           )}
                         </div>
@@ -1174,7 +1174,7 @@ export function UnifiedGuestWorkspace({
                               <button
                                 type="button"
                                 onClick={() => void handleCopyInvite(guest)}
-                                className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 border border-[var(--border)] font-body text-xs text-[var(--text-primary)]"
+                                className="flex-1 min-w-[110px] min-h-[44px] px-2.5 inline-flex items-center justify-center gap-1.5 border border-[var(--border)] font-body text-xs text-[var(--text-primary)] whitespace-nowrap"
                               >
                                 <Copy size={13} aria-hidden="true" />
                                 {copiedId === idKey ? "Disalin" : "Salin Link"}
@@ -1182,7 +1182,7 @@ export function UnifiedGuestWorkspace({
                               <button
                                 type="button"
                                 onClick={() => handleOpenWhatsApp(guest)}
-                                className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 border border-[var(--border-subtle)] font-body text-xs text-[var(--text-secondary)]"
+                                className="flex-1 min-w-[110px] min-h-[44px] px-2.5 inline-flex items-center justify-center gap-1.5 border border-[var(--border-subtle)] font-body text-xs text-[var(--text-secondary)] whitespace-nowrap"
                               >
                                 <MessageCircle size={13} aria-hidden="true" />
                                 WhatsApp

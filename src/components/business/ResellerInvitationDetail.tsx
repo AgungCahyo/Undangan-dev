@@ -367,7 +367,7 @@ export function ResellerInvitationDetail({
               <button
                 type="button"
                 onClick={() => onOpenCreateLink(inv)}
-                className="text-xs font-semibold text-[var(--ws-primary)] underline underline-offset-4"
+                className="inline-flex items-center min-h-[44px] sm:min-h-0 px-2 text-xs font-semibold text-[var(--ws-primary)] underline underline-offset-4"
               >
                 Buat tautan pertama
               </button>
@@ -391,20 +391,31 @@ export function ResellerInvitationDetail({
                     />
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ws-text-muted)] tabular-nums">
-                    <span>
-                      {link.expiryMode === "event_plus_30"
-                        ? `Acara +30h (s.d. ${formatIdDateShort(link.expiresAt)})`
-                        : `Berakhir ${formatIdDateShort(link.expiresAt)}`}
-                      {link.lastUsedAt
-                        ? ` · Dibuka ${formatIdDateTimeShort(link.lastUsedAt)}`
-                        : " · Belum dibuka"}
+                    <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                      <span>
+                        {link.expiryMode === "event_plus_30"
+                          ? `Acara +30h (s.d. ${formatIdDateShort(link.expiresAt)})`
+                          : `Berakhir ${formatIdDateShort(link.expiresAt)}`}
+                        {link.lastUsedAt
+                          ? ` · Dibuka ${formatIdDateTimeShort(link.lastUsedAt)}`
+                          : " · Belum dibuka"}
+                      </span>
+                      {link.submittedAt ? (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="inline-flex items-center gap-1 text-[var(--status-success)] font-medium">
+                            <Check size={12} aria-hidden="true" />
+                            Klien selesai mengisi ({formatIdDateTimeShort(link.submittedAt)})
+                          </span>
+                        </>
+                      ) : null}
                     </span>
                     {link.active ? (
                       <button
                         type="button"
                         disabled={revokingLinkId === link.id}
                         onClick={() => onRevokeLink(link)}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-[var(--status-error)] hover:underline disabled:opacity-50"
+                        className="inline-flex items-center gap-1 min-h-[44px] sm:min-h-0 px-1 text-xs font-medium text-[var(--status-error)] hover:underline disabled:opacity-50"
                       >
                         <Trash2 size={12} aria-hidden="true" />
                         {revokingLinkId === link.id ? "Mencabut..." : "Cabut"}

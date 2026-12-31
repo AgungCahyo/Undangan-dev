@@ -179,7 +179,7 @@ export function GuestImportModal({
             </div>
 
             {dupCount > 0 && (
-              <fieldset className="space-y-2">
+              <fieldset className="space-y-2 min-w-0 w-full">
                 <legend className="font-body text-xs font-medium text-[var(--text-primary)]">
                   Penanganan Nama yang Sama
                 </legend>
@@ -263,7 +263,7 @@ export function GuestImportModal({
           </p>
         )}
 
-        <div className="flex items-center justify-end gap-3 pt-3 border-t border-[var(--border-subtle)]">
+        <div className="flex flex-wrap items-center justify-end gap-2.5 sm:gap-3 pt-3 border-t border-[var(--border-subtle)]">
           <button
             type="button"
             disabled={submitting}

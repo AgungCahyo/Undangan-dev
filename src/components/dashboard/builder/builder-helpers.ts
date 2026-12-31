@@ -22,6 +22,7 @@ export function formatIndonesianDisplayDate(dateISO: string): string {
   const parsed = new Date(`${dateISO}T12:00:00+07:00`);
   if (Number.isNaN(parsed.getTime())) return dateISO;
   return parsed.toLocaleDateString("id-ID", {
+    timeZone: "Asia/Jakarta",
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -32,7 +33,10 @@ export function formatIndonesianDayName(dateISO: string): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateISO)) return "";
   const parsed = new Date(`${dateISO}T12:00:00+07:00`);
   if (Number.isNaN(parsed.getTime())) return "";
-  return parsed.toLocaleDateString("id-ID", { weekday: "long" });
+  return parsed.toLocaleDateString("id-ID", {
+    timeZone: "Asia/Jakarta",
+    weekday: "long",
+  });
 }
 
 export function initialFromName(name: string, fallback: string): string {

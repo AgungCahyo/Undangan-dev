@@ -115,7 +115,7 @@ export function GuestRsvpSettingsCard({
               setDeadlineDate(e.target.value);
               setFeedback(null);
             }}
-            className="ws-input min-h-[44px] !text-base sm:!text-sm"
+            className="ws-input min-h-[44px] w-full max-w-full min-w-0 !text-base sm:!text-sm"
           />
         </label>
 

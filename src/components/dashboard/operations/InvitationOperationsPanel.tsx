@@ -429,10 +429,10 @@ export function InvitationOperationsPanel({
   }, [photos]);
 
   return (
-    <div className="kn-workspace space-y-6">
+    <div className="kn-workspace space-y-4 sm:space-y-6">
       <nav
         aria-label="Operasional undangan"
-        className="flex items-center gap-1.5 overflow-x-auto border-b border-[var(--border-subtle)] pb-3.5"
+        className="flex items-center gap-1.5 overflow-x-auto border-b border-[var(--border-subtle)] pb-2.5 sm:pb-3.5"
       >
         {(
           [
@@ -448,7 +448,7 @@ export function InvitationOperationsPanel({
             key={key}
             type="button"
             onClick={() => handleSelectTab(key)}
-            className={`inline-flex items-center gap-2 whitespace-nowrap shrink-0 min-h-[44px] sm:min-h-[40px] px-3.5 py-2 rounded-[10px] font-body text-xs font-medium border transition-colors ${
+            className={`inline-flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 min-h-[40px] px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-[10px] font-body text-xs font-medium border transition-colors ${
               tab === key
                 ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
                 : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border)]"

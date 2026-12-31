@@ -28,8 +28,10 @@ import { getInvitationEntitlements } from "@/src/modules/billing/supabase-billin
 import { getWorkspaceTenantType } from "@/src/server/workspace-tenant";
 import { isApprovedResellerTenantType } from "@/src/server/reseller-auth";
 import { resolveResellerEffectiveEntitlements } from "./point-helpers";
+import { normalizeIdPhone } from "@/src/lib/phone";
 import {
   isMissingExpiryModeColumnError,
+  isMissingSubmittedAtColumnError,
   syncEventBasedShareLinkExpiries,
 } from "./sync-link-expiry";
 
@@ -72,6 +74,7 @@ export interface InvitationEditLinkSummary {
   expiresAt: string;
   revokedAt: string | null;
   lastUsedAt: string | null;
+  submittedAt: string | null;
   createdAt: string;
   active: boolean;
 }
@@ -171,6 +174,7 @@ function mapEditLink(row: Record<string, unknown>): InvitationEditLinkSummary {
     expiresAt,
     revokedAt,
     lastUsedAt: row.last_used_at ? String(row.last_used_at) : null,
+    submittedAt: row.client_submitted_at ? String(row.client_submitted_at) : null,
     createdAt: String(row.created_at),
     active: isShareLinkUsable({ expiresAt, revokedAt }),
   };
@@ -239,20 +243,53 @@ export async function getResellerOverview(
       .limit(100),
     auth.supabase
       .from("invitation_edit_links")
-      .select("id, invitation_id, label, scopes, expiry_mode, expires_at, revoked_at, last_used_at, created_at")
+      .select(
+        "id, invitation_id, label, scopes, expiry_mode, expires_at, revoked_at, last_used_at, client_submitted_at, created_at"
+      )
       .eq("workspace_id", workspaceId)
       .order("created_at", { ascending: false })
       .limit(100),
   ]);
 
   let finalLinkRes: { data: unknown[] | null; error: typeof linkRes.error } = linkRes;
-  if (isMissingExpiryModeColumnError(linkRes.error)) {
-    finalLinkRes = await auth.supabase
+  if (
+    isMissingExpiryModeColumnError(linkRes.error) ||
+    isMissingSubmittedAtColumnError(linkRes.error)
+  ) {
+    const missingSubmitted = isMissingSubmittedAtColumnError(linkRes.error);
+    const missingExpiry = isMissingExpiryModeColumnError(linkRes.error);
+    const cols = [
+      "id",
+      "invitation_id",
+      "label",
+      "scopes",
+      ...(missingExpiry ? [] : ["expiry_mode"]),
+      "expires_at",
+      "revoked_at",
+      "last_used_at",
+      ...(missingSubmitted ? [] : ["client_submitted_at"]),
+      "created_at",
+    ].join(", ");
+    const retry = await auth.supabase
       .from("invitation_edit_links")
-      .select("id, invitation_id, label, scopes, expires_at, revoked_at, last_used_at, created_at")
+      .select(cols)
       .eq("workspace_id", workspaceId)
       .order("created_at", { ascending: false })
       .limit(100);
+    if (
+      retry.error &&
+      (isMissingExpiryModeColumnError(retry.error) ||
+        isMissingSubmittedAtColumnError(retry.error))
+    ) {
+      finalLinkRes = await auth.supabase
+        .from("invitation_edit_links")
+        .select("id, invitation_id, label, scopes, expires_at, revoked_at, last_used_at, created_at")
+        .eq("workspace_id", workspaceId)
+        .order("created_at", { ascending: false })
+        .limit(100);
+    } else {
+      finalLinkRes = retry;
+    }
   }
 
   const missingSchema =
@@ -797,6 +834,7 @@ export async function resolveInvitationByEditToken(
     slug: string;
     expiryMode: EditLinkExpiryMode;
     expiresAt: string;
+    submittedAt: string | null;
     createdAt: string | null;
     revisionNumber: number;
     scopes: EditLinkScope[];
@@ -807,6 +845,7 @@ export async function resolveInvitationByEditToken(
       displayName: string;
       logoUrl?: string;
       accentColor?: string;
+      partnerWhatsapp?: string;
       hidePlatformBadge: boolean;
       tenantType: "personal" | "reseller" | "whitelabel";
     } | null;
@@ -827,18 +866,50 @@ export async function resolveInvitationByEditToken(
 
   const linkWithMode = await db
     .from("invitation_edit_links")
-    .select("id, invitation_id, scopes, expiry_mode, expires_at, revoked_at, created_at")
+    .select(
+      "id, invitation_id, scopes, expiry_mode, expires_at, revoked_at, client_submitted_at, created_at"
+    )
     .eq("token_hash", tokenHash)
     .maybeSingle();
 
-  if (linkWithMode.error && isMissingExpiryModeColumnError(linkWithMode.error)) {
-    const fallback = await db
+  if (
+    linkWithMode.error &&
+    (isMissingExpiryModeColumnError(linkWithMode.error) ||
+      isMissingSubmittedAtColumnError(linkWithMode.error))
+  ) {
+    const missingSubmitted = isMissingSubmittedAtColumnError(linkWithMode.error);
+    const missingExpiry = isMissingExpiryModeColumnError(linkWithMode.error);
+    const cols = [
+      "id",
+      "invitation_id",
+      "scopes",
+      ...(missingExpiry ? [] : ["expiry_mode"]),
+      "expires_at",
+      "revoked_at",
+      ...(missingSubmitted ? [] : ["client_submitted_at"]),
+      "created_at",
+    ].join(", ");
+    const retry = await db
       .from("invitation_edit_links")
-      .select("id, invitation_id, scopes, expires_at, revoked_at, created_at")
+      .select(cols)
       .eq("token_hash", tokenHash)
       .maybeSingle();
-    link = fallback.data as Record<string, unknown> | null;
-    linkErr = fallback.error;
+    if (
+      retry.error &&
+      (isMissingExpiryModeColumnError(retry.error) ||
+        isMissingSubmittedAtColumnError(retry.error))
+    ) {
+      const fallback = await db
+        .from("invitation_edit_links")
+        .select("id, invitation_id, scopes, expires_at, revoked_at, created_at")
+        .eq("token_hash", tokenHash)
+        .maybeSingle();
+      link = fallback.data as Record<string, unknown> | null;
+      linkErr = fallback.error;
+    } else {
+      link = retry.data as Record<string, unknown> | null;
+      linkErr = retry.error;
+    }
   } else {
     link = linkWithMode.data as Record<string, unknown> | null;
     linkErr = linkWithMode.error;
@@ -906,6 +977,24 @@ export async function resolveInvitationByEditToken(
       ? resolveResellerEffectiveEntitlements(entRes.effective)
       : entRes.effective;
 
+  let partnerWhatsapp: string | undefined;
+  if (tenant && tenant.tenantType !== "personal" && inv.workspace_id) {
+    const { data: wsProfile } = await db
+      .from("workspaces")
+      .select("business_profile")
+      .eq("id", inv.workspace_id)
+      .maybeSingle();
+    const bp = wsProfile?.business_profile;
+    const rawWa =
+      bp && typeof bp === "object" && typeof (bp as Record<string, unknown>).whatsapp === "string"
+        ? String((bp as Record<string, unknown>).whatsapp)
+        : "";
+    const normalizedWa = rawWa ? normalizeIdPhone(rawWa) : null;
+    if (normalizedWa) {
+      partnerWhatsapp = normalizedWa;
+    }
+  }
+
   return {
     ok: true,
     data: {
@@ -917,6 +1006,7 @@ export async function resolveInvitationByEditToken(
       slug: String(inv.slug),
       expiryMode,
       expiresAt: effectiveExpiresAt,
+      submittedAt: link.client_submitted_at ? String(link.client_submitted_at) : null,
       createdAt,
       revisionNumber: Number((rev as { revision_number?: number }).revision_number ?? 1),
       scopes: sanitizeEditLinkScopes(Array.isArray(link.scopes) ? link.scopes.map(String) : ["content"]),
@@ -929,6 +1019,7 @@ export async function resolveInvitationByEditToken(
               displayName: tenant.branding.displayName,
               ...(tenant.branding.logoUrl ? { logoUrl: tenant.branding.logoUrl } : {}),
               ...(tenant.branding.accentColor ? { accentColor: tenant.branding.accentColor } : {}),
+              ...(partnerWhatsapp ? { partnerWhatsapp } : {}),
               hidePlatformBadge:
                 tenant.tenantType === "whitelabel" && tenant.branding.hidePlatformBadge,
               tenantType: tenant.tenantType,
@@ -936,6 +1027,82 @@ export async function resolveInvitationByEditToken(
           : null,
     },
   };
+}
+
+async function resetShareLinkSubmittedState(
+  db: NonNullable<ReturnType<typeof serviceClient>>,
+  linkId: string,
+  invitationId: string,
+  nowIso: string
+): Promise<void> {
+  const { error } = await db
+    .from("invitation_edit_links")
+    .update({ last_used_at: nowIso, client_submitted_at: null })
+    .eq("id", linkId)
+    .eq("invitation_id", invitationId);
+
+  if (error && isMissingSubmittedAtColumnError(error)) {
+    await db
+      .from("invitation_edit_links")
+      .update({ last_used_at: nowIso })
+      .eq("id", linkId)
+      .eq("invitation_id", invitationId)
+      .then(() => undefined, () => undefined);
+  }
+}
+
+/**
+ * Records the client's "Selesai & Serahkan" timestamp on the single share link bound
+ * to the provided token. Strictly requires content or media scope and scopes the update
+ * to both linkId and invitationId so another token cannot mutate this record.
+ */
+export async function markShareLinkSubmittedViaEditToken(
+  rawToken: string
+): Promise<ResellerResult<{ submittedAt: string }>> {
+  const resolved = await resolveInvitationByEditToken(rawToken);
+  if (!resolved.ok) return resolved;
+
+  const canPrepare =
+    canUseEditLinkScope(resolved.data.scopes, "content") ||
+    canUseEditLinkScope(resolved.data.scopes, "media");
+  if (!canPrepare) {
+    return {
+      ok: false,
+      status: 403,
+      error: "Tautan ini tidak memiliki izin untuk menyerahkan data undangan.",
+    };
+  }
+
+  const db = serviceClient();
+  if (!db) {
+    return { ok: false, status: 503, error: "Layanan belum dikonfigurasi." };
+  }
+
+  const now = new Date().toISOString();
+  const { data: updated, error } = await db
+    .from("invitation_edit_links")
+    .update({ client_submitted_at: now, last_used_at: now })
+    .eq("id", resolved.data.linkId)
+    .eq("invitation_id", resolved.data.invitationId)
+    .select("id")
+    .maybeSingle();
+
+  if (error) {
+    if (isMissingSubmittedAtColumnError(error)) {
+      return {
+        ok: false,
+        status: 503,
+        error: "Status serah terima belum tersedia. Migrasi database 051 belum dijalankan.",
+      };
+    }
+    return { ok: false, status: 500, error: "Gagal mencatat status serah terima data." };
+  }
+
+  if (!updated) {
+    return { ok: false, status: 404, error: "Tautan pengisian data tidak ditemukan." };
+  }
+
+  return { ok: true, data: { submittedAt: now } };
 }
 
 /**
@@ -1162,11 +1329,9 @@ export async function saveContentDraftViaEditToken(
     () => undefined
   );
 
-  await db
-    .from("invitation_edit_links")
-    .update({ last_used_at: now })
-    .eq("id", resolved.data.linkId)
-    .then(() => undefined, () => undefined);
+  await resetShareLinkSubmittedState(db, resolved.data.linkId, resolved.data.invitationId, now).catch(
+    () => undefined
+  );
 
   const nextExpiresAt =
     resolved.data.expiryMode === "event_plus_30"
@@ -1315,11 +1480,9 @@ export async function applyUploadedMediaToDraftViaEditToken(
     return { ok: false, status: 500, error: "Gagal menautkan foto ke draft undangan." };
   }
 
-  await db
-    .from("invitation_edit_links")
-    .update({ last_used_at: now })
-    .eq("id", resolved.data.linkId)
-    .then(() => undefined, () => undefined);
+  await resetShareLinkSubmittedState(db, resolved.data.linkId, resolved.data.invitationId, now).catch(
+    () => undefined
+  );
 
   return { ok: true, data: { updatedAt: now, slot: input.slot, publicUrl: input.publicUrl } };
 }

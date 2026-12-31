@@ -580,7 +580,7 @@ export function ResellerAdminTab() {
                     setPkgCode(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ""))
                   }
                   placeholder="paket-poin-a"
-                  className="input-box font-mono text-xs"
+                  className="input-box font-mono !text-base sm:!text-xs"
                 />
               </label>
               <label className="block space-y-1">
@@ -1128,7 +1128,7 @@ export function ResellerAdminTab() {
                 value={adjustRef}
                 onChange={(e) => setAdjustRef(e.target.value)}
                 placeholder="Mis. PTS-20261222-001"
-                className="input-box font-mono text-xs"
+                className="input-box font-mono !text-base sm:!text-xs"
               />
             </label>
             <label className="block space-y-1">

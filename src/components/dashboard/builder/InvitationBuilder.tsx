@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import {
@@ -51,7 +51,6 @@ import { BuilderPhotosStep } from "./BuilderPhotosStep";
 import { BuilderPersonalizationStep } from "./BuilderPersonalizationStep";
 import type { PhotoEditorTarget } from "./PhotoEditorModal";
 import {
-  buildPublicInvitationUrl,
   buildWhatsAppShareUrl,
   mapReadinessKeyToTarget,
   type BuilderStepId,
@@ -82,6 +81,10 @@ const PersonalQuickFeaturesModal = dynamic(
     ),
   { ssr: false }
 );
+
+const subscribeOriginNoop = () => () => {};
+const getClientOrigin = () => window.location.origin;
+const getServerOrigin = () => "";
 
 interface InvitationBuilderProps {
   invitationId: string;
@@ -374,12 +377,6 @@ export function InvitationBuilder({
     };
   }, []);
 
-  useEffect(() => {
-    if (!editingSlug) {
-      setSlugDraft(invitationSlug);
-    }
-  }, [invitationSlug, editingSlug]);
-
   const hasExistingCopy = useMemo(() => {
     const quoteSec = doc.sections.find((s) => s.type === "quote");
     const closingSec = doc.sections.find((s) => s.type === "closing");
@@ -451,7 +448,14 @@ export function InvitationBuilder({
     };
   }, [templatePreviewId, showQuickPreviewModal]);
 
-  const publicUrl = buildPublicInvitationUrl(invitationSlug);
+  const clientOrigin = useSyncExternalStore(
+    subscribeOriginNoop,
+    getClientOrigin,
+    getServerOrigin
+  );
+  const publicUrl = clientOrigin
+    ? `${clientOrigin}/i/${invitationSlug}`
+    : `/i/${invitationSlug}`;
   const waShareUrl = useMemo(() => buildWhatsAppShareUrl(doc, publicUrl), [doc, publicUrl]);
 
   const templatePreviewDoc = useMemo(() => {
@@ -1829,7 +1833,7 @@ export function InvitationBuilder({
       />
 
       {/* Personal Quick Music & Features Modal */}
-      {!isResellerWorkspace && (
+      {!isResellerWorkspace && quickFeaturesOpen && (
         <PersonalQuickFeaturesModal
           open={quickFeaturesOpen}
           onClose={() => setQuickFeaturesOpen(false)}

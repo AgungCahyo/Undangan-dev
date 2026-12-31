@@ -15,6 +15,7 @@ import {
   FileText,
   Image as ImageIcon,
   Lock,
+  MessageCircle,
   MessageSquareHeart,
   MessageSquareText,
   RefreshCw,
@@ -27,7 +28,11 @@ import {
   canUseEditLinkScope,
   type EditLinkExpiryMode,
 } from "@/src/modules/reseller/edit-link-scopes";
-import { DEFAULT_INVITATION_MESSAGE_TEMPLATE, buildGuestInviteUrl } from "@/src/modules/guests/message-template";
+import {
+  DEFAULT_INVITATION_MESSAGE_TEMPLATE,
+  buildGuestInviteUrl,
+  buildManualWhatsAppUrl,
+} from "@/src/modules/guests/message-template";
 import type { InvitationDocumentV1 } from "@/src/modules/invitations/schema";
 import type {
   GuestWorkspaceCapabilities,
@@ -85,6 +90,7 @@ export interface AssistedEditorBranding {
   displayName: string;
   logoUrl?: string;
   accentColor?: string;
+  partnerWhatsapp?: string;
   hidePlatformBadge: boolean;
   tenantType: "personal" | "reseller" | "whitelabel";
 }
@@ -112,6 +118,7 @@ interface CustomerAssistedEditorClientProps {
   scopes?: string[];
   title: string;
   expiresAt: string;
+  initialSubmittedAt?: string | null;
   initialRevisionNumber?: number;
   initialDocument?: InvitationDocumentV1 | null;
   branding?: AssistedEditorBranding | null;
@@ -134,6 +141,7 @@ function formatExpiry(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
   return date.toLocaleDateString("id-ID", {
+    timeZone: "Asia/Jakarta",
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -285,6 +293,7 @@ export function CustomerAssistedEditorClient({
   scopes,
   title,
   expiresAt,
+  initialSubmittedAt = null,
   initialRevisionNumber,
   initialDocument = null,
   branding,
@@ -396,7 +405,8 @@ export function CustomerAssistedEditorClient({
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [libraryCategory, setLibraryCategory] = useState<ContentCategoryId | "all">("all");
   const [libraryTarget, setLibraryTarget] = useState<"openingQuote" | "closingMessage">("openingQuote");
-  const [submittedAt, setSubmittedAt] = useState<string | null>(null);
+  const [submittedAt, setSubmittedAt] = useState<string | null>(initialSubmittedAt);
+  const [submittingHandoff, setSubmittingHandoff] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewScreen, setPreviewScreen] = useState<"cover" | "content">("content");
   const mountedRef = useRef(true);
@@ -582,6 +592,7 @@ export function CustomerAssistedEditorClient({
             }
           : {}),
       }));
+      setSubmittedAt(null);
       const msg =
         slot === "gallery"
           ? "Foto berhasil ditambahkan ke galeri undangan."
@@ -672,6 +683,7 @@ export function CustomerAssistedEditorClient({
         }
         setLastSavedSnapshot(JSON.stringify(snapshotFields));
         setSavedAt(json.updatedAt ?? new Date().toISOString());
+        setSubmittedAt(null);
         setError(null);
         if (mode === "manual") {
           toast.success("Data undangan berhasil disimpan.");
@@ -708,13 +720,41 @@ export function CustomerAssistedEditorClient({
   }
 
   async function handleCompleteHandoff() {
+    if (submittingHandoff) return;
     if (isDirty) {
       const ok = await persistDraft(fields, "manual");
       if (!ok) return;
     }
-    const now = new Date().toISOString();
-    setSubmittedAt(now);
-    toast.success(`Data siap ditinjau oleh ${partnerLabel}.`);
+    setSubmittingHandoff(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/share/edit/${encodeURIComponent(token)}/submit`, {
+        method: "POST",
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        submittedAt?: string;
+        error?: string;
+      };
+      if (!mountedRef.current) return;
+      if (!res.ok || !json.submittedAt) {
+        const msg = json.error ?? "Gagal mencatat status serah terima data.";
+        setError(msg);
+        toast.error(msg);
+        return;
+      }
+      setSubmittedAt(json.submittedAt);
+      toast.success(`Data siap ditinjau oleh ${partnerLabel}.`);
+    } catch {
+      if (mountedRef.current) {
+        const msg = "Koneksi terputus saat menyerahkan data. Silakan coba kembali.";
+        setError(msg);
+        toast.error(msg);
+      }
+    } finally {
+      if (mountedRef.current) {
+        setSubmittingHandoff(false);
+      }
+    }
   }
 
   function handleSelectLibraryEntry(entry: ContentLibraryEntry) {
@@ -743,24 +783,24 @@ export function CustomerAssistedEditorClient({
 
   return (
     <div
-      className="kn-workspace min-h-screen py-6 sm:py-10 px-4 sm:px-6 flex flex-col"
+      className="kn-workspace min-h-screen py-4 sm:py-10 px-3 sm:px-6 flex flex-col"
       style={partnerName ? { borderTop: `3px solid ${accentColor}` } : undefined}
     >
-      <div className={`${activeArea === "manage" && manageSubTab === "guests" ? "max-w-5xl" : "max-w-3xl"} w-full mx-auto space-y-4 sm:space-y-5 flex-1`}>
-        <header className="ws-card p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-5">
-          <div className="space-y-2 min-w-0">
+      <div className={`${activeArea === "manage" && manageSubTab === "guests" ? "max-w-5xl" : "max-w-3xl"} w-full mx-auto space-y-3.5 sm:space-y-5 flex-1 min-w-0`}>
+        <header className="ws-card p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-5">
+          <div className="space-y-2 min-w-0 flex-1">
             {partnerName ? (
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
                 {branding?.logoUrl ? (
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img
                     src={branding.logoUrl}
                     alt={`Logo ${partnerName}`}
                     referrerPolicy="no-referrer"
-                    className="h-7 w-auto max-w-[120px] object-contain"
+                    className="h-7 w-auto max-w-[120px] object-contain shrink-0"
                   />
                 ) : null}
-                <span className="text-sm font-semibold text-[var(--ws-text)]">
+                <span className="text-sm font-semibold text-[var(--ws-text)] min-w-0 break-words">
                   {partnerName}
                 </span>
               </div>
@@ -783,10 +823,10 @@ export function CustomerAssistedEditorClient({
                 {isPublished ? "Sudah terbit" : "Draft"}
               </span>
             </div>
-            <h1 className="text-2xl sm:text-[26px] font-semibold tracking-[-0.02em] text-[var(--ws-text)] leading-tight">
+            <h1 className="text-xl sm:text-[26px] font-semibold tracking-[-0.02em] text-[var(--ws-text)] leading-tight break-words">
               {title}
             </h1>
-            <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed max-w-[58ch]">
+            <p className="text-xs sm:text-sm text-[var(--ws-text-secondary)] leading-relaxed max-w-[58ch]">
               {isPublished
                 ? `Kelola tamu, pesan, RSVP, dan ucapan acara Anda dari satu tautan.`
                 : `Lengkapi data dan foto pernikahan Anda. Data akan ditinjau oleh ${partnerLabel} sebelum ditayangkan.`}{" "}
@@ -796,7 +836,7 @@ export function CustomerAssistedEditorClient({
               </strong>
               {expiryMode === "event_plus_30" ? " (mengikuti tanggal acara + 30 hari)" : ""}.
             </p>
-            <div className="flex flex-wrap items-center gap-2 pt-1">
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
               {isPublished && invitationSlug ? (
                 <Link
                   href={`/i/${invitationSlug}`}
@@ -822,8 +862,8 @@ export function CustomerAssistedEditorClient({
           </div>
 
           {designPreviewImage ? (
-            <div className="shrink-0 flex sm:flex-col items-center sm:items-end gap-3">
-              <div className="w-16 sm:w-24 aspect-[3/4] overflow-hidden rounded-[12px] bg-[var(--ws-soft)]">
+            <div className="shrink-0 flex sm:flex-col items-center sm:items-end gap-2.5 sm:gap-3 rounded-[12px] bg-[var(--ws-canvas)] border border-[var(--ws-border-subtle)] px-3 py-2 sm:rounded-none sm:bg-transparent sm:border-0 sm:p-0 min-w-0">
+              <div className="w-10 sm:w-24 aspect-[3/4] shrink-0 overflow-hidden rounded-[8px] sm:rounded-[12px] bg-[var(--ws-soft)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={designPreviewImage}
@@ -833,11 +873,11 @@ export function CustomerAssistedEditorClient({
                 />
               </div>
               {designLabel ? (
-                <div className="sm:text-right">
+                <div className="min-w-0 sm:text-right">
                   <p className="text-xs text-[var(--ws-text-muted)]">
                     Desain pilihan
                   </p>
-                  <p className="text-sm font-semibold text-[var(--ws-text)] leading-tight">
+                  <p className="text-sm font-semibold text-[var(--ws-text)] leading-tight truncate">
                     {designLabel}
                   </p>
                 </div>
@@ -1076,7 +1116,7 @@ export function CustomerAssistedEditorClient({
         {activeArea === "prepare" && prepareSubTab === "data" && canEditContent && (
         <form
           onSubmit={handleSubmit}
-          className="ws-card p-5 sm:p-7 space-y-7"
+          className="ws-card p-4 sm:p-7 space-y-6 sm:space-y-7 min-w-0"
         >
           {/* Miniature live cover summary so clients see immediate context */}
           <div className="rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1127,7 +1167,7 @@ export function CustomerAssistedEditorClient({
             </div>
           ) : null}
 
-          <fieldset className="space-y-4">
+          <fieldset className="space-y-4 min-w-0 w-full">
             <legend className="text-base font-semibold text-[var(--ws-text)] border-b border-[var(--ws-border-subtle)] pb-2 w-full">
               Data mempelai wanita
             </legend>
@@ -1215,7 +1255,7 @@ export function CustomerAssistedEditorClient({
             </div>
           </fieldset>
 
-          <fieldset className="space-y-4">
+          <fieldset className="space-y-4 min-w-0 w-full">
             <legend className="text-base font-semibold text-[var(--ws-text)] border-b border-[var(--ws-border-subtle)] pb-2 w-full">
               Data mempelai pria
             </legend>
@@ -1303,11 +1343,11 @@ export function CustomerAssistedEditorClient({
             </div>
           </fieldset>
 
-          <fieldset className="space-y-4">
+          <fieldset className="space-y-4 min-w-0 w-full">
             <legend className="text-base font-semibold text-[var(--ws-text)] border-b border-[var(--ws-border-subtle)] pb-2 w-full">
               Jadwal &amp; lokasi acara
             </legend>
-            <div className="space-y-1.5">
+            <div className="space-y-1.5 min-w-0">
               <label
                 htmlFor="edit-wedding-date"
                 className="block text-xs font-medium text-[var(--ws-text-secondary)]"
@@ -1319,7 +1359,7 @@ export function CustomerAssistedEditorClient({
                 type="date"
                 value={fields.weddingDate}
                 onChange={(e) => setFields((p) => ({ ...p, weddingDate: e.target.value }))}
-                className="ws-input !text-base sm:!text-sm sm:w-64"
+                className="ws-input !text-base sm:!text-sm w-full max-w-full min-w-0 sm:w-64"
               />
             </div>
 
@@ -1350,7 +1390,7 @@ export function CustomerAssistedEditorClient({
                           className="ws-input !text-base sm:!text-sm"
                         />
                       </div>
-                      <div className="space-y-1">
+                      <div className="space-y-1 min-w-0">
                         <label
                           htmlFor={`edit-ev-date-${ev.id}`}
                           className="block text-xs font-medium text-[var(--ws-text-secondary)]"
@@ -1362,7 +1402,7 @@ export function CustomerAssistedEditorClient({
                           type="date"
                           value={ev.dateISO}
                           onChange={(e) => updateEventField(idx, { dateISO: e.target.value })}
-                          className="ws-input !text-base sm:!text-sm"
+                          className="ws-input !text-base sm:!text-sm w-full max-w-full min-w-0"
                         />
                       </div>
                     </div>
@@ -1443,9 +1483,9 @@ export function CustomerAssistedEditorClient({
             ) : null}
           </fieldset>
 
-          <fieldset className="space-y-5">
+          <fieldset className="space-y-5 min-w-0 w-full">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ws-border-subtle)] pb-2 w-full">
-              <div>
+              <div className="min-w-0">
                 <legend className="text-base font-semibold text-[var(--ws-text)]">
                   Kata-kata &amp; doa (Opsional)
                 </legend>
@@ -1486,8 +1526,8 @@ export function CustomerAssistedEditorClient({
               </div>
             </div>
 
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
+            <div className="space-y-2.5 min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <label
                   htmlFor="edit-quote"
                   className="block text-xs font-semibold text-[var(--ws-text)]"
@@ -1501,7 +1541,7 @@ export function CustomerAssistedEditorClient({
                     setLibraryCategory("scripture");
                     setLibraryOpen(true);
                   }}
-                  className="text-xs font-medium text-[var(--accent-text)] hover:underline"
+                  className="inline-flex items-center min-h-[44px] sm:min-h-0 text-xs font-medium text-[var(--accent-text)] hover:underline"
                 >
                   Lihat koleksi ayat &amp; doa
                 </button>
@@ -1522,17 +1562,17 @@ export function CustomerAssistedEditorClient({
                         onClick={() =>
                           setFields((p) => ({ ...p, openingQuote: entry.text.slice(0, 500) }))
                         }
-                        className={`rounded-xl border p-3 text-left transition-colors ${
+                        className={`min-w-0 w-full rounded-xl border p-3 text-left transition-colors ${
                           selected
                             ? "border-[var(--ws-primary)] bg-[var(--ws-soft)]"
                             : "border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] hover:bg-[var(--ws-soft)]"
                         }`}
                       >
-                        <span className="flex items-center justify-between gap-1.5 text-xs font-semibold text-[var(--ws-text)]">
+                        <span className="flex items-center justify-between gap-1.5 text-xs font-semibold text-[var(--ws-text)] min-w-0">
                           <span className="truncate">{entry.title}</span>
                           {selected && <Check size={13} className="text-[var(--accent-text)] shrink-0" />}
                         </span>
-                        <span className="mt-1 block text-xs text-[var(--ws-text-secondary)] line-clamp-2 leading-relaxed">
+                        <span className="mt-1 block text-xs text-[var(--ws-text-secondary)] line-clamp-2 leading-relaxed break-words">
                           &ldquo;{entry.text}&rdquo;
                         </span>
                       </button>
@@ -1553,8 +1593,8 @@ export function CustomerAssistedEditorClient({
               </p>
             </div>
 
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
+            <div className="space-y-2.5 min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <label
                   htmlFor="edit-closing"
                   className="block text-xs font-semibold text-[var(--ws-text)]"
@@ -1568,7 +1608,7 @@ export function CustomerAssistedEditorClient({
                     setLibraryCategory("closing");
                     setLibraryOpen(true);
                   }}
-                  className="text-xs font-medium text-[var(--accent-text)] hover:underline"
+                  className="inline-flex items-center min-h-[44px] sm:min-h-0 text-xs font-medium text-[var(--accent-text)] hover:underline"
                 >
                   Lihat pilihan penutup
                 </button>
@@ -1587,17 +1627,17 @@ export function CustomerAssistedEditorClient({
                         onClick={() =>
                           setFields((p) => ({ ...p, closingMessage: entry.text.slice(0, 400) }))
                         }
-                        className={`rounded-xl border p-3 text-left transition-colors ${
+                        className={`min-w-0 w-full rounded-xl border p-3 text-left transition-colors ${
                           selected
                             ? "border-[var(--ws-primary)] bg-[var(--ws-soft)]"
                             : "border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] hover:bg-[var(--ws-soft)]"
                         }`}
                       >
-                        <span className="flex items-center justify-between gap-1.5 text-xs font-semibold text-[var(--ws-text)]">
+                        <span className="flex items-center justify-between gap-1.5 text-xs font-semibold text-[var(--ws-text)] min-w-0">
                           <span className="truncate">{entry.title}</span>
                           {selected && <Check size={13} className="text-[var(--accent-text)] shrink-0" />}
                         </span>
-                        <span className="mt-1 block text-xs text-[var(--ws-text-secondary)] line-clamp-2 leading-relaxed">
+                        <span className="mt-1 block text-xs text-[var(--ws-text-secondary)] line-clamp-2 leading-relaxed break-words">
                           &ldquo;{entry.text}&rdquo;
                         </span>
                       </button>
@@ -1644,20 +1684,44 @@ export function CustomerAssistedEditorClient({
           {submittedAt && !isDirty && (
             <div
               role="status"
-              className="rounded-2xl border border-[var(--status-success-border)] bg-[var(--status-success-bg)] p-4 flex items-start gap-2.5"
+              className="rounded-2xl border border-[var(--status-success-border)] bg-[var(--status-success-bg)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
             >
-              <CheckCircle2 size={18} className="shrink-0 mt-0.5 text-[var(--status-success)]" aria-hidden="true" />
-              <div className="text-sm text-[var(--ws-text)] space-y-0.5">
-                <p className="font-semibold">Data Anda sudah tersimpan dan siap ditinjau</p>
-                <p className="text-xs text-[var(--ws-text-secondary)]">
-                  {partnerLabel} akan memeriksa kelengkapan undangan Anda. Anda tetap bisa mengubah data selama tautan ini aktif.
-                </p>
+              <div className="flex items-start gap-2.5 min-w-0">
+                <CheckCircle2 size={18} className="shrink-0 mt-0.5 text-[var(--status-success)]" aria-hidden="true" />
+                <div className="text-sm text-[var(--ws-text)] space-y-0.5">
+                  <p className="font-semibold">Data Anda sudah tersimpan dan siap ditinjau</p>
+                  <p className="text-xs text-[var(--ws-text-secondary)]">
+                    Diserahkan{" "}
+                    {new Date(submittedAt).toLocaleString("id-ID", {
+                      timeZone: "Asia/Jakarta",
+                      day: "numeric",
+                      month: "short",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                    . {partnerLabel} akan memeriksa kelengkapan undangan Anda. Jika Anda mengubah data lagi, status ini akan kembali ke draft.
+                  </p>
+                </div>
               </div>
+              {branding?.partnerWhatsapp ? (
+                <a
+                  href={buildManualWhatsAppUrl({
+                    phone: branding.partnerWhatsapp,
+                    message: `Halo ${partnerLabel}, saya sudah selesai mengisi data undangan ${coupleDisplay}. Mohon dicek ya. Terima kasih.`,
+                  })}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="ws-btn-secondary w-full sm:w-auto !min-h-[44px] sm:!min-h-[40px] !px-4 !text-xs shrink-0 inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+                >
+                  <MessageCircle size={14} aria-hidden="true" />
+                  Kabari lewat WhatsApp
+                </a>
+              ) : null}
             </div>
           )}
 
           <div className="pt-4 border-t border-[var(--ws-border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-0.5">
+            <div className="space-y-0.5 min-w-0">
               <p className="text-xs text-[var(--ws-text-secondary)]" role="status" aria-live="polite">
                 {conflictDetected
                   ? "Menunggu muat ulang agar data tetap aman."
@@ -1670,32 +1734,34 @@ export function CustomerAssistedEditorClient({
                         : `Perubahan tersimpan otomatis dan ditinjau oleh ${partnerLabel}.`}
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {initialDocument ? (
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto shrink-0">
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                {initialDocument ? (
+                  <button
+                    type="button"
+                    onClick={() => setPreviewOpen(true)}
+                    className="ws-btn-secondary flex-1 sm:flex-none !px-3.5 sm:!px-4 min-h-[46px] inline-flex items-center justify-center gap-1.5"
+                  >
+                    <Eye size={15} aria-hidden="true" />
+                    Pratinjau
+                  </button>
+                ) : null}
                 <button
-                  type="button"
-                  onClick={() => setPreviewOpen(true)}
-                  className="ws-btn-secondary px-4 min-h-[46px] inline-flex items-center gap-1.5"
+                  type="submit"
+                  disabled={saving || conflictDetected}
+                  className="ws-btn-secondary flex-1 sm:flex-none !px-4 sm:!px-5 min-h-[46px]"
                 >
-                  <Eye size={15} aria-hidden="true" />
-                  Pratinjau
+                  {saving ? "Menyimpan..." : "Simpan sekarang"}
                 </button>
-              ) : null}
-              <button
-                type="submit"
-                disabled={saving || conflictDetected}
-                className="ws-btn-secondary px-5 min-h-[46px]"
-              >
-                {saving ? "Menyimpan..." : "Simpan sekarang"}
-              </button>
+              </div>
               <button
                 type="button"
-                disabled={saving || conflictDetected}
+                disabled={saving || submittingHandoff || conflictDetected}
                 onClick={() => void handleCompleteHandoff()}
-                className="ws-btn-primary px-5 min-h-[46px]"
+                className="ws-btn-primary w-full sm:w-auto !px-5 min-h-[46px] justify-center"
               >
                 <CheckCircle2 size={15} aria-hidden="true" />
-                Selesai &amp; Serahkan
+                {submittingHandoff ? "Menyerahkan..." : "Selesai & Serahkan"}
               </button>
             </div>
           </div>
@@ -1703,7 +1769,7 @@ export function CustomerAssistedEditorClient({
         )}
 
         {activeArea === "prepare" && prepareSubTab === "media" && canUploadMedia ? (
-          <section className="ws-card p-5 sm:p-7 space-y-6">
+          <section className="ws-card p-4 sm:p-7 space-y-6">
             <div className="space-y-1 border-b border-[var(--ws-border-subtle)] pb-3">
               <h2 className="text-lg font-semibold text-[var(--ws-text)]">
                 Foto undangan
@@ -1858,13 +1924,13 @@ export function CustomerAssistedEditorClient({
 
         {activeArea === "prepare" && prepareSubTab === "preview" && previewDocument ? (
           <section className="ws-card overflow-hidden">
-            <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-[var(--ws-border-subtle)] bg-[var(--ws-surface)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2.5 sm:py-3 border-b border-[var(--ws-border-subtle)] bg-[var(--ws-surface)]">
               <div className="inline-flex rounded-[10px] bg-[var(--ws-soft)] p-0.5">
                 <button
                   type="button"
                   aria-pressed={previewScreen === "cover"}
                   onClick={() => setPreviewScreen("cover")}
-                  className={`px-3 py-1.5 rounded-[8px] text-xs font-medium transition-colors ${
+                  className={`min-h-[44px] sm:min-h-0 px-3 py-1.5 rounded-[8px] text-xs font-medium transition-colors inline-flex items-center ${
                     previewScreen === "cover"
                       ? "bg-[var(--ws-surface)] text-[var(--ws-text)] shadow-sm"
                       : "text-[var(--ws-text-secondary)]"
@@ -1876,7 +1942,7 @@ export function CustomerAssistedEditorClient({
                   type="button"
                   aria-pressed={previewScreen === "content"}
                   onClick={() => setPreviewScreen("content")}
-                  className={`px-3 py-1.5 rounded-[8px] text-xs font-medium transition-colors ${
+                  className={`min-h-[44px] sm:min-h-0 px-3 py-1.5 rounded-[8px] text-xs font-medium transition-colors inline-flex items-center ${
                     previewScreen === "content"
                       ? "bg-[var(--ws-surface)] text-[var(--ws-text)] shadow-sm"
                       : "text-[var(--ws-text-secondary)]"
@@ -1893,7 +1959,7 @@ export function CustomerAssistedEditorClient({
                 Layar penuh
               </button>
             </div>
-            <div className="max-w-md mx-auto h-[680px] overflow-y-auto bg-[var(--bg-primary)]">
+            <div className="max-w-md mx-auto h-[70dvh] min-h-[460px] max-h-[680px] overflow-y-auto bg-[var(--bg-primary)]">
               <DocumentRenderer
                 key={`inline-preview-${previewScreen}`}
                 document={previewDocument}

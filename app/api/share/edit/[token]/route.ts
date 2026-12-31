@@ -77,6 +77,7 @@ export async function GET(req: Request, { params }: RouteContext) {
       status: resolved.data.invitationStatus,
       expiryMode: resolved.data.expiryMode,
       expiresAt: resolved.data.expiresAt,
+      submittedAt: resolved.data.submittedAt,
       revisionNumber: resolved.data.revisionNumber,
       scopes: resolved.data.scopes,
       photoWallEntitled: resolved.data.photoWallEntitled,

@@ -900,6 +900,7 @@ export const WISH_MESSAGE_MAX = 300;
 
 export function formatWishDate(date: string) {
   return new Date(date).toLocaleDateString("id-ID", {
+    timeZone: "Asia/Jakarta",
     day: "numeric",
     month: "short",
     year: "numeric",

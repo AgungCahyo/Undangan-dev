@@ -458,6 +458,18 @@ export function BusinessDashboardClient({
     return ids;
   }, [editLinks]);
 
+  const submittedClientLinkByInvId = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const link of editLinks) {
+      if (!link.active || !link.submittedAt) continue;
+      const existing = map.get(link.invitationId);
+      if (!existing || Date.parse(link.submittedAt) > Date.parse(existing)) {
+        map.set(link.invitationId, link.submittedAt);
+      }
+    }
+    return map;
+  }, [editLinks]);
+
   const activeCount = useMemo(
     () => invitations.filter((i) => i.status === "published" && !i.isExpired).length,
     [invitations]
@@ -528,6 +540,20 @@ export function BusinessDashboardClient({
         continue;
       }
 
+      const submittedAt = submittedClientLinkByInvId.get(inv.id);
+      if (submittedAt) {
+        items.push({
+          id: `submitted-${inv.id}`,
+          invitation: inv,
+          title: inv.title,
+          detail: `Klien selesai mengisi ${formatRelativeId(submittedAt, serverNowMs)}.`,
+          ctaLabel: "Tinjau data",
+          tone: "info",
+          onAction: () => handleOpenDetail(inv),
+        });
+        continue;
+      }
+
       const usedLink = editLinks.find((l) => l.invitationId === inv.id && l.active && l.lastUsedAt);
       if (usedLink) {
         items.push({
@@ -543,7 +569,7 @@ export function BusinessDashboardClient({
     }
 
     return items.slice(0, 5);
-  }, [invitations, editLinks, serverNowMs, handleOpenDetail, handleOpenPublish]);
+  }, [invitations, editLinks, submittedClientLinkByInvId, serverNowMs, handleOpenDetail, handleOpenPublish]);
 
   const filteredInvitations = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -801,6 +827,7 @@ export function BusinessDashboardClient({
                       invitation={inv}
                       copied={copiedInvId === inv.id}
                       hasActiveClientLink={activeClientLinkInvIds.has(inv.id)}
+                      clientSubmittedAt={submittedClientLinkByInvId.get(inv.id) ?? null}
                       isSuspended={isSuspended}
                       serverNowMs={serverNowMs}
                       onOpenDetail={handleOpenDetail}
@@ -997,6 +1024,7 @@ export function BusinessDashboardClient({
                       invitation={inv}
                       copied={copiedInvId === inv.id}
                       hasActiveClientLink={activeClientLinkInvIds.has(inv.id)}
+                      clientSubmittedAt={submittedClientLinkByInvId.get(inv.id) ?? null}
                       isSuspended={isSuspended}
                       serverNowMs={serverNowMs}
                       onOpenDetail={handleOpenDetail}
@@ -1228,14 +1256,14 @@ export function BusinessDashboardClient({
                       type="date"
                       value={weddingDate}
                       onChange={(e) => setWeddingDate(e.target.value)}
-                      className="input-box"
+                      className="input-box w-full max-w-full min-w-0"
                     />
                   </div>
                 </div>
               </section>
 
               <section className="ws-card p-5 sm:p-6 space-y-4">
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-[15px] font-semibold text-[var(--ws-text)]">
                     Pilih desain awal
                   </h2>
@@ -1521,7 +1549,7 @@ export function BusinessDashboardClient({
                     ? `${window.location.origin}${generatedSharePath}`
                     : generatedSharePath
                 }
-                className="input-box font-mono text-xs flex-1"
+                className="input-box font-mono !text-base sm:!text-xs flex-1 min-w-0"
               />
               <button
                 type="button"
@@ -1532,7 +1560,7 @@ export function BusinessDashboardClient({
                 {copiedPath ? "Tersalin" : "Salin"}
               </button>
             </div>
-            <div className="flex justify-end gap-2 pt-2 border-t border-[var(--ws-border-subtle)]">
+            <div className="flex flex-wrap justify-end gap-2 pt-2 border-t border-[var(--ws-border-subtle)]">
               <Link
                 href={generatedSharePath}
                 target="_blank"
@@ -1721,7 +1749,7 @@ export function BusinessDashboardClient({
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-[var(--ws-border-subtle)]">
+            <div className="flex flex-wrap justify-end gap-2 pt-3 border-t border-[var(--ws-border-subtle)]">
               <button
                 type="button"
                 onClick={() => setLinkTargetInv(null)}

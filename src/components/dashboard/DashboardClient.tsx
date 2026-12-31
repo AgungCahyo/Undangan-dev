@@ -611,7 +611,7 @@ export function DashboardClient({
                             type="date"
                             value={weddingDate}
                             onChange={(e) => setWeddingDate(e.target.value)}
-                            className="ws-input"
+                            className="ws-input w-full max-w-full min-w-0"
                           />
                         </div>
                       </div>

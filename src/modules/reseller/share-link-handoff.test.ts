@@ -1,0 +1,133 @@
+import { readFileSync } from "node:fs";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { isMissingSubmittedAtColumnError } from "./sync-link-expiry";
+import { buildManualWhatsAppUrl } from "@/src/modules/guests/message-template";
+
+const { mockMarkShareLinkSubmittedViaEditToken } = vi.hoisted(() => ({
+  mockMarkShareLinkSubmittedViaEditToken: vi.fn(),
+}));
+
+vi.mock("server-only", () => ({}));
+
+vi.mock("@/src/server/rate-limit", () => ({
+  enforceRateLimit: () => null,
+}));
+
+vi.mock("@/src/modules/reseller/supabase-reseller", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/src/modules/reseller/supabase-reseller")>();
+  return {
+    ...actual,
+    markShareLinkSubmittedViaEditToken: mockMarkShareLinkSubmittedViaEditToken,
+  };
+});
+
+import { POST as submitPost } from "@/app/api/share/edit/[token]/submit/route";
+
+const routeCtx = {
+  params: Promise.resolve({ token: "valid_token_string_1234567890123456789012" }),
+};
+
+describe("share link client handoff ('Selesai & Serahkan')", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("returns 200 with submittedAt and no-index headers when handoff succeeds", async () => {
+    const submittedAt = "2026-12-30T10:15:00.000Z";
+    mockMarkShareLinkSubmittedViaEditToken.mockResolvedValue({
+      ok: true,
+      data: { submittedAt },
+    });
+
+    const res = await submitPost(
+      new Request("https://example.test/api/share/edit/t/submit", { method: "POST" }),
+      routeCtx
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(res.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
+    const json = (await res.json()) as { ok: boolean; submittedAt: string };
+    expect(json).toEqual({ ok: true, submittedAt });
+  });
+
+  it("propagates 403 when token lacks content/media scope or is revoked/expired", async () => {
+    mockMarkShareLinkSubmittedViaEditToken.mockResolvedValue({
+      ok: false,
+      status: 403,
+      error: "Tautan ini tidak memiliki izin untuk menyerahkan data undangan.",
+    });
+
+    const res = await submitPost(
+      new Request("https://example.test/api/share/edit/t/submit", { method: "POST" }),
+      routeCtx
+    );
+    expect(res.status).toBe(403);
+  });
+
+  it("propagates 404 when token does not exist", async () => {
+    mockMarkShareLinkSubmittedViaEditToken.mockResolvedValue({
+      ok: false,
+      status: 404,
+      error: "Tautan pengisian data tidak ditemukan.",
+    });
+
+    const res = await submitPost(
+      new Request("https://example.test/api/share/edit/t/submit", { method: "POST" }),
+      routeCtx
+    );
+    expect(res.status).toBe(404);
+  });
+
+  it("detects missing client_submitted_at column errors for pre-migration fallback", () => {
+    expect(
+      isMissingSubmittedAtColumnError({
+        code: "42703",
+        message: 'column invitation_edit_links.client_submitted_at does not exist',
+      })
+    ).toBe(true);
+    expect(
+      isMissingSubmittedAtColumnError({
+        code: "PGRST204",
+        message: "Could not find the 'client_submitted_at' column of 'invitation_edit_links'",
+      })
+    ).toBe(true);
+    expect(
+      isMissingSubmittedAtColumnError({
+        code: "42703",
+        message: "column invitation_edit_links.expiry_mode does not exist",
+      })
+    ).toBe(false);
+    expect(isMissingSubmittedAtColumnError(null)).toBe(false);
+  });
+
+  it("enforces token+invitation scoping, reset-on-edit, and additive migration 051", () => {
+    const src = readFileSync("src/modules/reseller/supabase-reseller.ts", "utf8");
+    expect(src).toContain('canUseEditLinkScope(resolved.data.scopes, "content")');
+    expect(src).toContain('canUseEditLinkScope(resolved.data.scopes, "media")');
+    expect(src).toContain('.update({ client_submitted_at: now, last_used_at: now })');
+    expect(src).toContain('.eq("id", resolved.data.linkId)');
+    expect(src).toContain('.eq("invitation_id", resolved.data.invitationId)');
+    expect(src).toContain('.update({ last_used_at: nowIso, client_submitted_at: null })');
+    expect(src.match(/resetShareLinkSubmittedState\(/g)?.length ?? 0).toBeGreaterThanOrEqual(3);
+
+    const mig = readFileSync(
+      "supabase/migrations/051_share_link_client_submitted_at.sql",
+      "utf8"
+    );
+    const executableSql = mig
+      .split("\n")
+      .filter((line) => !line.trimStart().startsWith("--"))
+      .join("\n");
+    expect(executableSql).toContain("ADD COLUMN IF NOT EXISTS client_submitted_at timestamptz NULL");
+    expect(executableSql).not.toMatch(/drop\s+table/i);
+    expect(executableSql).not.toMatch(/alter\s+table.*drop\s+column/i);
+  });
+
+  it("builds safe WhatsApp handoff URL normalized to 62 format", () => {
+    const url = buildManualWhatsAppUrl({
+      phone: "0812-3456-7890",
+      message: "Halo Tim Studio, data sudah siap.",
+    });
+    expect(url.startsWith("https://wa.me/6281234567890?text=")).toBe(true);
+  });
+});

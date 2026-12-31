@@ -653,7 +653,7 @@ export function PublishConfirmationClient({
                 readOnly
                 aria-label="Tautan undangan publik"
                 value={publicUrl}
-                className="ws-input font-mono !text-xs flex-1 min-w-0"
+                className="ws-input font-mono !text-base sm:!text-xs flex-1 min-w-0"
               />
               <button
                 type="button"

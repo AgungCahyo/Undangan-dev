@@ -1018,8 +1018,8 @@ export function InvitationWorkspaceClient({
               viewMode === "preview" ? "z-[60]" : "z-30"
             } shrink-0 border-b border-[var(--ws-border-subtle)] bg-[var(--ws-surface)]/95 backdrop-blur-md`}
           >
-            {/* Mobile compact single-row sticky app bar (< lg, ~56px tall) */}
-            <div className="lg:hidden px-2 py-1.5 flex items-center gap-1.5 min-h-[56px]">
+            {/* Mobile compact single-row sticky app bar (< lg, ~52px tall) */}
+            <div className="lg:hidden px-2 py-1 flex items-center gap-1 min-h-[50px]">
               <Link
                 href={dashboardHomeHref}
                 onClick={(e) => {
@@ -1027,16 +1027,16 @@ export function InvitationWorkspaceClient({
                   void requestInternalNavigate(dashboardHomeHref);
                 }}
                 aria-label="Kembali ke Dashboard"
-                className="min-h-[44px] min-w-[44px] shrink-0 rounded-[11px] inline-flex items-center justify-center text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] hover:bg-[var(--ws-soft)] transition-colors"
+                className="min-h-[40px] min-w-[40px] shrink-0 rounded-[10px] inline-flex items-center justify-center text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] hover:bg-[var(--ws-soft)] transition-colors"
               >
                 <ArrowLeft size={18} strokeWidth={1.8} />
               </Link>
 
               <div className="min-w-0 flex-1 pr-1">
-                <h1 className="text-sm font-semibold tracking-[-0.01em] truncate text-[var(--ws-text)] leading-tight">
+                <h1 className="text-[13px] font-semibold tracking-[-0.01em] truncate text-[var(--ws-text)] leading-tight">
                   {draftDoc.meta.title}
                 </h1>
-                <p className="text-xs text-[var(--ws-text-muted)] truncate leading-tight">
+                <p className="text-[11px] text-[var(--ws-text-muted)] truncate leading-tight">
                   {lifecycleStatus === "published" && (dirty || invitation.hasUnpublishedChanges)
                     ? `${lifecycleLabel} · Belum tayang`
                     : `${lifecycleLabel} · /i/${invitation.slug}`}
@@ -1049,11 +1049,11 @@ export function InvitationWorkspaceClient({
                 aria-label={viewMode === "preview" ? "Keluar dari Pratinjau" : "Lihat Hasil"}
                 className={
                   viewMode === "preview"
-                    ? "ws-btn-primary !min-h-[44px] !min-w-[44px] !px-2.5 !text-xs shrink-0"
-                    : "ws-btn-secondary !min-h-[44px] !min-w-[44px] !px-2.5 !text-xs shrink-0"
+                    ? "ws-btn-primary !min-h-[40px] !min-w-[40px] !px-2 !text-xs shrink-0"
+                    : "ws-btn-secondary !min-h-[40px] !min-w-[40px] !px-2 !text-xs shrink-0"
                 }
               >
-                {viewMode === "preview" ? <Pencil size={15} /> : <Eye size={16} />}
+                {viewMode === "preview" ? <Pencil size={15} /> : <Eye size={15} />}
               </button>
 
               {canEdit && (
@@ -1061,9 +1061,9 @@ export function InvitationWorkspaceClient({
                   type="button"
                   onClick={() => void handlePublish()}
                   disabled={publishing}
-                  className="ws-btn-primary !min-h-[44px] !px-3 !text-xs shrink-0 whitespace-nowrap"
+                  className="ws-btn-primary !min-h-[40px] !px-2.5 !text-xs shrink-0 whitespace-nowrap"
                 >
-                  <Send size={14} />
+                  <Send size={13} />
                   <span>{publishing ? "..." : "Tayangkan"}</span>
                 </button>
               )}
@@ -1203,73 +1203,67 @@ export function InvitationWorkspaceClient({
             <div className="hidden lg:block">{workspaceBanners}</div>
           </header>
 
-          {/* Mobile non-sticky controls strip (scrolls away cleanly so full viewport is usable) */}
+          {/* Mobile non-sticky single-row controls strip (scrolls away cleanly so full viewport is usable) */}
           {viewMode !== "preview" && (
-            <div className="lg:hidden shrink-0 border-b border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] px-4 py-2.5 space-y-2">
-              <div className="grid grid-cols-2 gap-1 rounded-xl bg-[var(--ws-soft)] p-1">
+            <div className="lg:hidden shrink-0 border-b border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] px-3 py-1.5 flex items-center gap-1.5">
+              <div className="grid grid-cols-2 flex-1 min-w-0 gap-1 rounded-[10px] bg-[var(--ws-soft)] p-0.5">
                 <button
                   type="button"
                   onClick={() => setViewMode("builder")}
-                  className="inline-flex items-center justify-center gap-1.5 min-h-[44px] rounded-lg whitespace-nowrap px-3 text-xs font-medium text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] hover:bg-[var(--ws-surface)]"
+                  className="inline-flex items-center justify-center gap-1 min-h-[40px] rounded-[8px] whitespace-nowrap px-2 text-xs font-medium text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] hover:bg-[var(--ws-surface)]"
                 >
-                  <Pencil size={13} />
-                  Edit Undangan
+                  <Pencil size={12} />
+                  Edit
                 </button>
                 <button
                   type="button"
                   onClick={() => setViewMode("operations")}
-                  className={`inline-flex items-center justify-center gap-1.5 min-h-[44px] rounded-lg whitespace-nowrap px-3 text-xs font-medium transition-colors ${
+                  className={`inline-flex items-center justify-center gap-1 min-h-[40px] rounded-[8px] whitespace-nowrap px-2 text-xs font-medium transition-colors ${
                     viewMode === "operations"
                       ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
                       : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
                   }`}
                 >
-                  <Users size={13} />
+                  <Users size={12} />
                   Tamu &amp; RSVP
                 </button>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              {!readiness.ready && (
                 <button
                   type="button"
                   onClick={() => setShowReadiness((prev) => !prev)}
-                  className={`inline-flex items-center gap-1.5 min-h-[44px] text-xs whitespace-nowrap shrink-0 hover:underline ${
-                    readiness.ready ? "text-[var(--accent-text)]" : "text-[var(--status-warning)]"
-                  }`}
+                  aria-label={`${readiness.missingCount} hal belum lengkap`}
+                  className="inline-flex items-center justify-center gap-0.5 min-h-[40px] min-w-[40px] px-1.5 rounded-[10px] text-xs font-medium text-[var(--status-warning)] hover:bg-[var(--ws-soft)] shrink-0 tabular-nums"
                 >
-                  {readiness.ready ? <CheckCircle2 size={13} /> : <AlertCircle size={13} />}
-                  <span className="tabular-nums">
-                    {readiness.ready
-                      ? "Kesiapan lengkap"
-                      : `${readiness.missingCount} hal belum lengkap`}
-                  </span>
+                  <AlertCircle size={14} />
+                  <span>{readiness.missingCount}</span>
                 </button>
+              )}
 
-                <div className="flex items-center gap-2">
-                  {canEdit && (dirty || saving) && (
-                    <button
-                      type="button"
-                      onClick={() => void handleSaveDraft()}
-                      disabled={saving || !dirty}
-                      className="ws-btn-secondary !min-h-[44px] !px-3 !text-xs whitespace-nowrap"
-                    >
-                      <Save size={13} />
-                      {saving ? "Menyimpan..." : "Simpan"}
-                    </button>
-                  )}
+              {canEdit && (dirty || saving) && (
+                <button
+                  type="button"
+                  onClick={() => void handleSaveDraft()}
+                  disabled={saving || !dirty}
+                  aria-label="Simpan"
+                  className="ws-btn-secondary !min-h-[40px] !min-w-[40px] !px-2 !text-xs whitespace-nowrap shrink-0"
+                >
+                  <Save size={13} />
+                </button>
+              )}
 
-                  {invitation.status === "published" && (
-                    <Link
-                      href={`/i/${invitation.slug}`}
-                      target="_blank"
-                      className="inline-flex items-center gap-1 min-h-[44px] text-xs font-medium text-[var(--accent-text)] hover:underline whitespace-nowrap"
-                    >
-                      Buka Link Online
-                      <ExternalLink size={12} />
-                    </Link>
-                  )}
-                </div>
-              </div>
+              {invitation.status === "published" && (
+                <Link
+                  href={`/i/${invitation.slug}`}
+                  target="_blank"
+                  aria-label="Buka Link Online"
+                  className="inline-flex items-center gap-1 min-h-[40px] px-2.5 rounded-[10px] text-xs font-medium text-[var(--accent-text)] hover:bg-[var(--ws-soft)] whitespace-nowrap shrink-0"
+                >
+                  <span>Online</span>
+                  <ExternalLink size={12} />
+                </Link>
+              )}
             </div>
           )}
 
@@ -1346,7 +1340,7 @@ export function InvitationWorkspaceClient({
           />
         </div>
       ) : viewMode === "operations" ? (
-        <main className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        <main className="max-w-5xl w-full mx-auto px-3 sm:px-6 pt-3 pb-6 sm:py-8">
           <InvitationOperationsPanel
             invitationId={invitation.id}
             invitationSlug={invitation.slug}

@@ -37,6 +37,7 @@ import {
   COUPLE_MAIN_LINK_SCOPES,
   EDIT_LINK_SCOPE_HINTS,
   EDIT_LINK_SCOPE_LABELS,
+  deriveShareLinkHandoffState,
   sanitizeEditLinkScopes,
   type EditLinkExpiryMode,
   type EditLinkScope,
@@ -459,12 +460,20 @@ export function BusinessDashboardClient({
   }, [editLinks]);
 
   const submittedClientLinkByInvId = useMemo(() => {
-    const map = new Map<string, string>();
+    const map = new Map<
+      string,
+      { submittedAt: string; lastUsedAt: string | null; updatedAfterSubmit: boolean }
+    >();
     for (const link of editLinks) {
       if (!link.active || !link.submittedAt) continue;
+      const handoffState = deriveShareLinkHandoffState(link.submittedAt, link.lastUsedAt);
       const existing = map.get(link.invitationId);
-      if (!existing || Date.parse(link.submittedAt) > Date.parse(existing)) {
-        map.set(link.invitationId, link.submittedAt);
+      if (!existing || Date.parse(link.submittedAt) > Date.parse(existing.submittedAt)) {
+        map.set(link.invitationId, {
+          submittedAt: link.submittedAt,
+          lastUsedAt: link.lastUsedAt,
+          updatedAfterSubmit: handoffState === "updated_after_submit",
+        });
       }
     }
     return map;
@@ -540,15 +549,17 @@ export function BusinessDashboardClient({
         continue;
       }
 
-      const submittedAt = submittedClientLinkByInvId.get(inv.id);
-      if (submittedAt) {
+      const handoff = submittedClientLinkByInvId.get(inv.id);
+      if (handoff) {
         items.push({
           id: `submitted-${inv.id}`,
           invitation: inv,
           title: inv.title,
-          detail: `Klien selesai mengisi ${formatRelativeId(submittedAt, serverNowMs)}.`,
+          detail: handoff.updatedAfterSubmit
+            ? `Diperbarui setelah diserahkan ${formatRelativeId(handoff.lastUsedAt ?? handoff.submittedAt, serverNowMs)}.`
+            : `Klien selesai mengisi ${formatRelativeId(handoff.submittedAt, serverNowMs)}.`,
           ctaLabel: "Tinjau data",
-          tone: "info",
+          tone: handoff.updatedAfterSubmit ? "warning" : "info",
           onAction: () => handleOpenDetail(inv),
         });
         continue;
@@ -620,12 +631,30 @@ export function BusinessDashboardClient({
     >
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
         {isSuspended ? (
-          <div className="ws-card border-[var(--status-error-border)] bg-[var(--status-error-bg)] px-4 py-3.5 flex items-start gap-3 text-sm text-[var(--status-error)]">
-            <ShieldAlert size={18} className="shrink-0 mt-0.5" aria-hidden="true" />
-            <p>
-              Akun reseller ini sedang ditangguhkan sementara. Pembuatan undangan dan publikasi
-              poin dinonaktifkan.
-            </p>
+          <div className="ws-card border-[var(--status-error-border)] bg-[var(--status-error-bg)] px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm text-[var(--status-error)]">
+            <div className="flex items-start gap-3">
+              <ShieldAlert size={18} className="shrink-0 mt-0.5" aria-hidden="true" />
+              <p>
+                Akun reseller ini sedang ditangguhkan sementara. Pembuatan undangan dan publikasi
+                poin dinonaktifkan. Akun Personal Anda tetap dapat digunakan seperti biasa.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0 sm:pl-0 pl-7">
+              <Link
+                href="/dashboard"
+                className="ws-btn-secondary !min-h-[38px] !px-3.5 !text-xs whitespace-nowrap"
+              >
+                Dashboard Personal
+              </Link>
+              <button
+                type="button"
+                onClick={() => void refreshOverview()}
+                className="ws-btn-secondary !min-h-[38px] !px-3.5 !text-xs whitespace-nowrap"
+              >
+                <RefreshCw size={13} aria-hidden="true" />
+                Muat ulang
+              </button>
+            </div>
           </div>
         ) : null}
 
@@ -827,7 +856,8 @@ export function BusinessDashboardClient({
                       invitation={inv}
                       copied={copiedInvId === inv.id}
                       hasActiveClientLink={activeClientLinkInvIds.has(inv.id)}
-                      clientSubmittedAt={submittedClientLinkByInvId.get(inv.id) ?? null}
+                      clientSubmittedAt={submittedClientLinkByInvId.get(inv.id)?.submittedAt ?? null}
+                      clientUpdatedAfterSubmit={submittedClientLinkByInvId.get(inv.id)?.updatedAfterSubmit ?? false}
                       isSuspended={isSuspended}
                       serverNowMs={serverNowMs}
                       onOpenDetail={handleOpenDetail}
@@ -1024,7 +1054,8 @@ export function BusinessDashboardClient({
                       invitation={inv}
                       copied={copiedInvId === inv.id}
                       hasActiveClientLink={activeClientLinkInvIds.has(inv.id)}
-                      clientSubmittedAt={submittedClientLinkByInvId.get(inv.id) ?? null}
+                      clientSubmittedAt={submittedClientLinkByInvId.get(inv.id)?.submittedAt ?? null}
+                      clientUpdatedAfterSubmit={submittedClientLinkByInvId.get(inv.id)?.updatedAfterSubmit ?? false}
                       isSuspended={isSuspended}
                       serverNowMs={serverNowMs}
                       onOpenDetail={handleOpenDetail}
@@ -1036,7 +1067,7 @@ export function BusinessDashboardClient({
 
                 {/* Desktop optional clean table */}
                 {layoutMode === "table" ? (
-                  <div className="hidden lg:block ws-card overflow-hidden">
+                  <div className="hidden lg:block ws-card overflow-x-auto">
                     <table className="w-full text-left text-sm">
                       <thead className="bg-[var(--ws-canvas)] border-b border-[var(--ws-border-subtle)] text-xs font-medium text-[var(--ws-text-muted)]">
                         <tr>
@@ -1584,6 +1615,29 @@ export function BusinessDashboardClient({
           </div>
         ) : (
           <form onSubmit={(e) => void handleCreateEditLink(e)} className="space-y-4">
+            {!whatsapp.trim() ? (
+              <div className="rounded-[11px] border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[var(--status-warning)]">
+                <div className="flex items-start gap-2 min-w-0">
+                  <AlertCircle size={14} className="shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>
+                    Nomor WhatsApp usaha belum diisi. Lengkapi agar tombol &ldquo;Kabari lewat
+                    WhatsApp&rdquo; tersedia untuk klien saat selesai mengisi atau tautan kedaluwarsa.
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLinkTargetInv(null);
+                    setGeneratedSharePath(null);
+                    setView("profile");
+                  }}
+                  className="font-semibold underline underline-offset-4 whitespace-nowrap shrink-0 text-left sm:text-right"
+                >
+                  Isi di Profil Usaha
+                </button>
+              </div>
+            ) : null}
+
             <div className="space-y-2">
               <p className="text-xs font-medium text-[var(--ws-text-secondary)]">
                 Pilih jenis tautan cepat
@@ -1796,6 +1850,10 @@ export function BusinessDashboardClient({
         availablePoints={availablePoints}
         accountStatus={workspace.status}
         onClose={() => setPublishTarget(null)}
+        onTopUpPoints={() => {
+          setPublishTarget(null);
+          setView("points");
+        }}
         onPublished={() => {
           setPublishTarget(null);
           void refreshOverview();

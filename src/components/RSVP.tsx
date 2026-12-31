@@ -234,7 +234,7 @@ function RSVPInner({
             )}
           </div>
 
-          <fieldset>
+          <fieldset className="min-w-0 w-full">
             <legend className="eyebrow block mb-2">Kehadiran</legend>
 
             <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
@@ -317,7 +317,7 @@ function RSVPInner({
                         setFormData((prev) => ({ ...prev, guestCount: count }));
                         setErrors((prev) => ({ ...prev, guestCount: undefined }));
                       }}
-                      className={`font-display text-xl tabular-nums transition-colors ${
+                      className={`min-h-[44px] min-w-[44px] inline-flex items-center justify-center font-display text-xl tabular-nums transition-colors ${
                         isActive
                           ? "text-[var(--text-primary)]"
                           : "text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]"
@@ -355,7 +355,7 @@ function RSVPInner({
           <button
             type="submit"
             disabled={submitted || isLoading}
-            className="btn-editorial w-full text-center"
+            className="btn-editorial w-full min-h-[44px] text-center"
           >
             {isLoading
               ? "Mengirim..."

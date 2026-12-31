@@ -125,6 +125,7 @@ interface ResellerInvitationCardProps {
   copied: boolean;
   hasActiveClientLink: boolean;
   clientSubmittedAt?: string | null;
+  clientUpdatedAfterSubmit?: boolean;
   isSuspended: boolean;
   serverNowMs?: number;
   onOpenDetail: (inv: ResellerInvitationItem) => void;
@@ -137,6 +138,7 @@ export function ResellerInvitationCard({
   copied,
   hasActiveClientLink,
   clientSubmittedAt,
+  clientUpdatedAfterSubmit = false,
   isSuspended,
   serverNowMs,
   onOpenDetail,
@@ -193,9 +195,17 @@ export function ResellerInvitationCard({
             {clientSubmittedAt ? (
               <>
                 <span aria-hidden="true" className="text-[var(--ws-text-muted)]">·</span>
-                <span className="inline-flex items-center gap-1 text-[var(--status-success)] font-medium">
+                <span
+                  className={`inline-flex items-center gap-1 font-medium ${
+                    clientUpdatedAfterSubmit
+                      ? "text-[var(--status-warning)]"
+                      : "text-[var(--status-success)]"
+                  }`}
+                >
                   <Check size={12} aria-hidden="true" />
-                  Klien selesai mengisi
+                  {clientUpdatedAfterSubmit
+                    ? "Diperbarui setelah diserahkan"
+                    : "Klien selesai mengisi"}
                 </span>
               </>
             ) : hasActiveClientLink ? (

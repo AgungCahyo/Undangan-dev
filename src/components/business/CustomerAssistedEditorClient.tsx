@@ -26,6 +26,7 @@ import {
 import { BRAND_NAME } from "@/src/config/brand";
 import {
   canUseEditLinkScope,
+  deriveShareLinkHandoffState,
   type EditLinkExpiryMode,
 } from "@/src/modules/reseller/edit-link-scopes";
 import {
@@ -119,6 +120,7 @@ interface CustomerAssistedEditorClientProps {
   title: string;
   expiresAt: string;
   initialSubmittedAt?: string | null;
+  initialLastUsedAt?: string | null;
   initialRevisionNumber?: number;
   initialDocument?: InvitationDocumentV1 | null;
   branding?: AssistedEditorBranding | null;
@@ -294,6 +296,7 @@ export function CustomerAssistedEditorClient({
   title,
   expiresAt,
   initialSubmittedAt = null,
+  initialLastUsedAt = null,
   initialRevisionNumber,
   initialDocument = null,
   branding,
@@ -406,6 +409,9 @@ export function CustomerAssistedEditorClient({
   const [libraryCategory, setLibraryCategory] = useState<ContentCategoryId | "all">("all");
   const [libraryTarget, setLibraryTarget] = useState<"openingQuote" | "closingMessage">("openingQuote");
   const [submittedAt, setSubmittedAt] = useState<string | null>(initialSubmittedAt);
+  const [updatedAfterSubmit, setUpdatedAfterSubmit] = useState<boolean>(
+    () => deriveShareLinkHandoffState(initialSubmittedAt, initialLastUsedAt) === "updated_after_submit"
+  );
   const [submittingHandoff, setSubmittingHandoff] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewScreen, setPreviewScreen] = useState<"cover" | "content">("content");
@@ -592,7 +598,10 @@ export function CustomerAssistedEditorClient({
             }
           : {}),
       }));
-      setSubmittedAt(null);
+      setSubmittedAt((prev) => {
+        if (prev) setUpdatedAfterSubmit(true);
+        return prev;
+      });
       const msg =
         slot === "gallery"
           ? "Foto berhasil ditambahkan ke galeri undangan."
@@ -683,7 +692,10 @@ export function CustomerAssistedEditorClient({
         }
         setLastSavedSnapshot(JSON.stringify(snapshotFields));
         setSavedAt(json.updatedAt ?? new Date().toISOString());
-        setSubmittedAt(null);
+        setSubmittedAt((prev) => {
+          if (prev) setUpdatedAfterSubmit(true);
+          return prev;
+        });
         setError(null);
         if (mode === "manual") {
           toast.success("Data undangan berhasil disimpan.");
@@ -743,6 +755,7 @@ export function CustomerAssistedEditorClient({
         return;
       }
       setSubmittedAt(json.submittedAt);
+      setUpdatedAfterSubmit(false);
       toast.success(`Data siap ditinjau oleh ${partnerLabel}.`);
     } catch {
       if (mountedRef.current) {
@@ -1684,12 +1697,24 @@ export function CustomerAssistedEditorClient({
           {submittedAt && !isDirty && (
             <div
               role="status"
-              className="rounded-2xl border border-[var(--status-success-border)] bg-[var(--status-success-bg)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                updatedAfterSubmit
+                  ? "border-[var(--status-warning-border)] bg-[var(--status-warning-bg)]"
+                  : "border-[var(--status-success-border)] bg-[var(--status-success-bg)]"
+              }`}
             >
               <div className="flex items-start gap-2.5 min-w-0">
-                <CheckCircle2 size={18} className="shrink-0 mt-0.5 text-[var(--status-success)]" aria-hidden="true" />
+                {updatedAfterSubmit ? (
+                  <AlertTriangle size={18} className="shrink-0 mt-0.5 text-[var(--status-warning)]" aria-hidden="true" />
+                ) : (
+                  <CheckCircle2 size={18} className="shrink-0 mt-0.5 text-[var(--status-success)]" aria-hidden="true" />
+                )}
                 <div className="text-sm text-[var(--ws-text)] space-y-0.5">
-                  <p className="font-semibold">Data Anda sudah tersimpan dan siap ditinjau</p>
+                  <p className="font-semibold">
+                    {updatedAfterSubmit
+                      ? "Diperbarui setelah diserahkan"
+                      : "Data Anda sudah tersimpan dan siap ditinjau"}
+                  </p>
                   <p className="text-xs text-[var(--ws-text-secondary)]">
                     Diserahkan{" "}
                     {new Date(submittedAt).toLocaleString("id-ID", {
@@ -1699,7 +1724,10 @@ export function CustomerAssistedEditorClient({
                       hour: "2-digit",
                       minute: "2-digit",
                     })}
-                    . {partnerLabel} akan memeriksa kelengkapan undangan Anda. Jika Anda mengubah data lagi, status ini akan kembali ke draft.
+                    .{" "}
+                    {updatedAfterSubmit
+                      ? `Ada perubahan baru setelah serah terima. Klik Selesai & Serahkan lagi jika sudah siap ditinjau ulang oleh ${partnerLabel}.`
+                      : `${partnerLabel} akan memeriksa kelengkapan undangan Anda. Jika Anda mengubah data lagi, status akan berubah menjadi Diperbarui setelah diserahkan.`}
                   </p>
                 </div>
               </div>
@@ -1707,7 +1735,9 @@ export function CustomerAssistedEditorClient({
                 <a
                   href={buildManualWhatsAppUrl({
                     phone: branding.partnerWhatsapp,
-                    message: `Halo ${partnerLabel}, saya sudah selesai mengisi data undangan ${coupleDisplay}. Mohon dicek ya. Terima kasih.`,
+                    message: `Halo ${partnerLabel}, saya sudah ${
+                      updatedAfterSubmit ? "memperbarui" : "selesai mengisi"
+                    } data undangan ${coupleDisplay}. Mohon dicek ya. Terima kasih.`,
                   })}
                   target="_blank"
                   rel="noopener noreferrer"

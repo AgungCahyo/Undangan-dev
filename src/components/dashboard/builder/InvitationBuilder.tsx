@@ -1387,7 +1387,7 @@ export function InvitationBuilder({
                   readOnly
                   aria-label="Alamat tautan publik undangan"
                   value={publicUrl}
-                  className="ws-input font-mono !text-base sm:!text-xs flex-1"
+                  className="ws-input font-mono !text-base sm:!text-xs flex-1 min-w-0"
                 />
                 <button
                   type="button"

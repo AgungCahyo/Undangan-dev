@@ -1021,7 +1021,7 @@ export function MusicStudioPanel({
                     onChange={(e) =>
                       patchAudio({ title: e.target.value || undefined }, "global:audio:title")
                     }
-                    className="input-box !min-h-[36px] !py-1 !text-xs"
+                    className="input-box !min-h-[44px] sm:!min-h-[36px] !py-1 !text-base sm:!text-xs"
                   />
                 </div>
                 <div>
@@ -1036,7 +1036,7 @@ export function MusicStudioPanel({
                     onChange={(e) =>
                       patchAudio({ artist: e.target.value || undefined }, "global:audio:artist")
                     }
-                    className="input-box !min-h-[36px] !py-1 !text-xs"
+                    className="input-box !min-h-[44px] sm:!min-h-[36px] !py-1 !text-base sm:!text-xs"
                   />
                 </div>
               </div>

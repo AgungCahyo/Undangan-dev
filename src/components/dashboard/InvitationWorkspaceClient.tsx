@@ -1064,7 +1064,7 @@ export function InvitationWorkspaceClient({
                   className="ws-btn-primary !min-h-[40px] !px-2.5 !text-xs shrink-0 whitespace-nowrap"
                 >
                   <Send size={13} />
-                  <span>{publishing ? "..." : "Tayangkan"}</span>
+                  <span>{publishing ? "..." : "Terbitkan"}</span>
                 </button>
               )}
             </div>
@@ -1182,7 +1182,7 @@ export function InvitationWorkspaceClient({
                       className="ws-btn-primary inline-flex items-center gap-1.5 min-h-[40px] px-4 text-xs"
                     >
                       <Send size={13} />
-                      {publishing ? "Menayangkan..." : "Tayangkan"}
+                      {publishing ? "Menerbitkan..." : "Terbitkan"}
                     </button>
                   </>
                 )}
@@ -1465,7 +1465,7 @@ export function InvitationWorkspaceClient({
                       wedding: { ...d.wedding, date: e.target.value },
                     }))
                   }
-                  className="ws-input !text-base sm:!text-sm"
+                  className="ws-input w-full max-w-full min-w-0 !text-base sm:!text-sm"
                 />
               </div>
 

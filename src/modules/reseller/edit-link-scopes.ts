@@ -247,3 +247,22 @@ export function formatEditLinkScopeSummary(scopes: readonly string[]): string {
   if (clean.includes("photos_moderate")) labels.push("PhotoWall");
   return labels.join(" · ");
 }
+
+export type ShareLinkHandoffState = "none" | "submitted" | "updated_after_submit";
+
+/**
+ * Derives whether a share link has been handed off, or edited again after handoff,
+ * using existing `client_submitted_at` and `last_used_at` timestamps (no DB migration).
+ */
+export function deriveShareLinkHandoffState(
+  submittedAt: string | null | undefined,
+  lastUsedAt: string | null | undefined
+): ShareLinkHandoffState {
+  if (!submittedAt) return "none";
+  if (!lastUsedAt) return "submitted";
+  const submittedMs = Date.parse(submittedAt);
+  const lastUsedMs = Date.parse(lastUsedAt);
+  if (Number.isNaN(submittedMs) || Number.isNaN(lastUsedMs)) return "submitted";
+  return lastUsedMs > submittedMs ? "updated_after_submit" : "submitted";
+}
+

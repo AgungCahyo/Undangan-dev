@@ -529,7 +529,7 @@ export function BuilderStepForms({
                                 },
                               }));
                             }}
-                            className="ws-input !min-h-[44px] !text-base sm:!text-sm"
+                            className="ws-input w-full max-w-full min-w-0 !min-h-[44px] !text-base sm:!text-sm"
                           />
                         </div>
                         <div>
@@ -940,7 +940,7 @@ export function BuilderStepForms({
                                             )
                                           );
                                         }}
-                                        className="ws-input !min-h-[44px] !text-base sm:!text-sm"
+                                        className="ws-input w-full max-w-full min-w-0 !min-h-[44px] !text-base sm:!text-sm"
                                       />
                                     </div>
                                   </div>

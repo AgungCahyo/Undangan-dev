@@ -40,3 +40,37 @@ export function safeAuthNextPath(raw: unknown, fallback = "/dashboard"): string 
   }
   return candidate;
 }
+
+/**
+ * Extracts a template query param when the post-auth path targets `/onboarding` or `/dashboard`.
+ * Returns null for any other path or when no template param is present.
+ */
+export function extractAuthTemplateParam(path: string): string | null {
+  try {
+    const parsed = new URL(path, "http://localhost");
+    if (parsed.pathname !== "/onboarding" && parsed.pathname !== "/dashboard") {
+      return null;
+    }
+    const tpl = parsed.searchParams.get("template")?.trim();
+    return tpl ? tpl : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Resolves post-auth destination when `?template=` is involved:
+ * - New users (`hasInvitations === false`) always go to `/onboarding?template=...`
+ * - Returning users (`hasInvitations === true`) always go to `/dashboard?template=...`
+ * Leaves unrelated paths untouched.
+ */
+export function resolvePostAuthTemplateDestination(
+  path: string,
+  hasInvitations: boolean
+): string {
+  const template = extractAuthTemplateParam(path);
+  if (!template) return path;
+  const target = hasInvitations ? "/dashboard" : "/onboarding";
+  return `${target}?template=${encodeURIComponent(template)}`;
+}
+

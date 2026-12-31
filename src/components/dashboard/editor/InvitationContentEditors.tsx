@@ -189,7 +189,7 @@ export function InvitationContentEditors({
                           )
                         )
                       }
-                      className="input-editorial"
+                      className="input-editorial w-full max-w-full min-w-0"
                     />
                   </div>
                   <div>
@@ -541,7 +541,7 @@ export function InvitationContentEditors({
                       )
                     }
                     placeholder="Keterangan alt"
-                    className="input-editorial text-xs"
+                    className="input-editorial !text-base sm:!text-xs"
                   />
                   <div className="flex flex-wrap items-center gap-2">
                     <select

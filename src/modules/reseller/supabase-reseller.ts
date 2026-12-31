@@ -822,35 +822,81 @@ export async function revokeInvitationEditLink(
  * Returns ONLY the single bound draft invitation document — never exposes guests,
  * billing, orders, or sibling invitations.
  */
+export interface ExpiredShareLinkPartner {
+  displayName: string;
+  whatsapp?: string;
+}
+
+async function resolveExpiredPartnerContact(
+  db: NonNullable<ReturnType<typeof serviceClient>>,
+  workspaceId: string | null | undefined
+): Promise<ExpiredShareLinkPartner | undefined> {
+  if (!workspaceId) return undefined;
+  try {
+    const [tenant, { data: wsProfile }] = await Promise.all([
+      resolveTenantContext(workspaceId, db),
+      db
+        .from("workspaces")
+        .select("business_profile")
+        .eq("id", workspaceId)
+        .maybeSingle(),
+    ]);
+    if (!tenant || tenant.tenantType === "personal") return undefined;
+    const bp = wsProfile?.business_profile;
+    const rawWa =
+      bp && typeof bp === "object" && typeof (bp as Record<string, unknown>).whatsapp === "string"
+        ? String((bp as Record<string, unknown>).whatsapp)
+        : "";
+    const normalizedWa = rawWa ? normalizeIdPhone(rawWa) : null;
+    return {
+      displayName: tenant.branding.displayName,
+      ...(normalizedWa ? { whatsapp: normalizedWa } : {}),
+    };
+  } catch {
+    return undefined;
+  }
+}
+
+export type ResolveEditTokenResult =
+  | {
+      ok: true;
+      data: {
+        linkId: string;
+        invitationId: string;
+        workspaceId: string;
+        invitationStatus: string;
+        title: string;
+        slug: string;
+        expiryMode: EditLinkExpiryMode;
+        expiresAt: string;
+        submittedAt: string | null;
+        lastUsedAt: string | null;
+        createdAt: string | null;
+        revisionNumber: number;
+        scopes: EditLinkScope[];
+        photoWallEntitled: boolean;
+        photoBoothEntitled: boolean;
+        document: InvitationDocumentV1;
+        branding: {
+          displayName: string;
+          logoUrl?: string;
+          accentColor?: string;
+          partnerWhatsapp?: string;
+          hidePlatformBadge: boolean;
+          tenantType: "personal" | "reseller" | "whitelabel";
+        } | null;
+      };
+    }
+  | {
+      ok: false;
+      status: number;
+      error: string;
+      expiredPartner?: ExpiredShareLinkPartner;
+    };
+
 export async function resolveInvitationByEditToken(
   rawToken: string
-): Promise<
-  ResellerResult<{
-    linkId: string;
-    invitationId: string;
-    workspaceId: string;
-    invitationStatus: string;
-    title: string;
-    slug: string;
-    expiryMode: EditLinkExpiryMode;
-    expiresAt: string;
-    submittedAt: string | null;
-    createdAt: string | null;
-    revisionNumber: number;
-    scopes: EditLinkScope[];
-    photoWallEntitled: boolean;
-    photoBoothEntitled: boolean;
-    document: InvitationDocumentV1;
-    branding: {
-      displayName: string;
-      logoUrl?: string;
-      accentColor?: string;
-      partnerWhatsapp?: string;
-      hidePlatformBadge: boolean;
-      tenantType: "personal" | "reseller" | "whitelabel";
-    } | null;
-  }>
-> {
+): Promise<ResolveEditTokenResult> {
   if (!isValidEditTokenFormat(rawToken)) {
     return { ok: false, status: 404, error: "Tautan pengisian data tidak valid atau sudah kedaluwarsa." };
   }
@@ -867,7 +913,7 @@ export async function resolveInvitationByEditToken(
   const linkWithMode = await db
     .from("invitation_edit_links")
     .select(
-      "id, invitation_id, scopes, expiry_mode, expires_at, revoked_at, client_submitted_at, created_at"
+      "id, invitation_id, scopes, expiry_mode, expires_at, revoked_at, last_used_at, client_submitted_at, created_at"
     )
     .eq("token_hash", tokenHash)
     .maybeSingle();
@@ -886,6 +932,7 @@ export async function resolveInvitationByEditToken(
       ...(missingExpiry ? [] : ["expiry_mode"]),
       "expires_at",
       "revoked_at",
+      "last_used_at",
       ...(missingSubmitted ? [] : ["client_submitted_at"]),
       "created_at",
     ].join(", ");
@@ -901,7 +948,7 @@ export async function resolveInvitationByEditToken(
     ) {
       const fallback = await db
         .from("invitation_edit_links")
-        .select("id, invitation_id, scopes, expires_at, revoked_at, created_at")
+        .select("id, invitation_id, scopes, expires_at, revoked_at, last_used_at, created_at")
         .eq("token_hash", tokenHash)
         .maybeSingle();
       link = fallback.data as Record<string, unknown> | null;
@@ -928,7 +975,21 @@ export async function resolveInvitationByEditToken(
     return { ok: false, status: 403, error: "Tautan pengisian data sudah kedaluwarsa atau dicabut." };
   }
   if (expiryMode === "fixed" && !isShareLinkUsable({ expiresAt: storedExpiresAt, revokedAt })) {
-    return { ok: false, status: 403, error: "Tautan pengisian data sudah kedaluwarsa atau dicabut." };
+    const { data: expiredInv } = await db
+      .from("invitations")
+      .select("workspace_id, status")
+      .eq("id", link.invitation_id)
+      .maybeSingle();
+    const expiredPartner =
+      expiredInv && expiredInv.status !== "archived" && expiredInv.status !== "suspended"
+        ? await resolveExpiredPartnerContact(db, String(expiredInv.workspace_id))
+        : undefined;
+    return {
+      ok: false,
+      status: 403,
+      error: "Tautan pengisian data sudah kedaluwarsa.",
+      ...(expiredPartner ? { expiredPartner } : {}),
+    };
   }
 
   const { data: inv } = await db
@@ -969,7 +1030,13 @@ export async function resolveInvitationByEditToken(
       : storedExpiresAt;
 
   if (!isShareLinkUsable({ expiresAt: effectiveExpiresAt, revokedAt })) {
-    return { ok: false, status: 403, error: "Tautan pengisian data sudah kedaluwarsa atau dicabut." };
+    const expiredPartner = await resolveExpiredPartnerContact(db, String(inv.workspace_id));
+    return {
+      ok: false,
+      status: 403,
+      error: "Tautan pengisian data sudah kedaluwarsa.",
+      ...(expiredPartner ? { expiredPartner } : {}),
+    };
   }
 
   const effectiveEntitlements =
@@ -1007,6 +1074,7 @@ export async function resolveInvitationByEditToken(
       expiryMode,
       expiresAt: effectiveExpiresAt,
       submittedAt: link.client_submitted_at ? String(link.client_submitted_at) : null,
+      lastUsedAt: link.last_used_at ? String(link.last_used_at) : null,
       createdAt,
       revisionNumber: Number((rev as { revision_number?: number }).revision_number ?? 1),
       scopes: sanitizeEditLinkScopes(Array.isArray(link.scopes) ? link.scopes.map(String) : ["content"]),
@@ -1035,20 +1103,14 @@ async function resetShareLinkSubmittedState(
   invitationId: string,
   nowIso: string
 ): Promise<void> {
-  const { error } = await db
+  // Preserve client_submitted_at so UI can display "Diperbarui setelah diserahkan"
+  // by comparing last_used_at > client_submitted_at without requiring a DB migration.
+  await db
     .from("invitation_edit_links")
-    .update({ last_used_at: nowIso, client_submitted_at: null })
+    .update({ last_used_at: nowIso })
     .eq("id", linkId)
-    .eq("invitation_id", invitationId);
-
-  if (error && isMissingSubmittedAtColumnError(error)) {
-    await db
-      .from("invitation_edit_links")
-      .update({ last_used_at: nowIso })
-      .eq("id", linkId)
-      .eq("invitation_id", invitationId)
-      .then(() => undefined, () => undefined);
-  }
+    .eq("invitation_id", invitationId)
+    .then(() => undefined, () => undefined);
 }
 
 /**

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { isMissingSubmittedAtColumnError } from "./sync-link-expiry";
+import { deriveShareLinkHandoffState } from "./edit-link-scopes";
 import { buildManualWhatsAppUrl } from "@/src/modules/guests/message-template";
 
 const { mockMarkShareLinkSubmittedViaEditToken } = vi.hoisted(() => ({
@@ -100,15 +101,24 @@ describe("share link client handoff ('Selesai & Serahkan')", () => {
     expect(isMissingSubmittedAtColumnError(null)).toBe(false);
   });
 
-  it("enforces token+invitation scoping, reset-on-edit, and additive migration 051", () => {
+  it("enforces token+invitation scoping, preserves client_submitted_at on edit, and additive migration 051", () => {
     const src = readFileSync("src/modules/reseller/supabase-reseller.ts", "utf8");
     expect(src).toContain('canUseEditLinkScope(resolved.data.scopes, "content")');
     expect(src).toContain('canUseEditLinkScope(resolved.data.scopes, "media")');
     expect(src).toContain('.update({ client_submitted_at: now, last_used_at: now })');
     expect(src).toContain('.eq("id", resolved.data.linkId)');
     expect(src).toContain('.eq("invitation_id", resolved.data.invitationId)');
-    expect(src).toContain('.update({ last_used_at: nowIso, client_submitted_at: null })');
+    expect(src).not.toContain('client_submitted_at: null');
     expect(src.match(/resetShareLinkSubmittedState\(/g)?.length ?? 0).toBeGreaterThanOrEqual(3);
+
+    expect(deriveShareLinkHandoffState(null, null)).toBe("none");
+    expect(deriveShareLinkHandoffState("2026-12-30T10:00:00.000Z", null)).toBe("submitted");
+    expect(
+      deriveShareLinkHandoffState("2026-12-30T10:00:00.000Z", "2026-12-30T10:00:00.000Z")
+    ).toBe("submitted");
+    expect(
+      deriveShareLinkHandoffState("2026-12-30T10:00:00.000Z", "2026-12-30T10:05:00.000Z")
+    ).toBe("updated_after_submit");
 
     const mig = readFileSync(
       "supabase/migrations/051_share_link_client_submitted_at.sql",

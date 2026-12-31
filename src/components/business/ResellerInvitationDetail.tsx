@@ -17,7 +17,10 @@ import {
   Users,
 } from "lucide-react";
 import Link from "next/link";
-import { formatEditLinkScopeSummary } from "@/src/modules/reseller/edit-link-scopes";
+import {
+  deriveShareLinkHandoffState,
+  formatEditLinkScopeSummary,
+} from "@/src/modules/reseller/edit-link-scopes";
 import {
   formatIdDateShort,
   formatIdDateTimeShort,
@@ -400,15 +403,31 @@ export function ResellerInvitationDetail({
                           ? ` · Dibuka ${formatIdDateTimeShort(link.lastUsedAt)}`
                           : " · Belum dibuka"}
                       </span>
-                      {link.submittedAt ? (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="inline-flex items-center gap-1 text-[var(--status-success)] font-medium">
-                            <Check size={12} aria-hidden="true" />
-                            Klien selesai mengisi ({formatIdDateTimeShort(link.submittedAt)})
-                          </span>
-                        </>
-                      ) : null}
+                      {(() => {
+                        const handoffState = deriveShareLinkHandoffState(
+                          link.submittedAt,
+                          link.lastUsedAt
+                        );
+                        if (handoffState === "none" || !link.submittedAt) return null;
+                        const isUpdated = handoffState === "updated_after_submit";
+                        return (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span
+                              className={`inline-flex items-center gap-1 font-medium ${
+                                isUpdated
+                                  ? "text-[var(--status-warning)]"
+                                  : "text-[var(--status-success)]"
+                              }`}
+                            >
+                              <Check size={12} aria-hidden="true" />
+                              {isUpdated
+                                ? `Diperbarui setelah diserahkan (${formatIdDateTimeShort(link.lastUsedAt ?? link.submittedAt)})`
+                                : `Klien selesai mengisi (${formatIdDateTimeShort(link.submittedAt)})`}
+                            </span>
+                          </>
+                        );
+                      })()}
                     </span>
                     {link.active ? (
                       <button

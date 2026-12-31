@@ -449,6 +449,22 @@ export function BusinessOnboardingClient({
                 Pembelian paket aktivasi baru sementara dinonaktifkan. Hubungi tim KalaNikah untuk
                 informasi lebih lanjut. Akun Personal Anda tetap dapat digunakan seperti biasa.
               </p>
+              <div className="flex flex-wrap gap-2.5 pt-2">
+                <Link
+                  href="/dashboard"
+                  className="ws-btn-primary !min-h-[42px] !px-4 !text-sm"
+                >
+                  Buka Dashboard Personal
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => router.refresh()}
+                  className="ws-btn-secondary !min-h-[42px] !px-4 !text-sm"
+                >
+                  <RefreshCw size={14} aria-hidden="true" />
+                  Muat ulang status
+                </button>
+              </div>
             </div>
           </div>
         </section>

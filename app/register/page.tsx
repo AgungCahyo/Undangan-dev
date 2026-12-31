@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getAuthenticatedUser } from "@/src/server/auth";
-import { safeAuthNextPath } from "@/src/lib/safe-redirect";
+import { safeAuthNextPath, resolvePostAuthTemplateDestination } from "@/src/lib/safe-redirect";
+import { listUserInvitations } from "@/src/modules/invitations/supabase-repository";
 import { LoginFormClient } from "@/src/components/auth/LoginFormClient";
 import { BRAND_META_SUFFIX } from "@/src/config/brand";
 
@@ -25,6 +26,11 @@ export default async function RegisterPage({
 
   const auth = await getAuthenticatedUser();
   if (auth) {
+    if (sp.template) {
+      const invRes = await listUserInvitations(auth.supabase);
+      const hasInvitations = invRes.ok && invRes.data.length > 0;
+      redirect(resolvePostAuthTemplateDestination(nextPath, hasInvitations));
+    }
     redirect(nextPath);
   }
 

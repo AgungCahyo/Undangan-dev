@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createServerSupabaseClient } from "@/src/lib/supabase/server";
-import { safeAuthNextPath } from "@/src/lib/safe-redirect";
+import {
+  extractAuthTemplateParam,
+  resolvePostAuthTemplateDestination,
+  safeAuthNextPath,
+} from "@/src/lib/safe-redirect";
 import { buildPublicOrigin } from "@/src/lib/validation/auth-inputs";
 import {
   ensurePersonalWorkspaceForUser,
@@ -115,20 +119,21 @@ export async function GET(req: Request) {
       const wsRes = await ensurePersonalWorkspaceForUser({ user: data.user, supabase });
 
       // Prevent returning users (e.g. Google login from /register or default /onboarding)
-      // from being forced back into onboarding when they already own invitations.
-      if (wsRes.ok && (!rawNext || rawNext === "/onboarding" || rawNext.startsWith("/onboarding?"))) {
+      // from being forced back into onboarding when they already own invitations,
+      // and ensure new users arriving with `?template=` always land on `/onboarding`.
+      const templateParam = extractAuthTemplateParam(nextPath);
+      if (wsRes.ok && templateParam) {
+        const invRes = await listUserInvitations(supabase);
+        const hasInvitations = invRes.ok && invRes.data.length > 0;
+        destination = resolvePostAuthTemplateDestination(nextPath, hasInvitations);
+      } else if (wsRes.ok && (!rawNext || rawNext === "/onboarding" || rawNext.startsWith("/onboarding?"))) {
         const invRes = await listUserInvitations(supabase);
         const hasInvitations = invRes.ok && invRes.data.length > 0;
         const hasReseller = wsRes.data.some(
           (w) => w.tenantType === "reseller" || w.tenantType === "whitelabel"
         );
-        const onboardingTemplate = rawNext?.startsWith("/onboarding?")
-          ? new URL(rawNext, publicOrigin).searchParams.get("template")
-          : null;
-        if (hasInvitations && (!rawNext || rawNext === "/onboarding" || rawNext.startsWith("/onboarding?"))) {
-          destination = onboardingTemplate
-            ? `/dashboard?template=${encodeURIComponent(onboardingTemplate)}`
-            : "/dashboard";
+        if (hasInvitations) {
+          destination = "/dashboard";
         } else if (!rawNext && hasReseller) {
           destination = "/business/dashboard";
         } else if (!rawNext && !hasInvitations) {

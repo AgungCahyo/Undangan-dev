@@ -366,7 +366,7 @@ function ColorInput({
           const val = e.target.value;
           onChange(val === "" ? undefined : val);
         }}
-        className="input-box !min-h-[36px] !py-1 !text-xs font-mono"
+        className="input-box !min-h-[44px] sm:!min-h-[36px] !py-1 !text-base sm:!text-xs font-mono"
       />
       {value && !disabled && (
         <button
@@ -584,7 +584,7 @@ export function MediaStyleControlGroup({
             onChange={(e) =>
               onChange({ objectFit: e.target.value as MediaStyleData["objectFit"] })
             }
-            className="input-box !min-h-[38px] !py-1 !text-xs"
+            className="input-box !min-h-[44px] sm:!min-h-[38px] !py-1 !text-base sm:!text-xs"
           >
             <option value="cover">Penuhi Bingkai</option>
             <option value="contain">Tampilkan Utuh</option>
@@ -603,7 +603,7 @@ export function MediaStyleControlGroup({
               onChange={(e) =>
                 onChange({ aspectRatio: e.target.value as MediaStyleData["aspectRatio"] })
               }
-              className="input-box !min-h-[38px] !py-1 !text-xs"
+              className="input-box !min-h-[44px] sm:!min-h-[38px] !py-1 !text-base sm:!text-xs"
             >
               <option value="auto">Otomatis</option>
               <option value="1/1">Persegi (1:1)</option>
@@ -974,7 +974,7 @@ export function SectionStyleTabPanel({
                     : (e.target.value as FontFamilyToken),
               })
             }
-            className="input-box !min-h-[38px] !py-1 !text-xs"
+            className="input-box !min-h-[44px] sm:!min-h-[38px] !py-1 !text-base sm:!text-xs"
           >
             {FONT_FAMILY_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -1261,7 +1261,7 @@ export function SectionStyleTabPanel({
                         backgroundSize: e.target.value as SectionStyleFields["backgroundSize"],
                       })
                     }
-                    className="input-box !min-h-[36px] !py-1 !text-xs"
+                    className="input-box !min-h-[44px] sm:!min-h-[36px] !py-1 !text-base sm:!text-xs"
                   >
                     <option value="cover">Penuhi Area</option>
                     <option value="contain">Tampilkan Utuh</option>
@@ -1283,7 +1283,7 @@ export function SectionStyleTabPanel({
                         backgroundPosition: e.target.value || undefined,
                       })
                     }
-                    className="input-box !min-h-[36px] !py-1 !text-xs"
+                    className="input-box !min-h-[44px] sm:!min-h-[36px] !py-1 !text-base sm:!text-xs"
                   >
                     <option value="center">Tengah</option>
                     <option value="top">Atas</option>
@@ -1438,7 +1438,7 @@ export function SectionStyleTabPanel({
                     fontWeight: (e.target.value || undefined) as SectionStyleFields["fontWeight"],
                   })
                 }
-                className="input-box !min-h-[36px] !py-1 !text-xs"
+                className="input-box !min-h-[44px] sm:!min-h-[36px] !py-1 !text-base sm:!text-xs"
               >
                 <option value="">Bawaan</option>
                 <option value="300">Tipis</option>
@@ -1464,7 +1464,7 @@ export function SectionStyleTabPanel({
                       undefined) as SectionStyleFields["textTransform"],
                   })
                 }
-                className="input-box !min-h-[36px] !py-1 !text-xs"
+                className="input-box !min-h-[44px] sm:!min-h-[36px] !py-1 !text-base sm:!text-xs"
               >
                 <option value="">Bawaan</option>
                 <option value="none">Normal</option>
@@ -1489,7 +1489,7 @@ export function SectionStyleTabPanel({
                       undefined) as SectionStyleFields["textDecoration"],
                   })
                 }
-                className="input-box !min-h-[36px] !py-1 !text-xs"
+                className="input-box !min-h-[44px] sm:!min-h-[36px] !py-1 !text-base sm:!text-xs"
               >
                 <option value="">Bawaan</option>
                 <option value="none">Tanpa Garis</option>
@@ -1512,7 +1512,7 @@ export function SectionStyleTabPanel({
                     textShadow: (e.target.value || undefined) as SectionStyleFields["textShadow"],
                   })
                 }
-                className="input-box !min-h-[36px] !py-1 !text-xs"
+                className="input-box !min-h-[44px] sm:!min-h-[36px] !py-1 !text-base sm:!text-xs"
               >
                 <option value="">Bawaan</option>
                 <option value="none">Tidak Ada</option>
@@ -1545,7 +1545,7 @@ export function SectionStyleTabPanel({
                     contentAlign: (e.target.value || undefined) as SectionStyleFields["contentAlign"],
                   })
                 }
-                className="input-box !min-h-[36px] !py-1 !text-xs"
+                className="input-box !min-h-[44px] sm:!min-h-[36px] !py-1 !text-base sm:!text-xs"
               >
                 <option value="">Bawaan</option>
                 <option value="start">Kiri</option>
@@ -1568,7 +1568,7 @@ export function SectionStyleTabPanel({
                     verticalAlign: (e.target.value || undefined) as SectionStyleFields["verticalAlign"],
                   })
                 }
-                className="input-box !min-h-[36px] !py-1 !text-xs"
+                className="input-box !min-h-[44px] sm:!min-h-[36px] !py-1 !text-base sm:!text-xs"
               >
                 <option value="">Bawaan</option>
                 <option value="start">Atas</option>
@@ -1823,7 +1823,7 @@ export function SectionStyleTabPanel({
                   overflow: (e.target.value || undefined) as SectionStyleFields["overflow"],
                 })
               }
-              className="input-box !min-h-[36px] !py-1 !text-xs"
+              className="input-box !min-h-[44px] sm:!min-h-[36px] !py-1 !text-base sm:!text-xs"
             >
               <option value="">Bawaan</option>
               <option value="visible">Tampil Penuh</option>
@@ -1899,7 +1899,7 @@ export function SectionStyleTabPanel({
                   borderStyle: (e.target.value || undefined) as SectionStyleFields["borderStyle"],
                 })
               }
-              className="input-box !min-h-[36px] !py-1 !text-xs"
+              className="input-box !min-h-[44px] sm:!min-h-[36px] !py-1 !text-base sm:!text-xs"
             >
               <option value="">Bawaan</option>
               <option value="none">Tanpa Garis</option>

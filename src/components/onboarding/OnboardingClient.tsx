@@ -189,7 +189,7 @@ export function OnboardingClient({
                 type="date"
                 value={weddingDate}
                 onChange={(e) => setWeddingDate(e.target.value)}
-                className="ws-input !text-base !min-h-[48px]"
+                className="ws-input w-full max-w-full min-w-0 !text-base !min-h-[48px]"
                 disabled={loading}
               />
             </div>

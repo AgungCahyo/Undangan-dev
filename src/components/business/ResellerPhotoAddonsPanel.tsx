@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { Camera, Coins, MonitorPlay, RefreshCw } from "lucide-react";
 import {
   formatPoints,
@@ -23,6 +24,7 @@ interface ResellerPhotoAddonsPanelProps {
   highlighted?: boolean;
   onPointsUpdated?: (availablePoints: number) => void;
   onUpdated?: () => Promise<void> | void;
+  onTopUpPoints?: () => void;
 }
 
 interface AddonsApiResponse {
@@ -54,6 +56,7 @@ export function ResellerPhotoAddonsPanel({
   highlighted = false,
   onPointsUpdated,
   onUpdated,
+  onTopUpPoints,
 }: ResellerPhotoAddonsPanelProps) {
   const toast = useToast();
   const [selectedInvId, setSelectedInvId] = useState<string>(
@@ -240,9 +243,9 @@ export function ResellerPhotoAddonsPanel({
       ) : (
         <div className="space-y-5">
           <div className="grid md:grid-cols-12 gap-4 items-end">
-            <div className="md:col-span-7 space-y-1.5">
+            <div className="md:col-span-7 space-y-1.5 min-w-0">
               {lockedInvitationId && selectedInvitation ? (
-                <div className="rounded-[12px] border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] px-3.5 py-2.5">
+                <div className="rounded-[12px] border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] px-3.5 py-2.5 min-w-0">
                   <p className="text-xs font-medium text-[var(--ws-text-muted)]">
                     Undangan terpilih
                   </p>
@@ -309,15 +312,44 @@ export function ResellerPhotoAddonsPanel({
           </div>
 
           {addons.length === 0 ? (
-            <div className="rounded-[12px] border border-dashed border-[var(--ws-border)] bg-[var(--ws-canvas)] p-5 space-y-1.5">
-              <p className="text-sm font-medium text-[var(--ws-text)]">
-                Tarif poin layanan tambahan belum diaktifkan oleh admin platform.
-              </p>
-              <p className="text-xs text-[var(--ws-text-secondary)]">
-                Layanan tambahan PhotoBooth, PhotoWall, dan bundel akan dapat diaktifkan di sini
-                menggunakan saldo poin yang sama setelah biaya poin resmi disetujui. Undangan lama
-                yang sudah memiliki akses tetap aktif tanpa pengurangan poin.
-              </p>
+            <div className="rounded-[12px] border border-dashed border-[var(--ws-border)] bg-[var(--ws-canvas)] p-5 space-y-3">
+              <div className="space-y-1.5">
+                <p className="text-sm font-medium text-[var(--ws-text)]">
+                  Tarif poin layanan tambahan belum diaktifkan oleh admin platform.
+                </p>
+                <p className="text-xs text-[var(--ws-text-secondary)]">
+                  Layanan tambahan PhotoBooth, PhotoWall, dan bundel akan dapat diaktifkan di sini
+                  menggunakan saldo poin yang sama setelah biaya poin resmi disetujui. Undangan lama
+                  yang sudah memiliki akses tetap aktif tanpa pengurangan poin.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => void fetchAddons(effectiveInvId)}
+                  disabled={loading}
+                  className="ws-btn-secondary !min-h-[40px] !px-3.5 !text-xs"
+                >
+                  <RefreshCw size={14} className={loading ? "animate-spin" : ""} aria-hidden="true" />
+                  Muat ulang tarif
+                </button>
+                {onTopUpPoints ? (
+                  <button
+                    type="button"
+                    onClick={onTopUpPoints}
+                    className="ws-btn-secondary !min-h-[40px] !px-3.5 !text-xs"
+                  >
+                    Lihat paket poin
+                  </button>
+                ) : (
+                  <Link
+                    href="/business/dashboard?tab=points#reseller-point-packages"
+                    className="ws-btn-secondary !min-h-[40px] !px-3.5 !text-xs"
+                  >
+                    Lihat paket poin
+                  </Link>
+                )}
+              </div>
             </div>
           ) : (
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -350,13 +382,45 @@ export function ResellerPhotoAddonsPanel({
                       <div className="py-2">
                         <StatusText tone="success" label="Sudah Aktif di Undangan Ini" />
                       </div>
+                    ) : !enoughPoints ? (
+                      <div className="space-y-2">
+                        <p className="text-xs text-[var(--status-warning)] tabular-nums">
+                          Saldo kurang {formatPoints(addon.pointCost - availablePoints)} (butuh{" "}
+                          {formatPoints(addon.pointCost)}).
+                        </p>
+                        {isSuspended ? (
+                          <button
+                            type="button"
+                            disabled
+                            className="ws-btn-secondary w-full opacity-60"
+                          >
+                            Akun sedang ditangguhkan
+                          </button>
+                        ) : onTopUpPoints ? (
+                          <button
+                            type="button"
+                            onClick={onTopUpPoints}
+                            className="ws-btn-primary w-full"
+                          >
+                            <Coins size={15} aria-hidden="true" />
+                            Isi poin
+                          </button>
+                        ) : (
+                          <Link
+                            href="/business/dashboard?tab=points#reseller-point-packages"
+                            className="ws-btn-primary w-full"
+                          >
+                            <Coins size={15} aria-hidden="true" />
+                            Isi poin
+                          </Link>
+                        )}
+                      </div>
                     ) : (
                       <button
                         type="button"
                         disabled={
                           isSuspended ||
                           !selectedInvitation ||
-                          !enoughPoints ||
                           purchasingCode !== null ||
                           !schemaReady
                         }
@@ -365,9 +429,7 @@ export function ResellerPhotoAddonsPanel({
                       >
                         {busy
                           ? "Mengaktifkan…"
-                          : !enoughPoints
-                            ? `Butuh ${formatPoints(addon.pointCost)}`
-                            : `Aktifkan (${formatPoints(addon.pointCost)})`}
+                          : `Aktifkan (${formatPoints(addon.pointCost)})`}
                       </button>
                     )}
                   </article>

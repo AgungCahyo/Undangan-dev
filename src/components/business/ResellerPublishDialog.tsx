@@ -49,6 +49,7 @@ interface ResellerPublishDialogProps {
   availablePoints: number;
   accountStatus: "active" | "suspended";
   onClose: () => void;
+  onTopUpPoints?: () => void;
   onPublished?: (receipt: ResellerPublishReceipt) => Promise<void> | void;
 }
 
@@ -79,6 +80,7 @@ function ResellerPublishDialogInner({
   availablePoints,
   accountStatus,
   onClose,
+  onTopUpPoints,
   onPublished,
 }: Omit<ResellerPublishDialogProps, "target"> & { target: ResellerPublishTarget }) {
   const toast = useToast();
@@ -208,23 +210,37 @@ function ResellerPublishDialogInner({
             >
               Batal
             </button>
-            <button
-              type="button"
-              onClick={() => void handleConfirmPublish()}
-              disabled={publishing || isSuspended || insufficientPoints || !target}
-              className="ws-btn-primary w-full sm:w-auto px-6 min-h-[44px] inline-flex items-center justify-center gap-2 whitespace-normal text-center disabled:opacity-50"
-            >
-              {isReactivate ? (
-                <RotateCw size={14} aria-hidden="true" className="shrink-0" />
-              ) : (
-                <Send size={14} aria-hidden="true" className="shrink-0" />
-              )}
-              {publishing
-                ? "Memproses 1 Poin…"
-                : isReactivate
-                  ? "Aktifkan Ulang Sekarang (1 Poin)"
-                  : "Terbitkan Sekarang (1 Poin)"}
-            </button>
+            {insufficientPoints && !isSuspended ? (
+              <Link
+                href="/business/dashboard?tab=points"
+                onClick={() => {
+                  onTopUpPoints?.();
+                  onClose();
+                }}
+                className="ws-btn-primary w-full sm:w-auto px-6 min-h-[44px] inline-flex items-center justify-center gap-2 whitespace-normal text-center"
+              >
+                <Coins size={14} aria-hidden="true" className="shrink-0" />
+                Isi poin
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void handleConfirmPublish()}
+                disabled={publishing || isSuspended || insufficientPoints || !target}
+                className="ws-btn-primary w-full sm:w-auto px-6 min-h-[44px] inline-flex items-center justify-center gap-2 whitespace-normal text-center disabled:opacity-50"
+              >
+                {isReactivate ? (
+                  <RotateCw size={14} aria-hidden="true" className="shrink-0" />
+                ) : (
+                  <Send size={14} aria-hidden="true" className="shrink-0" />
+                )}
+                {publishing
+                  ? "Memproses 1 Poin…"
+                  : isReactivate
+                    ? "Aktifkan Ulang Sekarang (1 Poin)"
+                    : "Terbitkan Sekarang (1 Poin)"}
+              </button>
+            )}
           </>
         )
       }

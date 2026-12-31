@@ -3,7 +3,11 @@ import { createServerSupabaseClient } from "@/src/lib/supabase/server";
 import { fail, readJson } from "@/src/server/http";
 import { enforceRateLimit } from "@/src/server/rate-limit";
 import { isSameOriginRequest } from "@/src/server/origin";
-import { safeAuthNextPath } from "@/src/lib/safe-redirect";
+import {
+  extractAuthTemplateParam,
+  resolvePostAuthTemplateDestination,
+  safeAuthNextPath,
+} from "@/src/lib/safe-redirect";
 import { loginInputSchema, mapSupabaseAuthError } from "@/src/lib/validation/auth-inputs";
 import {
   ensurePersonalWorkspaceForUser,
@@ -57,7 +61,12 @@ export async function POST(req: Request) {
   // Ensure profile + workspace exist idempotently (recovers partial signups safely).
   const wsRes = await ensurePersonalWorkspaceForUser({ user: data.user, supabase });
   let redirectTo = safeAuthNextPath(parsed.data.nextPath, "/dashboard");
-  if (wsRes.ok && redirectTo === "/dashboard") {
+  const templateParam = extractAuthTemplateParam(redirectTo);
+  if (templateParam) {
+    const invRes = await listUserInvitations(supabase);
+    const hasInvitations = invRes.ok && invRes.data.length > 0;
+    redirectTo = resolvePostAuthTemplateDestination(redirectTo, hasInvitations);
+  } else if (wsRes.ok && redirectTo === "/dashboard") {
     const hasReseller = wsRes.data.some(
       (w) => w.tenantType === "reseller" || w.tenantType === "whitelabel"
     );

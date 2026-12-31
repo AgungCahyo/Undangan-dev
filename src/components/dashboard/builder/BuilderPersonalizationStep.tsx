@@ -691,7 +691,7 @@ export function BuilderPersonalizationStep({
               <button
                 type="button"
                 onClick={() => toggleSamplePreview(doc.audio!.src)}
-                className="ws-btn-secondary !min-h-[38px] !px-3 !text-xs"
+                className="ws-btn-secondary !min-h-[44px] sm:!min-h-[38px] !px-3 !text-xs"
               >
                 {previewingSrc === doc.audio.src ? (
                   <>
@@ -1033,7 +1033,7 @@ export function BuilderPersonalizationStep({
                         alsoEnableLyrics: true,
                       })
                     }
-                    className="ws-btn-primary !min-h-[38px] !px-3.5 !text-xs shrink-0 whitespace-nowrap"
+                    className="ws-btn-primary !min-h-[44px] sm:!min-h-[38px] !px-3.5 !text-xs shrink-0 whitespace-nowrap"
                   >
                     Gunakan Lagu Dengan Lirik
                   </button>

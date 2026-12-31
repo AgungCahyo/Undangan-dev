@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { Coins, CreditCard, ExternalLink, RefreshCw, RotateCw, Send, ShieldAlert, ShoppingBag } from "lucide-react";
 import { formatIdr } from "@/src/modules/billing/packages-catalog";
 import {
@@ -448,7 +449,7 @@ export function ResellerPointsPanel({
       )}
 
       {/* Point packages & orders */}
-      <div className="ws-card p-5 sm:p-6 space-y-5">
+      <div id="reseller-point-packages" className="ws-card p-5 sm:p-6 space-y-5 scroll-mt-6">
         <div className="flex items-start justify-between gap-3 border-b border-[var(--ws-border-subtle)] pb-4">
           <div className="space-y-0.5 min-w-0">
             <h2 className="text-lg font-semibold tracking-[-0.015em] text-[var(--ws-text)]">
@@ -641,7 +642,7 @@ export function ResellerPointsPanel({
             </div>
 
             {/* Desktop table */}
-            <div className="hidden md:block rounded-[12px] border border-[var(--ws-border-subtle)] overflow-hidden">
+            <div className="hidden md:block rounded-[12px] border border-[var(--ws-border-subtle)] overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] text-[var(--ws-text-muted)]">
                   <tr>
@@ -778,7 +779,7 @@ export function ResellerPointsPanel({
               )}
             </select>
           </div>
-          <div className="md:col-span-4">
+          <div className="md:col-span-4 space-y-2">
             <button
               type="button"
               disabled={isSuspended || !selectedInvitation}
@@ -806,6 +807,14 @@ export function ResellerPointsPanel({
                 </>
               )}
             </button>
+            {selectedInvitation && !isSuspended && (
+              <Link
+                href={`/dashboard/${selectedInvitation.id}/publish`}
+                className="block text-center text-xs font-medium text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] underline underline-offset-4"
+              >
+                Cek kesiapan &amp; terbitkan
+              </Link>
+            )}
           </div>
         </div>
       </div>
@@ -815,6 +824,11 @@ export function ResellerPointsPanel({
         accountStatus={isSuspended ? "suspended" : "active"}
         invitations={invitations}
         availablePoints={availablePoints}
+        onTopUpPoints={() => {
+          document
+            .getElementById("reseller-point-packages")
+            ?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }}
         onUpdated={async () => {
           await loadSnapshot();
           await onUpdated?.();

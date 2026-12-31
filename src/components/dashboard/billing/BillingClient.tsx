@@ -121,6 +121,17 @@ export function BillingClient({
   } | null>(null);
   const [feedback, setFeedback] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const autoSyncedOrderRef = useRef<string | null>(null);
+  const scrolledToInitialRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!initialInvitationId) return;
+    if (scrolledToInitialRef.current === initialInvitationId) return;
+    const target = document.getElementById(`billing-invitation-${initialInvitationId}`);
+    if (target) {
+      scrolledToInitialRef.current = initialInvitationId;
+      target.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [initialInvitationId]);
 
   const packageByCode = useMemo(
     () => new Map(packages.map((p) => [p.code, p])),
@@ -666,13 +677,30 @@ export function BillingClient({
                   summary.statusKey === "expiring_soon" ||
                   summary.statusKey === "expired";
 
+                const isHighlighted = Boolean(
+                  initialInvitationId && inv.id === initialInvitationId
+                );
+
                 return (
                   <article
                     key={inv.id}
-                    className="ws-card p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                    id={`billing-invitation-${inv.id}`}
+                    className={`ws-card p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 scroll-mt-24 transition-shadow ${
+                      isHighlighted
+                        ? "border-[var(--ws-primary)] ring-2 ring-[var(--ws-primary)]/30"
+                        : ""
+                    }`}
                   >
                     <div className="space-y-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                        {isHighlighted && (
+                          <span className="text-xs font-semibold text-[var(--ws-primary)]">
+                            Undangan dipilih
+                          </span>
+                        )}
+                        {isHighlighted && (
+                          <span aria-hidden="true" className="text-xs text-[var(--ws-text-muted)]">·</span>
+                        )}
                         <StatusText
                           tone={summary.tone}
                           label={
@@ -812,15 +840,25 @@ export function BillingClient({
             </div>
 
             {!hasAnyActivePhotoAddon && (
-              <div className="rounded-2xl border border-dashed border-[var(--ws-border)] bg-[var(--ws-surface)] p-5 space-y-1">
-                <p className="text-sm font-medium text-[var(--ws-text)]">
-                  Add-on PhotoBooth &amp; PhotoWall
-                </p>
-                <p className="text-xs text-[var(--ws-text-secondary)]">
-                  Katalog add-on PhotoBooth dan PhotoWall saat ini belum dimuat dari server.
-                  Pelanggan lama yang sudah memiliki akses tetap dapat menggunakannya tanpa biaya
-                  tambahan.
-                </p>
+              <div className="rounded-2xl border border-dashed border-[var(--ws-border)] bg-[var(--ws-surface)] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-1">
+                  <p className="text-sm font-medium text-[var(--ws-text)]">
+                    Add-on PhotoBooth &amp; PhotoWall
+                  </p>
+                  <p className="text-xs text-[var(--ws-text-secondary)]">
+                    Katalog add-on PhotoBooth dan PhotoWall saat ini belum dimuat dari server.
+                    Pelanggan lama yang sudah memiliki akses tetap dapat menggunakannya tanpa biaya
+                    tambahan.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => router.refresh()}
+                  className="ws-btn-secondary !min-h-[40px] !px-3.5 !text-xs shrink-0"
+                >
+                  <RefreshCw size={14} aria-hidden="true" />
+                  Muat ulang halaman
+                </button>
               </div>
             )}
           </section>

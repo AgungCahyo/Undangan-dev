@@ -812,7 +812,7 @@ export function GuidedWeddingStudio({
                       },
                     }));
                   }}
-                  className="ws-input !text-base sm:!text-sm sm:max-w-[240px]"
+                  className="ws-input w-full max-w-full min-w-0 !text-base sm:!text-sm sm:max-w-[240px]"
                 />
                 <div className="flex-1 rounded-xl bg-[var(--ws-soft)] px-3.5 py-2.5 text-xs text-[var(--ws-text-secondary)]">
                   Tampil di undangan:{" "}
@@ -1292,7 +1292,7 @@ export function GuidedWeddingStudio({
                                 )
                               );
                             }}
-                            className="ws-input !text-base sm:!text-sm"
+                            className="ws-input w-full max-w-full min-w-0 !text-base sm:!text-sm"
                           />
                         </div>
                       </div>

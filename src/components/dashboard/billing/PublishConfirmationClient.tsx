@@ -1006,12 +1006,24 @@ export function PublishConfirmationClient({
                     )}
                   </div>
 
-                  {wantPhotoBooth && wantPhotoWall && canBuyPhotoBundle && photoBundlePkg && (
-                    <InlineFeedback
-                      kind="success"
-                      message={`Harga bundel otomatis diterapkan (${photoBundlePkg.name} ${formatIdr(photoBundlePkg.priceIdr)} — hemat Rp9.000 dibanding beli terpisah).`}
-                    />
-                  )}
+                  {wantPhotoBooth && wantPhotoWall && canBuyPhotoBundle && photoBundlePkg && (() => {
+                    const separateTotal =
+                      photoBoothPkg && photoWallPkg
+                        ? photoBoothPkg.priceIdr + photoWallPkg.priceIdr
+                        : 0;
+                    const bundleSavingsIdr =
+                      separateTotal > 0 ? separateTotal - photoBundlePkg.priceIdr : 0;
+                    return (
+                      <InlineFeedback
+                        kind="success"
+                        message={
+                          bundleSavingsIdr > 0
+                            ? `Harga bundel otomatis diterapkan (${photoBundlePkg.name} ${formatIdr(photoBundlePkg.priceIdr)} — hemat ${formatIdr(bundleSavingsIdr)} dibanding beli terpisah).`
+                            : `Harga bundel otomatis diterapkan (${photoBundlePkg.name} ${formatIdr(photoBundlePkg.priceIdr)}).`
+                        }
+                      />
+                    );
+                  })()}
                 </div>
               )}
 

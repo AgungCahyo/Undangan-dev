@@ -504,7 +504,7 @@ export function MinimalImageBreak({
         <MinimalBotanicalReveal variant="breeze">
           <div className="relative mi-paper-layer rounded-[12px] p-2.5 sm:p-3.5">
             <MinimalJasmineCorner corner="tl" className="hidden sm:block absolute -top-3 -left-3 w-16 opacity-45 z-20" />
-            <MinimalBotanicalSeal className="hidden sm:block absolute -bottom-3 right-6 w-12 opacity-85 z-20" />
+            <MinimalBotanicalSeal className="hidden sm:block absolute -bottom-5 -right-4 w-12 opacity-90 z-20" />
             <div
               style={containerStyle}
               className={`relative w-full overflow-hidden rounded-[8px] bg-[#EEE8DC] ${
@@ -524,7 +524,7 @@ export function MinimalImageBreak({
               />
             </div>
             {caption && (
-              <p className="mt-3 px-2 font-display italic text-base text-[#59554B] text-center break-words">
+              <p className="mt-3 px-2 sm:px-14 font-display italic text-base text-[#59554B] text-center break-words">
                 {caption}
               </p>
             )}

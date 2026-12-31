@@ -45,5 +45,8 @@ next-env.d.ts
 /test-results/
 /remediation-shots/
 /tests/e2e/artifacts/
+/tmp/
+.tmp-*
+/public/assets/aistudio/
 *.zip
 

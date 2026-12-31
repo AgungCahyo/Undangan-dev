@@ -119,13 +119,13 @@ export function CoastalStory(props: TemplateStoryProps) {
                   {item.date && <time className="text-[var(--cn-pearl-muted)]">{item.date}</time>}
                 </div>
                 <div
-                  className={`relative p-6 space-y-2.5 flex-1 ${
+                  className={`relative p-6 sm:pb-9 space-y-2.5 flex-1 ${
                     layoutVariant === "stacked" ? "text-center" : ""
                   }`}
                 >
                   <CoastalShellCorner
                     corner={idx % 2 === 0 ? "br" : "bl"}
-                    className={`hidden sm:block absolute bottom-2 ${idx % 2 === 0 ? "right-2" : "left-2"} w-9 opacity-45`}
+                    className={`hidden sm:block absolute bottom-1.5 ${idx % 2 === 0 ? "right-1.5" : "left-1.5"} w-8 opacity-40`}
                   />
                   <h3 className="font-display text-2xl text-[var(--cn-pearl)] break-words">
                     {item.title || "Momen"}
@@ -527,9 +527,11 @@ export function CoastalDigitalGift(props: TemplateDigitalGiftProps) {
               <CoastalShellCorner corner="tr" className="hidden sm:block absolute top-2 right-2 w-10 opacity-60" />
               <CoastalShellCorner corner="bl" className="hidden sm:block absolute bottom-2 left-2 w-10 opacity-60" />
               <CoastalShellCorner corner="br" className="hidden sm:block absolute bottom-2 right-2 w-10 opacity-60" />
-              <div className="relative flex justify-center items-center py-1">
-                <CoastalPearlGarland className="w-36 opacity-70" />
-                <CoastalEngravedShell className="absolute w-14 sm:w-16 h-auto" />
+              <div className="relative inline-flex justify-center items-center w-32 sm:w-36 mx-auto py-1">
+                <CoastalPearlGarland className="w-full opacity-75" />
+                <div className="absolute left-1/2 top-[46%] -translate-x-1/2 -translate-y-1/2 z-10">
+                  <CoastalEngravedShell className="w-12 sm:w-14 h-auto" />
+                </div>
               </div>
               <p className="eyebrow">Tanda Kasih</p>
               <h2 className="font-display text-3xl text-[var(--cn-pearl)]">{gift.sectionLabel}</h2>
@@ -680,9 +682,9 @@ export function CoastalClosing({
 
       <div className="section-inner max-w-2xl text-center relative z-[1]">
         <CoastalMotionReveal variant="halo" className="space-y-6">
-          <div className="relative flex justify-center items-center">
-            <CoastalPearlGarland className="w-40 sm:w-48 opacity-75" />
-            <CoastalMoonHalo className="absolute -top-2 w-22 sm:w-26 h-auto" />
+          <div className="relative inline-flex justify-center items-center w-36 sm:w-44 mx-auto py-2">
+            <CoastalPearlGarland className="w-full opacity-80" />
+            <CoastalMoonHalo className="absolute left-1/2 top-[46%] -translate-x-1/2 -translate-y-1/2 w-16 sm:w-20 h-auto z-10" />
           </div>
           {eyebrow && <p className="eyebrow">{eyebrow}</p>}
           <div className="flex justify-center">

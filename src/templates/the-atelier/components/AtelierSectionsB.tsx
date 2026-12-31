@@ -201,9 +201,9 @@ export function AtelierStory(props: TemplateStoryProps) {
                       {isRight ? (
                         <AtelierExhibitionSeal className="hidden sm:block absolute top-4 right-4 w-9 h-9 opacity-85" />
                       ) : (
-                        <AtelierMonolithSketch className="hidden sm:block absolute bottom-3 right-4 w-11 h-11 opacity-55" />
+                        <AtelierMonolithSketch className="hidden sm:block absolute top-4 right-4 w-10 h-10 opacity-55" />
                       )}
-                      <span className="at-mono text-[10px] text-[var(--at-vermilion)] at-num block">
+                      <span className="at-mono text-[10px] text-[var(--at-vermilion)] at-num block sm:pr-14">
                         {item.date}
                       </span>
                       <h3 className="at-display text-[clamp(1.5rem,3vw,2.15rem)] leading-[1.08] font-bold text-[var(--at-ink)]">

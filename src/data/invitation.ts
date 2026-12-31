@@ -8,7 +8,7 @@ export const invitation = {
     title: "Ardian & Kirana Wedding",
     description:
       "Contoh undangan pernikahan digital KalaNikah. Pernikahan Ardian Pratama Putra dan Laras Ayu Kirana.",
-    url: "https://kalanikah.id",
+    url: "https://kalanikah.online",
     ogImage: "/og-image.jpg",
   },
 
@@ -168,7 +168,7 @@ export const invitation = {
 
   maker: {
     name: "KalaNikah",
-    url: "https://kalanikah.id",
+    url: "https://kalanikah.online",
   },
 
   audio: {

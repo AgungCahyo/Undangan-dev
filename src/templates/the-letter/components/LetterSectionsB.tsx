@@ -853,15 +853,15 @@ export function LetterClosing(props: TemplateClosingProps) {
       className="lt-surface-blush border-t border-[var(--lt-rule)]"
     >
       <div className="relative z-10 lt-container max-w-2xl py-16 sm:py-22 text-center space-y-6">
-        <div className="relative flex items-center justify-center">
+        <div className="relative mx-auto inline-flex items-center justify-center w-48 sm:w-56 h-28 sm:h-32">
           <LetterRoseBudSpray
             sway
-            className="hidden sm:block lt-edge-orn w-20 h-auto -mr-4 -rotate-18 opacity-80"
+            className="hidden sm:block lt-edge-orn absolute left-3 bottom-1 w-20 h-auto -rotate-16 opacity-80 z-0"
           />
-          <LetterBotanicalRose sway className="w-28 h-28 opacity-90 relative z-10" />
+          <LetterBotanicalRose sway className="relative z-10 w-24 sm:w-28 h-24 sm:h-28 opacity-95" />
           <LetterPressedPetals
             drift
-            className="hidden sm:block lt-edge-orn w-24 h-auto -ml-4 rotate-12 opacity-75"
+            className="hidden sm:block lt-edge-orn absolute right-2 bottom-2 w-20 h-auto rotate-14 opacity-72 z-0"
           />
         </div>
 

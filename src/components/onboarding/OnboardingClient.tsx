@@ -9,6 +9,7 @@ import { STARTER_TEMPLATE_OPTIONS } from "@/src/modules/invitations/template-opt
 import { resolvePreviewImageUrl } from "@/src/lib/image-optimization";
 import { getErrorMessage } from "@/src/lib/errors";
 import { BRAND_NAME } from "@/src/config/brand";
+import { KalaNikahMark } from "@/src/components/brand/KalaNikahMark";
 import { InlineFeedback } from "@/src/components/ui/primitives";
 import { useToast } from "@/src/components/ui/Toast";
 
@@ -95,8 +96,9 @@ export function OnboardingClient({
     <main className="kn-workspace min-h-dvh bg-[var(--ws-canvas)] text-[var(--ws-text)] px-4 sm:px-6 pt-8 pb-[max(2rem,env(safe-area-inset-bottom))] flex flex-col justify-center">
       <div className="w-full max-w-md mx-auto space-y-5">
         <header className="space-y-1.5 text-center sm:text-left">
-          <p className="text-xs font-medium tracking-wide text-[var(--accent-text)]">
-            {BRAND_NAME}
+          <p className="inline-flex items-center gap-2 text-xs font-medium tracking-wide text-[var(--accent-text)]">
+            <KalaNikahMark size={22} />
+            <span>{BRAND_NAME}</span>
           </p>
           <h1 className="text-[24px] leading-tight sm:text-[26px] font-semibold tracking-[-0.02em] text-[var(--ws-text)]">
             Mari buat undangan bahagiamu.

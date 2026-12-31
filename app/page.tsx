@@ -11,13 +11,31 @@ import { listActivePackages } from "@/src/modules/billing/supabase-billing";
 import { formatIdr, getBillingCycleLabel } from "@/src/modules/billing/packages-catalog";
 import { themes } from "@/src/data/theme";
 import { resolvePreviewImageUrl } from "@/src/lib/image-optimization";
-import { BRAND_META_SUFFIX, BRAND_NAME } from "@/src/config/brand";
+import { BRAND_META_SUFFIX, BRAND_NAME, getSiteUrl } from "@/src/config/brand";
 
 export const dynamic = "force-dynamic";
 
+const homeDescription = `Buat undangan pernikahan digital yang berkarakter bersama ${BRAND_NAME}. Susun cerita, foto, musik, dan RSVP dengan tenang, lalu bagikan tautan personal lewat WhatsApp.`;
+
 export const metadata: Metadata = {
   title: BRAND_META_SUFFIX,
-  description: `Buat undangan pernikahan digital yang berkarakter bersama ${BRAND_NAME}. Susun cerita, foto, musik, dan RSVP dengan tenang, lalu bagikan tautan personal lewat WhatsApp.`,
+  description: homeDescription,
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    title: BRAND_META_SUFFIX,
+    description: homeDescription,
+    url: "/",
+    type: "website",
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: BRAND_META_SUFFIX }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: BRAND_META_SUFFIX,
+    description: homeDescription,
+    images: ["/twitter-image"],
+  },
 };
 
 const CRAFT_PILLARS = [
@@ -103,9 +121,47 @@ export default async function KalaNikahHomePage() {
   const stripTemplates = TEMPLATE_CATALOG.filter((t) => !stripSlugs.has(t.slug)).slice(0, 4);
 
   const leadPalette = themes[leadTemplate.theme];
+  const siteUrl = getSiteUrl();
+  const minPaidPrice = paidPlans.length > 0 ? Math.min(...paidPlans.map((p) => p.priceIdr)) : 0;
+
+  const homeJsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        name: BRAND_NAME,
+        url: siteUrl,
+        applicationCategory: "LifestyleApplication",
+        operatingSystem: "Web",
+        inLanguage: "id-ID",
+        description: homeDescription,
+        offers: {
+          "@type": "Offer",
+          priceCurrency: "IDR",
+          price: minPaidPrice > 0 ? minPaidPrice : 0,
+          availability: "https://schema.org/InStock",
+        },
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: FAQ_ITEMS.map((item) => ({
+          "@type": "Question",
+          name: item.q,
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: item.a,
+          },
+        })),
+      },
+    ],
+  };
 
   return (
     <div className="kn-workspace min-h-screen bg-[var(--ws-canvas)] text-[var(--ws-text)] flex flex-col">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(homeJsonLd) }}
+      />
       <PublicHeader active="home" />
 
       <main className="flex-1">

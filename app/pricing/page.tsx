@@ -14,9 +14,28 @@ import { BRAND_META_SUFFIX, BRAND_NAME } from "@/src/config/brand";
 
 export const dynamic = "force-dynamic";
 
+const pricingTitle = `Harga & Paket — ${BRAND_META_SUFFIX}`;
+const pricingDescription = `Bandingkan paket dan layanan tambahan undangan pernikahan digital ${BRAND_NAME}. Mulai susun gratis, lalu terbitkan saat undangan siap dibagikan.`;
+
 export const metadata: Metadata = {
-  title: `Harga & Paket — ${BRAND_META_SUFFIX}`,
-  description: `Bandingkan paket dan layanan tambahan undangan pernikahan digital ${BRAND_NAME}. Mulai susun gratis, lalu terbitkan saat undangan siap dibagikan.`,
+  title: pricingTitle,
+  description: pricingDescription,
+  alternates: {
+    canonical: "/pricing",
+  },
+  openGraph: {
+    title: pricingTitle,
+    description: pricingDescription,
+    url: "/pricing",
+    type: "website",
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: pricingTitle }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: pricingTitle,
+    description: pricingDescription,
+    images: ["/twitter-image"],
+  },
 };
 
 const FEATURE_ROWS: ReadonlyArray<{

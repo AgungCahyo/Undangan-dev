@@ -17,6 +17,7 @@ import {
   User,
 } from "lucide-react";
 import { BRAND_NAME } from "@/src/config/brand";
+import { KalaNikahMark } from "@/src/components/brand/KalaNikahMark";
 import { PRODUCT_COPY } from "@/src/config/product-copy";
 import { useToast } from "@/src/components/ui/Toast";
 
@@ -279,13 +280,16 @@ export function WorkspaceHeader({
                 e.preventDefault();
               }
             }}
-            className="flex flex-col min-w-0 group focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ws-accent)] rounded-md"
+            className="inline-flex items-center gap-2.5 min-w-0 group focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ws-accent)] rounded-md"
           >
-            <span className="font-editorial-specimen text-[23px] leading-none font-semibold tracking-[-0.01em] text-[var(--ws-primary)]">
-              {BRAND_NAME}
-            </span>
-            <span className="mt-1 text-xs font-medium text-[var(--ws-text-muted)]">
-              {isReseller ? "Studio Reseller" : "Ruang Personal"}
+            <KalaNikahMark size={32} />
+            <span className="flex flex-col min-w-0">
+              <span className="font-editorial-specimen text-[22px] leading-none font-semibold tracking-[-0.01em] text-[var(--ws-primary)]">
+                {BRAND_NAME}
+              </span>
+              <span className="mt-1 text-xs font-medium text-[var(--ws-text-muted)]">
+                {isReseller ? "Studio Reseller" : "Ruang Personal"}
+              </span>
             </span>
           </Link>
         </div>
@@ -388,13 +392,16 @@ export function WorkspaceHeader({
               e.preventDefault();
             }
           }}
-          className="inline-flex items-baseline gap-2 min-w-0"
+          className="inline-flex items-center gap-2 min-w-0"
         >
-          <span className="font-editorial-specimen text-[20px] leading-none font-semibold text-[var(--ws-primary)]">
-            {BRAND_NAME}
-          </span>
-          <span className="text-xs font-medium text-[var(--ws-text-muted)] truncate">
-            {isReseller ? "Reseller" : "Personal"}
+          <KalaNikahMark size={26} />
+          <span className="inline-flex items-baseline gap-1.5 min-w-0">
+            <span className="font-editorial-specimen text-[19px] leading-none font-semibold text-[var(--ws-primary)]">
+              {BRAND_NAME}
+            </span>
+            <span className="text-xs font-medium text-[var(--ws-text-muted)] truncate">
+              {isReseller ? "Reseller" : "Personal"}
+            </span>
           </span>
         </Link>
 

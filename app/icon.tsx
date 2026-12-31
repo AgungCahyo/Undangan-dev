@@ -1,20 +1,13 @@
-import React from "react";
 import { ImageResponse } from "next/og";
-import { invitation } from "@/src/data/invitation";
-import { readFile } from "fs/promises";
-import { join } from "path";
 
 export const size = { width: 32, height: 32 };
 export const contentType = "image/png";
 
-export default async function Icon() {
-  const maellenFont = await readFile(
-    join(process.cwd(), "public/Maellen-e9j06.otf")
-  );
-
-  const { groom, bride } = invitation.couple;
-  const monogram = `${groom.name.charAt(0)}${bride.name.charAt(0)}`;
-
+/**
+ * Platform favicon (32×32 PNG) displaying the KalaNikah arch + K monogram mark.
+ * Decoupled from sample couple data so every route shows the platform brand icon.
+ */
+export default function Icon() {
   return new ImageResponse(
     (
       <div
@@ -24,57 +17,29 @@ export default async function Icon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "#faf8f3",
-          borderRadius: "50%",
-          position: "relative",
+          background: "#1C1713",
+          borderRadius: 7,
         }}
       >
-        {/* Outer border ring */}
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            borderRadius: "50%",
-            border: "1px solid #d4c4b0",
-            display: "flex",
-          }}
-        />
-        {/* Inner border ring */}
-        <div
-          style={{
-            position: "absolute",
-            inset: "2px",
-            borderRadius: "50%",
-            border: "1px solid #e3ddd5",
-            display: "flex",
-          }}
-        />
-        {/* Monogram text */}
-        <div
-          style={{
-            fontFamily: "Maellen",
-            fontSize: "15px",
-            color: "#b89a72",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            lineHeight: 1,
-          }}
-        >
-          {monogram}
-        </div>
+        <svg viewBox="0 0 64 64" width="32" height="32" fill="none">
+          <path
+            d="M15.5 50V30C15.5 20.89 22.89 13.5 32 13.5C41.11 13.5 48.5 20.89 48.5 30V50"
+            stroke="#C9AE86"
+            strokeWidth="3.2"
+            strokeLinecap="round"
+          />
+          <path d="M12.5 50H51.5" stroke="#C9AE86" strokeWidth="2.8" strokeLinecap="round" />
+          <path d="M24.5 25.5V43.5" stroke="#F8F4ED" strokeWidth="4.6" strokeLinecap="round" />
+          <path
+            d="M39.5 25.5L26.5 34.5L40 43.5"
+            stroke="#F8F4ED"
+            strokeWidth="4.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
       </div>
     ),
-    {
-      ...size,
-      fonts: [
-        {
-          name: "Maellen",
-          data: maellenFont,
-          style: "normal",
-          weight: 400,
-        },
-      ],
-    }
+    { ...size }
   );
 }

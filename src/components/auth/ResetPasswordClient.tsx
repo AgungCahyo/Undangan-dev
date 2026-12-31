@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { getErrorMessage } from "@/src/lib/errors";
 import { BRAND_NAME } from "@/src/config/brand";
+import { KalaNikahMark } from "@/src/components/brand/KalaNikahMark";
 import { MIN_PASSWORD_LENGTH } from "@/src/lib/validation/auth-inputs";
 import { InlineFeedback } from "@/src/components/ui/primitives";
 import { useToast } from "@/src/components/ui/Toast";
@@ -109,9 +110,10 @@ export function ResetPasswordClient({
         <header className="space-y-2 text-center">
           <Link
             href="/"
-            className="font-body text-xl font-semibold tracking-tight text-[var(--text-primary)] hover:text-[var(--accent)] inline-block"
+            className="inline-flex items-center gap-2.5 font-body text-xl font-semibold tracking-tight text-[var(--text-primary)] hover:text-[var(--accent)]"
           >
-            {BRAND_NAME}
+            <KalaNikahMark size={28} />
+            <span>{BRAND_NAME}</span>
           </Link>
           <h1 className="font-body text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
             Atur Ulang Kata Sandi

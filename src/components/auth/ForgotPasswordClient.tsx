@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { getErrorMessage } from "@/src/lib/errors";
 import { BRAND_NAME } from "@/src/config/brand";
+import { KalaNikahMark } from "@/src/components/brand/KalaNikahMark";
 import { InlineFeedback } from "@/src/components/ui/primitives";
 import { useToast } from "@/src/components/ui/Toast";
 
@@ -75,9 +76,10 @@ export function ForgotPasswordClient({ isConfigured }: { isConfigured: boolean }
         <div className="relative z-10 flex items-center justify-between gap-4">
           <Link
             href="/"
-            className="font-body text-xl font-semibold tracking-tight text-[var(--surface-ink-fg)] hover:opacity-85 transition-opacity"
+            className="inline-flex items-center gap-2.5 font-body text-xl font-semibold tracking-tight text-[var(--surface-ink-fg)] hover:opacity-85 transition-opacity"
           >
-            {BRAND_NAME}
+            <KalaNikahMark size={28} variant="light" />
+            <span>{BRAND_NAME}</span>
           </Link>
           <span className="font-body text-xs tracking-[0.04em] text-[var(--surface-ink-muted)]">
             Pemulihan Akun
@@ -99,9 +101,10 @@ export function ForgotPasswordClient({ isConfigured }: { isConfigured: boolean }
           <header className="space-y-2.5 text-center lg:text-left">
             <Link
               href="/"
-              className="lg:hidden font-body text-xl font-semibold tracking-tight text-[var(--text-primary)] hover:text-[var(--accent)] inline-block"
+              className="lg:hidden inline-flex items-center gap-2.5 font-body text-xl font-semibold tracking-tight text-[var(--text-primary)] hover:text-[var(--accent)]"
             >
-              {BRAND_NAME}
+              <KalaNikahMark size={28} />
+              <span>{BRAND_NAME}</span>
             </Link>
             <p className="hidden lg:block font-body text-xs font-semibold tracking-[0.04em] text-[var(--accent-text)]">
               Pemulihan Sandi

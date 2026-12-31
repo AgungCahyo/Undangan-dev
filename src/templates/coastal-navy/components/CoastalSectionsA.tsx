@@ -211,9 +211,9 @@ export function CoastalQuote(props: TemplateQuoteProps) {
             <CoastalShellCorner corner="bl" className="hidden sm:block absolute bottom-2 left-2 w-10 opacity-65" />
             <CoastalShellCorner corner="br" className="hidden sm:block absolute bottom-2 right-2 w-10 opacity-65" />
             <div className="relative flex flex-col items-center gap-3 text-[var(--cn-gold)]">
-              <div className="relative flex items-center justify-center">
-                <CoastalPearlGarland className="w-40 sm:w-48 opacity-80" />
-                <CoastalMoonHalo className="absolute -top-2 w-20 sm:w-24 h-auto" />
+              <div className="relative inline-flex items-center justify-center w-36 sm:w-44 py-2">
+                <CoastalPearlGarland className="w-full opacity-85" />
+                <CoastalMoonHalo className="absolute left-1/2 top-[46%] -translate-x-1/2 -translate-y-1/2 w-16 sm:w-20 h-auto z-10" />
               </div>
               <CoastalConstellation className="w-48 sm:w-60" />
             </div>

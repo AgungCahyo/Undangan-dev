@@ -230,7 +230,7 @@ export function MagazineCouple(props: TemplateCoupleProps) {
 
             <MagazineColumnGlide side="right" delay={0.08} className="relative space-y-6 md:mt-14">
               {renderBio(groom, "02")}
-              <div className="mg-edge-orn pointer-events-none hidden md:block absolute -right-3 top-6 opacity-60 z-10">
+              <div className="mg-edge-orn pointer-events-none hidden md:block absolute -right-7 lg:-right-9 top-6 opacity-60 z-10">
                 <MagazinePoppyEtching className="w-10" />
               </div>
               <MagazineAperture delay={0.08}>

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { BRAND_NAME } from "@/src/config/brand";
+import { BRAND_DOMAIN, BRAND_NAME } from "@/src/config/brand";
+import { KalaNikahMark } from "@/src/components/brand/KalaNikahMark";
 
 /**
  * Shared editorial footer for public marketing pages (/, /templates, /pricing, /business).
@@ -15,9 +16,10 @@ export function PublicFooter() {
           <div className="md:col-span-5 space-y-2.5 max-w-sm">
             <Link
               href="/"
-              className="inline-flex items-center min-h-[44px] sm:min-h-0 text-xl font-semibold tracking-[-0.025em] text-[var(--ws-text)]"
+              className="inline-flex items-center gap-2.5 min-h-[44px] sm:min-h-0 text-xl font-semibold tracking-[-0.025em] text-[var(--ws-text)]"
             >
-              {BRAND_NAME}
+              <KalaNikahMark size={30} />
+              <span>{BRAND_NAME}</span>
             </Link>
             <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed">
               Studio undangan pernikahan digital untuk merangkai kisah, jadwal acara, galeri foto,
@@ -82,7 +84,7 @@ export function PublicFooter() {
 
         <div className="mt-7 md:mt-10 pt-5 border-t border-[var(--ws-border-subtle)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ws-text-muted)]">
           <span>
-            &copy; {year} {BRAND_NAME}. Dirancang untuk perayaan pernikahan di Indonesia.
+            &copy; {year} {BRAND_NAME} ({BRAND_DOMAIN}). Dirancang untuk perayaan pernikahan di Indonesia.
           </span>
           <span>Coba gratis · Tanpa langganan bulanan</span>
         </div>

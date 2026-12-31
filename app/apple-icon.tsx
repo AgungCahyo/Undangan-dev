@@ -1,20 +1,13 @@
-import React from "react";
 import { ImageResponse } from "next/og";
-import { invitation } from "@/src/data/invitation";
-import { readFile } from "fs/promises";
-import { join } from "path";
 
 export const size = { width: 180, height: 180 };
 export const contentType = "image/png";
 
-export default async function AppleIcon() {
-  const maellenFont = await readFile(
-    join(process.cwd(), "public/Maellen-e9j06.otf")
-  );
-
-  const { groom, bride } = invitation.couple;
-  const monogram = `${groom.name.charAt(0)}${bride.name.charAt(0)}`;
-
+/**
+ * Apple Touch Icon (180×180 PNG) displaying the KalaNikah arch + K monogram seal.
+ * Full-bleed espresso background lets iOS apply its native rounded mask cleanly.
+ */
+export default function AppleIcon() {
   return new ImageResponse(
     (
       <div
@@ -24,57 +17,45 @@ export default async function AppleIcon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "#faf8f3",
-          borderRadius: "50%",
-          position: "relative",
+          background: "#1C1713",
         }}
       >
-        {/* Outer border ring */}
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            borderRadius: "50%",
-            border: "4px solid #d4c4b0",
-            display: "flex",
-          }}
-        />
-        {/* Inner border ring */}
-        <div
-          style={{
-            position: "absolute",
-            inset: "10px",
-            borderRadius: "50%",
-            border: "2px solid #e3ddd5",
-            display: "flex",
-          }}
-        />
-        {/* Monogram text */}
-        <div
-          style={{
-            fontFamily: "Maellen",
-            fontSize: "84px",
-            color: "#b89a72",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            lineHeight: 1,
-          }}
-        >
-          {monogram}
-        </div>
+        <svg viewBox="0 0 64 64" width="156" height="156" fill="none">
+          <rect
+            x="2.25"
+            y="2.25"
+            width="59.5"
+            height="59.5"
+            rx="11"
+            stroke="#C9AE86"
+            strokeOpacity="0.45"
+            strokeWidth="1.2"
+          />
+          <path
+            d="M16.5 48.5V30.5C16.5 21.94 23.44 15 32 15C40.56 15 47.5 21.94 47.5 30.5V48.5"
+            stroke="#C9AE86"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+          />
+          <path
+            d="M13 48.5H51"
+            stroke="#C9AE86"
+            strokeOpacity="0.72"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+          <polygon points="32,8.5 34.2,11.2 32,13.9 29.8,11.2" fill="#D8C3A0" />
+          <path d="M25 26.5V43.5" stroke="#F8F4ED" strokeWidth="3.3" strokeLinecap="round" />
+          <path
+            d="M39 26.5L26.5 35L39.5 43.5"
+            stroke="#F8F4ED"
+            strokeWidth="3.3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
       </div>
     ),
-    {
-      ...size,
-      fonts: [
-        {
-          name: "Maellen",
-          data: maellenFont,
-          style: "normal",
-          weight: 400,
-        },
-      ],
-    }
+    { ...size }
   );
 }

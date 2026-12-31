@@ -14,11 +14,36 @@ interface PageProps {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const item = getTemplateCatalogItem(slug);
-  if (!item) return { title: "Template Tidak Ditemukan" };
+  if (!item) {
+    return {
+      title: "Template Tidak Ditemukan",
+      robots: { index: false, follow: false },
+    };
+  }
+
+  const title = `Pratinjau ${item.label} — Template Undangan ${BRAND_NAME}`;
+  const previewPath = item.previewImage.split("?")[0] || "/opengraph-image";
+  const canonicalPath = `/templates/${item.slug}`;
 
   return {
-    title: `Pratinjau ${item.label} — Template Undangan ${BRAND_NAME}`,
+    title,
     description: item.description,
+    alternates: {
+      canonical: canonicalPath,
+    },
+    openGraph: {
+      title,
+      description: item.description,
+      url: canonicalPath,
+      type: "website",
+      images: [{ url: previewPath, alt: `Pratinjau template undangan ${item.label}` }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description: item.description,
+      images: [previewPath],
+    },
   };
 }
 

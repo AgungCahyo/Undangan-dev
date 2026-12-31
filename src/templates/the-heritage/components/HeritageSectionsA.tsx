@@ -203,19 +203,21 @@ export function HeritageCouple(props: TemplateCoupleProps) {
           </div>
         ) : (
           <div data-kn-role="heritage-couple-grid" className="hr-couple-grid max-w-5xl mx-auto relative">
-            <HeritagePlateSlide from="left" className="space-y-6 relative">
-              <HeritageAcanthusLeft
-                sway
-                className="hr-edge-orn hidden sm:block absolute -top-4 -left-4 w-16 md:w-20 h-auto opacity-45"
-              />
-              <HeritageEngravingAperture>
-                <CameoPortrait
-                  photo={bride.photo}
-                  alt={bride.fullName || bride.displayName}
-                  imgStyle={bride.mediaCss.imgStyle}
-                  initials={bride.displayName.charAt(0).toUpperCase() || "B"}
+            <HeritagePlateSlide from="left" className="space-y-6">
+              <div className="relative mx-auto w-fit">
+                <HeritageAcanthusLeft
+                  sway
+                  className="hr-edge-orn hidden sm:block absolute top-2 -left-14 md:-left-16 w-14 md:w-18 h-auto opacity-55"
                 />
-              </HeritageEngravingAperture>
+                <HeritageEngravingAperture>
+                  <CameoPortrait
+                    photo={bride.photo}
+                    alt={bride.fullName || bride.displayName}
+                    imgStyle={bride.mediaCss.imgStyle}
+                    initials={bride.displayName.charAt(0).toUpperCase() || "B"}
+                  />
+                </HeritageEngravingAperture>
+              </div>
               {renderPersonText(bride)}
             </HeritagePlateSlide>
 
@@ -227,19 +229,21 @@ export function HeritageCouple(props: TemplateCoupleProps) {
               <span className="hidden sm:block w-px h-14 bg-[#C5B293]" />
             </div>
 
-            <HeritagePlateSlide from="right" delay={0.1} className="space-y-6 relative">
-              <HeritageLaurelRight
-                sway
-                className="hr-edge-orn hidden sm:block absolute -top-4 -right-4 w-16 md:w-20 h-auto opacity-45"
-              />
-              <HeritageEngravingAperture delay={0.12}>
-                <CameoPortrait
-                  photo={groom.photo}
-                  alt={groom.fullName || groom.displayName}
-                  imgStyle={groom.mediaCss.imgStyle}
-                  initials={groom.displayName.charAt(0).toUpperCase() || "G"}
+            <HeritagePlateSlide from="right" delay={0.1} className="space-y-6">
+              <div className="relative mx-auto w-fit">
+                <HeritageLaurelRight
+                  sway
+                  className="hr-edge-orn hidden sm:block absolute top-2 -right-14 md:-right-16 w-14 md:w-18 h-auto opacity-55"
                 />
-              </HeritageEngravingAperture>
+                <HeritageEngravingAperture delay={0.12}>
+                  <CameoPortrait
+                    photo={groom.photo}
+                    alt={groom.fullName || groom.displayName}
+                    imgStyle={groom.mediaCss.imgStyle}
+                    initials={groom.displayName.charAt(0).toUpperCase() || "G"}
+                  />
+                </HeritageEngravingAperture>
+              </div>
               {renderPersonText(groom)}
             </HeritagePlateSlide>
           </div>

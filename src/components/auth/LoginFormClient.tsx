@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { getErrorMessage } from "@/src/lib/errors";
 import { BRAND_NAME } from "@/src/config/brand";
+import { KalaNikahMark } from "@/src/components/brand/KalaNikahMark";
 import { MIN_PASSWORD_LENGTH } from "@/src/lib/validation/auth-inputs";
 import { InlineFeedback } from "@/src/components/ui/primitives";
 import { useToast } from "@/src/components/ui/Toast";
@@ -230,9 +231,10 @@ export function LoginFormClient({
         <div className="relative z-10 flex items-center justify-between gap-4">
           <Link
             href="/"
-            className="text-xl font-semibold tracking-[-0.025em] text-[var(--surface-ink-fg)] hover:opacity-85 transition-opacity"
+            className="inline-flex items-center gap-2.5 text-xl font-semibold tracking-[-0.025em] text-[var(--surface-ink-fg)] hover:opacity-85 transition-opacity"
           >
-            {BRAND_NAME}
+            <KalaNikahMark size={28} variant="light" />
+            <span>{BRAND_NAME}</span>
           </Link>
           <span className="font-body text-xs tracking-[0.06em] text-[var(--surface-ink-muted)]">
             Studio Undangan
@@ -271,9 +273,10 @@ export function LoginFormClient({
           <header className="space-y-2 text-center lg:text-left">
             <Link
               href="/"
-              className="lg:hidden inline-flex items-center min-h-[44px] text-xl font-semibold tracking-[-0.025em] text-[var(--ws-text)] hover:text-[var(--accent-text)] transition-colors"
+              className="lg:hidden inline-flex items-center gap-2.5 min-h-[44px] text-xl font-semibold tracking-[-0.025em] text-[var(--ws-text)] hover:text-[var(--accent-text)] transition-colors"
             >
-              {BRAND_NAME}
+              <KalaNikahMark size={28} />
+              <span>{BRAND_NAME}</span>
             </Link>
             <p className="hidden lg:block text-xs font-medium text-[var(--accent-text)]">
               {mode === "signup" ? "Mulai Gratis" : "Akses Akun"}

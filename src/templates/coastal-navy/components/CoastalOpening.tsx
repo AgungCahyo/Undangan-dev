@@ -11,7 +11,6 @@ import {
   CoastalEngravedShell,
   CoastalGalaCornerBorder,
   CoastalHorizonRule,
-  CoastalPearlGarland,
   CoastalSeaFanRight,
   CoastalWaterLightAmbient,
   CoastalWaveCrest,
@@ -121,7 +120,6 @@ export function CoastalOpening(props: TemplateOpeningProps) {
 
       <div className="relative">
         <CoastalDoubleArchOutline draw={!staticMode} delay={0.08} />
-        <CoastalPearlGarland className="cn-edge-orn hidden sm:block absolute -bottom-7 left-1/2 -translate-x-1/2 w-[112%] opacity-70 z-20" />
         <motion.div
           initial={
             staticMode

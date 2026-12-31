@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" role="img" aria-label="KalaNikah">
+  <rect width="64" height="64" rx="14" fill="#F8F4ED"/>
+  <rect x="2.25" y="2.25" width="59.5" height="59.5" rx="12" stroke="#8F573C" stroke-opacity="0.3" stroke-width="1.25"/>
+  <path d="M16.5 48.5V30.5C16.5 21.94 23.44 15 32 15C40.56 15 47.5 21.94 47.5 30.5V48.5" stroke="#B89A72" stroke-width="1.9" stroke-linecap="round"/>
+  <path d="M13 48.5H51" stroke="#B89A72" stroke-opacity="0.78" stroke-width="1.5" stroke-linecap="round"/>
+  <polygon points="32,8.5 34.2,11.2 32,13.9 29.8,11.2" fill="#8F573C"/>
+  <path d="M25 26.5V43.5" stroke="#1C1713" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M39 26.5L26.5 35L39.5 43.5" stroke="#1C1713" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -8,6 +8,7 @@
  */
 
 import { invitation } from "@/src/data/invitation";
+import { BRAND_DOMAIN } from "@/src/config/brand";
 import { COUPLE_SHORT } from "@/src/data/couple";
 
 export interface CalendarEventInput {
@@ -116,7 +117,7 @@ export function getWeddingCalendarEvent(): CalendarEvent {
 }
 
 function icsEventLines(event: CalendarEvent): string[] {
-  const uid = `pernikahan-${toUtcCompact(event.start)}@kalanikah.id`;
+  const uid = `pernikahan-${toUtcCompact(event.start)}@${BRAND_DOMAIN}`;
   return [
     "BEGIN:VEVENT",
     `UID:${uid}`,

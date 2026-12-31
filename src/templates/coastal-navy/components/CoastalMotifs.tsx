@@ -161,7 +161,7 @@ export function CoastalCompassDial({
       whileInView={shouldAnimate ? { opacity: 1, scale: 1, rotate: 0 } : undefined}
       viewport={OCEAN_VIEWPORT}
       transition={shouldAnimate ? { duration: 1.05, ease: OCEAN_EASE } : undefined}
-      className={`relative inline-flex items-center justify-center pointer-events-none select-none ${className}`}
+      className={`${/\b(absolute|fixed|sticky)\b/.test(className) ? "" : "relative "}inline-flex items-center justify-center pointer-events-none select-none ${className}`}
     >
       <span
         aria-hidden="true"
@@ -197,7 +197,7 @@ export function CoastalMoonHalo({
   return (
     <div
       aria-hidden="true"
-      className={`relative inline-flex items-center justify-center pointer-events-none select-none ${className}`}
+      className={`${/\b(absolute|fixed|sticky)\b/.test(className) ? "" : "relative "}inline-flex items-center justify-center pointer-events-none select-none ${className}`}
     >
       <span
         data-cn-ambient={ambient && !disabled ? "halo" : undefined}
@@ -402,7 +402,7 @@ export function CoastalWaveEngraving({
   return (
     <div
       aria-hidden="true"
-      className={`pointer-events-none select-none relative overflow-hidden ${className}`}
+      className={`pointer-events-none select-none ${/\b(absolute|fixed|sticky)\b/.test(className) ? "" : "relative "}overflow-hidden ${className}`}
     >
       <div
         data-cn-ambient={ambient && !disabled ? "wave" : undefined}

@@ -154,15 +154,15 @@ export function RoseV2Couple(props: TemplateCoupleProps) {
                   {idx === 0 ? (
                     <RoseV2OliveBranchLeft
                       sway
-                      className="rt2-edge-orn hidden sm:block absolute -top-5 -left-6 w-14 h-auto opacity-85 -rotate-12 z-10"
+                      className="rt2-edge-orn hidden sm:block absolute -top-6 -left-7 w-14 h-auto opacity-85 -rotate-12 z-10"
                     />
                   ) : (
                     <RoseV2RanunculusRight
                       sway
-                      className="rt2-edge-orn hidden sm:block absolute -top-5 -right-6 w-14 h-auto opacity-85 rotate-12 z-10"
+                      className="rt2-edge-orn hidden sm:block absolute -top-6 -right-7 w-14 h-auto opacity-85 rotate-12 z-10"
                     />
                   )}
-                  <div className="w-full flex items-center justify-between gap-2 pb-3 mb-5 border-b border-[#8d3d28]/18">
+                  <div className="w-full flex items-center justify-between gap-2 pb-3 mb-5 border-b border-[#8d3d28]/18 relative z-[2]">
                     <span className="rt2-eyebrow">{person.roleLabel}</span>
                     <span className="font-display italic text-sm text-[#425437] rt2-tabular">
                       0{idx + 1}

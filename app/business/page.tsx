@@ -6,9 +6,28 @@ import { PublicFooter } from "@/src/components/public/PublicFooter";
 import { BRAND_META_SUFFIX, BRAND_NAME } from "@/src/config/brand";
 import { RESELLER_POINT_POLICY } from "@/src/modules/billing/packages-catalog";
 
+const businessTitle = `Program Reseller — ${BRAND_META_SUFFIX}`;
+const businessDescription = `Aktifkan akun reseller ${BRAND_NAME} secara mandiri dengan paket poin prabayar untuk membuat, menerbitkan, dan mengelola undangan pernikahan digital klien.`;
+
 export const metadata: Metadata = {
-  title: `Program Reseller — ${BRAND_META_SUFFIX}`,
-  description: `Aktifkan akun reseller ${BRAND_NAME} secara mandiri dengan paket poin prabayar untuk membuat, menerbitkan, dan mengelola undangan pernikahan digital klien.`,
+  title: businessTitle,
+  description: businessDescription,
+  alternates: {
+    canonical: "/business",
+  },
+  openGraph: {
+    title: businessTitle,
+    description: businessDescription,
+    url: "/business",
+    type: "website",
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: businessTitle }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: businessTitle,
+    description: businessDescription,
+    images: ["/twitter-image"],
+  },
 };
 
 export default function BusinessLandingPage() {

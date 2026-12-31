@@ -520,7 +520,7 @@ export function BotanicalV2Events(props: TemplateEventDetailsProps) {
                     )}
 
                     {(ev.venue || ev.address) && (
-                      <div className="space-y-1 pt-1">
+                      <div className="space-y-1 pt-1 pr-12 sm:pr-14">
                         {ev.venue && (
                           <p className="font-display text-xl sm:text-2xl text-[#18261d] break-words">
                             {ev.venue}

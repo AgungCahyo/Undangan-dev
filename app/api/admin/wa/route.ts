@@ -12,6 +12,7 @@ import { sendWhatsApp, waConfig, waInfo } from "@/src/server/whatsapp";
 import { sleep } from "@/src/lib/sleep";
 import { getErrorMessage } from "@/src/lib/errors";
 import { resolveInvitationScope } from "@/src/server/invitation-scope";
+import { getSiteUrl } from "@/src/config/brand";
 
 /**
  * Admin-only WhatsApp outbox for guest invitation links.
@@ -37,7 +38,7 @@ interface Row extends WaGuest {
   wa_error?: string | null;
 }
 
-const baseUrl = () => process.env.NEXT_PUBLIC_SITE_URL || "https://kalanikah.id";
+const baseUrl = () => getSiteUrl();
 
 export async function GET(req: Request) {
   const g = await guard(req);

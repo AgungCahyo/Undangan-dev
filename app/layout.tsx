@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import {
   Antonio,
   Bodoni_Moda,
@@ -29,7 +29,12 @@ import {
   Unbounded,
 } from "next/font/google";
 import { ClientLayout } from "@/src/components/ClientLayout";
-import { BRAND_META_SUFFIX, BRAND_NAME } from "@/src/config/brand";
+import {
+  BRAND_DESCRIPTION,
+  BRAND_META_SUFFIX,
+  BRAND_NAME,
+  getSiteUrl,
+} from "@/src/config/brand";
 import { defaultTheme, getThemeCss, getThemeInitScript } from "../src/data/theme";
 import "./globals.css";
 
@@ -238,32 +243,112 @@ const spaceMono = Space_Mono({
   preload: false,
 });
 
-const defaultDescription =
-  "Platform undangan pernikahan digital untuk membuat, menyesuaikan secara visual, mengelola tamu, RSVP, ucapan, dan PhotoBooth dalam satu ruang kerja.";
+const siteUrl = getSiteUrl();
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#1c1713",
+  colorScheme: "light",
+};
 
 export const metadata: Metadata = {
-  title: BRAND_META_SUFFIX,
-  description: defaultDescription,
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: BRAND_META_SUFFIX,
+    template: "%s",
+  },
+  description: BRAND_DESCRIPTION,
   applicationName: BRAND_NAME,
+  authors: [{ name: BRAND_NAME, url: siteUrl }],
+  creator: BRAND_NAME,
+  publisher: BRAND_NAME,
+  category: "lifestyle",
+  formatDetection: {
+    telephone: false,
+    address: false,
+    email: false,
+  },
+  alternates: {
+    canonical: "/",
+  },
   keywords: [
     "undangan pernikahan digital",
     "website undangan pernikahan",
     "template undangan pernikahan",
+    "undangan online",
     "RSVP pernikahan",
+    "kalanikah",
     BRAND_NAME,
   ],
+  icons: {
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/icon", type: "image/png", sizes: "32x32" },
+    ],
+    apple: [{ url: "/apple-icon", sizes: "180x180", type: "image/png" }],
+  },
   openGraph: {
     type: "website",
     locale: "id_ID",
+    url: siteUrl,
     siteName: BRAND_NAME,
     title: BRAND_META_SUFFIX,
-    description: defaultDescription,
+    description: BRAND_DESCRIPTION,
+    images: [
+      {
+        url: "/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: BRAND_META_SUFFIX,
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: BRAND_META_SUFFIX,
-    description: defaultDescription,
+    description: BRAND_DESCRIPTION,
+    images: ["/twitter-image"],
   },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
+};
+
+const rootJsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": `${siteUrl}/#organization`,
+      name: BRAND_NAME,
+      url: siteUrl,
+      logo: {
+        "@type": "ImageObject",
+        url: `${siteUrl}/icons/icon-512.png`,
+        width: 512,
+        height: 512,
+      },
+      description: BRAND_DESCRIPTION,
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${siteUrl}/#website`,
+      name: BRAND_NAME,
+      url: siteUrl,
+      inLanguage: "id-ID",
+      description: BRAND_DESCRIPTION,
+      publisher: { "@id": `${siteUrl}/#organization` },
+    },
+  ],
 };
 
 export default function RootLayout({
@@ -284,6 +369,10 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{
             __html: getThemeInitScript(),
           }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(rootJsonLd) }}
         />
       </head>
       <body>

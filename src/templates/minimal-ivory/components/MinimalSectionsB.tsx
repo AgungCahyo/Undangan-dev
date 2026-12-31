@@ -94,7 +94,7 @@ export function MinimalStory(props: TemplateStoryProps) {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={ATELIER_VIEWPORT}
                 transition={{ duration: 0.78, delay: isEditorMode ? 0 : idx * 0.08, ease: ATELIER_EASE }}
-                className="relative mi-paper-layer rounded-[12px] p-6 space-y-3 min-w-0"
+                className="relative mi-paper-layer rounded-[12px] p-6 sm:pb-12 space-y-3 min-w-0"
               >
                 {layoutVariant === "timeline" && (
                   <span
@@ -103,11 +103,11 @@ export function MinimalStory(props: TemplateStoryProps) {
                   />
                 )}
                 {idx % 3 === 0 ? (
-                  <MinimalJasmineCorner corner="br" className="hidden sm:block absolute bottom-1.5 right-1.5 w-12 opacity-34" />
+                  <MinimalJasmineCorner corner="br" className="hidden sm:block absolute bottom-1.5 right-1.5 w-10 opacity-32" />
                 ) : idx % 3 === 1 ? (
-                  <MinimalWhiteOrchid className="hidden sm:block absolute bottom-2 right-2 w-10 opacity-38" />
+                  <MinimalWhiteOrchid className="hidden sm:block absolute bottom-1.5 right-2 w-8 opacity-32" />
                 ) : (
-                  <MinimalCallaLily className="hidden sm:block absolute bottom-2 right-2.5 w-9 opacity-38" />
+                  <MinimalCallaLily className="hidden sm:block absolute bottom-1.5 right-2 w-8 opacity-32" />
                 )}
                 <div className="flex items-center justify-between font-display italic text-sm text-[#8A806F]">
                   <span>0{idx + 1}</span>

@@ -1,16 +1,33 @@
 import type { MetadataRoute } from "next";
-
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://kalanikah.id").replace(/\/$/, "");
+import { getSiteUrl } from "@/src/config/brand";
 
 export default function robots(): MetadataRoute.Robots {
+  const siteUrl = getSiteUrl();
+
   return {
     rules: [
       {
         userAgent: "*",
-        allow: ["/", "/templates", "/pricing"],
-        disallow: ["/dashboard", "/api/", "/admin", "/platform-admin", "/business", "/login"],
+        allow: ["/", "/templates", "/pricing", "/business"],
+        disallow: [
+          "/dashboard",
+          "/api/",
+          "/admin",
+          "/platform-admin",
+          "/business/dashboard",
+          "/business/onboarding",
+          "/login",
+          "/register",
+          "/forgot-password",
+          "/reset-password",
+          "/onboarding",
+          "/share/",
+          "/e2e/",
+        ],
       },
     ],
-    sitemap: `${SITE_URL}/sitemap.xml`,
+    host: siteUrl,
+    sitemap: `${siteUrl}/sitemap.xml`,
   };
 }
+

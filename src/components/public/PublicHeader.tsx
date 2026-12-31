@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { BRAND_NAME } from "@/src/config/brand";
+import { KalaNikahMark } from "@/src/components/brand/KalaNikahMark";
 
 interface PublicHeaderProps {
   active?: "home" | "templates" | "pricing" | "business";
@@ -80,9 +81,10 @@ export function PublicHeader({ active }: PublicHeaderProps) {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3 sm:gap-8">
         <Link
           href="/"
-          className="inline-flex items-center min-h-[44px] text-lg font-semibold tracking-[-0.025em] text-[var(--ws-text)] whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-2.5 min-h-[44px] text-lg font-semibold tracking-[-0.025em] text-[var(--ws-text)] whitespace-nowrap shrink-0"
         >
-          {BRAND_NAME}
+          <KalaNikahMark size={28} />
+          <span>{BRAND_NAME}</span>
         </Link>
 
         <nav

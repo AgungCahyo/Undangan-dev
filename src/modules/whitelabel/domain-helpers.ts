@@ -128,6 +128,8 @@ export function applyPartnerTemplateSettings(
 export function isPlatformHostname(hostname: string, extraPlatformHosts: readonly string[] = []): boolean {
   const lower = hostname.trim().toLowerCase();
   const defaults = new Set([
+    "kalanikah.online",
+    "www.kalanikah.online",
     "kalanikah.id",
     "www.kalanikah.id",
     ...extraPlatformHosts.map((h) => h.trim().toLowerCase()).filter(Boolean),

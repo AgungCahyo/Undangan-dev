@@ -1348,6 +1348,11 @@ export function InvitationWorkspaceClient({
             photoBoothEntitled={effectivePhotoBoothEntitled}
             photoWallEntitled={effectivePhotoWallEntitled}
             isResellerWorkspace={isResellerWorkspace}
+            coupleNames={draftDoc.couple.displayPair}
+            displayDate={draftDoc.wedding.displayDate}
+            templateId={draftDoc.template?.id}
+            templateVersion={draftDoc.template?.version}
+            invitationStatus={invitation.status}
           />
         </main>
       ) : (

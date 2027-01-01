@@ -15,6 +15,7 @@ import { isSafeMidtransUrl, loadMidtransSnapScript } from "@/src/components/dash
 import {
   formatIdr,
   getBillingCycleLabel,
+  getCompareAtSavings,
   type EntitlementsMap,
   type PackageCatalogItem,
 } from "@/src/modules/billing/packages-catalog";
@@ -1113,10 +1114,28 @@ export function BillingClient({
                 {confirmAction.pkg.name} ({getBillingCycleLabel(confirmAction.pkg.billingCycle, confirmAction.pkg.kind, confirmAction.pkg.code)})
               </dd>
             </div>
-            <div className="py-2.5 flex justify-between gap-4">
+            <div className="py-2.5 flex justify-between items-baseline gap-4">
               <dt className="text-[var(--text-tertiary)]">Total Pembayaran</dt>
-              <dd className="font-display text-xl tabular-nums text-[var(--text-primary)]">
-                {formatIdr(confirmAction.pkg.priceIdr)}
+              <dd className="text-right">
+                {(() => {
+                  const savings = getCompareAtSavings(
+                    confirmAction.pkg.priceIdr,
+                    confirmAction.pkg.compareAtPriceIdr
+                  );
+                  return savings ? (
+                    <div className="flex flex-wrap items-center justify-end gap-1.5 mb-0.5 tabular-nums">
+                      <span className="text-xs text-[var(--text-tertiary)] line-through">
+                        {formatIdr(savings.compareAtIdr)}
+                      </span>
+                      <span className="text-[11px] font-semibold text-[var(--status-success)]">
+                        Hemat {formatIdr(savings.savingsIdr)}
+                      </span>
+                    </div>
+                  ) : null;
+                })()}
+                <span className="font-display text-xl tabular-nums text-[var(--text-primary)]">
+                  {formatIdr(confirmAction.pkg.priceIdr)}
+                </span>
               </dd>
             </div>
           </dl>

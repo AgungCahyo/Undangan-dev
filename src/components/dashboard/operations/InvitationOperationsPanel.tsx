@@ -17,6 +17,7 @@ import {
   CalendarCheck2,
   BarChart3,
   ListOrdered,
+  QrCode,
 } from "lucide-react";
 import { getErrorMessage } from "@/src/lib/errors";
 import { escapeCsvField } from "@/src/modules/guests/csv";
@@ -33,6 +34,7 @@ import { UnifiedGuestWorkspace } from "@/src/components/guests/UnifiedGuestWorks
 import { GuestRsvpSettingsCard } from "@/src/components/guests/GuestRsvpSettingsCard";
 import { InvitationRundownTab } from "./InvitationRundownTab";
 import { InvitationAnalyticsTab } from "./InvitationAnalyticsTab";
+import { PhotoboothQrModal } from "@/src/components/photobooth/PhotoboothQrModal";
 
 type OpsTab = "guests" | "rsvp" | "wishes" | "photos" | "rundown" | "analytics";
 
@@ -82,6 +84,11 @@ interface InvitationOperationsPanelProps {
   photoBoothEntitled?: boolean;
   photoWallEntitled?: boolean;
   isResellerWorkspace?: boolean;
+  coupleNames?: string;
+  displayDate?: string;
+  templateId?: string;
+  templateVersion?: string;
+  invitationStatus?: string;
 }
 
 function formatShortDate(iso: string | null): string {
@@ -102,6 +109,11 @@ export function InvitationOperationsPanel({
   photoBoothEntitled = true,
   photoWallEntitled = true,
   isResellerWorkspace = false,
+  coupleNames,
+  displayDate,
+  templateId,
+  templateVersion,
+  invitationStatus,
 }: InvitationOperationsPanelProps) {
   const toast = useToast();
   const canEdit = role === "owner" || role === "editor";
@@ -110,6 +122,7 @@ export function InvitationOperationsPanel({
   const [tab, setTab] = useState<OpsTab>("guests");
   const [deleteTarget, setDeleteTarget] = useState<DeleteConfirmTarget | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [qrModalOpen, setQrModalOpen] = useState(false);
 
   // RSVP state
   const [rsvpStats, setRsvpStats] = useState<RsvpStats>({
@@ -805,15 +818,25 @@ export function InvitationOperationsPanel({
             </div>
             <div className="flex flex-wrap items-center gap-2.5">
               {photoBoothEntitled ? (
-                <Link
-                  href={`/i/${invitationSlug}/booth`}
-                  target="_blank"
-                  className="ws-btn-secondary min-h-[44px] sm:min-h-[40px] px-3.5 inline-flex items-center gap-1.5 text-xs whitespace-nowrap shrink-0"
-                >
-                  <Camera size={13} />
-                  Buka PhotoBooth
-                  <ExternalLink size={11} />
-                </Link>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setQrModalOpen(true)}
+                    className="ws-btn-secondary min-h-[44px] sm:min-h-[40px] px-3.5 inline-flex items-center gap-1.5 text-xs whitespace-nowrap shrink-0"
+                  >
+                    <QrCode size={13} />
+                    QR PhotoBooth
+                  </button>
+                  <Link
+                    href={`/i/${invitationSlug}/booth`}
+                    target="_blank"
+                    className="ws-btn-secondary min-h-[44px] sm:min-h-[40px] px-3.5 inline-flex items-center gap-1.5 text-xs whitespace-nowrap shrink-0"
+                  >
+                    <Camera size={13} />
+                    Buka PhotoBooth
+                    <ExternalLink size={11} />
+                  </Link>
+                </>
               ) : null}
               {photoWallEntitled ? (
                 <Link
@@ -1011,6 +1034,17 @@ export function InvitationOperationsPanel({
           if (!deleting) setDeleteTarget(null);
         }}
         onConfirm={() => void handleConfirmDelete()}
+      />
+
+      <PhotoboothQrModal
+        open={qrModalOpen}
+        onClose={() => setQrModalOpen(false)}
+        invitationSlug={invitationSlug}
+        coupleNames={coupleNames}
+        displayDate={displayDate}
+        templateId={templateId}
+        templateVersion={templateVersion}
+        invitationStatus={invitationStatus}
       />
     </div>
   );

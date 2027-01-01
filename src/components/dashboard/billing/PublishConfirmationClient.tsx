@@ -177,6 +177,17 @@ export function PublishConfirmationClient({
   );
   const addonsTotalIdr = selectedAddons.reduce((sum, item) => sum + item.priceIdr, 0);
   const selectedTotalIdr = (chosenPlan?.priceIdr ?? 0) + addonsTotalIdr;
+  const getItemCompareAtIdr = (item: PackageCatalogItem | null): number =>
+    item
+      ? getCompareAtSavings(item.priceIdr, item.compareAtPriceIdr)?.compareAtIdr ?? item.priceIdr
+      : 0;
+  const selectedCompareAtTotalIdr =
+    getItemCompareAtIdr(chosenPlan) +
+    selectedAddons.reduce((sum, item) => sum + getItemCompareAtIdr(item), 0);
+  const selectedTotalSavings = getCompareAtSavings(
+    selectedTotalIdr,
+    selectedCompareAtTotalIdr
+  );
 
   const publicUrl = `${origin}/i/${invitation.slug}`;
 
@@ -1076,6 +1087,16 @@ export function PublishConfirmationClient({
                   <p className="text-xs text-[var(--ws-text-muted)] break-words">
                     Ringkasan pembayaran untuk &ldquo;{invitation.title}&rdquo;
                   </p>
+                  {selectedTotalSavings && (
+                    <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                      <span className="text-xs sm:text-sm text-[var(--ws-text-muted)] line-through tabular-nums">
+                        {formatIdr(selectedTotalSavings.compareAtIdr)}
+                      </span>
+                      <span className="text-xs font-semibold text-[var(--status-success)] tabular-nums">
+                        Hemat {formatIdr(selectedTotalSavings.savingsIdr)} ({selectedTotalSavings.percentOff}%)
+                      </span>
+                    </div>
+                  )}
                   <p className="text-2xl sm:text-3xl font-semibold tabular-nums text-[var(--ws-text)]">
                     {formatIdr(selectedTotalIdr)}
                   </p>
@@ -1122,24 +1143,58 @@ export function PublishConfirmationClient({
             <div className="py-2.5 flex flex-wrap sm:flex-nowrap justify-between gap-x-4 gap-y-1">
               <dt className="text-[var(--text-tertiary)] min-w-0 break-words">{chosenPlan.name}</dt>
               <dd className="text-[var(--text-primary)] tabular-nums sm:text-right shrink-0">
+                {(() => {
+                  const savings = getCompareAtSavings(
+                    chosenPlan.priceIdr,
+                    chosenPlan.compareAtPriceIdr
+                  );
+                  return savings ? (
+                    <span className="mr-1.5 text-[var(--text-tertiary)] line-through">
+                      {formatIdr(savings.compareAtIdr)}
+                    </span>
+                  ) : null;
+                })()}
                 {formatIdr(chosenPlan.priceIdr)} (12 bulan)
               </dd>
             </div>
-            {selectedAddons.map((addon) => (
-              <div
-                key={addon.code}
-                className="py-2.5 flex flex-wrap sm:flex-nowrap justify-between gap-x-4 gap-y-1"
-              >
-                <dt className="text-[var(--text-tertiary)] min-w-0 break-words">{addon.name}</dt>
-                <dd className="text-[var(--text-primary)] tabular-nums sm:text-right shrink-0">
-                  {formatIdr(addon.priceIdr)}
-                </dd>
-              </div>
-            ))}
+            {selectedAddons.map((addon) => {
+              const addonSavings = getCompareAtSavings(
+                addon.priceIdr,
+                addon.compareAtPriceIdr
+              );
+              return (
+                <div
+                  key={addon.code}
+                  className="py-2.5 flex flex-wrap sm:flex-nowrap justify-between gap-x-4 gap-y-1"
+                >
+                  <dt className="text-[var(--text-tertiary)] min-w-0 break-words">{addon.name}</dt>
+                  <dd className="text-[var(--text-primary)] tabular-nums sm:text-right shrink-0">
+                    {addonSavings ? (
+                      <span className="mr-1.5 text-[var(--text-tertiary)] line-through">
+                        {formatIdr(addonSavings.compareAtIdr)}
+                      </span>
+                    ) : null}
+                    {formatIdr(addon.priceIdr)}
+                  </dd>
+                </div>
+              );
+            })}
             <div className="py-2.5 flex flex-wrap sm:flex-nowrap items-baseline justify-between gap-x-4 gap-y-1">
               <dt className="text-[var(--text-tertiary)]">Total Pembayaran</dt>
-              <dd className="font-display text-xl tabular-nums text-[var(--text-primary)] sm:text-right">
-                {formatIdr(selectedTotalIdr)}
+              <dd className="sm:text-right">
+                {selectedTotalSavings && (
+                  <div className="flex flex-wrap items-center sm:justify-end gap-1.5 mb-0.5 tabular-nums">
+                    <span className="text-xs text-[var(--text-tertiary)] line-through">
+                      {formatIdr(selectedTotalSavings.compareAtIdr)}
+                    </span>
+                    <span className="text-[11px] font-semibold text-[var(--status-success)]">
+                      Hemat {formatIdr(selectedTotalSavings.savingsIdr)}
+                    </span>
+                  </div>
+                )}
+                <span className="font-display text-xl tabular-nums text-[var(--text-primary)]">
+                  {formatIdr(selectedTotalIdr)}
+                </span>
               </dd>
             </div>
           </dl>

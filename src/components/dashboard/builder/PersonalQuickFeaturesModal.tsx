@@ -490,7 +490,7 @@ export function PersonalQuickFeaturesModal({
             data-testid="quick-feature-music"
             className="rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] overflow-hidden"
           >
-            <div className="p-3.5 flex items-start justify-between gap-3">
+            <div data-coachmark-target="quick-feature-music-header" className="p-3.5 flex items-start justify-between gap-3">
               <div className="flex items-start gap-2.5 min-w-0">
                 <span
                   aria-hidden="true"

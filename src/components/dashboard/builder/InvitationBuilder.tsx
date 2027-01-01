@@ -165,29 +165,228 @@ const PERSONAL_BUILDER_STEPS: ReadonlyArray<{
   { id: "publish", stepNum: 5, label: "Terbitkan", shortLabel: "Terbitkan", Icon: Send },
 ];
 
-const PERSONAL_COACHMARK_STEPS: readonly CoachmarkStep[] = [
-  {
-    id: "couple-name",
-    selector: '[data-coachmark-target="couple-names"], #g-bride-short, #g-groom-short',
-    message: "Mulai isi di sini",
-    whenBuilderStep: "content",
-    advanceOn: "input-commit",
-  },
-  {
-    id: "next-photos",
-    selector: '[data-testid="builder-next-step"]',
-    message: "Lanjut untuk tambah foto",
-    whenBuilderStep: "content",
-    advanceOn: "click",
-  },
-  {
+function buildPersonalCoachmarkSteps(options: {
+  hasBannerSection: boolean;
+  photoBoothEntitled: boolean;
+  canEditSlug: boolean;
+}): CoachmarkStep[] {
+  const steps: CoachmarkStep[] = [
+    {
+      id: "intro",
+      title: "Kenali Alur Pembuatan",
+      selector: '[data-testid="builder-stepper-nav"]',
+      message:
+        "Semua tahap ada di sini: Desain, Isi, Foto, Lihat, lalu Terbitkan. Kamu bebas loncat atau mengulang panduan lewat tombol Bantuan.",
+      category: "core",
+      advanceOn: "manual",
+    },
+    {
+      id: "template",
+      title: "Pilih Desain Undangan",
+      selector: '[data-testid^="template-card-"]',
+      message:
+        "Ketuk desain untuk melihat contohnya atau langsung pakai. Tenang, nama dan foto kamu tidak hilang saat ganti desain.",
+      category: "optional",
+      whenBuilderStep: "template",
+      advanceOn: "manual",
+    },
+    {
+      id: "couple",
+      title: "Nama & Identitas Mempelai",
+      selector: '[data-coachmark-target="couple-names"], #g-bride-short, #g-groom-short',
+      message:
+        "Isi nama panggilan dan nama lengkap kedua mempelai di sini. Setiap perubahan tersimpan otomatis.",
+      category: "core",
+      whenBuilderStep: "content",
+      whenSection: "couple",
+      advanceOn: "manual",
+    },
+    {
+      id: "parents",
+      title: "Nama Orang Tua",
+      selector: '[data-coachmark-target="parents-intro"], [data-testid="guided-tab-parents"]',
+      message:
+        "Pilih keterangan anak lalu tulis nama ayah dan ibu kedua mempelai.",
+      category: "core",
+      whenBuilderStep: "content",
+      whenSection: "parents",
+      advanceOn: "manual",
+    },
+    {
+      id: "events",
+      title: "Jadwal & Lokasi Acara",
+      selector: '[data-coachmark-target="events-presets"], [data-testid="guided-tab-events"]',
+      message:
+        "Ketuk kartu acara seperti Akad atau Resepsi untuk menambah jadwal, lalu isi jam, tempat, dan tautan peta.",
+      category: "core",
+      whenBuilderStep: "content",
+      whenSection: "events",
+      advanceOn: "manual",
+    },
+    {
+      id: "words",
+      title: "Kata-kata & Doa",
+      selector: '[data-coachmark-target="words-tabs"], [data-testid="guided-tab-closing"]',
+      message:
+        "Pilih kutipan, doa, atau paket kalimat siap pakai. Kamu juga bisa menulis sendiri atau membuka semua koleksi.",
+      category: "core",
+      whenBuilderStep: "content",
+      whenSection: "closing",
+      advanceOn: "manual",
+    },
+    {
+      id: "story",
+      title: "Cerita Pasangan",
+      selector: '[data-coachmark-target="story-presets"], [data-testid="guided-tab-story"]',
+      message:
+        "Tambahkan perjalanan cinta lewat pilihan momen siap pakai. Bagian ini boleh dilewati kalau belum ingin ditampilkan.",
+      category: "optional",
+      whenBuilderStep: "content",
+      whenSection: "story",
+      advanceOn: "manual",
+    },
+    {
+      id: "rsvp-gift",
+      title: "RSVP, Ucapan & Hadiah",
+      selector: '[data-coachmark-target="gift-toggles"], [data-testid="guided-tab-gift"]',
+      message:
+        "Nyalakan konfirmasi hadir dan buku doa tamu. Di bawahnya kamu juga bisa menambah rekening hadiah jika perlu.",
+      category: "optional",
+      whenBuilderStep: "content",
+      whenSection: "gift",
+      advanceOn: "manual",
+    },
+    {
+      id: "photos",
+      title: "Foto Sampul & Mempelai",
+      selector: '[data-coachmark-target="photos-cover-card"], [data-testid="adjust-cover-photo"]',
+      message:
+        "Ketuk Atur pada sampul atau foto mempelai untuk mengganti, memotong, atau menggeser posisi wajah. Bisa diisi nanti.",
+      category: "core",
+      whenBuilderStep: "photos",
+      advanceOn: "manual",
+    },
+  ];
+
+  if (options.hasBannerSection) {
+    steps.push({
+      id: "photos-banner",
+      title: "Foto Jeda / Banner",
+      selector: '[data-coachmark-target="photos-banner-header"]',
+      message:
+        "Template ini punya ruang foto lebar di tengah undangan. Kamu bisa mengisinya atau menyembunyikannya kapan saja.",
+      category: "conditional",
+      whenBuilderStep: "photos",
+      advanceOn: "manual",
+    });
+  }
+
+  steps.push(
+    {
+      id: "photos-gallery",
+      title: "Galeri Foto",
+      selector: '[data-testid="add-gallery-photo"], [data-coachmark-target="photos-gallery-activate"]',
+      message:
+        "Tambahkan koleksi foto pre-wedding di sini, urutkan sesuka hati, atau lewati jika belum siap.",
+      category: "optional",
+      whenBuilderStep: "photos",
+      advanceOn: "manual",
+    },
+    {
+      id: "preview",
+      title: "Cek Pratinjau Undangan",
+      selector: '[data-coachmark-target="preview-toolbar"]',
+      message:
+        "Ganti antara layar HP dan Desktop, atau cek bagian Sampul dan Isi agar kamu melihat hasil persis seperti tamu.",
+      category: "core",
+      whenBuilderStep: "preview",
+      advanceOn: "manual",
+    },
+    {
+      id: "music-features",
+      title: "Ubah Lagu & Fitur",
+      selector: '[data-testid="open-quick-features-link"]',
+      message:
+        "Dari tautan ini kamu bisa mengatur musik latar, RSVP, ucapan, dan permainan tamu dalam satu jendela.",
+      category: "optional",
+      whenBuilderStep: "preview",
+      advanceOn: "manual",
+    },
+    {
+      id: "modal-music",
+      title: "Lagu Latar Undangan",
+      selector: '[data-coachmark-target="quick-feature-music-header"], [data-testid="quick-feature-music"]',
+      message:
+        "Nyalakan lagu latar untuk memilih musik siap pakai atau unggah MP3/M4A sendiri. Boleh dimatikan kapan saja.",
+      category: "optional",
+      whenBuilderStep: "preview",
+      whenModal: "quick-features",
+      advanceOn: "manual",
+    },
+    {
+      id: "modal-minigame",
+      title: "Mini Game Tamu",
+      selector: '[data-testid="quick-feature-minigame"]',
+      message:
+        "Permainan singkat untuk menghibur tamu sebelum penutup undangan. Sifatnya opsional dan bebas dimatikan.",
+      category: "optional",
+      whenBuilderStep: "preview",
+      whenModal: "quick-features",
+      advanceOn: "manual",
+    }
+  );
+
+  if (options.photoBoothEntitled) {
+    steps.push({
+      id: "modal-photobooth",
+      title: "PhotoBooth Tamu",
+      selector: '[data-testid="quick-feature-photobooth"]',
+      message:
+        "Fitur bilik foto interaktif tersedia di paketmu. Nyalakan jika ingin tamu berfoto langsung dari undangan.",
+      category: "conditional",
+      whenBuilderStep: "preview",
+      whenModal: "quick-features",
+      advanceOn: "manual",
+    });
+  }
+
+  steps.push({
+    id: "guests",
+    title: "Daftar Tamu & RSVP",
+    selector: '[data-testid="builder-guests-btn"]',
+    message:
+      "Kelola daftar nama tamu, pantau konfirmasi hadir, dan baca doa yang masuk lewat tombol ini.",
+    category: "optional",
+    whenBuilderStep: "preview",
+    advanceOn: "manual",
+  });
+
+  if (options.canEditSlug) {
+    steps.push({
+      id: "share-slug",
+      title: "Ubah Alamat Link",
+      selector: '[data-testid="builder-edit-slug-btn"]',
+      message:
+        "Ingin alamat undangan yang lebih mudah diingat? Kamu bisa mengubahnya di sini tanpa mengubah isi undangan.",
+      category: "conditional",
+      whenBuilderStep: "publish",
+      advanceOn: "manual",
+    });
+  }
+
+  steps.push({
     id: "publish",
+    title: "Terbitkan Saat Sudah Siap",
     selector: '[data-testid="builder-publish-btn"], [data-testid="builder-publish-btn-mobile"]',
-    message: "Bayar hanya saat mau disebar",
+    message:
+      "Bayar hanya saat mau disebar ke tamu. Setelah terbit, isi undangan tetap bisa diedit selama masa aktif.",
+    category: "core",
     whenBuilderStep: "publish",
     advanceOn: "click",
-  },
-];
+  });
+
+  return steps;
+}
 
 const BuilderTemplateCard = memo(function BuilderTemplateCard({
   tpl,
@@ -647,6 +846,52 @@ export function InvitationBuilder({
     goToStep(dest.step);
   };
 
+  const hasBannerSection = useMemo(
+    () => doc.sections.some((s) => s.type === "image_break"),
+    [doc.sections]
+  );
+
+  const personalCoachmarkSteps = useMemo(
+    () =>
+      buildPersonalCoachmarkSteps({
+        hasBannerSection,
+        photoBoothEntitled,
+        canEditSlug,
+      }),
+    [canEditSlug, hasBannerSection, photoBoothEntitled]
+  );
+
+  const handleCoachmarkRequestStep = useCallback(
+    (targetStep: CoachmarkStep) => {
+      if (targetStep.whenSection) {
+        setOpenSection(targetStep.whenSection);
+      }
+      if (targetStep.whenBuilderStep && targetStep.whenBuilderStep !== effectiveStep) {
+        const nextBuilderStep = targetStep.whenBuilderStep as BuilderStepId;
+        stopAllActiveAudio({ resetTime: true });
+        setStep(nextBuilderStep);
+        setMobileStepMenuOpen(false);
+        if (typeof window !== "undefined") {
+          if (window.location.pathname.startsWith("/dashboard/")) {
+            const url = new URL(window.location.href);
+            url.searchParams.set("step", nextBuilderStep);
+            if (nextBuilderStep !== "content") {
+              url.searchParams.delete("section");
+            }
+            window.history.replaceState(
+              window.history.state,
+              "",
+              `${url.pathname}${url.search}${url.hash}`
+            );
+          }
+          window.scrollTo({ top: 0, behavior: "auto" });
+        }
+      }
+      setQuickFeaturesOpen(targetStep.whenModal === "quick-features");
+    },
+    [effectiveStep]
+  );
+
   return (
     <div className="kn-workspace min-h-screen bg-[var(--ws-canvas)] text-[var(--ws-text)] flex flex-col">
       {/* Calm Workspace Studio Sticky Header + Progress Rail */}
@@ -696,11 +941,9 @@ export function InvitationBuilder({
                 type="button"
                 data-testid="builder-coachmark-replay"
                 onClick={() => {
-                  resetCoachmark(PERSONAL_EDITOR_COACHMARK_KEY);
+                  setQuickFeaturesOpen(false);
                   setOpenSection("couple");
-                  if (effectiveStep !== "content") {
-                    goToStep("content");
-                  }
+                  resetCoachmark(PERSONAL_EDITOR_COACHMARK_KEY);
                 }}
                 aria-label="Bantuan"
                 title="Ulangi panduan sorot"
@@ -720,6 +963,7 @@ export function InvitationBuilder({
             </button>
             <button
               type="button"
+              data-testid="builder-guests-btn"
               onClick={() => {
                 stopAllActiveAudio({ resetTime: true });
                 onOpenOperations();
@@ -736,6 +980,7 @@ export function InvitationBuilder({
         {/* Responsive Progress Navigation */}
         <nav
           aria-label="Langkah pembuatan undangan"
+          data-testid="builder-stepper-nav"
           className="border-t border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] text-[var(--ws-text)]"
         >
           {/* Desktop Horizontal Stepper */}
@@ -1088,7 +1333,7 @@ export function InvitationBuilder({
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+              <div data-coachmark-target="preview-toolbar" className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                 <div
                   className="inline-flex rounded-xl bg-[var(--ws-soft)] p-1 flex-1 sm:flex-none"
                   role="group"
@@ -1900,8 +2145,10 @@ export function InvitationBuilder({
       {/* Personal Editor Spotlight Coachmark (reseller never touched) */}
       <SpotlightCoachmark
         storageKey={PERSONAL_EDITOR_COACHMARK_KEY}
-        steps={PERSONAL_COACHMARK_STEPS}
+        steps={personalCoachmarkSteps}
         currentBuilderStep={effectiveStep}
+        activeModal={quickFeaturesOpen ? "quick-features" : null}
+        onRequestStep={handleCoachmarkRequestStep}
         disabled={isResellerWorkspace || !canEdit}
       />
     </div>

@@ -22,6 +22,14 @@ export function isMissingSubmittedAtColumnError(error: { code?: string; message?
   return false;
 }
 
+export function isMissingTokenCipherColumnError(error: { code?: string; message?: string } | null | undefined): boolean {
+  if (!error) return false;
+  if (error.code === "42703" || error.code === "PGRST204") {
+    return (error.message ?? "").toLowerCase().includes("token_cipher");
+  }
+  return false;
+}
+
 /**
  * Keeps `expires_at` on active dynamic (`event_plus_30`) share links in sync with the
  * latest event date in the invitation document. Legacy (`fixed`) links are never touched.

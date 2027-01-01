@@ -1,38 +1,60 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { BRAND_DEFAULT_URL } from "@/src/config/brand";
 import {
   REGISTERED_PHOTOBOOTH_TEMPLATE_IDS,
   resolvePhotoboothTheme,
 } from "../presets/template-presets";
 import {
+  QR_TEMPLATE_RASTER_ASSETS,
+  listReferencedQrAssetPaths,
+  resolveQrTemplateRasterAssets,
+} from "../presets/qr-template-assets";
+import {
   QR_CARD_FORMATS,
   buildPhotoboothPublicUrl,
   buildQrFilename,
   formatReadableBoothUrl,
-  generateQrSvgMarkup,
   getQrCardDimensions,
   resolveCanvasFontStack,
   resolveQrPalette,
 } from "./qr-card";
 
 describe("PhotoBooth QR card utilities", () => {
-  it("builds properly encoded absolute PhotoBooth URLs", () => {
-    expect(buildPhotoboothPublicUrl("nadia-dimas", "https://kalanikah.com/")).toBe(
-      "https://kalanikah.com/i/nadia-dimas/booth"
+  it("builds properly encoded absolute PhotoBooth URLs using kalanikah.online by default", () => {
+    const previousSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+    delete process.env.NEXT_PUBLIC_SITE_URL;
+    try {
+      expect(buildPhotoboothPublicUrl("nadia-dimas")).toBe(
+        `${BRAND_DEFAULT_URL}/i/nadia-dimas/booth`
+      );
+      expect(BRAND_DEFAULT_URL).toBe("https://kalanikah.online");
+    } finally {
+      if (previousSiteUrl === undefined) {
+        delete process.env.NEXT_PUBLIC_SITE_URL;
+      } else {
+        process.env.NEXT_PUBLIC_SITE_URL = previousSiteUrl;
+      }
+    }
+
+    expect(buildPhotoboothPublicUrl("nadia-dimas", "https://kalanikah.online/")).toBe(
+      "https://kalanikah.online/i/nadia-dimas/booth"
     );
     expect(buildPhotoboothPublicUrl("/rina roni/", "https://example.id")).toBe(
       "https://example.id/i/rina%20roni/booth"
     );
-    expect(formatReadableBoothUrl("https://kalanikah.com/i/nadia-dimas/booth/")).toBe(
-      "kalanikah.com/i/nadia-dimas/booth"
+    expect(formatReadableBoothUrl("https://kalanikah.online/i/nadia-dimas/booth/")).toBe(
+      "kalanikah.online/i/nadia-dimas/booth"
     );
   });
 
-  it("sanitizes downloadable PNG and SVG filenames", () => {
+  it("sanitizes downloadable PNG filenames", () => {
     expect(buildQrFilename("Nadia & Dimas!", "poster-a5", "png")).toBe(
       "qr-photobooth-nadia-dimas-poster-a5.png"
     );
-    expect(buildQrFilename("  ", "table-card", "svg")).toBe(
-      "qr-photobooth-undangan-table-card.svg"
+    expect(buildQrFilename("  ", "table-card", "png", "qr-polos")).toBe(
+      "qr-photobooth-undangan-table-card-qr-polos.png"
     );
   });
 
@@ -45,6 +67,29 @@ describe("PhotoBooth QR card utilities", () => {
     expect(table.width).toBe(table.height);
     expect(table.width).toBeGreaterThanOrEqual(1000);
     expect(Object.keys(QR_CARD_FORMATS)).toEqual(["poster-a5", "table-card"]);
+  });
+
+  it("maps every single one of the 15 registered templates to existing raster artwork on disk", () => {
+    expect(REGISTERED_PHOTOBOOTH_TEMPLATE_IDS.length).toBe(15);
+
+    for (const templateId of REGISTERED_PHOTOBOOTH_TEMPLATE_IDS) {
+      const assets = QR_TEMPLATE_RASTER_ASSETS[templateId];
+      expect(assets, `missing raster map for ${templateId}`).toBeDefined();
+      const paths = listReferencedQrAssetPaths(assets);
+      expect(paths.length, `expected raster assets for ${templateId}`).toBeGreaterThanOrEqual(3);
+
+      for (const assetPath of paths) {
+        const diskPath = path.join(process.cwd(), "public", assetPath.replace(/^\/+/, ""));
+        expect(existsSync(diskPath), `missing asset file ${diskPath} for ${templateId}`).toBe(true);
+      }
+    }
+
+    expect(resolveQrTemplateRasterAssets("classic-burgundy@2")).toEqual(
+      QR_TEMPLATE_RASTER_ASSETS["classic-burgundy"]
+    );
+    expect(resolveQrTemplateRasterAssets("unknown-template")).toEqual(
+      QR_TEMPLATE_RASTER_ASSETS["editorial-gold"]
+    );
   });
 
   it("resolves distinct scannable palettes for all 15 registered templates", () => {
@@ -86,18 +131,5 @@ describe("PhotoBooth QR card utilities", () => {
       resolveCanvasFontStack('var(--font-bodoni), "Cormorant Garamond", Georgia, serif')
     ).toBe('"Cormorant Garamond", Georgia, serif');
     expect(resolveCanvasFontStack("var(--unknown-font)")).toBe("Georgia, serif");
-  });
-
-  it("generates valid vector SVG markup for the PhotoBooth QR code", async () => {
-    const url = buildPhotoboothPublicUrl("agung-tika", "https://kalanikah.com");
-    const svg = await generateQrSvgMarkup(url, {
-      darkColor: "#0E2235",
-      lightColor: "#FFFFFF",
-      width: 512,
-    });
-
-    expect(svg).toContain("<svg");
-    expect(svg).toContain("</svg>");
-    expect(svg).toContain("#0E2235");
   });
 });

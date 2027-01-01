@@ -3,6 +3,7 @@ import { fail } from "@/src/server/http";
 import { requireUser } from "@/src/server/auth";
 import { enforceRateLimit } from "@/src/server/rate-limit";
 import { UUID_RE } from "@/src/lib/validation/public-inputs";
+import { getSiteUrl } from "@/src/config/brand";
 import { createOrGetResellerPointOrderSnapToken } from "@/src/modules/reseller/points";
 
 export const dynamic = "force-dynamic";
@@ -29,11 +30,11 @@ export async function POST(req: Request, { params }: RouteContext) {
   const auth = await requireUser();
   if (auth.res || !auth.ctx) return auth.res;
 
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "").trim().replace(/\/+$/, "");
+  const siteUrl = getSiteUrl();
 
   const result = await createOrGetResellerPointOrderSnapToken(auth.ctx, {
     orderId: id,
-    originUrl: siteUrl || undefined,
+    originUrl: siteUrl,
   });
   if (!result.ok) {
     return fail(result.error, result.status);

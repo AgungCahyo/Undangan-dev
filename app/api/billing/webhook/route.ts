@@ -93,6 +93,17 @@ export async function POST(req: Request) {
     return fail("Sumber notifikasi Midtrans tidak sesuai format payload.", 400);
   }
 
+  if (
+    verifiedSource === "midtrans" &&
+    parsed.event.orderCode.startsWith("payment_notif_test_")
+  ) {
+    return NextResponse.json({
+      ok: true,
+      testNotification: true,
+      orderCode: parsed.event.orderCode,
+    });
+  }
+
   if (isResellerPointOrderCode(parsed.event.orderCode)) {
     const pointResult = await processVerifiedResellerPointWebhook(parsed.event);
     if (!pointResult.ok) {

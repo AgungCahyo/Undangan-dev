@@ -31,9 +31,59 @@ export function generateEditShareToken(): { token: string; tokenHash: string } {
   return { token, tokenHash: hashEditShareToken(token) };
 }
 
-/** Hashes a raw share token with SHA-256 so plaintext tokens are never stored in DB. */
+/** Hashes a raw share token with SHA-256 so plaintext tokens are never used as lookup keys. */
 export function hashEditShareToken(rawToken: string): string {
   return crypto.createHash("sha256").update(rawToken.trim(), "utf8").digest("hex");
+}
+
+function getEditTokenEncryptionKey(): Buffer | null {
+  const secret = (
+    process.env.EDIT_LINK_ENCRYPTION_KEY ??
+    process.env.SUPABASE_SERVICE_ROLE_KEY ??
+    ""
+  ).trim();
+  if (!secret) return null;
+  return crypto
+    .createHash("sha256")
+    .update(`kalanikah:edit-link-token:v1:${secret}`, "utf8")
+    .digest();
+}
+
+/**
+ * Encrypts a raw edit share token with AES-256-GCM so authenticated workspace owners/editors
+ * can view, re-copy, and send the link via WhatsApp again without storing plaintext in DB.
+ */
+export function encryptEditShareToken(rawToken: string): string | null {
+  const clean = rawToken.trim();
+  if (!isValidEditTokenFormat(clean)) return null;
+  const key = getEditTokenEncryptionKey();
+  if (!key) return null;
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv("aes-256-gcm", key, iv);
+  const encrypted = Buffer.concat([cipher.update(clean, "utf8"), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `v1:${iv.toString("base64url")}:${tag.toString("base64url")}:${encrypted.toString("base64url")}`;
+}
+
+/** Decrypts a stored `v1:<iv>:<tag>:<ciphertext>` edit share token back to its URL-safe token. */
+export function decryptEditShareToken(storedCipher: string | null | undefined): string | null {
+  if (!storedCipher || typeof storedCipher !== "string") return null;
+  const parts = storedCipher.trim().split(":");
+  if (parts.length !== 4 || parts[0] !== "v1") return null;
+  const key = getEditTokenEncryptionKey();
+  if (!key) return null;
+  try {
+    const iv = Buffer.from(parts[1]!, "base64url");
+    const tag = Buffer.from(parts[2]!, "base64url");
+    const data = Buffer.from(parts[3]!, "base64url");
+    if (iv.length !== 12 || tag.length !== 16 || data.length === 0) return null;
+    const decipher = crypto.createDecipheriv("aes-256-gcm", key, iv);
+    decipher.setAuthTag(tag);
+    const plaintext = Buffer.concat([decipher.update(data), decipher.final()]).toString("utf8");
+    return isValidEditTokenFormat(plaintext) ? plaintext : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Validates raw token syntax before touching the database. */

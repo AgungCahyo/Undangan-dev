@@ -3,6 +3,7 @@ import { fail } from "@/src/server/http";
 import { requireUser } from "@/src/server/auth";
 import { enforceRateLimit } from "@/src/server/rate-limit";
 import { UUID_RE } from "@/src/lib/validation/public-inputs";
+import { getSiteUrl } from "@/src/config/brand";
 import { sanitizeDashboardReturnPath } from "@/src/modules/billing/midtrans";
 import { createOrGetOrderSnapToken } from "@/src/modules/billing/supabase-billing";
 
@@ -36,8 +37,8 @@ export async function POST(req: Request, { params }: RouteContext) {
       typeof body?.returnPath === "string" ? body.returnPath : null
     ) ?? "/dashboard/billing";
 
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "").trim().replace(/\/+$/, "");
-  const finishUrl = siteUrl ? `${siteUrl}${safeReturnPath}` : null;
+  const siteUrl = getSiteUrl();
+  const finishUrl = `${siteUrl}${safeReturnPath}`;
 
   const result = await createOrGetOrderSnapToken(auth.ctx, id, { finishUrl });
   if (!result.ok) {

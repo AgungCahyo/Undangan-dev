@@ -1216,7 +1216,8 @@ export async function createOrGetOrderSnapToken(
   if (
     existingSnap.snapToken &&
     existingSnap.snapRedirectUrl &&
-    existingSnap.paymentEnvironment === config.environment
+    existingSnap.paymentEnvironment === config.environment &&
+    isValidMidtransRedirectUrl(existingSnap.snapRedirectUrl, config.environment)
   ) {
     const tokenCreatedMs = existingSnap.createdAt
       ? Date.parse(existingSnap.createdAt)

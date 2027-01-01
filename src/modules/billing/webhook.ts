@@ -88,20 +88,20 @@ export function parseIncomingWebhookEvent(
 
       let mapped: BillingWebhookEvent["status"] | null = null;
       if (txStatus === "settlement") {
-        mapped = "paid";
+        mapped = fraudStatus === "deny" ? "failed" : "paid";
       } else if (txStatus === "capture") {
         if (fraudStatus === "accept") mapped = "paid";
         else if (fraudStatus === "deny") mapped = "failed";
         else mapped = "pending";
-      } else if (txStatus === "pending") {
+      } else if (txStatus === "pending" || txStatus === "authorize") {
         mapped = "pending";
       } else if (txStatus === "expire") {
         mapped = "expired";
       } else if (txStatus === "deny" || txStatus === "cancel" || txStatus === "failure") {
         mapped = "failed";
-      } else if (txStatus === "refund") {
+      } else if (txStatus === "refund" || txStatus === "chargeback") {
         mapped = "refunded";
-      } else if (txStatus === "partial_refund") {
+      } else if (txStatus === "partial_refund" || txStatus === "partial_chargeback") {
         mapped = "partial_refund";
       }
 

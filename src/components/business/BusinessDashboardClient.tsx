@@ -15,6 +15,7 @@ import {
   LayoutGrid,
   Link2,
   List,
+  MessageCircle,
   Pencil,
   Plus,
   RefreshCw,
@@ -178,6 +179,7 @@ export function BusinessDashboardClient({
   const [creatingLink, setCreatingLink] = useState(false);
   const [generatedSharePath, setGeneratedSharePath] = useState<string | null>(null);
   const [copiedPath, setCopiedPath] = useState(false);
+  const [copiedShareLinkId, setCopiedShareLinkId] = useState<string | null>(null);
   const [revokeTarget, setRevokeTarget] = useState<InvitationEditLinkSummary | null>(null);
   const [revokingLinkId, setRevokingLinkId] = useState<string | null>(null);
 
@@ -375,13 +377,36 @@ export function BusinessDashboardClient({
           allowMedia: linkScopes.includes("media"),
         }),
       });
-      const json = (await res.json()) as { error?: string; sharePath?: string };
+      const json = (await res.json()) as {
+        error?: string;
+        sharePath?: string;
+        link?: InvitationEditLinkSummary;
+      };
       if (!res.ok) throw new Error(json.error || "Gagal membuat tautan isi data.");
       if (json.sharePath) {
         setGeneratedSharePath(json.sharePath);
       }
+      if (json.link) {
+        const createdLink: InvitationEditLinkSummary = {
+          ...json.link,
+          sharePath: json.sharePath ?? json.link.sharePath ?? null,
+        };
+        setEditLinks((prev) => [
+          createdLink,
+          ...prev.filter((item) => item.id !== createdLink.id),
+        ]);
+      }
       await refreshOverview();
-      toast.success("Tautan isi data client berhasil dibuat.");
+      if (json.sharePath && json.link?.id) {
+        setEditLinks((prev) =>
+          prev.map((item) =>
+            item.id === json.link!.id && !item.sharePath
+              ? { ...item, sharePath: json.sharePath! }
+              : item
+          )
+        );
+      }
+      toast.success("Tautan isi data client berhasil dibuat & tersimpan.");
     } catch (err) {
       toast.error(getErrorMessage(err, "Gagal membuat tautan isi data."));
     } finally {
@@ -438,17 +463,29 @@ export function BusinessDashboardClient({
     }
   };
 
-  const copyShareUrl = async (path: string) => {
+  const copyShareUrl = async (path: string, linkId?: string) => {
     const fullUrl =
       typeof window !== "undefined" ? `${window.location.origin}${path}` : path;
     try {
       await navigator.clipboard.writeText(fullUrl);
-      setCopiedPath(true);
+      if (linkId) {
+        setCopiedShareLinkId(linkId);
+        window.setTimeout(() => {
+          setCopiedShareLinkId((prev) => (prev === linkId ? null : prev));
+        }, 2000);
+      } else {
+        setCopiedPath(true);
+        window.setTimeout(() => setCopiedPath(false), 2000);
+      }
       toast.success("Tautan isi data berhasil disalin.");
-      window.setTimeout(() => setCopiedPath(false), 2000);
     } catch {
       toast.error(`Salin tautan secara manual: ${fullUrl}`);
     }
+  };
+
+  const handleCopySavedShareLink = (link: InvitationEditLinkSummary) => {
+    if (!link.sharePath) return;
+    void copyShareUrl(link.sharePath, link.id);
   };
 
   const activeClientLinkInvIds = useMemo(() => {
@@ -1164,6 +1201,7 @@ export function BusinessDashboardClient({
             invitation={selectedInvitation}
             editLinks={editLinks}
             copiedId={copiedInvId}
+            copiedShareLinkId={copiedShareLinkId}
             isSuspended={isSuspended}
             revokingLinkId={revokingLinkId}
             serverNowMs={serverNowMs}
@@ -1172,6 +1210,7 @@ export function BusinessDashboardClient({
               setView("invitations");
             }}
             onCopyPublicLink={(inv) => void handleCopyPublicLink(inv)}
+            onCopyShareLink={handleCopySavedShareLink}
             onOpenCreateLink={(inv) => {
               setLinkTargetInv(inv);
               setGeneratedSharePath(null);
@@ -1569,7 +1608,7 @@ export function BusinessDashboardClient({
           <div className="space-y-4">
             <InlineFeedback
               kind="success"
-              message="Tautan siap dibagikan ke pasangan. Simpan sekarang karena tautan penuh hanya ditampilkan sekali."
+              message="Tautan siap dibagikan ke pasangan dan tersimpan di detail undangan agar bisa disalin atau dikirim ulang kapan saja selama masih aktif."
             />
             <div className="flex flex-col sm:flex-row gap-2">
               <input
@@ -1592,6 +1631,25 @@ export function BusinessDashboardClient({
               </button>
             </div>
             <div className="flex flex-wrap justify-end gap-2 pt-2 border-t border-[var(--ws-border-subtle)]">
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(
+                  [
+                    `Halo Kak, berikut tautan ${linkLabel.trim() || "isi data"} untuk undangan *${linkTargetInv?.title ?? "Pernikahan"}*:`,
+                    "",
+                    typeof window !== "undefined"
+                      ? `${window.location.origin}${generatedSharePath}`
+                      : generatedSharePath,
+                    "",
+                    "Silakan dibuka langsung dari HP tanpa perlu membuat akun. Jika sudah selesai mengisi, klik tombol *Selesai & Serahkan* di bagian atas ya.",
+                  ].join("\n")
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="ws-btn-soft"
+              >
+                <MessageCircle size={14} aria-hidden="true" />
+                Kirim WhatsApp
+              </a>
               <Link
                 href={generatedSharePath}
                 target="_blank"

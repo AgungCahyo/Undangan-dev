@@ -1,6 +1,11 @@
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { isMissingSubmittedAtColumnError } from "./sync-link-expiry";
+import { isMissingSubmittedAtColumnError, isMissingTokenCipherColumnError } from "./sync-link-expiry";
+import {
+  decryptEditShareToken,
+  encryptEditShareToken,
+  generateEditShareToken,
+} from "./share-token";
 import { deriveShareLinkHandoffState } from "./edit-link-scopes";
 import { buildManualWhatsAppUrl } from "@/src/modules/guests/message-template";
 
@@ -139,5 +144,49 @@ describe("share link client handoff ('Selesai & Serahkan')", () => {
       message: "Halo Tim Studio, data sudah siap.",
     });
     expect(url.startsWith("https://wa.me/6281234567890?text=")).toBe(true);
+  });
+
+  it("encrypts and decrypts reseller edit share tokens with AES-256-GCM and rejects tampering", () => {
+    const prevKey = process.env.EDIT_LINK_ENCRYPTION_KEY;
+    process.env.EDIT_LINK_ENCRYPTION_KEY = "test-only-encryption-secret-for-vitest";
+    try {
+      const { token } = generateEditShareToken();
+      const cipher = encryptEditShareToken(token);
+      expect(cipher).toBeTruthy();
+      expect(cipher).not.toContain(token);
+      expect(cipher?.startsWith("v1:")).toBe(true);
+      expect(decryptEditShareToken(cipher)).toBe(token);
+
+      // Tamper with ciphertext segment
+      const parts = cipher!.split(":");
+      const flipped = parts[3]!.slice(0, -1) + (parts[3]!.endsWith("A") ? "B" : "A");
+      expect(decryptEditShareToken(`${parts[0]}:${parts[1]}:${parts[2]}:${flipped}`)).toBeNull();
+      expect(decryptEditShareToken("invalid-format")).toBeNull();
+    } finally {
+      if (prevKey === undefined) {
+        delete process.env.EDIT_LINK_ENCRYPTION_KEY;
+      } else {
+        process.env.EDIT_LINK_ENCRYPTION_KEY = prevKey;
+      }
+    }
+
+    expect(
+      isMissingTokenCipherColumnError({
+        code: "42703",
+        message: "column invitation_edit_links.token_cipher does not exist",
+      })
+    ).toBe(true);
+    expect(
+      isMissingTokenCipherColumnError({
+        code: "PGRST204",
+        message: "Could not find the 'token_cipher' column of 'invitation_edit_links'",
+      })
+    ).toBe(true);
+    expect(
+      isMissingTokenCipherColumnError({
+        code: "42703",
+        message: "column invitation_edit_links.client_submitted_at does not exist",
+      })
+    ).toBe(false);
   });
 });

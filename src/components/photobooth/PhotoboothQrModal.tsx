@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, Copy, Download, FileCode2, Printer, RotateCcw } from "lucide-react";
+import { Check, Copy, Download, Printer, QrCode, RotateCcw } from "lucide-react";
 import { InlineFeedback, ModalDialog } from "@/src/components/ui/primitives";
 import { useToast } from "@/src/components/ui/Toast";
 import { resolvePhotoboothTheme } from "@/src/features/photobooth/presets/template-presets";
@@ -14,7 +14,7 @@ import {
   canvasToPngBlob,
   downloadBlob,
   formatReadableBoothUrl,
-  generateQrSvgMarkup,
+  generateQrPngBlob,
   getQrCardDimensions,
   renderPhotoboothQrCardToCanvas,
   resolveQrPalette,
@@ -59,7 +59,7 @@ export function PhotoboothQrModal({
   const [instruction, setInstruction] = useState(DEFAULT_QR_INSTRUCTION);
   const [rendering, setRendering] = useState(false);
   const [renderError, setRenderError] = useState<string | null>(null);
-  const [busyAction, setBusyAction] = useState<"png" | "svg" | "print" | null>(null);
+  const [busyAction, setBusyAction] = useState<"png" | "qr-png" | "print" | null>(null);
   const [copied, setCopied] = useState(false);
 
   const theme = useMemo(
@@ -152,20 +152,19 @@ export function PhotoboothQrModal({
     }
   };
 
-  const handleDownloadSvg = async () => {
-    setBusyAction("svg");
+  const handleDownloadQrOnlyPng = async () => {
+    setBusyAction("qr-png");
     try {
-      const svgMarkup = await generateQrSvgMarkup(publicUrl, {
+      const blob = await generateQrPngBlob(publicUrl, {
         darkColor: qrPalette.qrDarkColor,
         lightColor: qrPalette.qrLightColor,
         margin: 2,
-        width: 1024,
+        width: 1200,
       });
-      const blob = new Blob([svgMarkup], { type: "image/svg+xml;charset=utf-8" });
-      downloadBlob(blob, buildQrFilename(invitationSlug, format, "svg"));
-      toast.success("File vektor QR (SVG) berhasil diunduh.");
+      downloadBlob(blob, buildQrFilename(invitationSlug, format, "png", "qr-polos"));
+      toast.success("QR polos beresolusi tinggi (PNG) berhasil diunduh.");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Gagal mengunduh file SVG.");
+      toast.error(err instanceof Error ? err.message : "Gagal mengunduh QR polos PNG.");
     } finally {
       setBusyAction(null);
     }
@@ -270,7 +269,7 @@ export function PhotoboothQrModal({
       size="lg"
       eyebrow={`Tema: ${theme.themeName}`}
       title="QR Code PhotoBooth Siap Cetak"
-      description="Desain otomatis mengikuti tampilan template undangan Anda. Unduh PNG resolusi tinggi untuk cetak langsung atau SVG untuk kebutuhan percetakan."
+      description="Desain otomatis menggunakan artwork asli template undangan Anda. Unduh PNG resolusi tinggi untuk cetak langsung atau QR polos PNG untuk kebutuhan desain percetakan."
     >
       <div className="space-y-5">
         {!isPublished ? (
@@ -446,12 +445,12 @@ export function PhotoboothQrModal({
                 </button>
                 <button
                   type="button"
-                  onClick={() => void handleDownloadSvg()}
+                  onClick={() => void handleDownloadQrOnlyPng()}
                   disabled={busyAction !== null}
                   className="ws-btn-secondary min-h-[44px] inline-flex items-center justify-center gap-1.5 text-xs disabled:opacity-60"
                 >
-                  <FileCode2 size={14} />
-                  {busyAction === "svg" ? "Membuat SVG..." : "Unduh QR (SVG)"}
+                  <QrCode size={14} />
+                  {busyAction === "qr-png" ? "Membuat QR..." : "Unduh QR Polos (PNG)"}
                 </button>
               </div>
             </div>

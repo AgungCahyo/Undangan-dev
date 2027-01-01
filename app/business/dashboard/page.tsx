@@ -129,6 +129,8 @@ export default async function BusinessDashboardPage({
             coupleLabel: doc?.couple?.displayPair || inv.title,
             templateLabel: tpl?.label ?? "Desain Undangan",
             accentColor: themeObj.accent,
+            templateId: doc?.template?.id ?? "editorial-gold",
+            templateVersion: doc?.template?.version ?? undefined,
           },
         };
       })}

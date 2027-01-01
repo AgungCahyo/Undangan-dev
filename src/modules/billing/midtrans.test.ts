@@ -99,6 +99,9 @@ vi.mock("@/src/server/db", () => ({
 import {
   createMidtransSnapTransaction,
   fetchMidtransTransactionStatus,
+  getMidtransConfig,
+  getMidtransDiagnostics,
+  getMidtransPublicClientConfig,
   isValidMidtransRedirectUrl,
   sanitizeDashboardReturnPath,
   sanitizeSafeHttpsUrl,
@@ -117,6 +120,16 @@ const SANDBOX_CONFIG: MidtransConfig = {
   statusApiBaseUrl: "https://api.sandbox.midtrans.com/v2",
 };
 
+const PRODUCTION_CONFIG: MidtransConfig = {
+  serverKey: "Mid-server-PROD-TEST-KEY",
+  clientKey: "Mid-client-PROD-TEST-KEY",
+  isProduction: true,
+  environment: "production",
+  snapApiUrl: "https://app.midtrans.com/snap/v1/transactions",
+  snapScriptUrl: "https://app.midtrans.com/snap/snap.js",
+  statusApiBaseUrl: "https://api.midtrans.com/v2",
+};
+
 describe("Midtrans Snap client & URL safety", () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -133,10 +146,147 @@ describe("Midtrans Snap client & URL safety", () => {
       isValidMidtransRedirectUrl("https://pay.veritrans.co.id/snap/v1/abc")
     ).toBe(true);
 
+    expect(
+      isValidMidtransRedirectUrl("https://app.midtrans.com/snap/v4/redirection/abc", "production")
+    ).toBe(true);
+    expect(
+      isValidMidtransRedirectUrl(
+        "https://app.sandbox.midtrans.com/snap/v4/redirection/abc",
+        "production"
+      )
+    ).toBe(false);
+    expect(
+      isValidMidtransRedirectUrl("https://app.midtrans.com/snap/v4/redirection/abc", "sandbox")
+    ).toBe(false);
+
     expect(isValidMidtransRedirectUrl("http://app.sandbox.midtrans.com/snap")).toBe(false);
     expect(isValidMidtransRedirectUrl("https://midtrans.com.evil.example/pay")).toBe(false);
     expect(isValidMidtransRedirectUrl("javascript:alert(1)")).toBe(false);
     expect(isValidMidtransRedirectUrl("not-a-url")).toBe(false);
+  });
+
+  describe("Production & Sandbox environment config guardrails", () => {
+    const originalEnv = {
+      MIDTRANS_IS_PRODUCTION: process.env.MIDTRANS_IS_PRODUCTION,
+      MIDTRANS_SERVER_KEY: process.env.MIDTRANS_SERVER_KEY,
+      NEXT_PUBLIC_MIDTRANS_CLIENT_KEY: process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY,
+      MIDTRANS_CLIENT_KEY: process.env.MIDTRANS_CLIENT_KEY,
+    };
+
+    afterEach(() => {
+      for (const [k, v] of Object.entries(originalEnv)) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+    });
+
+    it("resolves production endpoints when MIDTRANS_IS_PRODUCTION=true and Mid- keys match", () => {
+      process.env.MIDTRANS_IS_PRODUCTION = "true";
+      process.env.MIDTRANS_SERVER_KEY = "Mid-server-TEST-PROD-123";
+      process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY = "Mid-client-TEST-PROD-123";
+
+      const cfg = getMidtransConfig();
+      expect(cfg).toEqual({
+        serverKey: "Mid-server-TEST-PROD-123",
+        clientKey: "Mid-client-TEST-PROD-123",
+        isProduction: true,
+        environment: "production",
+        snapApiUrl: "https://app.midtrans.com/snap/v1/transactions",
+        snapScriptUrl: "https://app.midtrans.com/snap/snap.js",
+        statusApiBaseUrl: "https://api.midtrans.com/v2",
+      });
+      expect(getMidtransPublicClientConfig()).toEqual({
+        clientKey: "Mid-client-TEST-PROD-123",
+        isProduction: true,
+        configured: true,
+      });
+      expect(getMidtransDiagnostics().mismatchReason).toBeNull();
+    });
+
+    it("infers production automatically when MIDTRANS_IS_PRODUCTION is unset and Mid- keys are present", () => {
+      delete process.env.MIDTRANS_IS_PRODUCTION;
+      process.env.MIDTRANS_SERVER_KEY = "Mid-server-AUTO-PROD";
+      process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY = "Mid-client-AUTO-PROD";
+
+      const cfg = getMidtransConfig();
+      expect(cfg?.environment).toBe("production");
+      expect(cfg?.isProduction).toBe(true);
+      expect(cfg?.snapApiUrl).toBe("https://app.midtrans.com/snap/v1/transactions");
+    });
+
+    it("fails closed when MIDTRANS_IS_PRODUCTION mismatches sandbox or production keys", () => {
+      process.env.MIDTRANS_IS_PRODUCTION = "true";
+      process.env.MIDTRANS_SERVER_KEY = "SB-Mid-server-LEFTOVER";
+      process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY = "Mid-client-PROD";
+
+      expect(getMidtransConfig()).toBeNull();
+      expect(getMidtransPublicClientConfig()).toEqual({
+        clientKey: "",
+        isProduction: true,
+        configured: false,
+      });
+      expect(getMidtransDiagnostics().mismatchReason).toContain("MIDTRANS_SERVER_KEY");
+
+      process.env.MIDTRANS_IS_PRODUCTION = "false";
+      process.env.MIDTRANS_SERVER_KEY = "Mid-server-PROD";
+      process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY = "SB-Mid-client-SANDBOX";
+
+      expect(getMidtransConfig()).toBeNull();
+      expect(getMidtransPublicClientConfig().configured).toBe(false);
+    });
+
+    it("targets production Snap API and rejects sandbox redirect URLs in production mode", async () => {
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              token: "prod-tok-1",
+              redirect_url: "https://app.midtrans.com/snap/v4/redirection/prod-tok-1",
+            }),
+            { status: 201 }
+          )
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              token: "mixed-tok-2",
+              redirect_url: "https://app.sandbox.midtrans.com/snap/v4/redirection/mixed-tok-2",
+            }),
+            { status: 201 }
+          )
+        );
+
+      const okRes = await createMidtransSnapTransaction(
+        {
+          orderCode: "ORD-PROD-001",
+          grossAmountIdr: 149000,
+          packageCode: "premium",
+          packageName: "Premium",
+          finishUrl: "https://kalanikah.online/dashboard/billing",
+        },
+        PRODUCTION_CONFIG
+      );
+      expect(okRes).toEqual({
+        ok: true,
+        token: "prod-tok-1",
+        redirectUrl: "https://app.midtrans.com/snap/v4/redirection/prod-tok-1",
+        environment: "production",
+      });
+      expect(fetchSpy.mock.calls[0]?.[0]).toBe("https://app.midtrans.com/snap/v1/transactions");
+
+      const badEnvRes = await createMidtransSnapTransaction(
+        {
+          orderCode: "ORD-PROD-002",
+          grossAmountIdr: 149000,
+          packageCode: "premium",
+          packageName: "Premium",
+        },
+        PRODUCTION_CONFIG
+      );
+      expect(badEnvRes.ok).toBe(false);
+      if (!badEnvRes.ok) expect(badEnvRes.status).toBe(502);
+    });
   });
 
   it("sanitizes Snap finish returnPath strictly to internal /dashboard routes", () => {
@@ -409,6 +559,39 @@ describe("Midtrans notification status mapping", () => {
       gross_amount: "20000.00",
     });
     expect(partialRefund.ok && partialRefund.event.status).toBe("partial_refund");
+
+    const authorized = parseIncomingWebhookEvent({
+      order_id: "ORD-261221-A1",
+      transaction_id: "tx-a1",
+      transaction_status: "authorize",
+      gross_amount: "89000.00",
+    });
+    expect(authorized.ok && authorized.event.status).toBe("pending");
+
+    const chargeback = parseIncomingWebhookEvent({
+      order_id: "ORD-261221-CB1",
+      transaction_id: "tx-cb1",
+      transaction_status: "chargeback",
+      gross_amount: "89000.00",
+    });
+    expect(chargeback.ok && chargeback.event.status).toBe("refunded");
+
+    const partialChargeback = parseIncomingWebhookEvent({
+      order_id: "ORD-261221-CB2",
+      transaction_id: "tx-cb2",
+      transaction_status: "partial_chargeback",
+      gross_amount: "45000.00",
+    });
+    expect(partialChargeback.ok && partialChargeback.event.status).toBe("partial_refund");
+
+    const settledDeny = parseIncomingWebhookEvent({
+      order_id: "ORD-261221-SD1",
+      transaction_id: "tx-sd1",
+      transaction_status: "settlement",
+      fraud_status: "deny",
+      gross_amount: "89000.00",
+    });
+    expect(settledDeny.ok && settledDeny.event.status).toBe("failed");
   });
 });
 

@@ -20,26 +20,100 @@ const snapResponseSchema = z.object({
 
 const ALLOWED_REDIRECT_HOST_SUFFIXES = [".midtrans.com", ".veritrans.co.id"] as const;
 
-export function getMidtransConfig(): MidtransConfig | null {
-  const serverKey = (process.env.MIDTRANS_SERVER_KEY ?? "").trim();
-  const clientKey = (process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY ?? "").trim();
-  if (!serverKey) return null;
+export function detectMidtransKeyEnvironment(key: string): MidtransEnvironment | null {
+  const trimmed = key.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith("SB-Mid-")) return "sandbox";
+  if (trimmed.startsWith("Mid-")) return "production";
+  return null;
+}
 
-  const isProduction =
-    (process.env.MIDTRANS_IS_PRODUCTION ?? "").trim().toLowerCase() === "true";
+function parseExplicitProductionFlag(raw?: string): boolean | null {
+  const normalized = (raw ?? "").trim().toLowerCase();
+  if (!normalized) return null;
+  if (normalized === "true" || normalized === "1" || normalized === "yes") return true;
+  if (normalized === "false" || normalized === "0" || normalized === "no") return false;
+  return null;
+}
+
+export interface MidtransDiagnostics {
+  configured: boolean;
+  environment: MidtransEnvironment;
+  isProduction: boolean;
+  hasServerKey: boolean;
+  hasClientKey: boolean;
+  serverKeyEnvironment: MidtransEnvironment | null;
+  clientKeyEnvironment: MidtransEnvironment | null;
+  mismatchReason: string | null;
+}
+
+function resolveMidtransRuntimeState() {
+  const serverKey = (process.env.MIDTRANS_SERVER_KEY ?? "").trim();
+  const clientKey = (
+    process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY ??
+    process.env.MIDTRANS_CLIENT_KEY ??
+    ""
+  ).trim();
+  const explicitFlag = parseExplicitProductionFlag(process.env.MIDTRANS_IS_PRODUCTION);
+  const serverKeyEnv = detectMidtransKeyEnvironment(serverKey);
+  const clientKeyEnv = detectMidtransKeyEnvironment(clientKey);
+
+  const environment: MidtransEnvironment =
+    explicitFlag !== null
+      ? explicitFlag
+        ? "production"
+        : "sandbox"
+      : (serverKeyEnv ?? clientKeyEnv ?? "sandbox");
+  const isProduction = environment === "production";
+
+  let mismatchReason: string | null = null;
+  if (serverKeyEnv && serverKeyEnv !== environment) {
+    mismatchReason = `MIDTRANS_SERVER_KEY (${serverKeyEnv}) tidak cocok dengan mode ${environment}.`;
+  } else if (clientKeyEnv && clientKeyEnv !== environment) {
+    mismatchReason = `MIDTRANS_CLIENT_KEY (${clientKeyEnv}) tidak cocok dengan mode ${environment}.`;
+  }
 
   return {
     serverKey,
     clientKey,
+    environment,
     isProduction,
-    environment: isProduction ? "production" : "sandbox",
-    snapApiUrl: isProduction
+    serverKeyEnv,
+    clientKeyEnv,
+    mismatchReason,
+  };
+}
+
+export function getMidtransDiagnostics(): MidtransDiagnostics {
+  const state = resolveMidtransRuntimeState();
+  return {
+    configured: Boolean(state.serverKey && state.clientKey && !state.mismatchReason),
+    environment: state.environment,
+    isProduction: state.isProduction,
+    hasServerKey: Boolean(state.serverKey),
+    hasClientKey: Boolean(state.clientKey),
+    serverKeyEnvironment: state.serverKeyEnv,
+    clientKeyEnvironment: state.clientKeyEnv,
+    mismatchReason: state.mismatchReason,
+  };
+}
+
+export function getMidtransConfig(): MidtransConfig | null {
+  const state = resolveMidtransRuntimeState();
+  if (!state.serverKey || state.mismatchReason) return null;
+
+  return {
+    serverKey: state.serverKey,
+    clientKey: state.clientKey,
+    isProduction: state.isProduction,
+    environment: state.environment,
+    snapApiUrl: state.isProduction
       ? "https://app.midtrans.com/snap/v1/transactions"
       : "https://app.sandbox.midtrans.com/snap/v1/transactions",
-    snapScriptUrl: isProduction
+    snapScriptUrl: state.isProduction
       ? "https://app.midtrans.com/snap/snap.js"
       : "https://app.sandbox.midtrans.com/snap/snap.js",
-    statusApiBaseUrl: isProduction
+    statusApiBaseUrl: state.isProduction
       ? "https://api.midtrans.com/v2"
       : "https://api.sandbox.midtrans.com/v2",
   };
@@ -50,29 +124,42 @@ export function getMidtransPublicClientConfig(): {
   isProduction: boolean;
   configured: boolean;
 } {
-  const serverKey = (process.env.MIDTRANS_SERVER_KEY ?? "").trim();
-  const clientKey = (process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY ?? "").trim();
-  const isProduction =
-    (process.env.MIDTRANS_IS_PRODUCTION ?? "").trim().toLowerCase() === "true";
+  const state = resolveMidtransRuntimeState();
+  const configured = Boolean(state.serverKey && state.clientKey && !state.mismatchReason);
   return {
-    clientKey,
-    isProduction,
-    configured: Boolean(serverKey && clientKey),
+    clientKey: configured ? state.clientKey : "",
+    isProduction: state.isProduction,
+    configured,
   };
 }
 
 /**
  * Ensures any redirect URL returned from Midtrans or stored in metadata
- * strictly points to an official Midtrans HTTPS domain.
+ * strictly points to an official Midtrans HTTPS domain (and matches environment when provided).
  */
-export function isValidMidtransRedirectUrl(rawUrl: string): boolean {
+export function isValidMidtransRedirectUrl(
+  rawUrl: string,
+  expectedEnvironment?: MidtransEnvironment
+): boolean {
   try {
     const parsed = new URL(rawUrl);
     if (parsed.protocol !== "https:") return false;
     const host = parsed.hostname.toLowerCase();
-    return ALLOWED_REDIRECT_HOST_SUFFIXES.some(
+    const isAllowedDomain = ALLOWED_REDIRECT_HOST_SUFFIXES.some(
       (suffix) => host === suffix.slice(1) || host.endsWith(suffix)
     );
+    if (!isAllowedDomain) return false;
+    if (expectedEnvironment === "production" && host.includes(".sandbox.")) {
+      return false;
+    }
+    if (
+      expectedEnvironment === "sandbox" &&
+      host.endsWith(".midtrans.com") &&
+      !host.includes(".sandbox.")
+    ) {
+      return false;
+    }
+    return true;
   } catch {
     return false;
   }
@@ -262,7 +349,7 @@ export async function createMidtransSnapTransaction(
   }
 
   const parsed = snapResponseSchema.safeParse(rawBody);
-  if (!parsed.success || !isValidMidtransRedirectUrl(parsed.data.redirect_url)) {
+  if (!parsed.success || !isValidMidtransRedirectUrl(parsed.data.redirect_url, config.environment)) {
     return {
       ok: false,
       status: 502,

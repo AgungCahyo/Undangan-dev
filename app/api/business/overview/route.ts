@@ -82,6 +82,8 @@ export async function GET(req: Request) {
         expiresAt: inv.expiresAt,
         renewalCount: inv.renewalCount,
         isExpired: inv.isExpired,
+        updatedAt: inv.updatedAt ?? null,
+        hasUnpublishedChanges: inv.hasUnpublishedChanges ?? false,
         addons: addonsByInvId.get(inv.id) ?? { photoBooth: false, photoWall: false },
       })),
       editLinks: overview.data.editLinks,

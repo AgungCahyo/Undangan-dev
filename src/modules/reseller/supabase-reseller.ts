@@ -13,6 +13,8 @@ import {
   canUseEditLinkScope,
   computeResellerMargin,
   computeShareLinkExpiresAt,
+  decryptEditShareToken,
+  encryptEditShareToken,
   extractLatestEventDateIso,
   generateEditShareToken,
   hashEditShareToken,
@@ -32,6 +34,7 @@ import { normalizeIdPhone } from "@/src/lib/phone";
 import {
   isMissingExpiryModeColumnError,
   isMissingSubmittedAtColumnError,
+  isMissingTokenCipherColumnError,
   syncEventBasedShareLinkExpiries,
 } from "./sync-link-expiry";
 
@@ -77,6 +80,8 @@ export interface InvitationEditLinkSummary {
   submittedAt: string | null;
   createdAt: string;
   active: boolean;
+  /** Decrypted share URL path (`/share/edit/<token>`) for owner/editor copy & WhatsApp resend. */
+  sharePath?: string | null;
 }
 
 export interface ResellerInvitationRow {
@@ -160,11 +165,24 @@ function mapOrder(row: Record<string, unknown>): ResellerOrderRow {
   };
 }
 
-function mapEditLink(row: Record<string, unknown>): InvitationEditLinkSummary {
+function mapEditLink(
+  row: Record<string, unknown>,
+  options?: { includeSharePath?: boolean; fallbackShareToken?: string | null }
+): InvitationEditLinkSummary {
   const expiresAt = String(row.expires_at);
   const revokedAt = row.revoked_at ? String(row.revoked_at) : null;
   const rawScopes = Array.isArray(row.scopes) ? row.scopes.map(String) : ["content"];
   const expiryMode = sanitizeEditLinkExpiryMode(row.expiry_mode);
+  const active = isShareLinkUsable({ expiresAt, revokedAt });
+  let sharePath: string | null = null;
+  if (options?.includeSharePath && active) {
+    const token =
+      options.fallbackShareToken ??
+      (typeof row.token_cipher === "string" ? decryptEditShareToken(row.token_cipher) : null);
+    if (token) {
+      sharePath = `/share/edit/${token}`;
+    }
+  }
   return {
     id: String(row.id),
     invitationId: String(row.invitation_id),
@@ -176,7 +194,8 @@ function mapEditLink(row: Record<string, unknown>): InvitationEditLinkSummary {
     lastUsedAt: row.last_used_at ? String(row.last_used_at) : null,
     submittedAt: row.client_submitted_at ? String(row.client_submitted_at) : null,
     createdAt: String(row.created_at),
-    active: isShareLinkUsable({ expiresAt, revokedAt }),
+    active,
+    ...(options?.includeSharePath ? { sharePath } : {}),
   };
 }
 
@@ -244,7 +263,7 @@ export async function getResellerOverview(
     auth.supabase
       .from("invitation_edit_links")
       .select(
-        "id, invitation_id, label, scopes, expiry_mode, expires_at, revoked_at, last_used_at, client_submitted_at, created_at"
+        "id, invitation_id, label, scopes, expiry_mode, expires_at, revoked_at, last_used_at, client_submitted_at, token_cipher, created_at"
       )
       .eq("workspace_id", workspaceId)
       .order("created_at", { ascending: false })
@@ -254,41 +273,47 @@ export async function getResellerOverview(
   let finalLinkRes: { data: unknown[] | null; error: typeof linkRes.error } = linkRes;
   if (
     isMissingExpiryModeColumnError(linkRes.error) ||
-    isMissingSubmittedAtColumnError(linkRes.error)
+    isMissingSubmittedAtColumnError(linkRes.error) ||
+    isMissingTokenCipherColumnError(linkRes.error)
   ) {
-    const missingSubmitted = isMissingSubmittedAtColumnError(linkRes.error);
-    const missingExpiry = isMissingExpiryModeColumnError(linkRes.error);
-    const cols = [
-      "id",
-      "invitation_id",
-      "label",
-      "scopes",
-      ...(missingExpiry ? [] : ["expiry_mode"]),
-      "expires_at",
-      "revoked_at",
-      "last_used_at",
-      ...(missingSubmitted ? [] : ["client_submitted_at"]),
-      "created_at",
-    ].join(", ");
-    const retry = await auth.supabase
-      .from("invitation_edit_links")
-      .select(cols)
-      .eq("workspace_id", workspaceId)
-      .order("created_at", { ascending: false })
-      .limit(100);
-    if (
-      retry.error &&
-      (isMissingExpiryModeColumnError(retry.error) ||
-        isMissingSubmittedAtColumnError(retry.error))
-    ) {
-      finalLinkRes = await auth.supabase
+    let missingSubmitted = isMissingSubmittedAtColumnError(linkRes.error);
+    let missingExpiry = isMissingExpiryModeColumnError(linkRes.error);
+    let missingCipher = isMissingTokenCipherColumnError(linkRes.error);
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const cols = [
+        "id",
+        "invitation_id",
+        "label",
+        "scopes",
+        ...(missingExpiry ? [] : ["expiry_mode"]),
+        "expires_at",
+        "revoked_at",
+        "last_used_at",
+        ...(missingSubmitted ? [] : ["client_submitted_at"]),
+        ...(missingCipher ? [] : ["token_cipher"]),
+        "created_at",
+      ].join(", ");
+      const retry = await auth.supabase
         .from("invitation_edit_links")
-        .select("id, invitation_id, label, scopes, expires_at, revoked_at, last_used_at, created_at")
+        .select(cols)
         .eq("workspace_id", workspaceId)
         .order("created_at", { ascending: false })
         .limit(100);
-    } else {
       finalLinkRes = retry;
+      if (!retry.error) break;
+      const nextMissingSubmitted = missingSubmitted || isMissingSubmittedAtColumnError(retry.error);
+      const nextMissingExpiry = missingExpiry || isMissingExpiryModeColumnError(retry.error);
+      const nextMissingCipher = missingCipher || isMissingTokenCipherColumnError(retry.error);
+      if (
+        nextMissingSubmitted === missingSubmitted &&
+        nextMissingExpiry === missingExpiry &&
+        nextMissingCipher === missingCipher
+      ) {
+        break;
+      }
+      missingSubmitted = nextMissingSubmitted;
+      missingExpiry = nextMissingExpiry;
+      missingCipher = nextMissingCipher;
     }
   }
 
@@ -336,9 +361,12 @@ export async function getResellerOverview(
       hasUnpublishedChanges,
     };
   });
+  const canSeeSharePaths = mem.role === "owner" || mem.role === "editor";
   const editLinks = missingSchema
     ? []
-    : (finalLinkRes.data ?? []).map((r) => mapEditLink(r as Record<string, unknown>));
+    : (finalLinkRes.data ?? []).map((r) =>
+        mapEditLink(r as Record<string, unknown>, { includeSharePath: canSeeSharePaths })
+      );
 
   const paidOrders = orders.filter((o) => o.customerPaymentStatus === "paid");
   const totalRevenueIdr = paidOrders.reduce((s, o) => s + o.sellPriceIdr, 0);
@@ -743,6 +771,7 @@ export async function createInvitationEditLink(
   });
   const scopes = sanitizeEditLinkScopes(input.scopes ?? ["content"]);
   const { token, tokenHash } = generateEditShareToken();
+  const tokenCipher = encryptEditShareToken(token);
 
   const basePayload = {
     workspace_id: workspaceId,
@@ -757,25 +786,75 @@ export async function createInvitationEditLink(
   let data: Record<string, unknown> | null = null;
   let error: { code?: string; message?: string } | null = null;
 
-  const insertWithMode = await auth.supabase
+  const insertWithModeAndCipher = await auth.supabase
     .from("invitation_edit_links")
-    .insert({ ...basePayload, expiry_mode: expiryMode })
-    .select("id, invitation_id, label, scopes, expiry_mode, expires_at, revoked_at, last_used_at, created_at")
+    .insert({
+      ...basePayload,
+      expiry_mode: expiryMode,
+      ...(tokenCipher ? { token_cipher: tokenCipher } : {}),
+    })
+    .select(
+      "id, invitation_id, label, scopes, expiry_mode, expires_at, revoked_at, last_used_at, created_at"
+    )
     .single();
 
-  if (insertWithMode.error && isMissingExpiryModeColumnError(insertWithMode.error)) {
+  if (
+    insertWithModeAndCipher.error &&
+    isMissingTokenCipherColumnError(insertWithModeAndCipher.error)
+  ) {
+    const insertWithMode = await auth.supabase
+      .from("invitation_edit_links")
+      .insert({ ...basePayload, expiry_mode: expiryMode })
+      .select(
+        "id, invitation_id, label, scopes, expiry_mode, expires_at, revoked_at, last_used_at, created_at"
+      )
+      .single();
+    if (insertWithMode.error && isMissingExpiryModeColumnError(insertWithMode.error)) {
+      const fallbackDays = Math.min(90, Math.max(1, Math.round(input.expiresInDays ?? 14)));
+      const fallbackExpiresAt = new Date(
+        Date.now() + fallbackDays * 24 * 60 * 60 * 1000
+      ).toISOString();
+      const fallbackInsert = await auth.supabase
+        .from("invitation_edit_links")
+        .insert({ ...basePayload, expires_at: fallbackExpiresAt })
+        .select("id, invitation_id, label, scopes, expires_at, revoked_at, last_used_at, created_at")
+        .single();
+      data = fallbackInsert.data as Record<string, unknown> | null;
+      error = fallbackInsert.error;
+    } else {
+      data = insertWithMode.data as Record<string, unknown> | null;
+      error = insertWithMode.error;
+    }
+  } else if (
+    insertWithModeAndCipher.error &&
+    isMissingExpiryModeColumnError(insertWithModeAndCipher.error)
+  ) {
     const fallbackDays = Math.min(90, Math.max(1, Math.round(input.expiresInDays ?? 14)));
     const fallbackExpiresAt = new Date(Date.now() + fallbackDays * 24 * 60 * 60 * 1000).toISOString();
     const fallbackInsert = await auth.supabase
       .from("invitation_edit_links")
-      .insert({ ...basePayload, expires_at: fallbackExpiresAt })
+      .insert({
+        ...basePayload,
+        expires_at: fallbackExpiresAt,
+        ...(tokenCipher ? { token_cipher: tokenCipher } : {}),
+      })
       .select("id, invitation_id, label, scopes, expires_at, revoked_at, last_used_at, created_at")
       .single();
-    data = fallbackInsert.data as Record<string, unknown> | null;
-    error = fallbackInsert.error;
+    if (fallbackInsert.error && isMissingTokenCipherColumnError(fallbackInsert.error)) {
+      const minimalInsert = await auth.supabase
+        .from("invitation_edit_links")
+        .insert({ ...basePayload, expires_at: fallbackExpiresAt })
+        .select("id, invitation_id, label, scopes, expires_at, revoked_at, last_used_at, created_at")
+        .single();
+      data = minimalInsert.data as Record<string, unknown> | null;
+      error = minimalInsert.error;
+    } else {
+      data = fallbackInsert.data as Record<string, unknown> | null;
+      error = fallbackInsert.error;
+    }
   } else {
-    data = insertWithMode.data as Record<string, unknown> | null;
-    error = insertWithMode.error;
+    data = insertWithModeAndCipher.data as Record<string, unknown> | null;
+    error = insertWithModeAndCipher.error;
   }
 
   if (error || !data) {
@@ -788,7 +867,7 @@ export async function createInvitationEditLink(
   return {
     ok: true,
     data: {
-      link: mapEditLink(data),
+      link: mapEditLink(data, { includeSharePath: true, fallbackShareToken: token }),
       shareToken: token,
     },
   };

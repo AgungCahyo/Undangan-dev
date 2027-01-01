@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Check,
@@ -21,6 +21,8 @@ export interface ResellerInvitationPreview {
   coupleLabel: string;
   templateLabel: string;
   accentColor: string;
+  templateId?: string;
+  templateVersion?: string;
 }
 
 export interface ResellerInvitationItem extends SimpleResellerInvitation {
@@ -145,10 +147,30 @@ export function ResellerInvitationCard({
   onCopyLink,
   onPublish,
 }: ResellerInvitationCardProps) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement | null>(null);
   const status = deriveResellerCardStatus(inv, serverNowMs);
   const isLive = status.key === "active" || status.key === "expiring";
   const eventLabel = inv.primaryEventDate ? formatIdDateShort(inv.primaryEventDate) : null;
   const expiryLabel = inv.expiresAt ? formatIdDateShort(inv.expiresAt) : null;
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [menuOpen]);
 
   return (
     <article className="ws-card p-4 sm:p-5 flex flex-col gap-3.5 transition-shadow hover:shadow-[0_2px_6px_rgba(36,30,26,0.06),0_10px_24px_rgba(36,30,26,0.05)]">
@@ -321,47 +343,66 @@ export function ResellerInvitationCard({
           </>
         )}
 
-        <details className="relative ml-auto">
-          <summary
+        <div ref={menuRef} className="relative ml-auto">
+          <button
+            type="button"
             aria-label={`Menu lainnya untuk ${inv.title}`}
-            className="list-none cursor-pointer ws-btn-soft !min-h-[44px] sm:!min-h-[40px] !min-w-[44px] sm:!w-10 !px-0"
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((prev) => !prev)}
+            className="ws-btn-soft !min-h-[44px] sm:!min-h-[40px] !min-w-[44px] sm:!w-10 !px-0"
           >
             <MoreHorizontal size={16} aria-hidden="true" />
-          </summary>
-          <div className="absolute right-0 bottom-full mb-1.5 w-52 rounded-[13px] border border-[var(--ws-border)] bg-[var(--ws-surface)] shadow-[var(--ws-shadow-popover)] py-1.5 z-20 flex flex-col">
-            <button
-              type="button"
-              onClick={() => onOpenDetail(inv)}
-              className="px-3.5 min-h-[44px] sm:min-h-[40px] text-left text-[13px] font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] inline-flex items-center gap-2.5"
+          </button>
+          {menuOpen ? (
+            <div
+              role="menu"
+              className="absolute right-0 bottom-full mb-1.5 w-52 rounded-[13px] border border-[var(--ws-border)] bg-[var(--ws-surface)] shadow-[var(--ws-shadow-popover)] py-1.5 z-20 flex flex-col"
             >
-              Ringkasan &amp; tautan client
-            </button>
-            <Link
-              href={`/dashboard/${inv.id}?tab=operations`}
-              className="px-3.5 min-h-[44px] sm:min-h-[40px] text-[13px] font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] inline-flex items-center gap-2.5 sm:hidden"
-            >
-              <Users size={14} className="text-[var(--ws-text-muted)]" aria-hidden="true" />
-              Daftar tamu &amp; RSVP
-            </Link>
-            {isLive ? (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onOpenDetail(inv);
+                }}
+                className="px-3.5 min-h-[44px] sm:min-h-[40px] text-left text-[13px] font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] inline-flex items-center gap-2.5"
+              >
+                Ringkasan &amp; tautan client
+              </button>
               <Link
-                href={`/i/${inv.slug}`}
-                target="_blank"
-                rel="noopener noreferrer"
+                href={`/dashboard/${inv.id}?tab=operations`}
+                role="menuitem"
+                onClick={() => setMenuOpen(false)}
+                className="px-3.5 min-h-[44px] sm:min-h-[40px] text-[13px] font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] inline-flex items-center gap-2.5 sm:hidden"
+              >
+                <Users size={14} className="text-[var(--ws-text-muted)]" aria-hidden="true" />
+                Daftar tamu &amp; RSVP
+              </Link>
+              {isLive ? (
+                <Link
+                  href={`/i/${inv.slug}`}
+                  role="menuitem"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setMenuOpen(false)}
+                  className="px-3.5 min-h-[44px] sm:min-h-[40px] text-[13px] font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] inline-flex items-center gap-2.5"
+                >
+                  <ExternalLink size={14} className="text-[var(--ws-text-muted)]" aria-hidden="true" />
+                  Pratinjau publik
+                </Link>
+              ) : null}
+              <Link
+                href={`/dashboard/${inv.id}/publish`}
+                role="menuitem"
+                onClick={() => setMenuOpen(false)}
                 className="px-3.5 min-h-[44px] sm:min-h-[40px] text-[13px] font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] inline-flex items-center gap-2.5"
               >
-                <ExternalLink size={14} className="text-[var(--ws-text-muted)]" aria-hidden="true" />
-                Pratinjau publik
+                Publikasi &amp; masa aktif
               </Link>
-            ) : null}
-            <Link
-              href={`/dashboard/${inv.id}/publish`}
-              className="px-3.5 min-h-[44px] sm:min-h-[40px] text-[13px] font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] inline-flex items-center gap-2.5"
-            >
-              Publikasi &amp; masa aktif
-            </Link>
-          </div>
-        </details>
+            </div>
+          ) : null}
+        </div>
       </div>
     </article>
   );

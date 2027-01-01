@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useSyncExternalStore } from "react";
 import {
   ArrowLeft,
   CalendarDays,
@@ -9,7 +10,9 @@ import {
   Copy,
   ExternalLink,
   Link2,
+  MessageCircle,
   Pencil,
+  QrCode,
   RotateCw,
   Send,
   Sparkles,
@@ -26,22 +29,41 @@ import {
   formatIdDateTimeShort,
 } from "@/src/modules/reseller/format-id";
 import type { InvitationEditLinkSummary } from "@/src/modules/reseller/supabase-reseller";
+import { BRAND_DEFAULT_URL } from "@/src/config/brand";
 import { StatusText } from "@/src/components/ui/primitives";
+import { PhotoboothQrModal } from "@/src/components/photobooth/PhotoboothQrModal";
 import {
   InvitationThumbnail,
   deriveResellerCardStatus,
   type ResellerInvitationItem,
 } from "./ResellerInvitationCard";
 
+function buildClientLinkWhatsAppShareUrl(input: {
+  invitationTitle: string;
+  linkLabel: string;
+  fullUrl: string;
+}): string {
+  const message = [
+    `Halo Kak, berikut tautan ${input.linkLabel.toLowerCase()} untuk undangan *${input.invitationTitle}*:`,
+    "",
+    input.fullUrl,
+    "",
+    "Silakan dibuka langsung dari HP tanpa perlu membuat akun. Jika sudah selesai mengisi, klik tombol *Selesai & Serahkan* di bagian atas ya.",
+  ].join("\n");
+  return `https://wa.me/?text=${encodeURIComponent(message)}`;
+}
+
 interface ResellerInvitationDetailProps {
   invitation: ResellerInvitationItem;
   editLinks: InvitationEditLinkSummary[];
   copiedId: string | null;
+  copiedShareLinkId?: string | null;
   isSuspended: boolean;
   revokingLinkId: string | null;
   serverNowMs?: number;
   onBack: () => void;
   onCopyPublicLink: (inv: ResellerInvitationItem) => void;
+  onCopyShareLink?: (link: InvitationEditLinkSummary) => void;
   onOpenCreateLink: (inv: ResellerInvitationItem) => void;
   onRevokeLink: (link: InvitationEditLinkSummary) => void;
   onPublish: (inv: ResellerInvitationItem, mode: "publish" | "reactivate") => void;
@@ -51,19 +73,29 @@ export function ResellerInvitationDetail({
   invitation: inv,
   editLinks,
   copiedId,
+  copiedShareLinkId = null,
   isSuspended,
   revokingLinkId,
   serverNowMs,
   onBack,
   onCopyPublicLink,
+  onCopyShareLink,
   onOpenCreateLink,
   onRevokeLink,
   onPublish,
 }: ResellerInvitationDetailProps) {
+  const origin = useSyncExternalStore(
+    () => () => {},
+    () => window.location.origin,
+    () => BRAND_DEFAULT_URL
+  );
+  const [qrModalOpen, setQrModalOpen] = useState(false);
+
   const status = deriveResellerCardStatus(inv, serverNowMs);
   const isLive = status.key === "active" || status.key === "expiring";
   const isCopied = copiedId === inv.id;
   const publicPath = `/i/${inv.slug}`;
+  const fullPublicDisplay = `${origin.replace(/^https?:\/\//i, "").replace(/\/+$/, "")}${publicPath}`;
 
   const projectLinks = editLinks.filter((l) => l.invitationId === inv.id);
   const activeLinks = projectLinks.filter((l) => l.active);
@@ -71,6 +103,7 @@ export function ResellerInvitationDetail({
   const expiryLabel = inv.expiresAt ? formatIdDateShort(inv.expiresAt) : null;
   const publishedLabel = inv.publishedAt ? formatIdDateShort(inv.publishedAt) : null;
   const updatedLabel = inv.updatedAt ? formatIdDateTimeShort(inv.updatedAt) : null;
+  const hasPhotoBooth = Boolean(inv.addons?.photoBooth);
 
   return (
     <div className="space-y-6">
@@ -141,7 +174,7 @@ export function ResellerInvitationDetail({
           <div className="min-w-0 flex-1">
             <p className="text-xs font-medium text-[var(--ws-text-muted)]">Tautan publik</p>
             <p className="font-mono text-xs sm:text-[13px] text-[var(--ws-text)] truncate">
-              {publicPath}
+              {fullPublicDisplay}
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -213,6 +246,17 @@ export function ResellerInvitationDetail({
             <Link2 size={15} aria-hidden="true" />
             Buat tautan client
           </button>
+
+          {hasPhotoBooth ? (
+            <button
+              type="button"
+              onClick={() => setQrModalOpen(true)}
+              className="ws-btn-secondary"
+            >
+              <QrCode size={15} aria-hidden="true" />
+              QR PhotoBooth
+            </button>
+          ) : null}
         </div>
       </section>
 
@@ -348,7 +392,7 @@ export function ResellerInvitationDetail({
               </h2>
               <p className="text-xs text-[var(--ws-text-secondary)]">
                 {activeLinks.length > 0
-                  ? `${activeLinks.length} tautan aktif untuk pasangan mengisi data.`
+                  ? `${activeLinks.length} tautan aktif. Dapat disalin atau dikirim ulang kapan saja.`
                   : "Kirim tautan khusus agar pasangan dapat melengkapi data sendiri."}
               </p>
             </div>
@@ -377,76 +421,152 @@ export function ResellerInvitationDetail({
             </div>
           ) : (
             <ul className="divide-y divide-[var(--ws-border-subtle)]">
-              {projectLinks.map((link) => (
-                <li key={link.id} className="py-3.5 first:pt-1 last:pb-0 space-y-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-[var(--ws-text)] truncate">
-                        {link.label}
-                      </p>
-                      <p className="text-xs text-[var(--ws-text-secondary)]">
-                        {formatEditLinkScopeSummary(link.scopes)}
-                      </p>
+              {projectLinks.map((link) => {
+                const fullShareUrl =
+                  link.active && link.sharePath
+                    ? `${origin.replace(/\/+$/, "")}${link.sharePath}`
+                    : null;
+                const isShareCopied = copiedShareLinkId === link.id;
+                return (
+                  <li key={link.id} className="py-3.5 first:pt-1 last:pb-0 space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-[var(--ws-text)] truncate">
+                          {link.label}
+                        </p>
+                        <p className="text-xs text-[var(--ws-text-secondary)]">
+                          {formatEditLinkScopeSummary(link.scopes)}
+                        </p>
+                      </div>
+                      <StatusText
+                        tone={link.active ? "success" : "neutral"}
+                        label={link.active ? "Aktif" : link.revokedAt ? "Dicabut" : "Berakhir"}
+                      />
                     </div>
-                    <StatusText
-                      tone={link.active ? "success" : "neutral"}
-                      label={link.active ? "Aktif" : link.revokedAt ? "Dicabut" : "Berakhir"}
-                    />
-                  </div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ws-text-muted)] tabular-nums">
-                    <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                      <span>
-                        {link.expiryMode === "event_plus_30"
-                          ? `Acara +30h (s.d. ${formatIdDateShort(link.expiresAt)})`
-                          : `Berakhir ${formatIdDateShort(link.expiresAt)}`}
-                        {link.lastUsedAt
-                          ? ` · Dibuka ${formatIdDateTimeShort(link.lastUsedAt)}`
-                          : " · Belum dibuka"}
-                      </span>
-                      {(() => {
-                        const handoffState = deriveShareLinkHandoffState(
-                          link.submittedAt,
-                          link.lastUsedAt
-                        );
-                        if (handoffState === "none" || !link.submittedAt) return null;
-                        const isUpdated = handoffState === "updated_after_submit";
-                        return (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            <span
-                              className={`inline-flex items-center gap-1 font-medium ${
-                                isUpdated
-                                  ? "text-[var(--status-warning)]"
-                                  : "text-[var(--status-success)]"
-                              }`}
-                            >
-                              <Check size={12} aria-hidden="true" />
-                              {isUpdated
-                                ? `Diperbarui setelah diserahkan (${formatIdDateTimeShort(link.lastUsedAt ?? link.submittedAt)})`
-                                : `Klien selesai mengisi (${formatIdDateTimeShort(link.submittedAt)})`}
-                            </span>
-                          </>
-                        );
-                      })()}
-                    </span>
-                    {link.active ? (
-                      <button
-                        type="button"
-                        disabled={revokingLinkId === link.id}
-                        onClick={() => onRevokeLink(link)}
-                        className="inline-flex items-center gap-1 min-h-[44px] sm:min-h-0 px-1 text-xs font-medium text-[var(--status-error)] hover:underline disabled:opacity-50"
-                      >
-                        <Trash2 size={12} aria-hidden="true" />
-                        {revokingLinkId === link.id ? "Mencabut..." : "Cabut"}
-                      </button>
+
+                    {link.active && fullShareUrl ? (
+                      <div className="rounded-[10px] bg-[var(--ws-canvas)] border border-[var(--ws-border-subtle)] p-2.5 space-y-2">
+                        <p className="font-mono text-[11px] text-[var(--ws-text-secondary)] truncate">
+                          {fullShareUrl.replace(/^https?:\/\//i, "")}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => onCopyShareLink?.(link)}
+                            className="ws-btn-secondary !min-h-[38px] sm:!min-h-[34px] !px-2.5 !text-xs flex-1 sm:flex-none"
+                          >
+                            {isShareCopied ? (
+                              <>
+                                <Check size={12} className="text-[var(--status-success)]" aria-hidden="true" />
+                                Tersalin
+                              </>
+                            ) : (
+                              <>
+                                <Copy size={12} aria-hidden="true" />
+                                Salin link
+                              </>
+                            )}
+                          </button>
+                          <a
+                            href={buildClientLinkWhatsAppShareUrl({
+                              invitationTitle: inv.title,
+                              linkLabel: link.label,
+                              fullUrl: fullShareUrl,
+                            })}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="ws-btn-soft !min-h-[38px] sm:!min-h-[34px] !px-2.5 !text-xs inline-flex items-center gap-1.5"
+                          >
+                            <MessageCircle size={12} aria-hidden="true" />
+                            Kirim WA
+                          </a>
+                          <a
+                            href={link.sharePath ?? "#"}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="ws-btn-soft !min-h-[38px] sm:!min-h-[34px] !px-2.5 !text-xs inline-flex items-center gap-1"
+                            aria-label={`Buka tautan ${link.label}`}
+                          >
+                            <ExternalLink size={12} aria-hidden="true" />
+                            Buka
+                          </a>
+                        </div>
+                      </div>
+                    ) : link.active ? (
+                      <p className="text-[11px] text-[var(--ws-text-muted)] rounded-[9px] bg-[var(--ws-canvas)] border border-[var(--ws-border-subtle)] px-2.5 py-2">
+                        Tautan lama dibuat sebelum fitur simpan tautan aktif. Buat tautan baru bila ingin menyalin atau mengirim ulang.
+                      </p>
                     ) : null}
-                  </div>
-                </li>
-              ))}
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ws-text-muted)] tabular-nums">
+                      <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                        <span>
+                          {link.expiryMode === "event_plus_30"
+                            ? `Acara +30h (s.d. ${formatIdDateShort(link.expiresAt)})`
+                            : `Berakhir ${formatIdDateShort(link.expiresAt)}`}
+                          {link.lastUsedAt
+                            ? ` · Dibuka ${formatIdDateTimeShort(link.lastUsedAt)}`
+                            : " · Belum dibuka"}
+                        </span>
+                        {(() => {
+                          const handoffState = deriveShareLinkHandoffState(
+                            link.submittedAt,
+                            link.lastUsedAt
+                          );
+                          if (handoffState === "none" || !link.submittedAt) return null;
+                          const isUpdated = handoffState === "updated_after_submit";
+                          return (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span
+                                className={`inline-flex items-center gap-1 font-medium ${
+                                  isUpdated
+                                    ? "text-[var(--status-warning)]"
+                                    : "text-[var(--status-success)]"
+                                }`}
+                              >
+                                <Check size={12} aria-hidden="true" />
+                                {isUpdated
+                                  ? `Diperbarui setelah diserahkan (${formatIdDateTimeShort(link.lastUsedAt ?? link.submittedAt)})`
+                                  : `Klien selesai mengisi (${formatIdDateTimeShort(link.submittedAt)})`}
+                              </span>
+                            </>
+                          );
+                        })()}
+                      </span>
+                      {link.active ? (
+                        <button
+                          type="button"
+                          disabled={revokingLinkId === link.id}
+                          onClick={() => onRevokeLink(link)}
+                          className="inline-flex items-center gap-1 min-h-[44px] sm:min-h-0 px-1 text-xs font-medium text-[var(--status-error)] hover:underline disabled:opacity-50"
+                        >
+                          <Trash2 size={12} aria-hidden="true" />
+                          {revokingLinkId === link.id ? "Mencabut..." : "Cabut"}
+                        </button>
+                      ) : null}
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </section>
       </div>
+
+      {hasPhotoBooth ? (
+        <PhotoboothQrModal
+          open={qrModalOpen}
+          onClose={() => setQrModalOpen(false)}
+          invitationSlug={inv.slug}
+          coupleNames={inv.preview?.coupleLabel || inv.title}
+          displayDate={eventDateLabel ?? undefined}
+          templateId={inv.preview?.templateId}
+          templateVersion={inv.preview?.templateVersion}
+          invitationStatus={inv.status}
+        />
+      ) : null}
     </div>
   );
 }
+

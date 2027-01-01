@@ -16,31 +16,52 @@
 --   3. Cross-package photo add-on concurrency (Personal & Reseller):
 --      - Partial unique indexes `entitlements_active_photobooth_uniq` and
 --        `entitlements_active_photowall_uniq` prevent any invitation from holding
---        two active entitlements granting `photoBooth` or `photoWall`, even across
---        different `package_code`s (e.g. `reseller-addon-photobooth` vs
---        `reseller-addon-photobooth_bundle`).
+--        two active photo ADD-ON entitlements granting `photoBooth` or `photoWall`,
+--        even across different `package_code`s (e.g. `reseller-addon-photobooth` vs
+--        `reseller-addon-photobooth_bundle`, or Personal vs Reseller add-ons).
+--        Historical plan/legacy rows (`basic`, `standard`, `premium`,
+--        `reseller-legacy-photo`) are intentionally excluded from the unique
+--        indexes so legacy grandfathering and plan upgrades are never broken,
+--        while the advisory-locked RPCs still check ALL active entitlements
+--        (including plan/legacy rows) before allowing new add-on purchases.
 --      - `reseller_purchase_addon_atomic` executes advisory lock + conflict check
 --        + reserve + entitlement insert + consume in ONE transaction.
 --
 -- ============================================================================
 -- PRE-FLIGHT READ-ONLY CONFLICT QUERIES (run BEFORE applying this migration!)
 -- ============================================================================
--- -- A) Active duplicate PhotoBooth entitlements per invitation (must return 0 rows):
+-- -- A) Active duplicate PhotoBooth ADD-ON entitlements per invitation (must return 0 rows):
 -- select invitation_id, count(*) as active_count, array_agg(package_code order by created_at) as codes,
 --        array_agg(id order by created_at) as entitlement_ids
 -- from public.entitlements
 -- where is_active = true
 --   and invitation_id is not null
+--   and package_code in (
+--     'addon-photobooth',
+--     'addon-photowall',
+--     'addon-photobooth-bundle',
+--     'reseller-addon-photobooth',
+--     'reseller-addon-photowall',
+--     'reseller-addon-photobooth_bundle'
+--   )
 --   and coalesce((features->>'photoBooth')::boolean, false) = true
 -- group by invitation_id
 -- having count(*) > 1;
 --
--- -- B) Active duplicate PhotoWall entitlements per invitation (must return 0 rows):
+-- -- B) Active duplicate PhotoWall ADD-ON entitlements per invitation (must return 0 rows):
 -- select invitation_id, count(*) as active_count, array_agg(package_code order by created_at) as codes,
 --        array_agg(id order by created_at) as entitlement_ids
 -- from public.entitlements
 -- where is_active = true
 --   and invitation_id is not null
+--   and package_code in (
+--     'addon-photobooth',
+--     'addon-photowall',
+--     'addon-photobooth-bundle',
+--     'reseller-addon-photobooth',
+--     'reseller-addon-photowall',
+--     'reseller-addon-photobooth_bundle'
+--   )
 --   and coalesce((features->>'photoWall')::boolean, false) = true
 -- group by invitation_id
 -- having count(*) > 1;
@@ -69,7 +90,9 @@
 -- ============================================================================
 
 -- 1) Pre-flight safety guard: abort cleanly (without altering existing data)
---    if active duplicate PhotoBooth/PhotoWall rows already exist.
+--    if active duplicate PhotoBooth/PhotoWall ADD-ON rows already exist.
+--    Legacy/plan rows (`basic`, `standard`, `premium`, `reseller-legacy-photo`)
+--    are excluded because migration 036 legitimately backfilled them with photo flags.
 do $$
 declare
   v_dup_booth integer;
@@ -81,6 +104,14 @@ begin
     from public.entitlements
     where is_active = true
       and invitation_id is not null
+      and package_code in (
+        'addon-photobooth',
+        'addon-photowall',
+        'addon-photobooth-bundle',
+        'reseller-addon-photobooth',
+        'reseller-addon-photowall',
+        'reseller-addon-photobooth_bundle'
+      )
       and coalesce((features->>'photoBooth')::boolean, false) = true
     group by invitation_id
     having count(*) > 1
@@ -92,6 +123,14 @@ begin
     from public.entitlements
     where is_active = true
       and invitation_id is not null
+      and package_code in (
+        'addon-photobooth',
+        'addon-photowall',
+        'addon-photobooth-bundle',
+        'reseller-addon-photobooth',
+        'reseller-addon-photowall',
+        'reseller-addon-photobooth_bundle'
+      )
       and coalesce((features->>'photoWall')::boolean, false) = true
     group by invitation_id
     having count(*) > 1
@@ -99,25 +138,42 @@ begin
 
   if v_dup_booth > 0 or v_dup_wall > 0 then
     raise exception
-      'MIGRATION_052_CONFLICT: Ditemukan duplikasi entitlement aktif (photoBooth=% undangan, photoWall=% undangan). Jalankan query pre-flight A dan B dan rekonsiliasi secara manual sebelum menerapkan migrasi 052.',
+      'MIGRATION_052_CONFLICT: Ditemukan duplikasi entitlement add-on foto aktif (photoBooth=% undangan, photoWall=% undangan). Jalankan query pre-flight A dan B dan rekonsiliasi secara manual sebelum menerapkan migrasi 052.',
       v_dup_booth,
       v_dup_wall;
   end if;
 end;
 $$;
 
--- 2) Additive cross-package unique partial indexes on `public.entitlements`
---    (preserves `entitlements_active_reseller_addon_uniq` from migration 041).
+-- 2) Additive cross-package unique partial indexes for photo ADD-ON entitlements
+--    (preserves `entitlements_active_reseller_addon_uniq` from migration 041 and
+--    leaves historical `basic`/`standard`/`premium`/`reseller-legacy-photo` rows untouched).
 create unique index if not exists entitlements_active_photobooth_uniq
   on public.entitlements (invitation_id)
   where is_active = true
     and invitation_id is not null
+    and package_code in (
+      'addon-photobooth',
+      'addon-photowall',
+      'addon-photobooth-bundle',
+      'reseller-addon-photobooth',
+      'reseller-addon-photowall',
+      'reseller-addon-photobooth_bundle'
+    )
     and coalesce((features->>'photoBooth')::boolean, false) = true;
 
 create unique index if not exists entitlements_active_photowall_uniq
   on public.entitlements (invitation_id)
   where is_active = true
     and invitation_id is not null
+    and package_code in (
+      'addon-photobooth',
+      'addon-photowall',
+      'addon-photobooth-bundle',
+      'reseller-addon-photobooth',
+      'reseller-addon-photowall',
+      'reseller-addon-photobooth_bundle'
+    )
     and coalesce((features->>'photoWall')::boolean, false) = true;
 
 -- 3) Atomic Personal renewal RPC (`FOR UPDATE` row lock + idempotent monotonic sync)

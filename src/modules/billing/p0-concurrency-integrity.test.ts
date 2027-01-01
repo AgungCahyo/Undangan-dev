@@ -192,6 +192,12 @@ describe("Sprint P0.2 — Concurrency & Database Integrity", () => {
     expect(sql).toContain("MIGRATION_052_CONFLICT");
     expect(sql).toContain("entitlements_active_photobooth_uniq");
     expect(sql).toContain("entitlements_active_photowall_uniq");
+    expect(sql).toContain("'addon-photobooth'");
+    expect(sql).toContain("'addon-photowall'");
+    expect(sql).toContain("'addon-photobooth-bundle'");
+    expect(sql).toContain("'reseller-addon-photobooth'");
+    expect(sql).toContain("'reseller-addon-photowall'");
+    expect(sql).toContain("'reseller-addon-photobooth_bundle'");
     expect(sql).toContain("apply_personal_renewal_atomic");
     expect(sql).toContain("create_personal_order_atomic");
     expect(sql).toContain("reseller_purchase_addon_atomic");

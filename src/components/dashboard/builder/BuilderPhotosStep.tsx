@@ -107,7 +107,7 @@ export function BuilderPhotosStep({
 
         <div className="grid gap-2 sm:gap-5 grid-cols-3">
           {/* Cover Photo */}
-          <div data-coachmark-target="photos-cover-card" className="ws-card p-1.5 sm:p-4 space-y-1.5 sm:space-y-3 min-w-0">
+          <div className="ws-card p-1.5 sm:p-4 space-y-1.5 sm:space-y-3 min-w-0">
             <div className="aspect-[3/4] sm:aspect-[4/5] rounded-lg sm:rounded-xl overflow-hidden bg-[var(--ws-soft)] border border-[var(--ws-border-subtle)] flex items-center justify-center">
               {doc.cover.image.trim() ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -270,7 +270,7 @@ export function BuilderPhotosStep({
       {/* 2. Optional Image Break / Banner Photos */}
       {imageBreakSections.length > 0 && (
         <section className="space-y-3.5 border-t border-[var(--ws-border-subtle)] pt-6">
-          <div data-coachmark-target="photos-banner-header">
+          <div>
             <h3 className="text-sm font-semibold text-[var(--ws-text)]">
               Foto Jeda / Banner
             </h3>
@@ -417,7 +417,7 @@ export function BuilderPhotosStep({
       {/* 3. Gallery Photos (Centralized: enable, add, caption, reorder, adjust, layout, remove) */}
       <section className="space-y-4 border-t border-[var(--ws-border-subtle)] pt-6">
         {!gallerySection || gallerySection.type !== "gallery" ? (
-          <div data-coachmark-target="photos-gallery-activate" className="rounded-2xl border border-dashed border-[var(--ws-border)] bg-[var(--ws-surface)] p-6 text-center space-y-3">
+          <div className="rounded-2xl border border-dashed border-[var(--ws-border)] bg-[var(--ws-surface)] p-6 text-center space-y-3">
             <h3 className="text-xl font-semibold text-[var(--ws-text)]">Galeri Foto</h3>
             <p className="text-xs text-[var(--ws-text-secondary)] max-w-md mx-auto">
               Template ini belum mengaktifkan bagian galeri. Anda dapat mengaktifkannya kapan saja

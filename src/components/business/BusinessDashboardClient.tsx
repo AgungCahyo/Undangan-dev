@@ -57,10 +57,6 @@ import {
   StatusText,
   TableSkeleton,
 } from "@/src/components/ui/primitives";
-import {
-  InteractiveGuidePanel,
-  type GuideStepItem,
-} from "@/src/components/ui/InteractiveGuidePanel";
 import { useToast } from "@/src/components/ui/Toast";
 import { ResellerPublishDialog, type ResellerPublishTarget } from "./ResellerPublishDialog";
 import {
@@ -624,52 +620,6 @@ export function BusinessDashboardClient({
     );
   };
 
-  const resellerGuideSteps = useMemo<GuideStepItem[]>(() => {
-    const hasWhatsapp = Boolean(whatsapp.trim());
-    const hasPointsOrActive = availablePoints > 0 || activeCount > 0;
-    const hasInvAndLink = invitations.length > 0 && editLinks.some((l) => l.active);
-    const hasPublished = activeCount > 0;
-
-    return [
-      {
-        id: "profile-wa",
-        title: "Isi WhatsApp usaha",
-        description:
-          "Nomor ini otomatis dipakai pada tombol Kabari lewat WhatsApp saat klien selesai mengisi data dan saat tautan klien kedaluwarsa.",
-        done: hasWhatsapp,
-        actionLabel: hasWhatsapp ? "Lihat profil usaha" : "Isi di Profil Usaha",
-        onAction: () => setView("profile"),
-      },
-      {
-        id: "points",
-        title: "Siapkan saldo poin",
-        description:
-          "1 poin digunakan untuk menerbitkan atau mengaktifkan ulang 1 undangan selama 12 bulan. Layanan tambahan PhotoBooth/PhotoWall memakai poin terpisah jika sudah diaktifkan.",
-        done: hasPointsOrActive,
-        actionLabel: hasPointsOrActive ? "Kelola poin" : "Isi poin",
-        onAction: () => setView("points"),
-      },
-      {
-        id: "share-link",
-        title: "Buat undangan & tautan klien",
-        description:
-          "Pilih Link Utama Pasangan untuk pengisian data utama atau Link Panitia untuk akses terbatas (tamu, RSVP, ucapan, dan PhotoWall).",
-        done: hasInvAndLink,
-        actionLabel: invitations.length === 0 ? "Buat undangan" : "Buka undangan",
-        onAction: () => setView(invitations.length === 0 ? "create" : "invitations"),
-      },
-      {
-        id: "review-publish",
-        title: "Tinjau & terbitkan",
-        description:
-          "Saat klien mengedit ulang setelah serah terima, status tampil sebagai Diperbarui setelah diserahkan. Penerbitan ke publik tetap dilakukan oleh Anda.",
-        done: hasPublished,
-        actionLabel: "Lihat daftar undangan",
-        onAction: () => setView("invitations"),
-      },
-    ];
-  }, [whatsapp, availablePoints, activeCount, invitations.length, editLinks]);
-
   return (
     <WorkspaceShell
       active={shellActive}
@@ -823,16 +773,6 @@ export function BusinessDashboardClient({
                 </p>
               </button>
             </section>
-
-            {!isSuspended ? (
-              <InteractiveGuidePanel
-                storageKey="kalanikah:guide:reseller:v1"
-                title="Alur kerja reseller"
-                subtitle="4 langkah utama dari profil usaha hingga menerbitkan undangan klien."
-                reopenLabel="Panduan"
-                steps={resellerGuideSteps}
-              />
-            ) : null}
 
             {/* Attention Queue */}
             {attentionItems.length > 0 ? (

@@ -617,10 +617,7 @@ export function GuidedWeddingStudio({
             </div>
 
             {/* Two side-by-side conversational cards */}
-            <div
-              data-coachmark-target="couple-names"
-              className="grid gap-4 sm:grid-cols-2"
-            >
+            <div className="grid gap-4 sm:grid-cols-2">
               {(["bride", "groom"] as const).map((side) => {
                 const person = doc.couple[side];
                 const label = side === "bride" ? "Mempelai Wanita" : "Mempelai Pria";
@@ -957,7 +954,7 @@ export function GuidedWeddingStudio({
         {/* 2. ORANG TUA */}
         {activeCardKey === "parents" && (
           <div className="space-y-6">
-            <div data-coachmark-target="parents-intro" className="space-y-1">
+            <div className="space-y-1">
               <h3 className="text-xl sm:text-2xl font-semibold text-[var(--ws-text)] tracking-[-0.02em]">
                 Siapa nama orang tua kedua mempelai?
               </h3>
@@ -1112,7 +1109,7 @@ export function GuidedWeddingStudio({
             )}
 
             {canEdit && (
-              <div data-coachmark-target="events-presets" className="grid gap-2.5 grid-cols-2 sm:grid-cols-4">
+              <div className="grid gap-2.5 grid-cols-2 sm:grid-cols-4">
                 {EVENT_PRESET_TEMPLATES.map((preset) => {
                   const alreadyAdded =
                     eventsSection?.type === "events" &&
@@ -1643,7 +1640,7 @@ export function GuidedWeddingStudio({
             </div>
 
             {/* Category sub-tabs */}
-            <div data-coachmark-target="words-tabs" className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
               {(
                 [
                   ["scripture", "Ayat & Kutipan"],
@@ -2213,7 +2210,7 @@ export function GuidedWeddingStudio({
             )}
 
             {canEdit && (
-              <div data-coachmark-target="story-presets" className="grid gap-2.5 grid-cols-2 sm:grid-cols-4">
+              <div className="grid gap-2.5 grid-cols-2 sm:grid-cols-4">
                 {STORY_MILESTONE_PRESETS.map((preset) => (
                   <button
                     key={preset.id}
@@ -2407,7 +2404,7 @@ export function GuidedWeddingStudio({
             </div>
 
             {/* RSVP & Wishes Visual Toggles */}
-            <div data-coachmark-target="gift-toggles" className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2">
               <label className="rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 flex items-start justify-between gap-3 cursor-pointer">
                 <div className="space-y-1">
                   <p className="text-sm font-semibold text-[var(--ws-text)]">

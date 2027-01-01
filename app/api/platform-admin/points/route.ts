@@ -28,6 +28,7 @@ const adminPointsActionSchema = z.discriminatedUnion("action", [
     description: z.string().trim().max(300).optional(),
     points: z.number().int().min(1).max(10000),
     priceIdr: z.number().int().min(0),
+    compareAtPriceIdr: z.number().int().min(0).max(100_000_000).nullable().optional(),
     isActive: z.boolean(),
     sortOrder: z.number().int().min(0).max(9999).optional(),
   }),
@@ -88,6 +89,7 @@ export async function POST(req: Request) {
       description: body.description,
       points: body.points,
       priceIdr: body.priceIdr,
+      compareAtPriceIdr: body.compareAtPriceIdr,
       isActive: body.isActive,
       sortOrder: body.sortOrder,
     });

@@ -25,6 +25,7 @@ import {
   RESELLER_POINT_POLICY,
   formatIdr,
   getBillingCycleLabel,
+  getCompareAtSavings,
   isCustomerVisiblePackage,
 } from "./packages-catalog";
 import {
@@ -44,7 +45,8 @@ describe("commercial pricing v2 (OD-01..OD-07)", () => {
     const addonCustomDomain = DEFAULT_PACKAGES.find((p) => p.code === "addon-custom-domain")!;
 
     expect(basic.isActive).toBe(true);
-    expect(basic.priceIdr).toBe(49000);
+    expect(basic.priceIdr).toBe(79000);
+    expect(basic.compareAtPriceIdr).toBe(129000);
     expect(basic.entitlements.maxGuests).toBeNull();
     expect(basic.entitlements.canPublish).toBe(true);
     expect(basic.entitlements.backgroundMusic).toBe(true);
@@ -79,7 +81,15 @@ describe("commercial pricing v2 (OD-01..OD-07)", () => {
 
     expect(PUBLICATION_DURATION_MONTHS).toBe(12);
     expect(PUBLICATION_GRACE_DAYS).toBe(30);
-    expect(RENEWAL_PRICE_IDR).toBe(29000);
+    expect(RENEWAL_PRICE_IDR).toBe(39000);
+    expect(getCompareAtSavings(79000, 129000)).toEqual({
+      compareAtIdr: 129000,
+      savingsIdr: 50000,
+      percentOff: 39,
+    });
+    expect(getCompareAtSavings(79000, 79000)).toBeNull();
+    expect(getCompareAtSavings(79000, 50000)).toBeNull();
+    expect(getCompareAtSavings(0, 50000)).toBeNull();
     expect(RESELLER_POINT_POLICY.pointsPerPublish).toBe(1);
     expect(RESELLER_POINT_POLICY.pointsPerReactivation).toBe(1);
     expect(RESELLER_POINT_POLICY.publicationMonths).toBe(6);

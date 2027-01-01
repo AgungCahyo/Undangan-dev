@@ -22,6 +22,7 @@ import { WorkspaceShell } from "@/src/components/dashboard/WorkspaceHeader";
 import { isSafeMidtransUrl, loadMidtransSnapScript } from "@/src/components/dashboard/billing/midtrans-client";
 import {
   formatIdr,
+  getCompareAtSavings,
   type EntitlementsMap,
   type PackageCatalogItem,
 } from "@/src/modules/billing/packages-catalog";
@@ -874,6 +875,22 @@ export function PublishConfirmationClient({
                     </h3>
                   </div>
                   <div className="sm:text-right">
+                    {(() => {
+                      const savings = getCompareAtSavings(
+                        chosenPlan.priceIdr,
+                        chosenPlan.compareAtPriceIdr
+                      );
+                      return savings ? (
+                        <div className="flex flex-wrap items-center sm:justify-end gap-2 mb-0.5">
+                          <span className="text-xs sm:text-sm text-[var(--ws-text-muted)] line-through tabular-nums">
+                            {formatIdr(savings.compareAtIdr)}
+                          </span>
+                          <span className="text-xs font-semibold text-[var(--status-success)] tabular-nums">
+                            Hemat {savings.percentOff}%
+                          </span>
+                        </div>
+                      ) : null;
+                    })()}
                     <p className="text-2xl sm:text-3xl font-semibold tabular-nums text-[var(--ws-text)]">
                       {formatIdr(chosenPlan.priceIdr)}
                     </p>
@@ -965,9 +982,22 @@ export function PublishConfirmationClient({
                           </p>
                         </div>
                         <div className="flex items-center justify-between w-full sm:w-auto sm:block sm:text-right shrink-0 sm:space-y-1">
-                          <p className="text-sm font-semibold tabular-nums text-[var(--ws-text)]">
-                            +{formatIdr(photoBoothPkg.priceIdr)}
-                          </p>
+                          <div>
+                            {(() => {
+                              const savings = getCompareAtSavings(
+                                photoBoothPkg.priceIdr,
+                                photoBoothPkg.compareAtPriceIdr
+                              );
+                              return savings ? (
+                                <p className="text-xs text-[var(--ws-text-muted)] line-through tabular-nums">
+                                  {formatIdr(savings.compareAtIdr)}
+                                </p>
+                              ) : null;
+                            })()}
+                            <p className="text-sm font-semibold tabular-nums text-[var(--ws-text)]">
+                              +{formatIdr(photoBoothPkg.priceIdr)}
+                            </p>
+                          </div>
                           <span className="inline-block text-xs font-medium text-[var(--ws-accent)]">
                             {wantPhotoBooth ? "Dipilih" : "Tambah"}
                           </span>
@@ -995,9 +1025,22 @@ export function PublishConfirmationClient({
                           </p>
                         </div>
                         <div className="flex items-center justify-between w-full sm:w-auto sm:block sm:text-right shrink-0 sm:space-y-1">
-                          <p className="text-sm font-semibold tabular-nums text-[var(--ws-text)]">
-                            +{formatIdr(photoWallPkg.priceIdr)}
-                          </p>
+                          <div>
+                            {(() => {
+                              const savings = getCompareAtSavings(
+                                photoWallPkg.priceIdr,
+                                photoWallPkg.compareAtPriceIdr
+                              );
+                              return savings ? (
+                                <p className="text-xs text-[var(--ws-text-muted)] line-through tabular-nums">
+                                  {formatIdr(savings.compareAtIdr)}
+                                </p>
+                              ) : null;
+                            })()}
+                            <p className="text-sm font-semibold tabular-nums text-[var(--ws-text)]">
+                              +{formatIdr(photoWallPkg.priceIdr)}
+                            </p>
+                          </div>
                           <span className="inline-block text-xs font-medium text-[var(--ws-accent)]">
                             {wantPhotoWall ? "Dipilih" : "Tambah"}
                           </span>

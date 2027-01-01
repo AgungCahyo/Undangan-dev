@@ -315,10 +315,11 @@ describe("migration 036 & architectural isolation invariants", () => {
 });
 
 describe("Personal PhotoBooth & PhotoWall add-on rules", () => {
-  it("keeps Personal Basic/Premium prices unchanged while activating approved PhotoBooth & PhotoWall add-on SKUs", () => {
+  it("applies approved migration 053 Personal & PhotoBooth/PhotoWall prices and compare-at anchors", () => {
     const basic = DEFAULT_PACKAGES.find((p) => p.code === "basic")!;
     const premium = DEFAULT_PACKAGES.find((p) => p.code === "premium")!;
-    expect(basic.priceIdr).toBe(49000);
+    expect(basic.priceIdr).toBe(79000);
+    expect(basic.compareAtPriceIdr).toBe(129000);
     expect(basic.entitlements.photoBooth).toBe(false);
     expect(basic.entitlements.photoWall).toBe(false);
 
@@ -326,17 +327,18 @@ describe("Personal PhotoBooth & PhotoWall add-on rules", () => {
     expect(premium.entitlements.photoBooth).toBe(false);
     expect(premium.entitlements.photoWall).toBe(false);
 
-    const expectedPrices: Record<string, number> = {
-      "addon-photobooth": 29000,
-      "addon-photowall": 25000,
-      "addon-photobooth-bundle": 45000,
+    const expectedPrices: Record<string, { price: number; compareAt: number }> = {
+      "addon-photobooth": { price: 49000, compareAt: 69000 },
+      "addon-photowall": { price: 39000, compareAt: 59000 },
+      "addon-photobooth-bundle": { price: 69000, compareAt: 88000 },
     };
 
     for (const code of PERSONAL_PHOTO_ADDON_CODES) {
       expect(isPersonalPhotoAddonCode(code)).toBe(true);
       const sku = DEFAULT_PACKAGES.find((p) => p.code === code)!;
       expect(sku.isActive).toBe(true);
-      expect(sku.priceIdr).toBe(expectedPrices[code]);
+      expect(sku.priceIdr).toBe(expectedPrices[code]!.price);
+      expect(sku.compareAtPriceIdr).toBe(expectedPrices[code]!.compareAt);
       expect(sku.billingCycle).toBe("one_time");
       expect(isCustomerVisiblePackage(sku)).toBe(true);
       expect(getBillingCycleLabel(sku.billingCycle, sku.kind, sku.code)).toBe(

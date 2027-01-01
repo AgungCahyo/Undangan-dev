@@ -63,6 +63,7 @@ export interface ResellerPointPackageRow {
   description: string;
   points: number;
   priceIdr: number;
+  compareAtPriceIdr?: number | null;
   isActive: boolean;
   sortOrder: number;
   createdAt: string;
@@ -132,6 +133,12 @@ function mapPointPackageRow(row: Record<string, unknown>): ResellerPointPackageR
     description: String(row.description ?? ""),
     points: Number(row.points ?? 0),
     priceIdr: Number(row.price_idr ?? 0),
+    compareAtPriceIdr:
+      typeof row.compare_at_price_idr === "number" && Number.isFinite(row.compare_at_price_idr)
+        ? Number(row.compare_at_price_idr)
+        : row.compare_at_price_idr === null
+          ? null
+          : undefined,
     isActive: Boolean(row.is_active),
     sortOrder: Number(row.sort_order ?? 10),
     createdAt: String(row.created_at ?? ""),
@@ -396,7 +403,7 @@ export async function getResellerPointSnapshot(
       .limit(limit),
     auth.supabase
       .from("reseller_point_packages")
-      .select("id, code, name, description, points, price_idr, is_active, sort_order, created_at, updated_at")
+      .select("*")
       .eq("is_active", true)
       .order("sort_order", { ascending: true })
       .order("points", { ascending: true }),
@@ -1051,6 +1058,7 @@ export async function adminUpsertResellerPointPackage(
     description?: string;
     points: number;
     priceIdr: number;
+    compareAtPriceIdr?: number | null;
     isActive: boolean;
     sortOrder?: number;
   }
@@ -1064,7 +1072,7 @@ export async function adminUpsertResellerPointPackage(
   }
 
   const now = new Date().toISOString();
-  const payload = {
+  const payload: Record<string, unknown> = {
     code: input.code.trim().toLowerCase(),
     name: input.name.trim(),
     description: (input.description ?? "").trim().slice(0, 300),
@@ -1074,8 +1082,13 @@ export async function adminUpsertResellerPointPackage(
     sort_order: Math.max(0, Math.min(9999, Math.round(input.sortOrder ?? 10))),
     updated_at: now,
   };
+  if (input.compareAtPriceIdr === null) {
+    payload.compare_at_price_idr = null;
+  } else if (typeof input.compareAtPriceIdr === "number" && Number.isFinite(input.compareAtPriceIdr)) {
+    payload.compare_at_price_idr = Math.round(input.compareAtPriceIdr);
+  }
 
-  const { data, error } = input.id
+  let { data, error } = input.id
     ? await db
         .from("reseller_point_packages")
         .update(payload)
@@ -1087,6 +1100,27 @@ export async function adminUpsertResellerPointPackage(
         .upsert(payload, { onConflict: "code" })
         .select("*")
         .single();
+
+  if (
+    error &&
+    "compare_at_price_idr" in payload &&
+    (error.code === "42703" || /compare_at_price_idr/i.test(error.message ?? ""))
+  ) {
+    const { compare_at_price_idr: _ignored, ...fallbackPayload } = payload;
+    void _ignored;
+    ({ data, error } = input.id
+      ? await db
+          .from("reseller_point_packages")
+          .update(fallbackPayload)
+          .eq("id", input.id)
+          .select("*")
+          .single()
+      : await db
+          .from("reseller_point_packages")
+          .upsert(fallbackPayload, { onConflict: "code" })
+          .select("*")
+          .single());
+  }
 
   if (error || !data) {
     if (isMissingRelationError(error)) {

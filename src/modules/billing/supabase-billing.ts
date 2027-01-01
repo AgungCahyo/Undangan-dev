@@ -150,6 +150,12 @@ function mapPackageRow(row: Record<string, unknown>): PackageCatalogItem {
     tagline: String(row.tagline ?? ""),
     kind: (row.kind === "addon" ? "addon" : "plan") as PackageKind,
     priceIdr: Number(row.price_idr ?? 0),
+    compareAtPriceIdr:
+      typeof row.compare_at_price_idr === "number" && Number.isFinite(row.compare_at_price_idr)
+        ? Number(row.compare_at_price_idr)
+        : row.compare_at_price_idr === null
+          ? null
+          : undefined,
     billingCycle: (row.billing_cycle === "annual" ? "annual" : "one_time") as BillingCycle,
     entitlements: isActivePersonalPlan
       ? {
@@ -2067,7 +2073,13 @@ export async function platformAdminTransitionOrder(
 export async function platformAdminUpdatePackage(
   actorUserId: string,
   code: string,
-  patch: { name?: string; priceIdr?: number; isActive?: boolean; tagline?: string }
+  patch: {
+    name?: string;
+    priceIdr?: number;
+    compareAtPriceIdr?: number | null;
+    isActive?: boolean;
+    tagline?: string;
+  }
 ): Promise<BillingResult<PackageCatalogItem>> {
   const db = serviceClient();
   if (!db) return { ok: false, status: 503, error: "Database server belum dikonfigurasi." };
@@ -2076,14 +2088,34 @@ export async function platformAdminUpdatePackage(
   if (typeof patch.name === "string") updates.name = patch.name.trim();
   if (typeof patch.tagline === "string") updates.tagline = patch.tagline.trim();
   if (typeof patch.priceIdr === "number") updates.price_idr = Math.round(patch.priceIdr);
+  if (patch.compareAtPriceIdr === null) {
+    updates.compare_at_price_idr = null;
+  } else if (typeof patch.compareAtPriceIdr === "number" && Number.isFinite(patch.compareAtPriceIdr)) {
+    updates.compare_at_price_idr = Math.round(patch.compareAtPriceIdr);
+  }
   if (typeof patch.isActive === "boolean") updates.is_active = patch.isActive;
 
-  const { data: updated, error } = await db
+  let { data: updated, error } = await db
     .from("packages")
     .update(updates)
     .eq("code", code)
     .select("*")
     .single();
+
+  if (
+    error &&
+    "compare_at_price_idr" in updates &&
+    (error.code === "42703" || /compare_at_price_idr/i.test(error.message ?? ""))
+  ) {
+    const { compare_at_price_idr: _ignored, ...fallbackUpdates } = updates;
+    void _ignored;
+    ({ data: updated, error } = await db
+      .from("packages")
+      .update(fallbackUpdates)
+      .eq("code", code)
+      .select("*")
+      .single());
+  }
 
   if (error || !updated) {
     return { ok: false, status: 404, error: "Paket tidak ditemukan atau skema belum siap." };

@@ -35,6 +35,7 @@ export interface PackageCatalogItem {
   tagline: string;
   kind: PackageKind;
   priceIdr: number;
+  compareAtPriceIdr?: number | null;
   billingCycle: BillingCycle;
   entitlements: PartialEntitlementsMap;
   isActive: boolean;
@@ -154,7 +155,8 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
     tagline:
       "Semua template standar, musik latar, lirik tersinkron, Mini Game, tamu & edit tak terbatas, ruang media 200 MB, serta label halus KalaNikah. Aktif 12 bulan sejak terbit. PhotoBooth & PhotoWall tersedia sebagai add-on.",
     kind: "plan",
-    priceIdr: 49000,
+    priceIdr: 79000,
+    compareAtPriceIdr: 129000,
     billingCycle: "annual",
     entitlements: {
       maxInvitations: 1,
@@ -174,7 +176,7 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
     isActive: true,
     isFeatured: true,
     sortOrder: 20,
-    priceVersion: 5,
+    priceVersion: 6,
   },
   {
     id: "seed-premium",
@@ -230,7 +232,8 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
     tagline:
       "Aktifkan kamera PhotoBooth tamu untuk undangan ini (kuota terpisah maks. 300 foto atau 250 MB · maks. 2 MB/foto). Mengikuti masa aktif publikasi undangan.",
     kind: "addon",
-    priceIdr: 29000,
+    priceIdr: 49000,
+    compareAtPriceIdr: 69000,
     billingCycle: "one_time",
     entitlements: {
       photoBooth: true,
@@ -240,7 +243,7 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
     isActive: true,
     isFeatured: false,
     sortOrder: 42,
-    priceVersion: 2,
+    priceVersion: 3,
   },
   {
     id: "seed-addon-photowall",
@@ -249,7 +252,8 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
     tagline:
       "Aktifkan layar Live PhotoWall untuk venue acara menggunakan foto PhotoBooth yang sama (tanpa kuota penyimpanan tambahan). Mengikuti masa aktif publikasi undangan.",
     kind: "addon",
-    priceIdr: 25000,
+    priceIdr: 39000,
+    compareAtPriceIdr: 59000,
     billingCycle: "one_time",
     entitlements: {
       photoWall: true,
@@ -257,7 +261,7 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
     isActive: true,
     isFeatured: false,
     sortOrder: 44,
-    priceVersion: 2,
+    priceVersion: 3,
   },
   {
     id: "seed-addon-photobooth-bundle",
@@ -266,7 +270,8 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
     tagline:
       "Aktifkan PhotoBooth tamu dan Live PhotoWall sekaligus (kuota bersama maks. 300 foto atau 250 MB · maks. 2 MB/foto). Mengikuti masa aktif publikasi undangan.",
     kind: "addon",
-    priceIdr: 45000,
+    priceIdr: 69000,
+    compareAtPriceIdr: 88000,
     billingCycle: "one_time",
     entitlements: {
       photoBooth: true,
@@ -277,7 +282,7 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
     isActive: true,
     isFeatured: false,
     sortOrder: 46,
-    priceVersion: 2,
+    priceVersion: 3,
   },
   {
     id: "seed-addon-custom-domain",
@@ -302,7 +307,8 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
     name: "Perpanjangan 12 Bulan",
     tagline: "Perpanjang masa aktif publikasi undangan selama 12 bulan tambahan.",
     kind: "addon",
-    priceIdr: 29000,
+    priceIdr: 39000,
+    compareAtPriceIdr: 59000,
     billingCycle: "annual",
     entitlements: {
       canPublish: true,
@@ -310,13 +316,13 @@ export const DEFAULT_PACKAGES: readonly PackageCatalogItem[] = [
     isActive: true,
     isFeatured: false,
     sortOrder: 60,
-    priceVersion: 2,
+    priceVersion: 3,
   },
 ];
 
 export const PUBLICATION_DURATION_MONTHS = 12;
 export const PUBLICATION_GRACE_DAYS = 30;
-export const RENEWAL_PRICE_IDR = 29000;
+export const RENEWAL_PRICE_IDR = 39000;
 export const PERSONAL_INVITATION_STORAGE_MB = 200;
 export const PHOTOBOOTH_DEFAULT_MAX_PHOTOS = 300;
 export const PHOTOBOOTH_DEFAULT_MAX_MB = 250;
@@ -335,6 +341,25 @@ export function formatIdr(amount: number): string {
     currency: "IDR",
     maximumFractionDigits: 0,
   }).format(amount);
+}
+
+export function getCompareAtSavings(
+  priceIdr: number,
+  compareAtPriceIdr?: number | null
+): { compareAtIdr: number; savingsIdr: number; percentOff: number } | null {
+  if (
+    !Number.isFinite(priceIdr) ||
+    priceIdr <= 0 ||
+    typeof compareAtPriceIdr !== "number" ||
+    !Number.isFinite(compareAtPriceIdr) ||
+    compareAtPriceIdr <= priceIdr
+  ) {
+    return null;
+  }
+  const savingsIdr = compareAtPriceIdr - priceIdr;
+  const percentOff = Math.round((savingsIdr / compareAtPriceIdr) * 100);
+  if (savingsIdr <= 0 || percentOff <= 0) return null;
+  return { compareAtIdr: compareAtPriceIdr, savingsIdr, percentOff };
 }
 
 export function getBillingCycleLabel(

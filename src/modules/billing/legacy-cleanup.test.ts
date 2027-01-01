@@ -164,10 +164,12 @@ describe("Personal legacy business model & Studio removal regressions", () => {
     expect(STARTER_TEMPLATE_OPTIONS.every((t) => t.tier === "free")).toBe(true);
     expect(TEMPLATE_CATALOG.find((t) => t.key === "editorial-gold")?.tier).toBe("free");
 
-    // Package prices & historical standard archive untouched
-    expect(DEFAULT_PACKAGES.find((p) => p.code === "basic")?.priceIdr).toBe(49000);
+    // Updated Personal retail pricing (migration 053) & historical standard archive untouched
+    expect(DEFAULT_PACKAGES.find((p) => p.code === "basic")?.priceIdr).toBe(79000);
+    expect(DEFAULT_PACKAGES.find((p) => p.code === "basic")?.compareAtPriceIdr).toBe(129000);
     expect(DEFAULT_PACKAGES.find((p) => p.code === "premium")?.priceIdr).toBe(89000);
-    expect(DEFAULT_PACKAGES.find((p) => p.code === "renewal-12m")?.priceIdr).toBe(29000);
+    expect(DEFAULT_PACKAGES.find((p) => p.code === "renewal-12m")?.priceIdr).toBe(39000);
+    expect(DEFAULT_PACKAGES.find((p) => p.code === "renewal-12m")?.compareAtPriceIdr).toBe(59000);
     expect(DEFAULT_PACKAGES.find((p) => p.code === "standard")?.isActive).toBe(false);
     expect(DEFAULT_PACKAGES.find((p) => p.code === "standard")?.priceIdr).toBe(149000);
 

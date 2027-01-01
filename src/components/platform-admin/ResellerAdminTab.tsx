@@ -121,6 +121,7 @@ export function ResellerAdminTab() {
   const [pkgDescription, setPkgDescription] = useState("");
   const [pkgPoints, setPkgPoints] = useState("1");
   const [pkgPriceIdr, setPkgPriceIdr] = useState("0");
+  const [pkgComparePriceIdr, setPkgComparePriceIdr] = useState("");
   const [pkgSortOrder, setPkgSortOrder] = useState("10");
   const [pkgIsActive, setPkgIsActive] = useState(true);
 
@@ -319,6 +320,7 @@ export function ResellerAdminTab() {
     setPkgDescription("");
     setPkgPoints("1");
     setPkgPriceIdr("0");
+    setPkgComparePriceIdr("");
     setPkgSortOrder(String((packages.length + 1) * 10));
     setPkgIsActive(true);
     setShowPkgForm(true);
@@ -331,6 +333,11 @@ export function ResellerAdminTab() {
     setPkgDescription(pkg.description);
     setPkgPoints(String(pkg.points));
     setPkgPriceIdr(String(pkg.priceIdr));
+    setPkgComparePriceIdr(
+      typeof pkg.compareAtPriceIdr === "number" && pkg.compareAtPriceIdr > 0
+        ? String(pkg.compareAtPriceIdr)
+        : ""
+    );
     setPkgSortOrder(String(pkg.sortOrder));
     setPkgIsActive(pkg.isActive);
     setShowPkgForm(true);
@@ -340,6 +347,8 @@ export function ResellerAdminTab() {
     e.preventDefault();
     const parsedPoints = Math.trunc(Number(pkgPoints));
     const parsedPrice = Math.trunc(Number(pkgPriceIdr));
+    const rawCompare = pkgComparePriceIdr.trim();
+    const parsedCompare = rawCompare === "" ? null : Math.trunc(Number(rawCompare));
     const parsedSort = Math.trunc(Number(pkgSortOrder) || 10);
 
     setBusyId("save-package");
@@ -356,6 +365,10 @@ export function ResellerAdminTab() {
           description: pkgDescription.trim() || undefined,
           points: parsedPoints,
           priceIdr: parsedPrice,
+          compareAtPriceIdr:
+            parsedCompare !== null && Number.isFinite(parsedCompare) && parsedCompare >= 0
+              ? parsedCompare
+              : null,
           isActive: pkgIsActive,
           sortOrder: parsedSort,
         }),
@@ -621,7 +634,7 @@ export function ResellerAdminTab() {
                 />
               </label>
             </div>
-            <div className="grid sm:grid-cols-3 gap-4 items-end">
+            <div className="grid sm:grid-cols-4 gap-4 items-end">
               <label className="block space-y-1 sm:col-span-2">
                 <span className="font-body text-xs text-[var(--text-secondary)]">
                   Keterangan (Opsional)
@@ -633,6 +646,20 @@ export function ResellerAdminTab() {
                   onChange={(e) => setPkgDescription(e.target.value)}
                   placeholder="Keterangan singkat paket poin"
                   className="input-box"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="font-body text-xs text-[var(--text-secondary)]">
+                  Harga Coret (Opsional)
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  step={1000}
+                  value={pkgComparePriceIdr}
+                  onChange={(e) => setPkgComparePriceIdr(e.target.value)}
+                  placeholder="Kosongkan jika tidak ada"
+                  className="input-box tabular-nums"
                 />
               </label>
               <label className="block space-y-1">
@@ -709,6 +736,13 @@ export function ResellerAdminTab() {
                       {formatPoints(pkg.points)}
                     </td>
                     <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">
+                      {typeof pkg.compareAtPriceIdr === "number" &&
+                        pkg.compareAtPriceIdr > pkg.priceIdr &&
+                        pkg.priceIdr > 0 && (
+                          <span className="block text-xs text-[var(--text-tertiary)] line-through">
+                            {formatIdr(pkg.compareAtPriceIdr)}
+                          </span>
+                        )}
                       {pkg.priceIdr > 0 ? formatIdr(pkg.priceIdr) : "Hubungi Admin"}
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">

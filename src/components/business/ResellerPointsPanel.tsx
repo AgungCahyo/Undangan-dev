@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Coins, CreditCard, ExternalLink, RefreshCw, RotateCw, Send, ShieldAlert, ShoppingBag } from "lucide-react";
-import { formatIdr } from "@/src/modules/billing/packages-catalog";
+import { formatIdr, getCompareAtSavings } from "@/src/modules/billing/packages-catalog";
 import {
   RESELLER_POINT_ENTRY_LABELS,
   RESELLER_PUBLICATION_MONTHS,
@@ -517,6 +517,19 @@ export function ResellerPointsPanel({
                     <h3 className="text-base font-semibold text-[var(--ws-text)]">
                       {pkg.name}
                     </h3>
+                    {(() => {
+                      const savings = getCompareAtSavings(pkg.priceIdr, pkg.compareAtPriceIdr);
+                      return savings ? (
+                        <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                          <span className="text-xs text-[var(--ws-text-muted)] line-through tabular-nums">
+                            {formatIdr(savings.compareAtIdr)}
+                          </span>
+                          <span className="text-xs font-semibold text-[var(--status-success)] tabular-nums">
+                            Hemat {savings.percentOff}%
+                          </span>
+                        </div>
+                      ) : null;
+                    })()}
                     <p className="text-2xl font-semibold tracking-[-0.02em] tabular-nums text-[var(--ws-text)]">
                       {pkg.priceIdr > 0 ? formatIdr(pkg.priceIdr) : "Hubungi Admin"}
                     </p>

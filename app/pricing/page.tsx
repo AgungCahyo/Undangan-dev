@@ -7,6 +7,7 @@ import { listActivePackages } from "@/src/modules/billing/supabase-billing";
 import {
   formatIdr,
   getBillingCycleLabel,
+  getCompareAtSavings,
   isCustomerVisiblePackage,
   type PackageCatalogItem,
 } from "@/src/modules/billing/packages-catalog";
@@ -118,6 +119,21 @@ function PlanLedger({ pkg }: { pkg: PackageCatalogItem }) {
 
       <div className="py-4 sm:py-6 border-b border-[var(--ws-border-subtle)] flex flex-wrap items-baseline justify-between gap-4">
         <div>
+          {(() => {
+            const savings = isFree
+              ? null
+              : getCompareAtSavings(pkg.priceIdr, pkg.compareAtPriceIdr);
+            return savings ? (
+              <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                <span className="text-sm text-[var(--ws-text-muted)] line-through tabular-nums">
+                  {formatIdr(savings.compareAtIdr)}
+                </span>
+                <span className="text-xs font-semibold text-[var(--status-success)] tabular-nums">
+                  Hemat {savings.percentOff}%
+                </span>
+              </div>
+            ) : null;
+          })()}
           <p className="text-3xl sm:text-4xl font-semibold tracking-[-0.025em] text-[var(--ws-text)] tabular-nums leading-none">
             {formatIdr(pkg.priceIdr)}
           </p>
@@ -208,6 +224,19 @@ function AddonLedgerRow({ pkg }: { pkg: PackageCatalogItem }) {
 
       <div className="flex flex-col sm:flex-row md:flex-col items-start sm:items-center md:items-end gap-3 shrink-0">
         <div className="md:text-right">
+          {(() => {
+            const savings = getCompareAtSavings(pkg.priceIdr, pkg.compareAtPriceIdr);
+            return savings ? (
+              <div className="flex flex-wrap items-center md:justify-end gap-2 mb-0.5">
+                <span className="text-xs text-[var(--ws-text-muted)] line-through tabular-nums">
+                  {formatIdr(savings.compareAtIdr)}
+                </span>
+                <span className="text-xs font-semibold text-[var(--status-success)] tabular-nums">
+                  Hemat {savings.percentOff}%
+                </span>
+              </div>
+            ) : null;
+          })()}
           <p className="text-2xl font-semibold text-[var(--ws-text)] tabular-nums">
             {formatIdr(pkg.priceIdr)}
           </p>

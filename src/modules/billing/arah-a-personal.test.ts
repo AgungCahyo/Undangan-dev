@@ -435,15 +435,16 @@ describe("Arah A regression matrix — Personal Lama, Personal Baru, and Reselle
     });
   });
 
-  describe("2) Personal Baru — single Rp49k plan, bundled checkout, idempotency, and split quotas", () => {
-    it("exposes single Personal plan (Rp49k, 200 MB) and adds subtle KalaNikah branding on public render", () => {
+  describe("2) Personal Baru — single Rp79k plan (coret Rp129k), bundled checkout, idempotency, and split quotas", () => {
+    it("exposes single Personal plan (Rp79k, compare-at Rp129k, 200 MB) and adds subtle KalaNikah branding on public render", () => {
       const visiblePaidPlans = DEFAULT_PACKAGES.filter(
         (p) => p.kind === "plan" && p.priceIdr > 0 && isCustomerVisiblePackage(p)
       );
       expect(visiblePaidPlans).toHaveLength(1);
       expect(visiblePaidPlans[0]!.code).toBe("basic");
       expect(visiblePaidPlans[0]!.name).toBe("Paket Personal");
-      expect(visiblePaidPlans[0]!.priceIdr).toBe(49000);
+      expect(visiblePaidPlans[0]!.priceIdr).toBe(79000);
+      expect(visiblePaidPlans[0]!.compareAtPriceIdr).toBe(129000);
       expect(visiblePaidPlans[0]!.entitlements.maxStorageMb).toBe(PERSONAL_INVITATION_STORAGE_MB);
       expect(visiblePaidPlans[0]!.entitlements.removeBranding).toBe(false);
 
@@ -472,7 +473,7 @@ describe("Arah A regression matrix — Personal Lama, Personal Baru, and Reselle
       if (!created.ok) return;
       expect(created.data.reused).toBe(false);
       expect(created.data.order.packageCode).toBe("basic");
-      expect(created.data.order.finalAmountIdr).toBe(94000);
+      expect(created.data.order.finalAmountIdr).toBe(148000);
       expect(created.data.order.bundledAddonCodes).toEqual(["addon-photobooth-bundle"]);
       expect(db.tables.orders).toHaveLength(1);
 

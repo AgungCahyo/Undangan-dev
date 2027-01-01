@@ -106,6 +106,16 @@ export function PlatformAdminClient({
   const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>(() =>
     Object.fromEntries(initialOverview.packages.map((p) => [p.code, String(p.priceIdr)]))
   );
+  const [compareDrafts, setCompareDrafts] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      initialOverview.packages.map((p) => [
+        p.code,
+        typeof p.compareAtPriceIdr === "number" && p.compareAtPriceIdr > 0
+          ? String(p.compareAtPriceIdr)
+          : "",
+      ])
+    )
+  );
   const [feedback, setFeedback] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
   const refreshOverview = async () => {
@@ -116,6 +126,16 @@ export function PlatformAdminClient({
       if (!res.ok) throw new Error(json.error || "Gagal memuat ulang data.");
       setOverview(json);
       setPriceDrafts(Object.fromEntries(json.packages.map((p) => [p.code, String(p.priceIdr)])));
+      setCompareDrafts(
+        Object.fromEntries(
+          json.packages.map((p) => [
+            p.code,
+            typeof p.compareAtPriceIdr === "number" && p.compareAtPriceIdr > 0
+              ? String(p.compareAtPriceIdr)
+              : "",
+          ])
+        )
+      );
     } catch (err) {
       const msg = getErrorMessage(err, "Gagal memuat ulang data.");
       setFeedback({ kind: "err", text: msg });
@@ -174,13 +194,25 @@ export function PlatformAdminClient({
       toast.error(msg);
       return;
     }
+    const rawCompare = (compareDrafts[pkg.code] ?? "").trim();
+    const parsedCompare = rawCompare === "" ? null : Number(rawCompare);
+    if (parsedCompare !== null && (!Number.isFinite(parsedCompare) || parsedCompare < 0)) {
+      const msg = "Harga coret harus kosong atau angka >= 0.";
+      setFeedback({ kind: "err", text: msg });
+      toast.error(msg);
+      return;
+    }
     setBusyId(pkg.code);
     setFeedback(null);
     try {
       const res = await fetch("/api/platform-admin/packages", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: pkg.code, priceIdr: Math.round(parsedPrice) }),
+        body: JSON.stringify({
+          code: pkg.code,
+          priceIdr: Math.round(parsedPrice),
+          compareAtPriceIdr: parsedCompare === null ? null : Math.round(parsedCompare),
+        }),
       });
       const json = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) throw new Error(json.error || "Gagal memperbarui paket.");
@@ -568,6 +600,7 @@ export function PlatformAdminClient({
                   <th className="px-4 py-3 font-normal">Kode</th>
                   <th className="px-4 py-3 font-normal">Nama Paket</th>
                   <th className="px-4 py-3 font-normal">Jenis</th>
+                  <th className="px-4 py-3 font-normal text-right">Harga Coret (IDR)</th>
                   <th className="px-4 py-3 font-normal text-right">Harga (IDR)</th>
                   <th className="px-4 py-3 font-normal text-right">Simpan</th>
                 </tr>
@@ -584,6 +617,18 @@ export function PlatformAdminClient({
                     </td>
                     <td className="px-4 py-3 text-xs text-[var(--text-secondary)] whitespace-nowrap">
                       {pkg.kind === "addon" ? "Layanan Tambahan" : "Paket Utama"}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <input
+                        type="number"
+                        min={0}
+                        placeholder="Opsional"
+                        value={compareDrafts[pkg.code] ?? ""}
+                        onChange={(e) =>
+                          setCompareDrafts((prev) => ({ ...prev, [pkg.code]: e.target.value }))
+                        }
+                        className="input-editorial !w-36 ml-auto text-right tabular-nums"
+                      />
                     </td>
                     <td className="px-4 py-3 text-right">
                       <input

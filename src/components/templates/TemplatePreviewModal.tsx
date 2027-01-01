@@ -1,10 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowRight, Monitor, Smartphone, Tablet, X } from "lucide-react";
 import { stopAllActiveAudio } from "@/src/lib/audio-coordinator";
 import { LoadingRows } from "@/src/components/ui/primitives";
+import { useOverlayBehavior } from "@/src/hooks/useOverlayBehavior";
+import {
+  BACKDROP_VARIANTS,
+  MOTION_DURATION,
+  MOTION_EASE,
+  MOTION_REDUCED_TRANSITION,
+} from "@/src/lib/motion";
 import type { TemplateCatalogItem } from "@/src/modules/invitations/templates-catalog";
 import type { PublicTemplateSummary } from "./TemplateCatalogCard";
 
@@ -20,14 +28,7 @@ interface TemplatePreviewModalProps {
   useTemplateLabel?: string;
 }
 
-function getFocusableElements(container: HTMLElement | null): HTMLElement[] {
-  if (!container) return [];
-  return Array.from(
-    container.querySelectorAll<HTMLElement>(
-      'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
-    )
-  ).filter((el) => !el.hasAttribute("aria-hidden") && el.offsetParent !== null);
-}
+
 
 /**
  * In-context modal preview reusing the single canonical DocumentRenderer.
@@ -48,11 +49,10 @@ export function TemplatePreviewModal({
     error: boolean;
   } | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  const previousFocusRef = useRef<HTMLElement | null>(null);
-  const onCloseRef = useRef(onClose);
-
-  useEffect(() => {
-    onCloseRef.current = onClose;
+  const prefersReduced = useReducedMotion();
+  const handleOverlayClose = useCallback(() => {
+    stopAllActiveAudio({ resetTime: true });
+    onClose();
   }, [onClose]);
 
   const activeSlug = template?.slug ?? null;
@@ -78,91 +78,70 @@ export function TemplatePreviewModal({
     };
   }, [activeSlug]);
 
-  useEffect(() => {
-    if (!activeSlug) return;
+  useOverlayBehavior({
+    open: Boolean(activeSlug),
+    containerRef: panelRef,
+    onClose: handleOverlayClose,
+    dismissible: true,
+    lockScroll: true,
+    trapFocus: true,
+    autoFocus: true,
+  });
 
-    previousFocusRef.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+  const isCurrentLoaded = template ? loadedState?.slug === template.slug : false;
+  const catalogItem = isCurrentLoaded ? loadedState?.item ?? null : null;
+  const loadError = isCurrentLoaded && Boolean(loadedState?.error);
 
-    const focusTimer = window.setTimeout(() => {
-      const focusables = getFocusableElements(panelRef.current);
-      if (focusables.length > 0) {
-        focusables[0]!.focus();
-      } else {
-        panelRef.current?.focus();
-      }
-    }, 0);
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        stopAllActiveAudio({ resetTime: true });
-        onCloseRef.current();
-        return;
-      }
-      if (e.key === "Tab") {
-        const focusables = getFocusableElements(panelRef.current);
-        if (focusables.length === 0) return;
-        const first = focusables[0]!;
-        const last = focusables[focusables.length - 1]!;
-        if (e.shiftKey) {
-          if (document.activeElement === first || !panelRef.current?.contains(document.activeElement)) {
-            e.preventDefault();
-            last.focus();
-          }
-        } else if (
-          document.activeElement === last ||
-          !panelRef.current?.contains(document.activeElement)
-        ) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      window.clearTimeout(focusTimer);
-      window.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = prevOverflow;
-      stopAllActiveAudio({ resetTime: true });
-      previousFocusRef.current?.focus();
-    };
-  }, [activeSlug]);
-
-  if (!template) return null;
-
-  const isCurrentLoaded = loadedState?.slug === template.slug;
-  const catalogItem = isCurrentLoaded ? loadedState.item : null;
-  const loadError = isCurrentLoaded && loadedState.error;
-
-  const handleClose = () => {
-    stopAllActiveAudio({ resetTime: true });
-    onClose();
-  };
+  const handleClose = handleOverlayClose;
 
   const handleUse = () => {
+    if (!template) return;
     stopAllActiveAudio({ resetTime: true });
     onUseTemplate(template);
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Pratinjau template ${template.label}`}
-      className="fixed inset-0 z-[70] bg-black/70 flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] px-0 sm:p-4 md:p-6"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) handleClose();
-      }}
-    >
-      <div
-        ref={panelRef}
-        tabIndex={-1}
-        className="w-full max-w-6xl mx-auto flex-1 min-h-0 bg-[var(--bg-elevated)] border-0 sm:border border-[var(--border)] flex flex-col overflow-hidden shadow-xl focus:outline-none"
-      >
+    <AnimatePresence>
+      {template ? (
+        <motion.div
+          key="template-preview-backdrop"
+          variants={BACKDROP_VARIANTS}
+          initial="hidden"
+          animate="visible"
+          exit="exit"
+          transition={prefersReduced ? MOTION_REDUCED_TRANSITION : undefined}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Pratinjau template ${template.label}`}
+          className={`fixed inset-0 z-[70] bg-black/70 flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] px-0 sm:p-4 md:p-6 ${
+            prefersReduced ? "" : "backdrop-blur-[3px]"
+          }`}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) handleClose();
+          }}
+        >
+          <motion.div
+            ref={panelRef}
+            tabIndex={-1}
+            initial={{ opacity: 0, scale: prefersReduced ? 1 : 0.98, y: prefersReduced ? 0 : 14 }}
+            animate={{
+              opacity: 1,
+              scale: 1,
+              y: 0,
+              transition: prefersReduced
+                ? MOTION_REDUCED_TRANSITION
+                : { duration: MOTION_DURATION.base, ease: MOTION_EASE.emphasis },
+            }}
+            exit={{
+              opacity: 0,
+              scale: prefersReduced ? 1 : 0.985,
+              y: prefersReduced ? 0 : 10,
+              transition: prefersReduced
+                ? MOTION_REDUCED_TRANSITION
+                : { duration: MOTION_DURATION.fast, ease: MOTION_EASE.exit },
+            }}
+            className="w-full max-w-6xl mx-auto flex-1 min-h-0 bg-[var(--bg-elevated)] border-0 sm:border border-[var(--border)] flex flex-col overflow-hidden shadow-xl focus:outline-none"
+          >
         <header className="shrink-0 px-3 sm:px-5 py-2.5 sm:py-3 border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 sm:gap-3 bg-[var(--bg-elevated)]">
           <div className="min-w-0 flex-1">
             <h2 className="font-display text-lg sm:text-xl leading-tight truncate text-[var(--text-primary)]">
@@ -299,7 +278,9 @@ export function TemplatePreviewModal({
             </div>
           )}
         </div>
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      ) : null}
+    </AnimatePresence>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { BookOpen, Check, Heart, Layers, Search, Sparkles, X } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Check, Heart, Layers, Search, Sparkles } from "lucide-react";
 import {
   CONTENT_CATEGORIES,
   COPY_PACKS,
@@ -10,7 +10,7 @@ import {
   type ContentLibraryEntry,
   type CopyPack,
 } from "@/src/modules/content-library/catalog";
-import { acquireBodyScrollLock } from "@/src/features/photobooth/utils/scroll-lock";
+import { ModalDialog } from "@/src/components/ui/primitives";
 
 const FAVORITES_STORAGE_KEY = "kalanikah.content-library.favorites.v1";
 
@@ -55,7 +55,6 @@ interface ContentLibrarySheetProps {
  * Safe for personal users, resellers, and invited partner links without exposing any internal billing data.
  */
 export function ContentLibrarySheet(props: ContentLibrarySheetProps) {
-  if (!props.open) return null;
   return <ContentLibrarySheetBody {...props} />;
 }
 
@@ -81,22 +80,6 @@ function ContentLibrarySheetBody({
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(() => readFavoriteIds());
   const [previewPack, setPreviewPack] = useState<CopyPack | null>(null);
   const [pendingApplyPack, setPendingApplyPack] = useState<CopyPack | null>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const releaseScrollLock = acquireBodyScrollLock();
-    const previouslyFocused =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      releaseScrollLock();
-      previouslyFocused?.focus({ preventScroll: true });
-    };
-  }, [open, onClose]);
 
   const visibleCategories = useMemo(() => {
     if (!allowedCategories || allowedCategories.length === 0) return CONTENT_CATEGORIES;
@@ -137,43 +120,21 @@ function ContentLibrarySheetBody({
     onClose();
   };
 
-  if (!open) return null;
-
   return (
-    <div
-      className="kn-workspace fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 p-0 sm:p-4 backdrop-blur-[2px]"
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+    <ModalDialog
+      open={open}
+      onClose={onClose}
+      title={title}
+      description={subtitle}
+      size="lg"
+      presentation="auto"
+      snapPoints={["compact", "expanded", "fullscreen"]}
+      initialSnap="expanded"
+      ariaLabel={title}
+      panelClassName="kn-workspace bg-[var(--ws-surface)]"
+      bodyClassName="!p-0 flex flex-col overflow-hidden"
     >
-      <div className="ws-card w-full max-w-2xl max-h-[88dvh] sm:max-h-[84dvh] rounded-t-3xl sm:rounded-2xl flex flex-col overflow-hidden bg-[var(--ws-surface)]">
-        {/* Grab handle on mobile */}
-        <div className="sm:hidden pt-2 flex justify-center shrink-0" aria-hidden="true">
-          <span className="h-1 w-10 rounded-full bg-[var(--ws-border)]" />
-        </div>
-        {/* Header */}
-        <div className="px-4 sm:px-5 pt-3 sm:pt-4 pb-3 border-b border-[var(--ws-border-subtle)] flex items-start justify-between gap-3 shrink-0">
-          <div className="space-y-0.5 min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--ws-soft)] text-[var(--ws-accent)] shrink-0">
-                <BookOpen size={16} aria-hidden="true" />
-              </span>
-              <h2 className="text-lg font-semibold text-[var(--ws-text)] truncate">{title}</h2>
-            </div>
-            <p className="text-xs sm:text-sm text-[var(--ws-text-secondary)]">{subtitle}</p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Tutup pilihan kata-kata"
-            className="inline-flex items-center justify-center h-11 w-11 rounded-xl border border-[var(--ws-border)] text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)] hover:text-[var(--ws-text)] shrink-0"
-          >
-            <X size={18} aria-hidden="true" />
-          </button>
-        </div>
+      <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
 
         {/* Mode switch */}
         {showCopyPacks && onSelectCopyPack && (
@@ -499,6 +460,6 @@ function ContentLibrarySheetBody({
           </div>
         )}
       </div>
-    </div>
+    </ModalDialog>
   );
 }

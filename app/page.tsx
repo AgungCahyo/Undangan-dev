@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { PublicHeader } from "@/src/components/public/PublicHeader";
 import { PublicFooter } from "@/src/components/public/PublicFooter";
+import { FaqAccordion } from "@/src/components/public/FaqAccordion";
 import {
   TEMPLATE_CATALOG,
   TEMPLATE_CATEGORY_LABELS,
@@ -679,24 +680,7 @@ export default async function KalaNikahHomePage() {
               </h2>
             </div>
 
-            <div className="ws-card overflow-hidden divide-y divide-[var(--ws-border-subtle)]">
-              {FAQ_ITEMS.map((item) => (
-                <details key={item.q} className="group px-5 sm:px-6">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 min-h-[56px] text-sm sm:text-base font-medium text-[var(--ws-text)] hover:text-[var(--accent-text)] transition-colors">
-                    <span>{item.q}</span>
-                    <span
-                      aria-hidden="true"
-                      className="text-xl font-light text-[var(--ws-text-muted)] shrink-0 transition-transform duration-200 group-open:rotate-45"
-                    >
-                      +
-                    </span>
-                  </summary>
-                  <p className="pb-5 text-sm text-[var(--ws-text-secondary)] leading-relaxed max-w-[66ch]">
-                    {item.a}
-                  </p>
-                </details>
-              ))}
-            </div>
+            <FaqAccordion items={FAQ_ITEMS} />
           </div>
         </section>
 

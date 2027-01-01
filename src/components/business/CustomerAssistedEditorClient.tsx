@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   AlertTriangle,
   BookOpen,
@@ -43,6 +44,13 @@ import type {
 } from "@/src/modules/guests/types";
 import { useToast } from "@/src/components/ui/Toast";
 import { LoadingRows } from "@/src/components/ui/primitives";
+import { useOverlayBehavior } from "@/src/hooks/useOverlayBehavior";
+import {
+  BACKDROP_VARIANTS,
+  MOTION_DURATION,
+  MOTION_EASE,
+  MOTION_REDUCED_TRANSITION,
+} from "@/src/lib/motion";
 import { UnifiedGuestWorkspace } from "@/src/components/guests/UnifiedGuestWorkspace";
 import { GuestMessagePanel } from "@/src/components/guests/GuestMessagePanel";
 import {
@@ -415,6 +423,8 @@ export function CustomerAssistedEditorClient({
   const [submittingHandoff, setSubmittingHandoff] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewScreen, setPreviewScreen] = useState<"cover" | "content">("content");
+  const prefersReduced = useReducedMotion();
+  const previewPanelRef = useRef<HTMLDivElement>(null);
   const mountedRef = useRef(true);
   const saveInFlightRef = useRef(false);
 
@@ -424,14 +434,17 @@ export function CustomerAssistedEditorClient({
     return mergeAssistedFieldsIntoDocument(initialDocument, fields, media);
   }, [initialDocument, previewOpen, showInlinePreview, fields, media]);
 
-  useEffect(() => {
-    if (!previewOpen) return;
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setPreviewOpen(false);
-    };
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [previewOpen]);
+  const handleClosePreview = useCallback(() => setPreviewOpen(false), []);
+
+  useOverlayBehavior({
+    open: Boolean(previewOpen && previewDocument),
+    containerRef: previewPanelRef,
+    onClose: handleClosePreview,
+    dismissible: true,
+    lockScroll: true,
+    trapFocus: true,
+    autoFocus: true,
+  });
 
   // Standalone message template state (when client has message_edit without guests_read)
   const [standaloneTemplate, setStandaloneTemplate] = useState(DEFAULT_INVITATION_MESSAGE_TEMPLATE);
@@ -2028,71 +2041,102 @@ export function CustomerAssistedEditorClient({
         onSelectCopyPack={handleSelectCopyPack}
       />
 
-      {previewOpen && previewDocument ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Pratinjau langsung undangan"
-          className="fixed inset-0 z-50 flex flex-col bg-black/65 backdrop-blur-[2px] p-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-6"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setPreviewOpen(false);
-          }}
-        >
-          <div className="mx-auto w-full max-w-md flex-1 min-h-0 flex flex-col rounded-2xl bg-[var(--ws-surface)] overflow-hidden shadow-2xl">
-            <div className="shrink-0 flex items-center justify-between gap-2 px-4 py-3 border-b border-[var(--ws-border-subtle)] bg-[var(--ws-surface)]">
-              <div className="inline-flex rounded-[10px] bg-[var(--ws-soft)] p-0.5">
+      <AnimatePresence>
+        {previewOpen && previewDocument ? (
+          <motion.div
+            key="client-preview-backdrop"
+            variants={BACKDROP_VARIANTS}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            transition={prefersReduced ? MOTION_REDUCED_TRANSITION : undefined}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Pratinjau langsung undangan"
+            className={`fixed inset-0 z-50 flex flex-col bg-black/65 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-6 ${
+              prefersReduced ? "" : "backdrop-blur-[2px]"
+            }`}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setPreviewOpen(false);
+            }}
+          >
+            <motion.div
+              ref={previewPanelRef}
+              tabIndex={-1}
+              initial={{ opacity: 0, scale: prefersReduced ? 1 : 0.975, y: prefersReduced ? 0 : 16 }}
+              animate={{
+                opacity: 1,
+                scale: 1,
+                y: 0,
+                transition: prefersReduced
+                  ? MOTION_REDUCED_TRANSITION
+                  : { duration: MOTION_DURATION.base, ease: MOTION_EASE.emphasis },
+              }}
+              exit={{
+                opacity: 0,
+                scale: prefersReduced ? 1 : 0.985,
+                y: prefersReduced ? 0 : 12,
+                transition: prefersReduced
+                  ? MOTION_REDUCED_TRANSITION
+                  : { duration: MOTION_DURATION.fast, ease: MOTION_EASE.exit },
+              }}
+              className="mx-auto w-full max-w-md flex-1 min-h-0 flex flex-col rounded-2xl bg-[var(--ws-surface)] overflow-hidden shadow-2xl focus:outline-none"
+            >
+              <div className="shrink-0 flex items-center justify-between gap-2 px-4 py-3 border-b border-[var(--ws-border-subtle)] bg-[var(--ws-surface)]">
+                <div className="inline-flex rounded-[10px] bg-[var(--ws-soft)] p-0.5">
+                  <button
+                    type="button"
+                    aria-pressed={previewScreen === "cover"}
+                    onClick={() => setPreviewScreen("cover")}
+                    className={`min-h-[44px] sm:min-h-0 px-3 py-1.5 rounded-[8px] text-xs font-medium transition-colors ${
+                      previewScreen === "cover"
+                        ? "bg-[var(--ws-surface)] text-[var(--ws-text)] shadow-sm"
+                        : "text-[var(--ws-text-secondary)]"
+                    }`}
+                  >
+                    Sampul
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={previewScreen === "content"}
+                    onClick={() => setPreviewScreen("content")}
+                    className={`min-h-[44px] sm:min-h-0 px-3 py-1.5 rounded-[8px] text-xs font-medium transition-colors ${
+                      previewScreen === "content"
+                        ? "bg-[var(--ws-surface)] text-[var(--ws-text)] shadow-sm"
+                        : "text-[var(--ws-text-secondary)]"
+                    }`}
+                  >
+                    Isi Undangan
+                  </button>
+                </div>
                 <button
                   type="button"
-                  aria-pressed={previewScreen === "cover"}
-                  onClick={() => setPreviewScreen("cover")}
-                  className={`min-h-[44px] sm:min-h-0 px-3 py-1.5 rounded-[8px] text-xs font-medium transition-colors ${
-                    previewScreen === "cover"
-                      ? "bg-[var(--ws-surface)] text-[var(--ws-text)] shadow-sm"
-                      : "text-[var(--ws-text-secondary)]"
-                  }`}
+                  onClick={() => setPreviewOpen(false)}
+                  aria-label="Tutup pratinjau"
+                  className="inline-flex items-center justify-center h-11 w-11 rounded-lg text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)] hover:text-[var(--ws-text)] transition-transform active:scale-95"
                 >
-                  Sampul
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={previewScreen === "content"}
-                  onClick={() => setPreviewScreen("content")}
-                  className={`min-h-[44px] sm:min-h-0 px-3 py-1.5 rounded-[8px] text-xs font-medium transition-colors ${
-                    previewScreen === "content"
-                      ? "bg-[var(--ws-surface)] text-[var(--ws-text)] shadow-sm"
-                      : "text-[var(--ws-text-secondary)]"
-                  }`}
-                >
-                  Isi Undangan
+                  <X size={18} aria-hidden="true" />
                 </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setPreviewOpen(false)}
-                aria-label="Tutup pratinjau"
-                className="inline-flex items-center justify-center h-11 w-11 rounded-lg text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)] hover:text-[var(--ws-text)]"
-              >
-                <X size={18} aria-hidden="true" />
-              </button>
-            </div>
-            <div className="flex-1 min-h-0 overflow-y-auto bg-[var(--bg-primary)]">
-              <DocumentRenderer
-                key={`client-preview-${previewScreen}`}
-                document={previewDocument}
-                invitationSlug={invitationSlug || "pratinjau"}
-                guestName="Tamu Undangan"
-                photoBoothPlacement="outside"
-                renderMode="preview"
-                previewViewport="mobile"
-                showHiddenSections={false}
-                skipOpening={previewScreen === "content"}
-                isPreview
-                containedInFrame
-              />
-            </div>
-          </div>
-        </div>
-      ) : null}
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-[var(--bg-primary)]">
+                <DocumentRenderer
+                  key={`client-preview-${previewScreen}`}
+                  document={previewDocument}
+                  invitationSlug={invitationSlug || "pratinjau"}
+                  guestName="Tamu Undangan"
+                  photoBoothPlacement="outside"
+                  renderMode="preview"
+                  previewViewport="mobile"
+                  showHiddenSections={false}
+                  skipOpening={previewScreen === "content"}
+                  isPreview
+                  containedInFrame
+                />
+              </div>
+            </motion.div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }

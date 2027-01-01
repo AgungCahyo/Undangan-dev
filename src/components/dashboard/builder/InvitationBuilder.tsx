@@ -3,6 +3,7 @@
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   AlertCircle,
   ArrowLeft,
@@ -43,7 +44,13 @@ import { stopAllActiveAudio } from "@/src/lib/audio-coordinator";
 import { resolvePreviewImageUrl } from "@/src/lib/image-optimization";
 import { LoadingRows } from "@/src/components/ui/primitives";
 import { useToast } from "@/src/components/ui/Toast";
-import { acquireBodyScrollLock } from "@/src/features/photobooth/utils/scroll-lock";
+import { useOverlayBehavior } from "@/src/hooks/useOverlayBehavior";
+import {
+  BACKDROP_VARIANTS,
+  MOTION_DURATION,
+  MOTION_EASE,
+  MOTION_REDUCED_TRANSITION,
+} from "@/src/lib/motion";
 
 export type AutosaveState = "idle" | "pending" | "saving" | "saved" | "error" | "conflict";
 import { GuidedWeddingStudio } from "./GuidedWeddingStudio";
@@ -421,32 +428,31 @@ export function InvitationBuilder({
     };
   }, [step, templatePreviewId, showQuickPreviewModal]);
 
-  useEffect(() => {
-    if (!templatePreviewId && !showQuickPreviewModal) return;
-    const releaseScrollLock = acquireBodyScrollLock();
-    const previouslyFocused =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const rafId = requestAnimationFrame(() => {
-      if (templatePreviewId) {
-        templateModalCloseRef.current?.focus();
-      } else if (showQuickPreviewModal) {
-        quickPreviewCloseRef.current?.focus();
-      }
-    });
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setTemplatePreviewId(null);
-        setShowQuickPreviewModal(false);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      cancelAnimationFrame(rafId);
-      window.removeEventListener("keydown", handleKeyDown);
-      releaseScrollLock();
-      previouslyFocused?.focus();
-    };
-  }, [templatePreviewId, showQuickPreviewModal]);
+  const prefersReduced = useReducedMotion();
+  const templateModalPanelRef = useRef<HTMLDivElement>(null);
+  const quickPreviewPanelRef = useRef<HTMLDivElement>(null);
+  const handleCloseTemplatePreview = useCallback(() => setTemplatePreviewId(null), []);
+  const handleCloseQuickPreview = useCallback(() => setShowQuickPreviewModal(false), []);
+
+  useOverlayBehavior({
+    open: Boolean(templatePreviewId),
+    containerRef: templateModalPanelRef,
+    onClose: handleCloseTemplatePreview,
+    dismissible: true,
+    lockScroll: true,
+    trapFocus: true,
+    autoFocus: true,
+  });
+
+  useOverlayBehavior({
+    open: showQuickPreviewModal,
+    containerRef: quickPreviewPanelRef,
+    onClose: handleCloseQuickPreview,
+    dismissible: true,
+    lockScroll: true,
+    trapFocus: true,
+    autoFocus: true,
+  });
 
   const clientOrigin = useSyncExternalStore(
     subscribeOriginNoop,
@@ -769,35 +775,53 @@ export function InvitationBuilder({
               />
             </div>
 
-            {mobileStepMenuOpen && (
-              <div
-                id="builder-mobile-step-list"
-                className="border-t border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] px-3 py-2.5 grid grid-cols-2 gap-2"
-              >
-                {activeSteps.map((item) => {
-                  const active = effectiveStep === item.id;
-                  const passed = item.stepNum < stepIndex + 1;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      aria-current={active ? "step" : undefined}
-                      onClick={() => goToStep(item.id)}
-                      className={`min-h-[44px] px-3 rounded-xl flex items-center gap-2 border text-left text-xs transition-colors ${
-                        active
-                          ? "border-[var(--ws-primary)] bg-[var(--ws-primary)] text-white font-semibold"
-                          : passed
-                            ? "border-[var(--ws-accent)]/40 bg-[var(--ws-accent-soft)] text-[var(--ws-text)] font-medium"
-                            : "border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] text-[var(--ws-text-secondary)]"
-                      }`}
-                    >
-                      <span className="tabular-nums text-xs opacity-80">{item.stepNum}.</span>
-                      <span className="truncate">{item.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+            <AnimatePresence initial={false}>
+              {mobileStepMenuOpen ? (
+                <motion.div
+                  key="builder-mobile-step-list"
+                  id="builder-mobile-step-list"
+                  initial={{ opacity: 0, y: prefersReduced ? 0 : -6 }}
+                  animate={{
+                    opacity: 1,
+                    y: 0,
+                    transition: prefersReduced
+                      ? MOTION_REDUCED_TRANSITION
+                      : { duration: MOTION_DURATION.fast, ease: MOTION_EASE.emphasis },
+                  }}
+                  exit={{
+                    opacity: 0,
+                    y: prefersReduced ? 0 : -6,
+                    transition: prefersReduced
+                      ? MOTION_REDUCED_TRANSITION
+                      : { duration: MOTION_DURATION.fast, ease: MOTION_EASE.exit },
+                  }}
+                  className="border-t border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] px-3 py-2.5 grid grid-cols-2 gap-2"
+                >
+                  {activeSteps.map((item) => {
+                    const active = effectiveStep === item.id;
+                    const passed = item.stepNum < stepIndex + 1;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        aria-current={active ? "step" : undefined}
+                        onClick={() => goToStep(item.id)}
+                        className={`min-h-[44px] px-3 rounded-xl flex items-center gap-2 border text-left text-xs transition-all active:scale-[0.98] ${
+                          active
+                            ? "border-[var(--ws-primary)] bg-[var(--ws-primary)] text-white font-semibold"
+                            : passed
+                              ? "border-[var(--ws-accent)]/40 bg-[var(--ws-accent-soft)] text-[var(--ws-text)] font-medium"
+                              : "border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] text-[var(--ws-text-secondary)]"
+                        }`}
+                      >
+                        <span className="tabular-nums text-xs opacity-80">{item.stepNum}.</span>
+                        <span className="truncate">{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
           </div>
         </nav>
       </header>
@@ -1594,14 +1618,47 @@ export function InvitationBuilder({
       </nav>
 
       {/* Template On-Demand Larger Preview Modal */}
-      {templatePreviewId && templatePreviewDoc && templatePreviewMeta && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Pratinjau template ${templatePreviewMeta.sys.displayName}`}
-          className="fixed inset-0 z-[65] bg-black/65 backdrop-blur-[2px] flex flex-col px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-6"
-        >
-          <div className="max-w-5xl w-full mx-auto flex-1 min-h-0 rounded-2xl bg-[var(--ws-surface)] border border-[var(--ws-border)] flex flex-col overflow-hidden shadow-2xl">
+      <AnimatePresence>
+        {templatePreviewId && templatePreviewDoc && templatePreviewMeta ? (
+          <motion.div
+            key="builder-template-preview-backdrop"
+            variants={BACKDROP_VARIANTS}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            transition={prefersReduced ? MOTION_REDUCED_TRANSITION : undefined}
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Pratinjau template ${templatePreviewMeta.sys.displayName}`}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setTemplatePreviewId(null);
+            }}
+            className={`fixed inset-0 z-[65] bg-black/65 flex flex-col px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-6 ${
+              prefersReduced ? "" : "backdrop-blur-[2px]"
+            }`}
+          >
+            <motion.div
+              ref={templateModalPanelRef}
+              tabIndex={-1}
+              initial={{ opacity: 0, scale: prefersReduced ? 1 : 0.975, y: prefersReduced ? 0 : 14 }}
+              animate={{
+                opacity: 1,
+                scale: 1,
+                y: 0,
+                transition: prefersReduced
+                  ? MOTION_REDUCED_TRANSITION
+                  : { duration: MOTION_DURATION.base, ease: MOTION_EASE.emphasis },
+              }}
+              exit={{
+                opacity: 0,
+                scale: prefersReduced ? 1 : 0.985,
+                y: prefersReduced ? 0 : 10,
+                transition: prefersReduced
+                  ? MOTION_REDUCED_TRANSITION
+                  : { duration: MOTION_DURATION.fast, ease: MOTION_EASE.exit },
+              }}
+              className="max-w-5xl w-full mx-auto flex-1 min-h-0 rounded-2xl bg-[var(--ws-surface)] border border-[var(--ws-border)] flex flex-col overflow-hidden shadow-2xl focus:outline-none"
+            >
             <header className="shrink-0 px-3.5 sm:px-5 py-2.5 sm:py-3 border-b border-[var(--ws-border-subtle)] flex items-center justify-between gap-2.5">
               <div className="min-w-0">
                 <p className="text-base sm:text-lg font-semibold text-[var(--ws-text)] truncate leading-tight">
@@ -1732,19 +1789,53 @@ export function InvitationBuilder({
                 </button>
               </footer>
             )}
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
 
       {/* Quick Preview Modal for Tablet / Mobile during Isi Data */}
-      {showQuickPreviewModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Pratinjau undangan sementara"
-          className="fixed inset-0 z-[65] bg-black/60 backdrop-blur-[2px] flex flex-col px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-6"
-        >
-          <div className="max-w-md w-full mx-auto flex-1 min-h-0 rounded-2xl bg-[var(--ws-surface)] border border-[var(--ws-border)] flex flex-col overflow-hidden shadow-2xl">
+      <AnimatePresence>
+        {showQuickPreviewModal ? (
+          <motion.div
+            key="builder-quick-preview-backdrop"
+            variants={BACKDROP_VARIANTS}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            transition={prefersReduced ? MOTION_REDUCED_TRANSITION : undefined}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Pratinjau undangan sementara"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setShowQuickPreviewModal(false);
+            }}
+            className={`fixed inset-0 z-[65] bg-black/60 flex flex-col px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-6 ${
+              prefersReduced ? "" : "backdrop-blur-[2px]"
+            }`}
+          >
+            <motion.div
+              ref={quickPreviewPanelRef}
+              tabIndex={-1}
+              initial={{ opacity: 0, scale: prefersReduced ? 1 : 0.975, y: prefersReduced ? 0 : 14 }}
+              animate={{
+                opacity: 1,
+                scale: 1,
+                y: 0,
+                transition: prefersReduced
+                  ? MOTION_REDUCED_TRANSITION
+                  : { duration: MOTION_DURATION.base, ease: MOTION_EASE.emphasis },
+              }}
+              exit={{
+                opacity: 0,
+                scale: prefersReduced ? 1 : 0.985,
+                y: prefersReduced ? 0 : 10,
+                transition: prefersReduced
+                  ? MOTION_REDUCED_TRANSITION
+                  : { duration: MOTION_DURATION.fast, ease: MOTION_EASE.exit },
+              }}
+              className="max-w-md w-full mx-auto flex-1 min-h-0 rounded-2xl bg-[var(--ws-surface)] border border-[var(--ws-border)] flex flex-col overflow-hidden shadow-2xl focus:outline-none"
+            >
             <header className="shrink-0 px-4 py-3 border-b border-[var(--ws-border-subtle)] flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-[var(--ws-text)] truncate">
@@ -1808,9 +1899,10 @@ export function InvitationBuilder({
                 applyDocumentTheme
               />
             </div>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
 
       {/* Photo Editor Modal */}
       {photoEditorTarget && (
@@ -1836,7 +1928,7 @@ export function InvitationBuilder({
       />
 
       {/* Personal Quick Music & Features Modal */}
-      {!isResellerWorkspace && quickFeaturesOpen && (
+      {!isResellerWorkspace && (
         <PersonalQuickFeaturesModal
           open={quickFeaturesOpen}
           onClose={() => setQuickFeaturesOpen(false)}

@@ -1,17 +1,41 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import {
+  AnimatePresence,
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  animate as motionAnimate,
+} from "motion/react";
 import {
   AlertCircle,
+  AlertTriangle,
   Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Info,
-  AlertTriangle,
   X,
 } from "lucide-react";
-import { acquireBodyScrollLock } from "@/src/features/photobooth/utils/scroll-lock";
+import {
+  BACKDROP_VARIANTS,
+  DIALOG_VARIANTS,
+  MOTION_DURATION,
+  MOTION_EASE,
+  MOTION_REDUCED_TRANSITION,
+  MOTION_SPRING,
+  SHEET_SNAP_FRACTIONS,
+  resolveSheetSnapTarget,
+  type SheetSnapPoint,
+} from "@/src/lib/motion";
+import {
+  useHasMounted,
+  useIsMobileViewport,
+  useOverlayBehavior,
+  useVisualViewportHeight,
+} from "@/src/hooks/useOverlayBehavior";
 
 /* ── Semantic Status Label (Unboxed, never hue-only, zero pill clutter) ── */
 export type StatusTone = "neutral" | "success" | "warning" | "error" | "info" | "accent";
@@ -51,7 +75,9 @@ export function StatusText({
     <span
       className={`inline-flex items-center gap-1.5 font-body text-xs font-medium whitespace-nowrap ${STATUS_STYLE[tone]} ${className}`}
     >
-      {showIcon && Icon ? <Icon size={13} strokeWidth={1.9} aria-hidden="true" className="shrink-0" /> : null}
+      {showIcon && Icon ? (
+        <Icon size={13} strokeWidth={1.9} aria-hidden="true" className="shrink-0" />
+      ) : null}
       <span>{label}</span>
     </span>
   );
@@ -71,6 +97,7 @@ export function InlineFeedback({
   action?: React.ReactNode;
   className?: string;
 }) {
+  const prefersReduced = useReducedMotion();
   const palette =
     kind === "success"
       ? "border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]"
@@ -90,9 +117,17 @@ export function InlineFeedback({
           : Info;
 
   return (
-    <div
+    <motion.div
       role={kind === "error" ? "alert" : "status"}
       aria-live={kind === "error" ? "assertive" : "polite"}
+      initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.99 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -4 }}
+      transition={
+        prefersReduced
+          ? MOTION_REDUCED_TRANSITION
+          : { duration: MOTION_DURATION.fast, ease: MOTION_EASE.standard }
+      }
       className={`rounded-[var(--radius-control)] border px-4 py-3 flex items-start justify-between gap-3 font-body text-xs sm:text-sm ${palette} ${className}`}
     >
       <div className="flex items-start gap-2.5 min-w-0">
@@ -107,12 +142,12 @@ export function InlineFeedback({
           type="button"
           onClick={onDismiss}
           aria-label="Tutup pemberitahuan"
-          className="shrink-0 min-h-[44px] min-w-[44px] inline-flex items-center justify-center -mr-2 -mt-2 opacity-75 hover:opacity-100 transition-opacity"
+          className="shrink-0 min-h-[44px] min-w-[44px] inline-flex items-center justify-center -mr-2 -mt-2 opacity-75 hover:opacity-100 transition-opacity active:scale-95"
         >
           <X size={14} aria-hidden="true" />
         </button>
       ) : null}
-    </div>
+    </motion.div>
   );
 }
 
@@ -130,34 +165,77 @@ export function EmptyState({
   action?: React.ReactNode;
   className?: string;
 }) {
+  const prefersReduced = useReducedMotion();
   return (
-    <div
+    <motion.div
+      initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={
+        prefersReduced
+          ? MOTION_REDUCED_TRANSITION
+          : { duration: MOTION_DURATION.base, ease: MOTION_EASE.emphasis }
+      }
       className={`rounded-2xl border border-dashed border-[var(--border)] bg-[var(--bg-elevated)] px-5 py-8 sm:px-6 sm:py-12 text-center space-y-2.5 sm:space-y-3 ${className}`}
     >
       {eyebrow ? <p className="text-xs font-medium text-[var(--accent-text)]">{eyebrow}</p> : null}
-      <h3 className="text-lg sm:text-xl font-semibold tracking-[-0.015em] text-[var(--text-primary)]">{title}</h3>
+      <h3 className="text-lg sm:text-xl font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
+        {title}
+      </h3>
       <p className="text-sm text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed">
         {description}
       </p>
       {action ? <div className="pt-2 flex flex-wrap justify-center gap-3">{action}</div> : null}
-    </div>
+    </motion.div>
   );
 }
 
-/* ── Shared Modal Dialog (Accessible Focus Trap, Focus Restore, Escape & Mobile-Ready) ── */
-const MODAL_WIDTH: Record<"sm" | "md" | "lg", string> = {
+/* ── Shared Modal / Bottom Sheet System (Motion-First, Snap Points, Drag Handle, A11y) ── */
+export type ModalPresentation = "auto" | "center" | "sheet" | "fullscreen";
+
+const MODAL_WIDTH: Record<"sm" | "md" | "lg" | "xl" | "full", string> = {
   sm: "max-w-md",
   md: "max-w-lg",
   lg: "max-w-2xl",
+  xl: "max-w-4xl",
+  full: "max-w-6xl",
 };
 
-function getFocusableElements(container: HTMLElement | null): HTMLElement[] {
-  if (!container) return [];
-  return Array.from(
-    container.querySelectorAll<HTMLElement>(
-      'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
-    )
-  ).filter((el) => !el.hasAttribute("aria-hidden") && el.offsetParent !== null);
+const DEFAULT_SNAP_POINTS: readonly SheetSnapPoint[] = ["compact", "expanded"];
+
+export interface ModalDialogProps {
+  open: boolean;
+  title: string;
+  eyebrow?: string;
+  description?: string;
+  size?: "sm" | "md" | "lg" | "xl" | "full";
+  /**
+   * "auto" (default): draggable bottom sheet on mobile (<640px), centered dialog on desktop.
+   * "center": always centered dialog (recommended for confirmations & critical alerts).
+   * "sheet": always bottom sheet with drag handle and snap points.
+   * "fullscreen": edge-to-edge on mobile, spacious framed dialog on desktop.
+   */
+  presentation?: ModalPresentation;
+  /** Configurable snap points for bottom sheet mode. */
+  snapPoints?: readonly SheetSnapPoint[];
+  /** Starting snap point when bottom sheet opens. */
+  initialSnap?: SheetSnapPoint;
+  /** Whether the bottom sheet drag handle is interactive. */
+  enableDrag?: boolean;
+  dismissible?: boolean;
+  busy?: boolean;
+  /** Optional custom aria-label override (e.g., when header is visually compact). */
+  ariaLabel?: string;
+  /** Optional data-testid for automated testing. */
+  testId?: string;
+  /** Optional extra classes for scrollable body area. */
+  bodyClassName?: string;
+  /** Optional extra classes for outer dialog panel. */
+  panelClassName?: string;
+  /** Optional z-index class override (defaults to z-[85]). */
+  zIndexClassName?: string;
+  onClose: () => void;
+  children?: React.ReactNode;
+  footer?: React.ReactNode;
 }
 
 export function ModalDialog({
@@ -166,165 +244,416 @@ export function ModalDialog({
   eyebrow,
   description,
   size = "md",
+  presentation = "auto",
+  snapPoints = DEFAULT_SNAP_POINTS,
+  initialSnap,
+  enableDrag = true,
   dismissible = true,
   busy = false,
+  ariaLabel,
+  testId,
+  bodyClassName = "",
+  panelClassName = "",
+  zIndexClassName = "z-[85]",
   onClose,
   children,
   footer,
-}: {
-  open: boolean;
-  title: string;
-  eyebrow?: string;
-  description?: string;
-  size?: "sm" | "md" | "lg";
-  dismissible?: boolean;
-  busy?: boolean;
-  onClose: () => void;
-  children?: React.ReactNode;
-  footer?: React.ReactNode;
-}) {
+}: ModalDialogProps) {
   const titleId = useId();
   const descId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
-  const previousFocusRef = useRef<HTMLElement | null>(null);
-  const onCloseRef = useRef(onClose);
+  const mounted = useHasMounted();
+  const isMobile = useIsMobileViewport(640);
+  const prefersReduced = useReducedMotion();
+  const visualViewportHeight = useVisualViewportHeight(open);
 
+  const sortedSnaps = useMemo(() => {
+    const unique = Array.from(new Set(snapPoints));
+    return unique.length > 0
+      ? unique.sort((a, b) => SHEET_SNAP_FRACTIONS[a] - SHEET_SNAP_FRACTIONS[b])
+      : [...DEFAULT_SNAP_POINTS];
+  }, [snapPoints]);
+
+  const defaultSnap: SheetSnapPoint = useMemo(() => {
+    if (initialSnap && sortedSnaps.includes(initialSnap)) return initialSnap;
+    if (sortedSnaps.includes("expanded")) return "expanded";
+    return sortedSnaps[sortedSnaps.length - 1] ?? "expanded";
+  }, [initialSnap, sortedSnaps]);
+
+  const [activeSnap, setActiveSnap] = useState<SheetSnapPoint>(defaultSnap);
+  const [draggingHandle, setDraggingHandle] = useState(false);
+  const [wasOpen, setWasOpen] = useState(open);
+
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setActiveSnap(defaultSnap);
+      setDraggingHandle(false);
+    }
+  }
+
+  // Motion value for silky 60fps handle dragging without per-frame React re-renders.
+  const dragOffsetY = useMotionValue(0);
+  const dragStartRef = useRef<{
+    pointerId: number;
+    startY: number;
+    lastY: number;
+    lastTime: number;
+    velocity: number;
+  } | null>(null);
+
+  const effectiveMode: "center" | "sheet" | "fullscreen" =
+    presentation === "auto"
+      ? isMobile
+        ? "sheet"
+        : "center"
+      : presentation === "fullscreen" && !isMobile
+        ? "center"
+        : presentation;
+
+  const canDragSheet = effectiveMode === "sheet" && enableDrag && !busy;
+
+  // Reset residual drag motion value whenever modal opens.
   useEffect(() => {
-    onCloseRef.current = onClose;
-  }, [onClose]);
+    if (open) {
+      dragOffsetY.set(0);
+    }
+  }, [open, dragOffsetY]);
 
-  useEffect(() => {
-    if (!open) return;
-    previousFocusRef.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  useOverlayBehavior({
+    open,
+    containerRef: panelRef,
+    onClose,
+    dismissible,
+    busy,
+    lockScroll: true,
+    trapFocus: true,
+    autoFocus: true,
+  });
 
-    const releaseScrollLock = acquireBodyScrollLock();
+  const handleHandlePointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!canDragSheet) return;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      dragStartRef.current = {
+        pointerId: e.pointerId,
+        startY: e.clientY,
+        lastY: e.clientY,
+        lastTime: performance.now(),
+        velocity: 0,
+      };
+      setDraggingHandle(true);
+    },
+    [canDragSheet]
+  );
 
-    const focusTimer = window.setTimeout(() => {
-      const focusables = getFocusableElements(panelRef.current);
-      if (focusables.length > 0) {
-        focusables[0]!.focus();
-      } else {
-        panelRef.current?.focus();
-      }
-    }, 0);
+  const handleHandlePointerMove = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      const state = dragStartRef.current;
+      if (!state || state.pointerId !== e.pointerId) return;
 
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        if (dismissible && !busy) {
-          e.preventDefault();
-          onCloseRef.current();
-        }
+      const now = performance.now();
+      const dt = Math.max(8, now - state.lastTime);
+      const instantVelocity = ((e.clientY - state.lastY) / dt) * 1000;
+      state.velocity = state.velocity * 0.4 + instantVelocity * 0.6;
+      state.lastY = e.clientY;
+      state.lastTime = now;
+
+      const rawDelta = e.clientY - state.startY;
+      // Add gentle resistance when pulling upward past the highest snap point.
+      const maxSnap = sortedSnaps[sortedSnaps.length - 1] ?? "expanded";
+      const isAtMax = activeSnap === maxSnap;
+      const clampedDelta =
+        rawDelta < 0 && isAtMax
+          ? Math.max(-44, rawDelta * 0.25)
+          : Math.max(-180, rawDelta);
+
+      dragOffsetY.set(clampedDelta);
+    },
+    [activeSnap, dragOffsetY, sortedSnaps]
+  );
+
+  const finishHandleDrag = useCallback(
+    (pointerId: number) => {
+      const state = dragStartRef.current;
+      if (!state || state.pointerId !== pointerId) return;
+      dragStartRef.current = null;
+      setDraggingHandle(false);
+
+      const offset = dragOffsetY.get();
+      const decision = resolveSheetSnapTarget({
+        currentSnap: activeSnap,
+        dragOffsetPx: offset,
+        velocityPxPerSec: state.velocity,
+        viewportHeight: visualViewportHeight,
+        snapPoints: sortedSnaps,
+        dismissible: dismissible && !busy,
+      });
+
+      if (decision.action === "dismiss") {
+        onClose();
         return;
       }
 
-      if (e.key === "Tab") {
-        const focusables = getFocusableElements(panelRef.current);
-        if (focusables.length === 0) return;
-        const first = focusables[0]!;
-        const last = focusables[focusables.length - 1]!;
-        if (e.shiftKey) {
-          if (document.activeElement === first || !panelRef.current?.contains(document.activeElement)) {
-            e.preventDefault();
-            last.focus();
-          }
-        } else if (
-          document.activeElement === last ||
-          !panelRef.current?.contains(document.activeElement)
-        ) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    };
+      setActiveSnap(decision.snap);
+      motionAnimate(
+        dragOffsetY,
+        0,
+        prefersReduced ? MOTION_REDUCED_TRANSITION : MOTION_SPRING.sheet
+      );
+    },
+    [activeSnap, busy, dismissible, dragOffsetY, onClose, prefersReduced, sortedSnaps, visualViewportHeight]
+  );
 
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      window.clearTimeout(focusTimer);
-      window.removeEventListener("keydown", handleKeyDown);
-      releaseScrollLock();
-      previousFocusRef.current?.focus();
-    };
-  }, [open, dismissible, busy]);
+  const cycleSnapPoint = useCallback(
+    (direction: 1 | -1) => {
+      if (sortedSnaps.length <= 1) return;
+      const idx = Math.max(0, sortedSnaps.indexOf(activeSnap));
+      const nextIdx = Math.max(0, Math.min(sortedSnaps.length - 1, idx + direction));
+      setActiveSnap(sortedSnaps[nextIdx]!);
+    },
+    [activeSnap, sortedSnaps]
+  );
 
-  if (!open) return null;
-
-  return (
-    <div
-      className="fixed inset-0 z-[85] flex items-end sm:items-center justify-center pt-[max(1rem,env(safe-area-inset-top))] px-0 pb-0 sm:p-4 bg-black/50 backdrop-blur-[1px]"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={titleId}
-      aria-describedby={description ? descId : undefined}
-      onClick={(e) => {
-        if (e.target === e.currentTarget && dismissible && !busy) {
+  const handleHandleKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLDivElement>) => {
+      if (!canDragSheet) return;
+      if (e.key === "ArrowUp") {
+        e.preventDefault();
+        cycleSnapPoint(1);
+      } else if (e.key === "ArrowDown") {
+        e.preventDefault();
+        const idx = sortedSnaps.indexOf(activeSnap);
+        if (idx > 0) {
+          cycleSnapPoint(-1);
+        } else if (dismissible && !busy) {
           onClose();
         }
-      }}
-    >
-      <div
-        ref={panelRef}
-        tabIndex={-1}
-        className={`w-full ${MODAL_WIDTH[size]} rounded-t-2xl sm:rounded-2xl border-t sm:border border-[var(--border)] bg-[var(--bg-elevated)] max-h-[92dvh] flex flex-col overflow-hidden shadow-[var(--shadow-soft)] focus:outline-none`}
-      >
-        <div
-          className={`shrink-0 flex items-start justify-between gap-4 px-5 pt-5 sm:px-6 sm:pt-6 ${
-            children || footer ? "pb-4 border-b border-[var(--border-subtle)]" : "pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-6"
-          }`}
-        >
-          <div className="space-y-1.5 min-w-0">
-            {eyebrow ? (
-              <p className="text-xs font-medium text-[var(--accent-text)]">{eyebrow}</p>
-            ) : null}
-            <h2
-              id={titleId}
-              className="text-xl font-semibold tracking-[-0.015em] text-[var(--text-primary)] leading-tight"
-            >
-              {title}
-            </h2>
-            {description ? (
-              <p
-                id={descId}
-                className="text-sm text-[var(--text-secondary)] leading-relaxed"
-              >
-                {description}
-              </p>
-            ) : null}
-          </div>
-
-          {dismissible && !busy ? (
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Tutup dialog"
-              className="shrink-0 min-h-[44px] min-w-[44px] rounded-[11px] inline-flex items-center justify-center -mr-2 -mt-2 text-[var(--text-tertiary)] hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)] transition-colors"
-            >
-              <X size={18} aria-hidden="true" />
-            </button>
-          ) : null}
-        </div>
-
-        {children ? (
-          <div
-            className={`flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 pt-4 sm:px-6 sm:pt-5 ${
-              footer ? "pb-4 sm:pb-5" : "pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-6"
-            }`}
-          >
-            {children}
-          </div>
-        ) : null}
-
-        {footer ? (
-          <div className="shrink-0 flex flex-col-reverse sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-end gap-2.5 px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-3.5 sm:pb-6 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
-            {footer}
-          </div>
-        ) : null}
-      </div>
-    </div>
+      } else if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        const idx = sortedSnaps.indexOf(activeSnap);
+        cycleSnapPoint(idx >= sortedSnaps.length - 1 ? -1 : 1);
+      }
+    },
+    [activeSnap, busy, canDragSheet, cycleSnapPoint, dismissible, onClose, sortedSnaps]
   );
+
+  const sheetMaxHeightPx = useMemo(() => {
+    const fraction = SHEET_SNAP_FRACTIONS[activeSnap];
+    return Math.round(Math.min(visualViewportHeight - 12, visualViewportHeight * fraction));
+  }, [activeSnap, visualViewportHeight]);
+
+  if (!mounted) return null;
+
+  const isSheet = effectiveMode === "sheet";
+  const isFullscreen = effectiveMode === "fullscreen";
+
+  const overlayContent = (
+    <AnimatePresence>
+      {open ? (
+        <motion.div
+          key="kn-modal-backdrop"
+          variants={BACKDROP_VARIANTS}
+          initial="hidden"
+          animate="visible"
+          exit="exit"
+          transition={prefersReduced ? MOTION_REDUCED_TRANSITION : undefined}
+          className={`fixed inset-0 ${zIndexClassName} flex ${
+            isSheet
+              ? "items-end justify-center pt-[max(0.75rem,env(safe-area-inset-top))] px-0 pb-0"
+              : isFullscreen
+                ? "items-stretch justify-center p-0"
+                : "items-center justify-center p-4 sm:p-5"
+          } bg-black/50 ${prefersReduced ? "" : "backdrop-blur-[3px]"}`}
+          role="dialog"
+          aria-modal="true"
+          aria-label={ariaLabel}
+          aria-labelledby={ariaLabel ? undefined : titleId}
+          aria-describedby={description ? descId : undefined}
+          data-testid={testId}
+          data-modal-presentation={effectiveMode}
+          data-sheet-snap={isSheet ? activeSnap : undefined}
+          onClick={(e) => {
+            if (e.target === e.currentTarget && dismissible && !busy) {
+              onClose();
+            }
+          }}
+        >
+          <motion.div
+            ref={panelRef}
+            tabIndex={-1}
+            variants={
+              isSheet
+                ? {
+                    hidden: prefersReduced ? { opacity: 0 } : { y: "100%", opacity: 0.96 },
+                    visible: prefersReduced
+                      ? { opacity: 1, transition: MOTION_REDUCED_TRANSITION }
+                      : { y: 0, opacity: 1, transition: MOTION_SPRING.sheet },
+                    exit: prefersReduced
+                      ? { opacity: 0, transition: MOTION_REDUCED_TRANSITION }
+                      : {
+                          y: "100%",
+                          opacity: 0.92,
+                          transition: { duration: MOTION_DURATION.fast, ease: MOTION_EASE.exit },
+                        },
+                  }
+                : isFullscreen
+                  ? {
+                      hidden: { opacity: 0, scale: prefersReduced ? 1 : 0.985 },
+                      visible: {
+                        opacity: 1,
+                        scale: 1,
+                        transition: prefersReduced
+                          ? MOTION_REDUCED_TRANSITION
+                          : { duration: MOTION_DURATION.base, ease: MOTION_EASE.emphasis },
+                      },
+                      exit: {
+                        opacity: 0,
+                        scale: prefersReduced ? 1 : 0.985,
+                        transition: { duration: MOTION_DURATION.fast, ease: MOTION_EASE.exit },
+                      },
+                    }
+                  : {
+                      ...DIALOG_VARIANTS,
+                      visible: prefersReduced
+                        ? { opacity: 1, scale: 1, y: 0, transition: MOTION_REDUCED_TRANSITION }
+                        : DIALOG_VARIANTS.visible,
+                      exit: prefersReduced
+                        ? { opacity: 0, scale: 1, y: 0, transition: MOTION_REDUCED_TRANSITION }
+                        : DIALOG_VARIANTS.exit,
+                    }
+            }
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            style={
+              isSheet
+                ? {
+                    y: dragOffsetY,
+                    maxHeight: `${sheetMaxHeightPx}px`,
+                    height: activeSnap === "compact" ? `${sheetMaxHeightPx}px` : undefined,
+                  }
+                : isFullscreen
+                  ? {
+                      maxHeight: `${visualViewportHeight}px`,
+                    }
+                  : {
+                      maxHeight: `${Math.max(320, visualViewportHeight - 32)}px`,
+                    }
+            }
+            className={`w-full ${
+              isFullscreen ? "max-w-none h-full rounded-none border-0" : MODAL_WIDTH[size]
+            } ${
+              isSheet
+                ? "rounded-t-[24px] border-t border-x border-[var(--border)] transition-[max-height,height] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                : isFullscreen
+                  ? ""
+                  : "rounded-2xl border border-[var(--border)]"
+            } bg-[var(--bg-elevated)] flex flex-col overflow-hidden shadow-[0_24px_64px_-24px_rgba(24,18,12,0.38)] focus:outline-none ${
+              draggingHandle ? "!transition-none" : ""
+            } ${panelClassName}`}
+          >
+            {/* Dedicated Bottom Sheet Drag Handle (never interferes with body scroll) */}
+            {canDragSheet ? (
+              <div
+                role="separator"
+                aria-orientation="horizontal"
+                aria-label="Geser panel ke atas atau ke bawah untuk mengubah ukuran atau menutup"
+                tabIndex={0}
+                onPointerDown={handleHandlePointerDown}
+                onPointerMove={handleHandlePointerMove}
+                onPointerUp={(e) => finishHandleDrag(e.pointerId)}
+                onPointerCancel={(e) => finishHandleDrag(e.pointerId)}
+                onKeyDown={handleHandleKeyDown}
+                onClick={() => {
+                  if (sortedSnaps.length > 1) {
+                    const idx = sortedSnaps.indexOf(activeSnap);
+                    cycleSnapPoint(idx >= sortedSnaps.length - 1 ? -1 : 1);
+                  }
+                }}
+                className="shrink-0 w-full min-h-[28px] pt-2.5 pb-1.5 flex items-center justify-center touch-none select-none cursor-grab active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)]"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`h-1.5 w-11 rounded-full transition-colors ${
+                    draggingHandle ? "bg-[var(--accent)]" : "bg-[var(--border)]"
+                  }`}
+                />
+              </div>
+            ) : isSheet ? (
+              <div className="shrink-0 w-full pt-2.5 pb-1 flex justify-center" aria-hidden="true">
+                <span className="h-1 w-10 rounded-full bg-[var(--border)]" />
+              </div>
+            ) : null}
+
+            <div
+              className={`shrink-0 flex items-start justify-between gap-4 px-5 ${
+                isSheet ? "pt-1.5" : isFullscreen ? "pt-[max(1rem,env(safe-area-inset-top))]" : "pt-5 sm:pt-6"
+              } sm:px-6 ${
+                children || footer
+                  ? "pb-4 border-b border-[var(--border-subtle)]"
+                  : "pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-6"
+              }`}
+            >
+              <div className="space-y-1 min-w-0">
+                {eyebrow ? (
+                  <p className="text-xs font-medium text-[var(--accent-text)]">{eyebrow}</p>
+                ) : null}
+                <h2
+                  id={titleId}
+                  className="text-xl font-semibold tracking-[-0.015em] text-[var(--text-primary)] leading-tight"
+                >
+                  {title}
+                </h2>
+                {description ? (
+                  <p
+                    id={descId}
+                    className="text-sm text-[var(--text-secondary)] leading-relaxed"
+                  >
+                    {description}
+                  </p>
+                ) : null}
+              </div>
+
+              {dismissible && !busy ? (
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Tutup dialog"
+                  className="shrink-0 min-h-[44px] min-w-[44px] rounded-[11px] inline-flex items-center justify-center -mr-2 -mt-1 text-[var(--text-tertiary)] hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)] transition-all active:scale-95"
+                >
+                  <X size={18} aria-hidden="true" />
+                </button>
+              ) : null}
+            </div>
+
+            {children ? (
+              <div
+                className={`flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y px-5 pt-4 sm:px-6 sm:pt-5 ${
+                  footer
+                    ? "pb-4 sm:pb-5"
+                    : "pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-6"
+                } ${bodyClassName}`}
+              >
+                {children}
+              </div>
+            ) : null}
+
+            {footer ? (
+              <div className="shrink-0 flex flex-col-reverse sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-end gap-2.5 px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-3.5 sm:pb-6 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
+                {footer}
+              </div>
+            ) : null}
+          </motion.div>
+        </motion.div>
+      ) : null}
+    </AnimatePresence>
+  );
+
+  return createPortal(overlayContent, document.body);
 }
 
-/* ── Accessible Confirmation Dialog (replaces window.confirm) ── */
+/* ── Accessible Confirmation Dialog (replaces window.confirm; always centered) ── */
 export function ConfirmDialog({
   open,
   title,
@@ -354,6 +683,7 @@ export function ConfirmDialog({
       title={title}
       description={description}
       size="sm"
+      presentation="center"
       busy={busy}
       dismissible={!busy}
       onClose={onCancel}
@@ -364,7 +694,7 @@ export function ConfirmDialog({
               type="button"
               disabled={busy}
               onClick={onCancel}
-              className="rounded-[var(--radius-control)] px-4 py-2 font-body text-sm font-medium border border-[var(--border)] text-[var(--text-primary)] hover:border-[var(--text-secondary)] disabled:opacity-50 min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center whitespace-normal text-center"
+              className="rounded-[var(--radius-control)] px-4 py-2 font-body text-sm font-medium border border-[var(--border)] text-[var(--text-primary)] hover:border-[var(--text-secondary)] disabled:opacity-50 min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center whitespace-normal text-center transition-all active:scale-[0.985]"
             >
               {cancelLabel}
             </button>
@@ -373,7 +703,7 @@ export function ConfirmDialog({
             type="button"
             disabled={busy}
             onClick={onConfirm}
-            className={`rounded-[var(--radius-control)] px-5 py-2 font-body text-sm font-medium disabled:opacity-50 min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center whitespace-normal text-center transition-opacity ${
+            className={`rounded-[var(--radius-control)] px-5 py-2 font-body text-sm font-medium disabled:opacity-50 min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center whitespace-normal text-center transition-all active:scale-[0.985] ${
               destructive
                 ? "bg-[var(--status-error)] text-white border border-[var(--status-error)] hover:opacity-90"
                 : "bg-[var(--text-primary)] text-[var(--bg-primary)] border border-[var(--text-primary)] hover:opacity-90"
@@ -389,7 +719,7 @@ export function ConfirmDialog({
   );
 }
 
-/* ── Linear Flow Progress Stepper ── */
+/* ── Linear Flow Progress Stepper with Animated Active/Done Transitions ── */
 export interface FlowStepItem {
   key: string;
   label: string;
@@ -403,6 +733,7 @@ export function FlowProgressStepper({
   steps: readonly FlowStepItem[];
   ariaLabel?: string;
 }) {
+  const prefersReduced = useReducedMotion();
   return (
     <nav aria-label={ariaLabel} className="border-b border-[var(--border-subtle)] pb-4">
       <ol className="grid grid-cols-2 sm:flex sm:items-center gap-y-2.5 gap-x-4 sm:gap-6">
@@ -415,9 +746,16 @@ export function FlowProgressStepper({
               aria-current={isCurrent ? "step" : undefined}
               className="flex items-center gap-2 min-w-0"
             >
-              <span
+              <motion.span
                 aria-hidden="true"
-                className={`h-6 w-6 shrink-0 inline-flex items-center justify-center rounded-full border font-body text-xs tabular-nums ${
+                initial={false}
+                animate={
+                  prefersReduced
+                    ? { scale: 1 }
+                    : { scale: isCurrent ? 1.06 : 1 }
+                }
+                transition={MOTION_SPRING.control}
+                className={`h-6 w-6 shrink-0 inline-flex items-center justify-center rounded-full border font-body text-xs tabular-nums transition-colors ${
                   isDone
                     ? "border-[var(--accent-text)] bg-[var(--accent-text)] text-white"
                     : isCurrent
@@ -425,10 +763,33 @@ export function FlowProgressStepper({
                       : "border-[var(--border)] text-[var(--text-tertiary)]"
                 }`}
               >
-                {isDone ? <Check size={12} strokeWidth={2.2} /> : idx + 1}
-              </span>
+                <AnimatePresence mode="wait" initial={false}>
+                  {isDone ? (
+                    <motion.span
+                      key="check"
+                      initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.5 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.6 }}
+                      transition={MOTION_SPRING.control}
+                      className="inline-flex"
+                    >
+                      <Check size={12} strokeWidth={2.2} />
+                    </motion.span>
+                  ) : (
+                    <motion.span
+                      key="num"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: MOTION_DURATION.instant }}
+                    >
+                      {idx + 1}
+                    </motion.span>
+                  )}
+                </AnimatePresence>
+              </motion.span>
               <span
-                className={`font-body text-xs leading-snug break-words ${
+                className={`font-body text-xs leading-snug break-words transition-colors ${
                   isCurrent
                     ? "font-medium text-[var(--text-primary)]"
                     : isDone
@@ -481,7 +842,7 @@ export function PaginationBar({
           onClick={() => onPageChange(Math.max(1, page - 1))}
           disabled={page <= 1}
           aria-label="Halaman sebelumnya"
-          className="inline-flex items-center gap-1 rounded-[10px] border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 min-h-[44px] sm:min-h-[38px] text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="inline-flex items-center gap-1 rounded-[10px] border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 min-h-[44px] sm:min-h-[38px] text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] disabled:opacity-40 disabled:cursor-not-allowed transition-all active:scale-[0.98]"
         >
           <ChevronLeft size={14} aria-hidden="true" />
           Sebelumnya
@@ -494,7 +855,7 @@ export function PaginationBar({
           onClick={() => onPageChange(Math.min(totalPages, page + 1))}
           disabled={page >= totalPages}
           aria-label="Halaman berikutnya"
-          className="inline-flex items-center gap-1 rounded-[10px] border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 min-h-[44px] sm:min-h-[38px] text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="inline-flex items-center gap-1 rounded-[10px] border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 min-h-[44px] sm:min-h-[38px] text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] disabled:opacity-40 disabled:cursor-not-allowed transition-all active:scale-[0.98]"
         >
           Berikutnya
           <ChevronRight size={14} aria-hidden="true" />
@@ -504,12 +865,12 @@ export function PaginationBar({
   );
 }
 
-/* ── Subtle Table / List Loading Skeleton ── */
+/* ── Subtle Table / List Loading Skeleton with Shimmer ── */
 export function SkeletonBox({ className = "" }: { className?: string }) {
   return (
     <div
       aria-hidden="true"
-      className={`animate-pulse bg-[var(--bg-secondary)] border border-[var(--border-subtle)] ${className}`}
+      className={`kn-skeleton bg-[var(--bg-secondary)] border border-[var(--border-subtle)] ${className}`}
     />
   );
 }
@@ -528,10 +889,10 @@ export function SummaryStripSkeleton({ cols = 3 }: { cols?: 2 | 3 | 4 }) {
       className={`grid grid-cols-2 ${gridCols} gap-3`}
     >
       {Array.from({ length: cols }).map((_, i) => (
-        <div key={i} className="ws-card px-4 py-4 space-y-2.5 animate-pulse">
-          <div className="h-3 w-20 rounded bg-[var(--bg-secondary)]" />
-          <div className="h-7 w-16 rounded-md bg-[var(--muted)]" />
-          <div className="h-2.5 w-28 rounded bg-[var(--bg-secondary)]" />
+        <div key={i} className="ws-card px-4 py-4 space-y-2.5">
+          <div className="h-3 w-20 rounded kn-skeleton bg-[var(--bg-secondary)]" />
+          <div className="h-7 w-16 rounded-md kn-skeleton bg-[var(--muted)]" />
+          <div className="h-2.5 w-28 rounded kn-skeleton bg-[var(--bg-secondary)]" />
         </div>
       ))}
     </div>
@@ -540,20 +901,21 @@ export function SummaryStripSkeleton({ cols = 3 }: { cols?: 2 | 3 | 4 }) {
 
 export function ListCardsSkeleton({ cards = 3 }: { cards?: number }) {
   return (
-    <div aria-busy="true" aria-label="Memuat daftar" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    <div
+      aria-busy="true"
+      aria-label="Memuat daftar"
+      className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
+    >
       {Array.from({ length: cards }).map((_, i) => (
-        <div
-          key={i}
-          className="ws-card overflow-hidden animate-pulse"
-        >
-          <div className="aspect-[16/10] bg-[var(--bg-secondary)]" />
+        <div key={i} className="ws-card overflow-hidden">
+          <div className="aspect-[16/10] kn-skeleton bg-[var(--bg-secondary)]" />
           <div className="p-5 space-y-3">
-            <div className="h-3 w-20 rounded bg-[var(--bg-secondary)]" />
-            <div className="h-5 w-2/3 rounded bg-[var(--muted)]" />
-            <div className="h-3 w-1/2 rounded bg-[var(--bg-secondary)]" />
+            <div className="h-3 w-20 rounded kn-skeleton bg-[var(--bg-secondary)]" />
+            <div className="h-5 w-2/3 rounded kn-skeleton bg-[var(--muted)]" />
+            <div className="h-3 w-1/2 rounded kn-skeleton bg-[var(--bg-secondary)]" />
             <div className="pt-3 border-t border-[var(--border-subtle)] flex gap-2">
-              <div className="h-9 flex-1 rounded-[10px] bg-[var(--muted)]" />
-              <div className="h-9 w-24 rounded-[10px] bg-[var(--bg-secondary)]" />
+              <div className="h-9 flex-1 rounded-[10px] kn-skeleton bg-[var(--muted)]" />
+              <div className="h-9 w-24 rounded-[10px] kn-skeleton bg-[var(--bg-secondary)]" />
             </div>
           </div>
         </div>
@@ -569,17 +931,17 @@ export function TableSkeleton({ rows = 5, cols = 4 }: { rows?: number; cols?: nu
       aria-label="Memuat tabel"
       className="ws-card overflow-hidden divide-y divide-[var(--border-subtle)]"
     >
-      <div className="px-4 py-3 bg-[var(--bg-secondary)]/60 flex items-center gap-4 animate-pulse">
+      <div className="px-4 py-3 bg-[var(--bg-secondary)]/60 flex items-center gap-4">
         {Array.from({ length: cols }).map((_, i) => (
-          <div key={i} className="h-3 flex-1 rounded bg-[var(--muted)]" />
+          <div key={i} className="h-3 flex-1 rounded kn-skeleton bg-[var(--muted)]" />
         ))}
       </div>
       {Array.from({ length: rows }).map((_, rowIdx) => (
-        <div key={rowIdx} className="px-4 py-3.5 flex items-center gap-4 animate-pulse">
+        <div key={rowIdx} className="px-4 py-3.5 flex items-center gap-4">
           {Array.from({ length: cols }).map((_, colIdx) => (
             <div
               key={colIdx}
-              className={`h-3.5 flex-1 rounded ${colIdx === 0 ? "bg-[var(--muted)]" : "bg-[var(--bg-secondary)]"}`}
+              className={`h-3.5 flex-1 rounded kn-skeleton ${colIdx === 0 ? "bg-[var(--muted)]" : "bg-[var(--bg-secondary)]"}`}
             />
           ))}
         </div>
@@ -588,33 +950,37 @@ export function TableSkeleton({ rows = 5, cols = 4 }: { rows?: number; cols?: nu
   );
 }
 
-export function WorkspacePageSkeleton({ variant = "cards" }: { variant?: "cards" | "flow" | "table" }) {
+export function WorkspacePageSkeleton({
+  variant = "cards",
+}: {
+  variant?: "cards" | "flow" | "table";
+}) {
   return (
     <div
       className="kn-workspace min-h-screen md:pl-[248px]"
       aria-busy="true"
       aria-label="Memuat halaman"
     >
-      <div className="hidden md:flex md:fixed md:inset-y-0 md:left-0 md:w-[248px] flex-col bg-[var(--ws-surface)] border-r border-[var(--ws-border-subtle)] p-5 gap-6 animate-pulse">
+      <div className="hidden md:flex md:fixed md:inset-y-0 md:left-0 md:w-[248px] flex-col bg-[var(--ws-surface)] border-r border-[var(--ws-border-subtle)] p-5 gap-6">
         <div className="space-y-2">
-          <div className="h-6 w-28 rounded-md bg-[var(--ws-soft)]" />
-          <div className="h-3 w-20 rounded-md bg-[var(--ws-canvas)]" />
+          <div className="h-6 w-28 rounded-md kn-skeleton bg-[var(--ws-soft)]" />
+          <div className="h-3 w-20 rounded-md kn-skeleton bg-[var(--ws-canvas)]" />
         </div>
         <div className="space-y-2.5 flex-1">
-          <div className="h-10 w-full rounded-[11px] bg-[var(--ws-soft)]" />
-          <div className="h-10 w-full rounded-[11px] bg-[var(--ws-canvas)]" />
-          <div className="h-10 w-full rounded-[11px] bg-[var(--ws-canvas)]" />
-          <div className="h-10 w-full rounded-[11px] bg-[var(--ws-canvas)]" />
+          <div className="h-10 w-full rounded-[11px] kn-skeleton bg-[var(--ws-soft)]" />
+          <div className="h-10 w-full rounded-[11px] kn-skeleton bg-[var(--ws-canvas)]" />
+          <div className="h-10 w-full rounded-[11px] kn-skeleton bg-[var(--ws-canvas)]" />
+          <div className="h-10 w-full rounded-[11px] kn-skeleton bg-[var(--ws-canvas)]" />
         </div>
       </div>
-      <div className="md:hidden h-14 border-b border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] px-4 flex items-center justify-between animate-pulse">
-        <div className="h-5 w-24 rounded-md bg-[var(--ws-soft)]" />
-        <div className="h-9 w-14 rounded-[10px] bg-[var(--ws-soft)]" />
+      <div className="md:hidden h-14 border-b border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] px-4 flex items-center justify-between">
+        <div className="h-5 w-24 rounded-md kn-skeleton bg-[var(--ws-soft)]" />
+        <div className="h-9 w-14 rounded-[10px] kn-skeleton bg-[var(--ws-soft)]" />
       </div>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
-        <div className="space-y-2 animate-pulse">
-          <div className="h-7 w-56 max-w-full rounded-lg bg-[var(--ws-soft)]" />
-          <div className="h-4 w-80 max-w-full rounded-md bg-[var(--ws-border-subtle)]" />
+        <div className="space-y-2">
+          <div className="h-7 w-56 max-w-full rounded-lg kn-skeleton bg-[var(--ws-soft)]" />
+          <div className="h-4 w-80 max-w-full rounded-md kn-skeleton bg-[var(--ws-border-subtle)]" />
         </div>
         <SummaryStripSkeleton cols={4} />
         {variant === "cards" ? (
@@ -622,16 +988,16 @@ export function WorkspacePageSkeleton({ variant = "cards" }: { variant?: "cards"
         ) : variant === "table" ? (
           <TableSkeleton rows={5} cols={4} />
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-6 animate-pulse">
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-6">
             <div className="ws-card h-80 p-6 space-y-4">
-              <div className="h-4 w-40 rounded bg-[var(--ws-soft)]" />
-              <div className="h-24 w-full rounded-xl bg-[var(--ws-canvas)]" />
-              <div className="h-24 w-full rounded-xl bg-[var(--ws-canvas)]" />
+              <div className="h-4 w-40 rounded kn-skeleton bg-[var(--ws-soft)]" />
+              <div className="h-24 w-full rounded-xl kn-skeleton bg-[var(--ws-canvas)]" />
+              <div className="h-24 w-full rounded-xl kn-skeleton bg-[var(--ws-canvas)]" />
             </div>
             <div className="ws-card h-64 p-6 space-y-4">
-              <div className="h-4 w-32 rounded bg-[var(--ws-soft)]" />
-              <div className="h-10 w-full rounded-lg bg-[var(--ws-canvas)]" />
-              <div className="h-10 w-full rounded-lg bg-[var(--ws-soft)]" />
+              <div className="h-4 w-32 rounded kn-skeleton bg-[var(--ws-soft)]" />
+              <div className="h-10 w-full rounded-lg kn-skeleton bg-[var(--ws-canvas)]" />
+              <div className="h-10 w-full rounded-lg kn-skeleton bg-[var(--ws-soft)]" />
             </div>
           </div>
         )}
@@ -642,14 +1008,18 @@ export function WorkspacePageSkeleton({ variant = "cards" }: { variant?: "cards"
 
 export function LoadingRows({ rows = 4 }: { rows?: number }) {
   return (
-    <div className="rounded-2xl divide-y divide-[var(--border-subtle)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)]" aria-busy="true" aria-label="Memuat data">
+    <div
+      className="rounded-2xl divide-y divide-[var(--border-subtle)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
+      aria-busy="true"
+      aria-label="Memuat data"
+    >
       {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className="px-4 py-3.5 flex items-center justify-between gap-4 animate-pulse">
+        <div key={i} className="px-4 py-3.5 flex items-center justify-between gap-4">
           <div className="space-y-2 flex-1">
-            <div className="h-3.5 w-1/3 rounded bg-[var(--muted)]" />
-            <div className="h-2.5 w-1/2 rounded bg-[var(--bg-secondary)]" />
+            <div className="h-3.5 w-1/3 rounded kn-skeleton bg-[var(--muted)]" />
+            <div className="h-2.5 w-1/2 rounded kn-skeleton bg-[var(--bg-secondary)]" />
           </div>
-          <div className="h-7 w-20 rounded-lg bg-[var(--muted)] shrink-0" />
+          <div className="h-7 w-20 rounded-lg kn-skeleton bg-[var(--muted)] shrink-0" />
         </div>
       ))}
     </div>
@@ -672,17 +1042,13 @@ export function SectionBlockHeader({
     <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
       <div className="space-y-1 max-w-2xl">
         {eyebrow ? (
-          <p className="text-xs font-medium text-[var(--accent-text)]">
-            {eyebrow}
-          </p>
+          <p className="text-xs font-medium text-[var(--accent-text)]">{eyebrow}</p>
         ) : null}
         <h2 className="text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
           {title}
         </h2>
         {description ? (
-          <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-            {description}
-          </p>
+          <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{description}</p>
         ) : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div> : null}

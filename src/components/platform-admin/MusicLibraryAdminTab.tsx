@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   Disc3,
   Edit3,
@@ -28,6 +29,11 @@ import type {
   MusicLyricsStatus,
   MusicTrackStatus,
 } from "@/src/modules/music/music-types";
+import {
+  MOTION_DURATION,
+  MOTION_EASE,
+  MOTION_REDUCED_TRANSITION,
+} from "@/src/lib/motion";
 import {
   ConfirmDialog,
   EmptyState,
@@ -194,6 +200,7 @@ export function MusicLibraryAdminTab({
 }: {
   adapter?: MusicLibraryAdminAdapter;
 }) {
+  const prefersReduced = useReducedMotion();
   const [tracks, setTracks] = useState<AdminMusicTrackRecord[]>([]);
   const [schemaReady, setSchemaReady] = useState(true);
   const [loading, setLoading] = useState(true);
@@ -579,12 +586,29 @@ export function MusicLibraryAdminTab({
       </div>
 
       {/* Upload / Edit Form Drawer */}
-      {formModal && (
-        <form
-          onSubmit={(e) => void handleSubmitForm(e)}
-          data-testid="admin-music-form"
-          className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-4"
-        >
+      <AnimatePresence initial={false}>
+        {formModal ? (
+          <motion.form
+            key={formModal.mode === "create" ? "create" : `edit-${formModal.title}`}
+            initial={{ opacity: 0, y: prefersReduced ? 0 : -10 }}
+            animate={{
+              opacity: 1,
+              y: 0,
+              transition: prefersReduced
+                ? MOTION_REDUCED_TRANSITION
+                : { duration: MOTION_DURATION.base, ease: MOTION_EASE.emphasis },
+            }}
+            exit={{
+              opacity: 0,
+              y: prefersReduced ? 0 : -8,
+              transition: prefersReduced
+                ? MOTION_REDUCED_TRANSITION
+                : { duration: MOTION_DURATION.fast, ease: MOTION_EASE.exit },
+            }}
+            onSubmit={(e) => void handleSubmitForm(e)}
+            data-testid="admin-music-form"
+            className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-4"
+          >
           <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
             <div>
               <p className="font-mono text-xs uppercase tracking-wider text-[var(--accent)]">
@@ -843,8 +867,9 @@ export function MusicLibraryAdminTab({
                   : "Simpan Perubahan"}
             </button>
           </div>
-        </form>
-      )}
+        </motion.form>
+        ) : null}
+      </AnimatePresence>
 
       {/* Track Catalog Table */}
       {loading ? (

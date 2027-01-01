@@ -2,9 +2,15 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Menu, X } from "lucide-react";
 import { BRAND_NAME } from "@/src/config/brand";
 import { KalaNikahMark } from "@/src/components/brand/KalaNikahMark";
+import {
+  MOTION_DURATION,
+  MOTION_EASE,
+  MOTION_REDUCED_TRANSITION,
+} from "@/src/lib/motion";
 
 interface PublicHeaderProps {
   active?: "home" | "templates" | "pricing" | "business";
@@ -28,6 +34,7 @@ const NAV_LINKS = [
 export function PublicHeader({ active }: PublicHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [sessionState, setSessionState] = useState<HeaderSessionState>("guest");
+  const prefersReduced = useReducedMotion();
 
   useEffect(() => {
     let mounted = true;
@@ -130,60 +137,71 @@ export function PublicHeader({ active }: PublicHeaderProps) {
         </div>
       </div>
 
-      {menuOpen ? (
-        <nav
-          id="public-mobile-nav"
-          aria-label="Navigasi seluler"
-          className="md:hidden border-t border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] px-4 py-4 space-y-1 shadow-[var(--ws-shadow-card)]"
-        >
-          {NAV_LINKS.map((link) => {
-            const isActive = Boolean(link.key && active === link.key);
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                onClick={() => setMenuOpen(false)}
-                aria-current={isActive ? "page" : undefined}
-                className={`flex items-center min-h-[44px] px-3 rounded-[11px] text-sm transition-colors ${
-                  isActive
-                    ? "bg-[var(--ws-soft)] text-[var(--ws-text)] font-medium"
-                    : "text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)]/60 hover:text-[var(--ws-text)]"
-                }`}
-              >
-                {link.label}
-              </Link>
-            );
-          })}
-          {sessionState === "personal" || sessionState === "reseller" ? (
-            <div className="pt-3">
-              <Link
-                href={primaryCta.href}
-                onClick={() => setMenuOpen(false)}
-                className="ws-btn-primary w-full min-h-[44px]"
-              >
-                {primaryCta.label}
-              </Link>
-            </div>
-          ) : (
-            <div className="pt-3 grid grid-cols-1 min-[360px]:grid-cols-2 gap-2">
-              <Link
-                href="/login"
-                onClick={() => setMenuOpen(false)}
-                className="ws-btn-secondary w-full min-h-[44px]"
-              >
-                Masuk
-              </Link>
-              <Link
-                href="/register"
-                onClick={() => setMenuOpen(false)}
-                className="ws-btn-primary w-full min-h-[44px]"
-              >
-                Daftar Gratis
-              </Link>
-            </div>
-          )}
-        </nav>
-      ) : null}
+      <AnimatePresence>
+        {menuOpen ? (
+          <motion.nav
+            key="public-mobile-nav"
+            id="public-mobile-nav"
+            aria-label="Navigasi seluler"
+            initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
+            transition={
+              prefersReduced
+                ? MOTION_REDUCED_TRANSITION
+                : { duration: MOTION_DURATION.fast, ease: MOTION_EASE.emphasis }
+            }
+            className="md:hidden border-t border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] px-4 py-4 space-y-1 shadow-[var(--ws-shadow-card)]"
+          >
+            {NAV_LINKS.map((link) => {
+              const isActive = Boolean(link.key && active === link.key);
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setMenuOpen(false)}
+                  aria-current={isActive ? "page" : undefined}
+                  className={`flex items-center min-h-[44px] px-3 rounded-[11px] text-sm transition-colors ${
+                    isActive
+                      ? "bg-[var(--ws-soft)] text-[var(--ws-text)] font-medium"
+                      : "text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)]/60 hover:text-[var(--ws-text)]"
+                  }`}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
+            {sessionState === "personal" || sessionState === "reseller" ? (
+              <div className="pt-3">
+                <Link
+                  href={primaryCta.href}
+                  onClick={() => setMenuOpen(false)}
+                  className="ws-btn-primary w-full min-h-[44px]"
+                >
+                  {primaryCta.label}
+                </Link>
+              </div>
+            ) : (
+              <div className="pt-3 grid grid-cols-1 min-[360px]:grid-cols-2 gap-2">
+                <Link
+                  href="/login"
+                  onClick={() => setMenuOpen(false)}
+                  className="ws-btn-secondary w-full min-h-[44px]"
+                >
+                  Masuk
+                </Link>
+                <Link
+                  href="/register"
+                  onClick={() => setMenuOpen(false)}
+                  className="ws-btn-primary w-full min-h-[44px]"
+                >
+                  Daftar Gratis
+                </Link>
+              </div>
+            )}
+          </motion.nav>
+        ) : null}
+      </AnimatePresence>
     </header>
   );
 }

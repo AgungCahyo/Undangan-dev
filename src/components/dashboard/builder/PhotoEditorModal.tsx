@@ -8,7 +8,6 @@ import {
   RotateCcw,
   RotateCw,
   Upload,
-  X,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
@@ -16,7 +15,7 @@ import type { MediaStyleData } from "@/src/modules/invitations/schema";
 import { getErrorMessage } from "@/src/lib/errors";
 import { resolvePreviewImageUrl } from "@/src/lib/image-optimization";
 import { prependCachedImageAsset, type CachedMediaAsset } from "@/src/lib/media-library-cache";
-import { acquireBodyScrollLock } from "@/src/features/photobooth/utils/scroll-lock";
+import { ModalDialog } from "@/src/components/ui/primitives";
 
 export type RecommendedAspect = "1/1" | "4/5" | "4/3" | "16/10" | "16/9";
 
@@ -142,30 +141,15 @@ export function PhotoEditorModal({
   const dragRafRef = useRef<number | null>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    const releaseScrollLock = acquireBodyScrollLock();
-    const previouslyFocused =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const rafId = requestAnimationFrame(() => {
-      closeButtonRef.current?.focus();
-    });
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
     return () => {
-      cancelAnimationFrame(rafId);
-      window.removeEventListener("keydown", onKeyDown);
-      releaseScrollLock();
-      previouslyFocused?.focus();
       if (dragRafRef.current !== null) {
         cancelAnimationFrame(dragRafRef.current);
         dragRafRef.current = null;
       }
     };
-  }, [onClose]);
+  }, []);
 
   const previewAspectCss = (
     aspectRatio === "auto" ? target.recommendedAspect ?? "4/5" : aspectRatio
@@ -288,37 +272,40 @@ export function PhotoEditorModal({
   const previewSrc = resolvePreviewImageUrl(url, 828, 75);
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Atur foto: ${target.label}`}
-      className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
-    >
-      <div className="w-full sm:max-w-3xl max-h-[94dvh] rounded-t-2xl sm:rounded-2xl bg-[var(--ws-surface)] border border-[var(--ws-border)] shadow-2xl flex flex-col overflow-hidden">
-        {/* Header */}
-        <header className="shrink-0 px-4 sm:px-6 py-3.5 border-b border-[var(--ws-border-subtle)] flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="text-lg sm:text-xl font-semibold text-[var(--ws-text)] truncate">
-              Atur Foto
-            </h2>
-            <p className="text-xs text-[var(--ws-text-secondary)] truncate">
-              {target.label}
-              {target.description ? ` · ${target.description}` : ""}
-            </p>
-          </div>
+    <ModalDialog
+      open
+      onClose={onClose}
+      title="Atur Foto"
+      description={`${target.label}${target.description ? ` · ${target.description}` : ""}`}
+      size="lg"
+      presentation="fullscreen"
+      enableDrag={false}
+      ariaLabel={`Atur foto: ${target.label}`}
+      panelClassName="bg-[var(--ws-surface)] sm:!max-w-3xl"
+      bodyClassName="p-4 sm:p-6"
+      footer={
+        <>
           <button
-            ref={closeButtonRef}
             type="button"
             onClick={onClose}
-            aria-label="Tutup editor foto"
-            className="min-h-[44px] min-w-[44px] rounded-xl inline-flex items-center justify-center border border-[var(--ws-border)] text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] hover:bg-[var(--ws-soft)] transition-colors shrink-0"
+            className="ws-btn-secondary !min-h-[44px] !px-4 !text-xs"
           >
-            <X size={16} />
+            Batal
           </button>
-        </header>
-
-        {/* Scrollable Body */}
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6">
+          {canEdit && (
+            <button
+              type="button"
+              data-testid="photo-editor-save"
+              onClick={handleSave}
+              className="ws-btn-primary !min-h-[44px] !px-5 !text-xs"
+            >
+              <Check size={14} />
+              <span>Simpan Foto</span>
+            </button>
+          )}
+        </>
+      }
+    >
           <div className="grid gap-6 md:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] items-start">
             {/* Interactive Crop / Focal Preview */}
             <div className="space-y-3">
@@ -602,30 +589,6 @@ export function PhotoEditorModal({
               )}
             </div>
           </div>
-        </div>
-
-        {/* Footer */}
-        <footer className="shrink-0 px-4 sm:px-6 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] flex items-center justify-end gap-2.5">
-          <button
-            type="button"
-            onClick={onClose}
-            className="ws-btn-secondary !min-h-[44px] !px-4 !text-xs"
-          >
-            Batal
-          </button>
-          {canEdit && (
-            <button
-              type="button"
-              data-testid="photo-editor-save"
-              onClick={handleSave}
-              className="ws-btn-primary !min-h-[44px] !px-5 !text-xs"
-            >
-              <Check size={14} />
-              <span>Simpan Foto</span>
-            </button>
-          )}
-        </footer>
-      </div>
-    </div>
+    </ModalDialog>
   );
 }

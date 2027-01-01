@@ -1970,29 +1970,29 @@ export function InvitationWorkspaceClient({
         </main>
       )}
 
-      {pickerState && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Pemilih Media Undangan"
-          className="fixed inset-0 z-[80] bg-black/65 flex items-end sm:items-center justify-center pt-[max(1rem,env(safe-area-inset-top))] px-0 pb-0 sm:p-6 backdrop-blur-[1px]"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setPickerState(null);
-          }}
-        >
-          <div className="w-full max-w-3xl max-h-[92dvh] rounded-t-2xl sm:rounded-2xl bg-[var(--ws-surface)] border-t sm:border border-[var(--ws-border)] shadow-2xl flex flex-col overflow-hidden">
-            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6">
-              <MediaLibraryPanel
-                invitationId={invitation.id}
-                canEdit={canEdit}
-                selectedUrl={pickerState.currentUrl}
-                onSelectUrl={pickerState.onSelect}
-                onClose={() => setPickerState(null)}
-              />
-            </div>
-          </div>
-        </div>
-      )}
+      <ModalDialog
+        open={Boolean(pickerState)}
+        title="Pilih Media Undangan"
+        size="xl"
+        presentation="auto"
+        snapPoints={["compact", "expanded", "fullscreen"]}
+        initialSnap="expanded"
+        ariaLabel="Pemilih Media Undangan"
+        panelClassName="bg-[var(--ws-surface)]"
+        bodyClassName="p-4 sm:p-6"
+        zIndexClassName="z-[80]"
+        onClose={() => setPickerState(null)}
+      >
+        {pickerState ? (
+          <MediaLibraryPanel
+            invitationId={invitation.id}
+            canEdit={canEdit}
+            selectedUrl={pickerState.currentUrl}
+            onSelectUrl={pickerState.onSelect}
+            onClose={() => setPickerState(null)}
+          />
+        ) : null}
+      </ModalDialog>
 
       <ModalDialog
         open={pendingNavHref !== null}

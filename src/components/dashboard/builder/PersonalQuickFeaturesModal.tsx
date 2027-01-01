@@ -11,9 +11,8 @@ import {
   Pause,
   Play,
   Upload,
-  X,
 } from "lucide-react";
-import { acquireBodyScrollLock } from "@/src/features/photobooth/utils/scroll-lock";
+import { ModalDialog } from "@/src/components/ui/primitives";
 import {
   claimActiveAudio,
   releaseActiveAudio,
@@ -156,7 +155,7 @@ export function PersonalQuickFeaturesModal({
 
   const previewAudioRef = useRef<HTMLAudioElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+
 
   const isMusicEnabled =
     doc.features.backgroundMusic !== false && Boolean(doc.audio?.src?.trim());
@@ -191,29 +190,15 @@ export function PersonalQuickFeaturesModal({
       }
       return;
     }
-    const releaseScrollLock = acquireBodyScrollLock();
-    const previouslyFocused =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
-    const rafId = requestAnimationFrame(() => closeBtnRef.current?.focus());
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
     return () => {
-      cancelAnimationFrame(rafId);
-      window.removeEventListener("keydown", handleKeyDown);
-      releaseScrollLock();
       const cur = previewAudioRef.current;
       if (cur) {
         releaseActiveAudio(cur);
         cur.pause();
         previewAudioRef.current = null;
       }
-      previouslyFocused?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -454,38 +439,29 @@ export function PersonalQuickFeaturesModal({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Ubah lagu dan fitur undangan"
-      data-testid="personal-quick-features-modal"
-      className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center pt-[max(0.5rem,env(safe-area-inset-top))] px-0 pb-0 sm:p-4"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+    <ModalDialog
+      open={open}
+      onClose={onClose}
+      title="Ubah lagu & fitur"
+      description="Tampilan & pemutar otomatis mengikuti desain template."
+      size="md"
+      presentation="auto"
+      snapPoints={["compact", "expanded"]}
+      initialSnap="expanded"
+      ariaLabel="Ubah lagu dan fitur undangan"
+      testId="personal-quick-features-modal"
+      panelClassName="bg-[var(--ws-canvas)]"
+      bodyClassName="space-y-4 !px-4 sm:!px-5 !py-4"
+      footer={
+        <button
+          type="button"
+          onClick={onClose}
+          className="ws-btn-primary !min-h-[44px] !px-5 !text-sm sm:!text-xs w-full sm:w-auto"
+        >
+          Selesai
+        </button>
+      }
     >
-      <div className="w-full sm:max-w-lg max-h-[90dvh] rounded-t-3xl sm:rounded-2xl bg-[var(--ws-canvas)] border border-[var(--ws-border)] shadow-2xl flex flex-col overflow-hidden">
-        <header className="shrink-0 px-4 sm:px-5 py-3.5 border-b border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h3 className="text-base font-semibold text-[var(--ws-text)] leading-tight">
-              Ubah lagu &amp; fitur
-            </h3>
-            <p className="text-xs text-[var(--ws-text-secondary)] mt-0.5 leading-snug">
-              Tampilan &amp; pemutar otomatis mengikuti desain template.
-            </p>
-          </div>
-          <button
-            ref={closeBtnRef}
-            type="button"
-            onClick={onClose}
-            aria-label="Tutup pengaturan lagu dan fitur"
-            className="min-h-[44px] min-w-[44px] rounded-xl inline-flex items-center justify-center border border-[var(--ws-border)] text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)] hover:text-[var(--ws-text)] shrink-0"
-          >
-            <X size={16} />
-          </button>
-        </header>
-
-        <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-5 py-4 space-y-4">
           <section
             data-testid="quick-feature-music"
             className="rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] overflow-hidden"
@@ -763,18 +739,6 @@ export function PersonalQuickFeaturesModal({
               }
             />
           )}
-        </div>
-
-        <footer className="shrink-0 px-4 sm:px-5 py-3 border-t border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] flex justify-end pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <button
-            type="button"
-            onClick={onClose}
-            className="ws-btn-primary !min-h-[44px] !px-5 !text-sm sm:!text-xs w-full sm:w-auto"
-          >
-            Selesai
-          </button>
-        </footer>
-      </div>
-    </div>
+    </ModalDialog>
   );
 }

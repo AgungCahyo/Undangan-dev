@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Palette, Shuffle, X } from "lucide-react";
 import {
   THEME_ROTATION_MINUTES,
@@ -12,6 +13,7 @@ import { useTheme } from "@/src/hooks/useTheme";
 import { BAR_BUTTON } from "@/src/lib/floating-bar";
 import { useInvitationRuntime } from "@/src/context/InvitationRuntimeContext";
 import { resolveGuestExperienceTheme } from "@/src/lib/guest-experience-theme";
+import { MOTION_REDUCED_TRANSITION, POPOVER_VARIANTS } from "@/src/lib/motion";
 
 /** Isi panel: tombol "Otomatis" + kisi warna. Dipakai di bar tamu dan di admin. */
 function ThemePanel() {
@@ -76,6 +78,7 @@ function ThemePanel() {
 export function ThemeMenuButton() {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const prefersReduced = useReducedMotion();
   const runtime = useInvitationRuntime();
   const guestTheme = resolveGuestExperienceTheme({
     templateId: runtime.templateId,
@@ -110,27 +113,37 @@ export function ThemeMenuButton() {
         <Palette size={18} strokeWidth={1.5} />
       </button>
 
-      {open && (
-        <div
-          role="dialog"
-          aria-label="Pilihan tema"
-          data-kn-theme-popover={guestTheme.templateId}
-          style={{
-            backgroundColor: guestTheme.surface,
-            color: guestTheme.ink,
-            borderColor: guestTheme.border,
-            borderWidth: guestTheme.borderWidth,
-            borderRadius: guestTheme.dialogRadius,
-            fontFamily: guestTheme.fontBody,
-            boxShadow: guestTheme.hardShadow
-              ? `5px 5px 0 ${guestTheme.ink}`
-              : "0 12px 30px -14px rgba(0,0,0,0.35)",
-          }}
-          className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 w-[min(19rem,calc(100vw-2rem))] border p-4 z-50"
-        >
-          <ThemePanel />
-        </div>
-      )}
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            key="theme-popover"
+            role="dialog"
+            aria-label="Pilihan tema"
+            data-kn-theme-popover={guestTheme.templateId}
+            custom="top"
+            variants={POPOVER_VARIANTS}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            transition={prefersReduced ? MOTION_REDUCED_TRANSITION : undefined}
+            style={{
+              backgroundColor: guestTheme.surface,
+              color: guestTheme.ink,
+              borderColor: guestTheme.border,
+              borderWidth: guestTheme.borderWidth,
+              borderRadius: guestTheme.dialogRadius,
+              fontFamily: guestTheme.fontBody,
+              transformOrigin: "bottom center",
+              boxShadow: guestTheme.hardShadow
+                ? `5px 5px 0 ${guestTheme.ink}`
+                : "0 12px 30px -14px rgba(0,0,0,0.35)",
+            }}
+            className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 w-[min(19rem,calc(100vw-2rem))] border p-4 z-50"
+          >
+            <ThemePanel />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -142,6 +155,7 @@ export function ThemeMenuButton() {
 export function ThemeSwitcher() {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  const prefersReduced = useReducedMotion();
 
   if (!pathname?.startsWith("/admin")) return null;
 
@@ -150,18 +164,30 @@ export function ThemeSwitcher() {
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="w-11 h-11 border border-[var(--border)] bg-[var(--bg-primary)]/95 text-[var(--text-primary)] flex items-center justify-center hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors"
+        className="w-11 h-11 rounded-[10px] border border-[var(--border)] bg-[var(--bg-primary)]/95 text-[var(--text-primary)] flex items-center justify-center hover:border-[var(--accent)] hover:text-[var(--accent)] transition-all active:scale-95"
         aria-label={open ? "Tutup pilihan tema" : "Buka pilihan tema"}
         aria-expanded={open}
       >
         {open ? <X size={16} strokeWidth={1.5} /> : <Palette size={16} strokeWidth={1.5} />}
       </button>
 
-      {open && (
-        <div className="absolute right-0 mt-2 w-[min(19rem,calc(100vw-2rem))] border border-[var(--border)] bg-[var(--bg-primary)] p-4 shadow-sm">
-          <ThemePanel />
-        </div>
-      )}
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            key="admin-theme-popover"
+            custom="bottom"
+            variants={POPOVER_VARIANTS}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            transition={prefersReduced ? MOTION_REDUCED_TRANSITION : undefined}
+            style={{ transformOrigin: "top right" }}
+            className="absolute right-0 mt-2 w-[min(19rem,calc(100vw-2rem))] rounded-[14px] border border-[var(--border)] bg-[var(--bg-primary)] p-4 shadow-[0_14px_36px_-14px_rgba(24,18,12,0.28)]"
+          >
+            <ThemePanel />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

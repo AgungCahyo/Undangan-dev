@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Save, X } from "lucide-react";
+import { Save } from "lucide-react";
 import type { GuestShareState, UnifiedGuestRow } from "@/src/modules/guests/types";
 import { getErrorMessage } from "@/src/lib/errors";
+import { MotionDrawer } from "@/src/components/ui/motion-primitives";
 
 interface GuestDetailDrawerProps {
   guest: UnifiedGuestRow | null;
@@ -108,40 +109,45 @@ export function GuestDetailDrawer({
     }
   };
 
+  const formId = `guest-detail-form-${guest.id}`;
+
   return (
-    <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/45"
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Detail tamu ${guest.name}`}
-    >
-      <div className="absolute inset-0" onClick={() => !saving && onClose()} />
-      <form
-        onSubmit={(e) => void handleSubmit(e)}
-        className="kn-workspace relative z-10 w-full max-w-md bg-[var(--bg-elevated)] border-l border-[var(--border)] h-full flex flex-col shadow-2xl"
-      >
-        <div className="shrink-0 flex items-start justify-between gap-3 px-5 pb-4 pt-[max(1rem,env(safe-area-inset-top))] border-b border-[var(--border-subtle)]">
-          <div className="min-w-0">
-            <p className="font-body text-xs font-semibold text-[var(--accent-text)]">Profil Tamu</p>
-            <h2 className="font-body text-xl font-semibold tracking-[-0.015em] text-[var(--text-primary)] truncate mt-0.5">
-              {guest.name}
-            </h2>
-            <p className="font-body text-xs text-[var(--text-tertiary)] mt-0.5">
-              Mengubah nama tidak memutus tautan undangan atau riwayat RSVP tamu ini.
-            </p>
-          </div>
+    <MotionDrawer
+      open={Boolean(guest)}
+      onClose={onClose}
+      side="right"
+      busy={saving}
+      eyebrow="Profil Tamu"
+      title={guest.name}
+      description="Mengubah nama tidak memutus tautan undangan atau riwayat RSVP tamu ini."
+      ariaLabel={`Detail tamu ${guest.name}`}
+      footer={
+        <div className="flex justify-end gap-3">
           <button
             type="button"
             disabled={saving}
             onClick={onClose}
-            aria-label="Tutup detail tamu"
-            className="p-2 rounded-lg border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--ws-soft)] min-h-[44px] min-w-[44px] inline-flex items-center justify-center shrink-0"
+            className="ws-btn-secondary min-h-[44px] px-4"
           >
-            <X size={16} aria-hidden="true" />
+            Batal
+          </button>
+          <button
+            type="submit"
+            form={formId}
+            disabled={saving || (!canWrite && !canShare && !canManageAttendance)}
+            className="ws-btn-primary px-5 min-h-[44px] inline-flex items-center gap-1.5 disabled:opacity-50"
+          >
+            <Save size={14} aria-hidden="true" />
+            {saving ? "Menyimpan..." : "Simpan"}
           </button>
         </div>
-
-        <div className="flex-1 overflow-y-auto p-5 space-y-4">
+      }
+    >
+      <form
+        id={formId}
+        onSubmit={(e) => void handleSubmit(e)}
+        className="p-5 space-y-4"
+      >
           <label className="block space-y-1">
             <span className="font-body text-xs font-medium text-[var(--text-secondary)] block">Nama Tamu</span>
             <input
@@ -280,27 +286,7 @@ export function GuestDetailDrawer({
               {error}
             </p>
           )}
-        </div>
-
-        <div className="shrink-0 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-[var(--border-subtle)] flex justify-end gap-3">
-          <button
-            type="button"
-            disabled={saving}
-            onClick={onClose}
-            className="ws-btn-secondary min-h-[44px] px-4"
-          >
-            Batal
-          </button>
-          <button
-            type="submit"
-            disabled={saving || (!canWrite && !canShare && !canManageAttendance)}
-            className="ws-btn-primary px-5 min-h-[44px] inline-flex items-center gap-1.5 disabled:opacity-50"
-          >
-            <Save size={14} aria-hidden="true" />
-            {saving ? "Menyimpan..." : "Simpan"}
-          </button>
-        </div>
       </form>
-    </div>
+    </MotionDrawer>
   );
 }

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { motion } from "motion/react";
 import {
   ArrowLeftRight,
   ChevronDown,
@@ -20,6 +21,8 @@ import { BRAND_NAME } from "@/src/config/brand";
 import { KalaNikahMark } from "@/src/components/brand/KalaNikahMark";
 import { PRODUCT_COPY } from "@/src/config/product-copy";
 import { useToast } from "@/src/components/ui/Toast";
+import { MotionPopover } from "@/src/components/ui/motion-primitives";
+import { MOTION_SPRING } from "@/src/lib/motion";
 
 export type WorkspaceSection =
   | "invitations"
@@ -147,32 +150,8 @@ export function WorkspaceHeader({
   const [signingOut, setSigningOut] = useState(false);
   const [desktopMenuOpen, setDesktopMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const desktopMenuRef = useRef<HTMLDivElement | null>(null);
-  const mobileMenuRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    const handleOutside = (event: MouseEvent) => {
-      const target = event.target as Node;
-      if (desktopMenuRef.current && !desktopMenuRef.current.contains(target)) {
-        setDesktopMenuOpen(false);
-      }
-      if (mobileMenuRef.current && !mobileMenuRef.current.contains(target)) {
-        setMobileMenuOpen(false);
-      }
-    };
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setDesktopMenuOpen(false);
-        setMobileMenuOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleOutside);
-    document.addEventListener("keydown", handleKey);
-    return () => {
-      document.removeEventListener("mousedown", handleOutside);
-      document.removeEventListener("keydown", handleKey);
-    };
-  }, []);
+  const desktopTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const mobileTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   const handleSignOut = async () => {
     if (signingOut) return;
@@ -304,12 +283,20 @@ export function WorkspaceHeader({
                 href={item.href}
                 onClick={(e) => handleItemClick(e, item)}
                 aria-current={isActive ? "page" : undefined}
-                className={`w-full min-h-[44px] px-3.5 rounded-[11px] inline-flex items-center gap-3 text-[14px] transition-colors ${
+                className={`relative w-full min-h-[44px] px-3.5 rounded-[11px] inline-flex items-center gap-3 text-[14px] transition-colors ${
                   isActive
-                    ? "bg-[var(--ws-soft)] text-[var(--ws-primary)] font-semibold"
+                    ? "text-[var(--ws-primary)] font-semibold"
                     : "text-[var(--ws-text-secondary)] hover:bg-[var(--ws-canvas)] hover:text-[var(--ws-text)] font-medium"
                 }`}
               >
+                {isActive ? (
+                  <motion.span
+                    layoutId="ws-sidebar-active"
+                    aria-hidden="true"
+                    transition={MOTION_SPRING.tab}
+                    className="absolute inset-0 rounded-[11px] bg-[var(--ws-soft)] -z-10"
+                  />
+                ) : null}
                 <Icon
                   size={18}
                   strokeWidth={isActive ? 2.1 : 1.75}
@@ -337,14 +324,15 @@ export function WorkspaceHeader({
             </Link>
           ) : null}
 
-          <div ref={desktopMenuRef} className="relative">
+          <div className="relative">
             <button
+              ref={desktopTriggerRef}
               type="button"
               onClick={() => setDesktopMenuOpen((v) => !v)}
               aria-expanded={desktopMenuOpen}
               aria-haspopup="menu"
               aria-label="Menu akun"
-              className="w-full min-h-[48px] px-2.5 py-2 rounded-[12px] flex items-center gap-2.5 hover:bg-[var(--ws-canvas)] transition-colors text-left"
+              className="w-full min-h-[48px] px-2.5 py-2 rounded-[12px] flex items-center gap-2.5 hover:bg-[var(--ws-canvas)] transition-colors text-left active:scale-[0.99]"
             >
               <span
                 aria-hidden="true"
@@ -364,21 +352,26 @@ export function WorkspaceHeader({
               </span>
               <ChevronDown
                 size={15}
-                className={`text-[var(--ws-text-muted)] shrink-0 transition-transform ${
+                className={`text-[var(--ws-text-muted)] shrink-0 transition-transform duration-200 ${
                   desktopMenuOpen ? "rotate-180" : ""
                 }`}
                 aria-hidden="true"
               />
             </button>
 
-            {desktopMenuOpen ? (
-              <div
-                role="menu"
-                className="absolute bottom-full left-0 right-0 mb-2 rounded-[14px] border border-[var(--ws-border)] bg-[var(--ws-surface)] shadow-[var(--ws-shadow-popover)] overflow-hidden z-40"
-              >
-                {renderMenuItems(() => setDesktopMenuOpen(false))}
-              </div>
-            ) : null}
+            <MotionPopover
+              open={desktopMenuOpen}
+              onOpenChange={setDesktopMenuOpen}
+              triggerRef={desktopTriggerRef}
+              preferredSide="top"
+              align="start"
+              matchTriggerWidth
+              role="menu"
+              ariaLabel="Menu akun"
+              zIndexClassName="z-[70]"
+            >
+              {renderMenuItems(() => setDesktopMenuOpen(false))}
+            </MotionPopover>
           </div>
         </div>
       </aside>
@@ -405,27 +398,37 @@ export function WorkspaceHeader({
           </span>
         </Link>
 
-        <div ref={mobileMenuRef} className="relative shrink-0">
+        <div className="relative shrink-0">
           <button
+            ref={mobileTriggerRef}
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
             aria-expanded={mobileMenuOpen}
             aria-haspopup="menu"
             aria-label="Buka menu akun"
-            className="h-11 min-w-[44px] px-2.5 rounded-[10px] inline-flex items-center gap-1.5 bg-[var(--ws-soft)] text-[var(--ws-primary)] text-xs font-semibold"
+            className="h-11 min-w-[44px] px-2.5 rounded-[10px] inline-flex items-center gap-1.5 bg-[var(--ws-soft)] text-[var(--ws-primary)] text-xs font-semibold transition-transform active:scale-95"
           >
             <span>{initials}</span>
-            <ChevronDown size={13} aria-hidden="true" />
+            <ChevronDown
+              size={13}
+              className={`transition-transform duration-200 ${mobileMenuOpen ? "rotate-180" : ""}`}
+              aria-hidden="true"
+            />
           </button>
 
-          {mobileMenuOpen ? (
-            <div
-              role="menu"
-              className="absolute right-0 top-full mt-2 w-60 max-w-[calc(100vw-2rem)] rounded-[14px] border border-[var(--ws-border)] bg-[var(--ws-surface)] shadow-[var(--ws-shadow-popover)] overflow-hidden z-40"
-            >
-              {renderMenuItems(() => setMobileMenuOpen(false))}
-            </div>
-          ) : null}
+          <MotionPopover
+            open={mobileMenuOpen}
+            onOpenChange={setMobileMenuOpen}
+            triggerRef={mobileTriggerRef}
+            preferredSide="bottom"
+            align="end"
+            width={240}
+            role="menu"
+            ariaLabel="Menu akun"
+            zIndexClassName="z-[70]"
+          >
+            {renderMenuItems(() => setMobileMenuOpen(false))}
+          </MotionPopover>
         </div>
       </header>
 
@@ -450,11 +453,15 @@ export function WorkspaceHeader({
                     : "text-[var(--ws-text-muted)] hover:text-[var(--ws-text)]"
                 }`}
               >
-                <span
-                  className={`h-7 w-12 rounded-[10px] inline-flex items-center justify-center transition-colors ${
-                    isActive ? "bg-[var(--ws-soft)]" : ""
-                  }`}
-                >
+                <span className="relative h-7 w-12 rounded-[10px] inline-flex items-center justify-center">
+                  {isActive ? (
+                    <motion.span
+                      layoutId="ws-bottomnav-active"
+                      aria-hidden="true"
+                      transition={MOTION_SPRING.tab}
+                      className="absolute inset-0 rounded-[10px] bg-[var(--ws-soft)] -z-10"
+                    />
+                  ) : null}
                   <Icon
                     size={19}
                     strokeWidth={isActive ? 2.15 : 1.75}

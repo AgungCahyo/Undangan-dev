@@ -639,11 +639,15 @@ body {
     font-weight: 600;
     line-height: 1;
     white-space: nowrap;
-    transition: background-color 150ms ease, opacity 150ms ease;
+    transition: background-color 150ms ease, opacity 150ms ease, transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .ws-btn-primary:hover:not(:disabled) {
     background-color: var(--ws-primary-hover);
+  }
+
+  .ws-btn-primary:active:not(:disabled) {
+    transform: scale(0.98);
   }
 
   .ws-btn-primary:disabled {
@@ -666,12 +670,16 @@ body {
     font-weight: 500;
     line-height: 1;
     white-space: nowrap;
-    transition: background-color 150ms ease, border-color 150ms ease;
+    transition: background-color 150ms ease, border-color 150ms ease, transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .ws-btn-secondary:hover:not(:disabled) {
     background-color: var(--ws-soft);
     border-color: #d6ccc0;
+  }
+
+  .ws-btn-secondary:active:not(:disabled) {
+    transform: scale(0.98);
   }
 
   .ws-btn-secondary:disabled {
@@ -693,11 +701,15 @@ body {
     font-weight: 500;
     line-height: 1;
     white-space: nowrap;
-    transition: background-color 150ms ease;
+    transition: background-color 150ms ease, transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .ws-btn-soft:hover:not(:disabled) {
     background-color: #e9dfd4;
+  }
+
+  .ws-btn-soft:active:not(:disabled) {
+    transform: scale(0.98);
   }
 
   .ws-btn-soft:disabled {
@@ -707,6 +719,48 @@ body {
 
   .pb-safe-ws {
     padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+
+  .kn-skeleton {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .kn-skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.42) 50%,
+      transparent 100%
+    );
+    animation: kn-shimmer 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes kn-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kn-skeleton::after {
+    animation: none !important;
+    display: none !important;
+  }
+
+  .ws-btn-primary:active:not(:disabled),
+  .ws-btn-secondary:active:not(:disabled),
+  .ws-btn-soft:active:not(:disabled) {
+    transform: none !important;
+  }
+
+  html {
+    scroll-behavior: auto !important;
   }
 }
 

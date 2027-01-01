@@ -10,7 +10,9 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, Loader2, X } from "lucide-react";
+import { MOTION_REDUCED_TRANSITION, TOAST_VARIANTS } from "@/src/lib/motion";
 
 export type ToastKind = "success" | "error" | "warning" | "info" | "loading";
 
@@ -111,6 +113,7 @@ function defaultDurationMs(kind: ToastKind): number {
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
   const timersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+  const prefersReduced = useReducedMotion();
 
   const clearTimer = useCallback((id: string) => {
     const timer = timersRef.current.get(id);
@@ -213,17 +216,38 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      {items.length > 0 && (
-        <div
-          aria-live="polite"
-          aria-atomic="false"
-          className="fixed bottom-20 sm:bottom-5 right-4 left-4 sm:left-auto sm:w-[360px] z-[95] flex flex-col gap-2 pointer-events-none"
-        >
+      <div
+        aria-live="polite"
+        aria-atomic="false"
+        className="fixed bottom-20 sm:bottom-5 right-4 left-4 sm:left-auto sm:w-[360px] z-[95] flex flex-col gap-2 pointer-events-none pb-[env(safe-area-inset-bottom)]"
+      >
+        <AnimatePresence mode="popLayout" initial={false}>
           {items.map((item) => (
-            <div
+            <motion.div
               key={item.id}
+              layout={!prefersReduced}
+              variants={
+                prefersReduced
+                  ? {
+                      hidden: { opacity: 0 },
+                      visible: { opacity: 1, transition: MOTION_REDUCED_TRANSITION },
+                      exit: { opacity: 0, transition: MOTION_REDUCED_TRANSITION },
+                    }
+                  : TOAST_VARIANTS
+              }
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              drag={prefersReduced ? false : "x"}
+              dragConstraints={{ left: 0, right: 160 }}
+              dragElastic={{ left: 0.04, right: 0.6 }}
+              onDragEnd={(_, info) => {
+                if (info.offset.x > 72 || info.velocity.x > 400) {
+                  dismiss(item.id);
+                }
+              }}
               role={item.kind === "error" ? "alert" : "status"}
-              className={`pointer-events-auto border bg-[var(--bg-elevated)] ${TONE_BORDER[item.kind]} px-4 py-3 shadow-sm flex items-start gap-3 text-[var(--text-primary)]`}
+              className={`pointer-events-auto rounded-[14px] border bg-[var(--bg-elevated)] ${TONE_BORDER[item.kind]} px-4 py-3 shadow-[0_10px_28px_-10px_rgba(24,18,12,0.22)] flex items-start gap-3 text-[var(--text-primary)]`}
             >
               <ToastIcon kind={item.kind} />
               <div className="min-w-0 flex-1 space-y-0.5">
@@ -240,14 +264,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 type="button"
                 onClick={() => dismiss(item.id)}
                 aria-label="Tutup notifikasi"
-                className="shrink-0 p-1 -m-1 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-colors"
+                className="shrink-0 min-h-[32px] min-w-[32px] -my-1 -mr-1.5 rounded-lg inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
               >
                 <X size={14} aria-hidden="true" />
               </button>
-            </div>
+            </motion.div>
           ))}
-        </div>
-      )}
+        </AnimatePresence>
+      </div>
     </ToastContext.Provider>
   );
 }

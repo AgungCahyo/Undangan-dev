@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Camera, Coins, MonitorPlay, RefreshCw } from "lucide-react";
 import {
+  RESELLER_ADDON_COMPARE_AT_IDR,
   formatPoints,
   type ResellerAddonConfigRow,
 } from "@/src/modules/reseller/point-helpers";
@@ -209,7 +210,7 @@ export function ResellerPhotoAddonsPanel({
             Layanan Tambahan PhotoBooth &amp; PhotoWall
           </h2>
           <p className="text-xs leading-relaxed text-[var(--ws-text-secondary)]">
-            Gunakan saldo poin reseller yang sama. Layanan terikat pada undangan ini dan tetap
+            Gunakan saldo reseller yang sama. Layanan terikat pada undangan ini dan tetap
             aktif tanpa biaya ulang saat undangan diaktifkan kembali.
           </p>
         </div>
@@ -315,12 +316,12 @@ export function ResellerPhotoAddonsPanel({
             <div className="rounded-[12px] border border-dashed border-[var(--ws-border)] bg-[var(--ws-canvas)] p-5 space-y-3">
               <div className="space-y-1.5">
                 <p className="text-sm font-medium text-[var(--ws-text)]">
-                  Tarif poin layanan tambahan belum diaktifkan oleh admin platform.
+                  Tarif layanan tambahan belum diaktifkan oleh admin platform.
                 </p>
                 <p className="text-xs text-[var(--ws-text-secondary)]">
                   Layanan tambahan PhotoBooth, PhotoWall, dan bundel akan dapat diaktifkan di sini
-                  menggunakan saldo poin yang sama setelah biaya poin resmi disetujui. Undangan lama
-                  yang sudah memiliki akses tetap aktif tanpa pengurangan poin.
+                  menggunakan saldo yang sama setelah tarif resmi diaktifkan. Undangan lama
+                  yang sudah memiliki akses tetap aktif tanpa pemotongan saldo.
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -339,14 +340,14 @@ export function ResellerPhotoAddonsPanel({
                     onClick={onTopUpPoints}
                     className="ws-btn-secondary !min-h-[40px] !px-3.5 !text-xs"
                   >
-                    Lihat paket poin
+                    Lihat paket top-up
                   </button>
                 ) : (
                   <Link
                     href="/business/dashboard?tab=points#reseller-point-packages"
                     className="ws-btn-secondary !min-h-[40px] !px-3.5 !text-xs"
                   >
-                    Lihat paket poin
+                    Lihat paket top-up
                   </Link>
                 )}
               </div>
@@ -358,16 +359,32 @@ export function ResellerPhotoAddonsPanel({
                 const enoughPoints = availablePoints >= addon.pointCost;
                 const busy = purchasingCode === addon.code;
 
+                const compareAtIdr = RESELLER_ADDON_COMPARE_AT_IDR[addon.code];
+                const hasSavings =
+                  typeof compareAtIdr === "number" && compareAtIdr > addon.pointCost;
+
                 return (
                   <article
                     key={addon.code}
                     className="rounded-[14px] border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-5 flex flex-col justify-between gap-4"
                   >
                     <div className="space-y-1.5">
-                      <p className="text-xs font-semibold text-[var(--ws-accent)] inline-flex items-center gap-1 tabular-nums">
-                        <Coins size={12} aria-hidden="true" />
-                        {formatPoints(addon.pointCost)}
-                      </p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-xs font-semibold text-[var(--ws-accent)] inline-flex items-center gap-1 tabular-nums">
+                          <Coins size={12} aria-hidden="true" />
+                          {formatPoints(addon.pointCost)}
+                        </p>
+                        {hasSavings && (
+                          <>
+                            <span className="text-xs text-[var(--ws-text-muted)] line-through tabular-nums">
+                              {formatPoints(compareAtIdr)}
+                            </span>
+                            <span className="text-[11px] font-semibold text-[var(--status-success)] tabular-nums">
+                              Hemat {formatPoints(compareAtIdr - addon.pointCost)}
+                            </span>
+                          </>
+                        )}
+                      </div>
                       <h3 className="text-base font-semibold text-[var(--ws-text)]">
                         {addon.name}
                       </h3>
@@ -403,7 +420,7 @@ export function ResellerPhotoAddonsPanel({
                             className="ws-btn-primary w-full"
                           >
                             <Coins size={15} aria-hidden="true" />
-                            Isi poin
+                            Top-up saldo
                           </button>
                         ) : (
                           <Link
@@ -411,7 +428,7 @@ export function ResellerPhotoAddonsPanel({
                             className="ws-btn-primary w-full"
                           >
                             <Coins size={15} aria-hidden="true" />
-                            Isi poin
+                            Top-up saldo
                           </Link>
                         )}
                       </div>
@@ -445,7 +462,7 @@ export function ResellerPhotoAddonsPanel({
         title={confirmAddon ? `Aktifkan ${confirmAddon.name}?` : "Aktifkan Layanan Tambahan"}
         description={
           confirmAddon && selectedInvitation
-            ? `Poin akan dipotong dari saldo reseller Anda untuk mengaktifkan ${confirmAddon.name} pada undangan "${selectedInvitation.title}". Fitur ini mengikuti masa aktif undangan dan tidak menagih ulang saat aktivasi ulang.`
+            ? `Saldo reseller Anda akan dipotong sebesar ${formatPoints(confirmAddon.pointCost)} untuk mengaktifkan ${confirmAddon.name} pada undangan "${selectedInvitation.title}". Fitur ini mengikuti masa aktif undangan dan tidak menagih ulang saat aktivasi ulang.`
             : ""
         }
         confirmLabel={
@@ -471,7 +488,7 @@ export function ResellerPhotoAddonsPanel({
               </dd>
             </div>
             <div className="py-2.5 flex justify-between gap-4">
-              <dt className="text-[var(--text-tertiary)]">Saldo Poin Saat Ini</dt>
+              <dt className="text-[var(--text-tertiary)]">Saldo Saat Ini</dt>
               <dd className="tabular-nums text-[var(--text-primary)]">
                 {formatPoints(availablePoints)}
               </dd>

@@ -16,6 +16,7 @@ import { formatIndonesianDate } from "@/src/modules/billing/customer-status";
 import {
   RESELLER_PUBLICATION_MONTHS,
   RESELLER_PUBLISH_POINT_COST,
+  RESELLER_REACTIVATION_POINT_COST,
   formatPoints,
 } from "@/src/modules/reseller/point-helpers";
 import { InlineFeedback, ModalDialog } from "@/src/components/ui/primitives";
@@ -91,7 +92,7 @@ function ResellerPublishDialogInner({
   const [copiedUrl, setCopiedUrl] = useState(false);
 
   const isReactivate = target.mode === "reactivate";
-  const pointCost = RESELLER_PUBLISH_POINT_COST;
+  const pointCost = isReactivate ? RESELLER_REACTIVATION_POINT_COST : RESELLER_PUBLISH_POINT_COST;
   const remainingPoints = availablePoints - pointCost;
   const isSuspended = accountStatus === "suspended";
   const insufficientPoints = availablePoints < pointCost;
@@ -130,7 +131,7 @@ function ResellerPublishDialogInner({
         error?: string;
       };
       if (!res.ok) {
-        throw new Error(json.error ?? "Aktivasi undangan menggunakan poin gagal.");
+        throw new Error(json.error ?? "Aktivasi undangan menggunakan saldo gagal.");
       }
 
       const publishedReceipt: ResellerPublishReceipt = {
@@ -176,8 +177,8 @@ function ResellerPublishDialogInner({
       ? "Undangan Berhasil Diaktifkan Ulang"
       : "Undangan Berhasil Diterbitkan"
     : isReactivate
-      ? "Konfirmasi Aktivasi Ulang (1 Poin)"
-      : "Konfirmasi Publikasi (1 Poin)";
+      ? `Konfirmasi Aktivasi Ulang (${formatPoints(pointCost)})`
+      : `Konfirmasi Publikasi (${formatPoints(pointCost)})`;
 
   return (
     <ModalDialog
@@ -220,7 +221,7 @@ function ResellerPublishDialogInner({
                 className="ws-btn-primary w-full sm:w-auto px-6 min-h-[44px] inline-flex items-center justify-center gap-2 whitespace-normal text-center"
               >
                 <Coins size={14} aria-hidden="true" className="shrink-0" />
-                Isi poin
+                Top-up saldo
               </Link>
             ) : (
               <button
@@ -235,10 +236,10 @@ function ResellerPublishDialogInner({
                   <Send size={14} aria-hidden="true" className="shrink-0" />
                 )}
                 {publishing
-                  ? "Memproses 1 Poin…"
+                  ? `Memproses ${formatPoints(pointCost)}…`
                   : isReactivate
-                    ? "Aktifkan Ulang Sekarang (1 Poin)"
-                    : "Terbitkan Sekarang (1 Poin)"}
+                    ? `Aktifkan Ulang (${formatPoints(pointCost)})`
+                    : `Terbitkan Sekarang (${formatPoints(pointCost)})`}
               </button>
             )}
           </>
@@ -260,7 +261,7 @@ function ResellerPublishDialogInner({
                   : "Publikasi berhasil untuk masa aktif 6 bulan."}
               </p>
               <p className="text-xs text-[var(--text-secondary)]">
-                Poin terpakai: {formatPoints(receipt.pointsConsumed)} · Sisa saldo poin:{" "}
+                Saldo terpakai: {formatPoints(receipt.pointsConsumed)} · Sisa saldo:{" "}
                 <strong className="tabular-nums text-[var(--text-primary)]">
                   {formatPoints(receipt.availablePoints)}
                 </strong>
@@ -331,7 +332,7 @@ function ResellerPublishDialogInner({
             <p className="leading-relaxed">
               {isReactivate
                 ? `Slug /i/${target.slug}, custom domain, tautan tamu, RSVP, ucapan, galeri, dan konten undangan tetap sama. Undangan akan aktif kembali selama ${RESELLER_PUBLICATION_MONTHS} bulan sejak hari ini.`
-                : `Semua desain, musik latar, lirik tersinkron, dan mini game aktif otomatis selama ${RESELLER_PUBLICATION_MONTHS} bulan tanpa biaya tambahan. PhotoBooth & PhotoWall tersedia sebagai layanan tambahan poin terpisah.`}
+                : `Semua desain, musik latar, lirik tersinkron, dan mini game aktif otomatis selama ${RESELLER_PUBLICATION_MONTHS} bulan tanpa biaya tambahan. PhotoBooth & PhotoWall tersedia sebagai layanan tambahan saldo terpisah.`}
             </p>
           </div>
 
@@ -339,7 +340,7 @@ function ResellerPublishDialogInner({
             <div className="flex items-center justify-between gap-3 text-[var(--text-secondary)]">
               <span className="inline-flex items-center gap-1.5 min-w-0">
                 <Coins size={14} aria-hidden="true" className="shrink-0" />
-                Saldo Poin Tersedia
+                Saldo Tersedia
               </span>
               <span className="tabular-nums text-[var(--text-primary)] shrink-0">
                 {formatPoints(availablePoints)}
@@ -355,7 +356,7 @@ function ResellerPublishDialogInner({
             </div>
             <div className="pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between gap-3 font-medium">
               <span className="text-[var(--text-primary)] min-w-0">
-                {insufficientPoints ? "Kekurangan Poin" : "Sisa Poin Setelah Aktif"}
+                {insufficientPoints ? "Kekurangan Saldo" : "Sisa Saldo Setelah Aktif"}
               </span>
               <span
                 className={`tabular-nums shrink-0 ${
@@ -374,13 +375,13 @@ function ResellerPublishDialogInner({
           {insufficientPoints && (
             <InlineFeedback
               kind="warning"
-              message={`Saldo poin Anda saat ini ${formatPoints(availablePoints)}, sedangkan aktivasi membutuhkan ${formatPoints(pointCost)}. Beli paket poin melalui tab Poin di Dashboard Reseller agar undangan dapat diterbitkan.`}
+              message={`Saldo Anda saat ini ${formatPoints(availablePoints)}, sedangkan aktivasi membutuhkan ${formatPoints(pointCost)}. Top-up saldo melalui tab Saldo di Dashboard Reseller agar undangan dapat diterbitkan.`}
             />
           )}
 
           <p className="font-body text-xs text-[var(--text-tertiary)] leading-relaxed">
-            Poin hanya dipotong apabila proses publikasi atau aktivasi ulang berhasil. Jika terjadi
-            gangguan sistem, poin otomatis dikembalikan tanpa pemotongan ganda.
+            Saldo hanya dipotong apabila proses publikasi atau aktivasi ulang berhasil. Jika terjadi
+            gangguan sistem, saldo otomatis dikembalikan tanpa pemotongan ganda.
           </p>
         </div>
       )}

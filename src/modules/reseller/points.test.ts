@@ -1,7 +1,10 @@
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthContext } from "@/src/server/auth";
 import { nadiaDimasDocument } from "@/src/modules/invitations/seeds/nadia-dimas";
 import {
+  RESELLER_ADDON_COMPARE_AT_IDR,
+  RESELLER_LEGACY_POINT_VALUE_IDR,
   RESELLER_PUBLICATION_MONTHS,
   RESELLER_PUBLISH_POINT_COST,
   RESELLER_REACTIVATION_POINT_COST,
@@ -11,6 +14,7 @@ import {
   computeResellerPublicationWindow,
   deriveResellerInvitationLifecycle,
   formatPoints,
+  getResellerTopupBonus,
   validatePointPackageInput,
   validateResellerPointCount,
 } from "./point-helpers";
@@ -192,9 +196,11 @@ function createFakeDb(config: {
 }
 
 describe("reseller point helpers", () => {
-  it("defines 1 point = 6 months flat policy with standard features included and infra separated", () => {
-    expect(RESELLER_PUBLISH_POINT_COST).toBe(1);
-    expect(RESELLER_REACTIVATION_POINT_COST).toBe(1);
+  it("defines Rp25k publish / Rp19k reactivation = 6 months wallet policy with standard features included and infra separated", () => {
+    expect(RESELLER_PUBLISH_POINT_COST).toBe(25_000);
+    expect(RESELLER_REACTIVATION_POINT_COST).toBe(19_000);
+    expect(RESELLER_LEGACY_POINT_VALUE_IDR).toBe(25_000);
+    expect(RESELLER_ADDON_COMPARE_AT_IDR.photobooth_bundle).toBe(48_000);
     expect(RESELLER_PUBLICATION_MONTHS).toBe(6);
 
     expect(RESELLER_STANDARD_ENTITLEMENTS.canPublish).toBe(true);
@@ -269,28 +275,29 @@ describe("reseller point helpers", () => {
     expect(archived.activationMode).toBe("blocked");
   });
 
-  it("validates integer point counts, package inputs, and deterministic sanitized idempotency keys", () => {
+  it("validates integer wallet amounts, package inputs, bonus math, and deterministic sanitized idempotency keys", () => {
     expect(validateResellerPointCount(1)).toBeNull();
-    expect(validateResellerPointCount(10)).toBeNull();
+    expect(validateResellerPointCount(25_000)).toBeNull();
+    expect(validateResellerPointCount(1_250_000)).toBeNull();
     expect(validateResellerPointCount(0)).not.toBeNull();
     expect(validateResellerPointCount(-3)).not.toBeNull();
     expect(validateResellerPointCount(1.5)).not.toBeNull();
-    expect(validateResellerPointCount(10001)).not.toBeNull();
+    expect(validateResellerPointCount(100_000_001)).not.toBeNull();
 
     expect(
       validatePointPackageInput({
-        code: "paket-awal",
-        name: "Paket Awal",
-        points: 5,
-        priceIdr: 0,
+        code: "saldo-500",
+        name: "Saldo Studio",
+        points: 600_000,
+        priceIdr: 500_000,
       })
     ).toBeNull();
     expect(
       validatePointPackageInput({
         code: "BAD CODE!",
         name: "Paket",
-        points: 5,
-        priceIdr: 0,
+        points: 100_000,
+        priceIdr: 100_000,
       })
     ).not.toBeNull();
 
@@ -300,7 +307,52 @@ describe("reseller point helpers", () => {
     expect(buildResellerPointIdempotencyKey("purchase", "ref/../../x")).toBe(
       "rp:purchase:ref_______x"
     );
-    expect(formatPoints(12)).toBe("12 Poin");
+    expect(formatPoints(0)).toBe("Rp0");
+    expect(formatPoints(25_000)).toBe("Rp25.000");
+
+    expect(getResellerTopupBonus(100_000, 100_000)).toEqual({
+      bonusIdr: 0,
+      discountPercent: 0,
+      effectivePublishCostIdr: 25_000,
+      publishCount: 4,
+    });
+    expect(getResellerTopupBonus(250_000, 285_000)).toEqual({
+      bonusIdr: 35_000,
+      discountPercent: 12,
+      effectivePublishCostIdr: 21_930,
+      publishCount: 11,
+    });
+    expect(getResellerTopupBonus(500_000, 600_000)).toEqual({
+      bonusIdr: 100_000,
+      discountPercent: 17,
+      effectivePublishCostIdr: 20_833,
+      publishCount: 24,
+    });
+    expect(getResellerTopupBonus(1_000_000, 1_250_000)).toEqual({
+      bonusIdr: 250_000,
+      discountPercent: 20,
+      effectivePublishCostIdr: 20_000,
+      publishCount: 50,
+    });
+  });
+
+  it("defines additive and idempotent migration 055 converting legacy points to Rupiah wallet", () => {
+    const sql = readFileSync(
+      "supabase/migrations/055_reseller_rupiah_wallet_conversion.sql",
+      "utf8"
+    );
+    expect(sql).toContain("wallet_unit");
+    expect(sql).toContain("where a.wallet_unit = 'PTS'");
+    expect(sql).toContain("25000");
+    expect(sql).toContain("idr_wallet_v1:");
+    expect(sql).toContain("saldo-100");
+    expect(sql).toContain("saldo-250");
+    expect(sql).toContain("saldo-500");
+    expect(sql).toContain("saldo-1000");
+    expect(sql).toContain("29000");
+    expect(sql).toContain("19000");
+    expect(sql).toContain("39000");
+    expect(sql).not.toMatch(/drop\s+table\s+(if\s+exists\s+)?public\.reseller_point_/i);
   });
 });
 
@@ -431,9 +483,9 @@ describe("reseller point workflows (mocked Supabase)", () => {
     }
   });
 
-  it("publishes a draft using 1 point, grants 6 months (0 grace) + standard entitlements", async () => {
+  it("publishes a draft using Rp25.000 wallet balance, grants 6 months (0 grace) + standard entitlements", async () => {
     const rpcCalls: string[] = [];
-    let balance = 2;
+    let balance = 100_000;
     let reserved = 0;
     const db = createFakeDb({
       tables: {
@@ -500,8 +552,8 @@ describe("reseller point workflows (mocked Supabase)", () => {
     expect(rpcCalls).toEqual(["reseller_point_reserve", "reseller_point_consume"]);
     if (res.ok) {
       expect(res.data.mode).toBe("publish");
-      expect(res.data.pointsConsumed).toBe(1);
-      expect(res.data.balancePoints).toBe(1);
+      expect(res.data.pointsConsumed).toBe(25_000);
+      expect(res.data.balancePoints).toBe(75_000);
       expect(res.data.graceEndsAt).toBe(res.data.expiresAt);
     }
     const updatedInv = db.tables.invitations![0]!;

@@ -97,6 +97,7 @@ export interface ResellerPointSnapshot {
   schemaReady: boolean;
   workspaceId: string;
   workspaceStatus: "active" | "suspended";
+  walletUnit?: "PTS" | "IDR";
   balancePoints: number;
   reservedPoints: number;
   availablePoints: number;
@@ -217,17 +218,17 @@ function mapPointRpcError(
   if (msg.includes("INSUFFICIENT_RESELLER_POINTS")) {
     return {
       status: 402,
-      error: "Saldo poin tidak mencukupi. Dibutuhkan 1 poin untuk menerbitkan atau mengaktifkan ulang undangan.",
+      error: "Saldo reseller tidak mencukupi. Silakan top-up saldo untuk menerbitkan atau mengaktifkan add-on.",
     };
   }
   if (msg.includes("INVALID_POINT_RESERVATION_STATE")) {
-    return { status: 409, error: "Status reservasi poin tidak valid." };
+    return { status: 409, error: "Status reservasi saldo tidak valid." };
   }
   if (msg.includes("RESELLER_NOT_APPROVED")) {
     return {
       status: 403,
       error:
-        "Fitur poin reseller hanya tersedia untuk akun reseller aktif. Aktifkan dengan membeli paket poin reseller.",
+        "Fitur saldo reseller hanya tersedia untuk akun reseller aktif. Aktifkan dengan memilih paket top-up saldo reseller.",
     };
   }
   if (msg.includes("WORKSPACE_SUSPENDED")) {
@@ -387,10 +388,10 @@ export async function getResellerPointSnapshot(
   });
   if (!access.ok) return access;
 
-  const [accRes, ledRes, pkgRes, ordRes, legacyAccRes] = await Promise.all([
+  const [accResInitial, ledRes, pkgRes, ordRes, legacyAccRes] = await Promise.all([
     auth.supabase
       .from("reseller_point_accounts")
-      .select("balance_points, reserved_points")
+      .select("balance_points, reserved_points, wallet_unit")
       .eq("workspace_id", workspaceId)
       .maybeSingle(),
     auth.supabase
@@ -420,8 +421,31 @@ export async function getResellerPointSnapshot(
       .maybeSingle(),
   ]);
 
+  let balancePoints = 0;
+  let reservedPoints = 0;
+  let walletUnit: "PTS" | "IDR" = "IDR";
+  let accMissing = isMissingRelationError(accResInitial.error);
+
+  if (accResInitial.error && (accResInitial.error.code === "42703" || /wallet_unit/i.test(accResInitial.error.message ?? ""))) {
+    const accFallback = await auth.supabase
+      .from("reseller_point_accounts")
+      .select("balance_points, reserved_points")
+      .eq("workspace_id", workspaceId)
+      .maybeSingle();
+    accMissing = isMissingRelationError(accFallback.error);
+    balancePoints = Number(accFallback.data?.balance_points ?? 0);
+    reservedPoints = Number(accFallback.data?.reserved_points ?? 0);
+    // Column wallet_unit does not exist yet — migration 055 has not been applied.
+    walletUnit = balancePoints > 0 || reservedPoints > 0 ? "PTS" : "IDR";
+  } else if (!accResInitial.error && accResInitial.data) {
+    balancePoints = Number(accResInitial.data.balance_points ?? 0);
+    reservedPoints = Number(accResInitial.data.reserved_points ?? 0);
+    const rawUnit = String((accResInitial.data as Record<string, unknown>).wallet_unit ?? "IDR");
+    walletUnit = rawUnit === "PTS" ? "PTS" : "IDR";
+  }
+
   if (
-    isMissingRelationError(accRes.error) ||
+    accMissing ||
     isMissingRelationError(ledRes.error) ||
     isMissingRelationError(pkgRes.error) ||
     isMissingRelationError(ordRes.error)
@@ -432,6 +456,7 @@ export async function getResellerPointSnapshot(
         schemaReady: false,
         workspaceId,
         workspaceStatus: access.data.status,
+        walletUnit: "IDR",
         balancePoints: 0,
         reservedPoints: 0,
         availablePoints: 0,
@@ -443,15 +468,13 @@ export async function getResellerPointSnapshot(
     };
   }
 
-  const balancePoints = Number(accRes.data?.balance_points ?? 0);
-  const reservedPoints = Number(accRes.data?.reserved_points ?? 0);
-
   return {
     ok: true,
     data: {
       schemaReady: true,
       workspaceId,
       workspaceStatus: access.data.status,
+      walletUnit,
       balancePoints,
       reservedPoints,
       availablePoints: Math.max(0, balancePoints - reservedPoints),
@@ -1614,7 +1637,7 @@ export async function publishOrReactivateResellerInvitation(
   //    return the already-published/reactivated receipt without charging again.
   const { data: existingConsume, error: ledCheckErr } = await db
     .from("reseller_point_ledger")
-    .select("id, metadata, balance_after_points, reserved_after_points")
+    .select("id, points, metadata, balance_after_points, reserved_after_points")
     .eq("idempotency_key", consumeKey)
     .eq("workspace_id", input.workspaceId)
     .maybeSingle();
@@ -1650,6 +1673,12 @@ export async function publishOrReactivateResellerInvitation(
     const bal = Number(accNow?.balance_points ?? existingConsume.balance_after_points ?? 0);
     const resv = Number(accNow?.reserved_points ?? existingConsume.reserved_after_points ?? 0);
     const savedMode = meta.mode === "reactivate" ? "reactivate" : "publish";
+    const savedCost =
+      typeof existingConsume.points === "number" && existingConsume.points > 0
+        ? existingConsume.points
+        : savedMode === "reactivate"
+          ? RESELLER_REACTIVATION_POINT_COST
+          : RESELLER_PUBLISH_POINT_COST;
 
     return {
       ok: true,
@@ -1661,7 +1690,7 @@ export async function publishOrReactivateResellerInvitation(
         publishedAt: String(inv.published_at ?? new Date().toISOString()),
         expiresAt: savedExpires,
         graceEndsAt: savedExpires,
-        pointsConsumed: RESELLER_PUBLISH_POINT_COST,
+        pointsConsumed: savedCost,
         balancePoints: bal,
         availablePoints: Math.max(0, bal - resv),
         duplicate: true,
@@ -1728,7 +1757,7 @@ export async function publishOrReactivateResellerInvitation(
     };
   }
 
-  // 4) Reserve 1 point atomically with row lock (`SELECT ... FOR UPDATE`)
+  // 4) Reserve Rupiah saldo atomically with row lock (`SELECT ... FOR UPDATE`)
   const { data: reserveRes, error: reserveErr } = await db.rpc("reseller_point_reserve", {
     p_workspace_id: input.workspaceId,
     p_points: pointCost,
@@ -1737,8 +1766,8 @@ export async function publishOrReactivateResellerInvitation(
     p_idempotency_key: reserveKey,
     p_note:
       mode === "reactivate"
-        ? `Reservasi 1 poin aktivasi ulang 6 bulan (${String(inv.slug)})`
-        : `Reservasi 1 poin publikasi 6 bulan (${String(inv.slug)})`,
+        ? `Reservasi Rp${pointCost.toLocaleString("id-ID")} aktivasi ulang 6 bulan (${String(inv.slug)})`
+        : `Reservasi Rp${pointCost.toLocaleString("id-ID")} publikasi 6 bulan (${String(inv.slug)})`,
     p_actor_user_id: auth.user.id,
     p_metadata: { slug: String(inv.slug), mode },
   });
@@ -1839,8 +1868,8 @@ export async function publishOrReactivateResellerInvitation(
     p_idempotency_key: consumeKey,
     p_note:
       mode === "reactivate"
-        ? `Aktivasi ulang undangan ${String(inv.slug)} (+6 bulan, 1 poin)`
-        : `Publikasi undangan ${String(inv.slug)} (6 bulan, 1 poin)`,
+        ? `Aktivasi ulang undangan ${String(inv.slug)} (+6 bulan, Rp${pointCost.toLocaleString("id-ID")})`
+        : `Publikasi undangan ${String(inv.slug)} (6 bulan, Rp${pointCost.toLocaleString("id-ID")})`,
     p_actor_user_id: auth.user.id,
     p_metadata: {
       slug: String(inv.slug),
@@ -2093,14 +2122,14 @@ export async function adminUpsertResellerAddonConfig(
   if (!(RESELLER_PHOTO_ADDON_CODES as readonly string[]).includes(input.code)) {
     return { ok: false, status: 400, error: "Kode add-on reseller tidak valid." };
   }
-  if (!Number.isInteger(input.pointCost) || input.pointCost < 0 || input.pointCost > 1000) {
-    return { ok: false, status: 400, error: "Biaya poin add-on harus bilangan bulat 0–1.000." };
+  if (!Number.isInteger(input.pointCost) || input.pointCost < 0 || input.pointCost > 50_000_000) {
+    return { ok: false, status: 400, error: "Biaya add-on harus bilangan bulat Rp0–Rp50.000.000." };
   }
   if (input.isActive && input.pointCost <= 0) {
     return {
       ok: false,
       status: 400,
-      error: "Tetapkan jumlah poin > 0 sebelum mengaktifkan add-on reseller.",
+      error: "Tetapkan tarif saldo > Rp0 sebelum mengaktifkan add-on reseller.",
     };
   }
 
@@ -2483,7 +2512,7 @@ export async function purchaseResellerInvitationAddon(
     p_reference_type: "invitation_addon",
     p_reference_id: input.invitationId,
     p_idempotency_key: reserveKey,
-    p_note: `Reservasi ${pointCost} poin untuk ${cfgMapped.name} (${String(inv.slug)})`,
+    p_note: `Reservasi Rp${pointCost.toLocaleString("id-ID")} untuk ${cfgMapped.name} (${String(inv.slug)})`,
     p_actor_user_id: auth.user.id,
     p_metadata: { slug: String(inv.slug), addonCode: input.addonCode, pointCost },
   });
@@ -2575,7 +2604,7 @@ export async function purchaseResellerInvitationAddon(
     p_reference_type: "invitation_addon",
     p_reference_id: input.invitationId,
     p_idempotency_key: consumeKey,
-    p_note: `Pembelian ${cfgMapped.name} (${String(inv.slug)}, ${pointCost} poin)`,
+    p_note: `Pembelian ${cfgMapped.name} (${String(inv.slug)}, Rp${pointCost.toLocaleString("id-ID")})`,
     p_actor_user_id: auth.user.id,
     p_metadata: {
       slug: String(inv.slug),

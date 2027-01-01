@@ -20,6 +20,7 @@ import type { PublicationReadinessResult } from "@/src/modules/invitations/readi
 import {
   RESELLER_PUBLICATION_MONTHS,
   RESELLER_PUBLISH_POINT_COST,
+  RESELLER_REACTIVATION_POINT_COST,
   deriveResellerInvitationLifecycle,
   formatPoints,
 } from "@/src/modules/reseller/point-helpers";
@@ -100,10 +101,11 @@ export function ResellerPublishPageClient({
   const publicPath = `/i/${effectiveSlug}`;
   const fullPublicUrl = origin ? `${origin}${publicPath}` : publicPath;
 
+  const actionCostIdr = isExpired ? RESELLER_REACTIVATION_POINT_COST : RESELLER_PUBLISH_POINT_COST;
   const steps = isActivePublished
     ? [
         { key: "draft", label: "Kesiapan Konten", status: "done" as const },
-        { key: "confirm", label: "Konfirmasi 1 Poin", status: "done" as const },
+        { key: "confirm", label: `Konfirmasi ${formatPoints(actionCostIdr)}`, status: "done" as const },
         { key: "live", label: "Aktif 6 Bulan", status: "done" as const },
       ]
     : [
@@ -114,7 +116,9 @@ export function ResellerPublishPageClient({
         },
         {
           key: "confirm",
-          label: isExpired ? "Aktivasi Ulang (1 Poin)" : "Konfirmasi 1 Poin",
+          label: isExpired
+            ? `Aktivasi Ulang (${formatPoints(actionCostIdr)})`
+            : `Konfirmasi ${formatPoints(actionCostIdr)}`,
           status: readiness.ready ? ("current" as const) : ("upcoming" as const),
         },
         { key: "live", label: "Aktif 6 Bulan", status: "upcoming" as const },
@@ -185,8 +189,9 @@ export function ResellerPublishPageClient({
             />
           </div>
           <p className="font-body text-sm text-[var(--text-secondary)] max-w-[65ch]">
-            Undangan reseller diterbitkan atau diaktifkan ulang menggunakan{" "}
-            <strong>1 poin prabayar</strong> untuk masa aktif penuh{" "}
+            Undangan reseller diterbitkan dengan{" "}
+            <strong>{formatPoints(RESELLER_PUBLISH_POINT_COST)}</strong> (atau aktivasi ulang{" "}
+            <strong>{formatPoints(RESELLER_REACTIVATION_POINT_COST)}</strong>) untuk masa aktif penuh{" "}
             <strong>{RESELLER_PUBLICATION_MONTHS} bulan</strong> dengan semua template dan fitur
             standar terbuka.
           </p>
@@ -198,7 +203,7 @@ export function ResellerPublishPageClient({
           <div className="rounded-xl border border-[var(--status-error-border)] bg-[var(--bg-elevated)] px-4 py-3 flex items-start gap-2.5 font-body text-sm text-[var(--status-error)]">
             <ShieldAlert size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
             <span>
-              Akun reseller sedang ditangguhkan oleh admin platform. Publikasi poin sementara
+              Akun reseller sedang ditangguhkan oleh admin platform. Publikasi saldo sementara
               dinonaktifkan.
             </span>
           </div>
@@ -248,7 +253,7 @@ export function ResellerPublishPageClient({
                         ? `Masa aktif berlaku hingga ${formatIndonesianDate(effectiveExpiresAt)}. `
                         : ""}
                       {receipt
-                        ? `Poin terpakai ${formatPoints(receipt.pointsConsumed)} · Sisa saldo ${formatPoints(receipt.availablePoints)}.`
+                        ? `Saldo terpakai ${formatPoints(receipt.pointsConsumed)} · Sisa saldo ${formatPoints(receipt.availablePoints)}.`
                         : "Anda dapat terus memperbarui teks, foto, musik, dan template di editor secara gratis selama masa aktif berjalan."}
                     </p>
                   </div>
@@ -296,7 +301,7 @@ export function ResellerPublishPageClient({
                       invitation.expiresAt
                         ? ` pada ${formatIndonesianDate(invitation.expiresAt)}`
                         : ""
-                    }. Tautan publik saat ini tertutup, namun seluruh data tamu, RSVP, ucapan, dan konten tetap tersimpan. Gunakan 1 poin untuk mengaktifkan ulang selama 6 bulan baru.`}
+                    }. Tautan publik saat ini tertutup, namun seluruh data tamu, RSVP, ucapan, dan konten tetap tersimpan. Gunakan ${formatPoints(RESELLER_REACTIVATION_POINT_COST)} untuk mengaktifkan ulang selama 6 bulan baru.`}
                   />
                 )}
 
@@ -307,7 +312,7 @@ export function ResellerPublishPageClient({
                   <p className="font-body text-xs text-[var(--text-secondary)]">
                     Semua desain, musik latar, lirik tersinkron, dan mini game termasuk
                     untuk akun reseller tanpa biaya tambahan. PhotoBooth &amp; PhotoWall tersedia
-                    sebagai layanan tambahan poin terpisah per undangan.
+                    sebagai layanan tambahan saldo terpisah per undangan.
                   </p>
                 </div>
 
@@ -360,12 +365,12 @@ export function ResellerPublishPageClient({
                     {isExpired ? (
                       <>
                         <RotateCw size={14} aria-hidden="true" className="shrink-0" />
-                        Aktifkan Ulang (1 Poin)
+                        Aktifkan Ulang ({formatPoints(RESELLER_REACTIVATION_POINT_COST)})
                       </>
                     ) : (
                       <>
                         <Send size={14} aria-hidden="true" className="shrink-0" />
-                        Terbitkan Undangan (1 Poin)
+                        Terbitkan Undangan ({formatPoints(RESELLER_PUBLISH_POINT_COST)})
                       </>
                     )}
                   </button>
@@ -401,31 +406,31 @@ export function ResellerPublishPageClient({
             </section>
           </div>
 
-          {/* Right Points Summary Card */}
+          {/* Right Wallet Summary Card */}
           <aside className="ws-card p-4 sm:p-6 space-y-4">
             <div className="space-y-1 border-b border-[var(--border-subtle)] pb-3">
               <p className="font-body text-xs font-medium text-[var(--text-tertiary)] flex items-center gap-1.5">
                 <Coins size={13} aria-hidden="true" />
-                Saldo Poin Reseller
+                Saldo Reseller
               </p>
               <p className="font-body text-3xl font-semibold tracking-[-0.02em] tabular-nums text-[var(--text-primary)]">
                 {formatPoints(availablePoints)}
               </p>
               {reservedPoints > 0 && (
                 <p className="font-body text-xs text-[var(--text-tertiary)] tabular-nums">
-                  Poin tertahan: {formatPoints(reservedPoints)}
+                  Saldo tertahan: {formatPoints(reservedPoints)}
                 </p>
               )}
             </div>
 
             <div className="space-y-2 font-body text-xs">
               <p className="font-semibold text-[var(--text-tertiary)]">
-                Rincian Biaya Poin
+                Rincian Biaya Saldo
               </p>
               <div className="flex items-center justify-between gap-3 text-[var(--text-secondary)]">
                 <span>{isExpired ? "Aktivasi Ulang" : "Publikasi Pertama"}</span>
                 <span className="tabular-nums font-medium text-[var(--text-primary)] shrink-0">
-                  {formatPoints(RESELLER_PUBLISH_POINT_COST)}
+                  {formatPoints(actionCostIdr)}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-3 text-[var(--text-secondary)]">
@@ -441,7 +446,7 @@ export function ResellerPublishPageClient({
             </div>
 
             <p className="font-body text-xs text-[var(--text-secondary)] leading-relaxed pt-2 border-t border-[var(--border-subtle)]">
-              Draft dan revisi gratis. Pembelian paket poin tambahan atau riwayat transaksi poin
+              Draft dan revisi gratis. Top-up saldo atau riwayat mutasi saldo
               dilakukan di Dashboard Reseller.
             </p>
 
@@ -449,7 +454,7 @@ export function ResellerPublishPageClient({
               href="/business/dashboard?tab=points"
               className="ws-btn-secondary min-h-[44px] w-full inline-flex items-center justify-center"
             >
-              Beli &amp; Riwayat Poin
+              Top-up &amp; Riwayat Saldo
             </Link>
           </aside>
         </div>

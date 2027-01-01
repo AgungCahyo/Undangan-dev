@@ -4,10 +4,10 @@ import { ArrowRight, Check, Lock } from "lucide-react";
 import { PublicHeader } from "@/src/components/public/PublicHeader";
 import { PublicFooter } from "@/src/components/public/PublicFooter";
 import { BRAND_META_SUFFIX, BRAND_NAME } from "@/src/config/brand";
-import { RESELLER_POINT_POLICY } from "@/src/modules/billing/packages-catalog";
+import { formatIdr, RESELLER_POINT_POLICY } from "@/src/modules/billing/packages-catalog";
 
 const businessTitle = `Program Reseller — ${BRAND_META_SUFFIX}`;
-const businessDescription = `Aktifkan akun reseller ${BRAND_NAME} secara mandiri dengan paket poin prabayar untuk membuat, menerbitkan, dan mengelola undangan pernikahan digital klien.`;
+const businessDescription = `Aktifkan akun reseller ${BRAND_NAME} secara mandiri dengan saldo prabayar Rupiah dan bonus top-up untuk membuat, menerbitkan, dan mengelola undangan pernikahan digital klien.`;
 
 export const metadata: Metadata = {
   title: businessTitle,
@@ -44,13 +44,14 @@ export default function BusinessLandingPage() {
                 Program Reseller {BRAND_NAME}
               </p>
               <h1 className="text-3xl sm:text-4xl md:text-5xl font-semibold leading-[1.1] tracking-[-0.025em] text-[var(--surface-ink-fg)]">
-                Sistem poin prabayar untuk menerbitkan undangan klien.
+                Saldo prabayar Rupiah dengan bonus top-up untuk reseller.
               </h1>
               <p className="text-base text-[var(--surface-ink-muted)] leading-relaxed max-w-[60ch]">
                 Susun draft undangan secara gratis dengan seluruh pilihan desain dan fitur standar
-                terbuka. Gunakan 1 poin hanya saat menerbitkan atau mengaktifkan ulang undangan
-                untuk masa aktif {RESELLER_POINT_POLICY.publicationMonths} bulan, dan tentukan
-                sendiri harga jual kepada pelanggan Anda.
+                terbuka. Top-up mulai Rp100.000 (saldo tidak pernah hangus), bayar{" "}
+                {formatIdr(RESELLER_POINT_POLICY.pointsPerPublish)} per publikasi untuk masa aktif{" "}
+                {RESELLER_POINT_POLICY.publicationMonths} bulan, dan tentukan sendiri harga jual
+                kepada klien Anda.
               </p>
             </div>
             <div className="md:col-span-4 flex flex-col sm:flex-row md:flex-col gap-3 md:items-end">
@@ -71,40 +72,40 @@ export default function BusinessLandingPage() {
           </div>
         </section>
 
-        {/* Prepaid Points Cards */}
+        {/* Prepaid Wallet Pricing Cards */}
         <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14 md:py-20 space-y-8">
           <div className="max-w-2xl space-y-2.5">
             <p className="text-xs font-medium text-[var(--accent-text)]">
-              Sistem Poin Reseller
+              Sistem Saldo Reseller
             </p>
             <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-[-0.025em] text-[var(--ws-text)] leading-tight">
-              Satu poin per publikasi atau aktivasi ulang, tanpa pembedaan paket.
+              Tarif transparan dalam Rupiah, lebih hemat dengan bonus top-up.
             </h2>
             <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed">
-              Pelanggan membayar langsung kepada Anda. {BRAND_NAME} hanya memotong saldo poin
-              ketika undangan diterbitkan pertama kali atau diaktifkan kembali setelah masa aktif{" "}
-              {RESELLER_POINT_POLICY.publicationMonths} bulan berakhir.
+              Pelanggan membayar langsung kepada Anda. {BRAND_NAME} hanya memotong saldo saat
+              undangan diterbitkan, diperpanjang, atau saat add-on diaktifkan. Top-up Saldo Agensi
+              mendapat bonus hingga Rp250.000 sehingga modal efektif mulai Rp20.000 / undangan.
             </p>
           </div>
 
           <div className="grid gap-6 md:grid-cols-2">
             <article className="ws-card p-6 sm:p-8 space-y-5 border-[var(--ws-primary)]/25">
               <p className="text-xs font-medium text-[var(--accent-text)]">
-                Publikasi &amp; Aktivasi Ulang
+                Publikasi &amp; Perpanjangan
               </p>
               <p className="text-4xl sm:text-5xl font-semibold tracking-[-0.025em] tabular-nums text-[var(--ws-text)] leading-none">
-                {RESELLER_POINT_POLICY.pointsPerPublish} Poin
+                {formatIdr(RESELLER_POINT_POLICY.pointsPerPublish)}
                 <span className="block sm:inline text-sm font-normal text-[var(--ws-text-muted)] sm:ml-2 mt-2 sm:mt-0">
                   / {RESELLER_POINT_POLICY.publicationMonths} bulan masa aktif
                 </span>
               </p>
               <ul className="space-y-3 text-sm text-[var(--ws-text-secondary)]">
                 {[
-                  "1 poin = 1 kali publikasi atau 1 kali aktivasi ulang undangan",
-                  `Masa aktif penuh ${RESELLER_POINT_POLICY.publicationMonths} bulan sejak aktivasi berhasil`,
+                  `Publikasi baru ${formatIdr(RESELLER_POINT_POLICY.pointsPerPublish)} · Perpanjangan ${formatIdr(RESELLER_POINT_POLICY.pointsPerReactivation)}`,
+                  "Top-up mulai Rp100.000 dengan bonus hingga +Rp250.000 (modal efektif Rp20.000 / undangan)",
+                  "Add-on PhotoBooth Rp29.000 · PhotoWall Rp19.000 · Bundel Rp39.000 (coret Rp48.000)",
                   "Semua desain dan fitur standar terbuka (musik, lirik, mini game)",
-                  "PhotoBooth & PhotoWall tersedia sebagai layanan tambahan opsional dari saldo poin yang sama",
-                  "Tidak ada pemotongan poin otomatis saat masa aktif berakhir",
+                  "Tidak ada pemotongan otomatis saat masa aktif berakhir",
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
                     <Check size={15} className="text-[var(--ws-accent)] shrink-0 mt-0.5" aria-hidden="true" />
@@ -119,16 +120,16 @@ export default function BusinessLandingPage() {
                 Gratis Tanpa Batas di Dashboard
               </p>
               <p className="text-4xl sm:text-5xl font-semibold tracking-[-0.025em] text-[var(--ws-text)] leading-none tabular-nums">
-                0 Poin
+                Rp0
                 <span className="block sm:inline text-sm font-normal text-[var(--ws-text-muted)] sm:ml-2 mt-2 sm:mt-0">
                   untuk draft, pratinjau &amp; edit
                 </span>
               </p>
               <ul className="space-y-3 text-sm text-[var(--ws-text-secondary)]">
                 {[
-                  "Membuat dan mengedit draft undangan klien tanpa memotong poin",
+                  "Membuat dan mengedit draft undangan klien tanpa memotong saldo",
                   "Bebas ganti desain, ubah foto, musik, maupun mini game selama aktif",
-                  "Tautan isi data sementara untuk pasangan klien (gratis & aman)",
+                  "Tautan isi data sementara untuk pasangan klien (gratis & tersimpan aman)",
                   "Data tamu, RSVP, ucapan, dan tautan undangan tetap tersimpan bila ingin diaktifkan kembali",
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
@@ -147,21 +148,21 @@ export default function BusinessLandingPage() {
             <div className="ws-card p-6 space-y-2.5">
               <p className="text-xs font-semibold text-[var(--accent-text)] tabular-nums">Langkah 01</p>
               <h3 className="text-lg font-semibold text-[var(--ws-text)]">
-                Pilih Paket Poin &amp; Bayar
+                Pilih Paket Top-up Saldo
               </h3>
               <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed">
-                Aktifkan akses reseller langsung dari dashboard Anda dengan memilih paket poin
-                prabayar dan menyelesaikan pembayaran secara aman.
+                Aktifkan akses reseller langsung dari dashboard dengan memilih nominal top-up mulai
+                Rp100.000 dan selesaikan pembayaran secara aman melalui Midtrans.
               </p>
             </div>
             <div className="ws-card p-6 space-y-2.5">
               <p className="text-xs font-semibold text-[var(--accent-text)] tabular-nums">Langkah 02</p>
               <h3 className="text-lg font-semibold text-[var(--ws-text)]">
-                Langsung Masuk Dashboard Reseller
+                Saldo &amp; Bonus Masuk Otomatis
               </h3>
               <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed">
                 Begitu pembayaran terverifikasi, dashboard reseller langsung aktif beserta saldo
-                poin sesuai paket. Pembelian berikutnya otomatis menambah saldo Anda.
+                Rupiah dan bonusnya. Saldo tidak pernah kedaluwarsa.
               </p>
             </div>
             <div className="ws-card p-6 space-y-2.5">
@@ -173,7 +174,7 @@ export default function BusinessLandingPage() {
               </h3>
               <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed">
                 Bagikan tautan sementara agar pasangan dapat melengkapi teks atau foto draft tanpa
-                melihat informasi saldo poin maupun biaya platform.
+                melihat informasi saldo maupun biaya platform.
               </p>
             </div>
           </div>
@@ -193,19 +194,19 @@ export default function BusinessLandingPage() {
             {[
               {
                 q: "Apakah saya perlu menunggu persetujuan admin untuk menjadi reseller?",
-                a: "Tidak perlu. Pilih paket poin reseller dan selesaikan pembayaran melalui halaman Aktivasi Reseller. Setelah pembayaran terverifikasi, akses reseller dan saldo poin langsung aktif otomatis.",
+                a: "Tidak perlu. Pilih paket top-up saldo reseller dan selesaikan pembayaran melalui halaman Aktivasi Reseller. Setelah pembayaran terverifikasi, akses reseller dan saldo langsung aktif otomatis.",
               },
               {
-                q: "Apakah membuat atau mengedit draft memotong poin?",
+                q: "Apakah membuat atau mengedit draft memotong saldo?",
                 a: "Tidak. Membuat draft, mencoba desain, mengisi data, pratinjau, maupun memperbarui konten undangan yang masih aktif sepenuhnya gratis.",
               },
               {
                 q: "Apa yang terjadi setelah masa aktif 6 bulan berakhir?",
-                a: "Tautan publik undangan otomatis berhenti tampil bagi tamu tanpa memotong poin secara otomatis. Data undangan, tamu, RSVP, dan ucapan tetap aman di dashboard dan dapat diaktifkan ulang kapan saja dengan 1 poin untuk 6 bulan berikutnya.",
+                a: `Tautan publik undangan otomatis berhenti tampil bagi tamu tanpa memotong saldo secara otomatis. Data undangan, tamu, RSVP, dan ucapan tetap aman di dashboard dan dapat diaktifkan ulang kapan saja dengan ${formatIdr(RESELLER_POINT_POLICY.pointsPerReactivation)} untuk 6 bulan berikutnya.`,
               },
               {
-                q: "Apakah ada komisi atau pemotongan dari harga jual ke klien?",
-                a: "Tidak ada. Anda bebas menentukan harga jual sendiri, dan pelanggan membayar langsung kepada Anda.",
+                q: "Apakah saldo reseller memiliki masa kedaluwarsa?",
+                a: "Tidak. Saldo Rupiah hasil top-up maupun bonusnya tetap tersimpan di akun Anda dan dapat digunakan kapan pun untuk publikasi, perpanjangan, atau add-on PhotoBooth/PhotoWall.",
               },
             ].map((item) => (
               <details key={item.q} className="group px-5 sm:px-6">

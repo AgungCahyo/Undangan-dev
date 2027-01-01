@@ -28,6 +28,11 @@ import {
   formatIdDateShort,
   formatIdDateTimeShort,
 } from "@/src/modules/reseller/format-id";
+import {
+  RESELLER_PUBLISH_POINT_COST,
+  RESELLER_REACTIVATION_POINT_COST,
+  formatPoints,
+} from "@/src/modules/reseller/point-helpers";
 import type { InvitationEditLinkSummary } from "@/src/modules/reseller/supabase-reseller";
 import { BRAND_DEFAULT_URL } from "@/src/config/brand";
 import { StatusText } from "@/src/components/ui/primitives";
@@ -227,12 +232,12 @@ export function ResellerInvitationDetail({
               {status.key === "expired" ? (
                 <>
                   <RotateCw size={15} aria-hidden="true" />
-                  Aktifkan ulang (1 poin)
+                  Aktifkan ulang ({formatPoints(RESELLER_REACTIVATION_POINT_COST)})
                 </>
               ) : (
                 <>
                   <Send size={15} aria-hidden="true" />
-                  Terbitkan (1 poin)
+                  Terbitkan ({formatPoints(RESELLER_PUBLISH_POINT_COST)})
                 </>
               )}
             </button>
@@ -316,8 +321,8 @@ export function ResellerInvitationDetail({
                     {expiryLabel && isLive
                       ? `Aktif hingga ${expiryLabel} · Edit gratis selama masa aktif.`
                       : status.key === "expired"
-                        ? "Masa aktif berakhir. Aktifkan ulang untuk 6 bulan baru."
-                        : "Periksa kesiapan konten dan terbitkan dengan 1 poin."}
+                        ? `Masa aktif berakhir. Aktifkan ulang (${formatPoints(RESELLER_REACTIVATION_POINT_COST)}) untuk 6 bulan baru.`
+                        : `Periksa kesiapan konten dan terbitkan dengan ${formatPoints(RESELLER_PUBLISH_POINT_COST)}.`}
                   </p>
                 </div>
                 <ChevronRight size={16} className="text-[var(--ws-text-muted)] shrink-0" aria-hidden="true" />

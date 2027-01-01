@@ -106,7 +106,7 @@ const RESELLER_NAV: readonly NavItem[] = [
     key: "points",
     matchKeys: ["points", "billing"],
     href: "/business/dashboard?tab=points",
-    label: "Poin",
+    label: "Saldo",
     icon: Coins,
   },
   {

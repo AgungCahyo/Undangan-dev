@@ -803,7 +803,7 @@ export function BusinessDashboardClient({
               >
                 <p className="text-xs font-medium text-[var(--ws-text-muted)] inline-flex items-center gap-1.5">
                   <Coins size={13} aria-hidden="true" />
-                  Saldo poin
+                  Saldo reseller
                 </p>
                 <p className="text-2xl sm:text-[28px] font-semibold tracking-[-0.02em] text-[var(--ws-primary)] tabular-nums leading-tight">
                   {formatPoints(availablePoints)}
@@ -871,7 +871,7 @@ export function BusinessDashboardClient({
                 <div className="ws-card p-6 sm:p-8">
                   <EmptyState
                     title="Belum ada undangan"
-                    description="Buat draft undangan pertama untuk pasangan tanpa memotong poin."
+                    description="Buat draft undangan pertama untuk pasangan tanpa memotong saldo."
                     action={
                       <button
                         type="button"
@@ -1253,7 +1253,7 @@ export function BusinessDashboardClient({
                 Buat undangan baru
               </h1>
               <p className="text-sm text-[var(--ws-text-secondary)]">
-                Membuat draft sepenuhnya gratis. 1 poin baru dipotong saat Anda menerbitkan undangan.
+                Membuat draft sepenuhnya gratis. Saldo {formatPoints(RESELLER_POINT_POLICY.pointsPerPublish)} baru dipotong saat Anda menerbitkan undangan.
               </p>
             </header>
 
@@ -1398,15 +1398,15 @@ export function BusinessDashboardClient({
           </div>
         ) : null}
 
-        {/* ── VIEW: POIN (Balance, packages, history + collapsible Sistem Poin) ── */}
+        {/* ── VIEW: SALDO (Balance, top-up packages, history + collapsible Cara Kerja Saldo) ── */}
         {view === "points" ? (
           <div className="space-y-6">
             <header className="space-y-0.5">
               <h1 className="text-2xl sm:text-[26px] font-semibold tracking-[-0.02em] text-[var(--ws-text)]">
-                Poin
+                Saldo Reseller
               </h1>
               <p className="text-sm text-[var(--ws-text-secondary)]">
-                Kelola saldo poin prabayar, pembelian paket, dan riwayat pemakaian poin.
+                Kelola saldo prabayar Rupiah, top-up dengan bonus, dan riwayat pemakaian saldo.
               </p>
             </header>
 
@@ -1429,10 +1429,10 @@ export function BusinessDashboardClient({
               >
                 <div>
                   <h2 className="text-[15px] font-semibold text-[var(--ws-text)]">
-                    Cara kerja sistem poin
+                    Cara kerja saldo reseller
                   </h2>
                   <p className="text-xs text-[var(--ws-text-secondary)]">
-                    Aturan masa aktif, publikasi, revisi, dan layanan tambahan.
+                    Aturan tarif, masa aktif, bonus top-up, dan layanan tambahan.
                   </p>
                 </div>
                 <ChevronDown
@@ -1448,7 +1448,7 @@ export function BusinessDashboardClient({
                 <div className="px-5 pb-5 pt-2 border-t border-[var(--ws-border-subtle)] grid sm:grid-cols-2 gap-4 text-sm text-[var(--ws-text-secondary)]">
                   <div className="rounded-[12px] bg-[var(--ws-canvas)] p-4 space-y-1">
                     <p className="font-semibold text-[var(--ws-text)]">
-                      1 publikasi = {RESELLER_POINT_POLICY.pointsPerPublish} poin
+                      1 publikasi = {formatPoints(RESELLER_POINT_POLICY.pointsPerPublish)}
                     </p>
                     <p className="text-xs leading-relaxed">
                       Berlaku untuk masa aktif penuh {RESELLER_POINT_POLICY.publicationMonths} bulan dengan seluruh template dan fitur standar terbuka.
@@ -1464,7 +1464,7 @@ export function BusinessDashboardClient({
                   </div>
                   <div className="rounded-[12px] bg-[var(--ws-canvas)] p-4 space-y-1">
                     <p className="font-semibold text-[var(--ws-text)]">
-                      Aktivasi ulang = {RESELLER_POINT_POLICY.pointsPerReactivation} poin
+                      Perpanjangan = {formatPoints(RESELLER_POINT_POLICY.pointsPerReactivation)}
                     </p>
                     <p className="text-xs leading-relaxed">
                       Saat masa aktif habis, seluruh data tamu dan ucapan tetap tersimpan dan bisa diaktifkan kembali kapan saja untuk 6 bulan baru.
@@ -1472,10 +1472,10 @@ export function BusinessDashboardClient({
                   </div>
                   <div className="rounded-[12px] bg-[var(--ws-canvas)] p-4 space-y-1">
                     <p className="font-semibold text-[var(--ws-text)]">
-                      Tanpa masa kedaluwarsa poin
+                      Saldo tidak pernah hangus
                     </p>
                     <p className="text-xs leading-relaxed">
-                      Saldo poin yang sudah dibeli tidak hangus dan bisa dipakai untuk undangan klien mana saja kapan pun dibutuhkan.
+                      Saldo Rupiah hasil top-up beserta bonusnya tidak kedaluwarsa dan dapat dipakai untuk publikasi, perpanjangan, maupun add-on PhotoBooth/PhotoWall.
                     </p>
                   </div>
                 </div>

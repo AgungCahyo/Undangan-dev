@@ -51,15 +51,15 @@ describe("reseller system invariants (Prepaid Points + legacy migration safety)"
     expect(sql).not.toMatch(/drop\s+table\s+(if\s+exists\s+)?public\.reseller_credit_/i);
   });
 
-  it("enforces unified 4-destination reseller workspace navigation using Prepaid Points without CRM, orders, margin, or legacy pricing", () => {
+  it("enforces unified 4-destination reseller workspace navigation using Saldo Reseller without CRM, orders, margin, or legacy credit pricing", () => {
     const shell = readFileSync("src/components/dashboard/WorkspaceHeader.tsx", "utf8");
     const client = readFileSync("src/components/business/BusinessDashboardClient.tsx", "utf8");
-    for (const label of ['"Beranda"', '"Undangan"', '"Poin"', '"Akun"']) {
+    for (const label of ['"Beranda"', '"Undangan"', '"Saldo"', '"Akun"']) {
       expect(shell).toContain(label);
     }
     expect(client).toContain("WorkspaceShell");
     expect(client).toContain("Buat undangan baru");
-    expect(client).toContain("Cara kerja sistem poin");
+    expect(client).toContain("Cara kerja saldo reseller");
     expect(client).toContain("Profil usaha");
     expect(client).not.toContain("WhiteLabelSettingsPanel");
     expect(client).not.toContain("MarginSimulatorClient");
@@ -67,11 +67,10 @@ describe("reseller system invariants (Prepaid Points + legacy migration safety)"
     expect(client).not.toContain("/api/business/orders");
     expect(client).not.toContain("/api/business/domains");
     expect(client).not.toContain("RESELLER_CREDIT_PRICING");
-    expect(client).not.toContain("Rp25.000");
     expect(client).not.toContain("Rp45.000");
   });
 
-  it("removes Basic/Premium publish fee copy from reseller marketing, dialog, points panel, and publish page", () => {
+  it("removes legacy Basic/Premium credit publish fee copy and legacy endpoint from reseller UI", () => {
     const files = [
       "app/business/page.tsx",
       "src/components/business/ResellerPointsPanel.tsx",
@@ -81,8 +80,7 @@ describe("reseller system invariants (Prepaid Points + legacy migration safety)"
     ];
     for (const path of files) {
       const src = readFileSync(path, "utf8");
-      expect(src, `${path} should not contain Rp25.000`).not.toContain("Rp25.000");
-      expect(src, `${path} should not contain Rp45.000`).not.toContain("Rp45.000");
+      expect(src, `${path} should not contain legacy Rp45.000`).not.toContain("Rp45.000");
       expect(src, `${path} should not reference RESELLER_CREDIT_PRICING`).not.toContain(
         "RESELLER_CREDIT_PRICING"
       );

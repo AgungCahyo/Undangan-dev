@@ -14,8 +14,12 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { getErrorMessage } from "@/src/lib/errors";
-import { formatIdr, RESELLER_POINT_POLICY } from "@/src/modules/billing/packages-catalog";
-import { formatPoints } from "@/src/modules/reseller/point-helpers";
+import {
+  formatIdr,
+  getCompareAtSavings,
+  RESELLER_POINT_POLICY,
+} from "@/src/modules/billing/packages-catalog";
+import { formatPoints, getResellerTopupBonus } from "@/src/modules/reseller/point-helpers";
 import type {
   ResellerActivationSnapshot,
   ResellerPointOrderRow,
@@ -515,7 +519,7 @@ export function BusinessOnboardingClient({
                           <StatusText tone={meta.tone} label={meta.label} />
                         </div>
                         <p className="font-body text-sm text-[var(--text-primary)]">
-                          {ord.packageName} · {formatPoints(ord.pointsAmount)} ·{" "}
+                          {ord.packageName} · Saldo {formatPoints(ord.pointsAmount)} ·{" "}
                           {ord.priceIdr > 0 ? formatIdr(ord.priceIdr) : "Hubungi Admin"}
                         </p>
                         <p className="font-body text-xs text-[var(--text-tertiary)]">
@@ -565,17 +569,18 @@ export function BusinessOnboardingClient({
             </section>
           )}
 
-          {/* Available point packages */}
+          {/* Available top-up saldo packages */}
           <section className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
               <div className="space-y-1">
                 <h2 className="font-body text-xl font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
-                  Pilih Paket Poin Reseller
+                  Pilih Paket Top-up Saldo Reseller
                 </h2>
                 <p className="font-body text-xs text-[var(--text-secondary)]">
-                  {RESELLER_POINT_POLICY.pointsPerPublish} poin = 1 publikasi atau aktivasi ulang
-                  undangan ({RESELLER_POINT_POLICY.publicationMonths} bulan masa aktif). Semua
-                  template &amp; fitur standar terbuka tanpa pembedaan tier.
+                  Tarif normal {formatPoints(RESELLER_POINT_POLICY.pointsPerPublish)} / publikasi
+                  dan {formatPoints(RESELLER_POINT_POLICY.pointsPerReactivation)} / perpanjangan
+                  ({RESELLER_POINT_POLICY.publicationMonths} bulan masa aktif). Semua template
+                  &amp; fitur standar terbuka tanpa pembedaan tier.
                 </p>
               </div>
             </div>
@@ -608,43 +613,62 @@ export function BusinessOnboardingClient({
             {snapshot.packages.length === 0 ? (
               <div className="ws-card-soft border-dashed p-6 text-center space-y-1">
                 <p className="font-body text-base font-semibold text-[var(--text-primary)]">
-                  Paket poin belum tersedia
+                  Paket top-up saldo belum tersedia
                 </p>
                 <p className="font-body text-sm text-[var(--text-secondary)]">
-                  Admin belum mengaktifkan paket poin reseller saat ini. Silakan periksa kembali
-                  nanti atau hubungi dukungan KalaNikah.
+                  Admin belum mengaktifkan paket top-up saldo reseller saat ini. Silakan periksa
+                  kembali nanti atau hubungi dukungan KalaNikah.
                 </p>
               </div>
             ) : (
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {snapshot.packages.map((pkg) => {
-                  const perPoint =
-                    pkg.priceIdr > 0 && pkg.points > 0
-                      ? Math.round(pkg.priceIdr / pkg.points)
-                      : null;
+                  const bonus = getResellerTopupBonus(pkg.priceIdr, pkg.points);
+                  const savings = getCompareAtSavings(pkg.priceIdr, pkg.compareAtPriceIdr);
+                  const isPopular = pkg.code === "saldo-500";
                   const busy = orderingPkgId === pkg.id;
                   return (
                     <article
                       key={pkg.id}
-                      className="ws-card p-6 flex flex-col justify-between gap-6"
+                      className={`ws-card p-6 flex flex-col justify-between gap-6 ${
+                        isPopular ? "border-[var(--accent)]/60 shadow-sm" : ""
+                      }`}
                     >
                       <div className="space-y-3">
                         <div className="space-y-1">
-                          <p className="font-body text-xs font-semibold text-[var(--accent-text)]">
-                            {formatPoints(pkg.points)}
-                          </p>
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="font-body text-xs font-semibold text-[var(--accent-text)] tabular-nums">
+                              Saldo {formatPoints(pkg.points)}
+                            </p>
+                            {isPopular && (
+                              <span className="font-body text-[11px] font-semibold text-[var(--accent-text)] bg-[var(--accent)]/12 px-2 py-0.5 rounded-full">
+                                Favorit
+                              </span>
+                            )}
+                          </div>
                           <h3 className="font-body text-lg font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
                             {pkg.name}
                           </h3>
                         </div>
 
                         <div className="space-y-0.5">
+                          {savings && (
+                            <div className="flex flex-wrap items-center gap-2 text-xs">
+                              <span className="font-body text-[var(--text-tertiary)] line-through tabular-nums">
+                                {formatIdr(savings.compareAtIdr)}
+                              </span>
+                              <span className="font-body font-semibold text-[var(--status-success)] tabular-nums">
+                                Bonus {formatIdr(savings.savingsIdr)}
+                              </span>
+                            </div>
+                          )}
                           <p className="font-body text-2xl sm:text-3xl font-semibold tracking-[-0.02em] tabular-nums text-[var(--text-primary)]">
                             {pkg.priceIdr > 0 ? formatIdr(pkg.priceIdr) : "Hubungi Admin"}
                           </p>
-                          {perPoint !== null && (
+                          {bonus && (
                             <p className="font-body text-xs text-[var(--text-tertiary)] tabular-nums">
-                              ± {formatIdr(perPoint)} / undangan
+                              ≈ {formatIdr(bonus.effectivePublishCostIdr)} / undangan
+                              {bonus.publishCount > 0 ? ` · hingga ${bonus.publishCount} publish` : ""}
                             </p>
                           )}
                         </div>
@@ -681,7 +705,7 @@ export function BusinessOnboardingClient({
                               className="text-[var(--accent)] shrink-0 mt-0.5"
                               aria-hidden="true"
                             />
-                            <span>Draft &amp; edit gratis tanpa memotong poin</span>
+                            <span>Saldo tidak hangus &amp; draft gratis</span>
                           </li>
                         </ul>
                       </div>
@@ -695,7 +719,7 @@ export function BusinessOnboardingClient({
                         {busy
                           ? "Memproses…"
                           : pkg.priceIdr > 0 && midtransEnabled
-                            ? "Pilih & Bayar"
+                            ? "Top-up & Aktifkan"
                             : "Pesan Paket"}
                         {!busy && <ArrowRight size={14} aria-hidden="true" />}
                       </button>

@@ -7,7 +7,10 @@ import { formatIdr, getCompareAtSavings } from "@/src/modules/billing/packages-c
 import {
   RESELLER_POINT_ENTRY_LABELS,
   RESELLER_PUBLICATION_MONTHS,
+  RESELLER_PUBLISH_POINT_COST,
+  RESELLER_REACTIVATION_POINT_COST,
   formatPoints,
+  getResellerTopupBonus,
   isPointAdditionEntry,
 } from "@/src/modules/reseller/point-helpers";
 import type {
@@ -57,7 +60,7 @@ const ORDER_STATUS_META: Record<
   { label: string; tone: StatusTone }
 > = {
   pending: { label: "Menunggu Verifikasi", tone: "warning" },
-  paid: { label: "Poin Ditambahkan", tone: "success" },
+  paid: { label: "Saldo Ditambahkan", tone: "success" },
   cancelled: { label: "Dibatalkan", tone: "neutral" },
   expired: { label: "Kedaluwarsa", tone: "neutral" },
   refunded: { label: "Dikembalikan", tone: "info" },
@@ -194,8 +197,8 @@ export function ResellerPointsPanel({
           await onUpdated?.();
           toast.success(
             body.order
-              ? `Pembayaran ${body.order.orderCode} berhasil diverifikasi. ${formatPoints(body.order.pointsAmount)} telah ditambahkan.`
-              : "Pembayaran berhasil diverifikasi. Poin telah ditambahkan."
+              ? `Pembayaran ${body.order.orderCode} berhasil diverifikasi. Saldo ${formatPoints(body.order.pointsAmount)} telah ditambahkan.`
+              : "Pembayaran berhasil diverifikasi. Saldo telah ditambahkan."
           );
         } else if (!options?.silent) {
           if (body.order?.status === "expired") {
@@ -243,7 +246,7 @@ export function ResellerPointsPanel({
           if (body.pointsGranted) {
             await onUpdated?.();
             toast.success(
-              `Pembayaran ${pendingMidtrans.orderCode} terverifikasi. Poin telah ditambahkan.`
+              `Pembayaran ${pendingMidtrans.orderCode} terverifikasi. Saldo telah ditambahkan.`
             );
           }
         }
@@ -390,7 +393,7 @@ export function ResellerPointsPanel({
         <div className="ws-card p-5 space-y-1">
           <p className="text-xs font-medium text-[var(--ws-text-muted)] flex items-center gap-1.5">
             <Coins size={14} aria-hidden="true" />
-            Sisa poin
+            Sisa saldo
           </p>
           <p className="text-2xl sm:text-[28px] font-semibold tracking-[-0.02em] text-[var(--ws-primary)] tabular-nums">
             {loading && !snapshot ? (
@@ -400,12 +403,12 @@ export function ResellerPointsPanel({
             )}
           </p>
           <p className="text-xs text-[var(--ws-text-secondary)]">
-            Siap digunakan untuk publikasi maupun aktivasi ulang.
+            Siap digunakan untuk publikasi, perpanjangan, dan add-on.
           </p>
         </div>
 
         <div className="ws-card p-5 space-y-1">
-          <p className="text-xs font-medium text-[var(--ws-text-muted)]">Poin tertahan</p>
+          <p className="text-xs font-medium text-[var(--ws-text-muted)]">Saldo tertahan</p>
           <p className="text-2xl sm:text-[28px] font-semibold tracking-[-0.02em] text-[var(--ws-text)] tabular-nums">
             {loading && !snapshot ? (
               <span className="inline-block h-8 w-20 rounded-md bg-[var(--ws-soft)] animate-pulse align-middle" />
@@ -419,15 +422,22 @@ export function ResellerPointsPanel({
         </div>
 
         <div className="ws-card p-5 space-y-1">
-          <p className="text-xs font-medium text-[var(--ws-text-muted)]">Aturan pemakaian</p>
+          <p className="text-xs font-medium text-[var(--ws-text-muted)]">Tarif normal</p>
           <p className="text-xl sm:text-2xl font-semibold tracking-[-0.02em] tabular-nums text-[var(--ws-text)]">
-            1 poin = {RESELLER_PUBLICATION_MONTHS} bulan
+            {formatPoints(RESELLER_PUBLISH_POINT_COST)} / {RESELLER_PUBLICATION_MONTHS} bln
           </p>
           <p className="text-xs text-[var(--ws-text-secondary)]">
-            Berlaku rata untuk semua template. Draft dan edit gratis.
+            Perpanjangan {formatPoints(RESELLER_REACTIVATION_POINT_COST)}. Draft dan edit gratis.
           </p>
         </div>
       </div>
+
+      {snapshot?.walletUnit === "PTS" && (
+        <InlineFeedback
+          kind="info"
+          message={`Saldo akun masih tersimpan dalam satuan poin lama (${availablePoints.toLocaleString("id-ID")} poin). Jalankan migrasi database 055 agar saldo dikonversi otomatis menjadi Rupiah (1 poin = Rp25.000).`}
+        />
+      )}
 
       {snapshot && snapshot.legacyCreditBalanceIdr > 0 && (
         <div className="border border-[var(--border)] bg-[var(--bg-secondary)]/50 px-5 py-4 flex flex-wrap items-center justify-between gap-3">
@@ -438,7 +448,7 @@ export function ResellerPointsPanel({
             <p className="font-body text-sm text-[var(--text-primary)]">
               Tercatat sisa kredit prabayar lama sebesar{" "}
               <strong className="tabular-nums">{formatIdr(snapshot.legacyCreditBalanceIdr)}</strong>.
-              Hubungi admin platform untuk penyesuaian atau konversi ke saldo poin.
+              Hubungi admin platform untuk penyesuaian atau konversi ke saldo Rupiah.
             </p>
           </div>
         </div>
@@ -453,20 +463,20 @@ export function ResellerPointsPanel({
         <div className="flex items-start justify-between gap-3 border-b border-[var(--ws-border-subtle)] pb-4">
           <div className="space-y-0.5 min-w-0">
             <h2 className="text-lg font-semibold tracking-[-0.015em] text-[var(--ws-text)]">
-              Beli paket poin
+              Top-up saldo reseller
             </h2>
             <p className="text-xs leading-relaxed text-[var(--ws-text-secondary)]">
               {midtransEnabled
-                ? "Pilih paket poin yang tersedia dan bayar langsung melalui Midtrans. Poin masuk otomatis setelah pembayaran terverifikasi."
-                : "Pilih paket poin yang tersedia, lalu konfirmasikan pembayaran kepada admin platform agar poin masuk ke saldo Anda."}
+                ? "Pilih nominal top-up dan bayar langsung melalui Midtrans. Saldo dan bonus masuk otomatis tanpa masa kedaluwarsa."
+                : "Pilih nominal top-up, lalu konfirmasikan pembayaran kepada admin platform agar saldo masuk ke akun Anda."}
             </p>
           </div>
           <button
             type="button"
             onClick={() => {
-              void loadSnapshot().then(() => toast.info("Data saldo & paket poin diperbarui."));
+              void loadSnapshot().then(() => toast.info("Data saldo & paket top-up diperbarui."));
             }}
-            aria-label="Segarkan saldo dan paket poin"
+            aria-label="Segarkan saldo dan paket top-up"
             title="Segarkan"
             className="ws-btn-secondary !px-2.5 !min-h-[44px] !min-w-[44px] sm:!min-h-[38px] sm:!min-w-[38px] shrink-0"
             disabled={loading}
@@ -478,11 +488,10 @@ export function ResellerPointsPanel({
         {!snapshot || snapshot.packages.length === 0 ? (
           <div className="border border-dashed border-[var(--border)] bg-[var(--bg-primary)] p-5 space-y-1.5">
             <p className="font-body text-sm font-medium text-[var(--text-primary)]">
-              Belum ada paket poin yang dipublikasikan oleh admin.
+              Belum ada paket top-up saldo yang diaktifkan oleh admin.
             </p>
             <p className="font-body text-xs text-[var(--text-secondary)]">
-              Silakan hubungi admin KalaNikah untuk pembelian poin atau tunggu paket poin resmi
-              diaktifkan melalui konsol admin.
+              Silakan hubungi admin KalaNikah atau jalankan migrasi saldo terbaru agar pilihan top-up tampil di sini.
             </p>
           </div>
         ) : (
@@ -504,38 +513,51 @@ export function ResellerPointsPanel({
               </label>
             )}
 
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {snapshot.packages.map((pkg) => (
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {snapshot.packages.map((pkg) => {
+                const bonus = getResellerTopupBonus(pkg.priceIdr, pkg.points);
+                const savings = getCompareAtSavings(pkg.priceIdr, pkg.compareAtPriceIdr);
+                const isPopular = pkg.code === "saldo-500";
+                return (
                 <article
                   key={pkg.id}
-                  className="rounded-[14px] border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-5 flex flex-col justify-between gap-4"
+                  className={`rounded-[14px] border p-5 flex flex-col justify-between gap-4 ${
+                    isPopular
+                      ? "border-[var(--ws-primary)]/45 bg-[var(--ws-surface)] shadow-sm"
+                      : "border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)]"
+                  }`}
                 >
                   <div className="space-y-1.5">
-                    <p className="text-xs font-semibold text-[var(--ws-accent)] tabular-nums">
-                      {formatPoints(pkg.points)}
-                    </p>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-semibold text-[var(--ws-accent)] tabular-nums">
+                        Saldo {formatPoints(pkg.points)}
+                      </p>
+                      {isPopular ? (
+                        <span className="text-[11px] font-semibold text-[var(--ws-primary)]">
+                          Favorit
+                        </span>
+                      ) : null}
+                    </div>
                     <h3 className="text-base font-semibold text-[var(--ws-text)]">
                       {pkg.name}
                     </h3>
-                    {(() => {
-                      const savings = getCompareAtSavings(pkg.priceIdr, pkg.compareAtPriceIdr);
-                      return savings ? (
-                        <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                          <span className="text-xs text-[var(--ws-text-muted)] line-through tabular-nums">
-                            {formatIdr(savings.compareAtIdr)}
-                          </span>
-                          <span className="text-xs font-semibold text-[var(--status-success)] tabular-nums">
-                            Hemat {savings.percentOff}%
-                          </span>
-                        </div>
-                      ) : null;
-                    })()}
+                    {savings ? (
+                      <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                        <span className="text-xs text-[var(--ws-text-muted)] line-through tabular-nums">
+                          {formatIdr(savings.compareAtIdr)}
+                        </span>
+                        <span className="text-xs font-semibold text-[var(--status-success)] tabular-nums">
+                          Hemat {savings.percentOff}%
+                        </span>
+                      </div>
+                    ) : null}
                     <p className="text-2xl font-semibold tracking-[-0.02em] tabular-nums text-[var(--ws-text)]">
                       {pkg.priceIdr > 0 ? formatIdr(pkg.priceIdr) : "Hubungi Admin"}
                     </p>
-                    {pkg.priceIdr > 0 && pkg.points > 0 && (
+                    {bonus && (
                       <p className="text-xs text-[var(--ws-text-muted)] tabular-nums">
-                        {formatIdr(Math.round(pkg.priceIdr / pkg.points))} / poin
+                        {bonus.bonusIdr > 0 ? `Bonus ${formatPoints(bonus.bonusIdr)} · ` : ""}
+                        Modal ~{formatPoints(bonus.effectivePublishCostIdr)}/undangan
                       </p>
                     )}
                     {pkg.description && (
@@ -563,11 +585,12 @@ export function ResellerPointsPanel({
                     {orderingPackageId === pkg.id
                       ? "Memproses…"
                       : midtransEnabled && pkg.priceIdr > 0
-                        ? "Beli & bayar"
-                        : "Pesan paket"}
+                        ? "Top-up & bayar"
+                        : "Pesan top-up"}
                   </button>
                 </article>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
@@ -575,7 +598,7 @@ export function ResellerPointsPanel({
         {snapshot && snapshot.orders.length > 0 && (
           <div className="pt-2 space-y-3">
             <h3 className="text-xs font-semibold text-[var(--ws-text-secondary)]">
-              Pesanan poin terbaru
+              Riwayat top-up terbaru
             </h3>
 
             {/* Mobile card list (zero horizontal scroll) */}
@@ -661,8 +684,8 @@ export function ResellerPointsPanel({
                   <tr>
                     <th className="px-4 py-2.5 font-medium">Kode</th>
                     <th className="px-4 py-2.5 font-medium">Paket</th>
-                    <th className="px-4 py-2.5 font-medium text-right">Poin</th>
-                    <th className="px-4 py-2.5 font-medium text-right">Nominal</th>
+                    <th className="px-4 py-2.5 font-medium text-right">Saldo Diterima</th>
+                    <th className="px-4 py-2.5 font-medium text-right">Bayar</th>
                     <th className="px-4 py-2.5 font-medium">Status</th>
                     {midtransEnabled && (
                       <th className="px-4 py-2.5 font-medium text-right">Tindakan</th>
@@ -753,15 +776,14 @@ export function ResellerPointsPanel({
         )}
       </div>
 
-      {/* Quick publish or reactivate with 1 point */}
+      {/* Quick publish or reactivate with Rupiah wallet */}
       <div className="ws-card p-5 sm:p-6 space-y-4">
         <div className="border-b border-[var(--ws-border-subtle)] pb-3.5 space-y-0.5">
           <h2 className="text-lg font-semibold tracking-[-0.015em] text-[var(--ws-text)]">
-            Terbitkan atau aktifkan ulang (1 poin)
+            Terbitkan atau aktifkan ulang
           </h2>
           <p className="text-xs text-[var(--ws-text-secondary)]">
-            Setiap aktivasi berlaku selama {RESELLER_PUBLICATION_MONTHS} bulan dengan seluruh data
-            undangan tetap tersimpan aman.
+            Publikasi baru {formatPoints(RESELLER_PUBLISH_POINT_COST)} dan perpanjangan {formatPoints(RESELLER_REACTIVATION_POINT_COST)} untuk masa aktif {RESELLER_PUBLICATION_MONTHS} bulan.
           </p>
         </div>
 
@@ -811,12 +833,12 @@ export function ResellerPointsPanel({
               {selectedInvitation?.isExpired ? (
                 <>
                   <RotateCw size={15} aria-hidden="true" />
-                  Aktifkan ulang (1 poin)
+                  Aktifkan ulang ({formatPoints(RESELLER_REACTIVATION_POINT_COST)})
                 </>
               ) : (
                 <>
                   <Send size={15} aria-hidden="true" />
-                  Terbitkan (1 poin)
+                  Terbitkan ({formatPoints(RESELLER_PUBLISH_POINT_COST)})
                 </>
               )}
             </button>
@@ -852,14 +874,14 @@ export function ResellerPointsPanel({
       <div className="ws-card overflow-hidden">
         <div className="border-b border-[var(--ws-border-subtle)] px-5 py-4">
           <h3 className="text-[15px] font-semibold text-[var(--ws-text)]">
-            Riwayat mutasi poin
+            Riwayat mutasi saldo
           </h3>
         </div>
         {loading && !snapshot ? (
           <TableSkeleton rows={4} cols={5} />
         ) : !snapshot || snapshot.ledger.length === 0 ? (
           <p className="p-5 text-sm text-[var(--ws-text-secondary)]">
-            Belum ada riwayat transaksi poin pada akun ini.
+            Belum ada riwayat transaksi saldo pada akun ini.
           </p>
         ) : (
           <>
@@ -891,7 +913,7 @@ export function ResellerPointsPanel({
                         }`}
                       >
                         {isAddition ? "+" : "−"}
-                        {row.points}
+                        {formatPoints(row.points)}
                       </span>
                     </div>
                     <p className="text-xs text-[var(--ws-text-muted)] tabular-nums">
@@ -910,7 +932,7 @@ export function ResellerPointsPanel({
                     <th className="px-5 py-2.5 text-left font-medium">Waktu</th>
                     <th className="px-4 py-2.5 text-left font-medium">Jenis</th>
                     <th className="px-4 py-2.5 text-left font-medium">Catatan</th>
-                    <th className="px-4 py-2.5 text-right font-medium">Poin</th>
+                    <th className="px-4 py-2.5 text-right font-medium">Nominal</th>
                     <th className="px-5 py-2.5 text-right font-medium">Saldo akhir</th>
                   </tr>
                 </thead>
@@ -941,7 +963,7 @@ export function ResellerPointsPanel({
                           }`}
                         >
                           {isAddition ? "+" : "−"}
-                          {row.points}
+                          {formatPoints(row.points)}
                         </td>
                         <td className="px-5 py-3 text-right text-xs tabular-nums whitespace-nowrap text-[var(--ws-text)]">
                           {formatPoints(row.balanceAfterPoints)}

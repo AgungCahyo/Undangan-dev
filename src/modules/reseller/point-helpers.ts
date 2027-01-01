@@ -1,8 +1,9 @@
 import type { EntitlementsMap } from "@/src/modules/billing/packages-catalog";
 import { addUtcMonths } from "@/src/modules/billing/publication-lifecycle";
 
-export const RESELLER_PUBLISH_POINT_COST = 1;
-export const RESELLER_REACTIVATION_POINT_COST = 1;
+export const RESELLER_PUBLISH_POINT_COST = 25_000;
+export const RESELLER_REACTIVATION_POINT_COST = 19_000;
+export const RESELLER_LEGACY_POINT_VALUE_IDR = 25_000;
 export const RESELLER_PUBLICATION_MONTHS = 6;
 export const RESELLER_EXPIRING_SOON_DAYS = 14;
 
@@ -138,16 +139,20 @@ export function resolveResellerEffectiveEntitlements(
   };
 }
 
+export const RESELLER_ADDON_COMPARE_AT_IDR: Partial<Record<ResellerAddonCode, number>> = {
+  photobooth_bundle: 48_000,
+};
+
 export const RESELLER_POINT_ENTRY_LABELS: Record<ResellerPointEntryType, string> = {
-  purchase: "Pembelian Poin",
-  admin_grant: "Pemberian Poin Admin",
-  reserve: "Reservasi Poin",
-  consume: "Penggunaan Poin",
+  purchase: "Top-up Saldo",
+  admin_grant: "Pemberian Saldo Admin",
+  reserve: "Reservasi Saldo",
+  consume: "Pemakaian Saldo",
   release: "Pengembalian Reservasi",
-  refund: "Pengembalian Poin",
+  refund: "Pengembalian Saldo",
   adjustment_credit: "Penyesuaian (+)",
   adjustment_debit: "Penyesuaian (-)",
-  legacy_migration: "Konversi Kredit Lama",
+  legacy_migration: "Konversi Poin ke Saldo",
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -295,12 +300,12 @@ export function deriveResellerInvitationLifecycle(input: {
   };
 }
 
-export function validateResellerPointCount(points: number): string | null {
-  if (!Number.isInteger(points) || points <= 0) {
-    return "Jumlah poin harus bilangan bulat lebih dari 0.";
+export function validateResellerPointCount(amountIdr: number): string | null {
+  if (!Number.isInteger(amountIdr) || amountIdr <= 0) {
+    return "Nominal saldo harus bilangan bulat lebih dari 0.";
   }
-  if (points > 10_000) {
-    return "Maksimal jumlah poin per transaksi adalah 10.000 poin.";
+  if (amountIdr > 100_000_000) {
+    return "Maksimal nominal saldo per transaksi adalah Rp100.000.000.";
   }
   return null;
 }
@@ -315,19 +320,48 @@ export function validatePointPackageInput(input: {
     return "Kode paket harus huruf kecil/angka/tanda hubung (2–49 karakter).";
   }
   if (input.name.trim().length < 2 || input.name.trim().length > 80) {
-    return "Nama paket poin wajib 2–80 karakter.";
+    return "Nama paket saldo wajib 2–80 karakter.";
   }
   const ptErr = validateResellerPointCount(input.points);
   if (ptErr) return ptErr;
   if (!Number.isFinite(input.priceIdr) || !Number.isInteger(input.priceIdr) || input.priceIdr < 0) {
-    return "Harga paket poin harus bilangan bulat >= 0.";
+    return "Nominal bayar paket saldo harus bilangan bulat >= 0.";
   }
   return null;
 }
 
-export function formatPoints(points: number): string {
-  const safe = Number.isFinite(points) ? Math.trunc(points) : 0;
-  return `${safe.toLocaleString("id-ID")} Poin`;
+export function formatWalletIdr(amountIdr: number): string {
+  const safe = Number.isFinite(amountIdr) ? Math.trunc(amountIdr) : 0;
+  if (safe < 0) {
+    return `-Rp${Math.abs(safe).toLocaleString("id-ID")}`;
+  }
+  return `Rp${safe.toLocaleString("id-ID")}`;
+}
+
+export function formatPoints(amountIdr: number): string {
+  return formatWalletIdr(amountIdr);
+}
+
+export function getResellerTopupBonus(
+  priceIdr: number,
+  saldoAmountIdr: number
+): {
+  bonusIdr: number;
+  discountPercent: number;
+  effectivePublishCostIdr: number;
+  publishCount: number;
+} | null {
+  if (!Number.isFinite(priceIdr) || priceIdr <= 0 || !Number.isFinite(saldoAmountIdr) || saldoAmountIdr <= 0) {
+    return null;
+  }
+  const bonusIdr = Math.max(0, Math.round(saldoAmountIdr - priceIdr));
+  const discountPercent =
+    bonusIdr > 0 ? Math.round((bonusIdr / saldoAmountIdr) * 100) : 0;
+  const effectivePublishCostIdr = Math.round(
+    RESELLER_PUBLISH_POINT_COST * (priceIdr / saldoAmountIdr)
+  );
+  const publishCount = Math.floor(saldoAmountIdr / RESELLER_PUBLISH_POINT_COST);
+  return { bonusIdr, discountPercent, effectivePublishCostIdr, publishCount };
 }
 
 export function isPointDeductionEntry(entryType: ResellerPointEntryType): boolean {

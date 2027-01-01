@@ -2262,12 +2262,21 @@ export async function purchaseResellerInvitationAddon(
     }
   }
 
-  if (
+  const isMissingAddonRpc = Boolean(
     atomicAddonErr &&
-    atomicAddonErr.code !== "42883" &&
-    atomicAddonErr.code !== "PGRST202" &&
-    !/could not find the function/i.test(atomicAddonErr.message ?? "")
-  ) {
+      (atomicAddonErr.code === "42883" ||
+        atomicAddonErr.code === "PGRST202" ||
+        /could not find the function/i.test(atomicAddonErr.message ?? ""))
+  );
+
+  if (isMissingAddonRpc && atomicAddonErr) {
+    if (typeof db.rpc === "function") {
+      console.warn("[reseller/reseller_purchase_addon_atomic] RPC unavailable, falling back to reserve-upsert-consume", {
+        code: atomicAddonErr.code,
+        message: atomicAddonErr.message,
+      });
+    }
+  } else if (atomicAddonErr) {
     const msg = atomicAddonErr.message ?? "";
     if (atomicAddonErr.code === "23505" || /entitlements_active_photo/i.test(msg)) {
       return {
@@ -2329,6 +2338,12 @@ export async function purchaseResellerInvitationAddon(
     if (msg.includes("INVITATION_NOT_FOUND")) {
       return { ok: false, status: 404, error: "Undangan tidak ditemukan di workspace Anda." };
     }
+    console.error("[reseller/reseller_purchase_addon_atomic] RPC failed", {
+      code: atomicAddonErr.code,
+      message: atomicAddonErr.message,
+      invitationId: input.invitationId,
+      addonCode: input.addonCode,
+    });
     const mapped = mapPointRpcError(atomicAddonErr, "Gagal membeli add-on reseller secara atomik.");
     return { ok: false, status: mapped.status, error: mapped.error };
   }

@@ -777,9 +777,22 @@ async function createWorkspaceOrderInternal(
     }
   }
 
-  if (atomicErr && !isMissingRpcError(atomicErr)) {
+  if (atomicErr && isMissingRpcError(atomicErr)) {
+    if (typeof db.rpc === "function") {
+      console.warn("[billing/create_personal_order_atomic] RPC unavailable, falling back to non-atomic insert", {
+        code: atomicErr.code,
+        message: atomicErr.message,
+      });
+    }
+  } else if (atomicErr) {
     const mappedErr = mapPersonalOrderRpcError(atomicErr);
     if (mappedErr) return { ok: false, status: mappedErr.status, error: mappedErr.error };
+    console.error("[billing/create_personal_order_atomic] RPC failed", {
+      code: atomicErr.code,
+      message: atomicErr.message,
+      invitationId: input.invitationId,
+      packageCode: pkg.code,
+    });
     return { ok: false, status: 500, error: "Gagal membuat pesanan pembayaran." };
   }
 
@@ -2240,7 +2253,20 @@ async function applyRenewalForPaidOrder(
     }
   }
 
-  if (rpcErr && !isMissingRpcError(rpcErr)) {
+  if (rpcErr && isMissingRpcError(rpcErr)) {
+    if (typeof db.rpc === "function") {
+      console.warn("[billing/apply_personal_renewal_atomic] RPC unavailable, falling back to optimistic retry loop", {
+        code: rpcErr.code,
+        message: rpcErr.message,
+      });
+    }
+  } else if (rpcErr) {
+    console.error("[billing/apply_personal_renewal_atomic] RPC failed", {
+      code: rpcErr.code,
+      message: rpcErr.message,
+      orderId,
+      invitationId,
+    });
     return { ok: false, error: "Gagal menerapkan perpanjangan masa aktif secara atomik." };
   }
 

@@ -1,0 +1,40 @@
+platform,segmen,nama_paket,harga_idr,harga_normal_idr,masa_aktif,model_bayar,modal_reseller_per_undangan_idr,catatan_penting,url_sumber,tanggal_akses
+KalaNikah,Personal,Draft Gratis,0,0,Draft tak terbatas,Gratis,-,Coba semua 15 template & edit tanpa batas waktu,src/modules/billing/packages-catalog.ts,2026-12-31
+KalaNikah,Personal,Paket Personal (basic),49000,49000,12 bulan (+30h grace),Sekali bayar,-,Unlimited tamu semua 15 template musik lirik mini game 200MB; label halus KalaNikah,src/modules/billing/packages-catalog.ts,2026-12-31
+KalaNikah,Personal,Add-on PhotoBooth,29000,29000,Ikut masa aktif undangan,Sekali bayar,-,Kuota terpisah 300 foto / 250 MB / maks 2 MB JPEG,supabase/migrations/045_single_personal_plan_and_split_photobooth_quota.sql,2026-12-31
+KalaNikah,Personal,Add-on PhotoWall,25000,25000,Ikut masa aktif undangan,Sekali bayar,-,Pakai foto PhotoBooth yang sama (tanpa kuota ekstra),supabase/migrations/036_photobooth_photowall_addons.sql,2026-12-31
+KalaNikah,Personal,Bundle PhotoBooth & PhotoWall,45000,54000,Ikut masa aktif undangan,Sekali bayar,-,Hemat Rp9.000 dibanding beli satuan,supabase/migrations/036_photobooth_photowall_addons.sql,2026-12-31
+KalaNikah,Personal,Perpanjangan 12 Bulan (renewal-12m),29000,29000,+12 bulan (+30h grace),Sekali bayar,-,Perpanjang masa aktif undangan yang pernah terbit,src/modules/billing/packages-catalog.ts,2026-12-31
+KalaNikah,Reseller,Paket Pemula (poin-5),125000,125000,Poin tak hangus / Undangan 6 bln,Poin prabayar,25000,5 poin; 1 poin=publikasi/reaktivasi; add-on 1-2 poin,supabase/migrations/038_seed_reseller_point_packages.sql,2026-12-31
+KalaNikah,Reseller,Paket Berkembang (poin-10),220000,250000,Poin tak hangus / Undangan 6 bln,Poin prabayar,22000,10 poin; hemat 12%,supabase/migrations/038_seed_reseller_point_packages.sql,2026-12-31
+KalaNikah,Reseller,Paket Studio (poin-25),475000,625000,Poin tak hangus / Undangan 6 bln,Poin prabayar,19000,25 poin; hemat 24%,supabase/migrations/038_seed_reseller_point_packages.sql,2026-12-31
+KalaNikah,Reseller,Paket Agensi (poin-50),800000,1250000,Poin tak hangus / Undangan 6 bln,Poin prabayar,16000,50 poin; hemat 36%,supabase/migrations/038_seed_reseller_point_packages.sql,2026-12-31
+SatuMomen,Personal,Basic,79000,79000,7 hari,Sekali bayar,-,Edit mandiri tanpa bantuan admin,https://satumomen.com,2026-12-31
+SatuMomen,Personal,Premium,129000,129000,30 hari,Sekali bayar,-,Dibuatkan admin 2x revisi minor,https://satumomen.com,2026-12-31
+SatuMomen,Personal,Prioritas,199000,199000,90 hari,Sekali bayar,-,Full dibuatkan admin revisi wajar unlimited,https://satumomen.com,2026-12-31
+SatuMomen,Personal,Signature,235500,249000,180 hari,Sekali bayar,-,Full dibuatkan admin,https://satumomen.com,2026-12-31
+SatuMomen,Personal,Custom Desain,599000,700000,1 tahun,Sekali bayar,-,Bonus domain .my.id tanpa watermark,https://satumomen.com,2026-12-31
+SatuMomen,Reseller,Reseller Lite,250000,250000,6 bulan,Credit prabayar,50000,100 credit (-20 credit/undangan = 5 undangan),https://satumomen.com,2026-12-31
+SatuMomen,Reseller,Reseller Pro,1000000,1000000,1 tahun,Credit prabayar,50000,300 credit (-15 credit/undangan = 20 undangan) + .my.id,https://satumomen.com,2026-12-31
+SatuMomen,Reseller,Enterprise,2800000,3000000,3 tahun,Credit prabayar,46667,600 credit (-10 credit/undangan = 60 undangan) + .com 1 thn,https://satumomen.com,2026-12-31
+Indoinvite,Personal,Reguler (Premium - Super),39000,119000,Selamanya,Sekali bayar,-,Admin-assisted; rentang Rp39rb-Rp119rb,https://indoinvite.com,2026-12-31
+Indoinvite,Reseller,Reseller Satuan,350000,350000,Selamanya,Daftar + bayar/order,50000,Biaya daftar awal ~Rp350rb + modal Rp50rb/undangan,https://indoinvite.com,2026-12-31
+Datengdong,Personal,Trial,0,0,30 hari,Gratis,-,50 tamu 5 foto banner trial,https://datengdong.com,2026-12-31
+Datengdong,Personal,Standard,59000,59000,1 tahun,Sekali bayar,-,500 tamu 15 foto 3 video,https://datengdong.com,2026-12-31
+Datengdong,Personal,Premium,99000,99000,1 tahun,Sekali bayar,-,2000 tamu 50 foto 10 video MP3 custom WA Shareblast QR check-in,https://datengdong.com,2026-12-31
+Datengdong,Add-on,White Label / .my.id / .com / Shareblast,75000,249000,Sekali / Tahunan,Add-on,-,WL Rp75rb; .my.id Rp49rb/thn; .com Rp249rb/thn; Blast Rp39rb,https://datengdong.com,2026-12-31
+Inveet.id,Personal,Silver / Diamond / Sapphire,79000,249000,Selamanya,Sekali bayar,-,Silver Rp79rb; Diamond Rp125rb (QR); Sapphire Rp249rb (Virtual Photobooth),https://inveet.id,2026-12-31
+Inveet.id,Reseller,Vendor Quota,79000,125000,Kuota tak kadaluarsa,Beli per kuota,79000,Diskon ~37% dari harga reguler; saran jual Rp125rb,https://inveet.id,2026-12-31
+Our Wedding Link,Personal,Basic / Premium / Eksklusif / Luxury,50000,280000,Selamanya,Sekali bayar,-,Basic ~50rb Prem ~110rb Eksk ~180rb Lux ~280rb,https://our-wedding.link,2026-12-31
+Our Wedding Link,Reseller,Vendor Bronze-Platinum,0,0,Aktif,Daftar gratis + diskon,-,Diskon 2% (0) / 5% (15+) / 10% (50+) / 20% (100+),https://our-wedding.link,2026-12-31
+Wedew.id,Personal,Lite / Premium / Intimate+,50000,250000,?,Sekali bayar,-,Lite ~50rb Prem ~125rb Intimate ~250rb ($24) Celebrate $45 Ultimate $85,https://wedew.co,2026-12-31
+Wedew.id,Reseller,Wedew Partner,0,0,Aktif,Daftar gratis + diskon,-,Diskon 8% / 16% / 33% / 66% berbasis poin transaksi,https://wedew.id,2026-12-31
+Katsudoto,Personal,Lamar / Mantu / Pengantin,200000,700000,1 thn / Selamanya,Sekali bayar,-,Lamar 200-300rb; Mantu 400-500rb; Pengantin 500-700rb,https://katsudoto.id,2026-12-31
+Viding,Personal,Digital Invitation,300000,850000,Selamanya,Sekali bayar,-,Tergantung kelas tema/paket,https://viding.co,2026-12-31
+Viding,Add-on,E-Guestbook & QR Check-in,2100000,2390000,Per acara,DP 50%,-,Termasuk scanner device & tim teknis on-site + 300 WA,https://viding.co,2026-12-31
+Punakawan Digital,Personal,Standar / Adat / Luxury,82000,210000,?,Sekali bayar,-,Spesial ~82rb; Adat ~132rb; Vintage/Luxury ~210rb,https://punakawandigital.id,2026-12-31
+WithYou.id,Personal,Standar (+ SnapYou/SeeYou),168000,168000,1 tahun,Sekali bayar,-,Add-on (ShareYou/KeepYou/dll) Rp168rb/fitur,https://withyou.id,2026-12-31
+Walimatul.id,Personal,Non-Foto / Foto-Adat-Luxury,49000,89000,?,Sekali bayar,-,Promo Rp49rb (normal 99rb) / Rp89rb (normal 198rb),https://walimatul.id,2026-12-31
+Walimatul.id,Reseller,Membership Lifetime,49000,49000,Selamanya,Daftar sekali + bayar/order,33000,Modal: Non-Wedding Rp29rb; Non-Foto Rp33rb; Foto/Lengkap Rp55rb,https://walimatul.id,2026-12-31
+Mehnikah.com,Personal,Silver / Gold / Platinum,49000,119000,3 bln - 1 thn,Sekali bayar,-,Promo Silver 49rb Gold 79rb Platinum 119rb (2 kuota),https://mehnikah.com,2026-12-31
+Mehnikah.com,Reseller,White Label Reseller,129000,129000,Aktif,Daftar + modal/order,15000,Modal per undangan diklaim Rp15rb-Rp25rb,https://mehnikah.com,2026-12-31

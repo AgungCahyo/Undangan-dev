@@ -1,0 +1,14 @@
+paket_poin,poin_dalam_paket,harga_paket_idr,modal_per_poin_idr,harga_jual_per_undangan_idr,margin_kotor_per_undangan_idr,margin_kotor_pct,simulasi_jumlah_undangan,total_omzet_idr,total_modal_poin_idr,total_margin_kotor_idr,catatan
+poin-5 (Paket Pemula),5,125000,25000,75000,50000,66.7,5,375000,125000,250000,Margin kotor sebelum biaya operasional/marketing/support/Midtrans
+poin-5 (Paket Pemula),5,125000,25000,99000,74000,74.7,5,495000,125000,370000,Margin kotor sebelum biaya operasional/marketing/support/Midtrans
+poin-5 (Paket Pemula),5,125000,25000,125000,100000,80.0,5,625000,125000,500000,Margin kotor sebelum biaya operasional/marketing/support/Midtrans
+poin-10 (Paket Berkembang),10,220000,22000,75000,53000,70.7,10,750000,220000,530000,Hemat 12% dibanding poin-5; margin kotor saja
+poin-10 (Paket Berkembang),10,220000,22000,99000,77000,77.8,10,990000,220000,770000,Hemat 12% dibanding poin-5; margin kotor saja
+poin-10 (Paket Berkembang),10,220000,22000,125000,103000,82.4,10,1250000,220000,1030000,Hemat 12% dibanding poin-5; margin kotor saja
+poin-25 (Paket Studio),25,475000,19000,75000,56000,74.7,25,1875000,475000,1400000,Hemat 24% dibanding poin-5; margin kotor saja
+poin-25 (Paket Studio),25,475000,19000,99000,80000,80.8,25,2475000,475000,2000000,Hemat 24% dibanding poin-5; margin kotor saja
+poin-25 (Paket Studio),25,475000,19000,125000,106000,84.8,25,3125000,475000,2650000,Hemat 24% dibanding poin-5; margin kotor saja
+poin-50 (Paket Agensi),50,800000,16000,75000,59000,78.7,50,3750000,800000,2950000,Hemat 36% dibanding poin-5; margin kotor saja
+poin-50 (Paket Agensi),50,800000,16000,99000,83000,83.8,50,4950000,800000,4150000,Hemat 36% dibanding poin-5; margin kotor saja
+poin-50 (Paket Agensi),50,800000,16000,125000,109000,87.2,50,6250000,800000,5450000,Hemat 36% dibanding poin-5; margin kotor saja
+ANOMALI ADD-ON BUNDLE,poin-5 vs retail,125000,25000,45000,-5000,-11.1,1,45000,50000,-5000,Bundle PhotoBooth+PhotoWall reseller = 2 poin (Rp50rb di poin-5) lebih mahal dari retail Personal Rp45rb!

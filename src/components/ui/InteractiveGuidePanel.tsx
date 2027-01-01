@@ -104,6 +104,22 @@ function writeGuideState(storageKey: string, next: StoredGuideState): void {
   }
 }
 
+function subscribeMobileMedia(onChange: () => void): () => void {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return () => {};
+  }
+  const mq = window.matchMedia("(max-width: 639px)");
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+}
+
+function getMobileMediaSnapshot(): boolean {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return false;
+  }
+  return window.matchMedia("(max-width: 639px)").matches;
+}
+
 export function InteractiveGuidePanel({
   storageKey,
   title,
@@ -118,10 +134,15 @@ export function InteractiveGuidePanel({
     () => readGuideSnapshot(storageKey),
     () => "__ssr__"
   );
+  const isMobile = useSyncExternalStore(
+    subscribeMobileMedia,
+    getMobileMediaSnapshot,
+    () => false
+  );
   const hydrated = rawSnapshot !== "__ssr__";
   const stored = useMemo(() => parseGuideSnapshot(rawSnapshot), [rawSnapshot]);
   const dismissed = Boolean(stored.dismissed);
-  const collapsed = stored.collapsed ?? defaultCollapsed;
+  const collapsed = stored.collapsed ?? (defaultCollapsed || isMobile);
   const [selectedStepId, setSelectedStepId] = useState<string | null>(null);
 
   const firstPendingId = useMemo(

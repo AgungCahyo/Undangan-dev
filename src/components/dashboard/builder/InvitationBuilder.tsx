@@ -14,6 +14,7 @@ import {
   ExternalLink,
   Eye,
   FileText,
+  HelpCircle,
   ImagePlus,
   LayoutTemplate,
   Loader2,
@@ -57,6 +58,12 @@ import {
   type FormSectionKey,
 } from "./builder-helpers";
 import { ContentLibrarySheet } from "@/src/components/content-library/ContentLibrarySheet";
+import {
+  PERSONAL_EDITOR_COACHMARK_KEY,
+  SpotlightCoachmark,
+  resetCoachmark,
+  type CoachmarkStep,
+} from "./SpotlightCoachmark";
 import {
   CONTENT_CATEGORIES,
   applyContentEntryToDocument,
@@ -156,6 +163,30 @@ const PERSONAL_BUILDER_STEPS: ReadonlyArray<{
   { id: "photos", stepNum: 3, label: "Foto", shortLabel: "Foto", Icon: ImagePlus },
   { id: "preview", stepNum: 4, label: "Lihat", shortLabel: "Lihat", Icon: Eye },
   { id: "publish", stepNum: 5, label: "Terbitkan", shortLabel: "Terbitkan", Icon: Send },
+];
+
+const PERSONAL_COACHMARK_STEPS: readonly CoachmarkStep[] = [
+  {
+    id: "couple-name",
+    selector: "#g-bride-short, #g-groom-short",
+    message: "Mulai isi di sini",
+    whenBuilderStep: "content",
+    advanceOn: "input-commit",
+  },
+  {
+    id: "next-photos",
+    selector: '[data-testid="builder-next-step"]',
+    message: "Lanjut untuk tambah foto",
+    whenBuilderStep: "content",
+    advanceOn: "click",
+  },
+  {
+    id: "publish",
+    selector: '[data-testid="builder-publish-btn"], [data-testid="builder-publish-btn-mobile"]',
+    message: "Bayar hanya saat mau disebar",
+    whenBuilderStep: "publish",
+    advanceOn: "click",
+  },
 ];
 
 const BuilderTemplateCard = memo(function BuilderTemplateCard({
@@ -658,8 +689,26 @@ export function InvitationBuilder({
             </div>
           </div>
 
-          {/* Right: Always-accessible Pratinjau & Tamu shortcut */}
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Right: Always-accessible Pratinjau, Bantuan (personal), & Tamu shortcut */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {!isResellerWorkspace && canEdit && (
+              <button
+                type="button"
+                data-testid="builder-coachmark-replay"
+                onClick={() => {
+                  resetCoachmark(PERSONAL_EDITOR_COACHMARK_KEY);
+                  if (effectiveStep !== "content") {
+                    goToStep("content");
+                  }
+                }}
+                aria-label="Bantuan"
+                title="Ulangi panduan sorot"
+                className="ws-btn-secondary !min-h-[44px] !min-w-[44px] sm:!min-w-0 !px-2.5 sm:!px-3 !text-xs shrink-0"
+              >
+                <HelpCircle size={15} aria-hidden="true" />
+                <span className="hidden sm:inline">Bantuan</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => goToStep("preview")}
@@ -1569,6 +1618,7 @@ export function InvitationBuilder({
           ) : canEdit && effectiveStep === "publish" ? (
             <button
               type="button"
+              data-testid="builder-publish-btn-mobile"
               disabled={publishing || !readiness.ready}
               onClick={() => void onPublish()}
               className="ws-btn-primary ml-auto sm:hidden !min-h-[44px] !px-4 !text-xs whitespace-nowrap flex-1 max-w-[220px]"
@@ -1845,6 +1895,14 @@ export function InvitationBuilder({
           onUpdateDocument={onUpdateDocument}
         />
       )}
+
+      {/* Personal Editor Spotlight Coachmark (reseller never touched) */}
+      <SpotlightCoachmark
+        storageKey={PERSONAL_EDITOR_COACHMARK_KEY}
+        steps={PERSONAL_COACHMARK_STEPS}
+        currentBuilderStep={effectiveStep}
+        disabled={isResellerWorkspace || !canEdit}
+      />
     </div>
   );
 }

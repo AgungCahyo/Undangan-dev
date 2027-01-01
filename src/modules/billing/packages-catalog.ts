@@ -328,8 +328,8 @@ export const PHOTOBOOTH_DEFAULT_MAX_PHOTOS = 300;
 export const PHOTOBOOTH_DEFAULT_MAX_MB = 250;
 
 export const RESELLER_POINT_POLICY = {
-  pointsPerPublish: 25_000,
-  pointsPerReactivation: 19_000,
+  pointsPerPublish: 25,
+  pointsPerReactivation: 19,
   publicationMonths: 6,
   graceDays: 0,
 } as const;

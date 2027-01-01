@@ -97,7 +97,7 @@ export interface ResellerPointSnapshot {
   schemaReady: boolean;
   workspaceId: string;
   workspaceStatus: "active" | "suspended";
-  walletUnit?: "PTS" | "IDR";
+  walletUnit?: "PTS" | "IDR" | "KALAPOIN";
   balancePoints: number;
   reservedPoints: number;
   availablePoints: number;
@@ -218,17 +218,17 @@ function mapPointRpcError(
   if (msg.includes("INSUFFICIENT_RESELLER_POINTS")) {
     return {
       status: 402,
-      error: "Saldo reseller tidak mencukupi. Silakan top-up saldo untuk menerbitkan atau mengaktifkan add-on.",
+      error: "KalaPoin tidak mencukupi. Silakan top-up KalaPoin untuk menerbitkan atau mengaktifkan add-on.",
     };
   }
   if (msg.includes("INVALID_POINT_RESERVATION_STATE")) {
-    return { status: 409, error: "Status reservasi saldo tidak valid." };
+    return { status: 409, error: "Status reservasi KalaPoin tidak valid." };
   }
   if (msg.includes("RESELLER_NOT_APPROVED")) {
     return {
       status: 403,
       error:
-        "Fitur saldo reseller hanya tersedia untuk akun reseller aktif. Aktifkan dengan memilih paket top-up saldo reseller.",
+        "Fitur KalaPoin hanya tersedia untuk akun reseller aktif. Aktifkan dengan memilih paket top-up KalaPoin.",
     };
   }
   if (msg.includes("WORKSPACE_SUSPENDED")) {
@@ -423,7 +423,7 @@ export async function getResellerPointSnapshot(
 
   let balancePoints = 0;
   let reservedPoints = 0;
-  let walletUnit: "PTS" | "IDR" = "IDR";
+  let walletUnit: "PTS" | "IDR" | "KALAPOIN" = "KALAPOIN";
   let accMissing = isMissingRelationError(accResInitial.error);
 
   if (accResInitial.error && (accResInitial.error.code === "42703" || /wallet_unit/i.test(accResInitial.error.message ?? ""))) {
@@ -436,12 +436,12 @@ export async function getResellerPointSnapshot(
     balancePoints = Number(accFallback.data?.balance_points ?? 0);
     reservedPoints = Number(accFallback.data?.reserved_points ?? 0);
     // Column wallet_unit does not exist yet — migration 055 has not been applied.
-    walletUnit = balancePoints > 0 || reservedPoints > 0 ? "PTS" : "IDR";
+    walletUnit = balancePoints > 0 || reservedPoints > 0 ? "PTS" : "KALAPOIN";
   } else if (!accResInitial.error && accResInitial.data) {
     balancePoints = Number(accResInitial.data.balance_points ?? 0);
     reservedPoints = Number(accResInitial.data.reserved_points ?? 0);
-    const rawUnit = String((accResInitial.data as Record<string, unknown>).wallet_unit ?? "IDR");
-    walletUnit = rawUnit === "PTS" ? "PTS" : "IDR";
+    const rawUnit = String((accResInitial.data as Record<string, unknown>).wallet_unit ?? "KALAPOIN");
+    walletUnit = rawUnit === "PTS" ? "PTS" : rawUnit === "IDR" ? "IDR" : "KALAPOIN";
   }
 
   if (
@@ -456,7 +456,7 @@ export async function getResellerPointSnapshot(
         schemaReady: false,
         workspaceId,
         workspaceStatus: access.data.status,
-        walletUnit: "IDR",
+        walletUnit: "KALAPOIN",
         balancePoints: 0,
         reservedPoints: 0,
         availablePoints: 0,
@@ -1766,8 +1766,8 @@ export async function publishOrReactivateResellerInvitation(
     p_idempotency_key: reserveKey,
     p_note:
       mode === "reactivate"
-        ? `Reservasi Rp${pointCost.toLocaleString("id-ID")} aktivasi ulang 6 bulan (${String(inv.slug)})`
-        : `Reservasi Rp${pointCost.toLocaleString("id-ID")} publikasi 6 bulan (${String(inv.slug)})`,
+        ? `Reservasi ${pointCost.toLocaleString("id-ID")} KalaPoin aktivasi ulang 6 bulan (${String(inv.slug)})`
+        : `Reservasi ${pointCost.toLocaleString("id-ID")} KalaPoin publikasi 6 bulan (${String(inv.slug)})`,
     p_actor_user_id: auth.user.id,
     p_metadata: { slug: String(inv.slug), mode },
   });
@@ -1868,8 +1868,8 @@ export async function publishOrReactivateResellerInvitation(
     p_idempotency_key: consumeKey,
     p_note:
       mode === "reactivate"
-        ? `Aktivasi ulang undangan ${String(inv.slug)} (+6 bulan, Rp${pointCost.toLocaleString("id-ID")})`
-        : `Publikasi undangan ${String(inv.slug)} (6 bulan, Rp${pointCost.toLocaleString("id-ID")})`,
+        ? `Aktivasi ulang undangan ${String(inv.slug)} (+6 bulan, ${pointCost.toLocaleString("id-ID")} KalaPoin)`
+        : `Publikasi undangan ${String(inv.slug)} (6 bulan, ${pointCost.toLocaleString("id-ID")} KalaPoin)`,
     p_actor_user_id: auth.user.id,
     p_metadata: {
       slug: String(inv.slug),
@@ -2122,14 +2122,14 @@ export async function adminUpsertResellerAddonConfig(
   if (!(RESELLER_PHOTO_ADDON_CODES as readonly string[]).includes(input.code)) {
     return { ok: false, status: 400, error: "Kode add-on reseller tidak valid." };
   }
-  if (!Number.isInteger(input.pointCost) || input.pointCost < 0 || input.pointCost > 50_000_000) {
-    return { ok: false, status: 400, error: "Biaya add-on harus bilangan bulat Rp0–Rp50.000.000." };
+  if (!Number.isInteger(input.pointCost) || input.pointCost < 0 || input.pointCost > 100_000) {
+    return { ok: false, status: 400, error: "Biaya add-on harus bilangan bulat 0–100.000 KalaPoin." };
   }
   if (input.isActive && input.pointCost <= 0) {
     return {
       ok: false,
       status: 400,
-      error: "Tetapkan tarif saldo > Rp0 sebelum mengaktifkan add-on reseller.",
+      error: "Tetapkan tarif > 0 KalaPoin sebelum mengaktifkan add-on reseller.",
     };
   }
 
@@ -2512,7 +2512,7 @@ export async function purchaseResellerInvitationAddon(
     p_reference_type: "invitation_addon",
     p_reference_id: input.invitationId,
     p_idempotency_key: reserveKey,
-    p_note: `Reservasi Rp${pointCost.toLocaleString("id-ID")} untuk ${cfgMapped.name} (${String(inv.slug)})`,
+    p_note: `Reservasi ${pointCost.toLocaleString("id-ID")} KalaPoin untuk ${cfgMapped.name} (${String(inv.slug)})`,
     p_actor_user_id: auth.user.id,
     p_metadata: { slug: String(inv.slug), addonCode: input.addonCode, pointCost },
   });
@@ -2604,7 +2604,7 @@ export async function purchaseResellerInvitationAddon(
     p_reference_type: "invitation_addon",
     p_reference_id: input.invitationId,
     p_idempotency_key: consumeKey,
-    p_note: `Pembelian ${cfgMapped.name} (${String(inv.slug)}, Rp${pointCost.toLocaleString("id-ID")})`,
+    p_note: `Pembelian ${cfgMapped.name} (${String(inv.slug)}, ${pointCost.toLocaleString("id-ID")} KalaPoin)`,
     p_actor_user_id: auth.user.id,
     p_metadata: {
       slug: String(inv.slug),
@@ -2842,7 +2842,7 @@ export async function createOrGetResellerPointOrderSnapToken(
       orderCode: String(order.order_code),
       grossAmountIdr: priceIdr,
       packageCode: String(order.package_code),
-      packageName: `${String(order.package_name)} (${Number(order.points_amount)} Poin)`,
+      packageName: `${String(order.package_name)} (${Number(order.points_amount).toLocaleString("id-ID")} KalaPoin)`,
       customerEmail: auth.user.email ?? undefined,
       finishUrl,
     },

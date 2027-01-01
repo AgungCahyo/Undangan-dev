@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Coins, CreditCard, ExternalLink, RefreshCw, RotateCw, Send, ShieldAlert, ShoppingBag } from "lucide-react";
+import { CreditCard, ExternalLink, RefreshCw, RotateCw, Send, ShieldAlert, ShoppingBag } from "lucide-react";
+import { KalaPoinIcon } from "@/src/components/brand/KalaPoinIcon";
 import { formatIdr, getCompareAtSavings } from "@/src/modules/billing/packages-catalog";
 import {
   RESELLER_POINT_ENTRY_LABELS,
@@ -60,7 +61,7 @@ const ORDER_STATUS_META: Record<
   { label: string; tone: StatusTone }
 > = {
   pending: { label: "Menunggu Verifikasi", tone: "warning" },
-  paid: { label: "Saldo Ditambahkan", tone: "success" },
+  paid: { label: "KalaPoin Ditambahkan", tone: "success" },
   cancelled: { label: "Dibatalkan", tone: "neutral" },
   expired: { label: "Kedaluwarsa", tone: "neutral" },
   refunded: { label: "Dikembalikan", tone: "info" },
@@ -124,12 +125,12 @@ export function ResellerPointsPanel({
       );
       const body = (await res.json()) as ResellerPointSnapshot & { error?: string };
       if (!res.ok) {
-        setError(body.error ?? "Gagal memuat saldo poin reseller.");
+        setError(body.error ?? "Gagal memuat saldo KalaPoin reseller.");
       } else {
         setFetchedSnapshot(body);
       }
     } catch {
-      setError("Koneksi gagal saat memuat saldo poin.");
+      setError("Koneksi gagal saat memuat saldo KalaPoin.");
     } finally {
       setLoadingState(false);
     }
@@ -145,13 +146,13 @@ export function ResellerPointsPanel({
         const body = (await res.json()) as ResellerPointSnapshot & { error?: string };
         if (!active) return;
         if (!res.ok) {
-          setError(body.error ?? "Gagal memuat saldo poin reseller.");
+          setError(body.error ?? "Gagal memuat saldo KalaPoin reseller.");
         } else {
           setFetchedSnapshot(body);
         }
       })
       .catch(() => {
-        if (active) setError("Koneksi gagal saat memuat saldo poin.");
+        if (active) setError("Koneksi gagal saat memuat saldo KalaPoin.");
       })
       .finally(() => {
         if (active) setLoadingState(false);
@@ -197,8 +198,8 @@ export function ResellerPointsPanel({
           await onUpdated?.();
           toast.success(
             body.order
-              ? `Pembayaran ${body.order.orderCode} berhasil diverifikasi. Saldo ${formatPoints(body.order.pointsAmount)} telah ditambahkan.`
-              : "Pembayaran berhasil diverifikasi. Saldo telah ditambahkan."
+              ? `Pembayaran ${body.order.orderCode} berhasil diverifikasi. ${formatPoints(body.order.pointsAmount)} telah ditambahkan.`
+              : "Pembayaran berhasil diverifikasi. KalaPoin telah ditambahkan."
           );
         } else if (!options?.silent) {
           if (body.order?.status === "expired") {
@@ -246,7 +247,7 @@ export function ResellerPointsPanel({
           if (body.pointsGranted) {
             await onUpdated?.();
             toast.success(
-              `Pembayaran ${pendingMidtrans.orderCode} terverifikasi. Saldo telah ditambahkan.`
+              `Pembayaran ${pendingMidtrans.orderCode} terverifikasi. KalaPoin telah ditambahkan.`
             );
           }
         }
@@ -375,7 +376,7 @@ export function ResellerPointsPanel({
         <div className="border border-[var(--status-error-border)] bg-[var(--bg-elevated)] px-4 py-3 flex items-start gap-2.5 font-body text-sm text-[var(--status-error)]">
           <ShieldAlert size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
           <span>
-            Akun reseller Anda sedang ditangguhkan. Pembelian poin serta aktivasi undangan
+            Akun reseller Anda sedang ditangguhkan. Pembelian KalaPoin serta aktivasi undangan
             sementara dinonaktifkan.
           </span>
         </div>
@@ -384,7 +385,7 @@ export function ResellerPointsPanel({
       {snapshot && !snapshot.schemaReady && (
         <InlineFeedback
           kind="info"
-          message="Informasi poin reseller sedang belum tersedia saat ini. Silakan hubungi tim KalaNikah atau coba kembali beberapa saat lagi."
+          message="Informasi KalaPoin reseller sedang belum tersedia saat ini. Silakan hubungi tim KalaNikah atau coba kembali beberapa saat lagi."
         />
       )}
 
@@ -392,8 +393,8 @@ export function ResellerPointsPanel({
       <div className="grid sm:grid-cols-3 gap-3 sm:gap-4">
         <div className="ws-card p-5 space-y-1">
           <p className="text-xs font-medium text-[var(--ws-text-muted)] flex items-center gap-1.5">
-            <Coins size={14} aria-hidden="true" />
-            Sisa saldo
+            <KalaPoinIcon size={15} variant="brand" aria-hidden />
+            Sisa KalaPoin
           </p>
           <p className="text-2xl sm:text-[28px] font-semibold tracking-[-0.02em] text-[var(--ws-primary)] tabular-nums">
             {loading && !snapshot ? (
@@ -403,12 +404,12 @@ export function ResellerPointsPanel({
             )}
           </p>
           <p className="text-xs text-[var(--ws-text-secondary)]">
-            Siap digunakan untuk publikasi, perpanjangan, dan add-on.
+            Siap digunakan untuk publikasi, perpanjangan, dan layanan tambahan.
           </p>
         </div>
 
         <div className="ws-card p-5 space-y-1">
-          <p className="text-xs font-medium text-[var(--ws-text-muted)]">Saldo tertahan</p>
+          <p className="text-xs font-medium text-[var(--ws-text-muted)]">KalaPoin tertahan</p>
           <p className="text-2xl sm:text-[28px] font-semibold tracking-[-0.02em] text-[var(--ws-text)] tabular-nums">
             {loading && !snapshot ? (
               <span className="inline-block h-8 w-20 rounded-md bg-[var(--ws-soft)] animate-pulse align-middle" />
@@ -432,10 +433,10 @@ export function ResellerPointsPanel({
         </div>
       </div>
 
-      {snapshot?.walletUnit === "PTS" && (
+      {(snapshot?.walletUnit === "PTS" || snapshot?.walletUnit === "IDR") && (
         <InlineFeedback
           kind="info"
-          message={`Saldo akun masih tersimpan dalam satuan poin lama (${availablePoints.toLocaleString("id-ID")} poin). Jalankan migrasi database 055 agar saldo dikonversi otomatis menjadi Rupiah (1 poin = Rp25.000).`}
+          message="Dompet reseller sedang menunggu konversi otomatis ke KalaPoin (migrasi database 055: 1 poin lama = 25 KalaPoin, 1 KalaPoin = nilai tukar dasar Rp1.000)."
         />
       )}
 
@@ -448,7 +449,7 @@ export function ResellerPointsPanel({
             <p className="font-body text-sm text-[var(--text-primary)]">
               Tercatat sisa kredit prabayar lama sebesar{" "}
               <strong className="tabular-nums">{formatIdr(snapshot.legacyCreditBalanceIdr)}</strong>.
-              Hubungi admin platform untuk penyesuaian atau konversi ke saldo Rupiah.
+              Hubungi admin platform untuk penyesuaian atau konversi ke KalaPoin.
             </p>
           </div>
         </div>
@@ -463,20 +464,20 @@ export function ResellerPointsPanel({
         <div className="flex items-start justify-between gap-3 border-b border-[var(--ws-border-subtle)] pb-4">
           <div className="space-y-0.5 min-w-0">
             <h2 className="text-lg font-semibold tracking-[-0.015em] text-[var(--ws-text)]">
-              Top-up saldo reseller
+              Top-up KalaPoin reseller
             </h2>
             <p className="text-xs leading-relaxed text-[var(--ws-text-secondary)]">
               {midtransEnabled
-                ? "Pilih nominal top-up dan bayar langsung melalui Midtrans. Saldo dan bonus masuk otomatis tanpa masa kedaluwarsa."
-                : "Pilih nominal top-up, lalu konfirmasikan pembayaran kepada admin platform agar saldo masuk ke akun Anda."}
+                ? "Pilih paket KalaPoin dan bayar langsung melalui Midtrans. KalaPoin beserta bonusnya masuk otomatis tanpa masa kedaluwarsa."
+                : "Pilih paket KalaPoin, lalu konfirmasikan pembayaran kepada admin platform agar KalaPoin masuk ke akun Anda."}
             </p>
           </div>
           <button
             type="button"
             onClick={() => {
-              void loadSnapshot().then(() => toast.info("Data saldo & paket top-up diperbarui."));
+              void loadSnapshot().then(() => toast.info("Data KalaPoin & paket top-up diperbarui."));
             }}
-            aria-label="Segarkan saldo dan paket top-up"
+            aria-label="Segarkan KalaPoin dan paket top-up"
             title="Segarkan"
             className="ws-btn-secondary !px-2.5 !min-h-[44px] !min-w-[44px] sm:!min-h-[38px] sm:!min-w-[38px] shrink-0"
             disabled={loading}
@@ -488,10 +489,10 @@ export function ResellerPointsPanel({
         {!snapshot || snapshot.packages.length === 0 ? (
           <div className="border border-dashed border-[var(--border)] bg-[var(--bg-primary)] p-5 space-y-1.5">
             <p className="font-body text-sm font-medium text-[var(--text-primary)]">
-              Belum ada paket top-up saldo yang diaktifkan oleh admin.
+              Belum ada paket top-up KalaPoin yang diaktifkan oleh admin.
             </p>
             <p className="font-body text-xs text-[var(--text-secondary)]">
-              Silakan hubungi admin KalaNikah atau jalankan migrasi saldo terbaru agar pilihan top-up tampil di sini.
+              Silakan hubungi admin KalaNikah atau jalankan migrasi database terbaru agar pilihan top-up KalaPoin tampil di sini.
             </p>
           </div>
         ) : (
@@ -517,7 +518,7 @@ export function ResellerPointsPanel({
               {snapshot.packages.map((pkg) => {
                 const bonus = getResellerTopupBonus(pkg.priceIdr, pkg.points);
                 const savings = getCompareAtSavings(pkg.priceIdr, pkg.compareAtPriceIdr);
-                const isPopular = pkg.code === "saldo-500";
+                const isPopular = pkg.code === "kalapoin-500";
                 return (
                 <article
                   key={pkg.id}
@@ -529,8 +530,9 @@ export function ResellerPointsPanel({
                 >
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-xs font-semibold text-[var(--ws-accent)] tabular-nums">
-                        Saldo {formatPoints(pkg.points)}
+                      <p className="text-xs font-semibold text-[var(--ws-accent)] inline-flex items-center gap-1.5 tabular-nums">
+                        <KalaPoinIcon size={15} variant="brand" aria-hidden />
+                        {formatPoints(pkg.points)}
                       </p>
                       {isPopular ? (
                         <span className="text-[11px] font-semibold text-[var(--ws-primary)]">
@@ -556,8 +558,12 @@ export function ResellerPointsPanel({
                     </p>
                     {bonus && (
                       <p className="text-xs text-[var(--ws-text-muted)] tabular-nums">
-                        {bonus.bonusIdr > 0 ? `Bonus ${formatPoints(bonus.bonusIdr)} · ` : ""}
-                        Modal ~{formatPoints(bonus.effectivePublishCostIdr)}/undangan
+                        {bonus.bonusKalaPoin > 0
+                          ? `Bonus +${bonus.bonusKalaPoin.toLocaleString("id-ID")} KalaPoin · `
+                          : ""}
+                        {bonus.publishCount > 0
+                          ? `untuk hingga ${bonus.publishCount} publikasi`
+                          : ""}
                       </p>
                     )}
                     {pkg.description && (
@@ -684,7 +690,7 @@ export function ResellerPointsPanel({
                   <tr>
                     <th className="px-4 py-2.5 font-medium">Kode</th>
                     <th className="px-4 py-2.5 font-medium">Paket</th>
-                    <th className="px-4 py-2.5 font-medium text-right">Saldo Diterima</th>
+                    <th className="px-4 py-2.5 font-medium text-right">KalaPoin Diterima</th>
                     <th className="px-4 py-2.5 font-medium text-right">Bayar</th>
                     <th className="px-4 py-2.5 font-medium">Status</th>
                     {midtransEnabled && (
@@ -874,14 +880,14 @@ export function ResellerPointsPanel({
       <div className="ws-card overflow-hidden">
         <div className="border-b border-[var(--ws-border-subtle)] px-5 py-4">
           <h3 className="text-[15px] font-semibold text-[var(--ws-text)]">
-            Riwayat mutasi saldo
+            Riwayat mutasi KalaPoin
           </h3>
         </div>
         {loading && !snapshot ? (
           <TableSkeleton rows={4} cols={5} />
         ) : !snapshot || snapshot.ledger.length === 0 ? (
           <p className="p-5 text-sm text-[var(--ws-text-secondary)]">
-            Belum ada riwayat transaksi saldo pada akun ini.
+            Belum ada riwayat transaksi KalaPoin pada akun ini.
           </p>
         ) : (
           <>
@@ -917,7 +923,7 @@ export function ResellerPointsPanel({
                       </span>
                     </div>
                     <p className="text-xs text-[var(--ws-text-muted)] tabular-nums">
-                      {formatDateTime(row.createdAt)} · Saldo {formatPoints(row.balanceAfterPoints)}
+                      {formatDateTime(row.createdAt)} · Sisa {formatPoints(row.balanceAfterPoints)}
                     </p>
                   </li>
                 );
@@ -932,8 +938,8 @@ export function ResellerPointsPanel({
                     <th className="px-5 py-2.5 text-left font-medium">Waktu</th>
                     <th className="px-4 py-2.5 text-left font-medium">Jenis</th>
                     <th className="px-4 py-2.5 text-left font-medium">Catatan</th>
-                    <th className="px-4 py-2.5 text-right font-medium">Nominal</th>
-                    <th className="px-5 py-2.5 text-right font-medium">Saldo akhir</th>
+                    <th className="px-4 py-2.5 text-right font-medium">Jumlah</th>
+                    <th className="px-5 py-2.5 text-right font-medium">Sisa KalaPoin</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--ws-border-subtle)]">

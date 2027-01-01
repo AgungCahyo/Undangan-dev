@@ -90,8 +90,8 @@ describe("commercial pricing v2 (OD-01..OD-07)", () => {
     expect(getCompareAtSavings(79000, 79000)).toBeNull();
     expect(getCompareAtSavings(79000, 50000)).toBeNull();
     expect(getCompareAtSavings(0, 50000)).toBeNull();
-    expect(RESELLER_POINT_POLICY.pointsPerPublish).toBe(25_000);
-    expect(RESELLER_POINT_POLICY.pointsPerReactivation).toBe(19_000);
+    expect(RESELLER_POINT_POLICY.pointsPerPublish).toBe(25);
+    expect(RESELLER_POINT_POLICY.pointsPerReactivation).toBe(19);
     expect(RESELLER_POINT_POLICY.publicationMonths).toBe(6);
     expect(RESELLER_POINT_POLICY.graceDays).toBe(0);
     expect(getBillingCycleLabel("annual", "plan")).toContain("12 bulan");

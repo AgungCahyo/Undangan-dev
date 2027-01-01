@@ -89,7 +89,7 @@ const ORDER_STATUS_META: Record<
   { label: string; tone: StatusTone }
 > = {
   pending: { label: "Menunggu Verifikasi", tone: "warning" },
-  paid: { label: "Lunas (Saldo Masuk)", tone: "success" },
+  paid: { label: "Lunas (KalaPoin Masuk)", tone: "success" },
   cancelled: { label: "Dibatalkan", tone: "neutral" },
   expired: { label: "Kedaluwarsa", tone: "neutral" },
   refunded: { label: "Dikembalikan", tone: "info" },
@@ -119,7 +119,7 @@ export function ResellerAdminTab() {
   const [pkgCode, setPkgCode] = useState("");
   const [pkgName, setPkgName] = useState("");
   const [pkgDescription, setPkgDescription] = useState("");
-  const [pkgPoints, setPkgPoints] = useState("100000");
+  const [pkgPoints, setPkgPoints] = useState("100");
   const [pkgPriceIdr, setPkgPriceIdr] = useState("100000");
   const [pkgComparePriceIdr, setPkgComparePriceIdr] = useState("");
   const [pkgSortOrder, setPkgSortOrder] = useState("10");
@@ -128,7 +128,7 @@ export function ResellerAdminTab() {
   // Wallet balance adjustment / grant form state
   const [adjustTarget, setAdjustTarget] = useState<AdminResellerRow | null>(null);
   const [adjustMode, setAdjustMode] = useState<"grant" | "deduct" | "legacy_migration">("grant");
-  const [adjustPoints, setAdjustPoints] = useState("25000");
+  const [adjustPoints, setAdjustPoints] = useState("25");
   const [adjustRef, setAdjustRef] = useState("");
   const [adjustNote, setAdjustNote] = useState("");
 
@@ -318,7 +318,7 @@ export function ResellerAdminTab() {
     setPkgCode("");
     setPkgName("");
     setPkgDescription("");
-    setPkgPoints("100000");
+    setPkgPoints("100");
     setPkgPriceIdr("100000");
     setPkgComparePriceIdr("");
     setPkgSortOrder(String((packages.length + 1) * 10));
@@ -393,10 +393,10 @@ export function ResellerAdminTab() {
       isActive: cfg.isActive,
     };
     const parsedCost = Math.trunc(Number(draft.pointCost));
-    if (!Number.isInteger(parsedCost) || parsedCost < 0 || parsedCost > 50_000_000) {
+    if (!Number.isInteger(parsedCost) || parsedCost < 0 || parsedCost > 100_000) {
       setFeedback({
         kind: "err",
-        text: "Tarif saldo add-on harus bilangan bulat 0–50.000.000.",
+        text: "Tarif KalaPoin add-on harus bilangan bulat 0–100.000.",
       });
       return;
     }
@@ -430,10 +430,10 @@ export function ResellerAdminTab() {
     e.preventDefault();
     if (!adjustTarget) return;
     const pts = Math.trunc(Number(adjustPoints));
-    if (!Number.isInteger(pts) || pts < 1 || pts > 100_000_000) {
+    if (!Number.isInteger(pts) || pts < 1 || pts > 100_000) {
       setFeedback({
         kind: "err",
-        text: "Nominal saldo harus bilangan bulat Rp1–Rp100.000.000.",
+        text: "Jumlah KalaPoin harus bilangan bulat 1–100.000.",
       });
       return;
     }
@@ -560,10 +560,10 @@ export function ResellerAdminTab() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="space-y-1">
             <h2 className="font-display text-xl text-[var(--text-primary)]">
-              Paket Top-up Saldo Reseller
+              Paket Top-up KalaPoin Reseller
             </h2>
             <p className="font-body text-xs text-[var(--text-tertiary)]">
-              Atur daftar paket top-up saldo Rupiah yang tampil pada dashboard reseller (termasuk bonus saldo &amp; harga coret).
+              Atur daftar paket KalaPoin yang tampil pada dashboard reseller (termasuk bonus KalaPoin &amp; harga coret).
             </p>
           </div>
           <button
@@ -573,7 +573,7 @@ export function ResellerAdminTab() {
             className="btn-editorial-sm inline-flex items-center gap-1.5 disabled:opacity-45"
           >
             <Plus size={13} aria-hidden="true" />
-            Tambah Paket Saldo
+            Tambah Paket KalaPoin
           </button>
         </div>
 
@@ -583,7 +583,7 @@ export function ResellerAdminTab() {
             className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-4"
           >
             <h3 className="font-display text-lg text-[var(--text-primary)]">
-              {editingPkgId ? `Edit Paket Saldo (${pkgCode})` : "Tambah Paket Saldo Baru"}
+              {editingPkgId ? `Edit Paket KalaPoin (${pkgCode})` : "Tambah Paket KalaPoin Baru"}
             </h3>
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <label className="block space-y-1">
@@ -597,7 +597,7 @@ export function ResellerAdminTab() {
                   onChange={(e) =>
                     setPkgCode(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ""))
                   }
-                  placeholder="saldo-250"
+                  placeholder="kalapoin-250"
                   className="input-box font-mono !text-base sm:!text-xs"
                 />
               </label>
@@ -610,18 +610,18 @@ export function ResellerAdminTab() {
                   maxLength={80}
                   value={pkgName}
                   onChange={(e) => setPkgName(e.target.value)}
-                  placeholder="Saldo Berkembang"
+                  placeholder="KalaPoin Berkembang"
                   className="input-box"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="font-body text-xs text-[var(--text-secondary)]">Saldo Diterima (Rp) *</span>
+                <span className="font-body text-xs text-[var(--text-secondary)]">KalaPoin Diterima *</span>
                 <input
                   type="number"
                   required
                   min={1}
-                  max={100000000}
-                  step={1000}
+                  max={100000}
+                  step={1}
                   value={pkgPoints}
                   onChange={(e) => setPkgPoints(e.target.value)}
                   className="input-box tabular-nums"
@@ -722,7 +722,7 @@ export function ResellerAdminTab() {
                 <tr>
                   <th className="px-4 py-3 font-medium">Kode</th>
                   <th className="px-4 py-3 font-medium">Paket</th>
-                  <th className="px-4 py-3 font-medium text-right">Saldo Diterima</th>
+                  <th className="px-4 py-3 font-medium text-right">KalaPoin Diterima</th>
                   <th className="px-4 py-3 font-medium text-right">Harga Bayar</th>
                   <th className="px-4 py-3 font-medium">Status</th>
                   <th className="px-4 py-3 font-medium text-right">Aksi</th>
@@ -781,8 +781,8 @@ export function ResellerAdminTab() {
             Add-on PhotoBooth &amp; PhotoWall (Reseller)
           </h2>
           <p className="font-body text-xs text-[var(--text-tertiary)]">
-            Tetapkan tarif saldo (Rp) dan status aktif add-on reseller. Semua add-on memotong saldo
-            Rupiah reseller yang sama.
+            Tetapkan tarif KalaPoin dan status aktif add-on reseller. Semua add-on memotong saldo
+            KalaPoin reseller yang sama.
           </p>
         </div>
 
@@ -799,7 +799,7 @@ export function ResellerAdminTab() {
                 <tr>
                   <th className="px-4 py-3 font-medium">Kode</th>
                   <th className="px-4 py-3 font-medium">Add-on</th>
-                  <th className="px-4 py-3 font-medium text-right">Tarif Saldo (Rp)</th>
+                  <th className="px-4 py-3 font-medium text-right">Tarif (KalaPoin)</th>
                   <th className="px-4 py-3 font-medium">Aktif</th>
                   <th className="px-4 py-3 font-medium text-right">Aksi</th>
                 </tr>
@@ -823,9 +823,9 @@ export function ResellerAdminTab() {
                         <input
                           type="number"
                           min={0}
-                          max={50000000}
-                          step={1000}
-                          aria-label={`Tarif saldo ${cfg.name}`}
+                          max={100000}
+                          step={1}
+                          aria-label={`Tarif KalaPoin ${cfg.name}`}
                           value={draft.pointCost}
                           onChange={(e) =>
                             setAddonDrafts((prev) => ({
@@ -1042,15 +1042,15 @@ export function ResellerAdminTab() {
                           onClick={() => {
                             setAdjustTarget(r);
                             setAdjustMode("grant");
-                            setAdjustPoints("25000");
+                            setAdjustPoints("25");
                             setAdjustRef(
-                              `SLD-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-`
+                              `KLP-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-`
                             );
                             setAdjustNote("");
                           }}
                           className="btn-editorial-sm !min-h-[44px] sm:!min-h-[34px] !py-1 !px-3 disabled:opacity-45"
                         >
-                          Kelola Saldo
+                          Kelola KalaPoin
                         </button>
                         {r.status === "active" ? (
                           <button
@@ -1116,10 +1116,10 @@ export function ResellerAdminTab() {
         >
           <div className="space-y-1">
             <h3 className="font-display text-lg text-[var(--text-primary)]">
-              Kelola Saldo Manual — {adjustTarget.name}
+              Kelola KalaPoin Manual — {adjustTarget.name}
             </h3>
             <p className="font-body text-xs text-[var(--text-tertiary)]">
-              Saldo tersedia: {formatPoints(adjustTarget.availablePoints)}
+              KalaPoin tersedia: {formatPoints(adjustTarget.availablePoints)}
               {adjustTarget.availableIdr > 0
                 ? ` · Sisa kredit lama: ${formatIdr(adjustTarget.availableIdr)}`
                 : ""}
@@ -1135,20 +1135,20 @@ export function ResellerAdminTab() {
                 }
                 className="input-box"
               >
-                <option value="grant">Tambah Saldo (Admin Grant)</option>
-                <option value="legacy_migration">Konversi Saldo/Poin Lama</option>
-                <option value="deduct">Kurangi Saldo (Koreksi)</option>
+                <option value="grant">Tambah KalaPoin (Admin Grant)</option>
+                <option value="legacy_migration">Konversi Poin/Saldo Lama</option>
+                <option value="deduct">Kurangi KalaPoin (Koreksi)</option>
               </select>
             </label>
             <label className="block space-y-1">
               <span className="font-body text-xs text-[var(--text-secondary)]">
-                Nominal Saldo (Rp)
+                Jumlah KalaPoin
               </span>
               <input
                 type="number"
                 min={1}
-                max={100000000}
-                step={1000}
+                max={100000}
+                step={1}
                 required
                 value={adjustPoints}
                 onChange={(e) => setAdjustPoints(e.target.value)}
@@ -1166,7 +1166,7 @@ export function ResellerAdminTab() {
                 maxLength={100}
                 value={adjustRef}
                 onChange={(e) => setAdjustRef(e.target.value)}
-                placeholder="Mis. SLD-20261222-001"
+                placeholder="Mis. KLP-20261222-001"
                 className="input-box font-mono !text-base sm:!text-xs"
               />
             </label>
@@ -1194,7 +1194,7 @@ export function ResellerAdminTab() {
             >
               {busyId === `adjust:${adjustTarget.workspaceId}`
                 ? "Memproses..."
-                : "Simpan Mutasi Saldo"}
+                : "Simpan Mutasi KalaPoin"}
             </button>
             <button
               type="button"

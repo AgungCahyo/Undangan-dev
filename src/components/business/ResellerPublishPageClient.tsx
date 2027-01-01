@@ -7,7 +7,6 @@ import {
   ArrowLeft,
   Check,
   CheckCircle2,
-  Coins,
   Copy,
   ExternalLink,
   MessageCircle,
@@ -15,6 +14,7 @@ import {
   Send,
   ShieldAlert,
 } from "lucide-react";
+import { KalaPoinIcon } from "@/src/components/brand/KalaPoinIcon";
 import { formatIndonesianDate } from "@/src/modules/billing/customer-status";
 import type { PublicationReadinessResult } from "@/src/modules/invitations/readiness";
 import {
@@ -203,7 +203,7 @@ export function ResellerPublishPageClient({
           <div className="rounded-xl border border-[var(--status-error-border)] bg-[var(--bg-elevated)] px-4 py-3 flex items-start gap-2.5 font-body text-sm text-[var(--status-error)]">
             <ShieldAlert size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
             <span>
-              Akun reseller sedang ditangguhkan oleh admin platform. Publikasi saldo sementara
+              Akun reseller sedang ditangguhkan oleh admin platform. Publikasi KalaPoin sementara
               dinonaktifkan.
             </span>
           </div>
@@ -253,7 +253,7 @@ export function ResellerPublishPageClient({
                         ? `Masa aktif berlaku hingga ${formatIndonesianDate(effectiveExpiresAt)}. `
                         : ""}
                       {receipt
-                        ? `Saldo terpakai ${formatPoints(receipt.pointsConsumed)} · Sisa saldo ${formatPoints(receipt.availablePoints)}.`
+                        ? `KalaPoin terpakai ${formatPoints(receipt.pointsConsumed)} · Sisa KalaPoin ${formatPoints(receipt.availablePoints)}.`
                         : "Anda dapat terus memperbarui teks, foto, musik, dan template di editor secara gratis selama masa aktif berjalan."}
                     </p>
                   </div>
@@ -312,7 +312,7 @@ export function ResellerPublishPageClient({
                   <p className="font-body text-xs text-[var(--text-secondary)]">
                     Semua desain, musik latar, lirik tersinkron, dan mini game termasuk
                     untuk akun reseller tanpa biaya tambahan. PhotoBooth &amp; PhotoWall tersedia
-                    sebagai layanan tambahan saldo terpisah per undangan.
+                    sebagai layanan tambahan KalaPoin terpisah per undangan.
                   </p>
                 </div>
 
@@ -410,22 +410,22 @@ export function ResellerPublishPageClient({
           <aside className="ws-card p-4 sm:p-6 space-y-4">
             <div className="space-y-1 border-b border-[var(--border-subtle)] pb-3">
               <p className="font-body text-xs font-medium text-[var(--text-tertiary)] flex items-center gap-1.5">
-                <Coins size={13} aria-hidden="true" />
-                Saldo Reseller
+                <KalaPoinIcon size={15} variant="brand" aria-hidden />
+                Saldo KalaPoin
               </p>
               <p className="font-body text-3xl font-semibold tracking-[-0.02em] tabular-nums text-[var(--text-primary)]">
                 {formatPoints(availablePoints)}
               </p>
               {reservedPoints > 0 && (
                 <p className="font-body text-xs text-[var(--text-tertiary)] tabular-nums">
-                  Saldo tertahan: {formatPoints(reservedPoints)}
+                  KalaPoin tertahan: {formatPoints(reservedPoints)}
                 </p>
               )}
             </div>
 
             <div className="space-y-2 font-body text-xs">
               <p className="font-semibold text-[var(--text-tertiary)]">
-                Rincian Biaya Saldo
+                Rincian Biaya KalaPoin
               </p>
               <div className="flex items-center justify-between gap-3 text-[var(--text-secondary)]">
                 <span>{isExpired ? "Aktivasi Ulang" : "Publikasi Pertama"}</span>
@@ -446,7 +446,7 @@ export function ResellerPublishPageClient({
             </div>
 
             <p className="font-body text-xs text-[var(--text-secondary)] leading-relaxed pt-2 border-t border-[var(--border-subtle)]">
-              Draft dan revisi gratis. Top-up saldo atau riwayat mutasi saldo
+              Draft dan revisi gratis. Top-up KalaPoin atau riwayat mutasi
               dilakukan di Dashboard Reseller.
             </p>
 
@@ -454,7 +454,7 @@ export function ResellerPublishPageClient({
               href="/business/dashboard?tab=points"
               className="ws-btn-secondary min-h-[44px] w-full inline-flex items-center justify-center"
             >
-              Top-up &amp; Riwayat Saldo
+              Top-up &amp; Riwayat KalaPoin
             </Link>
           </aside>
         </div>

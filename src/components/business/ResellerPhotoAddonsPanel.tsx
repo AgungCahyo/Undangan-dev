@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Camera, Coins, MonitorPlay, RefreshCw } from "lucide-react";
+import { Camera, MonitorPlay, RefreshCw } from "lucide-react";
+import { KalaPoinIcon } from "@/src/components/brand/KalaPoinIcon";
 import {
-  RESELLER_ADDON_COMPARE_AT_IDR,
+  RESELLER_ADDON_COMPARE_AT_KALAPOIN,
   formatPoints,
   type ResellerAddonConfigRow,
 } from "@/src/modules/reseller/point-helpers";
@@ -210,7 +211,7 @@ export function ResellerPhotoAddonsPanel({
             Layanan Tambahan PhotoBooth &amp; PhotoWall
           </h2>
           <p className="text-xs leading-relaxed text-[var(--ws-text-secondary)]">
-            Gunakan saldo reseller yang sama. Layanan terikat pada undangan ini dan tetap
+            Gunakan KalaPoin reseller yang sama. Layanan terikat pada undangan ini dan tetap
             aktif tanpa biaya ulang saat undangan diaktifkan kembali.
           </p>
         </div>
@@ -320,8 +321,8 @@ export function ResellerPhotoAddonsPanel({
                 </p>
                 <p className="text-xs text-[var(--ws-text-secondary)]">
                   Layanan tambahan PhotoBooth, PhotoWall, dan bundel akan dapat diaktifkan di sini
-                  menggunakan saldo yang sama setelah tarif resmi diaktifkan. Undangan lama
-                  yang sudah memiliki akses tetap aktif tanpa pemotongan saldo.
+                  menggunakan KalaPoin yang sama setelah tarif resmi diaktifkan. Undangan lama
+                  yang sudah memiliki akses tetap aktif tanpa pemotongan KalaPoin.
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -359,9 +360,9 @@ export function ResellerPhotoAddonsPanel({
                 const enoughPoints = availablePoints >= addon.pointCost;
                 const busy = purchasingCode === addon.code;
 
-                const compareAtIdr = RESELLER_ADDON_COMPARE_AT_IDR[addon.code];
+                const compareAtKalaPoin = RESELLER_ADDON_COMPARE_AT_KALAPOIN[addon.code];
                 const hasSavings =
-                  typeof compareAtIdr === "number" && compareAtIdr > addon.pointCost;
+                  typeof compareAtKalaPoin === "number" && compareAtKalaPoin > addon.pointCost;
 
                 return (
                   <article
@@ -370,17 +371,17 @@ export function ResellerPhotoAddonsPanel({
                   >
                     <div className="space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-xs font-semibold text-[var(--ws-accent)] inline-flex items-center gap-1 tabular-nums">
-                          <Coins size={12} aria-hidden="true" />
+                        <p className="text-xs font-semibold text-[var(--ws-accent)] inline-flex items-center gap-1.5 tabular-nums">
+                          <KalaPoinIcon size={14} variant="brand" aria-hidden />
                           {formatPoints(addon.pointCost)}
                         </p>
                         {hasSavings && (
                           <>
                             <span className="text-xs text-[var(--ws-text-muted)] line-through tabular-nums">
-                              {formatPoints(compareAtIdr)}
+                              {formatPoints(compareAtKalaPoin)}
                             </span>
                             <span className="text-[11px] font-semibold text-[var(--status-success)] tabular-nums">
-                              Hemat {formatPoints(compareAtIdr - addon.pointCost)}
+                              Hemat {formatPoints(compareAtKalaPoin - addon.pointCost)}
                             </span>
                           </>
                         )}
@@ -402,7 +403,7 @@ export function ResellerPhotoAddonsPanel({
                     ) : !enoughPoints ? (
                       <div className="space-y-2">
                         <p className="text-xs text-[var(--status-warning)] tabular-nums">
-                          Saldo kurang {formatPoints(addon.pointCost - availablePoints)} (butuh{" "}
+                          KalaPoin kurang {formatPoints(addon.pointCost - availablePoints)} (butuh{" "}
                           {formatPoints(addon.pointCost)}).
                         </p>
                         {isSuspended ? (
@@ -419,16 +420,16 @@ export function ResellerPhotoAddonsPanel({
                             onClick={onTopUpPoints}
                             className="ws-btn-primary w-full"
                           >
-                            <Coins size={15} aria-hidden="true" />
-                            Top-up saldo
+                            <KalaPoinIcon size={15} variant="current" aria-hidden />
+                            Top-up KalaPoin
                           </button>
                         ) : (
                           <Link
                             href="/business/dashboard?tab=points#reseller-point-packages"
                             className="ws-btn-primary w-full"
                           >
-                            <Coins size={15} aria-hidden="true" />
-                            Top-up saldo
+                            <KalaPoinIcon size={15} variant="current" aria-hidden />
+                            Top-up KalaPoin
                           </Link>
                         )}
                       </div>
@@ -462,7 +463,7 @@ export function ResellerPhotoAddonsPanel({
         title={confirmAddon ? `Aktifkan ${confirmAddon.name}?` : "Aktifkan Layanan Tambahan"}
         description={
           confirmAddon && selectedInvitation
-            ? `Saldo reseller Anda akan dipotong sebesar ${formatPoints(confirmAddon.pointCost)} untuk mengaktifkan ${confirmAddon.name} pada undangan "${selectedInvitation.title}". Fitur ini mengikuti masa aktif undangan dan tidak menagih ulang saat aktivasi ulang.`
+            ? `Saldo KalaPoin reseller Anda akan dipotong sebesar ${formatPoints(confirmAddon.pointCost)} untuk mengaktifkan ${confirmAddon.name} pada undangan "${selectedInvitation.title}". Fitur ini mengikuti masa aktif undangan dan tidak menagih ulang saat aktivasi ulang.`
             : ""
         }
         confirmLabel={
@@ -488,7 +489,7 @@ export function ResellerPhotoAddonsPanel({
               </dd>
             </div>
             <div className="py-2.5 flex justify-between gap-4">
-              <dt className="text-[var(--text-tertiary)]">Saldo Saat Ini</dt>
+              <dt className="text-[var(--text-tertiary)]">KalaPoin Saat Ini</dt>
               <dd className="tabular-nums text-[var(--text-primary)]">
                 {formatPoints(availablePoints)}
               </dd>
@@ -500,7 +501,7 @@ export function ResellerPhotoAddonsPanel({
               </dd>
             </div>
             <div className="py-2.5 flex justify-between gap-4">
-              <dt className="text-[var(--text-tertiary)]">Sisa Saldo Setelahnya</dt>
+              <dt className="text-[var(--text-tertiary)]">Sisa KalaPoin Setelahnya</dt>
               <dd className="font-medium tabular-nums text-[var(--text-primary)]">
                 {formatPoints(Math.max(0, availablePoints - confirmAddon.pointCost))}
               </dd>

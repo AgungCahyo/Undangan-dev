@@ -4,10 +4,12 @@ import { ArrowRight, Check, Lock } from "lucide-react";
 import { PublicHeader } from "@/src/components/public/PublicHeader";
 import { PublicFooter } from "@/src/components/public/PublicFooter";
 import { BRAND_META_SUFFIX, BRAND_NAME } from "@/src/config/brand";
-import { formatIdr, RESELLER_POINT_POLICY } from "@/src/modules/billing/packages-catalog";
+import { KalaPoinIcon } from "@/src/components/brand/KalaPoinIcon";
+import { RESELLER_POINT_POLICY } from "@/src/modules/billing/packages-catalog";
+import { formatPoints } from "@/src/modules/reseller/point-helpers";
 
 const businessTitle = `Program Reseller — ${BRAND_META_SUFFIX}`;
-const businessDescription = `Aktifkan akun reseller ${BRAND_NAME} secara mandiri dengan saldo prabayar Rupiah dan bonus top-up untuk membuat, menerbitkan, dan mengelola undangan pernikahan digital klien.`;
+const businessDescription = `Aktifkan akun reseller ${BRAND_NAME} secara mandiri dengan KalaPoin prabayar dan bonus top-up untuk membuat, menerbitkan, dan mengelola undangan pernikahan digital klien.`;
 
 export const metadata: Metadata = {
   title: businessTitle,
@@ -44,12 +46,12 @@ export default function BusinessLandingPage() {
                 Program Reseller {BRAND_NAME}
               </p>
               <h1 className="text-3xl sm:text-4xl md:text-5xl font-semibold leading-[1.1] tracking-[-0.025em] text-[var(--surface-ink-fg)]">
-                Saldo prabayar Rupiah dengan bonus top-up untuk reseller.
+                KalaPoin prabayar fleksibel dengan bonus top-up untuk reseller.
               </h1>
               <p className="text-base text-[var(--surface-ink-muted)] leading-relaxed max-w-[60ch]">
                 Susun draft undangan secara gratis dengan seluruh pilihan desain dan fitur standar
-                terbuka. Top-up mulai Rp100.000 (saldo tidak pernah hangus), bayar{" "}
-                {formatIdr(RESELLER_POINT_POLICY.pointsPerPublish)} per publikasi untuk masa aktif{" "}
+                terbuka. Top-up mulai Rp100.000 (100 KalaPoin, tidak pernah hangus), bayar{" "}
+                {formatPoints(RESELLER_POINT_POLICY.pointsPerPublish)} per publikasi untuk masa aktif{" "}
                 {RESELLER_POINT_POLICY.publicationMonths} bulan, dan tentukan sendiri harga jual
                 kepada klien Anda.
               </p>
@@ -76,15 +78,16 @@ export default function BusinessLandingPage() {
         <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14 md:py-20 space-y-8">
           <div className="max-w-2xl space-y-2.5">
             <p className="text-xs font-medium text-[var(--accent-text)]">
-              Sistem Saldo Reseller
+              Sistem KalaPoin Reseller
             </p>
             <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-[-0.025em] text-[var(--ws-text)] leading-tight">
-              Tarif transparan dalam Rupiah, lebih hemat dengan bonus top-up.
+              Tarif ringkas dalam KalaPoin, lebih hemat dengan bonus top-up.
             </h2>
             <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed">
-              Pelanggan membayar langsung kepada Anda. {BRAND_NAME} hanya memotong saldo saat
-              undangan diterbitkan, diperpanjang, atau saat add-on diaktifkan. Top-up Saldo Agensi
-              mendapat bonus hingga Rp250.000 sehingga modal efektif mulai Rp20.000 / undangan.
+              Pelanggan membayar langsung kepada Anda. {BRAND_NAME} hanya memotong KalaPoin saat
+              undangan diterbitkan, diperpanjang, atau saat add-on diaktifkan. Top-up KalaPoin
+              Agensi (Rp1.000.000) memberi 1.250 KalaPoin (+250 bonus) sehingga modal efektif mulai
+              Rp20.000 / undangan.
             </p>
           </div>
 
@@ -94,16 +97,19 @@ export default function BusinessLandingPage() {
                 Publikasi &amp; Perpanjangan
               </p>
               <p className="text-4xl sm:text-5xl font-semibold tracking-[-0.025em] tabular-nums text-[var(--ws-text)] leading-none">
-                {formatIdr(RESELLER_POINT_POLICY.pointsPerPublish)}
+                <span className="inline-flex items-center gap-2.5">
+                  <KalaPoinIcon size={34} variant="brand" aria-hidden />
+                  <span>{formatPoints(RESELLER_POINT_POLICY.pointsPerPublish)}</span>
+                </span>
                 <span className="block sm:inline text-sm font-normal text-[var(--ws-text-muted)] sm:ml-2 mt-2 sm:mt-0">
                   / {RESELLER_POINT_POLICY.publicationMonths} bulan masa aktif
                 </span>
               </p>
               <ul className="space-y-3 text-sm text-[var(--ws-text-secondary)]">
                 {[
-                  `Publikasi baru ${formatIdr(RESELLER_POINT_POLICY.pointsPerPublish)} · Perpanjangan ${formatIdr(RESELLER_POINT_POLICY.pointsPerReactivation)}`,
-                  "Top-up mulai Rp100.000 dengan bonus hingga +Rp250.000 (modal efektif Rp20.000 / undangan)",
-                  "Add-on PhotoBooth Rp29.000 · PhotoWall Rp19.000 · Bundel Rp39.000 (coret Rp48.000)",
+                  `Publikasi baru ${formatPoints(RESELLER_POINT_POLICY.pointsPerPublish)} · Perpanjangan ${formatPoints(RESELLER_POINT_POLICY.pointsPerReactivation)}`,
+                  "Top-up mulai Rp100.000 (100 KalaPoin) hingga Rp1.000.000 (1.250 KalaPoin · modal efektif Rp20.000 / undangan)",
+                  "Add-on PhotoBooth 29 KalaPoin · PhotoWall 19 KalaPoin · Bundel 39 KalaPoin (coret 48 KalaPoin)",
                   "Semua desain dan fitur standar terbuka (musik, lirik, mini game)",
                   "Tidak ada pemotongan otomatis saat masa aktif berakhir",
                 ].map((item) => (
@@ -127,7 +133,7 @@ export default function BusinessLandingPage() {
               </p>
               <ul className="space-y-3 text-sm text-[var(--ws-text-secondary)]">
                 {[
-                  "Membuat dan mengedit draft undangan klien tanpa memotong saldo",
+                  "Membuat dan mengedit draft undangan klien tanpa memotong KalaPoin",
                   "Bebas ganti desain, ubah foto, musik, maupun mini game selama aktif",
                   "Tautan isi data sementara untuk pasangan klien (gratis & tersimpan aman)",
                   "Data tamu, RSVP, ucapan, dan tautan undangan tetap tersimpan bila ingin diaktifkan kembali",
@@ -148,21 +154,21 @@ export default function BusinessLandingPage() {
             <div className="ws-card p-6 space-y-2.5">
               <p className="text-xs font-semibold text-[var(--accent-text)] tabular-nums">Langkah 01</p>
               <h3 className="text-lg font-semibold text-[var(--ws-text)]">
-                Pilih Paket Top-up Saldo
+                Pilih Paket Top-up KalaPoin
               </h3>
               <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed">
-                Aktifkan akses reseller langsung dari dashboard dengan memilih nominal top-up mulai
+                Aktifkan akses reseller langsung dari dashboard dengan memilih paket KalaPoin mulai
                 Rp100.000 dan selesaikan pembayaran secara aman melalui Midtrans.
               </p>
             </div>
             <div className="ws-card p-6 space-y-2.5">
               <p className="text-xs font-semibold text-[var(--accent-text)] tabular-nums">Langkah 02</p>
               <h3 className="text-lg font-semibold text-[var(--ws-text)]">
-                Saldo &amp; Bonus Masuk Otomatis
+                KalaPoin &amp; Bonus Masuk Otomatis
               </h3>
               <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed">
                 Begitu pembayaran terverifikasi, dashboard reseller langsung aktif beserta saldo
-                Rupiah dan bonusnya. Saldo tidak pernah kedaluwarsa.
+                KalaPoin dan bonusnya. KalaPoin tidak pernah kedaluwarsa.
               </p>
             </div>
             <div className="ws-card p-6 space-y-2.5">
@@ -174,7 +180,7 @@ export default function BusinessLandingPage() {
               </h3>
               <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed">
                 Bagikan tautan sementara agar pasangan dapat melengkapi teks atau foto draft tanpa
-                melihat informasi saldo maupun biaya platform.
+                melihat informasi KalaPoin maupun biaya platform.
               </p>
             </div>
           </div>
@@ -194,19 +200,19 @@ export default function BusinessLandingPage() {
             {[
               {
                 q: "Apakah saya perlu menunggu persetujuan admin untuk menjadi reseller?",
-                a: "Tidak perlu. Pilih paket top-up saldo reseller dan selesaikan pembayaran melalui halaman Aktivasi Reseller. Setelah pembayaran terverifikasi, akses reseller dan saldo langsung aktif otomatis.",
+                a: "Tidak perlu. Pilih paket top-up KalaPoin reseller dan selesaikan pembayaran melalui halaman Aktivasi Reseller. Setelah pembayaran terverifikasi, akses reseller dan KalaPoin langsung aktif otomatis.",
               },
               {
-                q: "Apakah membuat atau mengedit draft memotong saldo?",
+                q: "Apakah membuat atau mengedit draft memotong KalaPoin?",
                 a: "Tidak. Membuat draft, mencoba desain, mengisi data, pratinjau, maupun memperbarui konten undangan yang masih aktif sepenuhnya gratis.",
               },
               {
                 q: "Apa yang terjadi setelah masa aktif 6 bulan berakhir?",
-                a: `Tautan publik undangan otomatis berhenti tampil bagi tamu tanpa memotong saldo secara otomatis. Data undangan, tamu, RSVP, dan ucapan tetap aman di dashboard dan dapat diaktifkan ulang kapan saja dengan ${formatIdr(RESELLER_POINT_POLICY.pointsPerReactivation)} untuk 6 bulan berikutnya.`,
+                a: `Tautan publik undangan otomatis berhenti tampil bagi tamu tanpa memotong KalaPoin secara otomatis. Data undangan, tamu, RSVP, dan ucapan tetap aman di dashboard dan dapat diaktifkan ulang kapan saja dengan ${formatPoints(RESELLER_POINT_POLICY.pointsPerReactivation)} untuk 6 bulan berikutnya.`,
               },
               {
-                q: "Apakah saldo reseller memiliki masa kedaluwarsa?",
-                a: "Tidak. Saldo Rupiah hasil top-up maupun bonusnya tetap tersimpan di akun Anda dan dapat digunakan kapan pun untuk publikasi, perpanjangan, atau add-on PhotoBooth/PhotoWall.",
+                q: "Apakah KalaPoin memiliki masa kedaluwarsa?",
+                a: "Tidak. KalaPoin hasil top-up maupun bonusnya tetap tersimpan di akun Anda dan dapat digunakan kapan pun untuk publikasi, perpanjangan, atau add-on PhotoBooth/PhotoWall.",
               },
             ].map((item) => (
               <details key={item.q} className="group px-5 sm:px-6">

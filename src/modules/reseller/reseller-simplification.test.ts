@@ -51,15 +51,17 @@ describe("reseller system invariants (Prepaid Points + legacy migration safety)"
     expect(sql).not.toMatch(/drop\s+table\s+(if\s+exists\s+)?public\.reseller_credit_/i);
   });
 
-  it("enforces unified 4-destination reseller workspace navigation using Saldo Reseller without CRM, orders, margin, or legacy credit pricing", () => {
+  it("enforces unified 4-destination reseller workspace navigation using KalaPoin with custom emblem without CRM, orders, margin, or legacy credit pricing", () => {
     const shell = readFileSync("src/components/dashboard/WorkspaceHeader.tsx", "utf8");
     const client = readFileSync("src/components/business/BusinessDashboardClient.tsx", "utf8");
-    for (const label of ['"Beranda"', '"Undangan"', '"Saldo"', '"Akun"']) {
+    for (const label of ['"Beranda"', '"Undangan"', '"KalaPoin"', '"Akun"']) {
       expect(shell).toContain(label);
     }
+    expect(shell).toContain("KalaPoinIcon");
     expect(client).toContain("WorkspaceShell");
     expect(client).toContain("Buat undangan baru");
-    expect(client).toContain("Cara kerja saldo reseller");
+    expect(client).toContain("Cara kerja KalaPoin");
+    expect(client).toContain("KalaPoinIcon");
     expect(client).toContain("Profil usaha");
     expect(client).not.toContain("WhiteLabelSettingsPanel");
     expect(client).not.toContain("MarginSimulatorClient");

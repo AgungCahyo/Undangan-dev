@@ -9,7 +9,6 @@ import {
   ArrowRight,
   Check,
   ChevronDown,
-  Coins,
   Copy,
   ExternalLink,
   LayoutGrid,
@@ -23,6 +22,7 @@ import {
   ShieldAlert,
   Store,
 } from "lucide-react";
+import { KalaPoinIcon } from "@/src/components/brand/KalaPoinIcon";
 import { getErrorMessage } from "@/src/lib/errors";
 import { resolvePreviewImageUrl } from "@/src/lib/image-optimization";
 import { RESELLER_POINT_POLICY } from "@/src/modules/billing/packages-catalog";
@@ -346,7 +346,7 @@ export function BusinessDashboardClient({
         setView("invitations");
       }
       toast.success(
-        `Draft undangan /i/${json.invitation?.slug ?? ""} berhasil dibuat tanpa memotong poin.`
+        `Draft undangan /i/${json.invitation?.slug ?? ""} berhasil dibuat tanpa memotong KalaPoin.`
       );
     } catch (err) {
       setFeedback({ kind: "err", text: getErrorMessage(err, "Gagal membuat draft undangan.") });
@@ -673,7 +673,7 @@ export function BusinessDashboardClient({
               <ShieldAlert size={18} className="shrink-0 mt-0.5" aria-hidden="true" />
               <p>
                 Akun reseller ini sedang ditangguhkan sementara. Pembuatan undangan dan publikasi
-                poin dinonaktifkan. Akun Personal Anda tetap dapat digunakan seperti biasa.
+                KalaPoin dinonaktifkan. Akun Personal Anda tetap dapat digunakan seperti biasa.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2 shrink-0 sm:pl-0 pl-7">
@@ -802,8 +802,8 @@ export function BusinessDashboardClient({
                 className="ws-card p-4 sm:p-5 text-left hover:bg-[var(--ws-surface)] transition-colors space-y-1"
               >
                 <p className="text-xs font-medium text-[var(--ws-text-muted)] inline-flex items-center gap-1.5">
-                  <Coins size={13} aria-hidden="true" />
-                  Saldo reseller
+                  <KalaPoinIcon size={15} variant="brand" aria-hidden />
+                  KalaPoin
                 </p>
                 <p className="text-2xl sm:text-[28px] font-semibold tracking-[-0.02em] text-[var(--ws-primary)] tabular-nums leading-tight">
                   {formatPoints(availablePoints)}
@@ -871,7 +871,7 @@ export function BusinessDashboardClient({
                 <div className="ws-card p-6 sm:p-8">
                   <EmptyState
                     title="Belum ada undangan"
-                    description="Buat draft undangan pertama untuk pasangan tanpa memotong saldo."
+                    description="Buat draft undangan pertama untuk pasangan tanpa memotong KalaPoin."
                     action={
                       <button
                         type="button"
@@ -1253,7 +1253,7 @@ export function BusinessDashboardClient({
                 Buat undangan baru
               </h1>
               <p className="text-sm text-[var(--ws-text-secondary)]">
-                Membuat draft sepenuhnya gratis. Saldo {formatPoints(RESELLER_POINT_POLICY.pointsPerPublish)} baru dipotong saat Anda menerbitkan undangan.
+                Membuat draft sepenuhnya gratis. {formatPoints(RESELLER_POINT_POLICY.pointsPerPublish)} baru dipotong saat Anda menerbitkan undangan.
               </p>
             </header>
 
@@ -1398,15 +1398,16 @@ export function BusinessDashboardClient({
           </div>
         ) : null}
 
-        {/* ── VIEW: SALDO (Balance, top-up packages, history + collapsible Cara Kerja Saldo) ── */}
+        {/* ── VIEW: KALAPOIN (Balance, top-up packages, history + collapsible Cara Kerja KalaPoin) ── */}
         {view === "points" ? (
           <div className="space-y-6">
             <header className="space-y-0.5">
-              <h1 className="text-2xl sm:text-[26px] font-semibold tracking-[-0.02em] text-[var(--ws-text)]">
-                Saldo Reseller
+              <h1 className="text-2xl sm:text-[26px] font-semibold tracking-[-0.02em] text-[var(--ws-text)] inline-flex items-center gap-2.5">
+                <KalaPoinIcon size={24} variant="brand" aria-hidden />
+                KalaPoin
               </h1>
               <p className="text-sm text-[var(--ws-text-secondary)]">
-                Kelola saldo prabayar Rupiah, top-up dengan bonus, dan riwayat pemakaian saldo.
+                Kelola saldo KalaPoin, paket top-up dengan bonus, dan riwayat pemakaian.
               </p>
             </header>
 
@@ -1429,10 +1430,10 @@ export function BusinessDashboardClient({
               >
                 <div>
                   <h2 className="text-[15px] font-semibold text-[var(--ws-text)]">
-                    Cara kerja saldo reseller
+                    Cara kerja KalaPoin
                   </h2>
                   <p className="text-xs text-[var(--ws-text-secondary)]">
-                    Aturan tarif, masa aktif, bonus top-up, dan layanan tambahan.
+                    Aturan tarif KalaPoin, masa aktif, bonus top-up, dan layanan tambahan.
                   </p>
                 </div>
                 <ChevronDown
@@ -1472,10 +1473,10 @@ export function BusinessDashboardClient({
                   </div>
                   <div className="rounded-[12px] bg-[var(--ws-canvas)] p-4 space-y-1">
                     <p className="font-semibold text-[var(--ws-text)]">
-                      Saldo tidak pernah hangus
+                      KalaPoin tidak pernah hangus
                     </p>
                     <p className="text-xs leading-relaxed">
-                      Saldo Rupiah hasil top-up beserta bonusnya tidak kedaluwarsa dan dapat dipakai untuk publikasi, perpanjangan, maupun add-on PhotoBooth/PhotoWall.
+                      KalaPoin hasil top-up beserta bonusnya tidak kedaluwarsa dan dapat dipakai kapan saja untuk publikasi, perpanjangan, maupun add-on PhotoBooth/PhotoWall.
                     </p>
                   </div>
                 </div>

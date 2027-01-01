@@ -1,9 +1,10 @@
 import type { EntitlementsMap } from "@/src/modules/billing/packages-catalog";
 import { addUtcMonths } from "@/src/modules/billing/publication-lifecycle";
 
-export const RESELLER_PUBLISH_POINT_COST = 25_000;
-export const RESELLER_REACTIVATION_POINT_COST = 19_000;
-export const RESELLER_LEGACY_POINT_VALUE_IDR = 25_000;
+export const RESELLER_PUBLISH_POINT_COST = 25;
+export const RESELLER_REACTIVATION_POINT_COST = 19;
+export const RESELLER_KALAPOIN_VALUE_IDR = 1_000;
+export const RESELLER_LEGACY_POINT_VALUE_KALAPOIN = 25;
 export const RESELLER_PUBLICATION_MONTHS = 6;
 export const RESELLER_EXPIRING_SOON_DAYS = 14;
 
@@ -139,20 +140,20 @@ export function resolveResellerEffectiveEntitlements(
   };
 }
 
-export const RESELLER_ADDON_COMPARE_AT_IDR: Partial<Record<ResellerAddonCode, number>> = {
-  photobooth_bundle: 48_000,
+export const RESELLER_ADDON_COMPARE_AT_KALAPOIN: Partial<Record<ResellerAddonCode, number>> = {
+  photobooth_bundle: 48,
 };
 
 export const RESELLER_POINT_ENTRY_LABELS: Record<ResellerPointEntryType, string> = {
-  purchase: "Top-up Saldo",
-  admin_grant: "Pemberian Saldo Admin",
-  reserve: "Reservasi Saldo",
-  consume: "Pemakaian Saldo",
+  purchase: "Top-up KalaPoin",
+  admin_grant: "Pemberian KalaPoin Admin",
+  reserve: "Reservasi KalaPoin",
+  consume: "Pemakaian KalaPoin",
   release: "Pengembalian Reservasi",
-  refund: "Pengembalian Saldo",
+  refund: "Pengembalian KalaPoin",
   adjustment_credit: "Penyesuaian (+)",
   adjustment_debit: "Penyesuaian (-)",
-  legacy_migration: "Konversi Poin ke Saldo",
+  legacy_migration: "Konversi ke KalaPoin",
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -300,12 +301,12 @@ export function deriveResellerInvitationLifecycle(input: {
   };
 }
 
-export function validateResellerPointCount(amountIdr: number): string | null {
-  if (!Number.isInteger(amountIdr) || amountIdr <= 0) {
-    return "Nominal saldo harus bilangan bulat lebih dari 0.";
+export function validateResellerPointCount(amountKalaPoin: number): string | null {
+  if (!Number.isInteger(amountKalaPoin) || amountKalaPoin <= 0) {
+    return "Jumlah KalaPoin harus bilangan bulat lebih dari 0.";
   }
-  if (amountIdr > 100_000_000) {
-    return "Maksimal nominal saldo per transaksi adalah Rp100.000.000.";
+  if (amountKalaPoin > 100_000) {
+    return "Maksimal jumlah KalaPoin per transaksi adalah 100.000 KalaPoin.";
   }
   return null;
 }
@@ -320,48 +321,61 @@ export function validatePointPackageInput(input: {
     return "Kode paket harus huruf kecil/angka/tanda hubung (2–49 karakter).";
   }
   if (input.name.trim().length < 2 || input.name.trim().length > 80) {
-    return "Nama paket saldo wajib 2–80 karakter.";
+    return "Nama paket KalaPoin wajib 2–80 karakter.";
   }
   const ptErr = validateResellerPointCount(input.points);
   if (ptErr) return ptErr;
   if (!Number.isFinite(input.priceIdr) || !Number.isInteger(input.priceIdr) || input.priceIdr < 0) {
-    return "Nominal bayar paket saldo harus bilangan bulat >= 0.";
+    return "Nominal bayar paket KalaPoin harus bilangan bulat >= 0.";
   }
   return null;
 }
 
-export function formatWalletIdr(amountIdr: number): string {
-  const safe = Number.isFinite(amountIdr) ? Math.trunc(amountIdr) : 0;
+export function formatKalaPoinValue(amount: number): string {
+  const safe = Number.isFinite(amount) ? Math.trunc(amount) : 0;
   if (safe < 0) {
-    return `-Rp${Math.abs(safe).toLocaleString("id-ID")}`;
+    return `-${Math.abs(safe).toLocaleString("id-ID")} KalaPoin`;
   }
-  return `Rp${safe.toLocaleString("id-ID")}`;
+  return `${safe.toLocaleString("id-ID")} KalaPoin`;
 }
 
-export function formatPoints(amountIdr: number): string {
-  return formatWalletIdr(amountIdr);
+export function formatPoints(amount: number): string {
+  return formatKalaPoinValue(amount);
 }
 
 export function getResellerTopupBonus(
   priceIdr: number,
-  saldoAmountIdr: number
+  kalaPoinAmount: number
 ): {
-  bonusIdr: number;
+  baseKalaPoin: number;
+  bonusKalaPoin: number;
   discountPercent: number;
-  effectivePublishCostIdr: number;
+  effectiveCostPerPublishIdr: number;
   publishCount: number;
 } | null {
-  if (!Number.isFinite(priceIdr) || priceIdr <= 0 || !Number.isFinite(saldoAmountIdr) || saldoAmountIdr <= 0) {
+  if (
+    !Number.isFinite(priceIdr) ||
+    priceIdr <= 0 ||
+    !Number.isFinite(kalaPoinAmount) ||
+    kalaPoinAmount <= 0
+  ) {
     return null;
   }
-  const bonusIdr = Math.max(0, Math.round(saldoAmountIdr - priceIdr));
+  const baseKalaPoin = Math.round(priceIdr / RESELLER_KALAPOIN_VALUE_IDR);
+  const bonusKalaPoin = Math.max(0, Math.round(kalaPoinAmount - baseKalaPoin));
   const discountPercent =
-    bonusIdr > 0 ? Math.round((bonusIdr / saldoAmountIdr) * 100) : 0;
-  const effectivePublishCostIdr = Math.round(
-    RESELLER_PUBLISH_POINT_COST * (priceIdr / saldoAmountIdr)
+    bonusKalaPoin > 0 ? Math.round((bonusKalaPoin / kalaPoinAmount) * 100) : 0;
+  const effectiveCostPerPublishIdr = Math.round(
+    (RESELLER_PUBLISH_POINT_COST / kalaPoinAmount) * priceIdr
   );
-  const publishCount = Math.floor(saldoAmountIdr / RESELLER_PUBLISH_POINT_COST);
-  return { bonusIdr, discountPercent, effectivePublishCostIdr, publishCount };
+  const publishCount = Math.floor(kalaPoinAmount / RESELLER_PUBLISH_POINT_COST);
+  return {
+    baseKalaPoin,
+    bonusKalaPoin,
+    discountPercent,
+    effectiveCostPerPublishIdr,
+    publishCount,
+  };
 }
 
 export function isPointDeductionEntry(entryType: ResellerPointEntryType): boolean {

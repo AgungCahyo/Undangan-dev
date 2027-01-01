@@ -51,13 +51,13 @@ describe("Point 1: template auth redirect preserves ?template= and splits new vs
   });
 });
 
-describe("Point 2: ResellerPublishDialog exposes 'Top-up saldo' link when balance is insufficient", () => {
+describe("Point 2: ResellerPublishDialog exposes 'Top-up KalaPoin' link when balance is insufficient", () => {
   it("renders a Link to /business/dashboard?tab=points and supports same-page tab switch", () => {
     const dialogSrc = readFileSync("src/components/business/ResellerPublishDialog.tsx", "utf8");
     const dashSrc = readFileSync("src/components/business/BusinessDashboardClient.tsx", "utf8");
 
     expect(dialogSrc).toContain('href="/business/dashboard?tab=points"');
-    expect(dialogSrc).toContain("Top-up saldo");
+    expect(dialogSrc).toContain("Top-up KalaPoin");
     expect(dialogSrc).toContain("insufficientPoints && !isSuspended");
     expect(dialogSrc).toContain("onTopUpPoints?.()");
     expect(dashSrc).toContain("onTopUpPoints={() => {");

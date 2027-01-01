@@ -7,7 +7,6 @@ import { motion } from "motion/react";
 import {
   ArrowLeftRight,
   ChevronDown,
-  Coins,
   CreditCard,
   Home,
   LayoutGrid,
@@ -19,6 +18,7 @@ import {
 } from "lucide-react";
 import { BRAND_NAME } from "@/src/config/brand";
 import { KalaNikahMark } from "@/src/components/brand/KalaNikahMark";
+import { KalaPoinIcon } from "@/src/components/brand/KalaPoinIcon";
 import { PRODUCT_COPY } from "@/src/config/product-copy";
 import { useToast } from "@/src/components/ui/Toast";
 import { MotionPopover } from "@/src/components/ui/motion-primitives";
@@ -87,6 +87,28 @@ const PERSONAL_NAV: readonly NavItem[] = [
   },
 ];
 
+function KalaPoinNavIcon({
+  size = 18,
+  strokeWidth = 1.75,
+  className,
+  "aria-hidden": ariaHidden = true,
+}: {
+  size?: number;
+  strokeWidth?: number;
+  className?: string;
+  "aria-hidden"?: boolean;
+}) {
+  return (
+    <KalaPoinIcon
+      size={size}
+      strokeWidth={strokeWidth}
+      variant="current"
+      className={className}
+      aria-hidden={ariaHidden}
+    />
+  );
+}
+
 const RESELLER_NAV: readonly NavItem[] = [
   {
     key: "home",
@@ -106,8 +128,8 @@ const RESELLER_NAV: readonly NavItem[] = [
     key: "points",
     matchKeys: ["points", "billing"],
     href: "/business/dashboard?tab=points",
-    label: "Saldo",
-    icon: Coins,
+    label: "KalaPoin",
+    icon: KalaPoinNavIcon,
   },
   {
     key: "account",

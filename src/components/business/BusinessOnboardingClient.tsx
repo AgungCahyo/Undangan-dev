@@ -14,6 +14,7 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { getErrorMessage } from "@/src/lib/errors";
+import { KalaPoinIcon } from "@/src/components/brand/KalaPoinIcon";
 import {
   formatIdr,
   getCompareAtSavings,
@@ -133,7 +134,7 @@ export function BusinessOnboardingClient({
           setActivated(true);
           const ptsText =
             typeof body.availablePoints === "number"
-              ? ` Saldo Anda: ${formatPoints(body.availablePoints)}.`
+              ? ` Saldo KalaPoin Anda: ${formatPoints(body.availablePoints)}.`
               : "";
           const msg = `Pembayaran terverifikasi. Akses reseller Anda sudah aktif.${ptsText}`;
           setInfo(msg);
@@ -194,7 +195,7 @@ export function BusinessOnboardingClient({
           setActivated(true);
           const ptsText =
             typeof body.availablePoints === "number"
-              ? ` Saldo Anda: ${formatPoints(body.availablePoints)}.`
+              ? ` Saldo KalaPoin Anda: ${formatPoints(body.availablePoints)}.`
               : "";
           const msg = `Pembayaran terverifikasi. Akses reseller Anda sudah aktif.${ptsText}`;
           setInfo(msg);
@@ -363,10 +364,10 @@ export function BusinessOnboardingClient({
               Aktivasi Reseller Mandiri
             </p>
             <h1 className="font-body text-3xl sm:text-4xl font-semibold tracking-[-0.025em] text-[var(--text-primary)] leading-[1.15]">
-              Aktifkan Akun Reseller dengan Paket Poin
+              Aktifkan Akun Reseller dengan KalaPoin
             </h1>
             <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">
-              Tanpa pengajuan maupun menunggu persetujuan manual. Pilih paket poin prabayar,
+              Tanpa pengajuan maupun menunggu persetujuan manual. Pilih paket KalaPoin prabayar,
               selesaikan pembayaran, dan akun reseller Anda langsung aktif otomatis. Akun Personal
               Anda tetap terpisah dan dapat diakses kapan saja.
             </p>
@@ -378,7 +379,7 @@ export function BusinessOnboardingClient({
       <section className="bg-[var(--surface-linen)] border-b border-[var(--border)]">
         <ol className="max-w-4xl mx-auto px-4 sm:px-6 py-4 grid grid-cols-2 sm:grid-cols-4 gap-3 font-body text-xs">
           {[
-            { num: "01", label: "Pilih Paket Poin" },
+            { num: "01", label: "Pilih Paket KalaPoin" },
             { num: "02", label: "Bayar via Midtrans" },
             { num: "03", label: "Aktif Otomatis" },
             { num: "04", label: "Dashboard Reseller" },
@@ -418,7 +419,7 @@ export function BusinessOnboardingClient({
                 Akun reseller Anda sudah siap digunakan.
               </h2>
               <p className="font-body text-sm text-[var(--text-secondary)]">
-                Saldo poin telah dikreditkan sesuai paket yang dibayar. Anda dapat mulai membuat
+                KalaPoin telah dikreditkan sesuai paket yang dibayar. Anda dapat mulai membuat
                 dan menerbitkan undangan klien sekarang.
               </p>
             </div>
@@ -519,7 +520,7 @@ export function BusinessOnboardingClient({
                           <StatusText tone={meta.tone} label={meta.label} />
                         </div>
                         <p className="font-body text-sm text-[var(--text-primary)]">
-                          {ord.packageName} · Saldo {formatPoints(ord.pointsAmount)} ·{" "}
+                          {ord.packageName} · {formatPoints(ord.pointsAmount)} ·{" "}
                           {ord.priceIdr > 0 ? formatIdr(ord.priceIdr) : "Hubungi Admin"}
                         </p>
                         <p className="font-body text-xs text-[var(--text-tertiary)]">
@@ -574,7 +575,7 @@ export function BusinessOnboardingClient({
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
               <div className="space-y-1">
                 <h2 className="font-body text-xl font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
-                  Pilih Paket Top-up Saldo Reseller
+                  Pilih Paket Top-up KalaPoin Reseller
                 </h2>
                 <p className="font-body text-xs text-[var(--text-secondary)]">
                   Tarif normal {formatPoints(RESELLER_POINT_POLICY.pointsPerPublish)} / publikasi
@@ -625,7 +626,7 @@ export function BusinessOnboardingClient({
                 {snapshot.packages.map((pkg) => {
                   const bonus = getResellerTopupBonus(pkg.priceIdr, pkg.points);
                   const savings = getCompareAtSavings(pkg.priceIdr, pkg.compareAtPriceIdr);
-                  const isPopular = pkg.code === "saldo-500";
+                  const isPopular = pkg.code === "kalapoin-500";
                   const busy = orderingPkgId === pkg.id;
                   return (
                     <article
@@ -637,11 +638,12 @@ export function BusinessOnboardingClient({
                       <div className="space-y-3">
                         <div className="space-y-1">
                           <div className="flex items-center justify-between gap-2">
-                            <p className="font-body text-xs font-semibold text-[var(--accent-text)] tabular-nums">
-                              Saldo {formatPoints(pkg.points)}
+                            <p className="font-body text-xs font-semibold text-[var(--accent-text)] inline-flex items-center gap-1.5 tabular-nums">
+                              <KalaPoinIcon size={15} variant="brand" aria-hidden />
+                              {formatPoints(pkg.points)}
                             </p>
                             {isPopular && (
-                              <span className="font-body text-[11px] font-semibold text-[var(--accent-text)] bg-[var(--accent)]/12 px-2 py-0.5 rounded-full">
+                              <span className="font-body text-xs font-semibold text-[var(--accent-text)]">
                                 Favorit
                               </span>
                             )}
@@ -658,7 +660,7 @@ export function BusinessOnboardingClient({
                                 {formatIdr(savings.compareAtIdr)}
                               </span>
                               <span className="font-body font-semibold text-[var(--status-success)] tabular-nums">
-                                Bonus {formatIdr(savings.savingsIdr)}
+                                Hemat {savings.percentOff}%
                               </span>
                             </div>
                           )}
@@ -667,8 +669,11 @@ export function BusinessOnboardingClient({
                           </p>
                           {bonus && (
                             <p className="font-body text-xs text-[var(--text-tertiary)] tabular-nums">
-                              ≈ {formatIdr(bonus.effectivePublishCostIdr)} / undangan
-                              {bonus.publishCount > 0 ? ` · hingga ${bonus.publishCount} publish` : ""}
+                              {bonus.bonusKalaPoin > 0
+                                ? `Bonus +${bonus.bonusKalaPoin.toLocaleString("id-ID")} KalaPoin · `
+                                : ""}
+                              ≈ {formatIdr(bonus.effectiveCostPerPublishIdr)} / undangan
+                              {bonus.publishCount > 0 ? ` · hingga ${bonus.publishCount} publikasi` : ""}
                             </p>
                           )}
                         </div>
@@ -705,7 +710,7 @@ export function BusinessOnboardingClient({
                               className="text-[var(--accent)] shrink-0 mt-0.5"
                               aria-hidden="true"
                             />
-                            <span>Saldo tidak hangus &amp; draft gratis</span>
+                            <span>KalaPoin tidak hangus &amp; draft gratis</span>
                           </li>
                         </ul>
                       </div>

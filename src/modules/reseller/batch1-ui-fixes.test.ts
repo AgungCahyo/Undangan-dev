@@ -8,7 +8,7 @@ describe("Batch 1 UI dead-end fixes", () => {
     const onboardingSrc = readFileSync("src/components/business/BusinessOnboardingClient.tsx", "utf8");
     const dashboardSrc = readFileSync("src/components/business/BusinessDashboardClient.tsx", "utf8");
 
-    expect(addonsSrc).toContain("Top-up saldo");
+    expect(addonsSrc).toContain("Top-up KalaPoin");
     expect(addonsSrc).toContain("Muat ulang tarif");
     expect(addonsSrc).toContain("onTopUpPoints");
     expect(pointsSrc).toContain('id="reseller-point-packages"');

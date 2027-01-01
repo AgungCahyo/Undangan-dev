@@ -5,13 +5,13 @@ import Link from "next/link";
 import {
   Check,
   CheckCircle2,
-  Coins,
   Copy,
   ExternalLink,
   MessageCircle,
   RotateCw,
   Send,
 } from "lucide-react";
+import { KalaPoinIcon } from "@/src/components/brand/KalaPoinIcon";
 import { formatIndonesianDate } from "@/src/modules/billing/customer-status";
 import {
   RESELLER_PUBLICATION_MONTHS,
@@ -131,7 +131,7 @@ function ResellerPublishDialogInner({
         error?: string;
       };
       if (!res.ok) {
-        throw new Error(json.error ?? "Aktivasi undangan menggunakan saldo gagal.");
+        throw new Error(json.error ?? "Aktivasi undangan menggunakan KalaPoin gagal.");
       }
 
       const publishedReceipt: ResellerPublishReceipt = {
@@ -220,8 +220,8 @@ function ResellerPublishDialogInner({
                 }}
                 className="ws-btn-primary w-full sm:w-auto px-6 min-h-[44px] inline-flex items-center justify-center gap-2 whitespace-normal text-center"
               >
-                <Coins size={14} aria-hidden="true" className="shrink-0" />
-                Top-up saldo
+                <KalaPoinIcon size={14} variant="current" aria-hidden className="shrink-0" />
+                Top-up KalaPoin
               </Link>
             ) : (
               <button
@@ -261,7 +261,7 @@ function ResellerPublishDialogInner({
                   : "Publikasi berhasil untuk masa aktif 6 bulan."}
               </p>
               <p className="text-xs text-[var(--text-secondary)]">
-                Saldo terpakai: {formatPoints(receipt.pointsConsumed)} · Sisa saldo:{" "}
+                KalaPoin terpakai: {formatPoints(receipt.pointsConsumed)} · Sisa KalaPoin:{" "}
                 <strong className="tabular-nums text-[var(--text-primary)]">
                   {formatPoints(receipt.availablePoints)}
                 </strong>
@@ -332,15 +332,15 @@ function ResellerPublishDialogInner({
             <p className="leading-relaxed">
               {isReactivate
                 ? `Slug /i/${target.slug}, custom domain, tautan tamu, RSVP, ucapan, galeri, dan konten undangan tetap sama. Undangan akan aktif kembali selama ${RESELLER_PUBLICATION_MONTHS} bulan sejak hari ini.`
-                : `Semua desain, musik latar, lirik tersinkron, dan mini game aktif otomatis selama ${RESELLER_PUBLICATION_MONTHS} bulan tanpa biaya tambahan. PhotoBooth & PhotoWall tersedia sebagai layanan tambahan saldo terpisah.`}
+                : `Semua desain, musik latar, lirik tersinkron, dan mini game aktif otomatis selama ${RESELLER_PUBLICATION_MONTHS} bulan tanpa biaya tambahan. PhotoBooth & PhotoWall tersedia sebagai layanan tambahan KalaPoin terpisah.`}
             </p>
           </div>
 
           <div className="ws-card-soft p-4 space-y-2.5 font-body text-sm">
             <div className="flex items-center justify-between gap-3 text-[var(--text-secondary)]">
               <span className="inline-flex items-center gap-1.5 min-w-0">
-                <Coins size={14} aria-hidden="true" className="shrink-0" />
-                Saldo Tersedia
+                <KalaPoinIcon size={15} variant="brand" aria-hidden className="shrink-0" />
+                Saldo KalaPoin Tersedia
               </span>
               <span className="tabular-nums text-[var(--text-primary)] shrink-0">
                 {formatPoints(availablePoints)}
@@ -356,7 +356,7 @@ function ResellerPublishDialogInner({
             </div>
             <div className="pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between gap-3 font-medium">
               <span className="text-[var(--text-primary)] min-w-0">
-                {insufficientPoints ? "Kekurangan Saldo" : "Sisa Saldo Setelah Aktif"}
+                {insufficientPoints ? "Kekurangan KalaPoin" : "Sisa KalaPoin Setelah Aktif"}
               </span>
               <span
                 className={`tabular-nums shrink-0 ${
@@ -375,13 +375,13 @@ function ResellerPublishDialogInner({
           {insufficientPoints && (
             <InlineFeedback
               kind="warning"
-              message={`Saldo Anda saat ini ${formatPoints(availablePoints)}, sedangkan aktivasi membutuhkan ${formatPoints(pointCost)}. Top-up saldo melalui tab Saldo di Dashboard Reseller agar undangan dapat diterbitkan.`}
+              message={`KalaPoin Anda saat ini ${formatPoints(availablePoints)}, sedangkan aktivasi membutuhkan ${formatPoints(pointCost)}. Top-up KalaPoin melalui tab KalaPoin di Dashboard Reseller agar undangan dapat diterbitkan.`}
             />
           )}
 
           <p className="font-body text-xs text-[var(--text-tertiary)] leading-relaxed">
-            Saldo hanya dipotong apabila proses publikasi atau aktivasi ulang berhasil. Jika terjadi
-            gangguan sistem, saldo otomatis dikembalikan tanpa pemotongan ganda.
+            KalaPoin hanya dipotong apabila proses publikasi atau aktivasi ulang berhasil. Jika terjadi
+            gangguan sistem, KalaPoin otomatis dikembalikan tanpa pemotongan ganda.
           </p>
         </div>
       )}

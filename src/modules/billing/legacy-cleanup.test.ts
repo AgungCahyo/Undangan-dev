@@ -173,9 +173,9 @@ describe("Personal legacy business model & Studio removal regressions", () => {
     expect(DEFAULT_PACKAGES.find((p) => p.code === "standard")?.isActive).toBe(false);
     expect(DEFAULT_PACKAGES.find((p) => p.code === "standard")?.priceIdr).toBe(149000);
 
-    // Reseller uses Unified Prepaid Rupiah Wallet (Rp25k publish / Rp19k renewal / 6 months)
-    expect(RESELLER_POINT_POLICY.pointsPerPublish).toBe(25_000);
-    expect(RESELLER_POINT_POLICY.pointsPerReactivation).toBe(19_000);
+    // Reseller uses Unified Prepaid KalaPoin Wallet (25 KalaPoin publish / 19 KalaPoin renewal / 6 months)
+    expect(RESELLER_POINT_POLICY.pointsPerPublish).toBe(25);
+    expect(RESELLER_POINT_POLICY.pointsPerReactivation).toBe(19);
     expect(RESELLER_POINT_POLICY.publicationMonths).toBe(6);
     expect(RESELLER_STANDARD_ENTITLEMENTS.premiumTemplates).toBe(true);
     expect(RESELLER_STANDARD_ENTITLEMENTS.syncedLyrics).toBe(true);

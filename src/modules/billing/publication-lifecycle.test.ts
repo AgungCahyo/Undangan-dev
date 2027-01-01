@@ -3,6 +3,7 @@ import {
   computeRenewalWindow,
   evaluatePublicationLifecycle,
   isPublicationExpiryEnforced,
+  needsRenewalInvitationSync,
 } from "./publication-lifecycle";
 
 describe("publication lifecycle & renewal (OD-03 / OD-04)", () => {
@@ -73,5 +74,62 @@ describe("publication lifecycle & renewal (OD-03 / OD-04)", () => {
     expect(expiredExt.startsAt).toBe("2026-12-21T00:00:00.000Z");
     expect(expiredExt.endsAt).toBe("2027-12-21T00:00:00.000Z");
     expect(expiredExt.graceEndsAt).toBe("2028-01-20T00:00:00.000Z");
+  });
+
+  it("detects when a retried renewal webhook still needs to sync invitations without regressing newer renewals", () => {
+    // Stale expiry after period row was inserted but invitation update failed
+    expect(
+      needsRenewalInvitationSync({
+        currentStatus: "published",
+        currentExpiresAt: "2027-01-01T00:00:00.000Z",
+        currentGraceEndsAt: "2027-01-31T00:00:00.000Z",
+        periodEndsAt: "2028-01-01T00:00:00.000Z",
+        periodGraceEndsAt: "2028-01-31T00:00:00.000Z",
+      })
+    ).toBe(true);
+
+    // Archived invitation still needs status restore even if expires_at matched
+    expect(
+      needsRenewalInvitationSync({
+        currentStatus: "archived",
+        currentExpiresAt: "2028-01-01T00:00:00.000Z",
+        currentGraceEndsAt: "2028-01-31T00:00:00.000Z",
+        periodEndsAt: "2028-01-01T00:00:00.000Z",
+        periodGraceEndsAt: "2028-01-31T00:00:00.000Z",
+      })
+    ).toBe(true);
+
+    // Grace window behind at exact same expiry boundary
+    expect(
+      needsRenewalInvitationSync({
+        currentStatus: "published",
+        currentExpiresAt: "2028-01-01T00:00:00.000Z",
+        currentGraceEndsAt: "2027-01-31T00:00:00.000Z",
+        periodEndsAt: "2028-01-01T00:00:00.000Z",
+        periodGraceEndsAt: "2028-01-31T00:00:00.000Z",
+      })
+    ).toBe(true);
+
+    // Already synced cleanly
+    expect(
+      needsRenewalInvitationSync({
+        currentStatus: "published",
+        currentExpiresAt: "2028-01-01T00:00:00.000Z",
+        currentGraceEndsAt: "2028-01-31T00:00:00.000Z",
+        periodEndsAt: "2028-01-01T00:00:00.000Z",
+        periodGraceEndsAt: "2028-01-31T00:00:00.000Z",
+      })
+    ).toBe(false);
+
+    // Already superseded by a newer renewal — must NOT regress
+    expect(
+      needsRenewalInvitationSync({
+        currentStatus: "published",
+        currentExpiresAt: "2029-01-01T00:00:00.000Z",
+        currentGraceEndsAt: "2029-01-31T00:00:00.000Z",
+        periodEndsAt: "2028-01-01T00:00:00.000Z",
+        periodGraceEndsAt: "2028-01-31T00:00:00.000Z",
+      })
+    ).toBe(false);
   });
 });

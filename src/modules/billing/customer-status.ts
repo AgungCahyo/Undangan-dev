@@ -348,6 +348,45 @@ const RETIRED_CUSTOMER_PACKAGES: Record<string, string> = {
 
 const FRESH_PENDING_REUSE_MS = 20 * 60 * 60 * 1000;
 
+/**
+ * Extracts effective PhotoBooth / PhotoWall entitlement flags requested by a
+ * Personal standalone or combined checkout.
+ */
+export function extractPhotoAddonFlags(
+  packageCode: string,
+  addonPackageCodes: readonly string[] = []
+): { photoBooth: boolean; photoWall: boolean } {
+  const codes = new Set([packageCode.trim(), ...addonPackageCodes.map((c) => c.trim())]);
+  const hasBundle = codes.has("addon-photobooth-bundle");
+  return {
+    photoBooth: hasBundle || codes.has("addon-photobooth"),
+    photoWall: hasBundle || codes.has("addon-photowall"),
+  };
+}
+
+/**
+ * Finds a different fresh pending order whose photo add-on coverage overlaps the
+ * requested flags (e.g. pending `addon-photobooth` vs requested `addon-photobooth-bundle`).
+ */
+export function findOverlappingFreshPendingPhotoOrder(
+  orders: readonly CustomerStatusOrderInput[],
+  requested: { photoBooth: boolean; photoWall: boolean },
+  nowMs: number,
+  reuseWindowMs = FRESH_PENDING_REUSE_MS
+): CustomerStatusOrderInput | null {
+  if (!requested.photoBooth && !requested.photoWall) return null;
+  for (const order of orders) {
+    if (order.status !== "pending") continue;
+    const createdMs = Date.parse(order.createdAt);
+    if (!Number.isNaN(createdMs) && nowMs - createdMs >= reuseWindowMs) continue;
+    const orderFlags = extractPhotoAddonFlags(order.packageCode, order.bundledAddonCodes ?? []);
+    if ((requested.photoBooth && orderFlags.photoBooth) || (requested.photoWall && orderFlags.photoWall)) {
+      return order;
+    }
+  }
+  return null;
+}
+
 function normalizeAddonSignature(codes?: readonly string[]): string {
   if (!codes || codes.length === 0) return "";
   return [...new Set(codes.map((c) => c.trim()).filter(Boolean))].sort().join(",");
@@ -481,16 +520,42 @@ export function validateCustomerOrderEligibility(input: {
         error: "Fitur PhotoWall sudah aktif untuk undangan ini.",
       };
     }
-    if (
-      normalizedAddons.includes("addon-photobooth-bundle") &&
-      entitlements?.photoBooth &&
-      entitlements?.photoWall
-    ) {
-      return {
-        allowed: false,
-        status: 409,
-        error: "Fitur PhotoBooth dan PhotoWall sudah aktif untuk undangan ini.",
-      };
+    if (normalizedAddons.includes("addon-photobooth-bundle")) {
+      if (entitlements?.photoBooth && entitlements?.photoWall) {
+        return {
+          allowed: false,
+          status: 409,
+          error: "Fitur PhotoBooth dan PhotoWall sudah aktif untuk undangan ini.",
+        };
+      }
+      if (entitlements?.photoBooth) {
+        return {
+          allowed: false,
+          status: 409,
+          error:
+            "Fitur PhotoBooth sudah aktif pada undangan ini. Pilih add-on PhotoWall satuan agar tidak membayar ganda.",
+        };
+      }
+      if (entitlements?.photoWall) {
+        return {
+          allowed: false,
+          status: 409,
+          error:
+            "Fitur PhotoWall sudah aktif pada undangan ini. Pilih add-on PhotoBooth satuan agar tidak membayar ganda.",
+        };
+      }
+    }
+
+    const requestedCombinedPhoto = extractPhotoAddonFlags(packageCode, normalizedAddons);
+    if (requestedCombinedPhoto.photoBooth || requestedCombinedPhoto.photoWall) {
+      const overlap = findOverlappingFreshPendingPhotoOrder(invOrders, requestedCombinedPhoto, nowMs);
+      if (overlap) {
+        return {
+          allowed: false,
+          status: 409,
+          error: `Masih ada pesanan add-on foto yang menunggu pembayaran (${overlap.orderCode}). Selesaikan atau tunggu kedaluwarsa sebelum membuat pesanan baru.`,
+        };
+      }
     }
 
     return { allowed: true };
@@ -535,6 +600,18 @@ export function validateCustomerOrderEligibility(input: {
         error: "Fitur PhotoBooth sudah aktif untuk undangan ini.",
       };
     }
+    const overlap = findOverlappingFreshPendingPhotoOrder(
+      invOrders,
+      { photoBooth: true, photoWall: false },
+      nowMs
+    );
+    if (overlap) {
+      return {
+        allowed: false,
+        status: 409,
+        error: `Masih ada pesanan add-on foto yang menunggu pembayaran (${overlap.orderCode}). Selesaikan atau tunggu kedaluwarsa sebelum membuat pesanan baru.`,
+      };
+    }
     return { allowed: true };
   }
 
@@ -544,6 +621,18 @@ export function validateCustomerOrderEligibility(input: {
         allowed: false,
         status: 409,
         error: "Fitur PhotoWall sudah aktif untuk undangan ini.",
+      };
+    }
+    const overlap = findOverlappingFreshPendingPhotoOrder(
+      invOrders,
+      { photoBooth: false, photoWall: true },
+      nowMs
+    );
+    if (overlap) {
+      return {
+        allowed: false,
+        status: 409,
+        error: `Masih ada pesanan add-on foto yang menunggu pembayaran (${overlap.orderCode}). Selesaikan atau tunggu kedaluwarsa sebelum membuat pesanan baru.`,
       };
     }
     return { allowed: true };
@@ -560,7 +649,47 @@ export function validateCustomerOrderEligibility(input: {
         error: "Fitur PhotoBooth dan PhotoWall sudah aktif untuk undangan ini.",
       };
     }
+    if (entitlements?.photoBooth) {
+      return {
+        allowed: false,
+        status: 409,
+        error:
+          "Fitur PhotoBooth sudah aktif pada undangan ini. Pilih add-on PhotoWall satuan agar tidak membayar ganda.",
+      };
+    }
+    if (entitlements?.photoWall) {
+      return {
+        allowed: false,
+        status: 409,
+        error:
+          "Fitur PhotoWall sudah aktif pada undangan ini. Pilih add-on PhotoBooth satuan agar tidak membayar ganda.",
+      };
+    }
+    const overlap = findOverlappingFreshPendingPhotoOrder(
+      invOrders,
+      { photoBooth: true, photoWall: true },
+      nowMs
+    );
+    if (overlap) {
+      return {
+        allowed: false,
+        status: 409,
+        error: `Masih ada pesanan add-on foto yang menunggu pembayaran (${overlap.orderCode}). Selesaikan atau tunggu kedaluwarsa sebelum membuat pesanan baru.`,
+      };
+    }
     return { allowed: true };
+  }
+
+  const requestedPhotoFlags = extractPhotoAddonFlags(packageCode, normalizedAddons);
+  if (requestedPhotoFlags.photoBooth || requestedPhotoFlags.photoWall) {
+    const overlap = findOverlappingFreshPendingPhotoOrder(invOrders, requestedPhotoFlags, nowMs);
+    if (overlap) {
+      return {
+        allowed: false,
+        status: 409,
+        error: `Masih ada pesanan add-on foto yang menunggu pembayaran (${overlap.orderCode}). Selesaikan atau tunggu kedaluwarsa sebelum membuat pesanan baru.`,
+      };
+    }
   }
 
   return { allowed: true };

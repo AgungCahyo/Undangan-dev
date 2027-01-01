@@ -378,16 +378,35 @@ describe("Personal PhotoBooth & PhotoWall add-on rules", () => {
     expect(dupBooth.allowed).toBe(false);
     if (!dupBooth.allowed) expect(dupBooth.status).toBe(409);
 
-    // Bundle still allowed if only photoBooth is owned (missing photoWall)
-    expect(
-      validateCustomerOrderEligibility({
-        packageCode: "addon-photobooth-bundle",
-        packageKind: "addon",
-        invitationId: "inv-1",
-        invitationStatus: "published",
-        entitlements: entBooth,
-      }).allowed
-    ).toBe(true);
+    // Bundle blocked when only photoBooth is owned so user buys single PhotoWall instead of overpaying
+    const partialBundleBooth = validateCustomerOrderEligibility({
+      packageCode: "addon-photobooth-bundle",
+      packageKind: "addon",
+      invitationId: "inv-1",
+      invitationStatus: "published",
+      entitlements: entBooth,
+    });
+    expect(partialBundleBooth.allowed).toBe(false);
+    if (!partialBundleBooth.allowed) {
+      expect(partialBundleBooth.status).toBe(409);
+      expect(partialBundleBooth.error).toContain("PhotoWall");
+    }
+
+    const entWall = mergeEntitlements([
+      { isActive: true, features: { canPublish: true, photoWall: true } },
+    ]);
+    const partialBundleWall = validateCustomerOrderEligibility({
+      packageCode: "addon-photobooth-bundle",
+      packageKind: "addon",
+      invitationId: "inv-1",
+      invitationStatus: "published",
+      entitlements: entWall,
+    });
+    expect(partialBundleWall.allowed).toBe(false);
+    if (!partialBundleWall.allowed) {
+      expect(partialBundleWall.status).toBe(409);
+      expect(partialBundleWall.error).toContain("PhotoBooth");
+    }
 
     // Legacy root always protected from paying again for PhotoBooth/PhotoWall
     const legacyBooth = validateCustomerOrderEligibility({

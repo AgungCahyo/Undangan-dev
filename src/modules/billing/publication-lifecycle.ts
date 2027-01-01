@@ -72,6 +72,44 @@ export function computeRenewalWindow(
 }
 
 /**
+ * Determines whether `invitations` still needs to be updated to match a recorded
+ * `invitation_publication_periods` renewal row (e.g. when a prior webhook attempt
+ * inserted the period row but failed before updating the invitation).
+ * Never regresses an invitation that has already moved past this period's expiry.
+ */
+export function needsRenewalInvitationSync(input: {
+  currentStatus: string;
+  currentExpiresAt?: string | null;
+  currentGraceEndsAt?: string | null;
+  periodEndsAt: string;
+  periodGraceEndsAt?: string | null;
+}): boolean {
+  const periodEndsMs = Date.parse(input.periodEndsAt);
+  if (Number.isNaN(periodEndsMs)) return false;
+
+  if (input.currentStatus.trim().toLowerCase() === "archived") {
+    return true;
+  }
+
+  const currentExpiresMs = input.currentExpiresAt ? Date.parse(input.currentExpiresAt) : NaN;
+  if (Number.isNaN(currentExpiresMs) || currentExpiresMs < periodEndsMs) {
+    return true;
+  }
+
+  // Only check grace_ends_at when the invitation is still at this exact renewal boundary
+  // (a newer renewal with a later expires_at already superseded this grace window).
+  if (input.periodGraceEndsAt && currentExpiresMs === periodEndsMs) {
+    const periodGraceMs = Date.parse(input.periodGraceEndsAt);
+    const currentGraceMs = input.currentGraceEndsAt ? Date.parse(input.currentGraceEndsAt) : NaN;
+    if (!Number.isNaN(periodGraceMs) && (Number.isNaN(currentGraceMs) || currentGraceMs < periodGraceMs)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+/**
  * Evaluates an invitation's publication lifecycle strictly from timestamps without
  * mutating database state. Safe for dry-run scans, dashboard badges, and tests.
  */

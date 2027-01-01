@@ -17,6 +17,7 @@ import {
   RESELLER_REACTIVATION_POINT_COST,
   RESELLER_STANDARD_ENTITLEMENTS,
   buildResellerPointIdempotencyKey,
+  checkResellerAddonPurchaseConflict,
   computeResellerPublicationWindow,
   deriveResellerInvitationLifecycle,
   isResellerAddonCode,
@@ -2189,7 +2190,151 @@ export async function purchaseResellerInvitationAddon(
   const releaseKey = buildResellerPointIdempotencyKey("release", refId, input.clientRequestId);
   const packageCode = `reseller-addon-${input.addonCode}`;
 
-  // 1) Fast-path idempotency check
+  // 1) Prefer atomic PostgreSQL RPC (`reseller_purchase_addon_atomic`, migration 052)
+  //    which executes advisory lock + cross-package conflict check + reserve +
+  //    entitlement insert + consume inside ONE transaction across all instances.
+  const atomicAddonRes =
+    typeof db.rpc === "function"
+      ? await db.rpc("reseller_purchase_addon_atomic", {
+          p_workspace_id: input.workspaceId,
+          p_invitation_id: input.invitationId,
+          p_addon_code: input.addonCode,
+          p_actor_user_id: auth.user.id,
+          p_reserve_key: reserveKey,
+          p_consume_key: consumeKey,
+        })
+      : { data: null, error: { code: "42883", message: "rpc unavailable" } };
+  const { data: atomicAddonData, error: atomicAddonErr } = atomicAddonRes;
+
+  if (!atomicAddonErr && atomicAddonData) {
+    const row = (Array.isArray(atomicAddonData) ? atomicAddonData[0] : atomicAddonData) as {
+      addon_code?: string;
+      point_cost?: number;
+      features?: { photoBooth?: boolean; photoWall?: boolean };
+      balance_points?: number;
+      available_points?: number;
+      duplicate?: boolean;
+    } | null;
+    if (row && typeof row.addon_code === "string" && typeof row.point_cost === "number") {
+      const pointCostAtomic = row.point_cost;
+      const balanceAtomic = Number(row.balance_points ?? 0);
+      const availableAtomic = Number(row.available_points ?? 0);
+      const duplicateAtomic = Boolean(row.duplicate);
+      const featuresAtomic =
+        row.features && typeof row.features === "object"
+          ? row.features
+          : {
+              ...(input.addonCode !== "photowall" ? { photoBooth: true } : {}),
+              ...(input.addonCode !== "photobooth" ? { photoWall: true } : {}),
+            };
+      if (!duplicateAtomic) {
+        await db
+          .from("audit_logs")
+          .insert({
+            actor_user_id: auth.user.id,
+            workspace_id: input.workspaceId,
+            invitation_id: input.invitationId,
+            action: "invitation.reseller_addon_purchased",
+            target_type: "invitation",
+            target_id: input.invitationId,
+            diff: {
+              slug: String(inv.slug),
+              addonCode: input.addonCode,
+              pointCost: pointCostAtomic,
+              balanceAfter: balanceAtomic,
+              atomic: true,
+            },
+          })
+          .then(() => undefined, () => undefined);
+      }
+      return {
+        ok: true,
+        data: {
+          addonCode: input.addonCode,
+          invitationId: input.invitationId,
+          pointsConsumed: pointCostAtomic,
+          balancePoints: balanceAtomic,
+          availablePoints: availableAtomic,
+          features: featuresAtomic,
+          duplicate: duplicateAtomic,
+        },
+      };
+    }
+  }
+
+  if (
+    atomicAddonErr &&
+    atomicAddonErr.code !== "42883" &&
+    atomicAddonErr.code !== "PGRST202" &&
+    !/could not find the function/i.test(atomicAddonErr.message ?? "")
+  ) {
+    const msg = atomicAddonErr.message ?? "";
+    if (atomicAddonErr.code === "23505" || /entitlements_active_photo/i.test(msg)) {
+      return {
+        ok: false,
+        status: 409,
+        error: "Add-on PhotoBooth atau PhotoWall sudah aktif pada undangan ini.",
+      };
+    }
+    if (msg.includes("ADDON_CONFLICT_PHOTOBOOTH")) {
+      return { ok: false, status: 409, error: "Add-on PhotoBooth sudah aktif pada undangan ini." };
+    }
+    if (msg.includes("ADDON_CONFLICT_PHOTOWALL")) {
+      return { ok: false, status: 409, error: "Add-on PhotoWall sudah aktif pada undangan ini." };
+    }
+    if (msg.includes("ADDON_CONFLICT_BOTH")) {
+      return {
+        ok: false,
+        status: 409,
+        error: "Add-on PhotoBooth dan PhotoWall sudah aktif pada undangan ini.",
+      };
+    }
+    if (msg.includes("ADDON_CONFLICT_PARTIAL_BUNDLE_BOOTH")) {
+      return {
+        ok: false,
+        status: 409,
+        error:
+          "Add-on PhotoBooth sudah aktif pada undangan ini. Pilih add-on PhotoWall satuan agar tidak memotong poin ganda.",
+      };
+    }
+    if (msg.includes("ADDON_CONFLICT_PARTIAL_BUNDLE_WALL")) {
+      return {
+        ok: false,
+        status: 409,
+        error:
+          "Add-on PhotoWall sudah aktif pada undangan ini. Pilih add-on PhotoBooth satuan agar tidak memotong poin ganda.",
+      };
+    }
+    if (msg.includes("ADDON_NOT_ACTIVE")) {
+      return {
+        ok: false,
+        status: 400,
+        error: "Add-on ini belum diaktifkan atau tarif poinnya belum ditetapkan admin.",
+      };
+    }
+    if (msg.includes("INVITATION_UNAVAILABLE")) {
+      return {
+        ok: false,
+        status: 409,
+        error: "Add-on tidak dapat dibeli untuk undangan yang diarsipkan atau ditangguhkan.",
+      };
+    }
+    if (msg.includes("LEGACY_ROOT_PROTECTED")) {
+      return {
+        ok: false,
+        status: 400,
+        error: "Undangan utama produksi tidak menggunakan add-on poin reseller.",
+      };
+    }
+    if (msg.includes("INVITATION_NOT_FOUND")) {
+      return { ok: false, status: 404, error: "Undangan tidak ditemukan di workspace Anda." };
+    }
+    const mapped = mapPointRpcError(atomicAddonErr, "Gagal membeli add-on reseller secara atomik.");
+    return { ok: false, status: mapped.status, error: mapped.error };
+  }
+
+  // Fallback for pre-migration-052 environments (fast-path idempotency + conflict guard
+  // + DB unique index rollback via releaseOnFailure).
   const { data: existingConsume, error: ledErr } = await db
     .from("reseller_point_ledger")
     .select("id, points, metadata, balance_after_points, reserved_after_points")
@@ -2259,7 +2404,7 @@ export async function purchaseResellerInvitationAddon(
   const pointCost = Number(addonCfg.point_cost);
   const cfgMapped = mapResellerAddonConfigRow(addonCfg as Record<string, unknown>);
 
-  // 3) Guard against concurrent double-purchase on the same invitation (even with different clientRequestId)
+  // 3) Local fast-reject guard (DB advisory lock / unique indexes enforce cross-instance safety)
   const addonLockKey = `${input.workspaceId}:${input.invitationId}`;
   if (inFlightAddonPurchases.has(addonLockKey)) {
     return {
@@ -2274,22 +2419,12 @@ export async function purchaseResellerInvitationAddon(
   const currentEnt = await getInvitationEntitlements(db, input.invitationId, input.workspaceId, {
     isLegacyRoot: false,
   });
-  if (input.addonCode === "photobooth" && currentEnt.effective.photoBooth) {
-    return { ok: false, status: 409, error: "Add-on PhotoBooth sudah aktif pada undangan ini." };
-  }
-  if (input.addonCode === "photowall" && currentEnt.effective.photoWall) {
-    return { ok: false, status: 409, error: "Add-on PhotoWall sudah aktif pada undangan ini." };
-  }
-  if (
-    input.addonCode === "photobooth_bundle" &&
-    currentEnt.effective.photoBooth &&
-    currentEnt.effective.photoWall
-  ) {
-    return {
-      ok: false,
-      status: 409,
-      error: "Add-on PhotoBooth dan PhotoWall sudah aktif pada undangan ini.",
-    };
+  const addonConflict = checkResellerAddonPurchaseConflict(
+    input.addonCode,
+    currentEnt.effective
+  );
+  if (addonConflict) {
+    return { ok: false, status: 409, error: addonConflict };
   }
 
   // 4) Reserve points atomically

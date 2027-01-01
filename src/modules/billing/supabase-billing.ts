@@ -7,6 +7,8 @@ import { serviceClient } from "@/src/server/db";
 import { isMissingRelationError } from "@/src/server/invitation-scope";
 import {
   DEFAULT_PACKAGES,
+  PUBLICATION_DURATION_MONTHS,
+  PUBLICATION_GRACE_DAYS,
   isPersonalPhotoAddonCode,
   partialEntitlementsSchema,
   type BillingCycle,
@@ -24,6 +26,7 @@ import { isApprovedResellerTenantType } from "@/src/server/reseller-auth";
 import {
   computeRenewalWindow,
   evaluatePublicationLifecycle,
+  needsRenewalInvitationSync,
 } from "./publication-lifecycle";
 import {
   parseIncomingWebhookEvent,
@@ -724,6 +727,63 @@ async function createWorkspaceOrderInternal(
         }
       : {};
 
+  // Prefer atomic PostgreSQL RPC (`create_personal_order_atomic`, migration 052)
+  // which acquires a transaction-scoped advisory lock per invitation across instances.
+  const atomicRes =
+    typeof db.rpc === "function"
+      ? await db.rpc("create_personal_order_atomic", {
+          p_order_code: orderCode,
+          p_workspace_id: input.workspaceId,
+          p_invitation_id: input.invitationId,
+          p_package_id: pkg.id,
+          p_package_code: pkg.code,
+          p_package_kind: pkg.kind === "addon" ? "addon" : "plan",
+          p_package_name: combinedPackageName,
+          p_amount_idr: totalAmountIdr,
+          p_payment_note: input.paymentNote?.trim().slice(0, 300) || null,
+          p_metadata: orderMetadata,
+          p_created_by: auth.user.id,
+          p_addon_codes: addonCodes,
+          p_reuse_window_hr: 20,
+        })
+      : { data: null, error: { code: "42883", message: "rpc unavailable" } };
+  const { data: atomicData, error: atomicErr } = atomicRes;
+
+  if (!atomicErr && atomicData) {
+    const row = (Array.isArray(atomicData) ? atomicData[0] : atomicData) as {
+      order_row?: Record<string, unknown>;
+      reused?: boolean;
+    } | null;
+    if (row?.order_row && typeof row.order_row === "object") {
+      const mapped = mapOrderRow(row.order_row);
+      const reused = Boolean(row.reused);
+      if (!reused) {
+        await appendAuditLog(db, {
+          actorUserId: auth.user.id,
+          workspaceId: input.workspaceId,
+          invitationId: input.invitationId ?? null,
+          action: "order.created",
+          targetType: "order",
+          targetId: mapped.id,
+          diff: {
+            orderCode: mapped.orderCode,
+            packageCode: pkg.code,
+            bundledAddonCodes: addonCodes,
+            finalAmountIdr: totalAmountIdr,
+          },
+        });
+      }
+      return { ok: true, data: { order: mapped, reused } };
+    }
+  }
+
+  if (atomicErr && !isMissingRpcError(atomicErr)) {
+    const mappedErr = mapPersonalOrderRpcError(atomicErr);
+    if (mappedErr) return { ok: false, status: mappedErr.status, error: mappedErr.error };
+    return { ok: false, status: 500, error: "Gagal membuat pesanan pembayaran." };
+  }
+
+  // Fallback for pre-migration-052 environments (uses shared validation + pending overlap guard).
   const { data: created, error: insErr } = await db
     .from("orders")
     .insert({
@@ -768,6 +828,81 @@ async function createWorkspaceOrderInternal(
     ok: true,
     data: { order: mapOrderRow(created as Record<string, unknown>), reused: false },
   };
+}
+
+function isMissingRpcError(err: { code?: string; message?: string } | null | undefined): boolean {
+  if (!err) return false;
+  return (
+    err.code === "42883" ||
+    err.code === "PGRST202" ||
+    /could not find the function/i.test(err.message ?? "")
+  );
+}
+
+function mapPersonalOrderRpcError(
+  err: { message?: string } | null | undefined
+): { status: number; error: string } | null {
+  const msg = err?.message ?? "";
+  if (msg.includes("INVITATION_WORKSPACE_MISMATCH")) {
+    return { status: 400, error: "Undangan tidak sesuai dengan akun aktif." };
+  }
+  if (msg.includes("INVITATION_ARCHIVED")) {
+    return {
+      status: 400,
+      error:
+        "Undangan yang diarsipkan tidak dapat dibuatkan pesanan baru. Buka kembali undangan dari arsip terlebih dahulu.",
+    };
+  }
+  if (msg.includes("INVITATION_SUSPENDED")) {
+    return {
+      status: 400,
+      error: "Undangan ini sedang ditangguhkan sehingga tidak dapat dibuatkan pesanan baru.",
+    };
+  }
+  if (msg.includes("ALREADY_HAS_PREMIUM")) {
+    return { status: 409, error: "Undangan ini sudah menggunakan paket Premium aktif." };
+  }
+  if (msg.includes("ALREADY_HAS_BASIC")) {
+    return { status: 409, error: "Undangan ini sudah memiliki Paket Personal aktif." };
+  }
+  if (msg.includes("RENEWAL_NOT_ELIGIBLE")) {
+    return {
+      status: 400,
+      error:
+        "Perpanjangan masa aktif hanya tersedia untuk undangan yang sudah diterbitkan atau memiliki paket aktif.",
+    };
+  }
+  if (msg.includes("ALREADY_HAS_BOTH_PHOTO_ADDONS")) {
+    return { status: 409, error: "Fitur PhotoBooth dan PhotoWall sudah aktif untuk undangan ini." };
+  }
+  if (msg.includes("PARTIAL_BUNDLE_PHOTOBOOTH")) {
+    return {
+      status: 409,
+      error:
+        "Fitur PhotoBooth sudah aktif pada undangan ini. Pilih add-on PhotoWall satuan agar tidak membayar ganda.",
+    };
+  }
+  if (msg.includes("PARTIAL_BUNDLE_PHOTOWALL")) {
+    return {
+      status: 409,
+      error:
+        "Fitur PhotoWall sudah aktif pada undangan ini. Pilih add-on PhotoBooth satuan agar tidak membayar ganda.",
+    };
+  }
+  if (msg.includes("ALREADY_HAS_PHOTOBOOTH")) {
+    return { status: 409, error: "Fitur PhotoBooth sudah aktif untuk undangan ini." };
+  }
+  if (msg.includes("ALREADY_HAS_PHOTOWALL")) {
+    return { status: 409, error: "Fitur PhotoWall sudah aktif untuk undangan ini." };
+  }
+  const overlapMatch = msg.match(/PENDING_OVERLAPPING_PHOTO_ADDON:([A-Za-z0-9_-]+)/);
+  if (overlapMatch) {
+    return {
+      status: 409,
+      error: `Masih ada pesanan add-on foto yang menunggu pembayaran (${overlapMatch[1]}). Selesaikan atau tunggu kedaluwarsa sebelum membuat pesanan baru.`,
+    };
+  }
+  return null;
 }
 
 function mergeRawEntitlementFeatures(
@@ -859,6 +994,21 @@ export async function grantEntitlementForOrder(
     /no unique or exclusion constraint/i.test(upsertErr.message ?? "");
 
   if (!isConflictTargetErr) {
+    if (upsertErr.code === "23505" && /entitlements_active_photo(booth|wall)_uniq/i.test(upsertErr.message ?? "")) {
+      await appendAuditLog(db, {
+        actorUserId,
+        workspaceId: String(order.workspace_id),
+        invitationId: order.invitation_id ? String(order.invitation_id) : null,
+        action: "order.duplicate_photo_addon_conflict",
+        targetType: "order",
+        targetId: String(order.id),
+        diff: { packageCode: order.package_code, message: upsertErr.message },
+      });
+      return {
+        ok: false,
+        error: "Add-on PhotoBooth atau PhotoWall sudah aktif oleh pesanan lain. Perlu rekonsiliasi/refund manual.",
+      };
+    }
     console.error("[billing/grantEntitlementForOrder] upsert failed:", {
       orderId: order.id,
       code: upsertErr.code,
@@ -894,6 +1044,21 @@ export async function grantEntitlementForOrder(
 
   const { error: insErr } = await db.from("entitlements").insert(payload);
   if (insErr) {
+    if (insErr.code === "23505" && /entitlements_active_photo(booth|wall)_uniq/i.test(insErr.message ?? "")) {
+      await appendAuditLog(db, {
+        actorUserId,
+        workspaceId: String(order.workspace_id),
+        invitationId: order.invitation_id ? String(order.invitation_id) : null,
+        action: "order.duplicate_photo_addon_conflict",
+        targetType: "order",
+        targetId: String(order.id),
+        diff: { packageCode: order.package_code, message: insErr.message },
+      });
+      return {
+        ok: false,
+        error: "Add-on PhotoBooth atau PhotoWall sudah aktif oleh pesanan lain. Perlu rekonsiliasi/refund manual.",
+      };
+    }
     return { ok: false, error: insErr.message || "Gagal membuat entitlement pesanan." };
   }
   if (combinedFeatures.photoBooth === true && order.invitation_id) {
@@ -2025,81 +2190,203 @@ async function applyRenewalForPaidOrder(
   const orderId = String(order.id);
   if (!invitationId) return { ok: true };
 
-  const { data: inv, error: invErr } = await db
-    .from("invitations")
-    .select("id, workspace_id, status, expires_at, renewal_count")
-    .eq("id", invitationId)
-    .eq("workspace_id", workspaceId)
-    .maybeSingle();
+  // Prefer atomic PostgreSQL RPC (`apply_personal_renewal_atomic`, migration 052)
+  // which takes a `FOR UPDATE` row lock on `invitations` to eliminate lost updates.
+  const atomicRenewRes =
+    typeof db.rpc === "function"
+      ? await db.rpc("apply_personal_renewal_atomic", {
+          p_invitation_id: invitationId,
+          p_workspace_id: workspaceId,
+          p_order_id: orderId,
+          p_actor_user_id: actorUserId,
+          p_duration_months: PUBLICATION_DURATION_MONTHS,
+          p_grace_days: PUBLICATION_GRACE_DAYS,
+        })
+      : { data: null, error: { code: "42883", message: "rpc unavailable" } };
+  const { data: rpcData, error: rpcErr } = atomicRenewRes;
 
-  if (invErr) {
-    return { ok: false, error: "Gagal membaca data undangan untuk perpanjangan." };
+  if (!rpcErr && rpcData) {
+    const row = (Array.isArray(rpcData) ? rpcData[0] : rpcData) as {
+      applied?: boolean;
+      duplicate?: boolean;
+      recovered?: boolean;
+      starts_at?: string;
+      ends_at?: string;
+      grace_ends_at?: string;
+      renewal_count?: number;
+    } | null;
+
+    if (row && typeof row.applied === "boolean") {
+      if (row.applied) {
+        await appendAuditLog(db, {
+          actorUserId,
+          workspaceId,
+          invitationId,
+          action: row.recovered ? "invitation.renewal_sync_recovered" : "invitation.renewed",
+          targetType: "invitation",
+          targetId: invitationId,
+          diff: {
+            orderId,
+            startsAt: row.starts_at ?? null,
+            endsAt: row.ends_at ?? null,
+            graceEndsAt: row.grace_ends_at ?? null,
+            renewalCount: Number(row.renewal_count ?? 0),
+            atomic: true,
+            ...(row.recovered ? { recoveredFromPeriod: true } : {}),
+          },
+        });
+      }
+      return { ok: true };
+    }
   }
-  if (!inv) {
-    return { ok: false, error: "Undangan untuk perpanjangan tidak ditemukan." };
+
+  if (rpcErr && !isMissingRpcError(rpcErr)) {
+    return { ok: false, error: "Gagal menerapkan perpanjangan masa aktif secara atomik." };
   }
 
-  const window = computeRenewalWindow(
-    inv.expires_at ? String(inv.expires_at) : null,
-    new Date()
-  );
+  // Fallback for pre-migration-052 environments: retry loop with optimistic concurrency lock
+  // on `invitations.expires_at` so concurrent renewals never overwrite each other silently.
+  const MAX_OPTIMISTIC_ATTEMPTS = 3;
+  for (let attempt = 1; attempt <= MAX_OPTIMISTIC_ATTEMPTS; attempt++) {
+    const { data: inv, error: invErr } = await db
+      .from("invitations")
+      .select("id, workspace_id, status, expires_at, grace_ends_at, renewal_count")
+      .eq("id", invitationId)
+      .eq("workspace_id", workspaceId)
+      .maybeSingle();
 
-  // Idempotency guard via unique index `inv_pub_periods_source_order_uniq`
-  const { error: periodErr } = await db.from("invitation_publication_periods").insert({
-    invitation_id: invitationId,
-    workspace_id: workspaceId,
-    period_type: "renewal",
-    source_order_id: orderId,
-    starts_at: window.startsAt,
-    ends_at: window.endsAt,
-    grace_ends_at: window.graceEndsAt,
-    created_by: actorUserId,
-  });
+    if (invErr) {
+      return { ok: false, error: "Gagal membaca data undangan untuk perpanjangan." };
+    }
+    if (!inv) {
+      return { ok: false, error: "Undangan untuk perpanjangan tidak ditemukan." };
+    }
 
-  if (periodErr && periodErr.code === "23505") {
+    const originalExpiresAt = inv.expires_at ? String(inv.expires_at) : null;
+    let window = computeRenewalWindow(originalExpiresAt, new Date());
+    let isRetryRecovery = false;
+
+    // Idempotency guard via unique index `inv_pub_periods_source_order_uniq`
+    const { error: periodErr } = await db.from("invitation_publication_periods").insert({
+      invitation_id: invitationId,
+      workspace_id: workspaceId,
+      period_type: "renewal",
+      source_order_id: orderId,
+      starts_at: window.startsAt,
+      ends_at: window.endsAt,
+      grace_ends_at: window.graceEndsAt,
+      created_by: actorUserId,
+    });
+
+    if (periodErr && periodErr.code === "23505") {
+      const { data: existingPeriod, error: existingErr } = await db
+        .from("invitation_publication_periods")
+        .select("starts_at, ends_at, grace_ends_at")
+        .eq("source_order_id", orderId)
+        .eq("invitation_id", invitationId)
+        .maybeSingle();
+
+      if (existingErr || !existingPeriod?.ends_at) {
+        return {
+          ok: false,
+          error: "Gagal memverifikasi periode perpanjangan yang sudah tercatat.",
+        };
+      }
+
+      const periodEndsAt = String(existingPeriod.ends_at);
+      const periodGraceEndsAt = existingPeriod.grace_ends_at
+        ? String(existingPeriod.grace_ends_at)
+        : null;
+
+      if (
+        !needsRenewalInvitationSync({
+          currentStatus: String(inv.status),
+          currentExpiresAt: originalExpiresAt,
+          currentGraceEndsAt: inv.grace_ends_at ? String(inv.grace_ends_at) : null,
+          periodEndsAt,
+          periodGraceEndsAt,
+        })
+      ) {
+        return { ok: true };
+      }
+
+      isRetryRecovery = true;
+      window = {
+        startsAt: existingPeriod.starts_at ? String(existingPeriod.starts_at) : window.startsAt,
+        endsAt: periodEndsAt,
+        graceEndsAt: periodGraceEndsAt ?? window.graceEndsAt,
+      };
+    } else if (periodErr) {
+      return { ok: false, error: "Gagal mencatat periode perpanjangan publikasi." };
+    }
+
+    const nextStatus = inv.status === "archived" ? "published" : String(inv.status);
+    let nextRenewalCount = Number(inv.renewal_count ?? 0) + 1;
+    if (isRetryRecovery) {
+      const { count: renewalPeriodCount } = await db
+        .from("invitation_publication_periods")
+        .select("id", { count: "exact", head: true })
+        .eq("invitation_id", invitationId)
+        .eq("period_type", "renewal");
+      nextRenewalCount = Math.max(Number(inv.renewal_count ?? 0), Number(renewalPeriodCount ?? 1), 1);
+    }
+
+    // Optimistic lock: only update if `expires_at` still equals what we read.
+    let updateQuery = db
+      .from("invitations")
+      .update({
+        status: nextStatus,
+        expires_at: window.endsAt,
+        grace_ends_at: window.graceEndsAt,
+        archived_at: null,
+        renewal_count: nextRenewalCount,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", invitationId)
+      .eq("workspace_id", workspaceId);
+
+    updateQuery = originalExpiresAt
+      ? updateQuery.eq("expires_at", originalExpiresAt)
+      : updateQuery.is("expires_at", null);
+
+    const { data: updatedInv, error: updInvErr } = await updateQuery
+      .select("id")
+      .maybeSingle();
+
+    if (updInvErr) {
+      return { ok: false, error: "Gagal memperbarui masa aktif undangan setelah perpanjangan." };
+    }
+
+    if (!updatedInv) {
+      // Another concurrent renewal changed `expires_at` — re-read and reconcile on next loop.
+      if (attempt < MAX_OPTIMISTIC_ATTEMPTS) continue;
+      return {
+        ok: false,
+        error: "Masa aktif sedang diperbarui proses lain. Silakan coba ulang webhook.",
+      };
+    }
+
+    await appendAuditLog(db, {
+      actorUserId,
+      workspaceId,
+      invitationId,
+      action: isRetryRecovery ? "invitation.renewal_sync_recovered" : "invitation.renewed",
+      targetType: "invitation",
+      targetId: invitationId,
+      diff: {
+        orderId,
+        startsAt: window.startsAt,
+        endsAt: window.endsAt,
+        graceEndsAt: window.graceEndsAt,
+        renewalCount: nextRenewalCount,
+        ...(isRetryRecovery ? { recoveredFromPeriod: true } : {}),
+      },
+    });
+
     return { ok: true };
   }
-  if (periodErr) {
-    return { ok: false, error: "Gagal mencatat periode perpanjangan publikasi." };
-  }
 
-  const nextStatus = inv.status === "archived" ? "published" : String(inv.status);
-  const nextRenewalCount = Number(inv.renewal_count ?? 0) + 1;
-
-  const { error: updInvErr } = await db
-    .from("invitations")
-    .update({
-      status: nextStatus,
-      expires_at: window.endsAt,
-      grace_ends_at: window.graceEndsAt,
-      archived_at: null,
-      renewal_count: nextRenewalCount,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", invitationId)
-    .eq("workspace_id", workspaceId);
-
-  if (updInvErr) {
-    return { ok: false, error: "Gagal memperbarui masa aktif undangan setelah perpanjangan." };
-  }
-
-  await appendAuditLog(db, {
-    actorUserId,
-    workspaceId,
-    invitationId,
-    action: "invitation.renewed",
-    targetType: "invitation",
-    targetId: invitationId,
-    diff: {
-      orderId,
-      startsAt: window.startsAt,
-      endsAt: window.endsAt,
-      graceEndsAt: window.graceEndsAt,
-      renewalCount: nextRenewalCount,
-    },
-  });
-
-  return { ok: true };
+  return { ok: false, error: "Gagal menyelesaikan pembaruan masa aktif karena konflik konkuren." };
 }
 
 export interface LifecycleScanItem {

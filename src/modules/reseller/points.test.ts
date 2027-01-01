@@ -7,6 +7,7 @@ import {
   RESELLER_REACTIVATION_POINT_COST,
   RESELLER_STANDARD_ENTITLEMENTS,
   buildResellerPointIdempotencyKey,
+  checkResellerAddonPurchaseConflict,
   computeResellerPublicationWindow,
   deriveResellerInvitationLifecycle,
   formatPoints,
@@ -773,5 +774,27 @@ describe("reseller point workflows (mocked Supabase)", () => {
       expect(res.data.availablePoints).toBe(3);
     }
     expect(rpcSpy).not.toHaveBeenCalled();
+  });
+
+  it("blocks duplicate and partial-bundle reseller add-on purchases to prevent double point deductions", () => {
+    expect(checkResellerAddonPurchaseConflict("photobooth_bundle", {})).toBeNull();
+    expect(
+      checkResellerAddonPurchaseConflict("photobooth", { photoBooth: true })
+    ).toContain("PhotoBooth sudah aktif");
+    expect(
+      checkResellerAddonPurchaseConflict("photowall", { photoWall: true })
+    ).toContain("PhotoWall sudah aktif");
+    expect(
+      checkResellerAddonPurchaseConflict("photobooth_bundle", {
+        photoBooth: true,
+        photoWall: true,
+      })
+    ).toContain("PhotoBooth dan PhotoWall sudah aktif");
+    expect(
+      checkResellerAddonPurchaseConflict("photobooth_bundle", { photoBooth: true })
+    ).toContain("PhotoWall satuan");
+    expect(
+      checkResellerAddonPurchaseConflict("photobooth_bundle", { photoWall: true })
+    ).toContain("PhotoBooth satuan");
   });
 });

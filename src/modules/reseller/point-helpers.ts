@@ -91,6 +91,37 @@ export function isResellerAddonCode(code: string): code is ResellerAddonCode {
 }
 
 /**
+ * Prevents duplicate add-on point deductions and blocks purchasing the full
+ * 2-point bundle when one of the single add-ons is already active on the invitation.
+ */
+export function checkResellerAddonPurchaseConflict(
+  addonCode: ResellerAddonCode,
+  entitlements: { photoBooth?: boolean; photoWall?: boolean }
+): string | null {
+  const hasBooth = Boolean(entitlements.photoBooth);
+  const hasWall = Boolean(entitlements.photoWall);
+
+  if (addonCode === "photobooth" && hasBooth) {
+    return "Add-on PhotoBooth sudah aktif pada undangan ini.";
+  }
+  if (addonCode === "photowall" && hasWall) {
+    return "Add-on PhotoWall sudah aktif pada undangan ini.";
+  }
+  if (addonCode === "photobooth_bundle") {
+    if (hasBooth && hasWall) {
+      return "Add-on PhotoBooth dan PhotoWall sudah aktif pada undangan ini.";
+    }
+    if (hasBooth) {
+      return "Add-on PhotoBooth sudah aktif pada undangan ini. Pilih add-on PhotoWall satuan agar tidak memotong poin ganda.";
+    }
+    if (hasWall) {
+      return "Add-on PhotoWall sudah aktif pada undangan ini. Pilih add-on PhotoBooth satuan agar tidak memotong poin ganda.";
+    }
+  }
+  return null;
+}
+
+/**
  * Merges standard reseller entitlements while preserving per-invitation
  * DB-backed add-ons (`photoBooth`, `photoWall`, `removeBranding`, `customDomain`).
  */

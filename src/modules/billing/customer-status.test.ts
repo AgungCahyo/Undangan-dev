@@ -246,6 +246,22 @@ describe("validateCustomerOrderEligibility", () => {
     });
     expect(mixedBundleRejected.allowed).toBe(false);
     if (!mixedBundleRejected.allowed) expect(mixedBundleRejected.status).toBe(400);
+
+    const partialBundleRejected = validateCustomerOrderEligibility({
+      packageCode: "basic",
+      packageKind: "plan",
+      addonPackageCodes: ["addon-photobooth-bundle"],
+      invitationId: "inv-1",
+      invitationStatus: "draft",
+      entitlements: mergeEntitlements([{ isActive: true, features: { photoBooth: true } }]),
+      orders: [],
+      nowMs: NOW,
+    });
+    expect(partialBundleRejected.allowed).toBe(false);
+    if (!partialBundleRejected.allowed) {
+      expect(partialBundleRejected.status).toBe(409);
+      expect(partialBundleRejected.error).toContain("PhotoWall");
+    }
   });
 
   it("blocks retired packages, renewal before publish/paid plan, and duplicate custom domain addon", () => {

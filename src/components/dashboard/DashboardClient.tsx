@@ -49,6 +49,10 @@ import {
   InlineFeedback,
   StatusText,
 } from "@/src/components/ui/primitives";
+import {
+  InteractiveGuidePanel,
+  type GuideStepItem,
+} from "@/src/components/ui/InteractiveGuidePanel";
 import { useToast } from "@/src/components/ui/Toast";
 import type { DashboardInvitationPreview } from "@/app/dashboard/page";
 
@@ -396,6 +400,80 @@ export function DashboardClient({
   const selectedImgSrc = resolvePreviewImageUrl(selectedRawImage, 640);
   const selectedPalette = selectedTemplate ? themes[selectedTemplate.theme] : null;
 
+  const personalGuideSteps = useMemo<GuideStepItem[]>(() => {
+    const activeInvitations = invitations.filter((inv) => inv.status !== "archived");
+    const statusByInvId = new Map(
+      activeInvitations.map((inv) => [
+        inv.id,
+        deriveCustomerInvitationStatus({
+          invitation: inv,
+          entitlements: entitlementsByInvitationId?.[inv.id],
+          orders,
+        }),
+      ])
+    );
+
+    const hasAnyInvitation = activeInvitations.length > 0;
+    const paidReadyInv = activeInvitations.find(
+      (inv) => statusByInvId.get(inv.id)?.statusKey === "paid_ready"
+    );
+    const draftInv = activeInvitations.find((inv) => inv.status !== "published");
+    const publishedInv = activeInvitations.find((inv) => inv.status === "published");
+    const focusInv = paidReadyInv ?? draftInv ?? publishedInv ?? activeInvitations[0] ?? null;
+
+    const hasPaidOrPublished = activeInvitations.some((inv) => {
+      const st = statusByInvId.get(inv.id);
+      return Boolean(st?.hasPaidPlan || inv.status === "published");
+    });
+    const hasPublished = activeInvitations.some((inv) => inv.status === "published");
+
+    return [
+      {
+        id: "draft",
+        title: "Pilih desain & buat draft",
+        description:
+          "Mulai dari koleksi desain gratis. Anda bebas menyusun data pasangan, acara, dan foto tanpa biaya sebelum menerbitkan.",
+        done: hasAnyInvitation,
+        actionLabel: hasAnyInvitation ? "Lihat desain lain" : "Pilih desain",
+        onAction: () => setActiveView("templates"),
+      },
+      {
+        id: "content-and-pay",
+        title: "Lengkapi data & pilih paket",
+        description:
+          "Buka editor untuk melengkapi 6 hal kesiapan undangan, lalu pilih paket di halaman Terbitkan dan selesaikan pembayaran.",
+        done: hasPaidOrPublished,
+        actionLabel: focusInv ? "Buka editor" : "Pilih desain",
+        actionHref: focusInv ? `/dashboard/${focusInv.id}` : undefined,
+        onAction: focusInv ? undefined : () => setActiveView("templates"),
+      },
+      {
+        id: "publish-and-share",
+        title: "Terbitkan & kelola tamu",
+        description: paidReadyInv
+          ? "Pembayaran sudah terkonfirmasi. Buka halaman Terbitkan lalu tekan tombol Terbitkan agar tautan undangan aktif."
+          : hasPublished
+            ? "Undangan aktif! Kelola daftar tamu, pesan WhatsApp, dan pantau RSVP dari ruang kerja undangan atau cek Paket untuk perpanjangan."
+            : "Setelah pembayaran lunas, tekan tombol Terbitkan di halaman Terbitkan agar tautan undangan bisa dibagikan ke tamu.",
+        done: hasPublished,
+        actionLabel: paidReadyInv
+          ? "Terbitkan sekarang"
+          : publishedInv
+            ? "Kelola tamu & RSVP"
+            : focusInv
+              ? "Cek kesiapan & paket"
+              : "Lihat paket",
+        actionHref: paidReadyInv
+          ? `/dashboard/${paidReadyInv.id}/publish`
+          : publishedInv
+            ? `/dashboard/${publishedInv.id}`
+            : focusInv
+              ? `/dashboard/${focusInv.id}/publish`
+              : "/dashboard/billing",
+      },
+    ];
+  }, [invitations, entitlementsByInvitationId, orders]);
+
   return (
     <WorkspaceShell
       active={activeView === "templates" ? "templates" : "invitations"}
@@ -657,6 +735,14 @@ export function DashboardClient({
               </div>
             ) : (
               <div className="space-y-5">
+                <InteractiveGuidePanel
+                  storageKey="kalanikah:guide:personal:v1"
+                  title="Panduan singkat"
+                  subtitle="3 langkah dari draft hingga undangan siap dibagikan ke tamu."
+                  reopenLabel="Panduan"
+                  steps={personalGuideSteps}
+                />
+
                 {invitations.length > 0 ? (
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div

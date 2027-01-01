@@ -43,6 +43,10 @@ import type {
 } from "@/src/modules/guests/types";
 import { useToast } from "@/src/components/ui/Toast";
 import { LoadingRows } from "@/src/components/ui/primitives";
+import {
+  InteractiveGuidePanel,
+  type GuideStepItem,
+} from "@/src/components/ui/InteractiveGuidePanel";
 import { UnifiedGuestWorkspace } from "@/src/components/guests/UnifiedGuestWorkspace";
 import { GuestMessagePanel } from "@/src/components/guests/GuestMessagePanel";
 import {
@@ -794,6 +798,86 @@ export function CustomerAssistedEditorClient({
     toast.success(`Paket tulisan "${pack.name}" diterapkan.`);
   }
 
+  const hasAnyPrepareAccess = canEditContent || canUploadMedia;
+  const clientGuideSteps: GuideStepItem[] = hasAnyPrepareAccess
+    ? [
+        {
+          id: "fill-data",
+          title: "Lengkapi bagian yang diminta",
+          description: canUploadMedia && canEditContent
+            ? "Isi data mempelai, acara, dan unggah foto sesuai tab yang tersedia di tautan ini. Anda hanya dapat mengubah bagian yang diizinkan oleh pengelola."
+            : canUploadMedia
+              ? "Unggah foto undangan sesuai slot yang tersedia di tautan ini."
+              : "Isi data mempelai, acara, dan ucapan sesuai kolom yang tersedia di tautan ini.",
+          done: Boolean(savedAt || submittedAt),
+          actionLabel: "Mulai isi",
+          onAction: () => {
+            setActiveArea("prepare");
+            setPrepareSubTab(canEditContent ? "data" : "media");
+            document
+              .getElementById("client-workarea")
+              ?.scrollIntoView({ behavior: "smooth", block: "start" });
+          },
+        },
+        {
+          id: "autosave-preview",
+          title: "Tersimpan otomatis & cek pratinjau",
+          description:
+            "Perubahan data tersimpan otomatis saat Anda mengetik. Gunakan tombol Pratinjau untuk memastikan nama, tanggal, dan foto sudah sesuai.",
+          done: Boolean((savedAt && !isDirty) || submittedAt),
+          actionLabel: initialDocument ? "Lihat pratinjau" : undefined,
+          onAction: initialDocument ? () => setPreviewOpen(true) : undefined,
+        },
+        {
+          id: "handoff",
+          title: `Serahkan ke ${partnerLabel}`,
+          description: updatedAfterSubmit
+            ? `Ada perubahan baru setelah serah terima. Klik Selesai & Serahkan lagi agar ${partnerLabel} meninjau pembaruan terbaru Anda.`
+            : `Setelah selesai, klik Selesai & Serahkan agar ${partnerLabel} tahu data siap ditinjau. Penerbitan ke publik tetap dilakukan oleh ${partnerLabel}.`,
+          done: Boolean(submittedAt && !updatedAfterSubmit),
+          actionLabel: canEditContent ? "Ke tombol serah terima" : undefined,
+          onAction: canEditContent
+            ? () => {
+                setActiveArea("prepare");
+                setPrepareSubTab("data");
+                setTimeout(() => {
+                  document
+                    .getElementById("client-handoff-bar")
+                    ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                }, 60);
+              }
+            : undefined,
+        },
+      ]
+    : [
+        {
+          id: "manage-tabs",
+          title: "Pilih menu acara",
+          description:
+            "Gunakan tab yang tampil di bawah untuk mengelola daftar tamu, RSVP, ucapan, atau foto acara sesuai izin tautan ini.",
+          done: false,
+          actionLabel: "Mulai kelola",
+          onAction: () => {
+            setActiveArea("manage");
+            document
+              .getElementById("client-workarea")
+              ?.scrollIntoView({ behavior: "smooth", block: "start" });
+          },
+        },
+        {
+          id: "check-expiry",
+          title: "Perhatikan masa berlaku tautan",
+          description: `Tautan ini aktif hingga ${formatExpiry(currentExpiresAt)} tanpa perlu membuat akun. Simpan tautan ini di perangkat Anda untuk akses kembali.`,
+          done: true,
+        },
+        {
+          id: "partner-help",
+          title: "Perubahan desain & terbit",
+          description: `Pengaturan desain utama dan penerbitan ulang undangan tetap dilakukan oleh ${partnerLabel}.`,
+          done: isPublished,
+        },
+      ];
+
   return (
     <div
       className="kn-workspace min-h-screen py-4 sm:py-10 px-3 sm:px-6 flex flex-col"
@@ -899,6 +983,17 @@ export function CustomerAssistedEditorClient({
           ) : null}
         </header>
 
+        <InteractiveGuidePanel
+          storageKey="kalanikah:guide:client:v1"
+          title="Panduan pengisian"
+          subtitle={`3 langkah singkat sebelum ditinjau oleh ${partnerLabel}.`}
+          reopenLabel="Panduan"
+          accentColor={partnerName ? accentColor : undefined}
+          defaultCollapsed={Boolean(submittedAt && !updatedAfterSubmit)}
+          steps={clientGuideSteps}
+        />
+
+        <div id="client-workarea" className="scroll-mt-4 space-y-3.5 sm:space-y-5">
         {showAreaSwitcher ? (
           <div
             role="tablist"
@@ -1750,7 +1845,10 @@ export function CustomerAssistedEditorClient({
             </div>
           )}
 
-          <div className="pt-4 border-t border-[var(--ws-border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div
+            id="client-handoff-bar"
+            className="pt-4 border-t border-[var(--ws-border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-4 scroll-mt-24"
+          >
             <div className="space-y-0.5 min-w-0">
               <p className="text-xs text-[var(--ws-text-secondary)]" role="status" aria-live="polite">
                 {conflictDetected
@@ -2006,6 +2104,7 @@ export function CustomerAssistedEditorClient({
             </div>
           </section>
         ) : null}
+        </div>
 
         {!hidePlatformCredit ? (
           <footer className="text-center text-xs text-[var(--ws-text-muted)] pt-2">

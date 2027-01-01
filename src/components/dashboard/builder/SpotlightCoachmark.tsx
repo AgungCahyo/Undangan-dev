@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { X } from "lucide-react";
 
 export type CoachmarkStatus = "active" | "skipped" | "completed";
@@ -17,7 +24,7 @@ export interface CoachmarkStep {
   message: string;
   /** Optional builder step ID where this coachmark is relevant. */
   whenBuilderStep?: string;
-  /** How user advances: edit+blur/enter for inputs, click for buttons. */
+  /** How user advances: edit+blur/enter on input(s) inside target, or click on button. */
   advanceOn: "input-commit" | "click";
 }
 
@@ -25,6 +32,9 @@ export const PERSONAL_EDITOR_COACHMARK_KEY = "kalanikah:coachmark:personal-edito
 
 const DEFAULT_STATE: CoachmarkState = { status: "active", step: 0 };
 const SSR_SENTINEL = "__ssr__";
+const SPOTLIGHT_PAD = 6;
+const TOOLTIP_GAP = 12;
+const VIEWPORT_PAD = 12;
 
 const listeners = new Map<string, Set<() => void>>();
 
@@ -120,14 +130,32 @@ function findVisibleTarget(selector: string): HTMLElement | null {
   return null;
 }
 
+function selectorExistsInDom(selector: string): boolean {
+  if (typeof document === "undefined") return false;
+  try {
+    return document.querySelector(selector) !== null;
+  } catch {
+    return false;
+  }
+}
+
+function isElementDisabled(el: HTMLElement): boolean {
+  if (el instanceof HTMLButtonElement || el instanceof HTMLInputElement) {
+    return el.disabled;
+  }
+  return el.getAttribute("aria-disabled") === "true" || el.hasAttribute("disabled");
+}
+
 interface BoxMetrics {
   rect: { top: number; left: number; width: number; height: number };
   vpTop: number;
   vpLeft: number;
   vpWidth: number;
   vpHeight: number;
+  safeTop: number;
   safeBottom: number;
   targetInsideBottomBar: boolean;
+  targetDisabled: boolean;
 }
 
 function measureBox(target: HTMLElement): BoxMetrics {
@@ -138,6 +166,15 @@ function measureBox(target: HTMLElement): BoxMetrics {
   const vpWidth = vv ? vv.width : window.innerWidth;
   const vpHeight = vv ? vv.height : window.innerHeight;
   const vpBottom = vpTop + vpHeight;
+
+  let safeTop = vpTop;
+  const header = document.querySelector(".kn-workspace > header");
+  if (header instanceof HTMLElement) {
+    const hRect = header.getBoundingClientRect();
+    if (hRect.height > 0 && hRect.top <= vpTop + 4 && hRect.bottom > safeTop && hRect.bottom < vpBottom - 80) {
+      safeTop = hRect.bottom;
+    }
+  }
 
   const stickyBar = document.querySelector('[data-testid="builder-sticky-bar"]');
   const targetInsideBottomBar = Boolean(stickyBar && stickyBar.contains(target));
@@ -156,8 +193,10 @@ function measureBox(target: HTMLElement): BoxMetrics {
     vpLeft,
     vpWidth,
     vpHeight,
+    safeTop,
     safeBottom,
     targetInsideBottomBar,
+    targetDisabled: isElementDisabled(target),
   };
 }
 
@@ -168,10 +207,6 @@ interface SpotlightCoachmarkProps {
   /** Disable rendering (e.g., reseller workspace or read-only mode). */
   disabled?: boolean;
 }
-
-const SPOTLIGHT_PAD = 6;
-const TOOLTIP_GAP = 12;
-const VIEWPORT_PAD = 12;
 
 export function SpotlightCoachmark({
   storageKey,
@@ -194,7 +229,7 @@ export function SpotlightCoachmark({
   } | null>(null);
   const [tooltipSize, setTooltipSize] = useState<{ width: number; height: number }>({
     width: 248,
-    height: 82,
+    height: 86,
   });
   const tooltipRef = useRef<HTMLDivElement | null>(null);
   const scrolledStepRef = useRef<string | null>(null);
@@ -224,6 +259,7 @@ export function SpotlightCoachmark({
     (fromIndex: number) => {
       const nextIndex = fromIndex + 1;
       editedRef.current = false;
+      scrolledStepRef.current = null;
       if (nextIndex >= steps.length) {
         writeCoachmarkState(storageKey, { status: "completed", step: nextIndex });
       } else {
@@ -235,16 +271,20 @@ export function SpotlightCoachmark({
 
   const handleSkip = useCallback(() => {
     editedRef.current = false;
+    scrolledStepRef.current = null;
     writeCoachmarkState(storageKey, { status: "skipped", step: 0 });
   }, [storageKey]);
 
-  // Resolve visible DOM element for active step; skip gracefully if missing on its expected builder step.
+  // Resolve visible DOM element for the active step.
+  // If the element exists in DOM but is temporarily hidden (e.g., mobile sticky bar while keyboard closes),
+  // wait for it to reappear instead of skipping the step!
   useEffect(() => {
     if (!activeStep || !isExpectedStep) return;
 
     let cancelled = false;
     let rafId = 0;
-    let attempts = 0;
+    let absentAttempts = 0;
+    let waitingTimer = 0;
 
     const resolveTarget = () => {
       if (cancelled) return;
@@ -259,10 +299,12 @@ export function SpotlightCoachmark({
         });
         if (scrolledStepRef.current !== activeStep.id) {
           scrolledStepRef.current = activeStep.id;
+          const activeInsideTarget =
+            document.activeElement instanceof Node && found.contains(document.activeElement);
           if (
             !box.targetInsideBottomBar &&
-            document.activeElement !== found &&
-            (box.rect.top < box.vpTop + 72 || box.rect.top + box.rect.height > box.safeBottom - 20)
+            !activeInsideTarget &&
+            (box.rect.top < box.safeTop + 8 || box.rect.top + box.rect.height > box.safeBottom - 12)
           ) {
             found.scrollIntoView({ behavior: "smooth", block: "center" });
           }
@@ -270,9 +312,15 @@ export function SpotlightCoachmark({
         return;
       }
 
-      attempts += 1;
-      // Give the DOM a short window after step transitions, then skip cleanly without error.
-      if (attempts < 8) {
+      if (selectorExistsInDom(activeStep.selector)) {
+        // Exists in DOM but temporarily hidden (e.g., sticky bar hidden while mobile keyboard closes).
+        setResolved(null);
+        waitingTimer = window.setTimeout(resolveTarget, 120);
+        return;
+      }
+
+      absentAttempts += 1;
+      if (absentAttempts < 24) {
         rafId = window.requestAnimationFrame(resolveTarget);
       } else {
         setResolved(null);
@@ -280,11 +328,25 @@ export function SpotlightCoachmark({
       }
     };
 
+    const onEnvChange = () => {
+      if (cancelled) return;
+      if (waitingTimer) window.clearTimeout(waitingTimer);
+      if (rafId) window.cancelAnimationFrame(rafId);
+      rafId = window.requestAnimationFrame(resolveTarget);
+    };
+
     rafId = window.requestAnimationFrame(resolveTarget);
+    window.addEventListener("resize", onEnvChange);
+    window.visualViewport?.addEventListener("resize", onEnvChange);
+    document.addEventListener("focusout", onEnvChange);
 
     return () => {
       cancelled = true;
       if (rafId) window.cancelAnimationFrame(rafId);
+      if (waitingTimer) window.clearTimeout(waitingTimer);
+      window.removeEventListener("resize", onEnvChange);
+      window.visualViewport?.removeEventListener("resize", onEnvChange);
+      document.removeEventListener("focusout", onEnvChange);
     };
   }, [activeStep, activeStepIndex, advance, currentBuilderStep, isExpectedStep]);
 
@@ -310,6 +372,12 @@ export function SpotlightCoachmark({
           }
           return;
         }
+        const style = window.getComputedStyle(targetEl);
+        const r = targetEl.getBoundingClientRect();
+        if (style.display === "none" || style.visibility === "hidden" || r.width === 0 || r.height === 0) {
+          setResolved(null);
+          return;
+        }
         setResolved({
           stepId: activeStep.id,
           builderStep: currentBuilderStep,
@@ -333,27 +401,36 @@ export function SpotlightCoachmark({
     };
   }, [targetEl, activeStep, currentBuilderStep]);
 
-  // Advance step when the user performs the real action on the highlighted element.
+  // Advance step when the user performs the real action on the highlighted target (or any input inside it).
   useEffect(() => {
     if (!targetEl || !activeStep) return;
     editedRef.current = false;
 
     if (activeStep.advanceOn === "click") {
       const onClick = () => {
+        if (isElementDisabled(targetEl)) return;
         window.setTimeout(() => advance(activeStepIndex), 0);
       };
       targetEl.addEventListener("click", onClick);
       return () => targetEl.removeEventListener("click", onClick);
     }
 
-    const onInput = () => {
-      editedRef.current = true;
-    };
-    const onBlur = () => {
-      if (editedRef.current) {
-        advance(activeStepIndex);
+    const onInput = (event: Event) => {
+      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) {
+        editedRef.current = true;
       }
     };
+
+    const onFocusOut = (event: FocusEvent) => {
+      if (!editedRef.current) return;
+      const nextFocused = event.relatedTarget;
+      // Keep Step 1 open while tabbing between Mempelai Wanita & Mempelai Pria inside the same area.
+      if (nextFocused instanceof Node && targetEl.contains(nextFocused)) {
+        return;
+      }
+      advance(activeStepIndex);
+    };
+
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Enter") {
         editedRef.current = true;
@@ -362,10 +439,10 @@ export function SpotlightCoachmark({
     };
 
     targetEl.addEventListener("input", onInput);
-    targetEl.addEventListener("blur", onBlur);
+    targetEl.addEventListener("focusout", onFocusOut);
     targetEl.addEventListener("keydown", onKeyDown);
 
-    // If user directly clicks the next-step button while on step 1, advance immediately to avoid getting stuck.
+    // If user directly clicks the next-step button while on Step 1, advance immediately so we never stall.
     const nextBtn = document.querySelector('[data-testid="builder-next-step"]');
     const onNextClick = () => {
       window.setTimeout(() => advance(activeStepIndex), 0);
@@ -374,70 +451,84 @@ export function SpotlightCoachmark({
 
     return () => {
       targetEl.removeEventListener("input", onInput);
-      targetEl.removeEventListener("blur", onBlur);
+      targetEl.removeEventListener("focusout", onFocusOut);
       targetEl.removeEventListener("keydown", onKeyDown);
       nextBtn?.removeEventListener("click", onNextClick);
     };
   }, [targetEl, activeStep, activeStepIndex, advance]);
 
+  // Measure rendered tooltip size accurately with ResizeObserver so left clamping always keeps >=12px margin.
   useLayoutEffect(() => {
-    if (!tooltipRef.current || !targetEl) return;
-    const rect = tooltipRef.current.getBoundingClientRect();
-    if (rect.width > 0 && rect.height > 0) {
-      setTooltipSize((prev) =>
-        Math.abs(prev.width - rect.width) > 1 || Math.abs(prev.height - rect.height) > 1
-          ? { width: rect.width, height: rect.height }
-          : prev
-      );
+    const node = tooltipRef.current;
+    if (!node || !targetEl) return;
+
+    const updateSize = () => {
+      const r = node.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        setTooltipSize((prev) =>
+          Math.abs(prev.width - r.width) > 0.5 || Math.abs(prev.height - r.height) > 0.5
+            ? { width: r.width, height: r.height }
+            : prev
+        );
+      }
+    };
+
+    updateSize();
+    if (typeof ResizeObserver === "function") {
+      const ro = new ResizeObserver(updateSize);
+      ro.observe(node);
+      return () => ro.disconnect();
     }
-  }, [activeStep?.id, targetEl]);
+    return undefined;
+  }, [activeStep?.id, activeStep?.message, targetEl, metrics?.targetDisabled]);
 
   if (!activeStep || !targetEl || !metrics) return null;
 
   const spotTop = Math.max(metrics.vpTop + 4, metrics.rect.top - SPOTLIGHT_PAD);
   const spotLeft = Math.max(metrics.vpLeft + 4, metrics.rect.left - SPOTLIGHT_PAD);
-  const spotWidth = Math.min(
-    metrics.vpWidth - 8,
-    metrics.rect.width + SPOTLIGHT_PAD * 2
-  );
+  const spotWidth = Math.min(metrics.vpWidth - 8, metrics.rect.width + SPOTLIGHT_PAD * 2);
   const spotHeight = metrics.rect.height + SPOTLIGHT_PAD * 2;
   const spotBottom = spotTop + spotHeight;
 
-  const maxTooltipW = Math.min(280, Math.max(200, metrics.vpWidth - VIEWPORT_PAD * 2));
+  const tooltipW = Math.min(272, Math.max(200, metrics.vpWidth - VIEWPORT_PAD * 2));
   const effTooltipH = tooltipSize.height;
-  const effTooltipW = Math.min(tooltipSize.width, maxTooltipW);
 
-  const spaceBelow = metrics.safeBottom - spotBottom - TOOLTIP_GAP;
-  const spaceAbove = spotTop - metrics.vpTop - TOOLTIP_GAP;
+  const usableTop = metrics.safeTop + VIEWPORT_PAD;
+  const usableBottom = metrics.targetInsideBottomBar
+    ? metrics.vpTop + metrics.vpHeight - VIEWPORT_PAD
+    : metrics.safeBottom - VIEWPORT_PAD;
+
+  const spaceBelow = usableBottom - spotBottom - TOOLTIP_GAP;
+  const spaceAbove = spotTop - usableTop - TOOLTIP_GAP;
 
   let placeAbove = false;
   if (metrics.targetInsideBottomBar) {
     placeAbove = true;
-  } else if (spaceBelow < effTooltipH + VIEWPORT_PAD && spaceAbove >= effTooltipH + VIEWPORT_PAD) {
+  } else if (spaceBelow >= effTooltipH) {
+    placeAbove = false;
+  } else if (spaceAbove >= effTooltipH) {
     placeAbove = true;
-  } else if (spaceBelow < spaceAbove) {
-    placeAbove = true;
+  } else {
+    placeAbove = spaceAbove >= spaceBelow;
   }
 
   let tooltipTop = placeAbove
     ? spotTop - TOOLTIP_GAP - effTooltipH
     : spotBottom + TOOLTIP_GAP;
 
-  // Clamp tooltip inside visible viewport (and above bottom bar unless target itself is inside the bar).
-  const minTop = metrics.vpTop + VIEWPORT_PAD;
-  const maxTop = Math.max(
-    minTop,
-    (metrics.targetInsideBottomBar ? metrics.vpTop + metrics.vpHeight : metrics.safeBottom) -
-      effTooltipH -
-      VIEWPORT_PAD
-  );
+  const minTop =
+    usableBottom - usableTop >= effTooltipH + 40 ? usableTop : metrics.vpTop + VIEWPORT_PAD;
+  const maxTop = Math.max(minTop, usableBottom - effTooltipH);
   tooltipTop = Math.min(Math.max(tooltipTop, minTop), maxTop);
 
-  const preferredLeft = spotLeft + spotWidth / 2 - effTooltipW / 2;
+  const preferredLeft = spotLeft + spotWidth / 2 - tooltipW / 2;
   const minLeft = metrics.vpLeft + VIEWPORT_PAD;
-  const maxLeft = Math.max(minLeft, metrics.vpLeft + metrics.vpWidth - effTooltipW - VIEWPORT_PAD);
-  const alignRightEdge = preferredLeft >= maxLeft;
+  const maxLeft = Math.max(minLeft, metrics.vpLeft + metrics.vpWidth - tooltipW - VIEWPORT_PAD);
   const tooltipLeft = Math.min(Math.max(preferredLeft, minLeft), maxLeft);
+
+  const isLastStep = activeStepIndex === steps.length - 1;
+  const showManualAdvance =
+    activeStep.advanceOn === "input-commit" || (isLastStep && metrics.targetDisabled);
 
   return (
     <div
@@ -445,7 +536,7 @@ export function SpotlightCoachmark({
       aria-live="polite"
       className="fixed inset-0 z-[70] pointer-events-none"
     >
-      {/* Dimmed cutout spotlight — pointer-events: none keeps the real target tappable */}
+      {/* Dimmed cutout spotlight — pointer-events: none keeps real inputs/buttons tappable */}
       <div
         data-testid="coachmark-spotlight"
         style={{
@@ -471,9 +562,9 @@ export function SpotlightCoachmark({
         style={{
           position: "fixed",
           top: tooltipTop,
-          ...(alignRightEdge ? { right: VIEWPORT_PAD } : { left: tooltipLeft }),
-          maxWidth: maxTooltipW,
-          transition: "top 180ms ease, left 180ms ease, right 180ms ease",
+          left: tooltipLeft,
+          width: tooltipW,
+          transition: "top 180ms ease, left 180ms ease",
         }}
         className="pointer-events-auto rounded-2xl border border-[var(--ws-border)] bg-[var(--ws-surface)] px-3.5 py-2.5 shadow-xl text-[var(--ws-text)]"
       >
@@ -490,27 +581,27 @@ export function SpotlightCoachmark({
             type="button"
             onClick={handleSkip}
             aria-label="Lewati panduan sorot"
-            className="inline-flex items-center justify-center min-h-[32px] min-w-[32px] -mr-1 -mt-0.5 rounded-lg text-[var(--ws-text-muted)] hover:text-[var(--ws-text)] hover:bg-[var(--ws-soft)] shrink-0"
+            className="inline-flex items-center justify-center min-h-[36px] min-w-[36px] -mr-1.5 -mt-1 rounded-lg text-[var(--ws-text-muted)] hover:text-[var(--ws-text)] hover:bg-[var(--ws-soft)] shrink-0"
           >
             <X size={14} aria-hidden="true" />
           </button>
         </div>
 
-        <div className="mt-2 flex items-center justify-between gap-3">
+        <div className="mt-1.5 flex items-center justify-between gap-4">
           <button
             type="button"
             onClick={handleSkip}
-            className="text-xs font-medium text-[var(--ws-text-muted)] hover:text-[var(--ws-text)] underline underline-offset-4 min-h-[32px] inline-flex items-center"
+            className="text-xs font-medium text-[var(--ws-text-muted)] hover:text-[var(--ws-text)] underline underline-offset-4 min-h-[36px] inline-flex items-center"
           >
             Lewati
           </button>
-          {activeStep.advanceOn === "input-commit" ? (
+          {showManualAdvance ? (
             <button
               type="button"
               onClick={() => advance(activeStepIndex)}
-              className="text-xs font-semibold text-[var(--ws-primary)] hover:underline min-h-[32px] inline-flex items-center"
+              className="text-xs font-semibold text-[var(--ws-primary)] hover:underline min-h-[36px] inline-flex items-center"
             >
-              Berikutnya
+              {isLastStep ? "Selesai" : "Berikutnya"}
             </button>
           ) : null}
         </div>

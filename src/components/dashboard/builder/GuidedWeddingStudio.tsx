@@ -617,7 +617,10 @@ export function GuidedWeddingStudio({
             </div>
 
             {/* Two side-by-side conversational cards */}
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div
+              data-coachmark-target="couple-names"
+              className="grid gap-4 sm:grid-cols-2"
+            >
               {(["bride", "groom"] as const).map((side) => {
                 const person = doc.couple[side];
                 const label = side === "bride" ? "Mempelai Wanita" : "Mempelai Pria";

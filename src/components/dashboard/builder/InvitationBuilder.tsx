@@ -168,7 +168,7 @@ const PERSONAL_BUILDER_STEPS: ReadonlyArray<{
 const PERSONAL_COACHMARK_STEPS: readonly CoachmarkStep[] = [
   {
     id: "couple-name",
-    selector: "#g-bride-short, #g-groom-short",
+    selector: '[data-coachmark-target="couple-names"], #g-bride-short, #g-groom-short',
     message: "Mulai isi di sini",
     whenBuilderStep: "content",
     advanceOn: "input-commit",
@@ -697,6 +697,7 @@ export function InvitationBuilder({
                 data-testid="builder-coachmark-replay"
                 onClick={() => {
                   resetCoachmark(PERSONAL_EDITOR_COACHMARK_KEY);
+                  setOpenSection("couple");
                   if (effectiveStep !== "content") {
                     goToStep("content");
                   }

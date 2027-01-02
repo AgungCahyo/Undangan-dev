@@ -144,6 +144,7 @@ export function BuilderPhotosStep({
                   style={{
                     objectFit: "cover",
                     objectPosition: doc.cover.mediaStyle?.objectPosition ?? "50% 50%",
+                    transformOrigin: doc.cover.mediaStyle?.objectPosition ?? "center",
                     transform: `scale(${doc.cover.mediaStyle?.scale ?? 1})${
                       doc.cover.mediaStyle?.rotate ? ` rotate(${doc.cover.mediaStyle.rotate}deg)` : ""
                     }`,
@@ -228,6 +229,7 @@ export function BuilderPhotosStep({
                       style={{
                         objectFit: "cover",
                         objectPosition: person.mediaStyle?.objectPosition ?? "50% 25%",
+                        transformOrigin: person.mediaStyle?.objectPosition ?? "center",
                         transform: `scale(${person.mediaStyle?.scale ?? 1})${
                           person.mediaStyle?.rotate ? ` rotate(${person.mediaStyle.rotate}deg)` : ""
                         }`,
@@ -324,6 +326,7 @@ export function BuilderPhotosStep({
                         style={{
                           objectFit: "cover",
                           objectPosition: sec.props.mediaStyle?.objectPosition ?? "50% 50%",
+                          transformOrigin: sec.props.mediaStyle?.objectPosition ?? "center",
                           transform: `scale(${sec.props.mediaStyle?.scale ?? 1})${
                             sec.props.mediaStyle?.rotate
                               ? ` rotate(${sec.props.mediaStyle.rotate}deg)`
@@ -541,6 +544,7 @@ export function BuilderPhotosStep({
                         style={{
                           objectFit: "cover",
                           objectPosition: item.mediaStyle?.objectPosition ?? "50% 50%",
+                          transformOrigin: item.mediaStyle?.objectPosition ?? "center",
                           transform: `scale(${item.mediaStyle?.scale ?? 1})${
                             item.mediaStyle?.rotate ? ` rotate(${item.mediaStyle.rotate}deg)` : ""
                           }`,

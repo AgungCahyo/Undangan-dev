@@ -292,7 +292,7 @@ export function buildMediaStyleCss(mediaStyle?: MediaStyleData): {
   }
   if (transformParts.length > 0) {
     imgStyle.transform = transformParts.join(" ");
-    imgStyle.transformOrigin = "center";
+    imgStyle.transformOrigin = mediaStyle.objectPosition || "center";
   }
   if (mediaStyle.opacity !== undefined && mediaStyle.opacity < 1) {
     imgStyle.opacity = mediaStyle.opacity;

@@ -31,7 +31,7 @@ interface PhotoEditorModalProps {
 }
 
 const MIN_SCALE = 1;
-const MAX_SCALE = 2.5;
+const MAX_SCALE = 2.2;
 
 function parseObjectPosition(value?: string): { x: number; y: number } {
   if (!value) return { x: 50, y: 50 };
@@ -77,6 +77,39 @@ function getPointerDistance(
   return Math.hypot(b.x - a.x, b.y - a.y);
 }
 
+function getPointerMidpoint(
+  a: { x: number; y: number },
+  b: { x: number; y: number }
+): { x: number; y: number } {
+  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+}
+
+function computeZoomTravel(
+  boxW: number,
+  boxH: number,
+  natW: number,
+  natH: number,
+  scale: number
+): { travelX: number; travelY: number } {
+  const safeW = Math.max(100, boxW);
+  const safeH = Math.max(100, boxH);
+  const imgRatio = natW > 0 && natH > 0 ? natW / natH : safeW / safeH;
+  const boxRatio = safeW / safeH;
+
+  let fittedW = safeW;
+  let fittedH = safeH;
+  if (imgRatio > boxRatio) {
+    fittedW = safeH * imgRatio;
+  } else {
+    fittedH = safeW / imgRatio;
+  }
+
+  return {
+    travelX: Math.max(0, fittedW * scale - safeW),
+    travelY: Math.max(0, fittedH * scale - safeH),
+  };
+}
+
 export function PhotoEditorModal({
   target,
   invitationId,
@@ -93,6 +126,7 @@ export function PhotoEditorModal({
     clampNumber(target.mediaStyle?.scale ?? 1, MIN_SCALE, MAX_SCALE)
   );
   const [dragging, setDragging] = useState(false);
+  const [zoomTip, setZoomTip] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
@@ -110,6 +144,12 @@ export function PhotoEditorModal({
   const pinchStartRef = useRef<{
     distance: number;
     startScale: number;
+    midX: number;
+    midY: number;
+    startPosX: number;
+    startPosY: number;
+    width: number;
+    height: number;
   } | null>(null);
   const lastTapRef = useRef<number>(0);
 
@@ -126,11 +166,13 @@ export function PhotoEditorModal({
   }, [scale]);
 
   const existingRotate = target.mediaStyle?.rotate ?? 0;
-  const previewAspectCss = (
+  const activeAspect =
     target.mediaStyle?.aspectRatio && target.mediaStyle.aspectRatio !== "auto"
       ? target.mediaStyle.aspectRatio
-      : target.recommendedAspect ?? "4/5"
-  ).replace("/", " / ");
+      : target.recommendedAspect ?? "4/5";
+  const previewAspectCss = activeAspect.replace("/", " / ");
+  const isWideAspect =
+    activeAspect === "16/9" || activeAspect === "16/10" || activeAspect === "4/3";
 
   const hasUrl = url.trim().length > 0;
 
@@ -157,6 +199,7 @@ export function PhotoEditorModal({
         MAX_SCALE
       );
       liveScaleRef.current = next;
+      if (next > 1.02) setZoomTip(false);
       setScale(next);
     };
 
@@ -171,12 +214,45 @@ export function PhotoEditorModal({
     dragRafRef.current = requestAnimationFrame(() => {
       dragRafRef.current = null;
       if (imgRef.current) {
-        imgRef.current.style.objectPosition = `${livePosRef.current.x}% ${livePosRef.current.y}%`;
+        const origin = `${livePosRef.current.x}% ${livePosRef.current.y}%`;
+        imgRef.current.style.objectPosition = origin;
+        imgRef.current.style.transformOrigin = origin;
         imgRef.current.style.transform = `scale(${liveScaleRef.current})${
           existingRotate !== 0 ? ` rotate(${existingRotate}deg)` : ""
         }`;
       }
     });
+  };
+
+  const applyPanDelta = (
+    dxPx: number,
+    dyPx: number,
+    startX: number,
+    startY: number,
+    boxW: number,
+    boxH: number,
+    activeScale: number
+  ) => {
+    const natW = imgRef.current?.naturalWidth ?? 0;
+    const natH = imgRef.current?.naturalHeight ?? 0;
+    const { travelX, travelY } = computeZoomTravel(boxW, boxH, natW, natH, activeScale);
+
+    const nextX =
+      travelX > 1
+        ? clampNumber(Math.round(startX - (dxPx / travelX) * 100), 0, 100)
+        : startX;
+    const nextY =
+      travelY > 1
+        ? clampNumber(Math.round(startY - (dyPx / travelY) * 100), 0, 100)
+        : startY;
+
+    livePosRef.current = { x: nextX, y: nextY };
+    if (
+      activeScale <= 1.02 &&
+      ((travelX <= 1 && Math.abs(dxPx) > 18) || (travelY <= 1 && Math.abs(dyPx) > 18))
+    ) {
+      setZoomTip(true);
+    }
   };
 
   const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -191,15 +267,23 @@ export function PhotoEditorModal({
     }
 
     if (pointersRef.current.size === 2) {
-      // Switch to 2-finger pinch zoom
+      // Switch seamlessly to 2-finger pinch + simultaneous pan
       dragStartRef.current = null;
       setDragging(false);
       const pts = Array.from(pointersRef.current.values());
       const dist = getPointerDistance(pts[0]!, pts[1]!);
+      const mid = getPointerMidpoint(pts[0]!, pts[1]!);
+      const rect = e.currentTarget.getBoundingClientRect();
       if (dist > 4) {
         pinchStartRef.current = {
           distance: dist,
           startScale: liveScaleRef.current,
+          midX: mid.x,
+          midY: mid.y,
+          startPosX: livePosRef.current.x,
+          startPosY: livePosRef.current.y,
+          width: Math.max(100, rect.width),
+          height: Math.max(100, rect.height),
         };
       }
       return;
@@ -213,8 +297,8 @@ export function PhotoEditorModal({
         clientY: e.clientY,
         startX: livePosRef.current.x,
         startY: livePosRef.current.y,
-        width: Math.max(120, rect.width),
-        height: Math.max(120, rect.height),
+        width: Math.max(100, rect.width),
+        height: Math.max(100, rect.height),
         startedAt: Date.now(),
         moved: false,
       };
@@ -229,18 +313,27 @@ export function PhotoEditorModal({
     if (pointersRef.current.size === 2 && pinchStartRef.current) {
       const pts = Array.from(pointersRef.current.values());
       const nextDist = getPointerDistance(pts[0]!, pts[1]!);
+      const mid = getPointerMidpoint(pts[0]!, pts[1]!);
+      const pinch = pinchStartRef.current;
+
       if (nextDist > 4) {
         const nextScale = clampNumber(
-          Number(
-            (
-              pinchStartRef.current.startScale *
-              (nextDist / pinchStartRef.current.distance)
-            ).toFixed(3)
-          ),
+          Number((pinch.startScale * (nextDist / pinch.distance)).toFixed(3)),
           MIN_SCALE,
           MAX_SCALE
         );
         liveScaleRef.current = nextScale;
+        if (nextScale > 1.02) setZoomTip(false);
+
+        applyPanDelta(
+          mid.x - pinch.midX,
+          mid.y - pinch.midY,
+          pinch.startPosX,
+          pinch.startPosY,
+          pinch.width,
+          pinch.height,
+          nextScale
+        );
         scheduleFrameSync();
         setScale(nextScale);
       }
@@ -250,19 +343,21 @@ export function PhotoEditorModal({
     const start = dragStartRef.current;
     if (!start || pointersRef.current.size !== 1) return;
 
-    if (
-      !start.moved &&
-      Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) > 5
-    ) {
+    const dx = e.clientX - start.clientX;
+    const dy = e.clientY - start.clientY;
+    if (!start.moved && Math.hypot(dx, dy) > 5) {
       start.moved = true;
     }
 
-    const sensitivity = 100 / Math.max(1, liveScaleRef.current * 0.9);
-    const dxPct = ((e.clientX - start.clientX) / start.width) * sensitivity;
-    const dyPct = ((e.clientY - start.clientY) / start.height) * sensitivity;
-    const nextX = clampNumber(Math.round(start.startX - dxPct), 0, 100);
-    const nextY = clampNumber(Math.round(start.startY - dyPct), 0, 100);
-    livePosRef.current = { x: nextX, y: nextY };
+    applyPanDelta(
+      dx,
+      dy,
+      start.startX,
+      start.startY,
+      start.width,
+      start.height,
+      liveScaleRef.current
+    );
     scheduleFrameSync();
   };
 
@@ -280,6 +375,8 @@ export function PhotoEditorModal({
 
     if (pointersRef.current.size < 2 && pinchStartRef.current) {
       pinchStartRef.current = null;
+      setPosX(livePosRef.current.x);
+      setPosY(livePosRef.current.y);
       setScale(Number(liveScaleRef.current.toFixed(2)));
     }
 
@@ -298,9 +395,10 @@ export function PhotoEditorModal({
         const now = Date.now();
         if (now - lastTapRef.current < 300) {
           lastTapRef.current = 0;
-          const nextZoom = liveScaleRef.current > 1.15 ? 1 : 1.6;
+          const nextZoom = liveScaleRef.current > 1.15 ? 1 : 1.5;
           liveScaleRef.current = nextZoom;
           setScale(nextZoom);
+          setZoomTip(false);
           if (nextZoom === 1) {
             livePosRef.current = { x: 50, y: 50 };
             setPosX(50);
@@ -335,6 +433,7 @@ export function PhotoEditorModal({
       prependCachedImageAsset(invitationId, json.asset);
       setUrl(json.asset.publicUrl);
       setImgFailed(false);
+      setZoomTip(false);
       livePosRef.current = { x: 50, y: 50 };
       liveScaleRef.current = 1;
       setPosX(50);
@@ -353,6 +452,7 @@ export function PhotoEditorModal({
   const handleReset = () => {
     livePosRef.current = { x: 50, y: 50 };
     liveScaleRef.current = 1;
+    setZoomTip(false);
     setPosX(50);
     setPosY(50);
     setScale(1);
@@ -370,6 +470,7 @@ export function PhotoEditorModal({
   };
 
   const isAdjusted = scale > 1.01 || posX !== 50 || posY !== 50;
+  const activePos = `${posX}% ${posY}%`;
   const effectiveTransform = `scale(${scale})${
     existingRotate !== 0 ? ` rotate(${existingRotate}deg)` : ""
   }`;
@@ -380,19 +481,19 @@ export function PhotoEditorModal({
       open
       onClose={onClose}
       title="Atur Foto"
-      description={`${target.label}${target.description ? ` · ${target.description}` : ""}`}
-      size="md"
-      presentation="fullscreen"
+      description={target.label}
+      size="sm"
+      presentation="center"
       enableDrag={false}
       ariaLabel={`Atur foto: ${target.label}`}
-      panelClassName="bg-[#fbf5ea] sm:!max-w-lg"
-      bodyClassName="p-4 sm:p-6"
+      panelClassName="bg-[#fbf5ea] sm:!max-w-md"
+      bodyClassName="!px-4 !py-3.5 sm:!p-5"
       footer={
-        <>
+        <div className="grid grid-cols-2 gap-2.5 w-full sm:w-auto sm:flex sm:items-center sm:justify-end">
           <button
             type="button"
             onClick={onClose}
-            className="ws-btn-secondary !min-h-[44px] !px-4 !text-xs"
+            className="ws-btn-secondary w-full sm:w-auto !min-h-[44px] !px-4 !text-xs justify-center"
           >
             Batal
           </button>
@@ -401,23 +502,27 @@ export function PhotoEditorModal({
               type="button"
               data-testid="photo-editor-save"
               onClick={handleSave}
-              className="ws-btn-primary !min-h-[44px] !px-5 !text-xs"
+              className="ws-btn-primary w-full sm:w-auto !min-h-[44px] !px-5 !text-xs justify-center"
             >
               <Check size={14} />
               <span>Simpan Foto</span>
             </button>
           )}
-        </>
+        </div>
       }
     >
-      <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ws-text-secondary)]">
-          <p className="inline-flex items-center gap-1.5">
-            <Move size={13} aria-hidden="true" />
-            <span>Geser posisi · Cubit atau gulir untuk zoom</span>
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-2 text-xs text-[var(--ws-text-secondary)]">
+          <p className="inline-flex items-center gap-1.5 min-w-0 truncate">
+            <Move size={13} className="shrink-0" aria-hidden="true" />
+            <span className="truncate">
+              {zoomTip
+                ? "Zoom sedikit untuk geser kanan-kiri"
+                : "Geser posisi · Cubit / 2× ketuk zoom"}
+            </span>
           </p>
           {hasUrl && !imgFailed && (
-            <div className="inline-flex items-center gap-2 tabular-nums">
+            <div className="inline-flex items-center gap-2 tabular-nums shrink-0">
               <span className="font-medium text-[#4a3d35]">{scale.toFixed(1)}x</span>
               {canEdit && isAdjusted && (
                 <button
@@ -432,7 +537,7 @@ export function PhotoEditorModal({
           )}
         </div>
 
-        <div className="rounded-[20px] bg-[#f4ebdc] border border-[#dcc8ad] p-3.5 sm:p-5 flex items-center justify-center">
+        <div className="rounded-[18px] bg-[#f4ebdc] border border-[#dcc8ad] p-2.5 sm:p-4 flex items-center justify-center">
           <div
             ref={canvasRef}
             data-testid="photo-editor-canvas"
@@ -441,7 +546,9 @@ export function PhotoEditorModal({
             onPointerUp={handlePointerEnd}
             onPointerCancel={handlePointerEnd}
             style={{ aspectRatio: previewAspectCss }}
-            className={`relative w-full max-w-[340px] rounded-[14px] overflow-hidden bg-[#faf4ea] border border-[#cbb495] select-none touch-none ${
+            className={`relative ${
+              isWideAspect ? "w-full max-w-[290px] sm:max-w-[330px]" : "w-[215px] sm:w-[252px] max-w-full"
+            } rounded-[12px] overflow-hidden bg-[#faf4ea] border border-[#cbb495] select-none touch-none ${
               canEdit && hasUrl && !imgFailed
                 ? dragging
                   ? "cursor-grabbing"
@@ -450,23 +557,23 @@ export function PhotoEditorModal({
             }`}
           >
             {!hasUrl ? (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-5 text-center">
-                <AtelierWreathMedallion variant="crest" className="w-20 opacity-75">
-                  <ImagePlus size={20} className="text-[#5c1f24]" aria-hidden="true" />
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 p-4 text-center">
+                <AtelierWreathMedallion variant="crest" className="w-16 opacity-75">
+                  <ImagePlus size={18} className="text-[#5c1f24]" aria-hidden="true" />
                 </AtelierWreathMedallion>
-                <div className="space-y-1 max-w-[22ch]">
-                  <p className="font-display text-base font-medium text-[#1e1512] leading-snug">
+                <div className="space-y-1 max-w-[20ch]">
+                  <p className="font-display text-sm font-medium text-[#1e1512] leading-snug">
                     Belum ada foto
                   </p>
                   <p className="text-xs text-[#6c5b50] leading-relaxed">
-                    Unggah foto baru atau pilih dari koleksi galeri di bawah.
+                    Unggah atau pilih dari galeri di bawah.
                   </p>
                 </div>
               </div>
             ) : imgFailed ? (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 p-5 text-center text-[#6c5b50]">
-                <ImagePlus size={22} className="text-[#7a4f1b]" aria-hidden="true" />
-                <p className="text-xs leading-relaxed max-w-[24ch]">
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center text-[#6c5b50]">
+                <ImagePlus size={20} className="text-[#7a4f1b]" aria-hidden="true" />
+                <p className="text-xs leading-relaxed max-w-[22ch]">
                   Foto tidak dapat dimuat. Pilih atau unggah foto lain.
                 </p>
               </div>
@@ -482,9 +589,9 @@ export function PhotoEditorModal({
                 onError={() => setImgFailed(true)}
                 style={{
                   objectFit: "cover",
-                  objectPosition: `${posX}% ${posY}%`,
+                  objectPosition: activePos,
+                  transformOrigin: activePos,
                   transform: effectiveTransform,
-                  transformOrigin: "center",
                   willChange: dragging ? "transform, object-position" : undefined,
                 }}
                 className="h-full w-full pointer-events-none select-none transition-[filter] duration-150"
@@ -531,6 +638,7 @@ export function PhotoEditorModal({
                 onOpenLibrary(url, (selectedUrl) => {
                   setUrl(selectedUrl);
                   setImgFailed(false);
+                  setZoomTip(false);
                   livePosRef.current = { x: 50, y: 50 };
                   liveScaleRef.current = 1;
                   setPosX(50);

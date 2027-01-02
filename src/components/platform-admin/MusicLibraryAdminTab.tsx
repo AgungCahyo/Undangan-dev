@@ -769,7 +769,7 @@ export function MusicLibraryAdminTab({
               <label className="block font-body text-xs font-medium text-[var(--text-primary)]">
                 {formModal.mode === "create"
                   ? "File Audio (MP3, M4A, WAV, OGG · Maks. 15 MB) *"
-                  : "Ganti File Audio (Opsional — Lirik Tetap Terjaga)"}
+                  : "Ganti File Audio (Opsional · Lirik Tetap Terjaga)"}
               </label>
               <input
                 type="file"
@@ -831,7 +831,7 @@ export function MusicLibraryAdminTab({
             {formModal.mode === "create" && (
               <div className="sm:col-span-2">
                 <label className="block font-body text-xs font-medium mb-1">
-                  Lirik Awal (Opsional — bisa disinkronkan di Studio Lirik setelah disimpan)
+                  Lirik Awal (Opsional · bisa disinkronkan di Studio Lirik setelah disimpan)
                 </label>
                 <textarea
                   rows={3}
@@ -883,17 +883,17 @@ export function MusicLibraryAdminTab({
           description="Unggah lagu pernikahan resmi pertama Anda atau sesuaikan kata kunci pencarian."
         />
       ) : (
-        <div className="border border-[var(--border)] bg-[var(--bg-elevated)] overflow-x-auto">
+        <div className="rounded-[16px] border border-[var(--border)] bg-[var(--bg-elevated)] overflow-x-auto shadow-[0_8px_24px_-16px_rgba(32,20,18,0.18)]">
           <table className="w-full text-left font-body text-sm">
             <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-xs text-[var(--text-tertiary)]">
               <tr>
-                <th className="px-4 py-3 font-medium">Lagu &amp; Artis</th>
-                <th className="px-4 py-3 font-medium">Kategori &amp; Bahasa</th>
-                <th className="px-4 py-3 font-medium">Durasi</th>
-                <th className="px-4 py-3 font-medium">Status Lagu</th>
-                <th className="px-4 py-3 font-medium">Lirik</th>
-                <th className="px-4 py-3 font-medium text-right">Dipakai</th>
-                <th className="px-4 py-3 font-medium text-right">Aksi</th>
+                <th className="px-3.5 py-3 font-medium">Lagu &amp; Artis</th>
+                <th className="px-3 py-3 font-medium">Kategori</th>
+                <th className="px-3 py-3 font-medium">Durasi</th>
+                <th className="px-3 py-3 font-medium">Status</th>
+                <th className="px-3 py-3 font-medium">Lirik</th>
+                <th className="px-3 py-3 font-medium text-right">Dipakai</th>
+                <th className="px-3.5 py-3 font-medium text-right">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-subtle)]">
@@ -904,8 +904,8 @@ export function MusicLibraryAdminTab({
 
                 return (
                   <tr key={track.id} className="hover:bg-[var(--bg-secondary)]/35">
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-3 min-w-[210px]">
+                    <td className="px-3.5 py-3">
+                      <div className="flex items-center gap-2.5 min-w-[180px]">
                         <button
                           type="button"
                           onClick={() => togglePreviewTrack(track)}
@@ -914,7 +914,7 @@ export function MusicLibraryAdminTab({
                               ? `Hentikan ${track.title}`
                               : `Putar pratinjau ${track.title}`
                           }
-                          className="relative h-10 w-10 shrink-0 border border-[var(--border)] bg-[var(--bg-secondary)] flex items-center justify-center overflow-hidden"
+                          className="relative h-10 w-10 shrink-0 rounded-lg border border-[var(--border)] bg-[var(--bg-secondary)] flex items-center justify-center overflow-hidden"
                         >
                           {showCover ? (
                             // eslint-disable-next-line @next/next/no-img-element
@@ -937,44 +937,44 @@ export function MusicLibraryAdminTab({
                           </span>
                         </button>
                         <div className="min-w-0">
-                          <p className="font-medium text-[var(--text-primary)] truncate max-w-[240px]">
+                          <p className="font-medium text-[var(--text-primary)] truncate max-w-[190px]">
                             {track.title}
                           </p>
-                          <p className="text-xs text-[var(--text-tertiary)] truncate max-w-[240px]">
+                          <p className="text-xs text-[var(--text-tertiary)] truncate max-w-[190px]">
                             {track.artist}
                           </p>
                         </div>
                       </div>
                     </td>
 
-                    <td className="px-4 py-3 whitespace-nowrap text-xs text-[var(--text-secondary)]">
+                    <td className="px-3 py-3 whitespace-nowrap text-xs text-[var(--text-secondary)]">
                       <div>{track.categoryLabel}</div>
                       <div className="text-xs text-[var(--text-tertiary)]">{track.language}</div>
                     </td>
 
-                    <td className="px-4 py-3 font-mono text-xs tabular-nums whitespace-nowrap text-[var(--text-secondary)]">
+                    <td className="px-3 py-3 font-mono text-xs tabular-nums whitespace-nowrap text-[var(--text-secondary)]">
                       {track.durationLabel}
                     </td>
 
-                    <td className="px-4 py-3 whitespace-nowrap">
+                    <td className="px-3 py-3 whitespace-nowrap">
                       <StatusText
                         tone={TRACK_STATUS_TONE[track.status]}
                         label={TRACK_STATUS_LABEL[track.status]}
                       />
                     </td>
 
-                    <td className="px-4 py-3 whitespace-nowrap">
+                    <td className="px-3 py-3 whitespace-nowrap">
                       <StatusText
                         tone={LYRICS_STATUS_TONE[track.lyricsStatus]}
                         label={LYRICS_STATUS_LABEL[track.lyricsStatus]}
                       />
                     </td>
 
-                    <td className="px-4 py-3 text-right font-mono text-xs tabular-nums whitespace-nowrap text-[var(--text-secondary)]">
+                    <td className="px-3 py-3 text-right font-mono text-xs tabular-nums whitespace-nowrap text-[var(--text-secondary)]">
                       {track.usageCount}
                     </td>
 
-                    <td className="px-4 py-3 text-right whitespace-nowrap">
+                    <td className="px-3.5 py-3 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1.5">
                         <button
                           type="button"
@@ -983,15 +983,15 @@ export function MusicLibraryAdminTab({
                             stopPreview();
                             setSyncTrackId(track.id);
                           }}
-                          className="btn-editorial-sm !min-h-[44px] sm:!min-h-[34px] !py-1 !px-3 inline-flex items-center gap-1"
+                          className="btn-editorial-sm !min-h-[44px] sm:!min-h-[34px] !py-1 !px-2.5 inline-flex items-center gap-1"
                         >
                           <ListMusic size={12} />
-                          Studio Lirik
+                          Lirik
                         </button>
                         <button
                           type="button"
                           onClick={() => openEditModal(track)}
-                          className="btn-editorial-sm !min-h-[44px] sm:!min-h-[34px] !py-1 !px-3 inline-flex items-center gap-1"
+                          className="btn-editorial-sm !min-h-[44px] sm:!min-h-[34px] !py-1 !px-2.5 inline-flex items-center gap-1"
                         >
                           <Edit3 size={12} />
                           Ubah
@@ -1000,7 +1000,7 @@ export function MusicLibraryAdminTab({
                           type="button"
                           disabled={busyId === track.id}
                           onClick={() => void handleToggleTrackStatus(track)}
-                          className="btn-editorial-sm !min-h-[44px] sm:!min-h-[34px] !py-1 !px-3"
+                          className="btn-editorial-sm !min-h-[44px] sm:!min-h-[34px] !py-1 !px-2.5"
                         >
                           {track.status === "published" ? "Nonaktifkan" : "Terbitkan"}
                         </button>
@@ -1009,7 +1009,7 @@ export function MusicLibraryAdminTab({
                           disabled={busyId === track.id}
                           onClick={() => setConfirmDeleteTrack(track)}
                           aria-label={`Hapus ${track.title}`}
-                          className="min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] px-2 inline-flex items-center justify-center border border-[var(--border)] text-[var(--text-tertiary)] hover:text-red-700 hover:border-red-300"
+                          className="min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] px-2 rounded-full inline-flex items-center justify-center border border-[var(--border)] text-[var(--text-tertiary)] hover:text-red-700 hover:border-red-300 transition-colors"
                         >
                           <Trash2 size={13} />
                         </button>
@@ -1028,7 +1028,7 @@ export function MusicLibraryAdminTab({
         title={`Hapus "${confirmDeleteTrack?.title ?? ""}"?`}
         description={
           confirmDeleteTrack && confirmDeleteTrack.usageCount > 0
-            ? `Lagu ini sedang digunakan oleh ${confirmDeleteTrack.usageCount} undangan. Penghapusan akan ditolak otomatis agar undangan aktif tetap aman—pertimbangkan menonaktifkannya.`
+            ? `Lagu ini sedang digunakan oleh ${confirmDeleteTrack.usageCount} undangan. Penghapusan akan ditolak otomatis agar undangan aktif tetap aman. Pertimbangkan menonaktifkannya.`
             : "File audio, cover, dan data lirik akan dihapus permanen dari Music Library."
         }
         confirmLabel="Hapus Lagu"

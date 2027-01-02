@@ -319,7 +319,7 @@ export function ReconciliationAdminTab() {
                   {anomalies.activeEntitlementsWithUnpaidOrder.map((item) => (
                     <tr key={item.entitlementId}>
                       <td className="px-4 py-2.5 font-mono">{item.packageCode}</td>
-                      <td className="px-4 py-2.5 font-mono">{item.orderCode ?? item.sourceOrderId ?? "—"}</td>
+                      <td className="px-4 py-2.5 font-mono">{item.orderCode ?? item.sourceOrderId ?? "-"}</td>
                       <td className="px-4 py-2.5">{item.orderStatus ?? "tidak ditemukan"}</td>
                     </tr>
                   ))}

@@ -173,13 +173,13 @@ export function ResellerInvitationCard({
   }, [menuOpen]);
 
   return (
-    <article className="ws-card p-4 sm:p-5 flex flex-col gap-3.5 transition-shadow hover:shadow-[0_2px_6px_rgba(36,30,26,0.06),0_10px_24px_rgba(36,30,26,0.05)]">
+    <article className="ws-card-elevated p-4 sm:p-5 flex flex-col gap-3.5 transition-all duration-200 hover:-translate-y-0.5">
       {/* Top row: Thumbnail + Title & Inline Metadata + Status */}
       <div className="flex items-start gap-3.5 min-w-0">
         <button
           type="button"
           onClick={() => onOpenDetail(inv)}
-          className="shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ws-accent)] rounded-[12px]"
+          className="shrink-0 p-1 rounded-[14px] bg-[#faf3e8] border border-[var(--ws-border)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ws-accent)]"
           aria-label={`Buka detail ${inv.title}`}
         >
           <InvitationThumbnail title={inv.title} preview={inv.preview} />
@@ -192,7 +192,7 @@ export function ResellerInvitationCard({
               onClick={() => onOpenDetail(inv)}
               className="text-left min-w-0 group"
             >
-              <h3 className="text-[15px] sm:text-base font-semibold leading-snug text-[var(--ws-text)] group-hover:text-[var(--ws-primary)] transition-colors line-clamp-2">
+              <h3 className="font-display text-lg sm:text-xl font-medium leading-snug text-[var(--ws-text)] group-hover:text-[var(--ws-primary)] transition-colors line-clamp-2">
                 {inv.title}
               </h3>
             </button>

@@ -578,7 +578,7 @@ export function BuilderPersonalizationStep({
               <LayoutTemplate size={17} />
             </span>
             <div className="min-w-0">
-              <p className="text-[11px] text-[var(--ws-text-muted)]">
+              <p className="text-xs text-[var(--ws-text-muted)]">
                 Desain undangan aktif
               </p>
               <h3 className="text-lg sm:text-xl font-semibold text-[var(--ws-text)] leading-snug">
@@ -680,7 +680,7 @@ export function BuilderPersonalizationStep({
           {/* Current Active Song Banner */}
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] px-3.5 py-2.5">
             <div className="min-w-0">
-              <p className="text-[11px] text-[var(--ws-text-muted)]">
+              <p className="text-xs text-[var(--ws-text-muted)]">
                 Lagu terpilih saat ini
               </p>
               <p className="text-sm font-semibold text-[var(--ws-text)] truncate">
@@ -745,7 +745,7 @@ export function BuilderPersonalizationStep({
                 return (
                   <div
                     key={track.id}
-                    className={`rounded-2xl border p-3 flex flex-col justify-between gap-3 bg-[var(--ws-surface)] transition-colors ${
+                    className={`rounded-[10px] border p-3 flex flex-col justify-between gap-3 bg-[var(--ws-surface)] transition-colors ${
                       selected
                         ? "border-[var(--ws-primary)] ring-2 ring-[var(--ws-primary)]/15"
                         : "border-[var(--ws-border-subtle)]"
@@ -763,11 +763,11 @@ export function BuilderPersonalizationStep({
                       <p className="text-xs font-semibold text-[var(--ws-text)]">
                         {track.title}
                       </p>
-                      <p className="text-[11px] text-[var(--ws-text-muted)] tabular-nums">
+                      <p className="text-xs text-[var(--ws-text-muted)] tabular-nums">
                         {track.mood} · {track.durationLabel}
                       </p>
                       {track.hasSyncedLyrics && (
-                        <p className="text-[11px] text-[var(--accent-text)] font-medium">
+                        <p className="text-xs text-[var(--accent-text)] font-medium">
                           Mendukung Lirik Tersinkron
                         </p>
                       )}
@@ -801,12 +801,12 @@ export function BuilderPersonalizationStep({
             </div>
           ) : (
             <div className="space-y-3">
-              <div className="rounded-2xl border border-dashed border-[var(--ws-border)] bg-[var(--ws-surface)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="rounded-[10px] border border-dashed border-[var(--ws-border)] bg-[var(--ws-surface)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="space-y-0.5">
                   <p className="text-xs font-semibold text-[var(--ws-text)]">
                     Unggah Berkas MP3 / M4A (Maks. 10 MB)
                   </p>
-                  <p className="text-[11px] text-[var(--ws-text-muted)]">
+                  <p className="text-xs text-[var(--ws-text-muted)]">
                     {CUSTOM_AUDIO_RIGHTS_NOTICE}
                   </p>
                 </div>
@@ -860,7 +860,7 @@ export function BuilderPersonalizationStep({
                             <button
                               type="button"
                               onClick={() => toggleSamplePreview(asset.publicUrl)}
-                              className="min-h-[34px] px-2.5 rounded-lg border border-[var(--ws-border)] bg-[var(--ws-canvas)] text-[11px] text-[var(--ws-text)]"
+                              className="min-h-[34px] px-2.5 rounded-lg border border-[var(--ws-border)] bg-[var(--ws-canvas)] text-xs text-[var(--ws-text)]"
                             >
                               {previewingSrc === asset.publicUrl ? "Stop" : "Putar"}
                             </button>
@@ -868,7 +868,7 @@ export function BuilderPersonalizationStep({
                               type="button"
                               disabled={!canEdit}
                               onClick={() => selectCustomAudio(asset)}
-                              className={`min-h-[34px] px-3 rounded-lg text-[11px] font-semibold border ${
+                              className={`min-h-[34px] px-3 rounded-lg text-xs font-semibold border ${
                                 active
                                   ? "border-[var(--ws-primary)] bg-[var(--ws-primary)] text-white"
                                   : "border-[var(--ws-border)] bg-[var(--ws-canvas)] text-[var(--ws-text)]"
@@ -971,7 +971,7 @@ export function BuilderPersonalizationStep({
                   Ulangi lagu terus-menerus
                 </label>
                 <div className="space-y-1">
-                  <div className="flex justify-between text-[11px] text-[var(--ws-text-secondary)] tabular-nums">
+                  <div className="flex justify-between text-xs text-[var(--ws-text-secondary)] tabular-nums">
                     <span>Volume</span>
                     <span>{Math.round((doc.audio.volume ?? 0.75) * 100)}%</span>
                   </div>
@@ -1077,7 +1077,7 @@ export function BuilderPersonalizationStep({
         >
           <div className="grid gap-3 sm:grid-cols-2 items-end">
             <div className="rounded-xl border border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] px-3.5 py-2.5">
-              <p className="text-[11px] text-[var(--ws-text-muted)]">
+              <p className="text-xs text-[var(--ws-text-muted)]">
                 Target tanggal utama
               </p>
               <p className="text-xs font-semibold text-[var(--ws-text)] mt-0.5">
@@ -1154,10 +1154,10 @@ export function BuilderPersonalizationStep({
             />
             {!photoBoothEntitled && (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] px-3.5 py-2.5">
-                <p className="text-[11px] text-[var(--ws-text-secondary)] leading-relaxed">
+                <p className="text-xs text-[var(--ws-text-secondary)] leading-relaxed">
                   {isResellerWorkspace
-                    ? "Fitur ini adalah layanan tambahan opsional. Aktifkan langsung dengan saldo poin reseller di halaman publikasi undangan ini — tanpa kehilangan perubahan draft."
-                    : "Fitur ini adalah layanan tambahan opsional yang mengikuti masa aktif undangan. Aktifkan langsung di halaman publikasi undangan ini — pilihan Anda ikut terbawa."}
+                    ? "Fitur ini adalah layanan tambahan opsional. Aktifkan langsung dengan saldo poin reseller di halaman publikasi undangan ini · tanpa kehilangan perubahan draft."
+                    : "Fitur ini adalah layanan tambahan opsional yang mengikuti masa aktif undangan. Aktifkan langsung di halaman publikasi undangan ini · pilihan Anda ikut terbawa."}
                 </p>
                 <Link
                   href={`/dashboard/${encodeURIComponent(invitationId)}/publish?addon=photobooth`}

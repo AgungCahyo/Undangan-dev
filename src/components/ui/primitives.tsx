@@ -128,12 +128,14 @@ export function InlineFeedback({
           ? MOTION_REDUCED_TRANSITION
           : { duration: MOTION_DURATION.fast, ease: MOTION_EASE.standard }
       }
-      className={`rounded-[var(--radius-control)] border px-4 py-3 flex items-start justify-between gap-3 font-body text-xs sm:text-sm ${palette} ${className}`}
+      className={`rounded-[14px] border px-4 py-3.5 flex items-start justify-between gap-3 font-body text-xs sm:text-sm shadow-[0_2px_10px_-6px_rgba(30,21,18,0.14)] ${palette} ${className}`}
     >
       <div className="flex items-start gap-2.5 min-w-0">
-        <Icon size={16} strokeWidth={1.8} aria-hidden="true" className="mt-0.5 shrink-0" />
-        <div className="space-y-2 min-w-0">
-          <p className="leading-relaxed">{message}</p>
+        <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/70">
+          <Icon size={14} strokeWidth={2} aria-hidden="true" />
+        </span>
+        <div className="space-y-2 min-w-0 pt-0.5">
+          <p className="leading-relaxed font-medium">{message}</p>
           {action ? <div>{action}</div> : null}
         </div>
       </div>
@@ -142,7 +144,7 @@ export function InlineFeedback({
           type="button"
           onClick={onDismiss}
           aria-label="Tutup pemberitahuan"
-          className="shrink-0 min-h-[44px] min-w-[44px] inline-flex items-center justify-center -mr-2 -mt-2 opacity-75 hover:opacity-100 transition-opacity active:scale-95"
+          className="shrink-0 min-h-[44px] min-w-[44px] rounded-full inline-flex items-center justify-center -mr-2 -mt-2 opacity-75 hover:opacity-100 hover:bg-black/5 transition-all active:scale-95"
         >
           <X size={14} aria-hidden="true" />
         </button>
@@ -151,7 +153,7 @@ export function InlineFeedback({
   );
 }
 
-/* ── Editorial Empty State with Actionable Next Step ── */
+/* ── Atelier Empty State Stationery Card with Actionable Next Step ── */
 export function EmptyState({
   eyebrow,
   title,
@@ -175,13 +177,25 @@ export function EmptyState({
           ? MOTION_REDUCED_TRANSITION
           : { duration: MOTION_DURATION.base, ease: MOTION_EASE.emphasis }
       }
-      className={`rounded-2xl border border-dashed border-[var(--border)] bg-[var(--bg-elevated)] px-5 py-8 sm:px-6 sm:py-12 text-center space-y-2.5 sm:space-y-3 ${className}`}
+      className={`rounded-[20px] border border-[var(--border)] bg-[#fffdf9] kn-paper-grain px-6 py-12 sm:px-10 sm:py-16 text-center space-y-3.5 shadow-[0_2px_6px_rgba(30,21,18,0.04),0_16px_38px_-22px_rgba(30,21,18,0.22)] ${className}`}
     >
-      {eyebrow ? <p className="text-xs font-medium text-[var(--accent-text)]">{eyebrow}</p> : null}
-      <h3 className="text-lg sm:text-xl font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
+      <div
+        aria-hidden="true"
+        className="mx-auto h-12 w-12 rounded-full bg-[var(--ws-soft,#eee1cc)] border border-[var(--border)] flex items-center justify-center"
+      >
+        <span className="font-display italic text-xl leading-none text-[var(--ws-primary,#5c1f24)]">
+          K
+        </span>
+      </div>
+      {eyebrow ? (
+        <p className="font-body text-xs font-semibold tracking-[0.08em] uppercase text-[var(--accent-text)]">
+          {eyebrow}
+        </p>
+      ) : null}
+      <h3 className="font-display text-2xl sm:text-[30px] font-medium tracking-[-0.02em] text-[var(--text-primary)] leading-tight">
         {title}
       </h3>
-      <p className="text-sm text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed">
+      <p className="font-body text-sm text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed">
         {description}
       </p>
       {action ? <div className="pt-2 flex flex-wrap justify-center gap-3">{action}</div> : null}
@@ -545,11 +559,11 @@ export function ModalDialog({
               isFullscreen ? "max-w-none h-full rounded-none border-0" : MODAL_WIDTH[size]
             } ${
               isSheet
-                ? "rounded-t-[24px] border-t border-x border-[var(--border)] transition-[max-height,height] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                ? "rounded-t-[26px] border-t border-x border-[var(--ws-border,var(--border))] transition-[max-height,height] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
                 : isFullscreen
                   ? ""
-                  : "rounded-2xl border border-[var(--border)]"
-            } bg-[var(--bg-elevated)] flex flex-col overflow-hidden shadow-[0_24px_64px_-24px_rgba(24,18,12,0.38)] focus:outline-none ${
+                  : "rounded-[20px] border border-[var(--ws-border,var(--border))]"
+            } bg-[#fffdf9] flex flex-col overflow-hidden shadow-[0_28px_72px_-24px_rgba(26,18,16,0.45)] focus:outline-none ${
               draggingHandle ? "!transition-none" : ""
             } ${panelClassName}`}
           >
@@ -571,44 +585,46 @@ export function ModalDialog({
                     cycleSnapPoint(idx >= sortedSnaps.length - 1 ? -1 : 1);
                   }
                 }}
-                className="shrink-0 w-full min-h-[28px] pt-2.5 pb-1.5 flex items-center justify-center touch-none select-none cursor-grab active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)]"
+                className="shrink-0 w-full min-h-[28px] pt-2.5 pb-1.5 flex items-center justify-center touch-none select-none cursor-grab active:cursor-grabbing bg-[#faf3e8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)]"
               >
                 <span
                   aria-hidden="true"
                   className={`h-1.5 w-11 rounded-full transition-colors ${
-                    draggingHandle ? "bg-[var(--accent)]" : "bg-[var(--border)]"
+                    draggingHandle ? "bg-[var(--ws-primary,#5c1f24)]" : "bg-[#cfbba1]"
                   }`}
                 />
               </div>
             ) : isSheet ? (
-              <div className="shrink-0 w-full pt-2.5 pb-1 flex justify-center" aria-hidden="true">
-                <span className="h-1 w-10 rounded-full bg-[var(--border)]" />
+              <div className="shrink-0 w-full pt-2.5 pb-1 flex justify-center bg-[#faf3e8]" aria-hidden="true">
+                <span className="h-1 w-10 rounded-full bg-[#cfbba1]" />
               </div>
             ) : null}
 
             <div
-              className={`shrink-0 flex items-start justify-between gap-4 px-5 ${
+              className={`shrink-0 flex items-start justify-between gap-4 px-5 bg-[#faf3e8] ${
                 isSheet ? "pt-1.5" : isFullscreen ? "pt-[max(1rem,env(safe-area-inset-top))]" : "pt-5 sm:pt-6"
               } sm:px-6 ${
                 children || footer
-                  ? "pb-4 border-b border-[var(--border-subtle)]"
+                  ? "pb-4 border-b border-[var(--ws-border-subtle,var(--border-subtle))]"
                   : "pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-6"
               }`}
             >
               <div className="space-y-1 min-w-0">
                 {eyebrow ? (
-                  <p className="text-xs font-medium text-[var(--accent-text)]">{eyebrow}</p>
+                  <p className="text-xs font-semibold uppercase tracking-[0.07em] text-[var(--accent-text)]">
+                    {eyebrow}
+                  </p>
                 ) : null}
                 <h2
                   id={titleId}
-                  className="text-xl font-semibold tracking-[-0.015em] text-[var(--text-primary)] leading-tight"
+                  className="font-display text-2xl font-medium tracking-[-0.02em] text-[var(--ws-text,var(--text-primary))] leading-tight"
                 >
                   {title}
                 </h2>
                 {description ? (
                   <p
                     id={descId}
-                    className="text-sm text-[var(--text-secondary)] leading-relaxed"
+                    className="text-sm text-[var(--ws-text-secondary,var(--text-secondary))] leading-relaxed"
                   >
                     {description}
                   </p>
@@ -620,9 +636,9 @@ export function ModalDialog({
                   type="button"
                   onClick={onClose}
                   aria-label="Tutup dialog"
-                  className="shrink-0 min-h-[44px] min-w-[44px] rounded-[11px] inline-flex items-center justify-center -mr-2 -mt-1 text-[var(--text-tertiary)] hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)] transition-all active:scale-95"
+                  className="shrink-0 min-h-[44px] min-w-[44px] rounded-full inline-flex items-center justify-center -mr-2 -mt-1 border border-[var(--ws-border,var(--border))] bg-[#fffdf9] text-[var(--ws-text-secondary,var(--text-tertiary))] hover:bg-[var(--ws-soft,#eee1cc)] hover:text-[var(--ws-text,var(--text-primary))] transition-all active:scale-95"
                 >
-                  <X size={18} aria-hidden="true" />
+                  <X size={17} aria-hidden="true" />
                 </button>
               ) : null}
             </div>
@@ -640,7 +656,7 @@ export function ModalDialog({
             ) : null}
 
             {footer ? (
-              <div className="shrink-0 flex flex-col-reverse sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-end gap-2.5 px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-3.5 sm:pb-6 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
+              <div className="shrink-0 flex flex-col-reverse sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-end gap-2.5 px-5 pt-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-4 sm:pb-5 border-t border-[var(--ws-border-subtle,var(--border-subtle))] bg-[#faf3e8]">
                 {footer}
               </div>
             ) : null}
@@ -694,7 +710,7 @@ export function ConfirmDialog({
               type="button"
               disabled={busy}
               onClick={onCancel}
-              className="rounded-[var(--radius-control)] px-4 py-2 font-body text-sm font-medium border border-[var(--border)] text-[var(--text-primary)] hover:border-[var(--text-secondary)] disabled:opacity-50 min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center whitespace-normal text-center transition-all active:scale-[0.985]"
+              className="ws-btn-secondary w-full sm:w-auto whitespace-normal text-center"
             >
               {cancelLabel}
             </button>
@@ -703,10 +719,10 @@ export function ConfirmDialog({
             type="button"
             disabled={busy}
             onClick={onConfirm}
-            className={`rounded-[var(--radius-control)] px-5 py-2 font-body text-sm font-medium disabled:opacity-50 min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center whitespace-normal text-center transition-all active:scale-[0.985] ${
+            className={`rounded-full px-5 py-2.5 font-body text-sm font-semibold disabled:opacity-50 min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center whitespace-normal text-center transition-all active:scale-[0.98] ${
               destructive
-                ? "bg-[var(--status-error)] text-white border border-[var(--status-error)] hover:opacity-90"
-                : "bg-[var(--text-primary)] text-[var(--bg-primary)] border border-[var(--text-primary)] hover:opacity-90"
+                ? "bg-[var(--status-error)] text-white border border-[var(--status-error)] hover:opacity-90 shadow-[0_8px_18px_-10px_rgba(153,27,27,0.55)]"
+                : "ws-btn-primary"
             }`}
           >
             {busy ? "Memproses..." : confirmLabel}
@@ -755,12 +771,12 @@ export function FlowProgressStepper({
                     : { scale: isCurrent ? 1.06 : 1 }
                 }
                 transition={MOTION_SPRING.control}
-                className={`h-6 w-6 shrink-0 inline-flex items-center justify-center rounded-full border font-body text-xs tabular-nums transition-colors ${
+                className={`h-7 w-7 shrink-0 inline-flex items-center justify-center rounded-full border font-body text-xs tabular-nums transition-colors ${
                   isDone
-                    ? "border-[var(--accent-text)] bg-[var(--accent-text)] text-white"
+                    ? "border-[#193229] bg-[#193229] text-[#f8f2e7]"
                     : isCurrent
-                      ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
-                      : "border-[var(--border)] text-[var(--text-tertiary)]"
+                      ? "border-[#5c1f24] bg-[#5c1f24] text-[#fdf8f1] font-semibold ring-4 ring-[#e8c67c]/35"
+                      : "border-[var(--border)] bg-[#fffdf9] text-[var(--text-tertiary)]"
                 }`}
               >
                 <AnimatePresence mode="wait" initial={false}>
@@ -957,25 +973,25 @@ export function WorkspacePageSkeleton({
 }) {
   return (
     <div
-      className="kn-workspace min-h-screen md:pl-[248px]"
+      className="kn-workspace min-h-screen md:pl-[252px]"
       aria-busy="true"
       aria-label="Memuat halaman"
     >
-      <div className="hidden md:flex md:fixed md:inset-y-0 md:left-0 md:w-[248px] flex-col bg-[var(--ws-surface)] border-r border-[var(--ws-border-subtle)] p-5 gap-6">
+      <div className="hidden md:flex md:fixed md:inset-y-0 md:left-0 md:w-[252px] flex-col bg-[#193229] border-r border-[#27473b] p-5 gap-6">
         <div className="space-y-2">
-          <div className="h-6 w-28 rounded-md kn-skeleton bg-[var(--ws-soft)]" />
-          <div className="h-3 w-20 rounded-md kn-skeleton bg-[var(--ws-canvas)]" />
+          <div className="h-7 w-32 rounded-md kn-skeleton bg-white/10" />
+          <div className="h-3 w-20 rounded-md kn-skeleton bg-white/5" />
         </div>
         <div className="space-y-2.5 flex-1">
-          <div className="h-10 w-full rounded-[11px] kn-skeleton bg-[var(--ws-soft)]" />
-          <div className="h-10 w-full rounded-[11px] kn-skeleton bg-[var(--ws-canvas)]" />
-          <div className="h-10 w-full rounded-[11px] kn-skeleton bg-[var(--ws-canvas)]" />
-          <div className="h-10 w-full rounded-[11px] kn-skeleton bg-[var(--ws-canvas)]" />
+          <div className="h-11 w-full rounded-full kn-skeleton bg-white/15" />
+          <div className="h-11 w-full rounded-full kn-skeleton bg-white/5" />
+          <div className="h-11 w-full rounded-full kn-skeleton bg-white/5" />
+          <div className="h-11 w-full rounded-full kn-skeleton bg-white/5" />
         </div>
       </div>
-      <div className="md:hidden h-14 border-b border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] px-4 flex items-center justify-between">
-        <div className="h-5 w-24 rounded-md kn-skeleton bg-[var(--ws-soft)]" />
-        <div className="h-9 w-14 rounded-[10px] kn-skeleton bg-[var(--ws-soft)]" />
+      <div className="md:hidden h-14 border-b border-[#27473b] bg-[#193229] px-4 flex items-center justify-between">
+        <div className="h-5 w-24 rounded-md kn-skeleton bg-white/15" />
+        <div className="h-9 w-14 rounded-full kn-skeleton bg-white/15" />
       </div>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
         <div className="space-y-2">
@@ -1009,7 +1025,7 @@ export function WorkspacePageSkeleton({
 export function LoadingRows({ rows = 4 }: { rows?: number }) {
   return (
     <div
-      className="rounded-2xl divide-y divide-[var(--border-subtle)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
+      className="rounded-[12px] divide-y divide-[var(--border-subtle)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
       aria-busy="true"
       aria-label="Memuat data"
     >
@@ -1039,12 +1055,14 @@ export function SectionBlockHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
+    <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-border,var(--border-subtle))] pb-4">
       <div className="space-y-1 max-w-2xl">
         {eyebrow ? (
-          <p className="text-xs font-medium text-[var(--accent-text)]">{eyebrow}</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.07em] text-[var(--accent-text)]">
+            {eyebrow}
+          </p>
         ) : null}
-        <h2 className="text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
+        <h2 className="font-display text-2xl sm:text-[26px] font-medium tracking-[-0.02em] text-[var(--text-primary)] leading-tight">
           {title}
         </h2>
         {description ? (

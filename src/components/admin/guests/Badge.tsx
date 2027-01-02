@@ -13,7 +13,7 @@ const BADGE_TONES = {
 export function Badge({ tone, children }: { tone: keyof typeof BADGE_TONES; children: ReactNode }) {
   return (
     <span
-      className={`inline-block px-2 py-0.5 text-[10px] uppercase tracking-wider font-body whitespace-nowrap ${BADGE_TONES[tone]}`}
+      className={`inline-block px-2 py-0.5 text-xs uppercase tracking-wider font-body whitespace-nowrap ${BADGE_TONES[tone]}`}
     >
       {children}
     </span>

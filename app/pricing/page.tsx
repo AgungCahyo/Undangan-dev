@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Check, ArrowRight } from "lucide-react";
 import { PublicHeader } from "@/src/components/public/PublicHeader";
 import { PublicFooter } from "@/src/components/public/PublicFooter";
+import { PricingComparisonAccordion } from "@/src/components/public/PricingComparisonAccordion";
 import { listActivePackages } from "@/src/modules/billing/supabase-billing";
 import {
   formatIdr,
@@ -15,7 +16,7 @@ import { BRAND_META_SUFFIX, BRAND_NAME } from "@/src/config/brand";
 
 export const dynamic = "force-dynamic";
 
-const pricingTitle = `Harga & Paket — ${BRAND_META_SUFFIX}`;
+const pricingTitle = `Harga & Paket | ${BRAND_META_SUFFIX}`;
 const pricingDescription = `Bandingkan paket dan layanan tambahan undangan pernikahan digital ${BRAND_NAME}. Mulai susun gratis, lalu terbitkan saat undangan siap dibagikan.`;
 
 export const metadata: Metadata = {
@@ -76,182 +77,127 @@ const FEATURE_ROWS: ReadonlyArray<{
   { key: "photoWall", label: "Layar PhotoWall langsung di lokasi acara (tambahan)" },
 ];
 
-function PlanLedger({ pkg }: { pkg: PackageCatalogItem }) {
+const ADDON_ARTWORKS: Record<string, string> = {
+  "addon-photobooth": "/images/templates/celebration-party-toast.webp",
+  "addon-photowall": "/images/templates/celebration-cake.webp",
+  "addon-photobooth-bundle": "/images/templates/celebration-bouquet.webp",
+  "renewal-12m": "/images/templates/riviera-sun-emblem.webp",
+};
+
+function KeepsakeTicketPlan({ pkg }: { pkg: PackageCatalogItem }) {
   const isFree = pkg.priceIdr <= 0;
-  const ctaHref = "/templates";
-  const ctaLabel = isFree ? "Mulai Buat Gratis" : `Pilih ${pkg.name}`;
+  const savings = isFree ? null : getCompareAtSavings(pkg.priceIdr, pkg.compareAtPriceIdr);
 
-  const highlights = isFree
-    ? [
-        "Buat banyak draft undangan gratis",
-        "Ubah teks, foto, musik, lirik & desain sepuasnya",
-        "Pratinjau tampilan tamu sebelum membayar",
-      ]
-    : [
-        "Jumlah tamu & tautan tamu tidak dibatasi",
-        "Bebas edit konten, foto & ganti desain selama masa aktif",
-        ...FEATURE_ROWS.filter(
-          (row) => row.alwaysIncluded || Boolean(pkg.entitlements[row.key])
-        ).map((row) => row.label),
-      ];
+  const highlights = [
+    "Jumlah tamu & tautan WhatsApp tidak dibatasi",
+    "Bebas edit konten, foto & ganti desain selama masa aktif",
+    ...FEATURE_ROWS.filter(
+      (row) => row.alwaysIncluded || Boolean(pkg.entitlements[row.key])
+    ).map((row) => row.label),
+  ];
 
   return (
-    <article
-      className={`ws-card min-w-0 flex flex-col p-5 md:p-8 ${
-        pkg.isFeatured ? "border-[var(--ws-primary)]/30" : ""
-      }`}
-    >
-      <div className="space-y-2 pb-4 sm:pb-5 border-b border-[var(--ws-border-subtle)]">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[var(--ws-text)] min-w-0">
-            {pkg.name}
-          </h2>
-          {pkg.isFeatured && (
-            <span className="text-xs font-medium text-[var(--accent-text)]">
-              Rekomendasi
-            </span>
-          )}
-        </div>
-        <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed sm:min-h-[42px]">
-          {pkg.tagline}
-        </p>
-      </div>
-
-      <div className="py-4 sm:py-6 border-b border-[var(--ws-border-subtle)] flex flex-wrap items-baseline justify-between gap-4">
-        <div>
-          {(() => {
-            const savings = isFree
-              ? null
-              : getCompareAtSavings(pkg.priceIdr, pkg.compareAtPriceIdr);
-            return savings ? (
-              <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                <span className="text-sm text-[var(--ws-text-muted)] line-through tabular-nums">
-                  {formatIdr(savings.compareAtIdr)}
-                </span>
-                <span className="text-xs font-semibold text-[var(--status-success)] tabular-nums">
-                  Hemat {savings.percentOff}%
-                </span>
-              </div>
-            ) : null;
-          })()}
-          <p className="text-3xl sm:text-4xl font-semibold tracking-[-0.025em] text-[var(--ws-text)] tabular-nums leading-none">
-            {formatIdr(pkg.priceIdr)}
-          </p>
-          <p className="text-xs text-[var(--ws-text-muted)] mt-2">
-            {isFree
-              ? "Tanpa biaya · bayar per undangan saat siap terbit"
-              : getBillingCycleLabel(pkg.billingCycle, pkg.kind, pkg.code)}
-          </p>
-        </div>
-
-        <dl className="flex items-center gap-5 text-xs text-[var(--ws-text-secondary)] tabular-nums">
-          <div>
-            <dt className="text-xs text-[var(--ws-text-muted)]">Masa Aktif</dt>
-            <dd className="text-base font-semibold text-[var(--ws-text)] mt-0.5">
-              {isFree ? "Draft" : "12 bln"}
-            </dd>
+    <article className="relative rounded-[22px] bg-[#fffdf9] text-[#1e1512] border border-[#dfcfba] kn-print-shadow overflow-hidden">
+      <div className="p-6 sm:p-9 grid gap-8 md:grid-cols-12 items-start">
+        <div className="md:col-span-7 space-y-5">
+          <div className="space-y-1.5">
+            <p className="ed-kicker text-[var(--ed-primary)]">Rekomendasi Utama · Sekali Bayar</p>
+            <h2 className="font-display text-3xl sm:text-5xl text-[var(--ed-ink)] leading-tight">
+              {pkg.name}
+            </h2>
+            <p className="text-sm sm:text-[15px] text-[var(--ed-ink-soft)] leading-relaxed max-w-lg">
+              {pkg.tagline}
+            </p>
           </div>
-          <div className="border-l border-[var(--ws-border-subtle)] pl-5">
-            <dt className="text-xs text-[var(--ws-text-muted)]">Media</dt>
-            <dd className="text-base font-semibold text-[var(--ws-text)] mt-0.5">
-              {pkg.entitlements.maxStorageMb ?? 25} MB
-            </dd>
+
+          <ul className="grid sm:grid-cols-2 gap-3 pt-2">
+            {highlights.slice(0, 8).map((label) => (
+              <li key={label} className="flex items-start gap-2.5 text-sm text-[var(--ed-ink)]">
+                <Check
+                  size={16}
+                  strokeWidth={2.2}
+                  className="mt-0.5 shrink-0 text-[var(--ed-forest)]"
+                  aria-hidden="true"
+                />
+                <span>{label}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="md:col-span-5 rounded-[16px] bg-[var(--ed-linen)] border border-[#dccab0] p-6 space-y-5">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              {savings ? (
+                <div className="flex flex-wrap items-center gap-2 mb-1">
+                  <span className="text-sm text-[var(--ed-ink-muted)] line-through tabular-nums">
+                    {formatIdr(savings.compareAtIdr)}
+                  </span>
+                  <span className="text-xs font-semibold text-[var(--ed-forest)] tabular-nums">
+                    Hemat {savings.percentOff}%
+                  </span>
+                </div>
+              ) : null}
+              <p className="font-display text-4xl sm:text-5xl text-[var(--ed-primary)] tabular-nums leading-none">
+                {formatIdr(pkg.priceIdr)}
+              </p>
+              <p className="text-xs text-[var(--ed-ink-muted)] mt-2">
+                {getBillingCycleLabel(pkg.billingCycle, pkg.kind, pkg.code)}
+              </p>
+            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/templates/letter-wax-seal.webp"
+              alt=""
+              aria-hidden="true"
+              width={56}
+              height={56}
+              className="w-12 h-12 object-contain shrink-0 -rotate-12"
+            />
           </div>
-        </dl>
-      </div>
 
-      <div className="py-4 sm:py-6 space-y-3 sm:space-y-4 flex-1">
-        <ul className="space-y-2.5 sm:space-y-3">
-          {highlights.slice(0, 7).map((label) => (
-            <li
-              key={label}
-              className="flex items-start gap-2.5 text-sm text-[var(--ws-text)]"
-            >
-              <Check
-                size={15}
-                strokeWidth={2}
-                className="mt-0.5 shrink-0 text-[var(--ws-accent)]"
-                aria-hidden="true"
-              />
-              <span>{label}</span>
-            </li>
-          ))}
-        </ul>
-        <a
-          href="#detail-fitur"
-          className="inline-flex items-center min-h-[44px] sm:min-h-[36px] text-xs font-medium text-[var(--ws-text-muted)] underline underline-offset-4 hover:text-[var(--ws-text)]"
-        >
-          Lihat detail perbandingan
-        </a>
-      </div>
+          <dl className="grid grid-cols-2 gap-3 pt-4 border-t border-dashed border-[#c8b39a] text-xs tabular-nums">
+            <div>
+              <dt className="text-[var(--ed-ink-muted)]">Masa Aktif</dt>
+              <dd className="font-display text-xl text-[var(--ed-ink)] mt-0.5">12 bulan</dd>
+            </div>
+            <div>
+              <dt className="text-[var(--ed-ink-muted)]">Ruang Media</dt>
+              <dd className="font-display text-xl text-[var(--ed-ink)] mt-0.5">
+                {pkg.entitlements.maxStorageMb ?? 200} MB
+              </dd>
+            </div>
+          </dl>
 
-      <Link
-        href={ctaHref}
-        className={`${
-          pkg.isFeatured ? "ws-btn-primary" : "ws-btn-secondary"
-        } w-full min-h-[46px] whitespace-nowrap`}
-      >
-        {ctaLabel}
-        <ArrowRight size={14} strokeWidth={1.8} aria-hidden="true" />
-      </Link>
-    </article>
-  );
-}
-
-function AddonLedgerRow({ pkg }: { pkg: PackageCatalogItem }) {
-  const isRenewal = pkg.code === "renewal-12m";
-
-  return (
-    <div className="p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
-      <div className="space-y-1.5 max-w-2xl">
-        <div className="flex flex-wrap items-baseline gap-2.5">
-          <h3 className="text-lg sm:text-xl font-semibold text-[var(--ws-text)]">
-            {pkg.name}
-          </h3>
-          <span className="text-xs font-medium text-[var(--accent-text)]">
-            Opsional
-          </span>
+          <Link href="/templates" className="ed-btn-primary w-full justify-center">
+            Pilih {pkg.name}
+            <ArrowRight size={15} aria-hidden="true" />
+          </Link>
         </div>
-        <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed">
-          {pkg.tagline}
-        </p>
-        {isRenewal && (
-          <p className="text-xs text-[var(--ws-text-muted)] leading-relaxed">
-            Menambah 12 bulan masa aktif publikasi untuk undangan yang sudah pernah diterbitkan.
-          </p>
-        )}
       </div>
 
-      <div className="flex flex-col sm:flex-row md:flex-col items-start sm:items-center md:items-end gap-3 shrink-0">
-        <div className="md:text-right">
-          {(() => {
-            const savings = getCompareAtSavings(pkg.priceIdr, pkg.compareAtPriceIdr);
-            return savings ? (
-              <div className="flex flex-wrap items-center md:justify-end gap-2 mb-0.5">
-                <span className="text-xs text-[var(--ws-text-muted)] line-through tabular-nums">
-                  {formatIdr(savings.compareAtIdr)}
-                </span>
-                <span className="text-xs font-semibold text-[var(--status-success)] tabular-nums">
-                  Hemat {savings.percentOff}%
-                </span>
-              </div>
-            ) : null;
-          })()}
-          <p className="text-2xl font-semibold text-[var(--ws-text)] tabular-nums">
-            {formatIdr(pkg.priceIdr)}
-          </p>
-          <p className="text-xs text-[var(--ws-text-muted)]">
-            {getBillingCycleLabel(pkg.billingCycle, pkg.kind, pkg.code)}
-          </p>
-        </div>
-        <Link
-          href="/dashboard?view=invitations"
-          className="ws-btn-secondary min-h-[44px] w-full sm:w-auto justify-center whitespace-nowrap shrink-0"
-        >
-          Kelola di Undangan Saya
+      {/* Perforated bottom stub */}
+      <div className="relative flex items-center px-6 bg-[#fffdf9]">
+        <span
+          aria-hidden="true"
+          className="absolute -left-3.5 h-7 w-7 rounded-full bg-[var(--ed-canvas)] border-r border-[#dfcfba]"
+        />
+        <div className="w-full kn-ticket-edge" />
+        <span
+          aria-hidden="true"
+          className="absolute -right-3.5 h-7 w-7 rounded-full bg-[var(--ed-canvas)] border-l border-[#dfcfba]"
+        />
+      </div>
+
+      <div className="px-6 sm:px-9 py-4 bg-[#f5ecdc] flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-[var(--ed-ink-soft)]">
+        <span>
+          Mengelola banyak undangan klien sebagai WO atau vendor? Lihat sistem KalaPoin prabayar.
+        </span>
+        <Link href="/business" className="ed-btn-link !min-h-[38px] text-xs sm:text-sm shrink-0">
+          Program Reseller →
         </Link>
       </div>
-    </div>
+    </article>
   );
 }
 
@@ -263,275 +209,213 @@ export default async function PricingPage() {
   const paidPlans = plans.filter((p) => p.priceIdr > 0);
   const addons = visiblePackages.filter((p) => p.kind === "addon");
 
+  const comparisonColumns = plans.map((pkg) => ({
+    code: pkg.code,
+    name: pkg.name,
+    isFree: pkg.priceIdr <= 0,
+    maxStorageMb: pkg.entitlements.maxStorageMb ?? 25,
+  }));
+
+  const comparisonRows = FEATURE_ROWS.map((row) => ({
+    key: row.key,
+    label: row.label,
+    values: Object.fromEntries(
+      plans.map((pkg) => [
+        pkg.code,
+        Boolean(row.alwaysIncluded || pkg.entitlements[row.key]),
+      ])
+    ),
+  }));
+
   return (
-    <div className="kn-workspace min-h-screen bg-[var(--ws-canvas)] text-[var(--ws-text)] flex flex-col">
+    <div className="kn-editorial kn-paper-grain min-h-screen bg-[var(--ed-canvas)] text-[var(--ed-ink)] flex flex-col">
       <PublicHeader active="pricing" />
 
-      {/* Warm Espresso Masthead */}
-      <section className="bg-[var(--surface-ink)] text-[var(--surface-ink-fg)] border-b border-[var(--surface-ink-border)]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-16 grid gap-5 md:gap-8 md:grid-cols-12 items-end">
-          <div className="md:col-span-8 space-y-3">
-            <p className="text-xs font-medium text-[var(--accent-muted)]">
-              Harga transparan · Tanpa langganan bulanan
-            </p>
-            <h1 className="text-2xl sm:text-4xl md:text-5xl font-semibold leading-[1.1] tracking-[-0.025em] text-[var(--surface-ink-fg)]">
-              Rancang gratis. Bayar per undangan saat siap ditayangkan.
-            </h1>
-          </div>
-          <div className="md:col-span-4 space-y-3 sm:space-y-4">
-            <p className="text-sm text-[var(--surface-ink-muted)] leading-relaxed">
-              Satu akun bebas membuat banyak draft. Setiap undangan memiliki masa aktif 12 bulan
-              sejak publikasi berhasil dan bebas diedit tanpa biaya ulang.
-            </p>
-            <Link
-              href="/templates"
-              className="inline-flex items-center justify-center gap-2 min-h-[44px] w-full sm:w-auto px-5 py-2.5 rounded-[11px] bg-[var(--surface-ink-fg)] text-[var(--surface-ink)] text-sm font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
-            >
-              Mulai Pilih Desain
-              <ArrowRight size={14} aria-hidden="true" />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-7 md:py-14 space-y-8 md:space-y-12">
-        {/* Soft free-draft banner */}
-        {freePlan && (
-          <section
-            aria-label="Draft gratis sebelum publikasi"
-            className="ws-card-soft p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-5"
-          >
-            <div className="space-y-1.5 max-w-2xl">
-              <div className="flex flex-wrap items-baseline gap-2.5">
-                <span className="text-xs font-semibold text-[var(--accent-text)]">
-                  {freePlan.name}
-                </span>
-                <span className="text-lg font-semibold text-[var(--ws-text)] tabular-nums">
-                  {formatIdr(freePlan.priceIdr)}
-                </span>
-              </div>
-              <p className="text-sm text-[var(--ws-text)] leading-relaxed">
-                {freePlan.tagline}
+      <main className="flex-1 overflow-x-clip">
+        {/* Bold Botanical Forest Masthead (distinct from / and /templates) */}
+        <section className="relative bg-[var(--ed-forest)] kn-paper-grain-dark text-[#f6f0e4] overflow-hidden">
+          <div className="ed-container py-12 md:py-20 grid gap-8 md:grid-cols-12 items-end">
+            <div className="md:col-span-8 space-y-3">
+              <p className="text-xs font-semibold tracking-[0.08em] uppercase text-[#e8c67c]">
+                Harga Transparan · Tanpa Langganan Bulanan
               </p>
-              <p className="text-xs text-[var(--ws-text-secondary)]">
-                Buat banyak draft · Edit teks, foto, musik &amp; desain · Pratinjau tampilan tamu tanpa batas waktu
-              </p>
+              <h1
+                className="font-display leading-[1.04] tracking-[-0.025em] text-[#fdf8f1]"
+                style={{ fontSize: "clamp(2.35rem, 4.8vw, 4rem)" }}
+              >
+                Rancang sepuasnya{" "}
+                <em className="italic font-normal text-[#f2d28b]">gratis.</em> Bayar saat siap
+                ditayangkan.
+              </h1>
             </div>
-            <Link
-              href="/templates"
-              className="ws-btn-secondary min-h-[44px] w-full sm:w-auto justify-center whitespace-nowrap shrink-0"
-            >
-              Coba Desain Gratis
-              <ArrowRight size={14} strokeWidth={1.8} aria-hidden="true" />
-            </Link>
-          </section>
-        )}
-
-        <section aria-label="Daftar paket publikasi" className="space-y-5">
-          <div
-            className={
-              paidPlans.length === 1
-                ? "grid gap-6 max-w-2xl mx-auto"
-                : "grid gap-6 md:grid-cols-2"
-            }
-          >
-            {paidPlans.map((pkg) => (
-              <PlanLedger key={pkg.code} pkg={pkg} />
-            ))}
-          </div>
-
-          <div className="ws-card p-5 flex flex-wrap items-center justify-between gap-4 text-xs sm:text-sm text-[var(--ws-text-secondary)]">
-            <span className="max-w-3xl leading-relaxed">
-              Untuk Wedding Organizer, freelancer, atau vendor yang menerbitkan banyak undangan klien
-              dengan sistem poin prabayar reseller (1 poin per publikasi atau aktivasi ulang 6 bulan,
-              seluruh desain &amp; fitur standar terbuka).
-            </span>
-            <Link
-              href="/business"
-              className="inline-flex items-center min-h-[44px] sm:min-h-0 text-[var(--ws-text)] underline underline-offset-4 hover:text-[var(--accent-text)] font-medium whitespace-nowrap"
-            >
-              Pelajari Program Reseller &rarr;
-            </Link>
-          </div>
-        </section>
-
-        {/* Collapsible detailed comparison */}
-        {plans.length > 0 && (
-          <section
-            id="detail-fitur"
-            aria-label="Perbandingan fitur paket"
-            className="scroll-mt-24"
-          >
-            <details className="group ws-card overflow-hidden">
-              <summary className="cursor-pointer list-none min-h-[58px] px-5 sm:px-6 py-4 flex items-center justify-between gap-4 text-base sm:text-lg font-semibold text-[var(--ws-text)] hover:text-[var(--accent-text)] transition-colors">
-                <span>Detail fitur &amp; perbandingan lengkap</span>
-                <span
-                  aria-hidden="true"
-                  className="text-xl font-light text-[var(--ws-text-muted)] shrink-0 transition-transform group-open:rotate-45"
-                >
-                  +
-                </span>
-              </summary>
-              <div className="border-t border-[var(--ws-border-subtle)] overflow-x-auto px-5 sm:px-6 pb-4">
-                <table className="w-full min-w-[600px] border-collapse text-sm">
-                  <thead>
-                    <tr className="border-b border-[var(--ws-border-subtle)]">
-                      <th
-                        scope="col"
-                        className="py-3.5 pr-4 text-left font-semibold text-[var(--ws-text)]"
-                      >
-                        Fitur / Kapasitas
-                      </th>
-                      {plans.map((pkg) => (
-                        <th
-                          key={pkg.code}
-                          scope="col"
-                          className="px-4 py-3.5 text-right font-semibold text-[var(--ws-text)] whitespace-nowrap"
-                        >
-                          {pkg.name}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[var(--ws-border-subtle)]">
-                    <tr>
-                      <th scope="row" className="py-3.5 pr-4 text-left font-normal text-[var(--ws-text-secondary)]">
-                        Masa aktif publikasi
-                      </th>
-                      {plans.map((pkg) => (
-                        <td key={pkg.code} className="px-4 py-3.5 text-right tabular-nums text-[var(--ws-text)]">
-                          {pkg.priceIdr <= 0 ? "Draft gratis" : "12 bulan sejak terbit"}
-                        </td>
-                      ))}
-                    </tr>
-                    <tr>
-                      <th scope="row" className="py-3.5 pr-4 text-left font-normal text-[var(--ws-text-secondary)]">
-                        Jumlah tamu &amp; RSVP
-                      </th>
-                      {plans.map((pkg) => (
-                        <td key={pkg.code} className="px-4 py-3.5 text-right text-[var(--ws-text)]">
-                          {pkg.priceIdr <= 0 ? "Bebas dicoba di draft" : "Tidak dibatasi"}
-                        </td>
-                      ))}
-                    </tr>
-                    <tr>
-                      <th scope="row" className="py-3.5 pr-4 text-left font-normal text-[var(--ws-text-secondary)]">
-                        Edit konten &amp; ganti desain selama masa aktif
-                      </th>
-                      {plans.map((pkg) => (
-                        <td key={pkg.code} className="px-4 py-3.5 text-right text-[var(--status-success)] font-medium">
-                          Gratis sepuasnya
-                        </td>
-                      ))}
-                    </tr>
-                    <tr>
-                      <th scope="row" className="py-3.5 pr-4 text-left font-normal text-[var(--ws-text-secondary)]">
-                        Penyimpanan foto &amp; audio
-                      </th>
-                      {plans.map((pkg) => (
-                        <td key={pkg.code} className="px-4 py-3.5 text-right tabular-nums text-[var(--ws-text)]">
-                          {pkg.entitlements.maxStorageMb ?? 25} MB
-                        </td>
-                      ))}
-                    </tr>
-                    {FEATURE_ROWS.map((row) => (
-                      <tr key={row.key}>
-                        <th scope="row" className="py-3.5 pr-4 text-left font-normal text-[var(--ws-text-secondary)]">
-                          {row.label}
-                        </th>
-                        {plans.map((pkg) => {
-                          const enabled = row.alwaysIncluded || Boolean(pkg.entitlements[row.key]);
-                          return (
-                            <td key={pkg.code} className="px-4 py-3.5 text-right whitespace-nowrap">
-                              <span
-                                className={
-                                  enabled
-                                    ? "font-medium text-[var(--status-success)]"
-                                    : "text-[var(--ws-text-muted)]"
-                                }
-                              >
-                                {enabled ? "Tersedia" : "Tidak termasuk"}
-                              </span>
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </details>
-          </section>
-        )}
-
-        {addons.length > 0 && (
-          <section aria-label="Tambahan opsional" className="space-y-4">
-            <div className="space-y-1.5 max-w-3xl">
-              <p className="text-xs font-medium text-[var(--accent-text)]">
-                Opsional
+            <div className="md:col-span-4 space-y-4">
+              <p className="text-sm sm:text-[15px] text-[#c2d0c7] leading-relaxed">
+                Satu akun bebas membuat banyak draft. Masa aktif 12 bulan sejak terbit tanpa
+                pemotongan otomatis.
               </p>
-              <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[var(--ws-text)]">
-                Tambahan &amp; Perpanjangan Opsional
-              </h2>
-              <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed">
-                Semua undangan Personal sudah termasuk tautan KalaNikah dengan keterangan halus
-                &ldquo;Made with KalaNikah&rdquo;. Layanan tambahan PhotoBooth dan PhotoWall
-                memiliki ruang simpan terpisah hingga 300 foto (250 MB, maksimal 2 MB per foto), dan
-                foto PhotoBooth otomatis tampil di layar PhotoWall.
-              </p>
-            </div>
-            <div className="ws-card overflow-hidden divide-y divide-[var(--ws-border-subtle)]">
-              {addons.map((pkg) => (
-                <AddonLedgerRow key={pkg.code} pkg={pkg} />
-              ))}
-            </div>
-          </section>
-        )}
-
-        <section className="grid gap-5 md:grid-cols-3 pt-2">
-          <div className="ws-card p-6 space-y-2">
-            <p className="text-xs font-semibold text-[var(--accent-text)] tabular-nums">01</p>
-            <h3 className="text-lg font-semibold text-[var(--ws-text)]">
-              Aman Sebelum Ditayangkan
-            </h3>
-            <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed">
-              Setiap perubahan tersimpan otomatis dan belum terlihat oleh tamu sampai Anda menekan
-              tombol Terbitkan.
-            </p>
-          </div>
-          <div className="ws-card p-6 space-y-2">
-            <p className="text-xs font-semibold text-[var(--accent-text)] tabular-nums">02</p>
-            <h3 className="text-lg font-semibold text-[var(--ws-text)]">
-              Pembayaran Terverifikasi
-            </h3>
-            <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed">
-              Fitur berbayar langsung terbuka setelah pembayaran Anda berhasil dikonfirmasi.
-            </p>
-          </div>
-          <div className="ws-card p-6 space-y-2">
-            <p className="text-xs font-semibold text-[var(--accent-text)] tabular-nums">03</p>
-            <h3 className="text-lg font-semibold text-[var(--ws-text)]">
-              Lihat Contoh Langsung
-            </h3>
-            <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed">
-              Coba buka undangan contoh atau telusuri semua pilihan desain sebelum membuat akun.
-            </p>
-            <div className="pt-2 flex flex-wrap gap-4">
               <Link
                 href="/templates"
-                className="inline-flex items-center min-h-[44px] sm:min-h-[36px] text-xs font-medium text-[var(--ws-text)] underline underline-offset-4 hover:text-[var(--accent-text)]"
+                className="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 rounded-full bg-[#f2d28b] text-[#1a1210] text-sm font-semibold hover:bg-[#f7e2b2] transition-colors whitespace-nowrap"
               >
-                Lihat Desain
-              </Link>
-              <Link
-                href="/i/nadia-dimas"
-                className="inline-flex items-center min-h-[44px] sm:min-h-[36px] text-xs font-medium text-[var(--ws-text)] underline underline-offset-4 hover:text-[var(--accent-text)]"
-              >
-                Buka Contoh
+                Mulai Pilih Desain
+                <ArrowRight size={15} aria-hidden="true" />
               </Link>
             </div>
           </div>
         </section>
+
+        <div className="ed-container py-12 md:py-16 space-y-14 md:space-y-20">
+          {/* Free Draft Invitation Note */}
+          {freePlan ? (
+            <section
+              aria-label="Draft gratis sebelum publikasi"
+              className="rounded-[18px] bg-[var(--ed-marigold-soft)] border border-[#e3c78f] px-6 py-6 sm:px-8 flex flex-col md:flex-row md:items-center justify-between gap-5 kn-stamp-shadow"
+            >
+              <div className="space-y-1.5 max-w-2xl">
+                <div className="flex flex-wrap items-baseline gap-3">
+                  <span className="ed-kicker text-[var(--ed-ink)]">{freePlan.name}</span>
+                  <span className="font-display text-2xl text-[var(--ed-primary)] tabular-nums">
+                    {formatIdr(freePlan.priceIdr)}
+                  </span>
+                </div>
+                <p className="text-sm sm:text-[15px] text-[var(--ed-ink)] leading-relaxed">
+                  {freePlan.tagline}
+                </p>
+                <p className="text-xs text-[var(--ed-ink-soft)]">
+                  Buat banyak draft · Edit teks, foto, musik &amp; desain · Pratinjau tanpa batas waktu
+                </p>
+              </div>
+              <Link href="/templates" className="ed-btn-secondary shrink-0">
+                Coba Gratis
+                <ArrowRight size={14} aria-hidden="true" />
+              </Link>
+            </section>
+          ) : null}
+
+          {/* Keepsake Ticket Plans */}
+          <section aria-label="Daftar paket publikasi" className="space-y-8">
+            {paidPlans.map((pkg) => (
+              <KeepsakeTicketPlan key={pkg.code} pkg={pkg} />
+            ))}
+          </section>
+
+          {/* Animated Comparison Accordion */}
+          {plans.length > 0 ? (
+            <section id="detail-fitur" aria-label="Perbandingan fitur paket" className="scroll-mt-24">
+              <PricingComparisonAccordion
+                plans={comparisonColumns}
+                featureRows={comparisonRows}
+              />
+            </section>
+          ) : null}
+
+          {/* Visual Add-ons Menu */}
+          {addons.length > 0 ? (
+            <section aria-label="Tambahan opsional" className="space-y-7">
+              <div className="space-y-2 max-w-3xl">
+                <p className="ed-kicker text-[var(--ed-primary)]">Pelengkap Acara</p>
+                <h2 className="font-display text-3xl sm:text-4xl text-[var(--ed-ink)]">
+                  Tambahan &amp; Perpanjangan Opsional
+                </h2>
+                <p className="text-sm sm:text-[15px] text-[var(--ed-ink-soft)] leading-relaxed">
+                  Tambahkan keseruan kamera tamu PhotoBooth dan layar PhotoWall langsung di lokasi
+                  resepsi (kuota bersama hingga 300 foto atau 250 MB).
+                </p>
+              </div>
+
+              <div className="grid gap-5 md:grid-cols-2">
+                {addons.map((pkg) => {
+                  const savings = getCompareAtSavings(pkg.priceIdr, pkg.compareAtPriceIdr);
+                  const art = ADDON_ARTWORKS[pkg.code] ?? "/images/templates/riviera-sun-emblem.webp";
+                  return (
+                    <article
+                      key={pkg.code}
+                      className="rounded-[18px] bg-[#fffdf9] border border-[var(--ed-rule)] p-5 sm:p-6 flex gap-4 sm:gap-5 items-start kn-print-shadow"
+                    >
+                      <div className="w-20 sm:w-24 aspect-square rounded-[12px] overflow-hidden bg-[var(--ed-linen)] shrink-0 border border-[var(--ed-rule)]">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={art}
+                          alt={pkg.name}
+                          width={96}
+                          height={96}
+                          loading="lazy"
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <h3 className="font-display text-2xl text-[var(--ed-ink)] leading-tight">
+                            {pkg.name}
+                          </h3>
+                          <span className="text-xs text-[var(--ed-ink-muted)]">Opsional</span>
+                        </div>
+                        <p className="text-sm text-[var(--ed-ink-soft)] leading-relaxed">
+                          {pkg.tagline}
+                        </p>
+                        <div className="pt-2 flex flex-wrap items-end justify-between gap-3 border-t border-[var(--ed-rule)]">
+                          <div>
+                            {savings ? (
+                              <span className="block text-xs text-[var(--ed-ink-muted)] tabular-nums">
+                                <span className="line-through mr-1.5">
+                                  {formatIdr(savings.compareAtIdr)}
+                                </span>
+                                <span className="font-semibold text-[var(--ed-forest)]">
+                                  Hemat {savings.percentOff}%
+                                </span>
+                              </span>
+                            ) : null}
+                            <span className="font-display text-2xl sm:text-3xl text-[var(--ed-primary)] tabular-nums">
+                              {formatIdr(pkg.priceIdr)}
+                            </span>
+                          </div>
+                          <Link
+                            href="/dashboard?view=invitations"
+                            className="ed-btn-link !min-h-[38px] text-xs sm:text-sm"
+                          >
+                            Atur di Dashboard
+                          </Link>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+          ) : null}
+
+          {/* Three Warm Guarantees */}
+          <section className="grid gap-6 md:grid-cols-3 pt-4">
+            {[
+              {
+                num: "01.",
+                title: "Aman Sebelum Tayang",
+                desc: "Semua perubahan tersimpan otomatis sebagai draft pribadi sampai Anda siap menekan Terbitkan.",
+              },
+              {
+                num: "02.",
+                title: "Aktif Seketika",
+                desc: "Fitur dan publikasi langsung terbuka begitu pembayaran terverifikasi otomatis.",
+              },
+              {
+                num: "03.",
+                title: "Lihat Contoh Nyata",
+                desc: "Jelajahi 15 pilihan desain dan buka undangan contoh sebelum membuat akun.",
+              },
+            ].map((g) => (
+              <div
+                key={g.num}
+                className="rounded-[16px] bg-[var(--ed-linen)] border border-[var(--ed-rule)] p-6 space-y-2"
+              >
+                <p className="font-display italic text-3xl text-[var(--ed-primary)] tabular-nums">
+                  {g.num}
+                </p>
+                <h3 className="font-display text-xl text-[var(--ed-ink)]">{g.title}</h3>
+                <p className="text-sm text-[var(--ed-ink-soft)] leading-relaxed">{g.desc}</p>
+              </div>
+            ))}
+          </section>
+        </div>
       </main>
 
       <PublicFooter />

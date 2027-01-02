@@ -76,7 +76,7 @@ function SimpleToggleRow({
   return (
     <div
       data-testid={testId}
-      className="flex items-start justify-between gap-3 rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] p-3.5"
+      className="flex items-start justify-between gap-3 rounded-[10px] border border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] p-3.5"
     >
       <div className="flex items-start gap-2.5 min-w-0">
         <span
@@ -464,7 +464,7 @@ export function PersonalQuickFeaturesModal({
     >
           <section
             data-testid="quick-feature-music"
-            className="rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] overflow-hidden"
+            className="rounded-[10px] border border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] overflow-hidden"
           >
             <div className="p-3.5 flex items-start justify-between gap-3">
               <div className="flex items-start gap-2.5 min-w-0">

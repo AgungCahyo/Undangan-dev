@@ -41,7 +41,7 @@ export default async function ShareEditPage({ params }: ShareEditPageProps) {
     return (
       <div className="kn-workspace min-h-screen flex items-center justify-center px-4 py-16">
         <div className="ws-card max-w-md w-full p-8 space-y-4 text-center">
-          <div className="mx-auto inline-flex items-center justify-center h-12 w-12 rounded-2xl bg-[var(--ws-soft)] text-[var(--ws-accent)]">
+          <div className="mx-auto inline-flex items-center justify-center h-12 w-12 rounded-[10px] bg-[var(--ws-soft)] text-[var(--ws-accent)]">
             <Lock size={20} aria-hidden="true" />
           </div>
           {expiredPartner ? (

@@ -535,7 +535,7 @@ export function ResellerPointsPanel({
                         {formatPoints(pkg.points)}
                       </p>
                       {isPopular ? (
-                        <span className="text-[11px] font-semibold text-[var(--ws-primary)]">
+                        <span className="text-xs font-semibold text-[var(--ws-primary)]">
                           Favorit
                         </span>
                       ) : null}
@@ -643,7 +643,7 @@ export function ResellerPointsPanel({
                       <StatusText tone={meta.tone} label={meta.label} />
                     </div>
                     <p className="text-xs text-[var(--ws-text-secondary)] tabular-nums">
-                      {formatPoints(ord.pointsAmount)} · {ord.priceIdr > 0 ? formatIdr(ord.priceIdr) : "—"}
+                      {formatPoints(ord.pointsAmount)} · {ord.priceIdr > 0 ? formatIdr(ord.priceIdr) : "-"}
                     </p>
                     {midtransEnabled && ord.status === "pending" ? (
                       <div className="flex flex-wrap gap-2 pt-1">
@@ -726,7 +726,7 @@ export function ResellerPointsPanel({
                           {formatPoints(ord.pointsAmount)}
                         </td>
                         <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">
-                          {ord.priceIdr > 0 ? formatIdr(ord.priceIdr) : "—"}
+                          {ord.priceIdr > 0 ? formatIdr(ord.priceIdr) : "-"}
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap">
                           <StatusText tone={meta.tone} label={meta.label} />
@@ -768,7 +768,7 @@ export function ResellerPointsPanel({
                                 )}
                               </div>
                             ) : (
-                              <span className="text-[var(--ws-text-muted)]">—</span>
+                              <span className="text-[var(--ws-text-muted)]">-</span>
                             )}
                           </td>
                         )}

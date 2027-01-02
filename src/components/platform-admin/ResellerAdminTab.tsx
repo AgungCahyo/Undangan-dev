@@ -926,7 +926,7 @@ export function ResellerAdminTab() {
                         {formatPoints(ord.pointsAmount)}
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">
-                        {ord.priceIdr > 0 ? formatIdr(ord.priceIdr) : "—"}
+                        {ord.priceIdr > 0 ? formatIdr(ord.priceIdr) : "-"}
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         <StatusText tone={meta.tone} label={meta.label} />
@@ -1030,7 +1030,7 @@ export function ResellerAdminTab() {
                         {formatPoints(r.reservedPoints)}
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap text-xs text-[var(--text-tertiary)]">
-                        {r.availableIdr > 0 ? formatIdr(r.availableIdr) : "—"}
+                        {r.availableIdr > 0 ? formatIdr(r.availableIdr) : "-"}
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap text-xs text-[var(--text-secondary)]">
                         {r.publishedCount} aktif / {r.draftCount} draft
@@ -1116,7 +1116,7 @@ export function ResellerAdminTab() {
         >
           <div className="space-y-1">
             <h3 className="font-display text-lg text-[var(--text-primary)]">
-              Kelola KalaPoin Manual — {adjustTarget.name}
+              Kelola KalaPoin Manual · {adjustTarget.name}
             </h3>
             <p className="font-body text-xs text-[var(--text-tertiary)]">
               KalaPoin tersedia: {formatPoints(adjustTarget.availablePoints)}
@@ -1292,7 +1292,7 @@ export function ResellerAdminTab() {
                           {app.businessName}
                         </td>
                         <td className="px-4 py-2.5 text-[var(--text-secondary)]">
-                          {app.city || "—"} · {app.whatsapp || app.email || "—"}
+                          {app.city || "-"} · {app.whatsapp || app.email || "-"}
                         </td>
                         <td className="px-4 py-2.5 whitespace-nowrap">
                           <StatusText tone={meta.tone} label={meta.label} />

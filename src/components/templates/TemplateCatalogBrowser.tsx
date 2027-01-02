@@ -1,8 +1,14 @@
 "use client";
 
-import { useDeferredValue, useMemo, useState, type ReactNode } from "react";
+import { useDeferredValue, useId, useMemo, useState, type ReactNode } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { Search, X } from "lucide-react";
 import { themes } from "@/src/data/theme";
+import {
+  MOTION_DURATION,
+  MOTION_EASE,
+  MOTION_REDUCED_TRANSITION,
+} from "@/src/lib/motion";
 import type {
   TemplateCategory,
   TemplateTier,
@@ -54,6 +60,8 @@ export function TemplateCatalogBrowser({
   const [tierFilter, setTierFilter] = useState<"all" | TemplateTier>("all");
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
+  const prefersReduced = useReducedMotion();
+  const scopeId = useId();
 
   const filtered = useMemo(() => {
     const q = deferredQuery.trim().toLowerCase();
@@ -76,13 +84,13 @@ export function TemplateCatalogBrowser({
     category !== "all" || (showTierControls && tierFilter !== "all") || query.trim().length > 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <section
         aria-label="Filter dan pencarian desain"
-        className="flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+        className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-[var(--ed-rule,var(--ws-border-subtle))] pb-3 lg:pb-0"
       >
-        <div className="flex flex-wrap items-center gap-3 min-w-0">
-          <div className="inline-flex items-center gap-1 rounded-[12px] bg-[var(--ws-soft)] p-1 overflow-x-auto no-scrollbar max-w-full">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 min-w-0">
+          <div className="flex items-center gap-5 sm:gap-7 overflow-x-auto no-scrollbar max-w-full">
             {CATEGORIES.map((cat) => {
               const isSelected = category === cat.key;
               return (
@@ -91,13 +99,25 @@ export function TemplateCatalogBrowser({
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => setCategory(cat.key)}
-                  className={`whitespace-nowrap shrink-0 px-3.5 min-h-[44px] sm:min-h-[36px] rounded-[9px] text-sm sm:text-[13px] transition-colors ${
+                  className={`relative whitespace-nowrap shrink-0 min-h-[44px] pb-3 pt-2 text-sm transition-colors ${
                     isSelected
-                      ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
-                      : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] font-medium"
+                      ? "text-[var(--ed-ink,var(--ws-text))] font-semibold"
+                      : "text-[var(--ed-ink-muted,var(--ws-text-secondary))] hover:text-[var(--ed-ink,var(--ws-text))] font-normal"
                   }`}
                 >
                   {cat.label}
+                  {isSelected ? (
+                    <motion.span
+                      layoutId={`${scopeId}-cat-underline`}
+                      aria-hidden="true"
+                      transition={
+                        prefersReduced
+                          ? MOTION_REDUCED_TRANSITION
+                          : { duration: MOTION_DURATION.fast, ease: MOTION_EASE.emphasis }
+                      }
+                      className="absolute left-0 right-0 bottom-0 h-[1.5px] bg-[var(--ed-primary,var(--ws-primary))]"
+                    />
+                  ) : null}
                 </button>
               );
             })}
@@ -107,7 +127,7 @@ export function TemplateCatalogBrowser({
             <div
               role="group"
               aria-label="Filter jenis desain"
-              className="inline-flex items-center gap-1 rounded-[12px] bg-[var(--ws-soft)] p-1 shrink-0"
+              className="inline-flex items-center gap-3 shrink-0 pb-2 lg:pb-3 lg:pl-4 lg:border-l border-[var(--ws-border-subtle)]"
             >
               {TIER_FILTERS.map((tf) => {
                 const isSelected = tierFilter === tf.key;
@@ -117,10 +137,10 @@ export function TemplateCatalogBrowser({
                     type="button"
                     aria-pressed={isSelected}
                     onClick={() => setTierFilter(tf.key)}
-                    className={`whitespace-nowrap shrink-0 px-3 min-h-[44px] sm:min-h-[36px] rounded-[9px] text-xs transition-colors ${
+                    className={`whitespace-nowrap shrink-0 min-h-[44px] sm:min-h-[34px] text-xs transition-colors ${
                       isSelected
-                        ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
-                        : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] font-medium"
+                        ? "text-[var(--ws-primary)] font-semibold underline underline-offset-4"
+                        : "text-[var(--ws-text-muted)] hover:text-[var(--ws-text)]"
                     }`}
                   >
                     {tf.label}
@@ -131,12 +151,12 @@ export function TemplateCatalogBrowser({
           ) : null}
         </div>
 
-        <div className="flex items-center gap-3 w-full lg:w-auto shrink-0">
+        <div className="flex items-center gap-3 w-full lg:w-auto shrink-0 lg:pb-2.5">
           <div className="relative flex-1 lg:w-64">
             <Search
               size={15}
               aria-hidden="true"
-              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--ws-text-muted)]"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ed-ink-muted,var(--ws-text-muted))]"
             />
             <input
               type="search"
@@ -144,20 +164,20 @@ export function TemplateCatalogBrowser({
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Cari gaya atau warna..."
               aria-label="Cari desain"
-              className="w-full min-h-[44px] sm:min-h-[42px] rounded-[11px] border border-[var(--ws-border)] bg-[var(--ws-surface)] pl-9 pr-11 !text-base sm:!text-sm text-[var(--ws-text)] placeholder:text-[var(--ws-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--ws-accent)]/25"
+              className="w-full min-h-[44px] sm:min-h-[40px] rounded-[6px] border border-[var(--ed-rule-strong,var(--ws-border))] bg-white/85 pl-9 pr-11 !text-base sm:!text-sm text-[var(--ed-ink,var(--ws-text))] placeholder:text-[var(--ed-ink-muted,var(--ws-text-muted))] focus:outline-none focus:border-[var(--ed-primary,var(--ws-primary))] focus:ring-2 focus:ring-[var(--ed-primary,var(--ws-primary))]/10"
             />
             {query ? (
               <button
                 type="button"
                 onClick={() => setQuery("")}
                 aria-label="Hapus pencarian"
-                className="absolute right-0 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center text-[var(--ws-text-muted)] hover:text-[var(--ws-text)]"
+                className="absolute right-0 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center text-[var(--ed-ink-muted,var(--ws-text-muted))] hover:text-[var(--ed-ink,var(--ws-text))]"
               >
                 <X size={14} aria-hidden="true" />
               </button>
             ) : null}
           </div>
-          <span className="text-xs text-[var(--ws-text-muted)] tabular-nums whitespace-nowrap shrink-0">
+          <span className="text-xs text-[var(--ed-ink-muted,var(--ws-text-muted))] tabular-nums whitespace-nowrap shrink-0">
             {filtered.length} desain
           </span>
         </div>
@@ -185,7 +205,7 @@ export function TemplateCatalogBrowser({
           }
         />
       ) : (
-        <div className="grid gap-4 sm:gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((item, idx) => (
             <TemplateCatalogCard
               key={item.slug}

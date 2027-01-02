@@ -93,26 +93,29 @@ export function OnboardingClient({
   };
 
   return (
-    <main className="kn-workspace min-h-dvh bg-[var(--ws-canvas)] text-[var(--ws-text)] px-4 sm:px-6 pt-8 pb-[max(2rem,env(safe-area-inset-bottom))] flex flex-col justify-center">
-      <div className="w-full max-w-md mx-auto space-y-5">
-        <header className="space-y-1.5 text-center sm:text-left">
-          <p className="inline-flex items-center gap-2 text-xs font-medium tracking-wide text-[var(--accent-text)]">
-            <KalaNikahMark size={22} />
+    <main className="kn-editorial kn-paper-grain min-h-dvh bg-[var(--ed-canvas)] text-[var(--ed-ink)] px-5 sm:px-6 pt-10 pb-[max(2rem,env(safe-area-inset-bottom))] flex flex-col justify-center">
+      <div className="w-full max-w-md mx-auto space-y-7">
+        <header className="space-y-2.5 text-center sm:text-left">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 min-h-[44px] font-display text-2xl font-medium tracking-[-0.02em] text-[var(--ed-ink)] hover:text-[var(--ed-primary)] transition-colors"
+          >
+            <KalaNikahMark size={24} />
             <span>{BRAND_NAME}</span>
-          </p>
-          <h1 className="text-[24px] leading-tight sm:text-[26px] font-semibold tracking-[-0.02em] text-[var(--ws-text)]">
-            Mari buat undangan bahagiamu.
+          </Link>
+          <h1 className="font-display text-3xl sm:text-4xl font-medium leading-[1.1] tracking-[-0.02em] text-[var(--ed-ink)] text-balance">
+            Mari mulai menyiapkan undangan kalian.
           </h1>
-          <p className="text-[15px] leading-relaxed text-[var(--ws-text-secondary)]">
-            Cukup ceritakan sedikit tentang kalian. Detail lainnya bisa dilengkapi nanti.
+          <p className="text-[15px] leading-relaxed text-[var(--ed-ink-soft)]">
+            Cukup isi nama panggilan dan perkiraan tanggal. Cerita, foto, dan acara bisa dilengkapi kapan saja.
           </p>
         </header>
 
-        <form onSubmit={handleSubmit} noValidate className="space-y-4">
-          <section className="ws-card p-5 sm:p-6 space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="space-y-5">
+          <section className="border-y border-[var(--ed-rule)] py-6 space-y-5">
             {hasPreselectedTemplate ? (
-              <div className="flex items-center gap-3 pb-4 border-b border-[var(--ws-border-subtle)]">
-                <div className="w-12 aspect-[4/3] shrink-0 overflow-hidden rounded-lg border border-[var(--ws-border-subtle)] bg-[var(--ws-soft)]">
+              <div className="flex items-center gap-3.5 pb-5 border-b border-[var(--ed-rule)]">
+                <div className="w-16 aspect-[4/3] shrink-0 overflow-hidden rounded-[6px] bg-[var(--ed-linen)]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={resolvePreviewImageUrl(selectedTemplate.previewImage, 256)}
@@ -124,8 +127,8 @@ export function OnboardingClient({
                   />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs text-[var(--ws-text-muted)]">Desain pilihan</p>
-                  <p className="text-sm font-semibold text-[var(--ws-text)] leading-snug truncate">
+                  <p className="ed-kicker">Desain pilihan</p>
+                  <p className="font-display text-xl font-medium text-[var(--ed-ink)] leading-snug truncate">
                     {selectedTemplate.label}
                   </p>
                 </div>
@@ -135,7 +138,7 @@ export function OnboardingClient({
             <div>
               <label
                 htmlFor="onboard-bride"
-                className="block text-[13px] font-medium text-[var(--ws-text-secondary)] mb-1.5"
+                className="block text-xs font-medium text-[var(--ed-ink-soft)] mb-1.5"
               >
                 Nama panggilan mempelai wanita
               </label>
@@ -149,7 +152,7 @@ export function OnboardingClient({
                 value={brideName}
                 onChange={(e) => setBrideName(e.target.value)}
                 placeholder="Mis. Nadia"
-                className="ws-input !text-base !min-h-[48px]"
+                className="ed-input min-h-[48px]"
                 disabled={loading}
               />
             </div>
@@ -157,7 +160,7 @@ export function OnboardingClient({
             <div>
               <label
                 htmlFor="onboard-groom"
-                className="block text-[13px] font-medium text-[var(--ws-text-secondary)] mb-1.5"
+                className="block text-xs font-medium text-[var(--ed-ink-soft)] mb-1.5"
               >
                 Nama panggilan mempelai pria
               </label>
@@ -170,7 +173,7 @@ export function OnboardingClient({
                 value={groomName}
                 onChange={(e) => setGroomName(e.target.value)}
                 placeholder="Mis. Dimas"
-                className="ws-input !text-base !min-h-[48px]"
+                className="ed-input min-h-[48px]"
                 disabled={loading}
               />
             </div>
@@ -178,10 +181,10 @@ export function OnboardingClient({
             <div>
               <label
                 htmlFor="onboard-date"
-                className="block text-[13px] font-medium text-[var(--ws-text-secondary)] mb-1.5"
+                className="block text-xs font-medium text-[var(--ed-ink-soft)] mb-1.5"
               >
                 Tanggal pernikahan{" "}
-                <span className="font-normal text-[var(--ws-text-muted)]">(opsional)</span>
+                <span className="font-normal text-[var(--ed-ink-muted)]">(opsional)</span>
               </label>
               <input
                 id="onboard-date"
@@ -189,7 +192,7 @@ export function OnboardingClient({
                 type="date"
                 value={weddingDate}
                 onChange={(e) => setWeddingDate(e.target.value)}
-                className="ws-input w-full max-w-full min-w-0 !text-base !min-h-[48px]"
+                className="ed-input w-full max-w-full min-w-0 min-h-[48px]"
                 disabled={loading}
               />
             </div>
@@ -202,7 +205,7 @@ export function OnboardingClient({
               <button
                 type="submit"
                 disabled={loading || !canSubmit}
-                className="ws-btn-primary !w-full !min-h-[48px] !text-[15px] inline-flex items-center justify-center gap-2"
+                className="ed-btn-primary w-full min-h-[48px] justify-center"
               >
                 {loading ? (
                   <>
@@ -213,8 +216,8 @@ export function OnboardingClient({
                   "Mulai buat undangan"
                 )}
               </button>
-              <p className="text-center text-xs text-[var(--ws-text-muted)]">
-                Gratis. Belum perlu membayar.
+              <p className="text-center text-xs text-[var(--ed-ink-muted)]">
+                Gratis menyusun draft. Anda baru membayar saat siap menerbitkan.
               </p>
             </div>
           </section>
@@ -223,7 +226,7 @@ export function OnboardingClient({
             <div className="text-center">
               <Link
                 href="/dashboard"
-                className="inline-flex items-center justify-center min-h-[44px] px-3 text-xs text-[var(--ws-text-secondary)] underline underline-offset-4 hover:text-[var(--ws-text)]"
+                className="inline-flex items-center justify-center min-h-[44px] px-3 text-xs text-[var(--ed-ink-soft)] underline underline-offset-4 hover:text-[var(--ed-ink)]"
               >
                 Kembali ke undangan saya
               </Link>

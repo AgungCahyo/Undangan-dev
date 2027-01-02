@@ -8,7 +8,7 @@ export function WishStatusBadge({ status }: { status: WishStatus }) {
   };
   const { label, className } = config[status];
   return (
-    <span className={`inline-block px-2 py-0.5 text-[10px] uppercase tracking-wider font-body ${className}`}>
+    <span className={`inline-block px-2 py-0.5 text-xs uppercase tracking-wider font-body ${className}`}>
       {label}
     </span>
   );

@@ -112,7 +112,7 @@ function FieldLabel({
         )}
       </label>
       {hint && (
-        <p className="text-[11px] text-[var(--ws-text-muted)] mt-0.5 leading-snug">
+        <p className="text-xs text-[var(--ws-text-muted)] mt-0.5 leading-snug">
           {hint}
         </p>
       )}
@@ -140,7 +140,7 @@ function SectionEnableToggle({
           {label}
         </span>
         {description && (
-          <span className="block text-[11px] text-[var(--ws-text-muted)] mt-0.5 leading-snug">
+          <span className="block text-xs text-[var(--ws-text-muted)] mt-0.5 leading-snug">
             {description}
           </span>
         )}
@@ -426,14 +426,14 @@ export function BuilderStepForms({
                     <p className="text-sm font-semibold text-[var(--ws-text)] leading-snug">
                       {meta.title}
                     </p>
-                    <p className="text-[11px] text-[var(--ws-text-muted)] truncate">
+                    <p className="text-xs text-[var(--ws-text-muted)] truncate">
                       {meta.subtitle}
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                   <span
-                    className={`hidden sm:inline-flex px-2.5 py-0.5 rounded-full border text-[11px] font-medium whitespace-nowrap ${badgeToneClass[status.state]}`}
+                    className={`hidden sm:inline-flex px-2.5 py-0.5 rounded-full border text-xs font-medium whitespace-nowrap ${badgeToneClass[status.state]}`}
                   >
                     {status.label}
                   </span>
@@ -775,7 +775,7 @@ export function BuilderStepForms({
                   {meta.key === "events" && (
                     <div className="space-y-4">
                       {!eventsSection ? (
-                        <div className="rounded-2xl border border-dashed border-[var(--ws-border)] bg-[var(--ws-canvas)] p-5 text-center space-y-3">
+                        <div className="rounded-[10px] border border-dashed border-[var(--ws-border)] bg-[var(--ws-canvas)] p-5 text-center space-y-3">
                           <p className="text-xs text-[var(--ws-text-secondary)]">
                             Bagian jadwal acara belum ditambahkan pada undangan ini.
                           </p>
@@ -805,7 +805,7 @@ export function BuilderStepForms({
                               {eventsSection.props.items.map((item, idx) => (
                                 <div
                                   key={item.id}
-                                  className="rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 space-y-3.5"
+                                  className="rounded-[10px] border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 space-y-3.5"
                                 >
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                       <p className="text-base font-semibold text-[var(--ws-text)] min-w-0">
@@ -1171,7 +1171,7 @@ export function BuilderStepForms({
                   {meta.key === "story" && (
                     <div className="space-y-4">
                       {!storySection ? (
-                        <div className="rounded-2xl border border-dashed border-[var(--ws-border)] bg-[var(--ws-canvas)] p-5 text-center space-y-3">
+                        <div className="rounded-[10px] border border-dashed border-[var(--ws-border)] bg-[var(--ws-canvas)] p-5 text-center space-y-3">
                           <p className="text-xs text-[var(--ws-text-secondary)]">
                             Tambahkan cerita perjalanan cinta Anda untuk membuatnya lebih personal.
                           </p>
@@ -1201,7 +1201,7 @@ export function BuilderStepForms({
                               {storySection.props.items.map((item, idx) => (
                                 <div
                                   key={item.id}
-                                  className="rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 space-y-3"
+                                  className="rounded-[10px] border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 space-y-3"
                                 >
                                   <div className="flex flex-wrap items-center justify-between gap-2">
                                     <span className="text-xs font-semibold text-[var(--ws-text-secondary)] tabular-nums">
@@ -1412,7 +1412,7 @@ export function BuilderStepForms({
                   {meta.key === "gift" && (
                     <div className="space-y-4">
                       {!giftSection ? (
-                        <div className="rounded-2xl border border-dashed border-[var(--ws-border)] bg-[var(--ws-canvas)] p-5 text-center space-y-3">
+                        <div className="rounded-[10px] border border-dashed border-[var(--ws-border)] bg-[var(--ws-canvas)] p-5 text-center space-y-3">
                           <p className="text-xs text-[var(--ws-text-secondary)]">
                             Tampilkan nomor rekening atau e-wallet bagi tamu yang ingin mengirimkan
                             tanda kasih.
@@ -1466,7 +1466,7 @@ export function BuilderStepForms({
                               {giftSection.props.methods.map((m, idx) => (
                                 <div
                                   key={m.id}
-                                  className="rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 space-y-3"
+                                  className="rounded-[10px] border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 space-y-3"
                                 >
                                   <div className="flex flex-wrap items-center justify-between gap-2">
                                     <span className="text-xs font-semibold text-[var(--ws-text-secondary)]">

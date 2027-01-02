@@ -3,12 +3,14 @@ import Link from "next/link";
 import { ArrowRight, Check, Lock } from "lucide-react";
 import { PublicHeader } from "@/src/components/public/PublicHeader";
 import { PublicFooter } from "@/src/components/public/PublicFooter";
+import { FaqAccordion } from "@/src/components/public/FaqAccordion";
+import { ResellerProfitCalculator } from "@/src/components/public/ResellerProfitCalculator";
 import { BRAND_META_SUFFIX, BRAND_NAME } from "@/src/config/brand";
 import { KalaPoinIcon } from "@/src/components/brand/KalaPoinIcon";
 import { RESELLER_POINT_POLICY } from "@/src/modules/billing/packages-catalog";
 import { formatPoints } from "@/src/modules/reseller/point-helpers";
 
-const businessTitle = `Program Reseller — ${BRAND_META_SUFFIX}`;
+const businessTitle = `Program Reseller | ${BRAND_META_SUFFIX}`;
 const businessDescription = `Aktifkan akun reseller ${BRAND_NAME} secara mandiri dengan KalaPoin prabayar dan bonus top-up untuk membuat, menerbitkan, dan mengelola undangan pernikahan digital klien.`;
 
 export const metadata: Metadata = {
@@ -32,114 +34,177 @@ export const metadata: Metadata = {
   },
 };
 
+const RESELLER_FAQ = [
+  {
+    q: "Apakah saya perlu menunggu persetujuan admin untuk menjadi reseller?",
+    a: "Tidak perlu. Pilih paket top-up KalaPoin reseller dan selesaikan pembayaran melalui halaman Aktivasi Reseller. Setelah pembayaran terverifikasi, akses reseller dan KalaPoin langsung aktif otomatis.",
+  },
+  {
+    q: "Apakah membuat atau mengedit draft memotong KalaPoin?",
+    a: "Tidak. Membuat draft, mencoba desain, mengisi data, pratinjau, maupun memperbarui konten undangan yang masih aktif sepenuhnya gratis.",
+  },
+  {
+    q: "Apa yang terjadi setelah masa aktif 6 bulan berakhir?",
+    a: `Tautan publik undangan otomatis berhenti tampil bagi tamu tanpa memotong KalaPoin secara otomatis. Data undangan, tamu, RSVP, dan ucapan tetap aman di dashboard dan dapat diaktifkan ulang kapan saja dengan ${formatPoints(RESELLER_POINT_POLICY.pointsPerReactivation)} untuk 6 bulan berikutnya.`,
+  },
+  {
+    q: "Apakah KalaPoin memiliki masa kedaluwarsa?",
+    a: "Tidak. KalaPoin hasil top-up maupun bonusnya tetap tersimpan di akun Anda dan dapat digunakan kapan pun untuk publikasi, perpanjangan, atau add-on PhotoBooth/PhotoWall.",
+  },
+] as const;
+
 export default function BusinessLandingPage() {
   return (
-    <div className="kn-workspace min-h-screen bg-[var(--ws-canvas)] text-[var(--ws-text)] flex flex-col">
+    <div className="kn-editorial kn-paper-grain min-h-screen bg-[var(--ed-canvas)] text-[var(--ed-ink)] flex flex-col">
       <PublicHeader active="business" />
 
-      <main className="flex-1">
-        {/* Warm Espresso Hero */}
-        <section className="bg-[var(--surface-ink)] text-[var(--surface-ink-fg)] border-b border-[var(--surface-ink-border)]">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 md:py-20 grid gap-10 md:grid-cols-12 items-end">
-            <div className="md:col-span-8 space-y-4">
-              <p className="text-xs font-medium text-[var(--accent-muted)]">
-                Program Reseller {BRAND_NAME}
+      <main className="flex-1 overflow-x-clip">
+        {/* Executive Espresso & Marigold Atelier Hero */}
+        <section className="relative bg-[#1a1210] kn-paper-grain-dark text-[#f9f2e7] overflow-hidden">
+          <div className="ed-container py-14 md:py-24 grid gap-10 lg:grid-cols-12 items-center">
+            <div className="lg:col-span-7 space-y-5">
+              <p className="text-xs font-semibold tracking-[0.08em] uppercase text-[#e8c67c]">
+                Program Mitra Reseller &amp; WO
               </p>
-              <h1 className="text-3xl sm:text-4xl md:text-5xl font-semibold leading-[1.1] tracking-[-0.025em] text-[var(--surface-ink-fg)]">
-                KalaPoin prabayar fleksibel dengan bonus top-up untuk reseller.
+              <h1
+                className="font-display leading-[1.04] tracking-[-0.028em] text-[#fdf8f1]"
+                style={{ fontSize: "clamp(2.35rem, 4.8vw, 4.1rem)" }}
+              >
+                Kelola puluhan klien dengan modal{" "}
+                <em className="italic font-normal text-[#f2d28b]">fleksibel</em> KalaPoin.
               </h1>
-              <p className="text-base text-[var(--surface-ink-muted)] leading-relaxed max-w-[60ch]">
-                Susun draft undangan secara gratis dengan seluruh pilihan desain dan fitur standar
-                terbuka. Top-up mulai Rp100.000 (100 KalaPoin, tidak pernah hangus), bayar{" "}
-                {formatPoints(RESELLER_POINT_POLICY.pointsPerPublish)} per publikasi untuk masa aktif{" "}
-                {RESELLER_POINT_POLICY.publicationMonths} bulan, dan tentukan sendiri harga jual
-                kepada klien Anda.
+              <p className="text-[15px] sm:text-base text-[#d2c1af] leading-relaxed max-w-[54ch]">
+                Susun draft undangan secara gratis dengan seluruh 15 desain terbuka. Top-up mulai
+                Rp100.000 (tidak pernah hangus), bayar{" "}
+                {formatPoints(RESELLER_POINT_POLICY.pointsPerPublish)} per publikasi untuk masa
+                aktif {RESELLER_POINT_POLICY.publicationMonths} bulan, dan tentukan sendiri harga
+                jual kepada klien Anda.
               </p>
+              <div className="pt-2 flex flex-col sm:flex-row gap-3">
+                <Link
+                  href="/business/onboarding"
+                  className="inline-flex items-center justify-center gap-2 min-h-[48px] px-7 rounded-full bg-[#f2d28b] text-[#1a1210] text-sm font-semibold hover:bg-[#f7e2b2] transition-colors whitespace-nowrap"
+                >
+                  Aktifkan Reseller
+                  <ArrowRight size={15} aria-hidden="true" />
+                </Link>
+                <Link
+                  href="/business/dashboard"
+                  className="inline-flex items-center justify-center min-h-[48px] px-6 rounded-full border border-[#4a372f] text-[#f9f2e7] text-sm font-medium hover:border-[#c7b6a4] transition-colors whitespace-nowrap"
+                >
+                  Buka Dashboard Reseller
+                </Link>
+              </div>
             </div>
-            <div className="md:col-span-4 flex flex-col sm:flex-row md:flex-col gap-3 md:items-end">
-              <Link
-                href="/business/onboarding"
-                className="inline-flex items-center justify-center gap-2 min-h-[46px] px-6 py-3 rounded-[11px] bg-[var(--surface-ink-fg)] text-[var(--surface-ink)] text-sm font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
-              >
-                Aktifkan Reseller
-                <ArrowRight size={15} aria-hidden="true" />
-              </Link>
-              <Link
-                href="/business/dashboard"
-                className="inline-flex items-center justify-center min-h-[44px] px-6 py-2.5 rounded-[11px] border border-[var(--surface-ink-border)] text-[var(--surface-ink-fg)] text-sm font-medium hover:border-[var(--surface-ink-muted)] transition-colors whitespace-nowrap"
-              >
-                Dashboard Reseller
-              </Link>
+
+            <div className="lg:col-span-5">
+              <div className="rounded-[20px] bg-[#261b17] border border-[#433028] p-6 sm:p-7 space-y-5 kn-print-shadow">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-xs font-semibold tracking-[0.08em] uppercase text-[#e8c67c]">
+                    Ringkasan Tarif Mitra
+                  </p>
+                  <KalaPoinIcon size={28} variant="brand" aria-hidden />
+                </div>
+                <dl className="divide-y divide-[#3a2a24] border-y border-[#3a2a24] text-sm">
+                  <div className="py-3.5 flex items-baseline justify-between gap-4">
+                    <dt className="text-[#c7b6a4]">Publikasi baru</dt>
+                    <dd className="font-display text-2xl text-[#fdf8f1] tabular-nums">
+                      {formatPoints(RESELLER_POINT_POLICY.pointsPerPublish)}
+                    </dd>
+                  </div>
+                  <div className="py-3.5 flex items-baseline justify-between gap-4">
+                    <dt className="text-[#c7b6a4]">Masa aktif per publikasi</dt>
+                    <dd className="font-medium text-[#fdf8f1] tabular-nums">
+                      {RESELLER_POINT_POLICY.publicationMonths} bulan
+                    </dd>
+                  </div>
+                  <div className="py-3.5 flex items-baseline justify-between gap-4">
+                    <dt className="text-[#c7b6a4]">Modal efektif agensi</dt>
+                    <dd className="font-medium text-[#f2d28b] tabular-nums">Mulai Rp20.000</dd>
+                  </div>
+                  <div className="py-3.5 flex items-baseline justify-between gap-4">
+                    <dt className="text-[#c7b6a4]">Draft &amp; tautan klien</dt>
+                    <dd className="font-medium text-[#fdf8f1]">Gratis</dd>
+                  </div>
+                </dl>
+                <p className="text-xs text-[#b5a390] leading-relaxed">
+                  Tautan isi data klien menyembunyikan informasi biaya platform dan saldo KalaPoin
+                  Anda sepenuhnya.
+                </p>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* Prepaid Wallet Pricing Cards */}
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14 md:py-20 space-y-8">
-          <div className="max-w-2xl space-y-2.5">
-            <p className="text-xs font-medium text-[var(--accent-text)]">
-              Sistem KalaPoin Reseller
-            </p>
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-[-0.025em] text-[var(--ws-text)] leading-tight">
-              Tarif ringkas dalam KalaPoin, lebih hemat dengan bonus top-up.
+        {/* Interactive Profit Margin Calculator */}
+        <section className="ed-container -mt-8 md:-mt-12 relative z-10 pb-14 md:pb-20">
+          <ResellerProfitCalculator />
+        </section>
+
+        {/* KalaPoin vs Free Draft Comparison Cards */}
+        <section className="ed-container pb-16 md:pb-24 space-y-10">
+          <div className="max-w-2xl space-y-2">
+            <p className="ed-kicker text-[var(--ed-primary)]">Transparan Sejak Awal</p>
+            <h2 className="font-display text-3xl sm:text-4xl leading-[1.08] text-[var(--ed-ink)]">
+              Bayar hanya saat undangan klien diterbitkan.
             </h2>
-            <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed">
-              Pelanggan membayar langsung kepada Anda. {BRAND_NAME} hanya memotong KalaPoin saat
-              undangan diterbitkan, diperpanjang, atau saat add-on diaktifkan. Top-up KalaPoin
-              Agensi (Rp1.000.000) memberi 1.250 KalaPoin (+250 bonus) sehingga modal efektif mulai
-              Rp20.000 / undangan.
-            </p>
           </div>
 
           <div className="grid gap-6 md:grid-cols-2">
-            <article className="ws-card p-6 sm:p-8 space-y-5 border-[var(--ws-primary)]/25">
-              <p className="text-xs font-medium text-[var(--accent-text)]">
-                Publikasi &amp; Perpanjangan
-              </p>
-              <p className="text-4xl sm:text-5xl font-semibold tracking-[-0.025em] tabular-nums text-[var(--ws-text)] leading-none">
-                <span className="inline-flex items-center gap-2.5">
+            <article className="rounded-[20px] bg-[#fffdf9] border border-[var(--ed-rule)] p-6 sm:p-8 space-y-6 kn-print-shadow">
+              <div className="space-y-2">
+                <p className="ed-kicker text-[var(--ed-primary)]">Publikasi &amp; Perpanjangan</p>
+                <p className="font-display text-4xl sm:text-5xl tabular-nums text-[var(--ed-ink)] leading-none flex items-center gap-3">
                   <KalaPoinIcon size={34} variant="brand" aria-hidden />
                   <span>{formatPoints(RESELLER_POINT_POLICY.pointsPerPublish)}</span>
-                </span>
-                <span className="block sm:inline text-sm font-normal text-[var(--ws-text-muted)] sm:ml-2 mt-2 sm:mt-0">
-                  / {RESELLER_POINT_POLICY.publicationMonths} bulan masa aktif
-                </span>
-              </p>
-              <ul className="space-y-3 text-sm text-[var(--ws-text-secondary)]">
+                </p>
+                <p className="text-xs text-[var(--ed-ink-muted)]">
+                  per undangan · aktif {RESELLER_POINT_POLICY.publicationMonths} bulan
+                </p>
+              </div>
+              <ul className="space-y-3 text-sm text-[var(--ed-ink-soft)] border-t border-[var(--ed-rule)] pt-5">
                 {[
                   `Publikasi baru ${formatPoints(RESELLER_POINT_POLICY.pointsPerPublish)} · Perpanjangan ${formatPoints(RESELLER_POINT_POLICY.pointsPerReactivation)}`,
-                  "Top-up mulai Rp100.000 (100 KalaPoin) hingga Rp1.000.000 (1.250 KalaPoin · modal efektif Rp20.000 / undangan)",
-                  "Add-on PhotoBooth 29 KalaPoin · PhotoWall 19 KalaPoin · Bundel 39 KalaPoin (coret 48 KalaPoin)",
-                  "Semua desain dan fitur standar terbuka (musik, lirik, mini game)",
+                  "Top-up mulai Rp100.000 (100 poin) hingga Rp1.000.000 (1.250 poin)",
+                  "Add-on PhotoBooth 29 poin · PhotoWall 19 poin · Bundel 39 poin",
+                  "Semua 15 desain & fitur standar terbuka (musik, lirik, mini game)",
                   "Tidak ada pemotongan otomatis saat masa aktif berakhir",
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
-                    <Check size={15} className="text-[var(--ws-accent)] shrink-0 mt-0.5" aria-hidden="true" />
+                    <Check
+                      size={16}
+                      className="text-[var(--ed-forest)] shrink-0 mt-0.5"
+                      aria-hidden="true"
+                    />
                     <span>{item}</span>
                   </li>
                 ))}
               </ul>
             </article>
 
-            <article className="ws-card-soft p-6 sm:p-8 space-y-5">
-              <p className="text-xs font-medium text-[var(--ws-text-muted)]">
-                Gratis Tanpa Batas di Dashboard
-              </p>
-              <p className="text-4xl sm:text-5xl font-semibold tracking-[-0.025em] text-[var(--ws-text)] leading-none tabular-nums">
-                Rp0
-                <span className="block sm:inline text-sm font-normal text-[var(--ws-text-muted)] sm:ml-2 mt-2 sm:mt-0">
-                  untuk draft, pratinjau &amp; edit
-                </span>
-              </p>
-              <ul className="space-y-3 text-sm text-[var(--ws-text-secondary)]">
+            <article className="rounded-[20px] bg-[var(--ed-linen)] border border-[var(--ed-rule)] p-6 sm:p-8 space-y-6">
+              <div className="space-y-2">
+                <p className="ed-kicker text-[var(--ed-forest)]">Gratis di Dashboard</p>
+                <p className="font-display text-4xl sm:text-5xl text-[var(--ed-ink)] leading-none tabular-nums">
+                  Rp0
+                </p>
+                <p className="text-xs text-[var(--ed-ink-muted)]">
+                  untuk draft, pratinjau &amp; tautan klien
+                </p>
+              </div>
+              <ul className="space-y-3 text-sm text-[var(--ed-ink-soft)] border-t border-[var(--ed-rule-strong)] pt-5">
                 {[
-                  "Membuat dan mengedit draft undangan klien tanpa memotong KalaPoin",
-                  "Bebas ganti desain, ubah foto, musik, maupun mini game selama aktif",
-                  "Tautan isi data sementara untuk pasangan klien (gratis & tersimpan aman)",
-                  "Data tamu, RSVP, ucapan, dan tautan undangan tetap tersimpan bila ingin diaktifkan kembali",
+                  "Membuat dan mengedit draft undangan klien tanpa memotong poin",
+                  "Bebas ganti desain, ubah foto, musik, maupun mini game",
+                  "Tautan isi data sementara agar klien melengkapi detail sendiri",
+                  "Data tamu, RSVP, ucapan, dan tautan tetap tersimpan aman",
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
-                    <Check size={15} className="text-[var(--ws-accent)] shrink-0 mt-0.5" aria-hidden="true" />
+                    <Check
+                      size={16}
+                      className="text-[var(--ed-primary)] shrink-0 mt-0.5"
+                      aria-hidden="true"
+                    />
                     <span>{item}</span>
                   </li>
                 ))}
@@ -148,104 +213,77 @@ export default function BusinessLandingPage() {
           </div>
         </section>
 
-        {/* Soft surface workflow band */}
-        <section className="border-y border-[var(--ws-border-subtle)] bg-[var(--ws-soft)]">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 md:py-20 grid sm:grid-cols-3 gap-5">
-            <div className="ws-card p-6 space-y-2.5">
-              <p className="text-xs font-semibold text-[var(--accent-text)] tabular-nums">Langkah 01</p>
-              <h3 className="text-lg font-semibold text-[var(--ws-text)]">
-                Pilih Paket Top-up KalaPoin
-              </h3>
-              <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed">
-                Aktifkan akses reseller langsung dari dashboard dengan memilih paket KalaPoin mulai
-                Rp100.000 dan selesaikan pembayaran secara aman melalui Midtrans.
+        {/* Three-step Forest Accent Band */}
+        <section className="bg-[var(--ed-forest)] kn-paper-grain-dark text-[#f6f0e4]">
+          <div className="ed-container py-14 md:py-20 space-y-10">
+            <div className="max-w-xl space-y-2">
+              <p className="text-xs font-semibold tracking-[0.08em] uppercase text-[#e8c67c]">
+                Cara Bergabung
               </p>
+              <h2 className="font-display text-3xl sm:text-4xl text-[#fdf8f1]">
+                Aktif otomatis dalam hitungan menit.
+              </h2>
             </div>
-            <div className="ws-card p-6 space-y-2.5">
-              <p className="text-xs font-semibold text-[var(--accent-text)] tabular-nums">Langkah 02</p>
-              <h3 className="text-lg font-semibold text-[var(--ws-text)]">
-                KalaPoin &amp; Bonus Masuk Otomatis
-              </h3>
-              <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed">
-                Begitu pembayaran terverifikasi, dashboard reseller langsung aktif beserta saldo
-                KalaPoin dan bonusnya. KalaPoin tidak pernah kedaluwarsa.
-              </p>
-            </div>
-            <div className="ws-card p-6 space-y-2.5">
-              <p className="text-xs font-semibold text-[var(--accent-text)] inline-flex items-center gap-1.5 tabular-nums">
-                <Lock size={12} aria-hidden="true" /> Langkah 03
-              </p>
-              <h3 className="text-lg font-semibold text-[var(--ws-text)]">
-                Tautan Isi Data Klien Gratis
-              </h3>
-              <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed">
-                Bagikan tautan sementara agar pasangan dapat melengkapi teks atau foto draft tanpa
-                melihat informasi KalaPoin maupun biaya platform.
-              </p>
-            </div>
+
+            <ol className="grid sm:grid-cols-3 gap-6">
+              {[
+                {
+                  num: "01.",
+                  title: "Pilih Paket Top-up",
+                  desc: "Aktifkan akses reseller langsung dari dashboard mulai Rp100.000 dengan pembayaran aman melalui Midtrans.",
+                  icon: null,
+                },
+                {
+                  num: "02.",
+                  title: "KalaPoin Masuk Otomatis",
+                  desc: "Begitu pembayaran terverifikasi, saldo KalaPoin dan bonusnya langsung aktif tanpa masa kedaluwarsa.",
+                  icon: null,
+                },
+                {
+                  num: "03.",
+                  title: "Tautan Isi Data Klien",
+                  desc: "Bagikan tautan sementara agar pasangan melengkapi teks dan foto tanpa melihat biaya platform Anda.",
+                  icon: Lock,
+                },
+              ].map((s) => (
+                <li
+                  key={s.num}
+                  className="rounded-[18px] bg-[#244538] border border-white/10 p-6 space-y-3"
+                >
+                  <p className="font-display italic text-4xl text-[#f2d28b] leading-none tabular-nums inline-flex items-center gap-2">
+                    <span>{s.num}</span>
+                    {s.icon ? <s.icon size={16} aria-hidden="true" /> : null}
+                  </p>
+                  <h3 className="font-display text-2xl text-[#fdf8f1]">{s.title}</h3>
+                  <p className="text-sm text-[#c2d0c7] leading-relaxed">{s.desc}</p>
+                </li>
+              ))}
+            </ol>
           </div>
         </section>
 
-        {/* Rounded FAQ Card */}
-        <section className="max-w-4xl mx-auto px-4 sm:px-6 py-14 md:py-20 space-y-6">
-          <div className="space-y-1.5">
-            <p className="text-xs font-medium text-[var(--accent-text)]">
-              Tanya Jawab
-            </p>
-            <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.025em] text-[var(--ws-text)]">
-              Pertanyaan Umum
+        {/* Animated Editorial FAQ */}
+        <section className="ed-container py-16 md:py-24 grid gap-8 lg:grid-cols-12 items-start">
+          <div className="lg:col-span-4 space-y-2.5">
+            <p className="ed-kicker text-[var(--ed-primary)]">Tanya Jawab</p>
+            <h2 className="font-display text-3xl sm:text-4xl leading-[1.08] text-[var(--ed-ink)]">
+              Pertanyaan Umum Reseller
             </h2>
+            <p className="text-sm text-[var(--ed-ink-soft)] leading-relaxed">
+              Semua aturan saldo, perpanjangan, dan privasi klien dijelaskan terbuka sejak awal.
+            </p>
           </div>
-          <div className="ws-card overflow-hidden divide-y divide-[var(--ws-border-subtle)]">
-            {[
-              {
-                q: "Apakah saya perlu menunggu persetujuan admin untuk menjadi reseller?",
-                a: "Tidak perlu. Pilih paket top-up KalaPoin reseller dan selesaikan pembayaran melalui halaman Aktivasi Reseller. Setelah pembayaran terverifikasi, akses reseller dan KalaPoin langsung aktif otomatis.",
-              },
-              {
-                q: "Apakah membuat atau mengedit draft memotong KalaPoin?",
-                a: "Tidak. Membuat draft, mencoba desain, mengisi data, pratinjau, maupun memperbarui konten undangan yang masih aktif sepenuhnya gratis.",
-              },
-              {
-                q: "Apa yang terjadi setelah masa aktif 6 bulan berakhir?",
-                a: `Tautan publik undangan otomatis berhenti tampil bagi tamu tanpa memotong KalaPoin secara otomatis. Data undangan, tamu, RSVP, dan ucapan tetap aman di dashboard dan dapat diaktifkan ulang kapan saja dengan ${formatPoints(RESELLER_POINT_POLICY.pointsPerReactivation)} untuk 6 bulan berikutnya.`,
-              },
-              {
-                q: "Apakah KalaPoin memiliki masa kedaluwarsa?",
-                a: "Tidak. KalaPoin hasil top-up maupun bonusnya tetap tersimpan di akun Anda dan dapat digunakan kapan pun untuk publikasi, perpanjangan, atau add-on PhotoBooth/PhotoWall.",
-              },
-            ].map((item) => (
-              <details key={item.q} className="group px-5 sm:px-6">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 min-h-[56px] text-sm sm:text-base font-medium text-[var(--ws-text)] hover:text-[var(--accent-text)] transition-colors">
-                  <span>{item.q}</span>
-                  <span
-                    aria-hidden="true"
-                    className="text-xl font-light text-[var(--ws-text-muted)] group-open:rotate-45 transition-transform shrink-0"
-                  >
-                    +
-                  </span>
-                </summary>
-                <p className="pb-5 text-sm text-[var(--ws-text-secondary)] leading-relaxed max-w-[66ch]">
-                  {item.a}
-                </p>
-              </details>
-            ))}
-          </div>
-
-          <div className="pt-4 flex flex-wrap items-center gap-3">
-            <Link
-              href="/business/onboarding"
-              className="ws-btn-primary min-h-[46px] px-6 whitespace-nowrap"
-            >
-              Aktifkan Reseller
-              <ArrowRight size={14} aria-hidden="true" />
-            </Link>
-            <Link
-              href="/templates"
-              className="ws-btn-secondary min-h-[46px] px-5 whitespace-nowrap"
-            >
-              Lihat Koleksi Desain
-            </Link>
+          <div className="lg:col-span-8 space-y-8">
+            <FaqAccordion items={RESELLER_FAQ} variant="editorial" />
+            <div className="flex flex-wrap items-center gap-4 pt-2">
+              <Link href="/business/onboarding" className="ed-btn-primary px-7">
+                Aktifkan Reseller
+                <ArrowRight size={14} aria-hidden="true" />
+              </Link>
+              <Link href="/templates" className="ed-btn-link">
+                Lihat Koleksi Desain
+              </Link>
+            </div>
           </div>
         </section>
       </main>

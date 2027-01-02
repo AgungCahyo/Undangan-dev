@@ -506,7 +506,7 @@ export function InvitationContentEditors({
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <span className="font-body text-[10px] text-[var(--text-tertiary)] text-center px-1">
+                    <span className="font-body text-xs text-[var(--text-tertiary)] text-center px-1">
                       Kosong
                     </span>
                   )}

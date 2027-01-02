@@ -63,7 +63,7 @@ export function RundownComposer({
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className="text-[11px] font-body text-[var(--text-tertiary)] hover:text-[var(--text-primary)] disabled:opacity-40"
+            className="text-xs font-body text-[var(--text-tertiary)] hover:text-[var(--text-primary)] disabled:opacity-40"
           >
             Batal
           </button>

@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { PublicHeader } from "@/src/components/public/PublicHeader";
 import { PublicFooter } from "@/src/components/public/PublicFooter";
 import { FaqAccordion } from "@/src/components/public/FaqAccordion";
+import { HeroStationeryDeck } from "@/src/components/public/HeroStationeryDeck";
+import { TemplateMarqueeRibbon } from "@/src/components/public/TemplateMarqueeRibbon";
+import { FeatureShowcaseTabs } from "@/src/components/public/FeatureShowcaseTabs";
+import { buildPublicTemplateSummaries } from "@/src/modules/invitations/template-summaries";
 import {
   TEMPLATE_CATALOG,
   TEMPLATE_CATEGORY_LABELS,
@@ -39,66 +43,42 @@ export const metadata: Metadata = {
   },
 };
 
-const CRAFT_PILLARS = [
+const JOURNEY_STEPS = [
   {
-    index: "01",
-    title: "Desain berkarakter, bukan cetakan seragam",
+    num: "01",
+    title: "Pilih suasana favorit",
     description:
-      "Setiap koleksi memiliki tipografi, proporsi, dan palet warna sendiri yang tetap terjaga saat Anda mengganti foto dan teks.",
+      "Jelajahi 15 koleksi desain kami yang berbeda karakter, dari botanik kaca hingga pendopo Nusantara. Lihat langsung contoh layar ponselnya.",
+    stamp: "/images/templates/riviera-sun-emblem.webp",
   },
   {
-    index: "02",
-    title: "Musik latar dan lirik tersinkron",
+    num: "02",
+    title: "Rangkai kisah & foto",
     description:
-      "Pilih lagu dari koleksi studio atau unggah MP3 pilihan Anda, lengkap dengan lirik yang berjalan mengikuti alunan musik.",
+      "Isi nama mempelai, jadwal acara, musik pengiring berlirik, serta galeri foto. Setiap perubahan tersimpan otomatis tanpa takut hilang.",
+    stamp: "/images/templates/garden-specimen-stamp.webp",
   },
   {
-    index: "03",
-    title: "Tautan personal siap kirim via WhatsApp",
+    num: "03",
+    title: "Terbitkan & sapa tamu",
     description:
-      "Buat tautan berbeda untuk setiap nama tamu agar sapaan pembuka terasa hangat tanpa menulis pesan satu per satu.",
-  },
-  {
-    index: "04",
-    title: "Konfirmasi kehadiran dan ucapan langsung",
-    description:
-      "Pantau daftar tamu, kehadiran, serta doa yang masuk dari satu tempat—dan bebas perbarui detail acara kapan saja.",
-  },
-] as const;
-
-const WORKFLOW_STEPS = [
-  {
-    step: "01.",
-    title: "Pilih desain",
-    description:
-      "Telusuri koleksi desain kami dan lihat contoh tampilannya di layar ponsel maupun desktop.",
-  },
-  {
-    step: "02.",
-    title: "Isi cerita dan foto",
-    description:
-      "Lengkapi nama mempelai, jadwal acara, galeri foto, serta musik. Perubahan tersimpan otomatis.",
-  },
-  {
-    step: "03.",
-    title: "Terbitkan dan bagikan",
-    description:
-      "Periksa hasil akhir bersama pasangan, lunasi saat siap tayang, lalu kirim tautan ke tamu.",
+      "Lunasi saat undangan benar-benar siap tayang, lalu bagikan tautan personal sesuai nama tamu langsung lewat WhatsApp.",
+    stamp: "/images/templates/letter-postage-stamp.webp",
   },
 ] as const;
 
 const FAQ_ITEMS = [
   {
     q: "Apakah saya harus langsung membayar untuk mencoba?",
-    a: "Tidak. Anda dapat memilih desain, mengisi cerita, menambah foto, dan memeriksa tampilannya secara gratis. Pembayaran hanya dilakukan saat undangan siap ditayangkan.",
+    a: "Tidak. Anda dapat memilih desain, mengisi cerita, menambah foto, dan memeriksa tampilannya secara gratis tanpa batas waktu. Pembayaran hanya dilakukan saat undangan siap ditayangkan.",
   },
   {
     q: "Apakah tamu bisa melihat sebelum saya selesai menyusun?",
-    a: "Tidak. Perubahan Anda tersimpan pribadi dan baru tampil ke tamu setelah Anda menekan Terbitkan.",
+    a: "Tidak. Semua perubahan Anda tersimpan pribadi sebagai draft dan baru tampil ke tamu setelah Anda menekan tombol Terbitkan.",
   },
   {
     q: "Berapa lama undangan aktif setelah diterbitkan?",
-    a: "Paket Personal aktif 12 bulan sejak publikasi berhasil tanpa langganan bulanan otomatis. Untuk reseller dan WO, setiap poin memberi masa aktif 6 bulan.",
+    a: "Paket Personal aktif 12 bulan sejak publikasi berhasil tanpa langganan bulanan otomatis. Untuk reseller dan WO, setiap publikasi memberi masa aktif 6 bulan.",
   },
   {
     q: "Bisakah saya mengganti desain atau foto setelah tayang?",
@@ -110,20 +90,19 @@ export default async function KalaNikahHomePage() {
   const { packages } = await listActivePackages(false);
   const plans = packages.filter((p) => p.kind === "plan");
   const freePlan = plans.find((pkg) => pkg.priceIdr <= 0);
-  const paidPlans = plans.filter((pkg) => pkg.priceIdr > 0);
+  const paidPlan = plans.find((pkg) => pkg.priceIdr > 0) ?? null;
 
-  const leadTemplate = TEMPLATE_CATALOG.find((t) => t.slug === "editorial-gold") ?? TEMPLATE_CATALOG[0]!;
-  const secondaryTemplates = [
+  const summaries = buildPublicTemplateSummaries();
+  const leadTemplate =
+    TEMPLATE_CATALOG.find((t) => t.slug === "editorial-gold") ?? TEMPLATE_CATALOG[0]!;
+  const sideTemplates = [
     TEMPLATE_CATALOG.find((t) => t.slug === "the-letter"),
-    TEMPLATE_CATALOG.find((t) => t.slug === "botanical-sage"),
-  ].filter((t): t is (typeof TEMPLATE_CATALOG)[number] => Boolean(t) && t?.slug !== leadTemplate.slug);
-
-  const stripSlugs = new Set([leadTemplate.slug, ...secondaryTemplates.map((t) => t.slug)]);
-  const stripTemplates = TEMPLATE_CATALOG.filter((t) => !stripSlugs.has(t.slug)).slice(0, 4);
+    TEMPLATE_CATALOG.find((t) => t.slug === "classic-burgundy"),
+  ].filter((t): t is (typeof TEMPLATE_CATALOG)[number] => Boolean(t));
 
   const leadPalette = themes[leadTemplate.theme];
   const siteUrl = getSiteUrl();
-  const minPaidPrice = paidPlans.length > 0 ? Math.min(...paidPlans.map((p) => p.priceIdr)) : 0;
+  const minPaidPrice = paidPlan ? paidPlan.priceIdr : 0;
 
   const homeJsonLd = {
     "@context": "https://schema.org",
@@ -158,537 +137,449 @@ export default async function KalaNikahHomePage() {
   };
 
   return (
-    <div className="kn-workspace min-h-screen bg-[var(--ws-canvas)] text-[var(--ws-text)] flex flex-col">
+    <div className="kn-editorial kn-paper-grain min-h-screen bg-[var(--ed-canvas)] text-[var(--ed-ink)] flex flex-col">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(homeJsonLd) }}
       />
       <PublicHeader active="home" />
 
-      <main className="flex-1">
-        {/* 1. Hero — Warm Workspace Masthead */}
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-10 md:pt-14 md:pb-20">
-          <div className="grid gap-7 lg:gap-10 lg:grid-cols-12 items-stretch">
-            <div className="lg:col-span-6 flex flex-col justify-center space-y-4 sm:space-y-5">
-              <p className="text-xs font-medium text-[var(--accent-text)]">
-                Studio Undangan Pernikahan Digital
+      <main className="flex-1 overflow-x-clip">
+        {/* 1. EXPRESSIVE ATELIER HERO with interactive tilted stationery deck */}
+        <section className="relative ed-container pt-8 pb-14 md:pt-14 md:pb-24">
+          <div className="grid gap-10 lg:gap-12 lg:grid-cols-12 items-center">
+            <div className="lg:col-span-6 space-y-6">
+              <p className="ed-kicker text-[var(--ed-primary)]">
+                Studio Undangan Pernikahan Digital · Indonesia
               </p>
+
               <h1
-                className="font-semibold tracking-[-0.03em] leading-[1.1] text-[var(--ws-text)] max-w-xl"
-                style={{
-                  fontSize: "clamp(1.875rem, 4.4vw, 3.5rem)",
-                  textWrap: "balance",
-                }}
+                className="font-display font-medium leading-[1.02] tracking-[-0.03em] text-[var(--ed-ink)]"
+                style={{ fontSize: "clamp(2.5rem, 5.2vw, 4.5rem)" }}
               >
-                Rangkai undangan pernikahan yang terasa personal sejak pandangan pertama.
+                Undangan yang terasa{" "}
+                <em className="italic text-[var(--ed-primary)] font-normal">personal</em> sejak
+                amplop pertama dibuka.
               </h1>
-              <p className="text-sm sm:text-base text-[var(--ws-text-secondary)] leading-relaxed max-w-[50ch]">
-                Setiap pasangan membawa cerita yang berbeda. Susun undangan gratis bersama pasangan,
-                lengkapi foto dan musik pilihan, lalu bagikan saat semuanya terasa tepat.
+
+              <p className="text-base sm:text-[17px] text-[var(--ed-ink-soft)] leading-relaxed max-w-[46ch]">
+                Bukan cetakan seragam. Susun cerita cinta, galeri foto, lagu berlirik, dan tautan
+                WhatsApp untuk tiap tamu di ruang kerja yang hangat dan mudah diikuti siapa saja.
               </p>
-              <div className="pt-1 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3">
-                <Link
-                  href="/templates"
-                  className="ws-btn-primary min-h-[48px] px-6 justify-center whitespace-nowrap shrink-0"
-                >
+
+              <div className="pt-1 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
+                <Link href="/templates" className="ed-btn-primary justify-center px-7">
                   Mulai Buat Gratis
-                  <ArrowRight size={15} strokeWidth={1.8} aria-hidden="true" />
+                  <ArrowRight size={16} strokeWidth={1.8} aria-hidden="true" />
                 </Link>
-                <Link
-                  href="/i/nadia-dimas"
-                  className="ws-btn-secondary min-h-[48px] px-5 justify-center whitespace-nowrap shrink-0"
-                >
+                <Link href="/i/nadia-dimas" className="ed-btn-secondary justify-center px-6">
                   Lihat Contoh Live
+                  <ArrowUpRight size={15} strokeWidth={1.8} aria-hidden="true" />
                 </Link>
               </div>
-              <p className="pt-4 border-t border-[var(--ws-border-subtle)] text-xs text-[var(--ws-text-muted)] max-w-lg">
-                Coba gratis tanpa batas waktu · Tanpa langganan bulanan · Aktif 12 bulan sejak tayang
-              </p>
+
+              <div className="pt-5 border-t border-[var(--ed-rule)] grid grid-cols-3 gap-4 max-w-md">
+                <div>
+                  <p className="font-display text-2xl sm:text-3xl text-[var(--ed-ink)] tabular-nums leading-none">
+                    {TEMPLATE_CATALOG.length}
+                  </p>
+                  <p className="text-xs text-[var(--ed-ink-muted)] mt-1">Desain siap pakai</p>
+                </div>
+                <div>
+                  <p className="font-display text-2xl sm:text-3xl text-[var(--ed-primary)] tabular-nums leading-none">
+                    Rp0
+                  </p>
+                  <p className="text-xs text-[var(--ed-ink-muted)] mt-1">Susun draft gratis</p>
+                </div>
+                <div>
+                  <p className="font-display text-2xl sm:text-3xl text-[var(--ed-forest)] tabular-nums leading-none">
+                    12 bln
+                  </p>
+                  <p className="text-xs text-[var(--ed-ink-muted)] mt-1">Masa aktif tayang</p>
+                </div>
+              </div>
             </div>
 
-            <div className="lg:col-span-6 grid grid-cols-12 gap-3 sm:gap-4 items-stretch min-h-[260px] sm:min-h-[340px] lg:min-h-[480px]">
-              <div className="col-span-8 relative overflow-hidden rounded-2xl bg-[var(--ws-soft)] shadow-[var(--ws-shadow-card)]">
+            <div className="lg:col-span-6">
+              <HeroStationeryDeck />
+            </div>
+          </div>
+        </section>
+
+        {/* 2. KINETIC LOOKBOOK MARQUEE on warm linen band */}
+        <section className="border-y border-[var(--ed-rule)] bg-[var(--ed-linen)] py-10 md:py-12">
+          <div className="ed-container flex flex-wrap items-end justify-between gap-4 mb-5">
+            <div className="space-y-1">
+              <p className="ed-kicker text-[var(--ed-forest)]">15 Dunia Visual Berbeda</p>
+              <h2 className="font-display text-2xl sm:text-3xl text-[var(--ed-ink)]">
+                Dari stationery Prancis hingga pendopo Nusantara.
+              </h2>
+            </div>
+            <Link href="/templates" className="ed-btn-link">
+              Jelajahi seluruh katalog
+              <ArrowRight size={14} aria-hidden="true" />
+            </Link>
+          </div>
+          <TemplateMarqueeRibbon items={summaries} />
+        </section>
+
+        {/* 3. ASYMMETRIC MAGAZINE SPREAD: Featured Editions */}
+        <section className="ed-container py-16 md:py-24 space-y-10">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
+            <div className="space-y-2 max-w-2xl">
+              <p className="ed-kicker text-[var(--ed-primary)]">Pilihan Kurator</p>
+              <h2
+                className="font-display leading-[1.06] text-[var(--ed-ink)]"
+                style={{ fontSize: "clamp(2rem, 4vw, 3.25rem)" }}
+              >
+                Rancangan yang punya{" "}
+                <em className="italic font-normal text-[var(--ed-accent)]">jiwa</em> dan detail
+                cetakan nyata.
+              </h2>
+            </div>
+            <p className="text-sm sm:text-[15px] text-[var(--ed-ink-soft)] max-w-sm leading-relaxed">
+              Setiap tema membawa tipografi, tekstur kertas, dan ornamen tersendiri. Data dan foto
+              Anda tetap utuh saat berpindah desain.
+            </p>
+          </div>
+
+          <div className="grid gap-8 lg:grid-cols-12 items-start">
+            {/* Hero arch-framed specimen */}
+            <article className="lg:col-span-7 group">
+              <Link
+                href={`/templates/${leadTemplate.slug}`}
+                className="block relative aspect-[4/3] sm:aspect-[5/4] overflow-hidden kn-arch bg-[var(--ed-linen)] border-[6px] border-[#fffdf9] kn-print-shadow"
+                style={{ backgroundColor: leadPalette.bgSecondary }}
+              >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={resolvePreviewImageUrl("/assets/wedding/botanical-sage/cover.webp", 828)}
-                  alt="Contoh tampilan undangan pernikahan digital KalaNikah"
+                  src={resolvePreviewImageUrl(leadTemplate.previewImage, 828)}
+                  alt={`Sampul desain ${leadTemplate.label}`}
                   width={828}
-                  height={1242}
-                  fetchPriority="high"
+                  height={621}
+                  loading="lazy"
                   decoding="async"
                   referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.04]"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-end p-4 sm:p-6 text-white">
-                  <p className="text-xs opacity-85">
-                    Contoh Langsung · Botanical Sage
-                  </p>
-                  <p className="font-editorial-specimen italic text-2xl sm:text-4xl leading-tight mt-0.5">
-                    Nadia &amp; Dimas
-                  </p>
-                  <Link
-                    href="/i/nadia-dimas"
-                    className="mt-1 inline-flex items-center min-h-[44px] sm:min-h-[36px] text-xs font-medium underline underline-offset-4 hover:opacity-80 w-fit whitespace-nowrap"
-                  >
-                    Buka undangan contoh
-                  </Link>
-                </div>
-              </div>
-
-              <div className="col-span-4 grid grid-rows-2 gap-3 sm:gap-4">
-                <Link
-                  href="/templates/editorial-gold"
-                  className="group relative overflow-hidden rounded-2xl bg-[var(--ws-soft)] shadow-[var(--ws-shadow-card)] block"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={resolvePreviewImageUrl("/images/templates/thumb-editorial-gold.jpg?v=20261230", 384)}
-                    alt="Pratinjau desain Editorial Gold"
-                    width={384}
-                    height={560}
-                    decoding="async"
-                    referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                  />
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent px-3 py-2.5 text-white">
-                    <span className="text-xs font-medium leading-tight block truncate">
-                      Editorial Gold
-                    </span>
-                  </div>
-                </Link>
-                <Link
-                  href="/templates/the-letter"
-                  className="group relative overflow-hidden rounded-2xl bg-[var(--ws-soft)] shadow-[var(--ws-shadow-card)] block"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={resolvePreviewImageUrl("/images/templates/thumb-the-letter.jpg?v=20261230", 384)}
-                    alt="Pratinjau desain The Letter"
-                    width={384}
-                    height={560}
-                    decoding="async"
-                    referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                  />
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent px-3 py-2.5 text-white">
-                    <span className="text-xs font-medium leading-tight block truncate">
-                      The Letter
-                    </span>
-                  </div>
-                </Link>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 2. Curated Lookbook — Soft Rounded Workspace Cards */}
-        <section
-          id="templates"
-          className="border-t border-[var(--ws-border-subtle)] bg-[var(--ws-surface)]"
-        >
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 md:py-20 space-y-7 md:space-y-10">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div className="space-y-1.5 max-w-xl">
-                <p className="text-xs font-medium text-[var(--accent-text)]">
-                  Koleksi Pilihan
-                </p>
-                <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-[-0.025em] text-[var(--ws-text)]">
-                  Setiap desain dirancang dengan karakter tersendiri.
-                </h2>
-              </div>
-              <Link
-                href="/templates"
-                className="ws-btn-secondary !min-h-[44px] sm:!min-h-[40px] !px-4 whitespace-nowrap shrink-0"
-              >
-                Jelajahi {TEMPLATE_CATALOG.length} desain
-                <ArrowRight size={14} aria-hidden="true" />
               </Link>
-            </div>
-
-            {/* Lead Edition + Secondary Editions */}
-            <div className="grid gap-6 lg:grid-cols-12 items-stretch">
-              <article className="lg:col-span-7 ws-card overflow-hidden flex flex-col group">
+              <div className="pt-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div className="space-y-1.5 max-w-lg">
+                  <div className="flex items-center gap-2 text-xs text-[var(--ed-ink-muted)]">
+                    <span>Edisi Unggulan · {TEMPLATE_CATEGORY_LABELS[leadTemplate.category]}</span>
+                    <span className="inline-flex items-center gap-1" aria-hidden="true">
+                      <span
+                        className="h-3 w-3 rounded-full border border-[var(--ed-rule-strong)]"
+                        style={{ backgroundColor: leadPalette.bgPrimary }}
+                      />
+                      <span
+                        className="h-3 w-3 rounded-full border border-[var(--ed-rule-strong)]"
+                        style={{ backgroundColor: leadPalette.accent }}
+                      />
+                    </span>
+                  </div>
+                  <h3 className="font-display text-3xl sm:text-4xl text-[var(--ed-ink)]">
+                    {leadTemplate.label}
+                  </h3>
+                  <p className="text-sm sm:text-[15px] text-[var(--ed-ink-soft)] leading-relaxed">
+                    {leadTemplate.description}
+                  </p>
+                </div>
                 <Link
-                  href={`/templates/${leadTemplate.slug}`}
-                  className="block relative aspect-[4/3] overflow-hidden bg-[var(--ws-soft)]"
-                  style={{ backgroundColor: leadPalette.bgSecondary }}
+                  href={`/dashboard?template=${encodeURIComponent(leadTemplate.slug)}`}
+                  className="ed-btn-primary shrink-0"
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={resolvePreviewImageUrl(leadTemplate.previewImage, 828)}
-                    alt={`Sampul desain ${leadTemplate.label}`}
-                    width={828}
-                    height={621}
-                    loading="lazy"
-                    decoding="async"
-                    referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.02]"
-                  />
+                  Pakai Desain Ini
+                  <ArrowRight size={14} aria-hidden="true" />
                 </Link>
-                <div className="p-6 flex flex-col flex-1 justify-between gap-5">
-                  <div className="space-y-2.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ws-text-muted)]">
-                      <span>
-                        Edisi Unggulan · {TEMPLATE_CATEGORY_LABELS[leadTemplate.category]} · {leadPalette.label}
-                      </span>
-                      <span className="inline-flex items-center gap-1.5 shrink-0" aria-hidden="true">
-                        <span
-                          className="h-3 w-3 rounded-full border border-[var(--ws-border)]"
-                          style={{ backgroundColor: leadPalette.bgPrimary }}
-                        />
-                        <span
-                          className="h-3 w-3 rounded-full border border-[var(--ws-border)]"
-                          style={{ backgroundColor: leadPalette.accent }}
-                        />
-                      </span>
-                    </div>
-                    <h3 className="text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[var(--ws-text)] leading-tight">
-                      {leadTemplate.label}
-                    </h3>
-                    <p className="text-sm sm:text-base text-[var(--ws-text-secondary)] leading-relaxed max-w-[58ch]">
-                      {leadTemplate.description}
-                    </p>
-                  </div>
-                  <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 pt-1">
-                    <Link
-                      href={`/dashboard?template=${encodeURIComponent(leadTemplate.slug)}`}
-                      className="ws-btn-primary min-h-[44px] justify-center whitespace-nowrap"
-                    >
-                      Pilih Desain Ini
-                      <ArrowRight size={14} aria-hidden="true" />
-                    </Link>
-                    <Link
-                      href={`/templates/${leadTemplate.slug}`}
-                      className="ws-btn-secondary min-h-[44px] justify-center whitespace-nowrap"
-                    >
-                      Lihat pratinjau penuh
-                    </Link>
-                  </div>
-                </div>
-              </article>
+              </div>
+            </article>
 
-              <div className="lg:col-span-5 flex flex-col gap-4">
-                {secondaryTemplates.map((item) => {
-                  const palette = themes[item.theme];
-                  return (
-                    <article
-                      key={item.slug}
-                      className="ws-card p-4 flex gap-4 items-start group"
+            {/* Stacked tilted postcard pair */}
+            <div className="lg:col-span-5 space-y-6 lg:pt-8">
+              {sideTemplates.map((item, idx) => {
+                const palette = themes[item.theme];
+                return (
+                  <article
+                    key={item.slug}
+                    className={`rounded-[16px] bg-[#fffdf9] border border-[var(--ed-rule)] p-4 sm:p-5 flex gap-4 items-center kn-print-shadow transition-transform duration-200 hover:-translate-y-1 ${
+                      idx === 0 ? "sm:rotate-[1deg]" : "sm:-rotate-[1deg]"
+                    } hover:rotate-0`}
+                  >
+                    <Link
+                      href={`/templates/${item.slug}`}
+                      className="w-24 sm:w-28 aspect-[3/4] shrink-0 overflow-hidden rounded-[10px] block"
+                      style={{ backgroundColor: palette.bgSecondary }}
                     >
-                      <Link
-                        href={`/templates/${item.slug}`}
-                        className="w-24 sm:w-28 aspect-[3/4] shrink-0 overflow-hidden rounded-xl bg-[var(--ws-soft)] block"
-                        style={{ backgroundColor: palette.bgSecondary }}
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={resolvePreviewImageUrl(item.previewImage, 384)}
-                          alt={`Sampul desain ${item.label}`}
-                          width={384}
-                          height={512}
-                          loading="lazy"
-                          decoding="async"
-                          referrerPolicy="no-referrer"
-                          className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.03]"
-                        />
-                      </Link>
-                      <div className="min-w-0 flex-1 space-y-2 py-0.5">
-                        <p className="text-xs text-[var(--ws-text-muted)]">
-                          {TEMPLATE_CATEGORY_LABELS[item.category]} · {palette.label}
-                        </p>
-                        <h3 className="text-lg font-semibold text-[var(--ws-text)] leading-snug">
-                          {item.label}
-                        </h3>
-                        <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed line-clamp-2">
-                          {item.description}
-                        </p>
-                        <div className="pt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium">
-                          <Link
-                            href={`/templates/${item.slug}`}
-                            className="inline-flex items-center min-h-[44px] sm:min-h-[36px] text-[var(--ws-text)] hover:text-[var(--accent-text)] underline underline-offset-4 whitespace-nowrap"
-                          >
-                            Lihat contoh
-                          </Link>
-                          <Link
-                            href={`/dashboard?template=${encodeURIComponent(item.slug)}`}
-                            className="inline-flex items-center min-h-[44px] sm:min-h-[36px] text-[var(--accent-text)] hover:underline whitespace-nowrap"
-                          >
-                            Pakai desain
-                          </Link>
-                        </div>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={resolvePreviewImageUrl(item.previewImage, 384)}
+                        alt={`Sampul desain ${item.label}`}
+                        width={384}
+                        height={512}
+                        loading="lazy"
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                        className="h-full w-full object-cover"
+                      />
+                    </Link>
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <p className="text-xs text-[var(--ed-ink-muted)]">
+                        {TEMPLATE_CATEGORY_LABELS[item.category]} · {palette.label}
+                      </p>
+                      <h3 className="font-display text-2xl text-[var(--ed-ink)] leading-snug">
+                        {item.label}
+                      </h3>
+                      <p className="text-sm text-[var(--ed-ink-soft)] line-clamp-2 leading-relaxed">
+                        {item.description}
+                      </p>
+                      <div className="pt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold">
+                        <Link
+                          href={`/templates/${item.slug}`}
+                          className="text-[var(--ed-ink)] underline underline-offset-4 hover:text-[var(--ed-primary)] min-h-[36px] inline-flex items-center"
+                        >
+                          Lihat contoh
+                        </Link>
+                        <Link
+                          href={`/dashboard?template=${encodeURIComponent(item.slug)}`}
+                          className="text-[var(--ed-primary)] hover:underline min-h-[36px] inline-flex items-center"
+                        >
+                          Pakai desain →
+                        </Link>
                       </div>
-                    </article>
-                  );
-                })}
+                    </div>
+                  </article>
+                );
+              })}
 
-                <div className="ws-card-soft p-5 space-y-1.5 mt-auto">
-                  <p className="text-sm font-semibold text-[var(--ws-text)]">
-                    Belum yakin memilih?
+              <div className="rounded-[16px] bg-[var(--ed-marigold-soft)] border border-[#e3c78f] p-5 flex items-center gap-4">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/images/templates/riviera-lemon-branch.webp"
+                  alt=""
+                  aria-hidden="true"
+                  width={72}
+                  height={72}
+                  className="w-14 h-14 object-contain shrink-0 mix-blend-multiply"
+                />
+                <div className="space-y-1">
+                  <p className="font-display text-lg text-[var(--ed-ink)] leading-tight">
+                    Bisa ganti desain kapan saja
                   </p>
-                  <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed">
-                    Semua data yang Anda isi tetap aman saat mengganti desain kapan saja di dalam studio.
+                  <p className="text-xs text-[var(--ed-ink-soft)] leading-relaxed">
+                    Semua teks, foto, musik, dan daftar tamu otomatis berpindah rapi ke tema baru.
                   </p>
                 </div>
               </div>
             </div>
-
-            {/* Quiet Gallery Strip — Additional Editions */}
-            {stripTemplates.length > 0 ? (
-              <div className="pt-4 space-y-4">
-                <p className="text-xs font-medium text-[var(--ws-text-muted)]">
-                  Lainnya dari koleksi kami
-                </p>
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
-                  {stripTemplates.map((item) => {
-                    const palette = themes[item.theme];
-                    return (
-                      <Link
-                        key={item.slug}
-                        href={`/templates/${item.slug}`}
-                        className="group ws-card overflow-hidden block transition-transform duration-200 hover:-translate-y-0.5"
-                      >
-                        <div
-                          className="aspect-[4/3] overflow-hidden bg-[var(--ws-soft)]"
-                          style={{ backgroundColor: palette.bgSecondary }}
-                        >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={resolvePreviewImageUrl(item.previewImage, 640)}
-                            alt={`Desain ${item.label}`}
-                            width={640}
-                            height={480}
-                            loading="lazy"
-                            decoding="async"
-                            referrerPolicy="no-referrer"
-                            className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.03]"
-                          />
-                        </div>
-                        <div className="p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-baseline justify-between gap-0.5 sm:gap-2">
-                          <span className="text-sm font-semibold text-[var(--ws-text)] group-hover:text-[var(--accent-text)] transition-colors truncate">
-                            {item.label}
-                          </span>
-                          <span className="text-xs text-[var(--ws-text-muted)] shrink-0">
-                            {TEMPLATE_CATEGORY_LABELS[item.category]}
-                          </span>
-                        </div>
-                      </Link>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : null}
           </div>
         </section>
 
-        {/* 3. Espresso-Ink Craft Band — Warm Contrast Chapter */}
-        <section className="bg-[var(--surface-ink)] text-[var(--surface-ink-fg)]">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 md:py-20 grid gap-7 lg:gap-10 lg:grid-cols-12 items-center">
-            <div className="lg:col-span-7 space-y-5 sm:space-y-6">
-              <div className="space-y-2.5 max-w-xl">
-                <p className="text-xs font-medium text-[var(--accent-muted)]">
-                  Dirancang dengan Teliti
+        {/* 4. DEEP BOTANICAL FOREST CHAPTER: Interactive Feature Showcase */}
+        <section className="relative bg-[var(--ed-forest)] kn-paper-grain-dark text-[var(--ed-forest-fg)] overflow-hidden">
+          <div className="ed-container py-16 md:py-24 space-y-10 md:space-y-12">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 max-w-4xl">
+              <div className="space-y-2.5">
+                <p className="text-xs font-semibold tracking-[0.08em] uppercase text-[#e8c67c]">
+                  Dirancang untuk Tamu &amp; Pasangan
                 </p>
-                <h2 className="text-2xl sm:text-4xl font-semibold tracking-[-0.025em] leading-[1.12] text-[var(--surface-ink-fg)]">
-                  Detail kecil yang membuat undangan terasa hidup.
+                <h2
+                  className="font-display leading-[1.06] text-[var(--ed-forest-fg)]"
+                  style={{ fontSize: "clamp(2rem, 4vw, 3.35rem)" }}
+                >
+                  Lebih dari sekadar halaman digital. Ini{" "}
+                  <em className="italic font-normal text-[#f2d28b]">pengalaman</em> untuk tamu Anda.
                 </h2>
               </div>
-
-              <div className="grid sm:grid-cols-2 gap-3 sm:gap-4">
-                {CRAFT_PILLARS.map((item) => (
-                  <div
-                    key={item.index}
-                    className="rounded-2xl border border-[var(--surface-ink-border)] bg-white/[0.03] p-4 sm:p-5 space-y-1.5 sm:space-y-2"
-                  >
-                    <span className="text-xs font-semibold text-[var(--accent-muted)] tabular-nums block">
-                      {item.index}
-                    </span>
-                    <h3 className="text-base font-semibold text-[var(--surface-ink-fg)] leading-snug">
-                      {item.title}
-                    </h3>
-                    <p className="text-sm text-[var(--surface-ink-muted)] leading-relaxed">
-                      {item.description}
-                    </p>
-                  </div>
-                ))}
-              </div>
             </div>
 
-            <div className="lg:col-span-5">
-              <figure className="space-y-3">
-                <div className="aspect-[4/5] overflow-hidden rounded-2xl bg-[var(--surface-ink-border)]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={resolvePreviewImageUrl("/assets/wedding/editorial-gold/cover.webp", 750)}
-                    alt="Momen pasangan pada pratinjau undangan KalaNikah"
-                    width={750}
-                    height={938}
-                    loading="lazy"
-                    decoding="async"
-                    referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-                <figcaption className="text-xs text-[var(--surface-ink-muted)] leading-relaxed">
-                  Galeri foto, kutipan pembuka, dan cerita perjalanan pasangan terbingkai rapi di setiap ukuran layar.
-                </figcaption>
-              </figure>
-            </div>
+            <FeatureShowcaseTabs />
           </div>
         </section>
 
-        {/* 4. How It Works — Warm Soft Surface with Cards */}
-        <section className="bg-[var(--ws-soft)] border-b border-[var(--ws-border-subtle)]">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 md:py-20 space-y-6 md:space-y-8">
-            <div className="max-w-xl space-y-1.5">
-              <p className="text-xs font-medium text-[var(--accent-text)]">
-                Alur Pembuatan
-              </p>
-              <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-[-0.025em] text-[var(--ws-text)]">
-                Tiga langkah tenang sampai siap dibagikan.
+        {/* 5. PLAYFUL TACTILE 3-STEP JOURNEY on warm linen */}
+        <section className="bg-[var(--ed-linen)] border-b border-[var(--ed-rule)]">
+          <div className="ed-container py-16 md:py-24 space-y-12">
+            <div className="max-w-2xl space-y-2">
+              <p className="ed-kicker text-[var(--ed-primary)]">Alur yang Ramah</p>
+              <h2
+                className="font-display leading-[1.08] text-[var(--ed-ink)]"
+                style={{ fontSize: "clamp(2rem, 3.8vw, 3rem)" }}
+              >
+                Tiga langkah santai, bahkan bagi yang baru pertama kali mencoba.
               </h2>
             </div>
 
-            <ol className="grid gap-4 md:gap-5 md:grid-cols-3">
-              {WORKFLOW_STEPS.map((item) => (
-                <li key={item.step} className="ws-card p-5 sm:p-6 space-y-2">
-                  <p className="text-xs font-semibold text-[var(--accent-text)] tabular-nums">
-                    Langkah {item.step.replace(".", "")}
-                  </p>
-                  <h3 className="text-xl font-semibold text-[var(--ws-text)]">
-                    {item.title}
-                  </h3>
-                  <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed">
-                    {item.description}
-                  </p>
+            <ol className="grid gap-6 md:grid-cols-3 items-stretch">
+              {JOURNEY_STEPS.map((step, idx) => (
+                <li
+                  key={step.num}
+                  className={`relative rounded-[18px] bg-[#fffdf9] border border-[var(--ed-rule)] p-6 sm:p-7 flex flex-col justify-between gap-6 kn-print-shadow ${
+                    idx === 1 ? "md:-translate-y-4" : ""
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-4">
+                    <span className="font-display italic text-5xl text-[var(--ed-primary)] leading-none tabular-nums">
+                      {step.num}.
+                    </span>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={step.stamp}
+                      alt=""
+                      aria-hidden="true"
+                      width={64}
+                      height={64}
+                      loading="lazy"
+                      className="w-12 h-12 object-contain opacity-90 rounded-[6px] rotate-6 mix-blend-multiply"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <h3 className="font-display text-2xl text-[var(--ed-ink)] leading-snug">
+                      {step.title}
+                    </h3>
+                    <p className="text-sm text-[var(--ed-ink-soft)] leading-relaxed">
+                      {step.description}
+                    </p>
+                  </div>
                 </li>
               ))}
             </ol>
           </div>
         </section>
 
-        {/* 5. Pricing — Rounded Workspace Cards */}
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-10 md:py-20 space-y-6 md:space-y-8">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="space-y-1.5 max-w-xl">
-              <p className="text-xs font-medium text-[var(--accent-text)]">
-                Harga Transparan
+        {/* 6. VELVET CLARET CHAPTER: Keepsake Ticket Pricing */}
+        <section className="relative bg-[var(--ed-primary)] kn-paper-grain-dark text-[#fdf8f1] overflow-hidden">
+          <div className="ed-container py-16 md:py-24 grid gap-10 lg:grid-cols-12 items-center">
+            <div className="lg:col-span-5 space-y-5">
+              <p className="text-xs font-semibold tracking-[0.08em] uppercase text-[#f0cfa0]">
+                Harga Jujur &amp; Terbuka
               </p>
-              <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-[-0.025em] text-[var(--ws-text)]">
-                Susun gratis. Bayar saat siap ditayangkan.
+              <h2
+                className="font-display leading-[1.06] text-[#fdf8f1]"
+                style={{ fontSize: "clamp(2.1rem, 4vw, 3.35rem)" }}
+              >
+                Rangkai sepuasnya gratis. Bayar sekali saat siap{" "}
+                <em className="italic font-normal text-[#f2d28b]">dibagikan.</em>
               </h2>
-            </div>
-            <Link
-              href="/pricing"
-              className="ws-btn-secondary !min-h-[44px] sm:!min-h-[40px] !px-4 whitespace-nowrap shrink-0"
-            >
-              Bandingkan rincian paket
-              <ArrowRight size={14} aria-hidden="true" />
-            </Link>
-          </div>
-
-          <div className="grid gap-6 lg:grid-cols-12 items-stretch">
-            {freePlan ? (
-              <div className="lg:col-span-5 ws-card-soft p-6 sm:p-7 flex flex-col justify-between gap-5">
-                <div className="space-y-3">
-                  <p className="text-xs font-medium text-[var(--ws-text-muted)]">
-                    Sebelum Terbit
-                  </p>
-                  <div className="flex items-baseline justify-between gap-3">
-                    <h3 className="text-2xl font-semibold text-[var(--ws-text)]">
-                      {freePlan.name}
-                    </h3>
-                    <span className="text-2xl font-semibold text-[var(--ws-text)] tabular-nums">
-                      {formatIdr(freePlan.priceIdr)}
-                    </span>
-                  </div>
-                  <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed">
-                    Buat konsep undangan, unggah foto, pilih lagu, dan lihat pratinjau tampilan tamu
-                    tanpa batas waktu sebelum memutuskan menerbitkan.
-                  </p>
-                </div>
+              <p className="text-[15px] text-[#ecdcd9] leading-relaxed">
+                Tidak ada langganan bulanan atau kejutan biaya di akhir. Untuk Wedding Organizer dan
+                freelancer, tersedia sistem KalaPoin prabayar mulai Rp20.000 per undangan.
+              </p>
+              <div className="pt-2 flex flex-wrap items-center gap-4">
                 <Link
-                  href="/templates"
-                  className="ws-btn-secondary w-fit whitespace-nowrap"
+                  href="/pricing"
+                  className="inline-flex items-center gap-2 min-h-[46px] px-6 rounded-full border border-[#fdf8f1]/40 text-sm font-semibold text-[#fdf8f1] hover:bg-white/10 transition-colors"
                 >
-                  Mulai Buat Gratis
+                  Lihat rincian &amp; add-on
                   <ArrowRight size={14} aria-hidden="true" />
                 </Link>
-              </div>
-            ) : null}
-
-            <div className={`${freePlan ? "lg:col-span-7" : "lg:col-span-12"} space-y-5`}>
-              {paidPlans.map((pkg) => (
-                <article
-                  key={pkg.code}
-                  className="ws-card p-6 sm:p-7 h-full flex flex-col justify-between gap-6 border-[var(--ws-primary)]/20"
+                <Link
+                  href="/business"
+                  className="text-sm font-medium text-[#f2d28b] underline underline-offset-4 hover:text-white min-h-[44px] inline-flex items-center"
                 >
-                  <div className="space-y-4">
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                      <div>
-                        <p className="text-xs font-medium text-[var(--accent-text)]">
-                          Siap Dibagikan ke Tamu
-                        </p>
-                        <h3 className="text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[var(--ws-text)] mt-1">
-                          {pkg.name}
-                        </h3>
-                      </div>
-                      <div className="sm:text-right">
-                        <p className="text-3xl sm:text-4xl font-semibold tracking-[-0.02em] text-[var(--ws-text)] tabular-nums">
-                          {formatIdr(pkg.priceIdr)}
-                        </p>
-                        <p className="text-xs text-[var(--ws-text-muted)] mt-1">
-                          {getBillingCycleLabel(pkg.billingCycle, pkg.kind, pkg.code)}
-                        </p>
-                      </div>
-                    </div>
-                    <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed max-w-[60ch]">
-                      Mencakup seluruh desain standar, musik latar, lirik tersinkron, daftar tamu &amp;
-                      RSVP tak terbatas, ruang simpan media 200 MB, serta bebas edit selama masa aktif.
-                      Layanan PhotoBooth, PhotoWall, dan domain sendiri tersedia terpisah bila dibutuhkan.
+                  Program Reseller →
+                </Link>
+              </div>
+            </div>
+
+            {/* Perforated Keepsake Ticket */}
+            <div className="lg:col-span-7 relative">
+              <div className="relative rounded-[20px] bg-[#fbf6ed] text-[#1e1512] kn-print-shadow overflow-hidden">
+                <div className="p-6 sm:p-8 flex flex-col sm:flex-row sm:items-start justify-between gap-5">
+                  <div className="space-y-2 max-w-md">
+                    <p className="ed-kicker text-[var(--ed-forest)]">
+                      {freePlan ? `${freePlan.name} · ` : ""}Tiket Publikasi Undangan
+                    </p>
+                    <h3 className="font-display text-3xl sm:text-4xl text-[var(--ed-ink)]">
+                      {paidPlan ? paidPlan.name : "Paket Personal"}
+                    </h3>
+                    <p className="text-sm text-[var(--ed-ink-soft)] leading-relaxed">
+                      Semua 15 desain standar, musik latar &amp; lirik tersinkron, tamu &amp; RSVP
+                      tanpa batas, 200 MB media, bebas edit 12 bulan.
                     </p>
                   </div>
-                  <div className="flex flex-wrap items-center gap-4">
-                    <Link
-                      href="/templates"
-                      className="ws-btn-primary min-h-[46px] px-6 whitespace-nowrap"
-                    >
-                      Mulai dengan {pkg.name}
-                      <ArrowRight size={14} aria-hidden="true" />
-                    </Link>
-                    <Link
-                      href="/business"
-                      className="inline-flex items-center min-h-[44px] sm:min-h-0 text-xs font-medium text-[var(--ws-text-secondary)] underline underline-offset-4 hover:text-[var(--ws-text)]"
-                    >
-                      Kelola banyak undangan klien (Reseller / WO) →
-                    </Link>
+
+                  <div className="sm:text-right shrink-0">
+                    <p className="text-xs text-[var(--ed-ink-muted)] line-through tabular-nums">
+                      Rp 129.000
+                    </p>
+                    <p className="font-display text-4xl sm:text-5xl text-[var(--ed-primary)] tabular-nums leading-none mt-1">
+                      {paidPlan ? formatIdr(paidPlan.priceIdr) : "Rp 79.000"}
+                    </p>
+                    <p className="text-xs text-[var(--ed-ink-muted)] mt-1.5">
+                      {paidPlan
+                        ? getBillingCycleLabel(paidPlan.billingCycle, paidPlan.kind, paidPlan.code)
+                        : "aktif 12 bulan sejak terbit"}
+                    </p>
                   </div>
-                </article>
-              ))}
+                </div>
+
+                {/* Perforated dashed line with punch notches */}
+                <div className="relative flex items-center px-6">
+                  <span
+                    aria-hidden="true"
+                    className="absolute -left-3.5 h-7 w-7 rounded-full bg-[var(--ed-primary)]"
+                  />
+                  <div className="w-full kn-ticket-edge" />
+                  <span
+                    aria-hidden="true"
+                    className="absolute -right-3.5 h-7 w-7 rounded-full bg-[var(--ed-primary)]"
+                  />
+                </div>
+
+                <div className="px-6 sm:px-8 py-5 sm:py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#f5ecdc]">
+                  <div className="flex items-center gap-3">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/images/templates/letter-wax-seal.webp"
+                      alt=""
+                      aria-hidden="true"
+                      width={44}
+                      height={44}
+                      className="w-10 h-10 object-contain shrink-0"
+                    />
+                    <span className="text-xs text-[var(--ed-ink-soft)]">
+                      Draft &amp; pratinjau gratis selamanya sebelum terbit.
+                    </span>
+                  </div>
+                  <Link href="/templates" className="ed-btn-primary shrink-0">
+                    Mulai Buat Gratis
+                    <ArrowRight size={14} aria-hidden="true" />
+                  </Link>
+                </div>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* 6. Short FAQ — Rounded Accordion Card */}
-        <section id="faq" className="border-t border-[var(--ws-border-subtle)] bg-[var(--ws-surface)]">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 md:py-20 space-y-5 md:space-y-6">
-            <div className="space-y-1.5 max-w-xl">
-              <p className="text-xs font-medium text-[var(--accent-text)]">
-                Pertanyaan Umum
-              </p>
-              <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.025em] text-[var(--ws-text)]">
-                Hal yang sering ditanyakan.
-              </h2>
-            </div>
-
-            <FaqAccordion items={FAQ_ITEMS} />
+        {/* 7. FAQ & EDITORIAL CLOSING POSTCARD */}
+        <section className="ed-container py-16 md:py-24 grid gap-10 lg:grid-cols-12 items-start">
+          <div className="lg:col-span-4 space-y-2.5">
+            <p className="ed-kicker text-[var(--ed-forest)]">Pertanyaan Umum</p>
+            <h2 className="font-display text-3xl sm:text-4xl leading-[1.08] text-[var(--ed-ink)]">
+              Hal yang paling sering ditanyakan.
+            </h2>
+            <p className="text-sm text-[var(--ed-ink-soft)] leading-relaxed">
+              Semuanya dijelaskan apa adanya agar Anda bisa menyusun undangan dengan tenang.
+            </p>
+          </div>
+          <div className="lg:col-span-8">
+            <FaqAccordion items={FAQ_ITEMS} variant="editorial" />
           </div>
         </section>
 
-        {/* 7. Closing Invitation Card */}
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-10 md:py-20">
-          <div className="ws-card p-5 sm:p-8 md:p-10 grid gap-6 md:gap-8 md:grid-cols-12 items-center">
-            <div className="md:col-span-4 hidden md:block">
-              <div className="aspect-[4/3] overflow-hidden rounded-xl bg-[var(--ws-soft)]">
+        <section className="ed-container pb-16 md:pb-24">
+          <div className="relative rounded-[24px] bg-[var(--ed-blush)] border border-[#d8bcae] p-6 sm:p-10 md:p-12 overflow-hidden grid gap-8 md:grid-cols-12 items-center kn-print-shadow">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/templates/heritage-floral-spray.png"
+              alt=""
+              aria-hidden="true"
+              loading="lazy"
+              className="pointer-events-none hidden md:block absolute -right-10 -bottom-10 w-64 opacity-25 mix-blend-multiply"
+            />
+            <div className="md:col-span-5">
+              <div className="aspect-[4/3] overflow-hidden kn-arch border-[5px] border-[#fffdf9] kn-print-shadow bg-[var(--ed-linen)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={resolvePreviewImageUrl("/assets/wedding/rose-terracotta/moment-wide.webp", 640)}
@@ -702,22 +593,27 @@ export default async function KalaNikahHomePage() {
                 />
               </div>
             </div>
-            <div className="md:col-span-8 flex flex-col md:flex-row md:items-end justify-between gap-5 md:gap-6">
-              <div className="space-y-2 max-w-xl">
-                <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-[-0.025em] text-[var(--ws-text)] leading-tight">
-                  Siap merangkai undangan untuk hari baik Anda?
-                </h2>
-                <p className="text-sm sm:text-base text-[var(--ws-text-secondary)]">
-                  Pilih satu desain yang paling dekat dengan cerita Anda dan mulai gratis hari ini.
-                </p>
-              </div>
-              <Link
-                href="/templates"
-                className="ws-btn-primary min-h-[48px] px-6 w-full sm:w-auto justify-center whitespace-nowrap shrink-0"
+            <div className="md:col-span-7 relative z-10 space-y-4">
+              <p className="ed-kicker text-[var(--ed-primary)]">Hari Baik Dimulai di Sini</p>
+              <h2
+                className="font-display leading-[1.06] text-[var(--ed-ink)]"
+                style={{ fontSize: "clamp(2rem, 3.8vw, 3.1rem)" }}
               >
-                Mulai Buat Gratis
-                <ArrowRight size={15} strokeWidth={1.8} aria-hidden="true" />
-              </Link>
+                Siap merangkai undangan yang akan disimpan lama oleh tamu Anda?
+              </h2>
+              <p className="text-sm sm:text-base text-[var(--ed-ink-soft)] max-w-lg leading-relaxed">
+                Pilih desain yang paling dekat dengan cerita kalian, lalu susun pelan-pelan bersama
+                pasangan hari ini.
+              </p>
+              <div className="pt-2 flex flex-wrap gap-3">
+                <Link href="/templates" className="ed-btn-primary px-7">
+                  Pilih Desain Pertama
+                  <ArrowRight size={15} aria-hidden="true" />
+                </Link>
+                <Link href="/i/nadia-dimas" className="ed-btn-secondary px-6">
+                  Coba Buka Contoh
+                </Link>
+              </div>
             </div>
           </div>
         </section>

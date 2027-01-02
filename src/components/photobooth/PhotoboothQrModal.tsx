@@ -293,14 +293,14 @@ export function PhotoboothQrModal({
                 aria-label={`Pratinjau kartu QR PhotoBooth tema ${theme.themeName}`}
               />
               {rendering ? (
-                <div className="absolute inset-0 flex items-center justify-center bg-black/15 backdrop-blur-[1px]">
+                <div className="absolute inset-0 flex items-center justify-center bg-black/15 ">
                   <span className="rounded-md bg-[var(--bg-primary)]/95 px-3 py-1.5 font-body text-xs font-medium text-[var(--text-primary)] shadow-sm">
                     Menyesuaikan desain...
                   </span>
                 </div>
               ) : null}
             </div>
-            <p className="font-body text-[11px] text-[var(--text-tertiary)] text-center tabular-nums">
+            <p className="font-body text-xs text-[var(--text-tertiary)] text-center tabular-nums">
               {formatMeta.label} · {formatMeta.width}×{formatMeta.height} px · {formatMeta.printSizeLabel}
             </p>
             {renderError ? (
@@ -334,7 +334,7 @@ export function PhotoboothQrModal({
                         {item.shortLabel}
                       </span>
                       <span
-                        className={`block font-body text-[11px] mt-0.5 tabular-nums ${
+                        className={`block font-body text-xs mt-0.5 tabular-nums ${
                           active ? "opacity-80" : "text-[var(--text-tertiary)]"
                         }`}
                       >
@@ -358,7 +358,7 @@ export function PhotoboothQrModal({
                       setHeadline(DEFAULT_QR_HEADLINE);
                       setInstruction(DEFAULT_QR_INSTRUCTION);
                     }}
-                    className="inline-flex items-center gap-1 font-body text-[11px] font-medium text-[var(--accent-text)] hover:underline"
+                    className="inline-flex items-center gap-1 font-body text-xs font-medium text-[var(--accent-text)] hover:underline"
                   >
                     <RotateCcw size={11} />
                     Reset default
@@ -369,7 +369,7 @@ export function PhotoboothQrModal({
               <div className="space-y-1">
                 <label
                   htmlFor="pb-qr-headline"
-                  className="block font-body text-[11px] text-[var(--text-secondary)]"
+                  className="block font-body text-xs text-[var(--text-secondary)]"
                 >
                   Judul Utama
                 </label>
@@ -387,7 +387,7 @@ export function PhotoboothQrModal({
               <div className="space-y-1">
                 <label
                   htmlFor="pb-qr-instruction"
-                  className="block font-body text-[11px] text-[var(--text-secondary)]"
+                  className="block font-body text-xs text-[var(--text-secondary)]"
                 >
                   Petunjuk untuk Tamu
                 </label>
@@ -405,7 +405,7 @@ export function PhotoboothQrModal({
 
             <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2.5 flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <p className="font-body text-[11px] text-[var(--text-tertiary)]">
+                <p className="font-body text-xs text-[var(--text-tertiary)]">
                   Tujuan QR PhotoBooth
                 </p>
                 <p className="font-body text-xs font-medium text-[var(--text-primary)] truncate">

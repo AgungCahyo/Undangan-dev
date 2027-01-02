@@ -447,11 +447,18 @@ export function BillingClient({
     >
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-7">
         {/* Header */}
-        <section className="space-y-1 max-w-2xl">
-          <h1 className="text-2xl sm:text-[26px] font-semibold tracking-[-0.02em] text-[var(--ws-text)]">
-            {isReseller ? "Poin & Riwayat Transaksi" : "Ringkasan pembayaran"}
+        <section
+          className={`relative overflow-hidden rounded-[22px] kn-paper-grain-dark p-6 sm:p-8 space-y-2 ${
+            isReseller ? "ws-card-espresso" : "ws-card-forest"
+          }`}
+        >
+          <p className="text-xs font-semibold uppercase tracking-[0.09em] text-[#e8c67c]">
+            {isReseller ? "KalaPoin & Transaksi" : "Paket & Pembayaran"}
+          </p>
+          <h1 className="font-display text-3xl sm:text-[38px] font-medium leading-[1.08] tracking-[-0.025em] text-[#f9f2e7]">
+            {isReseller ? "Poin & Riwayat Transaksi" : "Ringkasan Pembayaran"}
           </h1>
-          <p className="text-sm text-[var(--ws-text-secondary)]">
+          <p className="text-sm text-[#d6cabe] max-w-2xl leading-relaxed">
             {isReseller
               ? "Akun reseller menerbitkan dan mengaktifkan ulang undangan menggunakan saldo poin prabayar. Pelanggan Anda membayar langsung kepada Anda."
               : "Kelola masa aktif, perpanjangan, add-on terpasang, dan seluruh riwayat transaksi per undangan Anda."}
@@ -539,61 +546,61 @@ export function BillingClient({
         ) : !isReseller ? (
           <>
             {/* 1. Ringkasan Pembayaran */}
-            <section
+            <dl
               aria-label="Ringkasan pembayaran"
-              className="grid grid-cols-2 lg:grid-cols-4 gap-3"
+              className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-5 border-b border-[var(--ws-border-subtle)] pb-6"
             >
-              <div className="ws-card p-4 sm:p-5 space-y-1">
-                <p className="text-xs font-medium text-[var(--ws-text-muted)]">Undangan aktif berbayar</p>
-                <p className="text-2xl sm:text-[28px] font-semibold tracking-[-0.02em] text-[var(--ws-text)] tabular-nums">
+              <div className="space-y-1">
+                <dt className="text-xs font-medium text-[var(--ws-text-muted)]">Undangan aktif berbayar</dt>
+                <dd className="font-display text-3xl font-medium text-[var(--ws-text)] tabular-nums leading-none">
                   {summaryStats.activePaid}
-                </p>
+                </dd>
                 <p className="text-xs text-[var(--ws-text-muted)]">
                   Dari {invitations.length} undangan
                 </p>
               </div>
-              <div className="ws-card p-4 sm:p-5 space-y-1">
-                <p className="text-xs font-medium text-[var(--ws-text-muted)]">Menunggu bayar</p>
-                <p
-                  className={`text-2xl sm:text-[28px] font-semibold tracking-[-0.02em] tabular-nums ${
+              <div className="space-y-1">
+                <dt className="text-xs font-medium text-[var(--ws-text-muted)]">Menunggu bayar</dt>
+                <dd
+                  className={`font-display text-3xl font-medium tabular-nums leading-none ${
                     summaryStats.pendingCount > 0
                       ? "text-[var(--status-warning)]"
                       : "text-[var(--ws-text)]"
                   }`}
                 >
                   {summaryStats.pendingCount}
-                </p>
+                </dd>
                 <p className="text-xs text-[var(--ws-text-muted)]">
                   {summaryStats.pendingCount > 0 ? "Perlu diselesaikan" : "Tidak ada tertunda"}
                 </p>
               </div>
-              <div className="ws-card p-4 sm:p-5 space-y-1">
-                <p className="text-xs font-medium text-[var(--ws-text-muted)]">Total transaksi lunas</p>
-                <p className="text-xl sm:text-[26px] font-semibold tracking-[-0.02em] text-[var(--ws-text)] tabular-nums">
+              <div className="space-y-1">
+                <dt className="text-xs font-medium text-[var(--ws-text-muted)]">Total transaksi lunas</dt>
+                <dd className="font-display text-2xl sm:text-3xl font-medium text-[var(--ws-text)] tabular-nums leading-none">
                   {summaryStats.totalPaidIdr > 0
                     ? formatIdr(summaryStats.totalPaidIdr)
                     : "Rp0"}
-                </p>
+                </dd>
                 <p className="text-xs text-[var(--ws-text-muted)]">
                   Akumulasi pembayaran
                 </p>
               </div>
-              <div className="ws-card p-4 sm:p-5 space-y-1">
-                <p className="text-xs font-medium text-[var(--ws-text-muted)]">Perlu perpanjangan</p>
-                <p
-                  className={`text-2xl sm:text-[28px] font-semibold tracking-[-0.02em] tabular-nums ${
+              <div className="space-y-1">
+                <dt className="text-xs font-medium text-[var(--ws-text-muted)]">Perlu perpanjangan</dt>
+                <dd
+                  className={`font-display text-3xl font-medium tabular-nums leading-none ${
                     summaryStats.attentionCount > 0
                       ? "text-[var(--status-warning)]"
                       : "text-[var(--ws-text)]"
                   }`}
                 >
                   {summaryStats.attentionCount}
-                </p>
+                </dd>
                 <p className="text-xs text-[var(--ws-text-muted)]">
                   Akan berakhir / lewat
                 </p>
               </div>
-            </section>
+            </dl>
 
             {/* 2. Pending Payments Banner */}
             {pendingOrders.length > 0 && (
@@ -605,7 +612,7 @@ export function BillingClient({
                   return (
                     <div
                       key={pending.id}
-                      className="rounded-2xl border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-5 flex flex-wrap items-center justify-between gap-4"
+                      className="rounded-[10px] border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-5 flex flex-wrap items-center justify-between gap-4"
                     >
                       <div className="space-y-1 max-w-2xl">
                         <p className="text-xs font-medium text-[var(--status-warning)] inline-flex items-center gap-1.5">
@@ -613,7 +620,7 @@ export function BillingClient({
                           Menunggu pembayaran · {pending.orderCode}
                         </p>
                         <p className="text-base sm:text-lg font-semibold text-[var(--ws-text)]">
-                          {pending.packageName} untuk &ldquo;{invTitle}&rdquo; —{" "}
+                          {pending.packageName} untuk &ldquo;{invTitle}&rdquo; ·{" "}
                           <span className="tabular-nums">{formatIdr(pending.finalAmountIdr)}</span>
                         </p>
                         <p className="text-xs text-[var(--ws-text-secondary)]">
@@ -736,11 +743,11 @@ export function BillingClient({
                       </p>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                       {!isPublishedLifecycle && (
                         <Link
                           href={`/dashboard/${inv.id}/publish`}
-                          className="btn-editorial-sm min-h-[44px] sm:min-h-[42px] !px-4"
+                          className="ws-btn-primary !min-h-[44px] sm:!min-h-[40px] !px-4 !text-xs"
                         >
                           {summary.statusKey === "pending_payment"
                             ? "Lanjutkan Pembayaran"
@@ -767,9 +774,9 @@ export function BillingClient({
                           className={`${
                             summary.statusKey === "expiring_soon" ||
                             summary.statusKey === "expired"
-                              ? "btn-editorial-filled !w-auto !py-2 !px-4"
-                              : "btn-editorial-sm !px-4"
-                          } min-h-[44px] sm:min-h-[42px] whitespace-nowrap disabled:opacity-50`}
+                              ? "ws-btn-primary"
+                              : "ws-btn-secondary"
+                          } !min-h-[44px] sm:!min-h-[40px] !px-4 !text-xs whitespace-nowrap disabled:opacity-50`}
                         >
                           {summary.statusKey === "expired"
                             ? `Aktifkan Kembali (${formatIdr(renewalPkg.priceIdr)})`
@@ -791,7 +798,7 @@ export function BillingClient({
                                 label: "Tambah Bundel PhotoBooth & PhotoWall",
                               })
                             }
-                            className="btn-editorial-sm min-h-[44px] sm:min-h-[42px] !px-4 whitespace-nowrap disabled:opacity-50"
+                            className="ws-btn-secondary !min-h-[44px] sm:!min-h-[40px] !px-4 !text-xs whitespace-nowrap disabled:opacity-50"
                           >
                             Bundel Booth &amp; Wall ({formatIdr(photoBundlePkg.priceIdr)})
                           </button>
@@ -810,7 +817,7 @@ export function BillingClient({
                                 label: "Tambah Add-on PhotoBooth",
                               })
                             }
-                            className="btn-editorial-sm min-h-[44px] sm:min-h-[42px] !px-4 whitespace-nowrap disabled:opacity-50"
+                            className="ws-btn-secondary !min-h-[44px] sm:!min-h-[40px] !px-4 !text-xs whitespace-nowrap disabled:opacity-50"
                           >
                             Tambah PhotoBooth ({formatIdr(photoBoothPkg.priceIdr)})
                           </button>
@@ -829,7 +836,7 @@ export function BillingClient({
                                 label: "Tambah Add-on PhotoWall",
                               })
                             }
-                            className="btn-editorial-sm min-h-[44px] sm:min-h-[42px] !px-4 whitespace-nowrap disabled:opacity-50"
+                            className="ws-btn-secondary !min-h-[44px] sm:!min-h-[40px] !px-4 !text-xs whitespace-nowrap disabled:opacity-50"
                           >
                             Tambah PhotoWall ({formatIdr(photoWallPkg.priceIdr)})
                           </button>
@@ -841,7 +848,7 @@ export function BillingClient({
             </div>
 
             {!hasAnyActivePhotoAddon && (
-              <div className="rounded-2xl border border-dashed border-[var(--ws-border)] bg-[var(--ws-surface)] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="border-t border-[var(--ws-border-subtle)] bg-[var(--ws-soft)]/50 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-[8px]">
                 <div className="space-y-1">
                   <p className="text-sm font-medium text-[var(--ws-text)]">
                     Add-on PhotoBooth &amp; PhotoWall
@@ -901,7 +908,7 @@ export function BillingClient({
                         {order.packageName}
                       </p>
                       <p className="text-xs text-[var(--ws-text-secondary)] truncate">
-                        {(order.invitationId && invitationTitleById.get(order.invitationId)) || "—"}
+                        {(order.invitationId && invitationTitleById.get(order.invitationId)) || "Umum"}
                       </p>
                     </div>
                     <p className="text-sm font-semibold tabular-nums text-[var(--ws-text)] shrink-0">
@@ -961,7 +968,7 @@ export function BillingClient({
                         {new Date(order.createdAt).toLocaleDateString("id-ID")}
                       </td>
                       <td className="px-4 py-3 text-[var(--ws-text)] whitespace-nowrap">
-                        {(order.invitationId && invitationTitleById.get(order.invitationId)) || "—"}
+                        {(order.invitationId && invitationTitleById.get(order.invitationId)) || "Umum"}
                       </td>
                       <td className="px-4 py-3 text-[var(--ws-text)] whitespace-nowrap">
                         {order.packageName}
@@ -1015,7 +1022,7 @@ export function BillingClient({
         onClose={() => setDetailOrder(null)}
         footer={
           <>
-            <button type="button" onClick={() => setDetailOrder(null)} className="btn-editorial-sm">
+            <button type="button" onClick={() => setDetailOrder(null)} className="ws-btn-secondary !min-h-[42px] !px-4 !text-xs">
               Tutup
             </button>
             {!isReseller && detailOrder?.status === "pending" && midtransConfig?.configured ? (
@@ -1026,7 +1033,7 @@ export function BillingClient({
                   setDetailOrder(null);
                   if (target) void handlePayWithMidtrans(target);
                 }}
-                className="btn-editorial-filled !w-auto !px-5"
+                className="ws-btn-primary !min-h-[42px] !px-5 !text-xs"
               >
                 Lanjutkan Pembayaran
               </button>
@@ -1045,7 +1052,7 @@ export function BillingClient({
               <dd className="text-[var(--text-primary)] font-medium text-right">
                 {(detailOrder.invitationId &&
                   invitationTitleById.get(detailOrder.invitationId)) ||
-                  "—"}
+                  "Umum"}
               </dd>
             </div>
             <div className="py-2.5 flex justify-between gap-4">
@@ -1127,7 +1134,7 @@ export function BillingClient({
                       <span className="text-xs text-[var(--text-tertiary)] line-through">
                         {formatIdr(savings.compareAtIdr)}
                       </span>
-                      <span className="text-[11px] font-semibold text-[var(--status-success)]">
+                      <span className="text-xs font-semibold text-[var(--status-success)]">
                         Hemat {formatIdr(savings.savingsIdr)}
                       </span>
                     </div>

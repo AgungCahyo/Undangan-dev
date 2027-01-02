@@ -80,7 +80,7 @@ function BoothInner() {
           {monogram}
         </span>
         <p
-          className="text-[10px] font-medium uppercase tracking-[0.22em]"
+          className="text-xs font-medium uppercase tracking-[0.22em]"
           style={{ color: theme.accentColor }}
         >
           {chrome.eyebrowLabel}

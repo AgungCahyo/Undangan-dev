@@ -290,36 +290,36 @@ export function PlatformAdminClient({
   );
 
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)]">
+    <div className="kn-workspace min-h-screen bg-[var(--ws-canvas)] text-[var(--ws-text)]">
       {/* Espresso-ink platform admin header separating operations from customer studios */}
-      <header className="border-b border-[var(--surface-ink-border)] bg-[var(--surface-ink)] text-[var(--surface-ink-fg)]">
+      <header className="border-b border-[#332421] bg-[#1c1312] text-[#f9f2e7] kn-paper-grain-dark">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0">
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 font-body text-xs text-[var(--surface-ink-muted)] hover:text-[var(--surface-ink-fg)] transition-colors min-h-[44px] sm:min-h-[40px]"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-full bg-white/[0.08] px-3.5 min-h-[44px] sm:min-h-[38px] font-body text-xs font-semibold text-[#e3dacb] hover:text-white hover:bg-white/[0.16] transition-colors"
             >
-              <ArrowLeft size={14} strokeWidth={1.6} aria-hidden="true" />
+              <ArrowLeft size={14} strokeWidth={1.8} aria-hidden="true" />
               Dashboard
             </Link>
-            <span aria-hidden="true" className="text-[var(--surface-ink-border)]">
-              /
-            </span>
             <div className="min-w-0">
-              <h1 className="font-display text-2xl font-light truncate text-[var(--surface-ink-fg)]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[#e8c67c] leading-none mb-0.5">
+                Operasional
+              </p>
+              <h1 className="font-display text-2xl font-medium truncate text-[#f9f2e7] leading-tight">
                 Konsol Platform Admin
               </h1>
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <span className="font-body text-xs text-[var(--surface-ink-muted)] hidden md:inline">
+            <span className="font-body text-xs text-[#c7b6a4] hidden md:inline">
               {adminEmail}
             </span>
             <button
               type="button"
               disabled={busyId === "refresh"}
               onClick={() => void refreshOverview()}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 border border-[var(--surface-ink-border)] px-3.5 py-2 min-h-[44px] sm:min-h-[40px] font-body text-xs text-[var(--surface-ink-fg)] hover:border-[var(--surface-ink-muted)] disabled:opacity-50 transition-colors"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-full border border-white/20 bg-white/10 px-4 py-2 min-h-[44px] sm:min-h-[38px] font-body text-xs font-semibold text-[#f9f2e7] hover:bg-white/20 disabled:opacity-50 transition-colors"
             >
               <RefreshCw
                 size={12}
@@ -359,32 +359,32 @@ export function PlatformAdminClient({
 
         <section className="grid grid-cols-2 lg:grid-cols-5 border-y border-[var(--border)] divide-y lg:divide-y-0 lg:divide-x divide-[var(--border-subtle)]">
           <div className="py-5 lg:px-5 first:lg:pl-0 space-y-1">
-            <p className="font-body text-xs uppercase tracking-[0.14em] text-[var(--text-tertiary)]">Total Undangan</p>
-            <p className="font-display text-3xl sm:text-4xl font-light tabular-nums">
+            <p className="font-body text-xs font-medium text-[var(--text-tertiary)]">Total Undangan</p>
+            <p className="font-display text-3xl sm:text-4xl font-normal tabular-nums">
               {overview.stats.totalInvitations}
             </p>
           </div>
           <div className="py-5 lg:px-5 space-y-1">
-            <p className="font-body text-xs uppercase tracking-[0.14em] text-[var(--text-tertiary)]">Undangan Terbit</p>
-            <p className="font-display text-3xl sm:text-4xl font-light tabular-nums">
+            <p className="font-body text-xs font-medium text-[var(--text-tertiary)]">Undangan Terbit</p>
+            <p className="font-display text-3xl sm:text-4xl font-normal tabular-nums">
               {overview.stats.publishedInvitations}
             </p>
           </div>
           <div className="py-5 lg:px-5 space-y-1">
-            <p className="font-body text-xs uppercase tracking-[0.14em] text-[var(--text-tertiary)]">Total Pesanan</p>
-            <p className="font-display text-3xl sm:text-4xl font-light tabular-nums">
+            <p className="font-body text-xs font-medium text-[var(--text-tertiary)]">Total Pesanan</p>
+            <p className="font-display text-3xl sm:text-4xl font-normal tabular-nums">
               {overview.stats.totalOrders}
             </p>
           </div>
           <div className="py-5 lg:px-5 space-y-1">
-            <p className="font-body text-xs uppercase tracking-[0.14em] text-[var(--text-tertiary)]">Menunggu Verifikasi</p>
-            <p className="font-display text-3xl sm:text-4xl font-light tabular-nums">
+            <p className="font-body text-xs font-medium text-[var(--text-tertiary)]">Menunggu Verifikasi</p>
+            <p className="font-display text-3xl sm:text-4xl font-normal tabular-nums">
               {overview.stats.pendingOrders}
             </p>
           </div>
           <div className="py-5 lg:px-5 last:lg:pr-0 space-y-1 col-span-2 lg:col-span-1">
-            <p className="font-body text-xs uppercase tracking-[0.14em] text-[var(--text-tertiary)]">Pendapatan Lunas</p>
-            <p className="font-display text-2xl sm:text-3xl font-light tabular-nums pt-0.5">
+            <p className="font-body text-xs font-medium text-[var(--text-tertiary)]">Pendapatan Lunas</p>
+            <p className="font-display text-2xl sm:text-3xl font-normal tabular-nums pt-0.5">
               {formatIdr(overview.stats.paidRevenueIdr)}
             </p>
           </div>
@@ -516,7 +516,7 @@ export function PlatformAdminClient({
                             />
                           </td>
                           <td className="px-4 py-3 text-xs text-[var(--text-tertiary)] max-w-[200px] truncate">
-                            {order.paymentNote || "—"}
+                            {order.paymentNote || "-"}
                           </td>
                           <td className="px-4 py-3 text-right whitespace-nowrap space-x-2">
                             {order.status === "pending" && (
@@ -834,7 +834,7 @@ export function PlatformAdminClient({
                   {overview.customers.map((c) => (
                     <tr key={c.id}>
                       <td className="px-4 py-3 text-[var(--text-primary)]">
-                        {c.fullName || "—"}
+                        {c.fullName || "-"}
                       </td>
                       <td className="px-4 py-3 text-xs text-[var(--text-secondary)]">
                         {c.role}

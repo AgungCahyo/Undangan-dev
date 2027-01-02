@@ -129,7 +129,7 @@ export function GuestLinkGenerator() {
         type: "error",
         text:
           getErrorMessage(err, "Gagal memuat daftar link.") +
-          " Link yang tampil mungkin belum berisi token — muat ulang sebelum membagikan.",
+          " Link yang tampil mungkin belum berisi token · muat ulang sebelum membagikan.",
       });
     }
   }, [baseUrl, buildWaMessage]);
@@ -196,7 +196,7 @@ export function GuestLinkGenerator() {
       if (!saved.success) {
         setNotice({
           type: "error",
-          text: "Link dibuat, tapi gagal disimpan ke database — statistik “dibuka” tidak akan terlacak untuk link ini.",
+          text: "Link dibuat, tapi gagal disimpan ke database · statistik “dibuka” tidak akan terlacak untuk link ini.",
         });
       }
       // Tamu baru: kategori default Kudus & pihak kosong di DB; terapkan pilihan admin (server-side).
@@ -517,9 +517,9 @@ export function GuestLinkGenerator() {
           `${sent} terkirim` +
           (failed ? `, ${failed} gagal (lihat status tamu, lalu kirim ulang)` : "") +
           (skipped
-            ? `, ${skipped} dilewati` + (reasons.length ? ` — ${reasons.slice(0, 3).join("; ")}` : " (tekan kirim lagi untuk melanjutkan)")
+            ? `, ${skipped} dilewati` + (reasons.length ? ` · ${reasons.slice(0, 3).join("; ")}` : " (tekan kirim lagi untuk melanjutkan)")
             : "") +
-          (stopped ? ". Pengiriman dihentikan karena satu batch gagal semua — periksa token/sesi provider." : "."),
+          (stopped ? ". Pengiriman dihentikan karena satu batch gagal semua · periksa token/sesi provider." : "."),
       });
     } catch (e) {
       setNotice({ type: "error", text: getErrorMessage(e, "Pengiriman gagal.") });

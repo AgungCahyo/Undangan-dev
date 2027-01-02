@@ -363,7 +363,7 @@ export function ResellerInvitationDetail({
               <div className="rounded-[11px] bg-[var(--ws-canvas)] p-3 space-y-0.5">
                 <dt className="text-[var(--ws-text-muted)]">Pembaruan terakhir</dt>
                 <dd className="font-medium text-[var(--ws-text)] tabular-nums">
-                  {updatedLabel ?? "—"}
+                  {updatedLabel ?? "-"}
                 </dd>
               </div>
               <div className="rounded-[11px] bg-[var(--ws-canvas)] p-3 space-y-0.5">
@@ -375,7 +375,7 @@ export function ResellerInvitationDetail({
               <div className="rounded-[11px] bg-[var(--ws-canvas)] p-3 space-y-0.5">
                 <dt className="text-[var(--ws-text-muted)]">Masa aktif berakhir</dt>
                 <dd className="font-medium text-[var(--ws-text)] tabular-nums">
-                  {expiryLabel ?? "—"}
+                  {expiryLabel ?? "-"}
                 </dd>
               </div>
               <div className="rounded-[11px] bg-[var(--ws-canvas)] p-3 space-y-0.5">
@@ -451,7 +451,7 @@ export function ResellerInvitationDetail({
 
                     {link.active && fullShareUrl ? (
                       <div className="rounded-[10px] bg-[var(--ws-canvas)] border border-[var(--ws-border-subtle)] p-2.5 space-y-2">
-                        <p className="font-mono text-[11px] text-[var(--ws-text-secondary)] truncate">
+                        <p className="font-mono text-xs text-[var(--ws-text-secondary)] truncate">
                           {fullShareUrl.replace(/^https?:\/\//i, "")}
                         </p>
                         <div className="flex flex-wrap items-center gap-1.5">
@@ -498,7 +498,7 @@ export function ResellerInvitationDetail({
                         </div>
                       </div>
                     ) : link.active ? (
-                      <p className="text-[11px] text-[var(--ws-text-muted)] rounded-[9px] bg-[var(--ws-canvas)] border border-[var(--ws-border-subtle)] px-2.5 py-2">
+                      <p className="text-xs text-[var(--ws-text-muted)] rounded-[9px] bg-[var(--ws-canvas)] border border-[var(--ws-border-subtle)] px-2.5 py-2">
                         Tautan lama dibuat sebelum fitur simpan tautan aktif. Buat tautan baru bila ingin menyalin atau mengirim ulang.
                       </p>
                     ) : null}

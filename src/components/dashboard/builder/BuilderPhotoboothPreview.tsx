@@ -57,7 +57,7 @@ export function BuilderPhotoboothPreview({
   return (
     <div
       data-testid="builder-photobooth-preview"
-      className="grid gap-4 sm:grid-cols-[190px_minmax(0,1fr)] items-center rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] p-4"
+      className="grid gap-4 sm:grid-cols-[190px_minmax(0,1fr)] items-center rounded-[10px] border border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] p-4"
     >
       {/* Pure CSS miniature specimen of the invitation's Photobooth print */}
       <div className="mx-auto w-full max-w-[190px]">
@@ -104,7 +104,7 @@ export function BuilderPhotoboothPreview({
             {Array.from({ length: activeLayout.slots }).map((_, idx) => (
               <div
                 key={idx}
-                className="flex items-center justify-center border text-[10px] font-medium"
+                className="flex items-center justify-center border text-xs font-medium"
                 style={{
                   borderColor: palette.hairline,
                   background: `linear-gradient(145deg, ${theme.surfaceElevatedColor} 0%, ${theme.accentColor}44 100%)`,
@@ -140,7 +140,7 @@ export function BuilderPhotoboothPreview({
               </span>
             )}
             <p
-              className="truncate text-[10px] leading-tight"
+              className="truncate text-xs leading-tight"
               style={{ fontFamily: theme.headingFont, color: palette.ink }}
             >
               {effectiveNames}
@@ -157,13 +157,13 @@ export function BuilderPhotoboothPreview({
       {/* Descriptive theme details + safe layout toggle */}
       <div className="space-y-3 min-w-0">
         <div className="space-y-1">
-          <p className="font-body text-[11px] uppercase tracking-[0.14em] text-[var(--accent)]">
+          <p className="font-body text-xs uppercase tracking-[0.14em] text-[var(--accent)]">
             Pratinjau Bingkai · {theme.themeName}
           </p>
           <p className="font-body text-xs text-[var(--text-primary)] font-medium leading-relaxed">
             {theme.compositionSummary ?? frame.description}
           </p>
-          <p className="font-body text-[11px] text-[var(--text-tertiary)] leading-relaxed">
+          <p className="font-body text-xs text-[var(--text-tertiary)] leading-relaxed">
             Menyesuaikan otomatis dengan tema undangan Anda. Tidak mengakses kamera dan tidak
             mengunggah foto selama pratinjau di editor.
           </p>
@@ -178,7 +178,7 @@ export function BuilderPhotoboothPreview({
                 type="button"
                 aria-pressed={active}
                 onClick={() => setLayoutId(opt.id)}
-                className={`min-h-[36px] px-3 rounded-xl border text-[11px] transition-colors ${
+                className={`min-h-[36px] px-3 rounded-xl border text-xs transition-colors ${
                   active
                     ? "border-[var(--ws-primary)] bg-[var(--ws-primary)] text-white font-semibold"
                     : "border-[var(--ws-border)] bg-[var(--ws-canvas)] text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)]"

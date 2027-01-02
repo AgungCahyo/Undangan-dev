@@ -494,7 +494,7 @@ export function MusicStudioPanel({
                 ? doc.audio?.title || matchedTrack?.title || "Musik Aktif"
                 : "Putar Musik Latar"}
             </span>
-            <span className="block font-body text-[11px] text-[var(--text-tertiary)] truncate">
+            <span className="block font-body text-xs text-[var(--text-tertiary)] truncate">
               {isMusicEnabled
                 ? `${doc.audio?.artist || matchedTrack?.artist || "KalaNikah"} · Aktif di undangan`
                 : doc.audio?.src
@@ -514,10 +514,10 @@ export function MusicStudioPanel({
         {doc.audio?.src && (
           <div className="flex items-center justify-between gap-2 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2">
             <div className="min-w-0">
-              <p className="font-body text-[11px] font-medium text-[var(--text-primary)] truncate">
+              <p className="font-body text-xs font-medium text-[var(--text-primary)] truncate">
                 Uji Putar Musik Terpilih
               </p>
-              <p className="font-body text-[10px] text-[var(--text-tertiary)] truncate">
+              <p className="font-body text-xs text-[var(--text-tertiary)] truncate">
                 {previewingSrc === doc.audio.src
                   ? "Sedang diputar di editor · Berhenti saat keluar panel"
                   : "Musik tidak berputar otomatis di editor"}
@@ -587,7 +587,7 @@ export function MusicStudioPanel({
                   type="button"
                   aria-pressed={active}
                   onClick={() => setCategoryFilter(cat.id)}
-                  className={`min-h-[34px] px-2.5 py-1 border font-body text-[11px] transition-colors whitespace-nowrap ${
+                  className={`min-h-[34px] px-2.5 py-1 border font-body text-xs transition-colors whitespace-nowrap ${
                     active
                       ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
                       : "border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--border)] hover:text-[var(--text-primary)]"
@@ -649,16 +649,16 @@ export function MusicStudioPanel({
                             {track.title}
                           </p>
                           {track.hasSyncedLyrics ? (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] font-body text-[10px] text-[var(--accent)] whitespace-nowrap">
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] font-body text-xs text-[var(--accent)] whitespace-nowrap">
                               <Sparkles size={10} />
                               Dengan Lirik
                             </span>
                           ) : null}
                         </div>
-                        <p className="font-body text-[11px] text-[var(--text-secondary)] truncate">
+                        <p className="font-body text-xs text-[var(--text-secondary)] truncate">
                           {track.artist}
                         </p>
-                        <p className="font-body text-[11px] text-[var(--text-tertiary)] tabular-nums">
+                        <p className="font-body text-xs text-[var(--text-tertiary)] tabular-nums">
                           {track.categoryLabel}
                           {track.language ? ` · ${track.language}` : ""} · {track.durationLabel}
                         </p>
@@ -691,7 +691,7 @@ export function MusicStudioPanel({
                     </div>
 
                     <details className="group border-t border-[var(--border-subtle)] pt-1.5">
-                      <summary className="cursor-pointer list-none flex items-center justify-between font-body text-[10px] text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]">
+                      <summary className="cursor-pointer list-none flex items-center justify-between font-body text-xs text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]">
                         <span className="inline-flex items-center gap-1">
                           <ShieldCheck size={11} className="text-[var(--accent)]" />
                           Info penggunaan &amp; lisensi
@@ -701,7 +701,7 @@ export function MusicStudioPanel({
                           className="transition-transform group-open:rotate-180"
                         />
                       </summary>
-                      <p className="mt-1.5 font-body text-[10px] text-[var(--text-tertiary)] leading-relaxed">
+                      <p className="mt-1.5 font-body text-xs text-[var(--text-tertiary)] leading-relaxed">
                         {track.lyricsNote}. {track.usageScope}
                       </p>
                     </details>
@@ -745,7 +745,7 @@ export function MusicStudioPanel({
               <p className="font-body text-xs font-medium text-[var(--text-primary)]">
                 Unggah Lagu Pernikahan Anda
               </p>
-              <p className="font-body text-[11px] text-[var(--text-tertiary)]">
+              <p className="font-body text-xs text-[var(--text-tertiary)]">
                 Format MP3, M4A, WAV, atau OGG (maks. 10 MB). Langsung aktif setelah diunggah.
               </p>
             </div>
@@ -770,7 +770,7 @@ export function MusicStudioPanel({
             )}
           </div>
 
-          <p className="font-body text-[10px] text-[var(--text-tertiary)] leading-relaxed">
+          <p className="font-body text-xs text-[var(--text-tertiary)] leading-relaxed">
             {CUSTOM_AUDIO_RIGHTS_NOTICE}
           </p>
 
@@ -803,7 +803,7 @@ export function MusicStudioPanel({
                         <p className="font-body text-xs font-medium text-[var(--text-primary)] truncate">
                           {displayTitle}
                         </p>
-                        <p className="font-body text-[10px] text-[var(--text-tertiary)]">
+                        <p className="font-body text-xs text-[var(--text-tertiary)]">
                           Audio Pribadi · {formatFileSize(asset.byteSize)}
                         </p>
                       </div>
@@ -882,7 +882,7 @@ export function MusicStudioPanel({
                       <p className="font-body text-xs font-medium text-[var(--text-primary)] truncate">
                         {preset.title}
                       </p>
-                      <p className="font-body text-[10px] text-[var(--text-tertiary)] truncate">
+                      <p className="font-body text-xs text-[var(--text-tertiary)] truncate">
                         {preset.subtitle}
                       </p>
                     </div>
@@ -900,12 +900,12 @@ export function MusicStudioPanel({
             description="Posisi tombol musik di layar & lirik tersinkron"
           >
             <div className="space-y-2">
-              <p className="font-body text-[11px] font-semibold text-[var(--text-primary)]">
+              <p className="font-body text-xs font-semibold text-[var(--text-primary)]">
                 Posisi di Layar Undangan
               </p>
               <div className="border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5 space-y-2">
                 <div className="grid grid-cols-2 gap-2">
-                  <div className="min-h-[42px] flex items-center justify-center border border-dashed border-[var(--border-subtle)] font-body text-[10px] text-[var(--text-tertiary)]">
+                  <div className="min-h-[42px] flex items-center justify-center border border-dashed border-[var(--border-subtle)] font-body text-xs text-[var(--text-tertiary)]">
                     Layar Undangan
                   </div>
                   <button
@@ -913,7 +913,7 @@ export function MusicStudioPanel({
                     disabled={!canEdit}
                     aria-pressed={activePosition === "top-right"}
                     onClick={() => handleSelectPosition("top-right")}
-                    className={`min-h-[42px] px-2 border font-body text-[11px] transition-colors ${
+                    className={`min-h-[42px] px-2 border font-body text-xs transition-colors ${
                       activePosition === "top-right"
                         ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
                         : "border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--border)]"
@@ -928,7 +928,7 @@ export function MusicStudioPanel({
                     disabled={!canEdit}
                     aria-pressed={activePosition === "bottom-left"}
                     onClick={() => handleSelectPosition("bottom-left")}
-                    className={`min-h-[42px] px-2 border font-body text-[11px] transition-colors ${
+                    className={`min-h-[42px] px-2 border font-body text-xs transition-colors ${
                       activePosition === "bottom-left"
                         ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
                         : "border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--border)]"
@@ -941,7 +941,7 @@ export function MusicStudioPanel({
                     disabled={!canEdit}
                     aria-pressed={activePosition === "bottom-right"}
                     onClick={() => handleSelectPosition("bottom-right")}
-                    className={`min-h-[42px] px-2 border font-body text-[11px] transition-colors ${
+                    className={`min-h-[42px] px-2 border font-body text-xs transition-colors ${
                       activePosition === "bottom-right"
                         ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
                         : "border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--border)]"
@@ -955,7 +955,7 @@ export function MusicStudioPanel({
                   disabled={!canEdit}
                   aria-pressed={activePosition === "floating-bar"}
                   onClick={() => handleSelectPosition("floating-bar")}
-                  className={`min-h-[42px] w-full px-2 border font-body text-[11px] transition-colors ${
+                  className={`min-h-[42px] w-full px-2 border font-body text-xs transition-colors ${
                     activePosition === "floating-bar"
                       ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
                       : "border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--border)]"
@@ -978,7 +978,7 @@ export function MusicStudioPanel({
                       Tampilkan Lirik Tersinkron
                     </span>
                   </div>
-                  <span className="block font-body text-[11px] text-[var(--text-tertiary)] mt-0.5 leading-relaxed">
+                  <span className="block font-body text-xs text-[var(--text-tertiary)] mt-0.5 leading-relaxed">
                     {hasCuratedSyncedLyrics
                       ? "Lirik otomatis tampil selaras dengan lagu yang diputar."
                       : "Tersedia pada lagu berlabel Dengan Lirik di tab Pilih Lagu."}
@@ -1010,7 +1010,7 @@ export function MusicStudioPanel({
             <div className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
-                  <label className="font-body text-[10px] text-[var(--text-tertiary)] block mb-1">
+                  <label className="font-body text-xs text-[var(--text-tertiary)] block mb-1">
                     Judul Lagu Tampil
                   </label>
                   <input
@@ -1025,7 +1025,7 @@ export function MusicStudioPanel({
                   />
                 </div>
                 <div>
-                  <label className="font-body text-[10px] text-[var(--text-tertiary)] block mb-1">
+                  <label className="font-body text-xs text-[var(--text-tertiary)] block mb-1">
                     Artis / Keterangan
                   </label>
                   <input
@@ -1043,11 +1043,11 @@ export function MusicStudioPanel({
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="font-body text-[11px] text-[var(--text-secondary)] flex items-center gap-1">
+                  <label className="font-body text-xs text-[var(--text-secondary)] flex items-center gap-1">
                     <Volume2 size={12} />
                     Volume Musik
                   </label>
-                  <span className="font-body text-[11px] tabular-nums text-[var(--text-secondary)]">
+                  <span className="font-body text-xs tabular-nums text-[var(--text-secondary)]">
                     {Math.round((doc.audio.volume ?? DEFAULT_AUDIO_CONFIG.volume) * 100)}%
                   </span>
                 </div>
@@ -1067,10 +1067,10 @@ export function MusicStudioPanel({
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="font-body text-[11px] text-[var(--text-secondary)]">
+                  <label className="font-body text-xs text-[var(--text-secondary)]">
                     Mulai Lagu dari Detik
                   </label>
-                  <span className="font-body text-[11px] tabular-nums text-[var(--text-secondary)]">
+                  <span className="font-body text-xs tabular-nums text-[var(--text-secondary)]">
                     {formatSecondsMmSs(doc.audio.startAtSec ?? 0)}
                   </span>
                 </div>
@@ -1114,7 +1114,7 @@ export function MusicStudioPanel({
                 />
               </label>
 
-              <p className="font-body text-[10px] text-[var(--text-tertiary)] leading-relaxed">
+              <p className="font-body text-xs text-[var(--text-tertiary)] leading-relaxed">
                 Pada perangkat seluler &amp; desktop, musik otomatis dimulai saat tamu membuka
                 undangan; tombol Putar akan muncul apabila browser membatasi pemutaran otomatis.
               </p>

@@ -84,19 +84,19 @@ export function PublicHeader({ active }: PublicHeaderProps) {
         : { href: "/login", label: "Masuk" };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--ws-border-subtle)] bg-[var(--ws-surface)]/95 backdrop-blur-md">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3 sm:gap-8">
+    <header className="sticky top-0 z-40 border-b border-[var(--ed-rule,var(--ws-border-subtle))] bg-[var(--ed-canvas,var(--ws-surface))]">
+      <div className="ed-container h-16 sm:h-[72px] flex items-center justify-between gap-4 sm:gap-8">
         <Link
           href="/"
-          className="inline-flex items-center gap-2.5 min-h-[44px] text-lg font-semibold tracking-[-0.025em] text-[var(--ws-text)] whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-2.5 min-h-[44px] font-display text-[22px] sm:text-2xl font-medium tracking-[-0.02em] text-[var(--ed-ink,var(--ws-text))] whitespace-nowrap shrink-0"
         >
-          <KalaNikahMark size={28} />
+          <KalaNikahMark size={26} />
           <span>{BRAND_NAME}</span>
         </Link>
 
         <nav
           aria-label="Navigasi utama"
-          className="hidden md:flex items-center gap-1 text-sm text-[var(--ws-text-secondary)]"
+          className="hidden md:flex items-center gap-7 text-sm text-[var(--ed-ink-soft,var(--ws-text-secondary))]"
         >
           {NAV_LINKS.map((link) => {
             const isActive = Boolean(link.key && active === link.key);
@@ -105,13 +105,25 @@ export function PublicHeader({ active }: PublicHeaderProps) {
                 key={link.href}
                 href={link.href}
                 aria-current={isActive ? "page" : undefined}
-                className={`whitespace-nowrap shrink-0 rounded-[10px] px-3 py-2 transition-colors ${
+                className={`relative whitespace-nowrap shrink-0 py-2 transition-colors ${
                   isActive
-                    ? "bg-[var(--ws-soft)] text-[var(--ws-text)] font-medium"
-                    : "hover:bg-[var(--ws-soft)]/60 hover:text-[var(--ws-text)]"
+                    ? "text-[var(--ed-ink,var(--ws-text))] font-medium"
+                    : "hover:text-[var(--ed-ink,var(--ws-text))]"
                 }`}
               >
                 {link.label}
+                {isActive ? (
+                  <motion.span
+                    layoutId="public-nav-underline"
+                    aria-hidden="true"
+                    transition={
+                      prefersReduced
+                        ? MOTION_REDUCED_TRANSITION
+                        : { duration: MOTION_DURATION.fast, ease: MOTION_EASE.emphasis }
+                    }
+                    className="absolute left-0 right-0 -bottom-[1px] h-[1.5px] bg-[var(--ed-primary,var(--ws-primary))]"
+                  />
+                ) : null}
               </Link>
             );
           })}
@@ -120,7 +132,7 @@ export function PublicHeader({ active }: PublicHeaderProps) {
         <div className="flex items-center gap-2 shrink-0">
           <Link
             href={primaryCta.href}
-            className="hidden sm:inline-flex ws-btn-primary !min-h-[40px] !px-4 !text-sm whitespace-nowrap shrink-0"
+            className="hidden sm:inline-flex ed-btn-primary !min-h-[40px] !px-5 !text-sm whitespace-nowrap shrink-0"
           >
             {primaryCta.label}
           </Link>
@@ -130,7 +142,7 @@ export function PublicHeader({ active }: PublicHeaderProps) {
             aria-expanded={menuOpen}
             aria-controls="public-mobile-nav"
             aria-label={menuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
-            className="md:hidden inline-flex items-center justify-center h-11 w-11 rounded-[11px] border border-[var(--ws-border)] bg-[var(--ws-surface)] text-[var(--ws-text)] hover:bg-[var(--ws-soft)] transition-colors"
+            className="md:hidden inline-flex items-center justify-center h-11 w-11 rounded-[6px] border border-[var(--ed-rule-strong,var(--ws-border))] bg-transparent text-[var(--ed-ink,var(--ws-text))] hover:bg-[var(--ed-linen,var(--ws-soft))] transition-colors"
           >
             {menuOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
           </button>
@@ -151,49 +163,57 @@ export function PublicHeader({ active }: PublicHeaderProps) {
                 ? MOTION_REDUCED_TRANSITION
                 : { duration: MOTION_DURATION.fast, ease: MOTION_EASE.emphasis }
             }
-            className="md:hidden border-t border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] px-4 py-4 space-y-1 shadow-[var(--ws-shadow-card)]"
+            className="md:hidden border-t border-[var(--ed-rule,var(--ws-border-subtle))] bg-[var(--ed-canvas,var(--ws-surface))] px-5 py-4 divide-y divide-[var(--ed-rule,var(--ws-border-subtle))]"
           >
-            {NAV_LINKS.map((link) => {
-              const isActive = Boolean(link.key && active === link.key);
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setMenuOpen(false)}
-                  aria-current={isActive ? "page" : undefined}
-                  className={`flex items-center min-h-[44px] px-3 rounded-[11px] text-sm transition-colors ${
-                    isActive
-                      ? "bg-[var(--ws-soft)] text-[var(--ws-text)] font-medium"
-                      : "text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)]/60 hover:text-[var(--ws-text)]"
-                  }`}
-                >
-                  {link.label}
-                </Link>
-              );
-            })}
+            <div className="pb-2">
+              {NAV_LINKS.map((link) => {
+                const isActive = Boolean(link.key && active === link.key);
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    onClick={() => setMenuOpen(false)}
+                    aria-current={isActive ? "page" : undefined}
+                    className={`flex items-center justify-between min-h-[48px] text-[15px] transition-colors ${
+                      isActive
+                        ? "text-[var(--ed-primary,var(--ws-primary))] font-medium"
+                        : "text-[var(--ed-ink-soft,var(--ws-text-secondary))] hover:text-[var(--ed-ink,var(--ws-text))]"
+                    }`}
+                  >
+                    <span>{link.label}</span>
+                    {isActive ? (
+                      <span
+                        aria-hidden="true"
+                        className="h-1.5 w-1.5 rounded-full bg-[var(--ed-primary,var(--ws-primary))]"
+                      />
+                    ) : null}
+                  </Link>
+                );
+              })}
+            </div>
             {sessionState === "personal" || sessionState === "reseller" ? (
-              <div className="pt-3">
+              <div className="pt-4">
                 <Link
                   href={primaryCta.href}
                   onClick={() => setMenuOpen(false)}
-                  className="ws-btn-primary w-full min-h-[44px]"
+                  className="ed-btn-primary w-full min-h-[46px]"
                 >
                   {primaryCta.label}
                 </Link>
               </div>
             ) : (
-              <div className="pt-3 grid grid-cols-1 min-[360px]:grid-cols-2 gap-2">
+              <div className="pt-4 grid grid-cols-1 min-[360px]:grid-cols-2 gap-2.5">
                 <Link
                   href="/login"
                   onClick={() => setMenuOpen(false)}
-                  className="ws-btn-secondary w-full min-h-[44px]"
+                  className="ed-btn-secondary w-full min-h-[46px]"
                 >
                   Masuk
                 </Link>
                 <Link
                   href="/register"
                   onClick={() => setMenuOpen(false)}
-                  className="ws-btn-primary w-full min-h-[44px]"
+                  className="ed-btn-primary w-full min-h-[46px]"
                 >
                   Daftar Gratis
                 </Link>

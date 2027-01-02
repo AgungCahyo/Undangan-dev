@@ -266,14 +266,22 @@ export function WorkspaceHeader({
     </div>
   );
 
+  const sidebarBg = isReseller
+    ? "bg-[#1c1312] border-[#332421] kn-paper-grain-dark"
+    : "bg-[#193229] border-[#27473b] kn-paper-grain-dark";
+  const activeNavBg = isReseller
+    ? "bg-[#e8c67c]/16 border border-[#e8c67c]/30"
+    : "bg-[#e8c67c]/18 border border-[#e8c67c]/30";
+  const kickerColor = "text-[#e8c67c]";
+
   return (
     <>
-      {/* Desktop fixed left sidebar (248px) */}
+      {/* Desktop fixed left atelier sidebar (252px) */}
       <aside
         aria-label="Navigasi ruang kerja"
-        className="hidden md:flex md:fixed md:inset-y-0 md:left-0 md:w-[248px] md:flex-col bg-[var(--ws-surface)] border-r border-[var(--ws-border-subtle)] z-30"
+        className={`hidden md:flex md:fixed md:inset-y-0 md:left-0 md:w-[252px] md:flex-col border-r text-[#f8f2e7] z-30 ${sidebarBg}`}
       >
-        <div className="px-5 pt-6 pb-5 flex items-center gap-2.5">
+        <div className="px-5 pt-6 pb-4 flex items-center gap-2.5">
           <Link
             href={homeHref}
             onClick={(e) => {
@@ -281,21 +289,24 @@ export function WorkspaceHeader({
                 e.preventDefault();
               }
             }}
-            className="inline-flex items-center gap-2.5 min-w-0 group focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ws-accent)] rounded-md"
+            className="inline-flex items-center gap-2.5 min-w-0 group focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e8c67c] rounded-md"
           >
-            <KalaNikahMark size={32} />
-            <span className="flex flex-col min-w-0">
-              <span className="font-editorial-specimen text-[22px] leading-none font-semibold tracking-[-0.01em] text-[var(--ws-primary)]">
-                {BRAND_NAME}
-              </span>
-              <span className="mt-1 text-xs font-medium text-[var(--ws-text-muted)]">
-                {isReseller ? "Studio Reseller" : "Ruang Personal"}
-              </span>
+            <KalaNikahMark size={30} />
+            <span className="font-display text-[24px] leading-none font-medium tracking-[-0.02em] text-[#f9f2e7] whitespace-nowrap">
+              {BRAND_NAME}
             </span>
           </Link>
         </div>
 
-        <nav className="flex-1 px-3 space-y-1 overflow-y-auto" aria-label="Menu utama">
+        <div className="px-5 pb-4">
+          <span
+            className={`inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] ${kickerColor}`}
+          >
+            {isReseller ? "Studio Reseller" : "Ruang Personal"}
+          </span>
+        </div>
+
+        <nav className="flex-1 px-3 space-y-1.5 overflow-y-auto" aria-label="Menu utama">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = item.matchKeys.includes(active);
@@ -305,10 +316,10 @@ export function WorkspaceHeader({
                 href={item.href}
                 onClick={(e) => handleItemClick(e, item)}
                 aria-current={isActive ? "page" : undefined}
-                className={`relative w-full min-h-[44px] px-3.5 rounded-[11px] inline-flex items-center gap-3 text-[14px] transition-colors ${
+                className={`relative w-full min-h-[46px] px-4 rounded-full inline-flex items-center gap-3 text-[14px] transition-colors ${
                   isActive
-                    ? "text-[var(--ws-primary)] font-semibold"
-                    : "text-[var(--ws-text-secondary)] hover:bg-[var(--ws-canvas)] hover:text-[var(--ws-text)] font-medium"
+                    ? "text-[#fdf6e8] font-semibold"
+                    : "text-[#d5cec2] hover:bg-white/[0.07] hover:text-[#fdf6e8] font-medium"
                 }`}
               >
                 {isActive ? (
@@ -316,13 +327,13 @@ export function WorkspaceHeader({
                     layoutId="ws-sidebar-active"
                     aria-hidden="true"
                     transition={MOTION_SPRING.tab}
-                    className="absolute inset-0 rounded-[11px] bg-[var(--ws-soft)] -z-10"
+                    className={`absolute inset-0 rounded-full -z-10 ${activeNavBg}`}
                   />
                 ) : null}
                 <Icon
                   size={18}
-                  strokeWidth={isActive ? 2.1 : 1.75}
-                  className={isActive ? "text-[var(--ws-primary)] shrink-0" : "text-[var(--ws-text-muted)] shrink-0"}
+                  strokeWidth={isActive ? 2.15 : 1.75}
+                  className={isActive ? "text-[#e8c67c] shrink-0" : "text-[#c3bdb1] shrink-0"}
                   aria-hidden={true}
                 />
                 <span className="truncate">{item.label}</span>
@@ -331,15 +342,15 @@ export function WorkspaceHeader({
           })}
         </nav>
 
-        <div className="p-3 border-t border-[var(--ws-border-subtle)] space-y-2">
+        <div className="p-3.5 border-t border-white/10 space-y-2">
           {canSwitchWorkspace ? (
             <Link
               href={switchHref}
-              className="w-full min-h-[40px] px-3 rounded-[10px] inline-flex items-center gap-2.5 text-[12.5px] font-medium text-[var(--ws-text-secondary)] hover:bg-[var(--ws-canvas)] hover:text-[var(--ws-text)] transition-colors"
+              className="w-full min-h-[42px] px-3.5 rounded-full inline-flex items-center gap-2.5 text-[12.5px] font-medium text-[#e3dacb] bg-white/[0.06] hover:bg-white/[0.12] transition-colors"
             >
               <ArrowLeftRight
                 size={15}
-                className="text-[var(--ws-text-muted)] shrink-0"
+                className="text-[#e8c67c] shrink-0"
                 aria-hidden="true"
               />
               <span className="truncate">{switchLabel}</span>
@@ -354,27 +365,27 @@ export function WorkspaceHeader({
               aria-expanded={desktopMenuOpen}
               aria-haspopup="menu"
               aria-label="Menu akun"
-              className="w-full min-h-[48px] px-2.5 py-2 rounded-[12px] flex items-center gap-2.5 hover:bg-[var(--ws-canvas)] transition-colors text-left active:scale-[0.99]"
+              className="w-full min-h-[52px] px-2.5 py-2 rounded-[14px] flex items-center gap-2.5 bg-white/[0.05] hover:bg-white/[0.11] border border-white/10 transition-colors text-left active:scale-[0.99]"
             >
               <span
                 aria-hidden="true"
-                className="h-9 w-9 shrink-0 rounded-[10px] bg-[var(--ws-soft)] text-[var(--ws-primary)] text-xs font-semibold inline-flex items-center justify-center"
+                className="h-9 w-9 shrink-0 rounded-full bg-[#e8c67c] text-[#1c1312] text-xs font-bold inline-flex items-center justify-center"
               >
                 {initials}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[13px] font-semibold text-[var(--ws-text)] truncate">
+                <span className="block text-[13px] font-semibold text-[#f9f2e7] truncate">
                   {displayName}
                 </span>
                 {userEmail ? (
-                  <span className="block text-xs text-[var(--ws-text-muted)] truncate">
+                  <span className="block text-xs text-[#c7c0b4] truncate">
                     {userEmail}
                   </span>
                 ) : null}
               </span>
               <ChevronDown
                 size={15}
-                className={`text-[var(--ws-text-muted)] shrink-0 transition-transform duration-200 ${
+                className={`text-[#d5cec2] shrink-0 transition-transform duration-200 ${
                   desktopMenuOpen ? "rotate-180" : ""
                 }`}
                 aria-hidden="true"
@@ -398,8 +409,10 @@ export function WorkspaceHeader({
         </div>
       </aside>
 
-      {/* Mobile slim top bar (56px) */}
-      <header className="md:hidden sticky top-0 z-30 h-14 bg-[var(--ws-surface)]/95 backdrop-blur-sm border-b border-[var(--ws-border-subtle)] px-4 flex items-center justify-between gap-3">
+      {/* Mobile slim atelier top bar (56px) */}
+      <header
+        className={`md:hidden sticky top-0 z-30 h-14 border-b px-4 flex items-center justify-between gap-3 text-[#f9f2e7] ${sidebarBg}`}
+      >
         <Link
           href={homeHref}
           onClick={(e) => {
@@ -407,16 +420,11 @@ export function WorkspaceHeader({
               e.preventDefault();
             }
           }}
-          className="inline-flex items-center gap-2 min-w-0"
+          className="inline-flex items-center gap-2 min-w-0 shrink-0 whitespace-nowrap"
         >
-          <KalaNikahMark size={26} />
-          <span className="inline-flex items-baseline gap-1.5 min-w-0">
-            <span className="font-editorial-specimen text-[19px] leading-none font-semibold text-[var(--ws-primary)]">
-              {BRAND_NAME}
-            </span>
-            <span className="text-xs font-medium text-[var(--ws-text-muted)] truncate">
-              {isReseller ? "Reseller" : "Personal"}
-            </span>
+          <KalaNikahMark size={24} />
+          <span className="font-display text-[21px] leading-none font-medium tracking-[-0.02em] text-[#f9f2e7] whitespace-nowrap">
+            {BRAND_NAME}
           </span>
         </Link>
 
@@ -428,7 +436,7 @@ export function WorkspaceHeader({
             aria-expanded={mobileMenuOpen}
             aria-haspopup="menu"
             aria-label="Buka menu akun"
-            className="h-11 min-w-[44px] px-2.5 rounded-[10px] inline-flex items-center gap-1.5 bg-[var(--ws-soft)] text-[var(--ws-primary)] text-xs font-semibold transition-transform active:scale-95"
+            className="h-11 min-w-[44px] px-3 rounded-full inline-flex items-center gap-1.5 bg-[#e8c67c] text-[#1c1312] text-xs font-bold transition-transform active:scale-95"
           >
             <span>{initials}</span>
             <ChevronDown
@@ -457,7 +465,7 @@ export function WorkspaceHeader({
       {/* Mobile fixed 4-tab bottom navigation bar (64px + safe-area) */}
       <nav
         aria-label="Navigasi bawah"
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[var(--ws-surface)]/95 backdrop-blur-sm border-t border-[var(--ws-border-subtle)] pb-safe-ws"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#fffdf9] border-t border-[var(--ws-border)] pb-safe-ws shadow-[0_-8px_24px_-16px_rgba(30,21,18,0.2)]"
       >
         <div className="grid grid-cols-4 h-16">
           {navItems.map((item) => {
@@ -475,13 +483,13 @@ export function WorkspaceHeader({
                     : "text-[var(--ws-text-muted)] hover:text-[var(--ws-text)]"
                 }`}
               >
-                <span className="relative h-7 w-12 rounded-[10px] inline-flex items-center justify-center">
+                <span className="relative h-7 w-12 rounded-full inline-flex items-center justify-center">
                   {isActive ? (
                     <motion.span
                       layoutId="ws-bottomnav-active"
                       aria-hidden="true"
                       transition={MOTION_SPRING.tab}
-                      className="absolute inset-0 rounded-[10px] bg-[var(--ws-soft)] -z-10"
+                      className="absolute inset-0 rounded-full bg-[var(--ws-soft)] -z-10"
                     />
                   ) : null}
                   <Icon
@@ -507,9 +515,9 @@ export function WorkspaceShell({
   ...headerProps
 }: WorkspaceHeaderProps & { children: React.ReactNode }) {
   return (
-    <div className="kn-workspace min-h-screen flex flex-col md:pl-[248px]">
+    <div className="kn-workspace min-h-screen flex flex-col md:pl-[252px]">
       <WorkspaceHeader {...headerProps} />
-      <div className="flex-1 min-w-0 flex flex-col pb-24 md:pb-8">{children}</div>
+      <div className="flex-1 min-w-0 flex flex-col pb-24 md:pb-10">{children}</div>
     </div>
   );
 }

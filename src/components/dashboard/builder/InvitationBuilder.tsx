@@ -624,9 +624,9 @@ export function InvitationBuilder({
 
   return (
     <div className="kn-workspace min-h-screen bg-[var(--ws-canvas)] text-[var(--ws-text)] flex flex-col">
-      {/* Calm Workspace Studio Sticky Header + Progress Rail */}
-      <header className="sticky top-0 z-40 border-b border-[var(--ws-border-subtle)] bg-[var(--ws-surface)]/95 backdrop-blur-md text-[var(--ws-text)]">
-        <div className="max-w-6xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-3">
+      {/* Atelier Studio Sticky Header + Progress Rail */}
+      <header className="sticky top-0 z-40 border-b border-[var(--ws-border)] bg-[#193229] text-[#f9f2e7] kn-paper-grain-dark shadow-[0_8px_24px_-18px_rgba(25,50,41,0.55)]">
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 h-15 flex items-center justify-between gap-3">
           {/* Left: Back + Project Title + Quiet Autosave Status */}
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <Link
@@ -634,18 +634,15 @@ export function InvitationBuilder({
               onClick={(e) => handleGuardedLinkClick(e, dashboardHomeHref)}
               aria-label="Kembali ke Dashboard"
               aria-disabled={flushingNav || undefined}
-              className={`min-h-[44px] min-w-[44px] sm:min-w-0 sm:px-2.5 inline-flex items-center justify-center gap-1.5 rounded-[11px] text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] hover:bg-[var(--ws-soft)] text-xs font-medium transition-colors shrink-0 ${
+              className={`min-h-[44px] min-w-[44px] sm:min-w-0 sm:px-3 inline-flex items-center justify-center gap-1.5 rounded-full bg-white/[0.08] text-[#f3eadc] hover:text-white hover:bg-white/[0.16] text-xs font-semibold transition-colors shrink-0 ${
                 flushingNav ? "opacity-60 pointer-events-none" : ""
               }`}
             >
               {flushingNav ? <Loader2 size={15} className="animate-spin" /> : <ArrowLeft size={16} />}
               <span className="hidden sm:inline">Dashboard</span>
             </Link>
-            <span aria-hidden="true" className="hidden sm:inline text-[var(--ws-border)]">
-              /
-            </span>
             <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-2.5 min-w-0">
-              <h1 className="text-base sm:text-lg font-semibold leading-tight truncate text-[var(--ws-text)]">
+              <h1 className="font-display text-lg sm:text-[22px] font-medium leading-tight truncate text-[#f9f2e7]">
                 {doc.meta.title || doc.couple.displayPair || "Undangan Baru"}
               </h1>
               <span
@@ -654,8 +651,8 @@ export function InvitationBuilder({
                 title={autosaveError ?? autosaveLabel}
                 className={`text-xs leading-tight whitespace-nowrap shrink-0 ${
                   autosaveState === "error" || autosaveState === "conflict"
-                    ? "text-[var(--status-error)] font-medium"
-                    : "text-[var(--ws-text-muted)]"
+                    ? "text-[#fca5a5] font-medium"
+                    : "text-[#e8c67c]"
                 }`}
               >
                 <span className="hidden sm:inline">· </span>
@@ -669,7 +666,7 @@ export function InvitationBuilder({
             <button
               type="button"
               onClick={() => goToStep("preview")}
-              className="hidden sm:inline-flex ws-btn-secondary !min-h-[44px] !px-3.5 !text-xs"
+              className="hidden sm:inline-flex min-h-[40px] px-4 rounded-full items-center gap-1.5 bg-white/[0.1] border border-white/20 text-xs font-semibold text-[#f9f2e7] hover:bg-white/[0.18] transition-colors whitespace-nowrap"
             >
               <Eye size={14} aria-hidden="true" />
               Pratinjau
@@ -681,7 +678,7 @@ export function InvitationBuilder({
                 stopAllActiveAudio({ resetTime: true });
                 onOpenOperations();
               }}
-              className="ws-btn-soft !min-h-[44px] !px-3 !text-xs shrink-0"
+              className="ws-btn-gold !min-h-[40px] !px-3.5 !text-xs shrink-0"
             >
               <Users size={14} aria-hidden="true" />
               <span className="hidden sm:inline">Tamu &amp; RSVP</span>
@@ -694,11 +691,11 @@ export function InvitationBuilder({
         <nav
           aria-label="Langkah pembuatan undangan"
           data-testid="builder-stepper-nav"
-          className="border-t border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] text-[var(--ws-text)]"
+          className="border-t border-[var(--ws-border-subtle)] bg-[#faf3e8] text-[var(--ws-text)]"
         >
           {/* Desktop Horizontal Stepper */}
           <div
-            className={`hidden sm:grid max-w-6xl mx-auto px-4 sm:px-6 gap-1 py-1.5 ${
+            className={`hidden sm:grid max-w-6xl mx-auto px-4 sm:px-6 gap-1.5 py-2 ${
               isResellerWorkspace ? "grid-cols-6" : "grid-cols-5"
             }`}
           >
@@ -712,25 +709,25 @@ export function InvitationBuilder({
                   aria-current={active ? "step" : undefined}
                   data-testid={`builder-step-tab-${item.id}`}
                   onClick={() => goToStep(item.id)}
-                  className={`min-h-[44px] px-2.5 rounded-xl flex items-center justify-center gap-2 transition-colors ${
+                  className={`min-h-[44px] px-3 rounded-full flex items-center justify-center gap-2 transition-all ${
                     active
-                      ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)] border border-[var(--ws-border-subtle)]"
+                      ? "bg-[#fffdf9] text-[var(--ws-primary)] font-semibold shadow-[0_2px_8px_-4px_rgba(30,21,18,0.2)] border border-[var(--ws-border)]"
                       : passed
-                        ? "text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)]/70 hover:text-[var(--ws-text)] font-medium"
+                        ? "text-[var(--ws-forest)] hover:bg-[var(--ws-soft)]/80 font-medium"
                         : "text-[var(--ws-text-muted)] hover:bg-[var(--ws-soft)]/70 hover:text-[var(--ws-text)]"
                   }`}
                 >
                   <span
                     aria-hidden="true"
-                    className={`h-5 w-5 shrink-0 inline-flex items-center justify-center rounded-full text-xs tabular-nums ${
+                    className={`h-6 w-6 shrink-0 inline-flex items-center justify-center rounded-full text-xs tabular-nums transition-colors ${
                       active
-                        ? "bg-[var(--ws-primary)] text-white font-semibold"
+                        ? "bg-[var(--ws-primary)] text-[#fdf8f1] font-semibold ring-2 ring-[#e8c67c]/45"
                         : passed
-                          ? "bg-[var(--ws-accent)] text-white"
-                          : "border border-[var(--ws-border)] bg-[var(--ws-surface)] text-[var(--ws-text-muted)]"
+                          ? "bg-[#193229] text-[#f8f2e7]"
+                          : "border border-[var(--ws-border)] bg-[#fffdf9] text-[var(--ws-text-muted)]"
                     }`}
                   >
-                    {passed && !active ? <Check size={11} strokeWidth={2.4} /> : item.stepNum}
+                    {passed && !active ? <Check size={12} strokeWidth={2.4} /> : item.stepNum}
                   </span>
                   <span className="text-xs whitespace-nowrap truncate">{item.label}</span>
                 </button>
@@ -758,7 +755,7 @@ export function InvitationBuilder({
                 aria-expanded={mobileStepMenuOpen}
                 aria-controls="builder-mobile-step-list"
                 onClick={() => setMobileStepMenuOpen((open) => !open)}
-                className="min-h-[44px] px-3 rounded-xl inline-flex items-center gap-1 border border-[var(--ws-border)] bg-[var(--ws-surface)] text-xs font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] shrink-0"
+                className="min-h-[44px] px-4 rounded-full inline-flex items-center gap-1.5 border border-[var(--ws-border)] bg-[#fffdf9] text-xs font-semibold text-[var(--ws-text)] hover:bg-[var(--ws-soft)] shrink-0 shadow-[0_2px_8px_-4px_rgba(32,20,18,0.16)]"
               >
                 <span>Daftar</span>
                 <ChevronDown
@@ -855,7 +852,7 @@ export function InvitationBuilder({
             {templateNotice && (
               <div
                 role="status"
-                className="rounded-2xl border border-[var(--ws-accent)]/40 bg-[var(--ws-accent-soft)] px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs sm:text-sm text-[var(--ws-text)]"
+                className="rounded-[10px] border border-[var(--ws-accent)]/40 bg-[var(--ws-accent-soft)] px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs sm:text-sm text-[var(--ws-text)]"
               >
                 <span className="inline-flex items-center gap-2 min-w-0">
                   <CheckCircle2 size={15} className="text-[var(--accent-text)] shrink-0" />
@@ -988,7 +985,7 @@ export function InvitationBuilder({
                   </button>
                 </div>
 
-                <div className="relative isolate h-[calc(100dvh-160px)] min-h-[500px] max-h-[760px] w-[390px] overflow-y-auto overflow-x-clip rounded-2xl border border-[var(--ws-border)] bg-[var(--bg-primary)] shadow-[var(--ws-shadow-card)]">
+                <div className="relative isolate h-[calc(100dvh-160px)] min-h-[500px] max-h-[760px] w-[390px] overflow-y-auto overflow-x-clip rounded-[12px] border border-[var(--ws-border)] bg-[var(--bg-primary)] shadow-[var(--ws-shadow-card)]">
                   <DocumentRenderer
                     key={`side-${contentPreviewScreen}`}
                     document={deferredPreviewDoc}
@@ -1133,7 +1130,7 @@ export function InvitationBuilder({
 
             <div className="ws-card-soft p-2.5 sm:p-6 flex justify-center">
               <div
-                className={`relative isolate overflow-y-auto overflow-x-clip bg-[var(--bg-primary)] rounded-2xl border border-[var(--ws-border)] shadow-[var(--ws-shadow-card)] transition-all duration-200 ${
+                className={`relative isolate overflow-y-auto overflow-x-clip bg-[var(--bg-primary)] rounded-[12px] border border-[var(--ws-border)] shadow-[var(--ws-shadow-card)] transition-all duration-200 ${
                   previewDevice === "mobile"
                     ? "w-full max-w-[390px] h-[76dvh] min-h-[520px]"
                     : "w-full max-w-full h-[78dvh] min-h-[540px]"
@@ -1218,7 +1215,7 @@ export function InvitationBuilder({
             )}
 
             {billingBlockedError && (
-              <section className="rounded-2xl border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-5 space-y-3 text-xs text-[var(--status-warning)]">
+              <section className="rounded-[10px] border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-5 space-y-3 text-xs text-[var(--status-warning)]">
                 <p className="font-semibold text-sm">{billingBlockedError}</p>
                 <p className="opacity-90 leading-relaxed">
                   {isResellerWorkspace
@@ -1240,13 +1237,13 @@ export function InvitationBuilder({
             )}
 
             {/* Readiness & Publish Card */}
-            <section className="ws-card p-5 sm:p-6 space-y-5">
+            <section className="ws-card-elevated p-5 sm:p-7 space-y-5">
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--ws-border-subtle)] pb-4">
                 <div>
-                  <p className="text-xs text-[var(--ws-text-muted)]">
+                  <p className="ws-kicker">
                     Status Undangan
                   </p>
-                  <p className="text-xl sm:text-2xl font-semibold text-[var(--ws-text)]">
+                  <p className="font-display text-2xl sm:text-[28px] font-medium text-[var(--ws-text)] leading-tight mt-0.5">
                     {isExpired
                       ? isResellerWorkspace
                         ? "Kedaluwarsa · Perlu Aktivasi Ulang (1 Poin)"
@@ -1557,7 +1554,7 @@ export function InvitationBuilder({
       <nav
         aria-label="Navigasi antar langkah"
         data-testid="builder-sticky-bar"
-        className={`sticky bottom-0 z-30 border-t border-[var(--ws-border-subtle)] bg-[var(--ws-surface)]/95 backdrop-blur-md transition-opacity ${
+        className={`sticky bottom-0 z-30 border-t border-[var(--ws-border)] bg-[#faf3e8] shadow-[0_-8px_24px_-16px_rgba(30,21,18,0.2)] transition-opacity ${
           keyboardOpen ? "max-sm:hidden" : ""
         }`}
       >
@@ -1633,9 +1630,7 @@ export function InvitationBuilder({
             onClick={(e) => {
               if (e.target === e.currentTarget) setTemplatePreviewId(null);
             }}
-            className={`fixed inset-0 z-[65] bg-black/65 flex flex-col px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-6 ${
-              prefersReduced ? "" : "backdrop-blur-[2px]"
-            }`}
+            className="fixed inset-0 z-[65] bg-black/65 flex flex-col px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-6"
           >
             <motion.div
               ref={templateModalPanelRef}
@@ -1657,11 +1652,11 @@ export function InvitationBuilder({
                   ? MOTION_REDUCED_TRANSITION
                   : { duration: MOTION_DURATION.fast, ease: MOTION_EASE.exit },
               }}
-              className="max-w-5xl w-full mx-auto flex-1 min-h-0 rounded-2xl bg-[var(--ws-surface)] border border-[var(--ws-border)] flex flex-col overflow-hidden shadow-2xl focus:outline-none"
+              className="max-w-5xl w-full mx-auto flex-1 min-h-0 rounded-[20px] bg-[#fffdf9] border border-[var(--ws-border)] flex flex-col overflow-hidden shadow-2xl focus:outline-none"
             >
-            <header className="shrink-0 px-3.5 sm:px-5 py-2.5 sm:py-3 border-b border-[var(--ws-border-subtle)] flex items-center justify-between gap-2.5">
+            <header className="shrink-0 px-3.5 sm:px-5 py-3 bg-[#faf3e8] border-b border-[var(--ws-border-subtle)] flex items-center justify-between gap-2.5">
               <div className="min-w-0">
-                <p className="text-base sm:text-lg font-semibold text-[var(--ws-text)] truncate leading-tight">
+                <p className="font-display text-lg sm:text-xl font-medium text-[var(--ws-text)] truncate leading-tight">
                   {templatePreviewMeta.sys.displayName}
                 </p>
                 <p className="text-xs text-[var(--ws-text-muted)] truncate">
@@ -1748,7 +1743,7 @@ export function InvitationBuilder({
 
             <div className="flex-1 min-h-0 overflow-hidden bg-[var(--ws-soft)] p-2 sm:p-6 flex justify-center items-stretch">
               <div
-                className={`relative isolate h-full overflow-y-auto overflow-x-clip bg-[var(--bg-primary)] rounded-2xl border border-[var(--ws-border)] shadow-[var(--ws-shadow-card)] ${
+                className={`relative isolate h-full overflow-y-auto overflow-x-clip bg-[var(--bg-primary)] rounded-[12px] border border-[var(--ws-border)] shadow-[var(--ws-shadow-card)] ${
                   templateModalDevice === "mobile"
                     ? "w-full max-w-[390px]"
                     : "w-full max-w-full"
@@ -1810,9 +1805,7 @@ export function InvitationBuilder({
             onClick={(e) => {
               if (e.target === e.currentTarget) setShowQuickPreviewModal(false);
             }}
-            className={`fixed inset-0 z-[65] bg-black/60 flex flex-col px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-6 ${
-              prefersReduced ? "" : "backdrop-blur-[2px]"
-            }`}
+            className="fixed inset-0 z-[65] bg-black/60 flex flex-col px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-6"
           >
             <motion.div
               ref={quickPreviewPanelRef}
@@ -1834,11 +1827,11 @@ export function InvitationBuilder({
                   ? MOTION_REDUCED_TRANSITION
                   : { duration: MOTION_DURATION.fast, ease: MOTION_EASE.exit },
               }}
-              className="max-w-md w-full mx-auto flex-1 min-h-0 rounded-2xl bg-[var(--ws-surface)] border border-[var(--ws-border)] flex flex-col overflow-hidden shadow-2xl focus:outline-none"
+              className="max-w-md w-full mx-auto flex-1 min-h-0 rounded-[20px] bg-[#fffdf9] border border-[var(--ws-border)] flex flex-col overflow-hidden shadow-2xl focus:outline-none"
             >
-            <header className="shrink-0 px-4 py-3 border-b border-[var(--ws-border-subtle)] flex items-center justify-between gap-2">
+            <header className="shrink-0 px-4 py-3 bg-[#faf3e8] border-b border-[var(--ws-border-subtle)] flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-[var(--ws-text)] truncate">
+                <p className="font-display text-lg font-medium text-[var(--ws-text)] truncate leading-tight">
                   Hasil Undangan
                 </p>
                 <p className="text-xs text-[var(--ws-text-muted)] truncate">

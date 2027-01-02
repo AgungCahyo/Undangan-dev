@@ -31,7 +31,7 @@ export function AdminNavigation({
               e.currentTarget.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
             }}
             aria-current={activeTab === tab.id ? "page" : undefined}
-            className={`px-3 sm:px-5 py-3 text-[11px] sm:text-xs tracking-[0.15em] sm:tracking-[0.2em] whitespace-nowrap uppercase font-body border-b-2 -mb-px transition-colors ${
+            className={`px-3 sm:px-5 py-3 text-xs sm:text-xs tracking-[0.15em] sm:tracking-[0.2em] whitespace-nowrap uppercase font-body border-b-2 -mb-px transition-colors ${
               activeTab === tab.id
                 ? "border-[var(--accent)] text-[var(--text-primary)]"
                 : "border-transparent text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]"

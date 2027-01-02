@@ -3,7 +3,7 @@ import { buildPublicTemplateSummaries } from "@/src/modules/invitations/template
 import { TemplatesGalleryClient } from "@/src/components/templates/TemplatesGalleryClient";
 import { BRAND_NAME } from "@/src/config/brand";
 
-const templatesTitle = `Koleksi Template Undangan Pernikahan — ${BRAND_NAME}`;
+const templatesTitle = `Koleksi Template Undangan Pernikahan | ${BRAND_NAME}`;
 const templatesDescription =
   "Jelajahi koleksi template undangan pernikahan digital siap pakai dengan RSVP, ucapan, kalender acara, dan PhotoBooth.";
 

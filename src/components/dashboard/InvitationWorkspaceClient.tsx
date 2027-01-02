@@ -1016,7 +1016,7 @@ export function InvitationWorkspaceClient({
           <header
             className={`sticky top-0 ${
               viewMode === "preview" ? "z-[60]" : "z-30"
-            } shrink-0 border-b border-[var(--ws-border-subtle)] bg-[var(--ws-surface)]/95 backdrop-blur-md`}
+            } shrink-0 border-b border-[var(--ws-border-subtle)] bg-[var(--ws-surface)]`}
           >
             {/* Mobile compact single-row sticky app bar (< lg, ~52px tall) */}
             <div className="lg:hidden px-2 py-1 flex items-center gap-1 min-h-[50px]">
@@ -1036,7 +1036,7 @@ export function InvitationWorkspaceClient({
                 <h1 className="text-[13px] font-semibold tracking-[-0.01em] truncate text-[var(--ws-text)] leading-tight">
                   {draftDoc.meta.title}
                 </h1>
-                <p className="text-[11px] text-[var(--ws-text-muted)] truncate leading-tight">
+                <p className="text-xs text-[var(--ws-text-muted)] truncate leading-tight">
                   {lifecycleStatus === "published" && (dirty || invitation.hasUnpublishedChanges)
                     ? `${lifecycleLabel} · Belum tayang`
                     : `${lifecycleLabel} · /i/${invitation.slug}`}
@@ -1126,7 +1126,7 @@ export function InvitationWorkspaceClient({
               </div>
 
               <div className="flex items-center gap-2.5 shrink-0">
-                <div className="inline-flex rounded-xl bg-[var(--ws-soft)] p-1">
+                <div className="inline-flex rounded-[8px] bg-[var(--ws-soft)] p-0.5">
                   <button
                     type="button"
                     onClick={() => setViewMode("builder")}

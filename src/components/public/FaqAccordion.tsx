@@ -7,9 +7,16 @@ export interface FaqAccordionItem {
   a: string;
 }
 
-export function FaqAccordion({ items }: { items: readonly FaqAccordionItem[] }) {
+export function FaqAccordion({
+  items,
+  variant = "editorial",
+}: {
+  items: readonly FaqAccordionItem[];
+  variant?: "editorial" | "card";
+}) {
   return (
     <MotionAccordion
+      variant={variant}
       items={items.map((item, idx) => ({
         id: `faq-${idx}`,
         question: item.q,

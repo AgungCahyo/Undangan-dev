@@ -813,8 +813,8 @@ export function CustomerAssistedEditorClient({
       style={partnerName ? { borderTop: `3px solid ${accentColor}` } : undefined}
     >
       <div className={`${activeArea === "manage" && manageSubTab === "guests" ? "max-w-5xl" : "max-w-3xl"} w-full mx-auto space-y-3.5 sm:space-y-5 flex-1 min-w-0`}>
-        <header className="ws-card p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-5">
-          <div className="space-y-2 min-w-0 flex-1">
+        <header className="ws-card-elevated kn-paper-grain p-5 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6">
+          <div className="space-y-2.5 min-w-0 flex-1">
             {partnerName ? (
               <div className="flex items-center gap-2.5 min-w-0">
                 {branding?.logoUrl ? (
@@ -833,23 +833,23 @@ export function CustomerAssistedEditorClient({
             ) : null}
             <div className="flex flex-wrap items-center gap-2">
               <div
-                className="inline-flex items-center gap-1.5 text-xs font-medium"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.06em]"
                 style={{ color: accentColor }}
               >
                 <Lock size={13} aria-hidden="true" />
                 <span>{isPublished ? "Pengelolaan acara" : "Persiapan undangan"}</span>
               </div>
               <span
-                className={`text-xs font-medium px-2 py-0.5 rounded-full ${
+                className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
                   isPublished
-                    ? "bg-[var(--status-success-bg)] text-[var(--status-success)]"
-                    : "bg-[var(--ws-soft)] text-[var(--ws-text-secondary)]"
+                    ? "bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[var(--status-success-border)]"
+                    : "bg-[var(--ws-soft)] text-[var(--ws-text-secondary)] border border-[var(--ws-border)]"
                 }`}
               >
                 {isPublished ? "Sudah terbit" : "Draft"}
               </span>
             </div>
-            <h1 className="text-xl sm:text-[26px] font-semibold tracking-[-0.02em] text-[var(--ws-text)] leading-tight break-words">
+            <h1 className="font-display text-2xl sm:text-[32px] font-medium tracking-[-0.022em] text-[var(--ws-text)] leading-tight break-words">
               {title}
             </h1>
             <p className="text-xs sm:text-sm text-[var(--ws-text-secondary)] leading-relaxed max-w-[58ch]">
@@ -1146,7 +1146,7 @@ export function CustomerAssistedEditorClient({
           className="ws-card p-4 sm:p-7 space-y-6 sm:space-y-7 min-w-0"
         >
           {/* Miniature live cover summary so clients see immediate context */}
-          <div className="rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="rounded-[10px] border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="min-w-0 space-y-0.5">
               <p className="text-xs font-medium text-[var(--ws-text-muted)]">
                 Ringkasan undangan Anda
@@ -1395,7 +1395,7 @@ export function CustomerAssistedEditorClient({
                 {fields.events.map((ev, idx) => (
                   <div
                     key={ev.id}
-                    className="rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 space-y-3.5"
+                    className="rounded-[10px] border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 space-y-3.5"
                   >
                     <p className="text-xs font-semibold text-[var(--accent-text)]">
                       Acara {idx + 1}: {ev.title || "Detail Acara"}
@@ -1689,7 +1689,7 @@ export function CustomerAssistedEditorClient({
           {conflictDetected && (
             <div
               role="alert"
-              className="rounded-2xl border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              className="rounded-[10px] border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
             >
               <div className="flex items-start gap-2.5 text-sm text-[var(--ws-text)]">
                 <AlertTriangle size={18} className="shrink-0 mt-0.5 text-[var(--status-warning)]" aria-hidden="true" />
@@ -1711,7 +1711,7 @@ export function CustomerAssistedEditorClient({
           {submittedAt && !isDirty && (
             <div
               role="status"
-              className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+              className={`rounded-[10px] border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                 updatedAfterSubmit
                   ? "border-[var(--status-warning-border)] bg-[var(--status-warning-bg)]"
                   : "border-[var(--status-success-border)] bg-[var(--status-success-bg)]"
@@ -2053,9 +2053,7 @@ export function CustomerAssistedEditorClient({
             role="dialog"
             aria-modal="true"
             aria-label="Pratinjau langsung undangan"
-            className={`fixed inset-0 z-50 flex flex-col bg-black/65 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-6 ${
-              prefersReduced ? "" : "backdrop-blur-[2px]"
-            }`}
+            className="fixed inset-0 z-50 flex flex-col bg-black/65 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-6"
             onClick={(e) => {
               if (e.target === e.currentTarget) setPreviewOpen(false);
             }}
@@ -2080,7 +2078,7 @@ export function CustomerAssistedEditorClient({
                   ? MOTION_REDUCED_TRANSITION
                   : { duration: MOTION_DURATION.fast, ease: MOTION_EASE.exit },
               }}
-              className="mx-auto w-full max-w-md flex-1 min-h-0 flex flex-col rounded-2xl bg-[var(--ws-surface)] overflow-hidden shadow-2xl focus:outline-none"
+              className="mx-auto w-full max-w-md flex-1 min-h-0 flex flex-col rounded-[12px] bg-[var(--ws-surface)] overflow-hidden shadow-2xl focus:outline-none"
             >
               <div className="shrink-0 flex items-center justify-between gap-2 px-4 py-3 border-b border-[var(--ws-border-subtle)] bg-[var(--ws-surface)]">
                 <div className="inline-flex rounded-[10px] bg-[var(--ws-soft)] p-0.5">

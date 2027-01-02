@@ -14,7 +14,7 @@ export function RSVPTable({ responses }: { responses: GuestResponse[] }) {
 
   const statusBadge = (attending: boolean) => (
     <span
-      className={`inline-block px-2 py-0.5 text-[10px] uppercase tracking-wider font-body whitespace-nowrap ${
+      className={`inline-block px-2 py-0.5 text-xs uppercase tracking-wider font-body whitespace-nowrap ${
         attending ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"
       }`}
     >
@@ -82,7 +82,7 @@ export function RSVPTable({ responses }: { responses: GuestResponse[] }) {
                 </td>
                 <td className="px-4 py-3 whitespace-nowrap">
                   <span
-                    className={`inline-block px-2 py-0.5 text-[10px] uppercase tracking-wider font-body ${
+                    className={`inline-block px-2 py-0.5 text-xs uppercase tracking-wider font-body ${
                       r.attendance === "attending"
                         ? "bg-emerald-100 text-emerald-700"
                         : "bg-red-100 text-red-700"

@@ -61,28 +61,52 @@ export function useToast(): ToastContextValue {
 }
 
 const TONE_BORDER: Record<ToastKind, string> = {
-  success: "border-[var(--status-success-border)]",
-  error: "border-[var(--status-error-border)]",
-  warning: "border-[var(--status-warning-border)]",
-  info: "border-[var(--border)]",
-  loading: "border-[var(--border)]",
+  success: "border-[#2f5d47]",
+  error: "border-[#7d2e33]",
+  warning: "border-[#8d6122]",
+  info: "border-[#43332d]",
+  loading: "border-[#43332d]",
 };
 
 const TONE_ICON_COLOR: Record<ToastKind, string> = {
-  success: "text-[var(--status-success)]",
-  error: "text-[var(--status-error)]",
-  warning: "text-[var(--status-warning)]",
-  info: "text-[var(--accent)]",
-  loading: "text-[var(--text-secondary)]",
+  success: "text-[#8bd3a8] bg-[#214536]",
+  error: "text-[#fca5a5] bg-[#4b1d21]",
+  warning: "text-[#f2d28b] bg-[#4c3416]",
+  info: "text-[#e8c67c] bg-[#2f2320]",
+  loading: "text-[#f3eadc] bg-[#2f2320]",
 };
 
 function ToastIcon({ kind }: { kind: ToastKind }) {
-  const cls = `shrink-0 mt-0.5 ${TONE_ICON_COLOR[kind]}`;
-  if (kind === "success") return <CheckCircle2 size={16} className={cls} aria-hidden="true" />;
-  if (kind === "error") return <AlertCircle size={16} className={cls} aria-hidden="true" />;
-  if (kind === "warning") return <AlertTriangle size={16} className={cls} aria-hidden="true" />;
-  if (kind === "loading") return <Loader2 size={16} className={`${cls} animate-spin`} aria-hidden="true" />;
-  return <Info size={16} className={cls} aria-hidden="true" />;
+  const cls = `shrink-0 h-7 w-7 rounded-full inline-flex items-center justify-center ${TONE_ICON_COLOR[kind]}`;
+  if (kind === "success")
+    return (
+      <span className={cls}>
+        <CheckCircle2 size={14} aria-hidden="true" />
+      </span>
+    );
+  if (kind === "error")
+    return (
+      <span className={cls}>
+        <AlertCircle size={14} aria-hidden="true" />
+      </span>
+    );
+  if (kind === "warning")
+    return (
+      <span className={cls}>
+        <AlertTriangle size={14} aria-hidden="true" />
+      </span>
+    );
+  if (kind === "loading")
+    return (
+      <span className={cls}>
+        <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+      </span>
+    );
+  return (
+    <span className={cls}>
+      <Info size={14} aria-hidden="true" />
+    </span>
+  );
 }
 
 /**
@@ -219,7 +243,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div
         aria-live="polite"
         aria-atomic="false"
-        className="fixed bottom-20 sm:bottom-5 right-4 left-4 sm:left-auto sm:w-[360px] z-[95] flex flex-col gap-2 pointer-events-none pb-[env(safe-area-inset-bottom)]"
+        className="fixed bottom-20 sm:bottom-5 right-4 left-4 sm:left-auto sm:w-[372px] z-[95] flex flex-col gap-2.5 pointer-events-none pb-[env(safe-area-inset-bottom)]"
       >
         <AnimatePresence mode="popLayout" initial={false}>
           {items.map((item) => (
@@ -247,16 +271,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 }
               }}
               role={item.kind === "error" ? "alert" : "status"}
-              className={`pointer-events-auto rounded-[14px] border bg-[var(--bg-elevated)] ${TONE_BORDER[item.kind]} px-4 py-3 shadow-[0_10px_28px_-10px_rgba(24,18,12,0.22)] flex items-start gap-3 text-[var(--text-primary)]`}
+              className={`pointer-events-auto rounded-[16px] border bg-[#1c1312] ${TONE_BORDER[item.kind]} pl-3.5 pr-2 py-3 shadow-[0_18px_42px_-12px_rgba(20,14,12,0.55)] flex items-center gap-3 text-[#f9f2e7]`}
             >
               <ToastIcon kind={item.kind} />
               <div className="min-w-0 flex-1 space-y-0.5">
                 {item.title ? (
-                  <p className="font-body text-xs font-semibold text-[var(--text-primary)]">
+                  <p className="font-body text-xs font-semibold text-[#f9f2e7]">
                     {item.title}
                   </p>
                 ) : null}
-                <p className="font-body text-xs text-[var(--text-secondary)] leading-relaxed break-words">
+                <p className="font-body text-xs text-[#dfd2c0] leading-relaxed break-words">
                   {item.message}
                 </p>
               </div>
@@ -264,9 +288,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 type="button"
                 onClick={() => dismiss(item.id)}
                 aria-label="Tutup notifikasi"
-                className="shrink-0 min-h-[32px] min-w-[32px] -my-1 -mr-1.5 rounded-lg inline-flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
+                className="shrink-0 min-h-[44px] min-w-[44px] -my-1.5 rounded-full inline-flex items-center justify-center text-[#c7b6a4] hover:text-[#f9f2e7] hover:bg-white/10 transition-colors"
               >
-                <X size={14} aria-hidden="true" />
+                <X size={15} aria-hidden="true" />
               </button>
             </motion.div>
           ))}

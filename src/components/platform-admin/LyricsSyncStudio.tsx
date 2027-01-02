@@ -490,7 +490,7 @@ export function LyricsSyncStudio({
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--accent)]">
+            <span className="font-mono text-xs uppercase tracking-wider text-[var(--accent)]">
               Studio Sinkronisasi Lirik
             </span>
             <StatusText
@@ -560,7 +560,7 @@ export function LyricsSyncStudio({
                 key={rate}
                 type="button"
                 onClick={() => handleCycleRate(rate)}
-                className={`px-2 py-1 border font-mono text-[11px] tabular-nums transition-colors ${
+                className={`px-2 py-1 border font-mono text-xs tabular-nums transition-colors ${
                   playbackRate === rate
                     ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
                     : "border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-secondary)]"
@@ -582,7 +582,7 @@ export function LyricsSyncStudio({
                 const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
                 if (duration > 0) seekTo(ratio * duration);
               }}
-              aria-label="Waveform audio — klik untuk melompat ke detik tertentu"
+              aria-label="Waveform audio · klik untuk melompat ke detik tertentu"
               className="w-full h-16 cursor-pointer border border-[var(--border-subtle)] bg-[var(--bg-primary)]"
             />
           </div>
@@ -646,7 +646,7 @@ export function LyricsSyncStudio({
             </button>
           </div>
 
-          <span className="font-mono text-[11px] tabular-nums text-[var(--text-tertiary)]">
+          <span className="font-mono text-xs tabular-nums text-[var(--text-tertiary)]">
             {publishValidation.timedCount} / {publishValidation.totalCount} baris tersinkron
           </span>
         </div>
@@ -752,7 +752,7 @@ export function LyricsSyncStudio({
                   </button>
                 </div>
 
-                <p className="font-body text-[11px] text-[var(--text-tertiary)]">
+                <p className="font-body text-xs text-[var(--text-tertiary)]">
                   Pintasan keyboard: <kbd className="px-1 border border-[var(--border)] font-mono">Spasi</kbd> Putar/Jeda ·{" "}
                   <kbd className="px-1 border border-[var(--border)] font-mono">T</kbd> /{" "}
                   <kbd className="px-1 border border-[var(--border)] font-mono">Enter</kbd> Rekam &amp; Lanjut ·{" "}
@@ -798,7 +798,7 @@ export function LyricsSyncStudio({
                               : "hover:bg-[var(--bg-secondary)]/25"
                         }`}
                       >
-                        <span className="font-mono text-[11px] tabular-nums text-[var(--text-tertiary)] w-6 shrink-0">
+                        <span className="font-mono text-xs tabular-nums text-[var(--text-tertiary)] w-6 shrink-0">
                           {index + 1}.
                         </span>
 
@@ -886,7 +886,7 @@ export function LyricsSyncStudio({
                                 line.timeSec !== null ? formatPlainTimestamp(line.timeSec) : ""
                               );
                             }}
-                            className="px-1.5 py-1 border border-[var(--border-subtle)] text-[10px] font-mono text-[var(--text-secondary)] hover:border-[var(--text-primary)]"
+                            className="px-1.5 py-1 border border-[var(--border-subtle)] text-xs font-mono text-[var(--text-secondary)] hover:border-[var(--text-primary)]"
                             title="Ubah timestamp manual"
                           >
                             Edit t
@@ -894,7 +894,7 @@ export function LyricsSyncStudio({
                           <button
                             type="button"
                             onClick={() => clearLineTimestamp(index)}
-                            className="px-1.5 py-1 border border-[var(--border-subtle)] text-[10px] font-mono text-[var(--text-tertiary)] hover:text-red-700"
+                            className="px-1.5 py-1 border border-[var(--border-subtle)] text-xs font-mono text-[var(--text-tertiary)] hover:text-red-700"
                             title="Reset timestamp baris ini saja"
                           >
                             Reset
@@ -938,7 +938,7 @@ export function LyricsSyncStudio({
                 >
                   Tempel atau ketik lirik lagu (1 baris per frasa, baris kosong diabaikan)
                 </label>
-                <p className="font-body text-[11px] text-[var(--text-tertiary)]">
+                <p className="font-body text-xs text-[var(--text-tertiary)]">
                   Mendukung teks polos maupun format `.lrc` ber-timestamp. Tag kata `<code className="font-mono">&lt;MM:SS.xx&gt;</code>` juga dipertahankan.
                 </p>
               </div>
@@ -951,7 +951,7 @@ export function LyricsSyncStudio({
                 className="w-full border border-[var(--border)] bg-[var(--bg-elevated)] p-3 font-body text-xs leading-relaxed text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
               />
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-body text-[11px] text-[var(--text-tertiary)]">
+                <span className="font-body text-xs text-[var(--text-tertiary)]">
                   Timestamp baris yang sudah ada tetap aman jika hanya teks yang disesuaikan.
                 </span>
                 <button
@@ -1006,7 +1006,7 @@ export function LyricsSyncStudio({
                   </button>
                 </div>
               </div>
-              <pre className="max-h-72 overflow-y-auto border border-[var(--border-subtle)] bg-[var(--bg-secondary)]/50 p-3 font-mono text-[11px] leading-relaxed text-[var(--text-secondary)] whitespace-pre-wrap">
+              <pre className="max-h-72 overflow-y-auto border border-[var(--border-subtle)] bg-[var(--bg-secondary)]/50 p-3 font-mono text-xs leading-relaxed text-[var(--text-secondary)] whitespace-pre-wrap">
                 {generatedLrc || "Belum ada baris ber-timestamp."}
               </pre>
             </div>
@@ -1021,7 +1021,7 @@ export function LyricsSyncStudio({
                 <Sparkles size={13} className="text-[var(--accent)]" />
                 Pratinjau Lirik Real-Time
               </span>
-              <span className="font-mono text-[11px] tabular-nums text-[var(--text-tertiary)]">
+              <span className="font-mono text-xs tabular-nums text-[var(--text-tertiary)]">
                 {activePreviewIndex >= 0 ? `Baris #${activePreviewIndex + 1}` : "Siaga"}
               </span>
             </div>
@@ -1063,7 +1063,7 @@ export function LyricsSyncStudio({
                   <AlertTriangle size={13} />
                   Validasi Sinkronisasi ({publishValidation.errors.length})
                 </p>
-                <ul className="list-disc pl-4 space-y-0.5 font-body text-[11px] text-amber-800">
+                <ul className="list-disc pl-4 space-y-0.5 font-body text-xs text-amber-800">
                   {publishValidation.errors.slice(0, 3).map((err, i) => (
                     <li key={i}>{err}</li>
                   ))}

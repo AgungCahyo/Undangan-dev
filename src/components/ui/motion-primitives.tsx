@@ -168,7 +168,7 @@ export function MotionPopover({
             transformOrigin: position?.transformOrigin ?? "top left",
             visibility: position ? "visible" : "hidden",
           }}
-          className={`${zIndexClassName} overflow-y-auto overscroll-contain rounded-[14px] border border-[var(--ws-border,var(--border))] bg-[var(--ws-surface,var(--bg-elevated))] shadow-[0_14px_40px_-14px_rgba(24,18,12,0.28)] focus:outline-none ${className}`}
+          className={`${zIndexClassName} overflow-y-auto overscroll-contain rounded-[14px] border border-[var(--ws-border,var(--border))] bg-[#fffdf9] shadow-[0_18px_46px_-14px_rgba(30,21,18,0.28)] focus:outline-none ${className}`}
         >
           {children}
         </motion.div>
@@ -499,23 +499,49 @@ export function MotionDrawer({
             initial="hidden"
             animate="visible"
             exit="exit"
-            className={`kn-workspace relative flex flex-col bg-[var(--bg-elevated)] border-[var(--border)] shadow-2xl overflow-hidden focus:outline-none ${borderClass} ${
+            drag={
+              prefersReduced || !dismissible || busy
+                ? false
+                : isHorizontal
+                  ? "x"
+                  : "y"
+            }
+            dragConstraints={
+              side === "right"
+                ? { left: 0, right: 260 }
+                : side === "left"
+                  ? { left: -260, right: 0 }
+                  : side === "bottom"
+                    ? { top: 0, bottom: 260 }
+                    : { top: -260, bottom: 0 }
+            }
+            dragElastic={0.14}
+            onDragEnd={(_, info) => {
+              if (!dismissible || busy) return;
+              const shouldClose =
+                (side === "right" && (info.offset.x > 88 || info.velocity.x > 460)) ||
+                (side === "left" && (info.offset.x < -88 || info.velocity.x < -460)) ||
+                (side === "bottom" && (info.offset.y > 88 || info.velocity.y > 460)) ||
+                (side === "top" && (info.offset.y < -88 || info.velocity.y < -460));
+              if (shouldClose) onClose();
+            }}
+            className={`kn-workspace relative flex flex-col bg-[#fffdf9] border-[var(--ws-border,var(--border))] shadow-[0_24px_64px_-20px_rgba(26,18,16,0.42)] overflow-hidden focus:outline-none ${borderClass} ${
               isHorizontal ? widthClassName : ""
             }`}
           >
             {title ? (
-              <div className="shrink-0 flex items-start justify-between gap-3 px-5 pb-4 pt-[max(1rem,env(safe-area-inset-top))] border-b border-[var(--border-subtle)]">
+              <div className="shrink-0 flex items-start justify-between gap-3 px-5 pb-4 pt-[max(1rem,env(safe-area-inset-top))] bg-[#faf3e8] border-b border-[var(--ws-border-subtle,var(--border-subtle))]">
                 <div className="min-w-0">
                   {eyebrow ? (
-                    <p className="font-body text-xs font-semibold text-[var(--accent-text)]">
+                    <p className="font-body text-xs font-semibold uppercase tracking-[0.07em] text-[var(--accent-text)]">
                       {eyebrow}
                     </p>
                   ) : null}
-                  <h2 className="font-body text-xl font-semibold tracking-[-0.015em] text-[var(--text-primary)] truncate mt-0.5">
+                  <h2 className="font-display text-2xl font-medium tracking-[-0.02em] text-[var(--text-primary)] truncate mt-0.5">
                     {title}
                   </h2>
                   {description ? (
-                    <p className="font-body text-xs text-[var(--text-tertiary)] mt-0.5 leading-relaxed">
+                    <p className="font-body text-xs text-[var(--text-secondary)] mt-0.5 leading-relaxed">
                       {description}
                     </p>
                   ) : null}
@@ -525,7 +551,7 @@ export function MotionDrawer({
                     type="button"
                     onClick={onClose}
                     aria-label="Tutup panel"
-                    className="p-2 rounded-lg border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--ws-soft)] min-h-[44px] min-w-[44px] inline-flex items-center justify-center shrink-0 transition-all active:scale-95"
+                    className="p-2 rounded-full border border-[var(--ws-border,var(--border))] bg-[#fffdf9] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--ws-soft,#eee1cc)] min-h-[44px] min-w-[44px] inline-flex items-center justify-center shrink-0 transition-all active:scale-95"
                   >
                     <X size={16} aria-hidden="true" />
                   </button>
@@ -538,7 +564,7 @@ export function MotionDrawer({
             </div>
 
             {footer ? (
-              <div className="shrink-0 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              <div className="shrink-0 border-t border-[var(--ws-border-subtle,var(--border-subtle))] bg-[#faf3e8] px-5 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))]">
                 {footer}
               </div>
             ) : null}
@@ -560,10 +586,12 @@ export interface AccordionEntry {
 export function MotionAccordion({
   items,
   allowMultiple = false,
+  variant = "card",
   className = "",
 }: {
   items: readonly AccordionEntry[];
   allowMultiple?: boolean;
+  variant?: "card" | "editorial";
   className?: string;
 }) {
   const [openIds, setOpenIds] = useState<string[]>([]);
@@ -577,28 +605,44 @@ export function MotionAccordion({
     });
   };
 
+  const isEditorial = variant === "editorial";
+
   return (
-    <div className={`ws-card overflow-hidden divide-y divide-[var(--ws-border-subtle)] ${className}`}>
+    <div
+      className={
+        isEditorial
+          ? `border-t border-[var(--ed-rule,var(--border))] divide-y divide-[var(--ed-rule,var(--border))] ${className}`
+          : `ws-card overflow-hidden divide-y divide-[var(--ws-border-subtle)] ${className}`
+      }
+    >
       {items.map((item) => {
         const isOpen = openIds.includes(item.id);
         const panelId = `accordion-panel-${item.id}`;
         const triggerId = `accordion-trigger-${item.id}`;
         return (
-          <div key={item.id} className="px-5 sm:px-6">
+          <div key={item.id} className={isEditorial ? "" : "px-5 sm:px-6"}>
             <button
               id={triggerId}
               type="button"
               aria-expanded={isOpen}
               aria-controls={panelId}
               onClick={() => toggle(item.id)}
-              className="w-full flex items-center justify-between gap-4 py-5 min-h-[56px] text-left text-sm sm:text-base font-medium text-[var(--ws-text)] hover:text-[var(--accent-text)] transition-colors"
+              className={`w-full flex items-center justify-between gap-6 text-left transition-colors ${
+                isEditorial
+                  ? "py-5 sm:py-6 min-h-[56px] text-[15px] sm:text-[17px] font-medium text-[var(--ed-ink,var(--text-primary))] hover:text-[var(--ed-primary,var(--accent-text))]"
+                  : "py-5 min-h-[56px] text-sm sm:text-base font-medium text-[var(--ws-text)] hover:text-[var(--accent-text)]"
+              }`}
             >
-              <span>{item.question}</span>
+              <span className="leading-snug">{item.question}</span>
               <motion.span
                 aria-hidden="true"
                 animate={{ rotate: isOpen ? 45 : 0 }}
                 transition={prefersReduced ? MOTION_REDUCED_TRANSITION : MOTION_SPRING.control}
-                className="text-xl leading-none font-light text-[var(--ws-text-muted)] shrink-0 inline-flex items-center justify-center w-6 h-6"
+                className={`text-2xl leading-none font-light shrink-0 inline-flex items-center justify-center w-7 h-7 ${
+                  isEditorial
+                    ? "text-[var(--ed-accent,var(--accent))]"
+                    : "text-[var(--ws-text-muted)]"
+                }`}
               >
                 +
               </motion.span>
@@ -619,7 +663,13 @@ export function MotionAccordion({
                   }
                   className="overflow-hidden"
                 >
-                  <div className="pb-5 text-sm text-[var(--ws-text-secondary)] leading-relaxed max-w-[66ch]">
+                  <div
+                    className={`leading-relaxed max-w-[66ch] ${
+                      isEditorial
+                        ? "pb-6 text-[15px] text-[var(--ed-ink-soft,var(--text-secondary))]"
+                        : "pb-5 text-sm text-[var(--ws-text-secondary)]"
+                    }`}
+                  >
                     {item.answer}
                   </div>
                 </motion.div>

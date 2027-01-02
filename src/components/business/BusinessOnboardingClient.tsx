@@ -52,7 +52,7 @@ const ORDER_STATUS_META: Record<
   { label: string; tone: StatusTone }
 > = {
   pending: { label: "Menunggu Pembayaran", tone: "warning" },
-  paid: { label: "Lunas — Aktif", tone: "success" },
+  paid: { label: "Lunas · Aktif", tone: "success" },
   cancelled: { label: "Dibatalkan", tone: "neutral" },
   expired: { label: "Kedaluwarsa", tone: "neutral" },
   refunded: { label: "Dikembalikan", tone: "info" },
@@ -363,7 +363,7 @@ export function BusinessOnboardingClient({
             <p className="font-body text-xs font-semibold tracking-[0.04em] text-[var(--accent-text)]">
               Aktivasi Reseller Mandiri
             </p>
-            <h1 className="font-body text-3xl sm:text-4xl font-semibold tracking-[-0.025em] text-[var(--text-primary)] leading-[1.15]">
+            <h1 className="font-display text-3xl sm:text-5xl font-medium tracking-[-0.02em] text-[var(--text-primary)] leading-[1.1] text-balance">
               Aktifkan Akun Reseller dengan KalaPoin
             </h1>
             <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">

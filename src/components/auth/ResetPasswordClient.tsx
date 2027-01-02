@@ -105,20 +105,20 @@ export function ResetPasswordClient({
   };
 
   return (
-    <main className="kn-workspace min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] flex items-center justify-center px-4 sm:px-6 py-10 sm:py-16">
-      <div className="ws-card w-full max-w-md p-6 sm:p-9 space-y-6">
-        <header className="space-y-2 text-center">
+    <main className="kn-editorial kn-paper-grain min-h-screen bg-[var(--ed-canvas)] text-[var(--ed-ink)] flex items-center justify-center px-5 sm:px-6 py-12 sm:py-16">
+      <div className="w-full max-w-md space-y-7">
+        <header className="space-y-2.5 text-center">
           <Link
             href="/"
-            className="inline-flex items-center gap-2.5 font-body text-xl font-semibold tracking-tight text-[var(--text-primary)] hover:text-[var(--accent)]"
+            className="inline-flex items-center gap-2.5 min-h-[44px] font-display text-2xl font-medium tracking-[-0.02em] text-[var(--ed-ink)] hover:text-[var(--ed-primary)]"
           >
-            <KalaNikahMark size={28} />
+            <KalaNikahMark size={26} />
             <span>{BRAND_NAME}</span>
           </Link>
-          <h1 className="font-body text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
+          <h1 className="font-display text-3xl sm:text-4xl font-medium tracking-[-0.02em] text-[var(--ed-ink)]">
             Atur Ulang Kata Sandi
           </h1>
-          <p className="font-body text-sm text-[var(--text-secondary)]">
+          <p className="font-body text-sm text-[var(--ed-ink-soft)] leading-relaxed">
             Buat kata sandi baru minimal {MIN_PASSWORD_LENGTH} karakter dengan kombinasi huruf dan
             angka.
           </p>
@@ -186,14 +186,14 @@ export function ResetPasswordClient({
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={`Minimal ${MIN_PASSWORD_LENGTH} karakter`}
-                  className="ws-input !text-base sm:!text-sm min-h-[44px] pr-11"
+                  className="ed-input min-h-[46px] pr-12"
                   disabled={loading}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
                   aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-                  className="absolute right-0 top-0 h-full px-3 flex items-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+                  className="absolute right-0 top-0 h-full min-w-[44px] px-3 flex items-center justify-center text-[var(--ed-ink-muted)] hover:text-[var(--ed-ink)]"
                 >
                   {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
                 </button>
@@ -216,7 +216,7 @@ export function ResetPasswordClient({
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Ulangi kata sandi baru"
-                  className="ws-input !text-base sm:!text-sm min-h-[44px] pr-11"
+                  className="ed-input min-h-[46px] pr-12"
                   disabled={loading}
                 />
                 <button
@@ -227,7 +227,7 @@ export function ResetPasswordClient({
                       ? "Sembunyikan konfirmasi kata sandi"
                       : "Tampilkan konfirmasi kata sandi"
                   }
-                  className="absolute right-0 top-0 h-full px-3 flex items-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+                  className="absolute right-0 top-0 h-full min-w-[44px] px-3 flex items-center justify-center text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
                 >
                   {showConfirm ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
                 </button>
@@ -244,7 +244,7 @@ export function ResetPasswordClient({
             <button
               type="submit"
               disabled={loading || !password || !confirmPassword || confirmMismatch}
-              className="ws-btn-primary w-full min-h-[44px] inline-flex items-center justify-center gap-2 disabled:opacity-50"
+              className="ed-btn-primary w-full min-h-[48px] justify-center"
             >
               {loading ? (
                 <>

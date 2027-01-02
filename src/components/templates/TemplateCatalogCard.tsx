@@ -40,9 +40,9 @@ interface TemplateCatalogCardProps {
 }
 
 /**
- * Shared borderless gallery specimen plate used by both public `/templates`
- * and authenticated `/dashboard`. Lets the invitation artwork lead while
- * keeping metadata quiet and unboxed.
+ * Framed art-print stationery card shared across public `/templates`
+ * and authenticated `/dashboard`. Lets each invitation cover stand out
+ * like a tactile print proof with palette ink dots and crisp action rail.
  */
 export const TemplateCatalogCard = memo(function TemplateCatalogCard({
   item,
@@ -72,7 +72,7 @@ export const TemplateCatalogCard = memo(function TemplateCatalogCard({
         decoding="async"
         referrerPolicy="no-referrer"
         className={`h-full w-full object-cover object-center transition-transform duration-500 ${
-          onPreview ? "group-hover:scale-[1.03]" : "hover:scale-[1.02]"
+          onPreview ? "group-hover:scale-[1.04]" : "group-hover:scale-[1.03]"
         }`}
       />
       {showPairOverlay ? (
@@ -86,7 +86,7 @@ export const TemplateCatalogCard = memo(function TemplateCatalogCard({
         </div>
       ) : null}
       {selected ? (
-        <span className="absolute top-3 right-3 rounded-lg bg-[var(--ws-primary)] text-white px-2.5 py-1 text-xs font-medium shadow-sm">
+        <span className="absolute top-3 right-3 rounded-full bg-[var(--ed-primary,var(--ws-primary))] text-white px-3 py-1 text-xs font-semibold tracking-[0.02em]">
           {selectedBadgeLabel}
         </span>
       ) : null}
@@ -94,15 +94,15 @@ export const TemplateCatalogCard = memo(function TemplateCatalogCard({
   );
 
   return (
-    <article className="ws-card overflow-hidden flex flex-col justify-between group transition-shadow duration-200 hover:shadow-[0_4px_24px_rgba(36,30,26,0.08)]">
-      <div>
+    <article className="flex flex-col justify-between group rounded-[16px] bg-[#fffdf9] border border-[var(--ed-rule,var(--ws-border))] p-3.5 sm:p-4 transition-transform duration-200 hover:-translate-y-1 shadow-[0_2px_6px_rgba(30,21,18,0.04),0_14px_30px_-20px_rgba(30,21,18,0.22)]">
+      <div className="space-y-3.5">
         {onPreview ? (
           <button
             type="button"
             onClick={() => onPreview(item)}
             aria-label={`Lihat pratinjau desain ${item.label}`}
-            className={`block w-full text-left relative aspect-[4/3] overflow-hidden cursor-pointer ${
-              selected ? "ring-2 ring-inset ring-[var(--ws-primary)]" : ""
+            className={`block w-full text-left relative aspect-[4/3] overflow-hidden rounded-[10px] cursor-pointer ${
+              selected ? "ring-2 ring-offset-2 ring-[var(--ed-primary,var(--ws-primary))]" : ""
             }`}
             style={{ backgroundColor: palette.bgSecondary }}
           >
@@ -110,8 +110,8 @@ export const TemplateCatalogCard = memo(function TemplateCatalogCard({
           </button>
         ) : (
           <div
-            className={`relative aspect-[4/3] overflow-hidden ${
-              selected ? "ring-2 ring-inset ring-[var(--ws-primary)]" : ""
+            className={`relative aspect-[4/3] overflow-hidden rounded-[10px] ${
+              selected ? "ring-2 ring-offset-2 ring-[var(--ed-primary,var(--ws-primary))]" : ""
             }`}
             style={{ backgroundColor: palette.bgSecondary }}
           >
@@ -119,16 +119,16 @@ export const TemplateCatalogCard = memo(function TemplateCatalogCard({
           </div>
         )}
 
-        <div className="p-3.5 sm:p-5 pb-2.5 sm:pb-3 space-y-2">
-          <div className="flex items-center justify-between gap-2 text-xs text-[var(--ws-text-muted)]">
+        <div className="px-0.5 space-y-1.5">
+          <div className="flex items-center justify-between gap-2 text-xs text-[var(--ed-ink-muted,var(--ws-text-muted))]">
             <span className="truncate">
               {showTierBadge ? (
                 <>
                   <span
                     className={
                       item.tier === "premium"
-                        ? "text-[var(--ws-accent)] font-medium"
-                        : "text-[var(--ws-text-secondary)] font-medium"
+                        ? "text-[var(--ed-accent,var(--ws-accent))] font-semibold"
+                        : "text-[var(--ed-ink-soft,var(--ws-text-secondary))] font-semibold"
                     }
                   >
                     {item.tier === "premium" ? "Premium" : "Gratis"}
@@ -142,33 +142,35 @@ export const TemplateCatalogCard = memo(function TemplateCatalogCard({
             </span>
             <span className="inline-flex items-center gap-1 shrink-0" aria-hidden="true">
               <span
-                className="h-2.5 w-2.5 rounded-full border border-[var(--ws-border)]"
+                className="h-3 w-3 rounded-full border border-[var(--ed-rule-strong,var(--ws-border))]"
                 style={{ backgroundColor: palette.bgPrimary }}
               />
               <span
-                className="h-2.5 w-2.5 rounded-full border border-[var(--ws-border)]"
+                className="h-3 w-3 rounded-full border border-[var(--ed-rule-strong,var(--ws-border))]"
                 style={{ backgroundColor: palette.accent }}
               />
             </span>
           </div>
 
-          <h2 className="text-lg font-semibold tracking-[-0.015em] text-[var(--ws-text)] leading-snug">
+          <h2 className="font-display text-[24px] font-medium tracking-[-0.02em] text-[var(--ed-ink,var(--ws-text))] leading-snug">
             {item.label}
           </h2>
 
-          <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed line-clamp-2">
+          <p className="text-sm text-[var(--ed-ink-soft,var(--ws-text-secondary))] leading-relaxed line-clamp-2">
             {item.description}
           </p>
 
           {tierHint ? (
-            <p className="text-xs text-[var(--ws-text-muted)]">{tierHint}</p>
+            <p className="text-xs text-[var(--ed-ink-muted,var(--ws-text-muted))]">{tierHint}</p>
           ) : item.fontPairing ? (
-            <p className="text-xs text-[var(--ws-text-muted)]">{item.fontPairing}</p>
+            <p className="text-xs text-[var(--ed-ink-muted,var(--ws-text-muted))]">
+              {item.fontPairing}
+            </p>
           ) : null}
         </div>
       </div>
 
-      <div className="px-3.5 sm:px-5 py-2.5 sm:py-3.5 border-t border-[var(--ws-border-subtle)] flex flex-wrap items-center justify-between gap-3">
+      <div className="mt-4 pt-2.5 border-t border-[var(--ed-rule,var(--ws-border-subtle))] px-0.5 flex flex-wrap items-center justify-between gap-3">
         {actions}
       </div>
     </article>

@@ -214,53 +214,64 @@ export function LoginFormClient({
     (mode === "signup" && (!fullName.trim() || !confirmPassword));
 
   return (
-    <main className="kn-workspace min-h-screen bg-[var(--ws-canvas)] text-[var(--ws-text)] grid lg:grid-cols-12">
-      {/* Studio visual panel (desktop) */}
-      <aside className="hidden lg:flex lg:col-span-5 xl:col-span-6 relative flex-col justify-between overflow-hidden bg-[var(--surface-ink)] text-[var(--surface-ink-fg)] p-10 xl:p-14 border-r border-[var(--surface-ink-border)]">
+    <main className="kn-editorial kn-paper-grain min-h-screen bg-[var(--ed-canvas)] text-[var(--ed-ink)] grid lg:grid-cols-12">
+      {/* Atelier visual panel (desktop) */}
+      <aside className="hidden lg:flex lg:col-span-5 xl:col-span-6 relative flex-col justify-between overflow-hidden bg-[var(--ed-forest)] text-[#fdf8f1] p-10 xl:p-14">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/assets/wedding/editorial-gold/cover.webp"
           alt="Inspirasi fotografi pernikahan KalaNikah"
-          className="absolute inset-0 h-full w-full object-cover object-center opacity-45"
+          className="absolute inset-0 h-full w-full object-cover object-center opacity-50"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[var(--surface-ink)] via-[var(--surface-ink)]/55 to-[var(--surface-ink)]/70"
+          className="absolute inset-0 bg-gradient-to-t from-[#193229] via-[#193229]/55 to-[#193229]/75"
         />
 
         <div className="relative z-10 flex items-center justify-between gap-4">
           <Link
             href="/"
-            className="inline-flex items-center gap-2.5 text-xl font-semibold tracking-[-0.025em] text-[var(--surface-ink-fg)] hover:opacity-85 transition-opacity"
+            className="inline-flex items-center gap-2.5 font-display text-2xl font-medium tracking-[-0.02em] text-[#fdf8f1] hover:opacity-85 transition-opacity"
           >
-            <KalaNikahMark size={28} variant="light" />
+            <KalaNikahMark size={30} variant="light" />
             <span>{BRAND_NAME}</span>
           </Link>
-          <span className="font-body text-xs tracking-[0.06em] text-[var(--surface-ink-muted)]">
+          <span className="font-body text-xs tracking-[0.08em] uppercase text-[#e8c67c]">
             Studio Undangan
           </span>
         </div>
 
         <div className="relative z-10 space-y-6 max-w-md">
-          <h2 className="font-display text-4xl xl:text-5xl font-light leading-[1.08] tracking-[-0.01em] text-[var(--surface-ink-fg)]">
-            Dirangkai dengan rasa tenang seperti edisi cetak pilihan.
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/templates/letter-wax-seal.webp"
+            alt=""
+            aria-hidden="true"
+            width={56}
+            height={56}
+            className="w-12 h-12 object-contain -rotate-12 opacity-95"
+          />
+          <h2 className="font-display text-4xl xl:text-5xl font-medium leading-[1.06] tracking-[-0.025em] text-[#fdf8f1]">
+            Dirangkai dengan rasa{" "}
+            <em className="italic font-normal text-[#f2d28b]">hangat</em> seperti surat cetak
+            pilihan.
           </h2>
-          <p className="font-body text-sm text-[var(--surface-ink-muted)] leading-relaxed">
-            Susun cerita, galeri foto, jadwal acara, dan daftar tamu dalam satu ruang yang hangat —
+          <p className="font-body text-sm text-[#e1e8e3] leading-relaxed">
+            Susun cerita, galeri foto, jadwal acara, dan daftar tamu dalam satu ruang yang nyaman,
             tanpa biaya sebelum undangan siap ditayangkan.
           </p>
-          <div className="grid grid-cols-3 gap-4 border-t border-white/20 pt-5 font-body text-xs text-[var(--surface-ink-muted)]">
+          <div className="grid grid-cols-3 gap-4 border-t border-white/20 pt-5 font-body text-xs text-[#c2d0c7]">
             <div>
-              <p className="font-body text-lg font-semibold text-[var(--surface-ink-fg)]">Gratis</p>
+              <p className="font-display text-2xl text-[#fdf8f1]">Gratis</p>
               <p className="mt-0.5">Susun draft</p>
             </div>
             <div>
-              <p className="font-body text-lg font-semibold text-[var(--surface-ink-fg)]">12 bln</p>
+              <p className="font-display text-2xl text-[#fdf8f1]">12 bln</p>
               <p className="mt-0.5">Masa aktif</p>
             </div>
             <div>
-              <p className="font-body text-lg font-semibold text-[var(--surface-ink-fg)]">Bebas</p>
-              <p className="mt-0.5">Ubah desain</p>
+              <p className="font-display text-2xl text-[#fdf8f1]">15 tema</p>
+              <p className="mt-0.5">Bebas ganti</p>
             </div>
           </div>
         </div>
@@ -273,7 +284,7 @@ export function LoginFormClient({
           <header className="space-y-2 text-center lg:text-left">
             <Link
               href="/"
-              className="lg:hidden inline-flex items-center gap-2.5 min-h-[44px] text-xl font-semibold tracking-[-0.025em] text-[var(--ws-text)] hover:text-[var(--accent-text)] transition-colors"
+              className="lg:hidden inline-flex items-center gap-2.5 min-h-[44px] font-display text-2xl font-medium tracking-[-0.02em] text-[var(--ed-ink)] hover:text-[var(--ed-primary)] transition-colors"
             >
               <KalaNikahMark size={28} />
               <span>{BRAND_NAME}</span>

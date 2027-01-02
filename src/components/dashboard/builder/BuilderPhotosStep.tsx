@@ -417,7 +417,7 @@ export function BuilderPhotosStep({
       {/* 3. Gallery Photos (Centralized: enable, add, caption, reorder, adjust, layout, remove) */}
       <section className="space-y-4 border-t border-[var(--ws-border-subtle)] pt-6">
         {!gallerySection || gallerySection.type !== "gallery" ? (
-          <div className="rounded-2xl border border-dashed border-[var(--ws-border)] bg-[var(--ws-surface)] p-6 text-center space-y-3">
+          <div className="rounded-[10px] border border-dashed border-[var(--ws-border)] bg-[var(--ws-surface)] p-6 text-center space-y-3">
             <h3 className="text-xl font-semibold text-[var(--ws-text)]">Galeri Foto</h3>
             <p className="text-xs text-[var(--ws-text-secondary)] max-w-md mx-auto">
               Template ini belum mengaktifkan bagian galeri. Anda dapat mengaktifkannya kapan saja
@@ -471,7 +471,7 @@ export function BuilderPhotosStep({
               )}
             </div>
 
-            <label className="rounded-2xl flex items-start justify-between gap-3 border border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] px-3.5 sm:px-4 py-3 cursor-pointer min-h-[48px]">
+            <label className="rounded-[10px] flex items-start justify-between gap-3 border border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] px-3.5 sm:px-4 py-3 cursor-pointer min-h-[48px]">
               <div className="min-w-0">
                 <span className="block text-sm sm:text-xs font-semibold text-[var(--ws-text)]">
                   Tampilkan galeri foto

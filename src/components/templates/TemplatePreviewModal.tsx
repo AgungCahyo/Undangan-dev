@@ -114,7 +114,7 @@ export function TemplatePreviewModal({
           aria-modal="true"
           aria-label={`Pratinjau template ${template.label}`}
           className={`fixed inset-0 z-[70] bg-black/70 flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] px-0 sm:p-4 md:p-6 ${
-            prefersReduced ? "" : "backdrop-blur-[3px]"
+            prefersReduced ? "" : ""
           }`}
           onClick={(e) => {
             if (e.target === e.currentTarget) handleClose();
@@ -140,14 +140,14 @@ export function TemplatePreviewModal({
                 ? MOTION_REDUCED_TRANSITION
                 : { duration: MOTION_DURATION.fast, ease: MOTION_EASE.exit },
             }}
-            className="w-full max-w-6xl mx-auto flex-1 min-h-0 bg-[var(--bg-elevated)] border-0 sm:border border-[var(--border)] flex flex-col overflow-hidden shadow-xl focus:outline-none"
+            className="w-full max-w-6xl mx-auto flex-1 min-h-0 bg-[#fffdf9] border-0 sm:border sm:rounded-[22px] border-[var(--ws-border,#d8c6ae)] flex flex-col overflow-hidden shadow-[0_28px_72px_-20px_rgba(20,14,12,0.55)] focus:outline-none"
           >
-        <header className="shrink-0 px-3 sm:px-5 py-2.5 sm:py-3 border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 sm:gap-3 bg-[var(--bg-elevated)]">
+        <header className="shrink-0 px-3.5 sm:px-5 py-3 border-b border-[var(--ws-border-subtle,#e7d8c3)] flex flex-wrap items-center justify-between gap-2 sm:gap-3 bg-[#faf3e8]">
           <div className="min-w-0 flex-1">
-            <h2 className="font-display text-lg sm:text-xl leading-tight truncate text-[var(--text-primary)]">
+            <h2 className="font-display text-xl sm:text-2xl font-medium leading-tight truncate text-[#1e1512]">
               {template.label}
             </h2>
-            <p className="font-body text-xs text-[var(--text-tertiary)] truncate hidden sm:block">
+            <p className="font-body text-xs text-[#6c5b50] truncate hidden sm:block">
               {template.tagline}
               {template.fontPairing ? ` · ${template.fontPairing}` : ""}
             </p>
@@ -155,7 +155,7 @@ export function TemplatePreviewModal({
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <div
-              className="hidden md:inline-flex border border-[var(--border)] bg-[var(--bg-primary)]"
+              className="hidden md:inline-flex rounded-full border border-[#d8c6ae] bg-[#fffdf9] p-0.5 gap-0.5"
               role="group"
               aria-label="Ukuran layar pratinjau"
             >
@@ -163,7 +163,7 @@ export function TemplatePreviewModal({
                 { key: "desktop" as const, label: "Desktop", icon: Monitor },
                 { key: "tablet" as const, label: "Tablet", icon: Tablet },
                 { key: "mobile" as const, label: "Mobile", icon: Smartphone },
-              ].map((item, idx) => {
+              ].map((item) => {
                 const Icon = item.icon;
                 const active = viewport === item.key;
                 return (
@@ -172,12 +172,10 @@ export function TemplatePreviewModal({
                     type="button"
                     aria-pressed={active}
                     onClick={() => setViewport(item.key)}
-                    className={`inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 min-h-[36px] font-body text-xs transition-colors ${
-                      idx > 0 ? "border-l border-[var(--border)]" : ""
-                    } ${
+                    className={`inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-1.5 min-h-[34px] rounded-full font-body text-xs transition-colors ${
                       active
-                        ? "bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
-                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                        ? "bg-[#5c1f24] text-[#fdf8f1] font-semibold"
+                        : "text-[#4a3d35] hover:text-[#1e1512]"
                     }`}
                   >
                     <Icon size={13} aria-hidden="true" />
@@ -188,7 +186,7 @@ export function TemplatePreviewModal({
             </div>
 
             <div
-              className="inline-flex border border-[var(--border)] bg-[var(--bg-primary)]"
+              className="inline-flex rounded-[8px] border border-[var(--border)] bg-[var(--bg-primary)] p-0.5 gap-0.5"
               role="group"
               aria-label="Tampilan awal pratinjau"
             >
@@ -196,9 +194,9 @@ export function TemplatePreviewModal({
                 type="button"
                 aria-pressed={screen === "cover"}
                 onClick={() => setScreen("cover")}
-                className={`min-h-[44px] sm:min-h-[36px] px-3 sm:px-2.5 font-body text-xs transition-colors ${
+                className={`min-h-[40px] sm:min-h-[34px] px-3 sm:px-2.5 rounded-[6px] font-body text-xs transition-colors ${
                   screen === "cover"
-                    ? "bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
+                    ? "bg-[var(--ws-primary,var(--text-primary))] text-white font-medium"
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
@@ -208,9 +206,9 @@ export function TemplatePreviewModal({
                 type="button"
                 aria-pressed={screen === "content"}
                 onClick={() => setScreen("content")}
-                className={`min-h-[44px] sm:min-h-[36px] px-3 sm:px-2.5 border-l border-[var(--border)] font-body text-xs transition-colors ${
+                className={`min-h-[40px] sm:min-h-[34px] px-3 sm:px-2.5 rounded-[6px] font-body text-xs transition-colors ${
                   screen === "content"
-                    ? "bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
+                    ? "bg-[var(--ws-primary,var(--text-primary))] text-white font-medium"
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
@@ -221,7 +219,7 @@ export function TemplatePreviewModal({
             <button
               type="button"
               onClick={handleUse}
-              className="btn-editorial-filled !w-auto !py-2 !px-3 sm:!px-4 min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 whitespace-nowrap text-xs"
+              className="btn-editorial-filled !w-auto !py-2 !px-3.5 sm:!px-4 min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1.5 whitespace-nowrap text-xs"
             >
               <span className="sm:hidden">Gunakan</span>
               <span className="hidden sm:inline">{useTemplateLabel}</span>
@@ -232,7 +230,7 @@ export function TemplatePreviewModal({
               type="button"
               onClick={handleClose}
               aria-label="Tutup pratinjau template"
-              className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] inline-flex items-center justify-center border border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--text-primary)]"
+              className="min-h-[44px] min-w-[44px] sm:min-h-[38px] sm:min-w-[38px] rounded-[8px] inline-flex items-center justify-center border border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors"
             >
               <X size={16} aria-hidden="true" />
             </button>

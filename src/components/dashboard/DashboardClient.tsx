@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { motion } from "motion/react";
 import {
   Archive,
   Check,
@@ -50,6 +51,8 @@ import {
   StatusText,
 } from "@/src/components/ui/primitives";
 import { useToast } from "@/src/components/ui/Toast";
+import { MotionPopover } from "@/src/components/ui/motion-primitives";
+import { MOTION_SPRING } from "@/src/lib/motion";
 import type { DashboardInvitationPreview } from "@/app/dashboard/page";
 
 export type DashboardView = "templates" | "invitations";
@@ -75,6 +78,138 @@ function slugifySuggestion(input: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 60);
+}
+
+function InvitationActionMenu({
+  inv,
+  isCopied,
+  tenantType,
+  duplicatingId,
+  onCopyLink,
+  onEditSlug,
+  onDuplicate,
+  onArchive,
+}: {
+  inv: DashboardInvitationSummary;
+  isCopied: boolean;
+  tenantType: "personal" | "reseller" | "whitelabel";
+  duplicatingId: string | null;
+  onCopyLink: () => void;
+  onEditSlug: () => void;
+  onDuplicate: () => void;
+  onArchive: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const close = () => setOpen(false);
+
+  return (
+    <div className="relative sm:ml-auto">
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-label="Aksi lainnya"
+        aria-expanded={open}
+        aria-haspopup="menu"
+        onClick={() => setOpen((v) => !v)}
+        className="ws-btn-secondary !min-h-[44px] sm:!min-h-[40px] !px-3 !text-xs"
+      >
+        <MoreVertical size={14} aria-hidden="true" />
+        <span>Lainnya</span>
+      </button>
+      <MotionPopover
+        open={open}
+        onOpenChange={setOpen}
+        triggerRef={triggerRef}
+        preferredSide="bottom"
+        align="end"
+        width={232}
+        role="menu"
+        ariaLabel="Aksi lainnya"
+        zIndexClassName="z-[60]"
+      >
+        <div className="p-1.5 flex flex-col">
+          {inv.status === "published" ? (
+            <button
+              type="button"
+              onClick={() => {
+                close();
+                onCopyLink();
+              }}
+              className="px-3.5 py-2.5 min-h-[44px] rounded-[6px] text-left inline-flex items-center gap-2 text-xs font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] transition-colors"
+            >
+              {isCopied ? (
+                <>
+                  <Check size={13} className="text-[var(--status-success)]" aria-hidden="true" />
+                  Tautan Tersalin
+                </>
+              ) : (
+                <>
+                  <Copy size={13} aria-hidden="true" />
+                  Salin Tautan
+                </>
+              )}
+            </button>
+          ) : null}
+
+          <Link
+            href={
+              tenantType !== "personal"
+                ? "/business/dashboard?tab=points"
+                : `/dashboard/billing?invitation=${inv.id}`
+            }
+            onClick={close}
+            className="px-3.5 py-2.5 min-h-[44px] rounded-[6px] inline-flex items-center gap-2 text-xs font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] transition-colors"
+          >
+            {tenantType !== "personal"
+              ? "Poin & Riwayat Reseller"
+              : "Status Paket & Pembayaran"}
+          </Link>
+
+          {!inv.isLegacyRoot ? (
+            <button
+              type="button"
+              onClick={() => {
+                close();
+                onEditSlug();
+              }}
+              className="px-3.5 py-2.5 min-h-[44px] rounded-[6px] text-left inline-flex items-center gap-2 text-xs font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] transition-colors"
+            >
+              <Link2 size={13} aria-hidden="true" />
+              Ubah Tautan
+            </button>
+          ) : null}
+
+          <button
+            type="button"
+            disabled={duplicatingId === inv.id}
+            onClick={() => {
+              close();
+              onDuplicate();
+            }}
+            className="px-3.5 py-2.5 min-h-[44px] rounded-[6px] text-left inline-flex items-center gap-2 text-xs font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] transition-colors disabled:opacity-60"
+          >
+            <CopyPlus size={13} aria-hidden="true" />
+            {duplicatingId === inv.id ? "Menyalin..." : "Salin sebagai Undangan Baru"}
+          </button>
+
+          {!inv.isLegacyRoot ? (
+            <button
+              type="button"
+              onClick={() => {
+                close();
+                onArchive();
+              }}
+              className="px-3.5 py-2.5 min-h-[44px] rounded-[6px] text-left inline-flex items-center gap-2 text-xs font-medium text-[var(--status-error)] hover:bg-[var(--status-error-bg)] border-t border-[var(--ws-border-subtle)] mt-1 transition-colors"
+            >
+              <Archive size={13} aria-hidden="true" />
+              Simpan ke Arsip
+            </button>
+          ) : null}
+        </div>
+      </MotionPopover>
+    </div>
+  );
 }
 
 export function DashboardClient({
@@ -413,21 +548,37 @@ export function DashboardClient({
           />
         ) : (
           <>
-            <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="space-y-1 min-w-0">
-                <h1 className="text-2xl sm:text-[26px] font-semibold tracking-[-0.02em] text-[var(--ws-text)]">
-                  {activeView === "templates" ? "Pilih desain" : "Undangan saya"}
+            <header className="relative overflow-hidden rounded-[22px] ws-card-forest kn-paper-grain-dark p-6 sm:p-8 flex flex-col sm:flex-row sm:items-end justify-between gap-5">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/templates/garden-fern-corner.webp"
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none hidden sm:block absolute -right-8 -top-8 w-44 opacity-15 mix-blend-screen rotate-90"
+              />
+              <div className="relative z-10 space-y-2 min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-[0.09em] text-[#e8c67c]">
+                  {activeView === "templates" ? "Galeri Koleksi" : "Ruang Undangan Personal"}
+                </p>
+                <h1 className="font-display text-3xl sm:text-[38px] font-medium leading-[1.08] tracking-[-0.025em] text-[#f9f2e7]">
+                  {activeView === "templates" ? (
+                    <>
+                      Pilih suasana untuk <em className="italic text-[#f2d28b]">cerita kalian</em>
+                    </>
+                  ) : (
+                    "Undangan Saya"
+                  )}
                 </h1>
-                <p className="text-sm text-[var(--ws-text-secondary)]">
+                <p className="text-sm text-[#d2dcd6] max-w-xl leading-relaxed">
                   {activeView === "templates"
                     ? `${templates.length} desain siap dicoba gratis sebagai draft sebelum diterbitkan.`
                     : invitations.length > 0
-                      ? `${publishedCount} aktif · ${draftCount} draft`
+                      ? `${publishedCount} aktif · ${draftCount} draft${archivedCount > 0 ? ` · ${archivedCount} arsip` : ""}`
                       : "Buat draft undangan pertamamu dengan memilih desain favorit."}
                 </p>
               </div>
 
-              <div className="flex items-center gap-2.5 shrink-0">
+              <div className="relative z-10 flex flex-wrap items-center gap-2.5 shrink-0">
                 {activeView === "invitations" ? (
                   <button
                     type="button"
@@ -435,9 +586,9 @@ export function DashboardClient({
                       setActiveView("templates");
                       setError(null);
                     }}
-                    className="ws-btn-primary"
+                    className="ws-btn-gold"
                   >
-                    <Plus size={16} strokeWidth={2} aria-hidden="true" />
+                    <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
                     Buat undangan
                   </button>
                 ) : invitations.length > 0 ? (
@@ -447,7 +598,7 @@ export function DashboardClient({
                       setActiveView("invitations");
                       setError(null);
                     }}
-                    className="ws-btn-secondary"
+                    className="min-h-[44px] px-4 rounded-full bg-white/10 border border-white/25 text-sm font-semibold text-[#f9f2e7] hover:bg-white/20 transition-colors whitespace-nowrap"
                   >
                     Lihat undangan ({invitations.length})
                   </button>
@@ -469,11 +620,11 @@ export function DashboardClient({
                   <section
                     ref={createPanelRef}
                     aria-label="Buat draft undangan dari desain"
-                    className="scroll-mt-24 ws-card p-5 sm:p-7 space-y-6"
+                    className="scroll-mt-24 ws-card-elevated overflow-hidden"
                   >
-                    <div className="flex items-start justify-between gap-4 border-b border-[var(--ws-border-subtle)] pb-5">
+                    <div className="flex items-start justify-between gap-4 bg-[#faf3e8] border-b border-[var(--ws-border)] p-5 sm:p-6">
                       <div className="flex items-center gap-4 sm:gap-5 min-w-0">
-                        <div className="w-24 sm:w-28 aspect-[4/3] shrink-0 overflow-hidden rounded-[12px] bg-[var(--ws-soft)]">
+                        <div className="w-24 sm:w-32 aspect-[4/3] shrink-0 overflow-hidden rounded-[12px] bg-[#fffdf9] border-2 border-[#fffdf9] kn-print-shadow">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={selectedImgSrc}
@@ -485,10 +636,10 @@ export function DashboardClient({
                           />
                         </div>
                         <div className="min-w-0 space-y-1">
-                          <p className="text-xs font-medium text-[var(--ws-accent)]">
-                            Buat draft dari desain
+                          <p className="ws-kicker">
+                            Lembar Draft Baru
                           </p>
-                          <h2 className="text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-[var(--ws-text)] leading-tight truncate">
+                          <h2 className="font-display text-2xl sm:text-[28px] font-medium tracking-[-0.02em] text-[var(--ws-text)] leading-tight truncate">
                             {selectedLabel}
                           </h2>
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--ws-text-secondary)]">
@@ -530,13 +681,13 @@ export function DashboardClient({
                         type="button"
                         onClick={() => setShowCreate(false)}
                         aria-label="Tutup form pembuatan undangan"
-                        className="min-h-[44px] min-w-[44px] rounded-[11px] inline-flex items-center justify-center -mr-2 text-[var(--ws-text-muted)] hover:bg-[var(--ws-soft)] hover:text-[var(--ws-text)] shrink-0 transition-colors"
+                        className="min-h-[44px] min-w-[44px] rounded-full border border-[var(--ws-border)] bg-[#fffdf9] inline-flex items-center justify-center -mr-1 text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)] hover:text-[var(--ws-text)] shrink-0 transition-colors"
                       >
-                        <X size={18} aria-hidden="true" />
+                        <X size={17} aria-hidden="true" />
                       </button>
                     </div>
 
-                    <form onSubmit={handleCreate} className="space-y-5">
+                    <form onSubmit={handleCreate} className="p-5 sm:p-7 space-y-5">
                       <div className="grid gap-4 sm:grid-cols-2">
                         <div>
                           <label htmlFor="create-title" className="block text-xs font-medium text-[var(--ws-text-secondary)] mb-1.5">
@@ -658,10 +809,10 @@ export function DashboardClient({
             ) : (
               <div className="space-y-5">
                 {invitations.length > 0 ? (
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-[var(--ws-border-subtle)]">
                     <div
-                      className="inline-flex items-center gap-1 rounded-[12px] bg-[var(--ws-soft)] p-1 overflow-x-auto no-scrollbar max-w-full"
-                      role="group"
+                      className="flex items-center gap-6 overflow-x-auto no-scrollbar max-w-full"
+                      role="tablist"
                       aria-label="Filter status undangan"
                     >
                       {(
@@ -679,26 +830,34 @@ export function DashboardClient({
                           <button
                             key={key}
                             type="button"
-                            aria-pressed={isSelected}
+                            role="tab"
+                            aria-selected={isSelected}
                             onClick={() => setStatusFilter(key)}
-                            className={`whitespace-nowrap shrink-0 px-3.5 min-h-[44px] sm:min-h-[36px] rounded-[9px] text-sm sm:text-[13px] transition-colors ${
+                            className={`relative whitespace-nowrap shrink-0 pb-3 pt-1 min-h-[44px] sm:min-h-[40px] inline-flex items-end text-sm transition-colors ${
                               isSelected
-                                ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
+                                ? "text-[var(--ws-primary)] font-semibold"
                                 : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] font-medium"
                             }`}
                           >
-                            {label}
+                            <span>{label}</span>
+                            {isSelected ? (
+                              <motion.span
+                                layoutId="dashboard-status-underline"
+                                transition={MOTION_SPRING.tab}
+                                className="absolute inset-x-0 bottom-0 h-[2px] bg-[var(--ws-primary)]"
+                              />
+                            ) : null}
                           </button>
                         );
                       })}
                     </div>
 
                     {invitations.length > 1 ? (
-                      <div className="relative w-full sm:w-64">
+                      <div className="relative w-full sm:w-64 pb-2.5">
                         <Search
                           size={15}
                           aria-hidden="true"
-                          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--ws-text-muted)]"
+                          className="pointer-events-none absolute left-3 top-[calc(50%-5px)] -translate-y-1/2 text-[var(--ws-text-muted)]"
                         />
                         <input
                           type="search"
@@ -706,7 +865,7 @@ export function DashboardClient({
                           onChange={(e) => setSearch(e.target.value)}
                           placeholder="Cari undangan..."
                           aria-label="Cari undangan"
-                          className="w-full min-h-[44px] sm:min-h-[42px] rounded-[11px] border border-[var(--ws-border)] bg-[var(--ws-surface)] pl-9 pr-3 !text-base sm:!text-sm text-[var(--ws-text)] placeholder:text-[var(--ws-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--ws-accent)]/25"
+                          className="w-full min-h-[44px] sm:min-h-[38px] rounded-[8px] border border-[var(--ws-border)] bg-[var(--ws-surface)] pl-9 pr-3 !text-base sm:!text-sm text-[var(--ws-text)] placeholder:text-[var(--ws-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--ws-accent)]/25"
                         />
                       </div>
                     ) : null}
@@ -717,7 +876,7 @@ export function DashboardClient({
                   <EmptyState
                     eyebrow="Belum ada undangan"
                     title="Mulai dari memilih desain favorit"
-                    description="Susun draft gratis sepuasnya — isi data pasangan, acara, dan foto sebelum memutuskan untuk menerbitkan."
+                    description="Susun draft gratis sepuasnya. Isi data pasangan, acara, dan foto sebelum memutuskan untuk menerbitkan."
                     action={
                       <button
                         type="button"
@@ -771,30 +930,32 @@ export function DashboardClient({
                       return (
                         <article
                           key={inv.id}
-                          className="ws-card p-4 sm:p-5 overflow-visible flex flex-col sm:flex-row gap-5 sm:gap-6"
+                          className="ws-card-elevated p-4 sm:p-5 overflow-visible flex flex-col sm:flex-row gap-5 sm:gap-6 transition-transform duration-200 hover:-translate-y-0.5"
                         >
-                          {/* Specimen artwork plate */}
-                          <div className="sm:w-48 md:w-56 shrink-0 rounded-[12px] bg-[var(--ws-soft)] relative aspect-[16/10] sm:aspect-[4/3] overflow-hidden self-start w-full">
-                            {preview?.coverImage ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
-                                src={preview.coverImage}
-                                alt={`Sampul ${inv.title}`}
-                                loading="lazy"
-                                decoding="async"
-                                className="h-full w-full object-cover object-[50%_22%]"
-                              />
-                            ) : (
-                              <div className="h-full w-full flex flex-col items-center justify-center p-5 text-center bg-[var(--ws-soft)]">
-                                <span
-                                  className="h-3 w-3 rounded-full mb-2.5 border border-[var(--ws-border)]"
-                                  style={{ backgroundColor: preview?.accentColor ?? "var(--ws-accent)" }}
+                          {/* Framed stationery specimen plate */}
+                          <div className="sm:w-52 md:w-60 shrink-0 rounded-[14px] bg-[#faf3e8] p-1.5 border border-[var(--ws-border)] relative aspect-[16/10] sm:aspect-[4/3] overflow-hidden self-start w-full">
+                            <div className="h-full w-full overflow-hidden rounded-[10px] bg-[var(--ws-soft)]">
+                              {preview?.coverImage ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                  src={preview.coverImage}
+                                  alt={`Sampul ${inv.title}`}
+                                  loading="lazy"
+                                  decoding="async"
+                                  className="h-full w-full object-cover object-[50%_22%]"
                                 />
-                                <span className="font-editorial-specimen text-xl text-[var(--ws-text)] line-clamp-2">
-                                  {preview?.coupleLabel ?? inv.title}
-                                </span>
-                              </div>
-                            )}
+                              ) : (
+                                <div className="h-full w-full flex flex-col items-center justify-center p-5 text-center bg-[var(--ws-soft)]">
+                                  <span
+                                    className="h-3 w-3 rounded-full mb-2.5 border border-[var(--ws-border)]"
+                                    style={{ backgroundColor: preview?.accentColor ?? "var(--ws-accent)" }}
+                                  />
+                                  <span className="font-display italic text-xl text-[var(--ws-text)] line-clamp-2">
+                                    {preview?.coupleLabel ?? inv.title}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
                           </div>
 
                           {/* Studio details & action hierarchy */}
@@ -808,7 +969,7 @@ export function DashboardClient({
                               </div>
 
                               <div>
-                                <h2 className="text-lg sm:text-xl font-semibold tracking-[-0.015em] text-[var(--ws-text)] leading-snug">
+                                <h2 className="font-display text-2xl sm:text-[26px] font-medium tracking-[-0.02em] text-[var(--ws-text)] leading-tight">
                                   {inv.title}
                                 </h2>
                                 <p className="text-xs sm:text-sm text-[var(--ws-text-secondary)] mt-1">
@@ -1007,92 +1168,19 @@ export function DashboardClient({
                                     Tamu &amp; RSVP
                                   </Link>
 
-                                  <details className="relative sm:ml-auto">
-                                    <summary
-                                      aria-label="Aksi lainnya"
-                                      className="list-none cursor-pointer ws-btn-secondary !min-h-[44px] sm:!min-h-[40px] !px-3 !text-xs"
-                                    >
-                                      <MoreVertical size={14} aria-hidden="true" />
-                                      <span>Lainnya</span>
-                                    </summary>
-                                    <div className="absolute left-0 sm:left-auto sm:right-0 mt-1.5 z-20 w-56 max-w-[calc(100vw-2rem)] rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] shadow-[var(--ws-shadow-popover)] p-1.5 flex flex-col">
-                                      {inv.status === "published" ? (
-                                        <button
-                                          type="button"
-                                          onClick={() => void handleCopyLink(inv)}
-                                          className="px-3.5 py-2.5 min-h-[44px] text-left inline-flex items-center gap-2 font-body text-xs text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
-                                        >
-                                          {isCopied ? (
-                                            <>
-                                              <Check
-                                                size={13}
-                                                className="text-[var(--status-success)]"
-                                                aria-hidden="true"
-                                              />
-                                              Tautan Tersalin
-                                            </>
-                                          ) : (
-                                            <>
-                                              <Copy size={13} aria-hidden="true" />
-                                              Salin Tautan
-                                            </>
-                                          )}
-                                        </button>
-                                      ) : null}
-
-                                      <Link
-                                        href={
-                                          tenantType !== "personal"
-                                            ? "/business/dashboard?tab=points"
-                                            : `/dashboard/billing?invitation=${inv.id}`
-                                        }
-                                        className="px-3.5 py-2.5 min-h-[44px] inline-flex items-center gap-2 font-body text-xs text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
-                                      >
-                                        {tenantType !== "personal"
-                                          ? "Poin & Riwayat Reseller"
-                                          : "Status Paket & Pembayaran"}
-                                      </Link>
-
-                                      {!inv.isLegacyRoot ? (
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            setEditingSlugId(
-                                              editingSlugId === inv.id ? null : inv.id
-                                            );
-                                            setSlugDraft(inv.slug);
-                                          }}
-                                          className="px-3.5 py-2.5 min-h-[44px] text-left inline-flex items-center gap-2 font-body text-xs text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
-                                        >
-                                          <Link2 size={13} aria-hidden="true" />
-                                          Ubah Tautan
-                                        </button>
-                                      ) : null}
-
-                                      <button
-                                        type="button"
-                                        disabled={duplicatingId === inv.id}
-                                        onClick={() => void handleDuplicate(inv)}
-                                        className="px-3.5 py-2.5 min-h-[44px] text-left inline-flex items-center gap-2 font-body text-xs text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] disabled:opacity-60"
-                                      >
-                                        <CopyPlus size={13} aria-hidden="true" />
-                                        {duplicatingId === inv.id
-                                          ? "Menyalin..."
-                                          : "Salin sebagai Undangan Baru"}
-                                      </button>
-
-                                      {!inv.isLegacyRoot ? (
-                                        <button
-                                          type="button"
-                                          onClick={() => setArchiveTarget(inv)}
-                                          className="px-3.5 py-2.5 min-h-[44px] text-left inline-flex items-center gap-2 font-body text-xs text-[var(--status-error)] hover:bg-[var(--status-error-bg)] border-t border-[var(--border-subtle)] mt-1"
-                                        >
-                                          <Archive size={13} aria-hidden="true" />
-                                          Simpan ke Arsip
-                                        </button>
-                                      ) : null}
-                                    </div>
-                                  </details>
+                                  <InvitationActionMenu
+                                    inv={inv}
+                                    isCopied={isCopied}
+                                    tenantType={tenantType}
+                                    duplicatingId={duplicatingId}
+                                    onCopyLink={() => void handleCopyLink(inv)}
+                                    onEditSlug={() => {
+                                      setEditingSlugId(editingSlugId === inv.id ? null : inv.id);
+                                      setSlugDraft(inv.slug);
+                                    }}
+                                    onDuplicate={() => void handleDuplicate(inv)}
+                                    onArchive={() => setArchiveTarget(inv)}
+                                  />
                                 </>
                               )}
                             </div>

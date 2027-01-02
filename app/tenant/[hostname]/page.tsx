@@ -78,7 +78,7 @@ export default async function TenantStorefrontPage({ params }: TenantPageProps) 
             ) : null}
             <span className="font-display text-2xl font-light truncate">{brandName}</span>
           </div>
-          <span className="font-body text-[11px] uppercase tracking-[0.14em] text-[var(--text-tertiary)] shrink-0">
+          <span className="font-body text-xs uppercase tracking-[0.14em] text-[var(--text-tertiary)] shrink-0">
             Katalog Desain
           </span>
         </div>
@@ -132,7 +132,7 @@ export default async function TenantStorefrontPage({ params }: TenantPageProps) 
                 <div className="p-5 flex-1 flex flex-col justify-between gap-4">
                   <div className="space-y-1.5">
                     <p
-                      className="font-body text-[11px] uppercase tracking-[0.14em]"
+                      className="font-body text-xs uppercase tracking-[0.14em]"
                       style={{ color: accentColor }}
                     >
                       {item.category}

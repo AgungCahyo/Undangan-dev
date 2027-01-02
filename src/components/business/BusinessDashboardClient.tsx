@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { motion } from "motion/react";
 import {
   AlertCircle,
   ArrowLeft,
@@ -59,6 +60,7 @@ import {
   TableSkeleton,
 } from "@/src/components/ui/primitives";
 import { useToast } from "@/src/components/ui/Toast";
+import { MOTION_SPRING } from "@/src/lib/motion";
 import { ResellerPublishDialog, type ResellerPublishTarget } from "./ResellerPublishDialog";
 import {
   InvitationThumbnail,
@@ -706,23 +708,33 @@ export function BusinessDashboardClient({
         {/* ── VIEW: BERANDA (Home) ── */}
         {view === "home" ? (
           <div className="space-y-6">
-            <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="space-y-0.5 min-w-0">
-                <h1 className="text-2xl sm:text-[26px] font-semibold tracking-[-0.02em] text-[var(--ws-text)] truncate">
-                  Beranda
+            <header className="relative overflow-hidden rounded-[22px] ws-card-espresso kn-paper-grain-dark p-6 sm:p-8 flex flex-col sm:flex-row sm:items-end justify-between gap-5">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/templates/heritage-corner-scroll.png"
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none hidden sm:block absolute -right-6 -bottom-6 w-40 opacity-15 mix-blend-screen invert"
+              />
+              <div className="relative z-10 space-y-2 min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-[0.09em] text-[#e8c67c]">
+                  Atelier Mitra Reseller
+                </p>
+                <h1 className="font-display text-3xl sm:text-[38px] font-medium leading-[1.08] tracking-[-0.025em] text-[#f9f2e7] truncate">
+                  Beranda <em className="italic text-[#f2d28b]">Studio</em>
                 </h1>
-                <p className="text-sm text-[var(--ws-text-secondary)]">
-                  Ringkasan undangan dan hal yang perlu ditindaklanjuti hari ini.
+                <p className="text-sm text-[#d6cabe] max-w-xl leading-relaxed">
+                  Ringkasan undangan klien, saldo KalaPoin, dan hal yang perlu ditindaklanjuti hari ini.
                 </p>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="relative z-10 flex items-center gap-2.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => void refreshOverview()}
                   disabled={loading}
                   aria-label="Segarkan data"
                   title="Segarkan"
-                  className="ws-btn-secondary !px-3 !min-w-[44px]"
+                  className="min-h-[44px] min-w-[44px] px-3 rounded-full bg-white/10 border border-white/20 text-[#f9f2e7] hover:bg-white/20 inline-flex items-center justify-center transition-colors"
                 >
                   <RefreshCw
                     size={16}
@@ -737,7 +749,7 @@ export function BusinessDashboardClient({
                     setFeedback(null);
                     setView("create");
                   }}
-                  className="ws-btn-primary"
+                  className="ws-btn-gold"
                 >
                   <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
                   Buat undangan
@@ -745,10 +757,10 @@ export function BusinessDashboardClient({
               </div>
             </header>
 
-            {/* 4-KPI compact strip */}
+            {/* 4-KPI Atelier Stat Cards */}
             <section
               aria-label="Ringkasan angka"
-              className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"
+              className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4"
             >
               <button
                 type="button"
@@ -756,10 +768,12 @@ export function BusinessDashboardClient({
                   setStatusFilter("active");
                   setView("invitations");
                 }}
-                className="ws-card p-4 sm:p-5 text-left hover:bg-[var(--ws-surface)] transition-colors space-y-1"
+                className="ws-card-elevated p-4 sm:p-5 text-left group space-y-2 transition-transform duration-200 hover:-translate-y-0.5"
               >
-                <p className="text-xs font-medium text-[var(--ws-text-muted)]">Undangan aktif</p>
-                <p className="text-2xl sm:text-[28px] font-semibold tracking-[-0.02em] text-[var(--ws-text)] tabular-nums leading-tight">
+                <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--ws-text-muted)] group-hover:text-[var(--ws-forest)] transition-colors">
+                  Undangan aktif
+                </p>
+                <p className="font-display text-4xl font-medium text-[var(--ws-forest)] tabular-nums leading-none">
                   {activeCount}
                 </p>
               </button>
@@ -770,10 +784,12 @@ export function BusinessDashboardClient({
                   setStatusFilter("draft");
                   setView("invitations");
                 }}
-                className="ws-card p-4 sm:p-5 text-left hover:bg-[var(--ws-surface)] transition-colors space-y-1"
+                className="ws-card-elevated p-4 sm:p-5 text-left group space-y-2 transition-transform duration-200 hover:-translate-y-0.5"
               >
-                <p className="text-xs font-medium text-[var(--ws-text-muted)]">Draft</p>
-                <p className="text-2xl sm:text-[28px] font-semibold tracking-[-0.02em] text-[var(--ws-text)] tabular-nums leading-tight">
+                <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--ws-text-muted)] group-hover:text-[var(--ws-primary)] transition-colors">
+                  Draft
+                </p>
+                <p className="font-display text-4xl font-medium text-[var(--ws-text)] tabular-nums leading-none">
                   {draftCount}
                 </p>
               </button>
@@ -784,11 +800,13 @@ export function BusinessDashboardClient({
                   setStatusFilter(expiredCount > 0 ? "expired" : "all");
                   setView("invitations");
                 }}
-                className="ws-card p-4 sm:p-5 text-left hover:bg-[var(--ws-surface)] transition-colors space-y-1"
+                className="ws-card-elevated p-4 sm:p-5 text-left group space-y-2 transition-transform duration-200 hover:-translate-y-0.5"
               >
-                <p className="text-xs font-medium text-[var(--ws-text-muted)]">Perlu perhatian</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--ws-text-muted)] group-hover:text-[var(--ws-primary)] transition-colors">
+                  Perlu perhatian
+                </p>
                 <p
-                  className={`text-2xl sm:text-[28px] font-semibold tracking-[-0.02em] tabular-nums leading-tight ${
+                  className={`font-display text-4xl font-medium tabular-nums leading-none ${
                     attentionItems.length > 0 ? "text-[var(--status-warning)]" : "text-[var(--ws-text)]"
                   }`}
                 >
@@ -799,13 +817,13 @@ export function BusinessDashboardClient({
               <button
                 type="button"
                 onClick={() => setView("points")}
-                className="ws-card p-4 sm:p-5 text-left hover:bg-[var(--ws-surface)] transition-colors space-y-1"
+                className="ws-card-marigold p-4 sm:p-5 text-left group space-y-2 shadow-[0_2px_6px_rgba(30,21,18,0.05)] transition-transform duration-200 hover:-translate-y-0.5"
               >
-                <p className="text-xs font-medium text-[var(--ws-text-muted)] inline-flex items-center gap-1.5">
-                  <KalaPoinIcon size={15} variant="brand" aria-hidden />
+                <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#7a4f1b] inline-flex items-center gap-1.5">
+                  <KalaPoinIcon size={14} variant="brand" aria-hidden />
                   KalaPoin
                 </p>
-                <p className="text-2xl sm:text-[28px] font-semibold tracking-[-0.02em] text-[var(--ws-primary)] tabular-nums leading-tight">
+                <p className="font-display text-4xl font-medium text-[#5c1f24] tabular-nums leading-none">
                   {formatPoints(availablePoints)}
                 </p>
               </button>
@@ -911,24 +929,27 @@ export function BusinessDashboardClient({
         {/* ── VIEW: UNDANGAN (List) ── */}
         {view === "invitations" ? (
           <div className="space-y-5">
-            <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="space-y-0.5 min-w-0">
-                <h1 className="text-2xl sm:text-[26px] font-semibold tracking-[-0.02em] text-[var(--ws-text)]">
-                  Undangan
+            <header className="relative overflow-hidden rounded-[22px] ws-card-espresso kn-paper-grain-dark p-6 sm:p-7 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div className="space-y-1.5 min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-[0.09em] text-[#e8c67c]">
+                  Koleksi Proyek
+                </p>
+                <h1 className="font-display text-3xl sm:text-[36px] font-medium leading-tight tracking-[-0.025em] text-[#f9f2e7]">
+                  Undangan Klien
                 </h1>
-                <p className="text-sm text-[var(--ws-text-secondary)] tabular-nums">
+                <p className="text-sm text-[#d6cabe] tabular-nums">
                   {activeCount} aktif · {draftCount} draft
                   {expiredCount > 0 ? ` · ${expiredCount} kedaluwarsa` : ""}
                 </p>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-2.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => void refreshOverview()}
                   disabled={loading}
                   aria-label="Segarkan daftar undangan"
                   title="Segarkan"
-                  className="ws-btn-secondary !px-3 !min-w-[44px]"
+                  className="min-h-[44px] min-w-[44px] px-3 rounded-full bg-white/10 border border-white/20 text-[#f9f2e7] hover:bg-white/20 inline-flex items-center justify-center transition-colors"
                 >
                   <RefreshCw
                     size={16}
@@ -943,7 +964,7 @@ export function BusinessDashboardClient({
                     setFeedback(null);
                     setView("create");
                   }}
-                  className="ws-btn-primary"
+                  className="ws-btn-gold"
                 >
                   <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
                   Buat undangan
@@ -951,11 +972,11 @@ export function BusinessDashboardClient({
               </div>
             </header>
 
-            {/* Controls: Segmented status filter + search + desktop Kartu/Tabel toggle */}
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            {/* Controls: Underline status tabs + search + desktop Kartu/Tabel toggle */}
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3 border-b border-[var(--ws-border-subtle)]">
               <div
-                className="inline-flex items-center gap-1 rounded-[12px] bg-[var(--ws-soft)] p-1 overflow-x-auto no-scrollbar max-w-full"
-                role="group"
+                className="flex items-center gap-6 overflow-x-auto no-scrollbar max-w-full"
+                role="tablist"
                 aria-label="Filter status undangan"
               >
                 {(
@@ -971,26 +992,34 @@ export function BusinessDashboardClient({
                     <button
                       key={key}
                       type="button"
-                      aria-pressed={isSelected}
+                      role="tab"
+                      aria-selected={isSelected}
                       onClick={() => setStatusFilter(key)}
-                      className={`whitespace-nowrap shrink-0 px-3.5 min-h-[44px] sm:min-h-[36px] rounded-[9px] text-sm sm:text-[13px] transition-colors ${
+                      className={`relative whitespace-nowrap shrink-0 pb-3 pt-1 min-h-[44px] sm:min-h-[40px] inline-flex items-end text-sm transition-colors ${
                         isSelected
-                          ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
+                          ? "text-[var(--ws-primary)] font-semibold"
                           : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] font-medium"
                       }`}
                     >
-                      {label}
+                      <span>{label}</span>
+                      {isSelected ? (
+                        <motion.span
+                          layoutId="biz-status-underline"
+                          transition={MOTION_SPRING.tab}
+                          className="absolute inset-x-0 bottom-0 h-[2px] bg-[var(--ws-primary)]"
+                        />
+                      ) : null}
                     </button>
                   );
                 })}
               </div>
 
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2.5 pb-2.5">
                 <div className="relative flex-1 sm:w-64">
                   <Search
                     size={15}
                     aria-hidden="true"
-                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--ws-text-muted)]"
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ws-text-muted)]"
                   />
                   <input
                     type="search"
@@ -998,13 +1027,13 @@ export function BusinessDashboardClient({
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Cari nama atau tautan..."
                     aria-label="Cari undangan"
-                    className="w-full min-h-[44px] sm:min-h-[42px] rounded-[11px] border border-[var(--ws-border)] bg-[var(--ws-surface)] pl-9 pr-3 !text-base sm:!text-sm text-[var(--ws-text)] placeholder:text-[var(--ws-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--ws-accent)]/25"
+                    className="w-full min-h-[44px] sm:min-h-[38px] rounded-[8px] border border-[var(--ws-border)] bg-[var(--ws-surface)] pl-9 pr-3 !text-base sm:!text-sm text-[var(--ws-text)] placeholder:text-[var(--ws-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--ws-accent)]/25"
                   />
                 </div>
 
                 {/* Desktop-only Kartu / Tabel toggle (default: Kartu) */}
                 <div
-                  className="hidden lg:inline-flex items-center gap-0.5 rounded-[11px] bg-[var(--ws-soft)] p-1 shrink-0"
+                  className="hidden lg:inline-flex items-center gap-0.5 rounded-[8px] bg-[var(--ws-soft)] p-0.5 shrink-0"
                   role="group"
                   aria-label="Mode tampilan"
                 >
@@ -1143,13 +1172,13 @@ export function BusinessDashboardClient({
                                 </div>
                               </td>
                               <td className="px-4 py-3.5 text-xs text-[var(--ws-text-secondary)] tabular-nums whitespace-nowrap">
-                                {inv.primaryEventDate ? formatIdDateShort(inv.primaryEventDate) : "—"}
+                                {inv.primaryEventDate ? formatIdDateShort(inv.primaryEventDate) : "-"}
                               </td>
                               <td className="px-4 py-3.5 whitespace-nowrap">
                                 <StatusText tone={st.tone} label={st.label} />
                               </td>
                               <td className="px-4 py-3.5 text-xs text-[var(--ws-text-secondary)] tabular-nums whitespace-nowrap">
-                                {inv.expiresAt ? formatIdDateShort(inv.expiresAt) : "—"}
+                                {inv.expiresAt ? formatIdDateShort(inv.expiresAt) : "-"}
                               </td>
                               <td className="px-5 py-3.5 text-right whitespace-nowrap">
                                 <div className="inline-flex items-center gap-1.5">
@@ -1249,7 +1278,8 @@ export function BusinessDashboardClient({
             </button>
 
             <header className="space-y-1">
-              <h1 className="text-2xl sm:text-[26px] font-semibold tracking-[-0.02em] text-[var(--ws-text)]">
+              <p className="ws-kicker">Draft Gratis</p>
+              <h1 className="font-display text-3xl sm:text-[34px] font-medium tracking-[-0.02em] text-[var(--ws-text)] leading-tight">
                 Buat undangan baru
               </h1>
               <p className="text-sm text-[var(--ws-text-secondary)]">
@@ -1401,9 +1431,10 @@ export function BusinessDashboardClient({
         {/* ── VIEW: KALAPOIN (Balance, top-up packages, history + collapsible Cara Kerja KalaPoin) ── */}
         {view === "points" ? (
           <div className="space-y-6">
-            <header className="space-y-0.5">
-              <h1 className="text-2xl sm:text-[26px] font-semibold tracking-[-0.02em] text-[var(--ws-text)] inline-flex items-center gap-2.5">
-                <KalaPoinIcon size={24} variant="brand" aria-hidden />
+            <header className="space-y-1">
+              <p className="ws-kicker">Saldo &amp; Transaksi</p>
+              <h1 className="font-display text-3xl sm:text-[34px] font-medium tracking-[-0.02em] text-[var(--ws-text)] inline-flex items-center gap-2.5 leading-tight">
+                <KalaPoinIcon size={26} variant="brand" aria-hidden />
                 KalaPoin
               </h1>
               <p className="text-sm text-[var(--ws-text-secondary)]">
@@ -1489,8 +1520,9 @@ export function BusinessDashboardClient({
         {view === "profile" ? (
           <div className="space-y-6 max-w-2xl">
             <header className="space-y-1">
-              <h1 className="text-2xl sm:text-[26px] font-semibold tracking-[-0.02em] text-[var(--ws-text)] inline-flex items-center gap-2.5">
-                <Store size={22} className="text-[var(--ws-primary)]" aria-hidden="true" />
+              <p className="ws-kicker">Identitas Mitra</p>
+              <h1 className="font-display text-3xl sm:text-[34px] font-medium tracking-[-0.02em] text-[var(--ws-text)] inline-flex items-center gap-2.5 leading-tight">
+                <Store size={24} className="text-[var(--ws-primary)]" aria-hidden="true" />
                 Profil usaha
               </h1>
               <p className="text-sm text-[var(--ws-text-secondary)]">

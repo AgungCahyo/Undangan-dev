@@ -380,7 +380,7 @@ export function ResellerPhotoAddonsPanel({
                             <span className="text-xs text-[var(--ws-text-muted)] line-through tabular-nums">
                               {formatPoints(compareAtKalaPoin)}
                             </span>
-                            <span className="text-[11px] font-semibold text-[var(--status-success)] tabular-nums">
+                            <span className="text-xs font-semibold text-[var(--status-success)] tabular-nums">
                               Hemat {formatPoints(compareAtKalaPoin - addon.pointCost)}
                             </span>
                           </>

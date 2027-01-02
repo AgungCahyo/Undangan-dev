@@ -61,35 +61,45 @@ export function ForgotPasswordClient({ isConfigured }: { isConfigured: boolean }
   };
 
   return (
-    <main className="kn-workspace min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] grid lg:grid-cols-12">
-      <aside className="hidden lg:flex lg:col-span-5 xl:col-span-6 relative flex-col justify-between overflow-hidden bg-[var(--surface-ink)] text-[var(--surface-ink-fg)] p-10 xl:p-14 border-r border-[var(--surface-ink-border)]">
+    <main className="kn-editorial kn-paper-grain min-h-screen bg-[var(--ed-canvas)] text-[var(--ed-ink)] grid lg:grid-cols-12">
+      <aside className="hidden lg:flex lg:col-span-5 xl:col-span-6 relative flex-col justify-between overflow-hidden bg-[var(--ed-forest)] text-[#fdf8f1] p-10 xl:p-14">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/assets/wedding/minimal-ivory/cover.webp"
           alt="KalaNikah Studio Undangan Pernikahan"
-          className="absolute inset-0 h-full w-full object-cover object-center opacity-40"
+          className="absolute inset-0 h-full w-full object-cover object-center opacity-45"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[var(--surface-ink)] via-[var(--surface-ink)]/60 to-[var(--surface-ink)]/70"
+          className="absolute inset-0 bg-gradient-to-t from-[#193229] via-[#193229]/60 to-[#193229]/75"
         />
         <div className="relative z-10 flex items-center justify-between gap-4">
           <Link
             href="/"
-            className="inline-flex items-center gap-2.5 font-body text-xl font-semibold tracking-tight text-[var(--surface-ink-fg)] hover:opacity-85 transition-opacity"
+            className="inline-flex items-center gap-2.5 font-display text-2xl font-medium tracking-[-0.02em] text-[#fdf8f1] hover:opacity-85 transition-opacity"
           >
-            <KalaNikahMark size={28} variant="light" />
+            <KalaNikahMark size={30} variant="light" />
             <span>{BRAND_NAME}</span>
           </Link>
-          <span className="font-body text-xs tracking-[0.04em] text-[var(--surface-ink-muted)]">
+          <span className="font-body text-xs tracking-[0.08em] uppercase text-[#e8c67c]">
             Pemulihan Akun
           </span>
         </div>
-        <div className="relative z-10 space-y-4 max-w-md">
-          <h2 className="font-body text-3xl xl:text-4xl font-semibold tracking-[-0.02em] leading-[1.18] text-[var(--surface-ink-fg)]">
-            Akses kembali draft dan cerita undangan Anda dengan aman.
+        <div className="relative z-10 space-y-5 max-w-md">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/templates/letter-wax-seal.webp"
+            alt=""
+            aria-hidden="true"
+            width={56}
+            height={56}
+            className="w-12 h-12 object-contain -rotate-12 opacity-95"
+          />
+          <h2 className="font-display text-4xl xl:text-5xl font-medium tracking-[-0.025em] leading-[1.08] text-[#fdf8f1]">
+            Akses kembali draft dan cerita Anda dengan{" "}
+            <em className="italic font-normal text-[#f2d28b]">tenang.</em>
           </h2>
-          <p className="font-body text-sm text-[var(--surface-ink-muted)] leading-relaxed">
+          <p className="font-body text-sm text-[#e1e8e3] leading-relaxed">
             Kami akan mengirimkan tautan pemulihan sekali pakai ke alamat email yang terdaftar pada
             akun Anda.
           </p>
@@ -101,15 +111,13 @@ export function ForgotPasswordClient({ isConfigured }: { isConfigured: boolean }
           <header className="space-y-2.5 text-center lg:text-left">
             <Link
               href="/"
-              className="lg:hidden inline-flex items-center gap-2.5 font-body text-xl font-semibold tracking-tight text-[var(--text-primary)] hover:text-[var(--accent)]"
+              className="lg:hidden inline-flex items-center justify-center min-h-[44px] px-2 gap-2.5 font-display text-2xl font-medium tracking-[-0.02em] text-[var(--ed-ink)] hover:text-[var(--ed-primary)]"
             >
               <KalaNikahMark size={28} />
               <span>{BRAND_NAME}</span>
             </Link>
-            <p className="hidden lg:block font-body text-xs font-semibold tracking-[0.04em] text-[var(--accent-text)]">
-              Pemulihan Sandi
-            </p>
-            <h1 className="font-body text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
+            <p className="hidden lg:block ed-kicker">Pemulihan Sandi</p>
+            <h1 className="font-display text-3xl sm:text-4xl font-medium tracking-[-0.02em] text-[var(--ed-ink)]">
               Pulihkan Kata Sandi
             </h1>
             <p className="font-body text-sm text-[var(--text-secondary)] leading-relaxed">

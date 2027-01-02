@@ -116,13 +116,14 @@ export function AccountSettingsClient({
       tenantType={tenantType}
       canSwitchWorkspace={canSwitchWorkspace}
     >
-      <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
-        <header className="space-y-1">
-          <h1 className="text-2xl sm:text-[26px] font-semibold tracking-[-0.02em] text-[var(--ws-text)]">
-            Akun
+      <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-7 sm:py-10 space-y-8">
+        <header className="ws-card-elevated kn-paper-grain p-6 sm:p-7 space-y-1.5">
+          <p className="ws-kicker">Profil &amp; Keamanan</p>
+          <h1 className="font-display text-3xl sm:text-[36px] font-medium leading-tight tracking-[-0.025em] text-[var(--ws-text)]">
+            Pengaturan Akun
           </h1>
           <p className="text-sm text-[var(--ws-text-secondary)]">
-            Kelola profil, keamanan, perpindahan ruang kerja, dan sesi masuk Anda.
+            Kelola profil, keamanan kata sandi, ruang kerja aktif, dan sesi masuk Anda.
           </p>
         </header>
 
@@ -136,18 +137,18 @@ export function AccountSettingsClient({
 
         {/* Quick links for Reseller profile & mode switch */}
         {(isReseller || canSwitchWorkspace) ? (
-          <section className="ws-card overflow-hidden divide-y divide-[var(--ws-border-subtle)]">
+          <section className="divide-y divide-[var(--ws-border-subtle)] border-b border-[var(--ws-border-subtle)]">
             {isReseller ? (
               <Link
                 href="/business/dashboard?tab=profile"
-                className="px-5 py-4 flex items-center gap-3.5 hover:bg-[var(--ws-canvas)] transition-colors"
+                className="py-4 flex items-center justify-between gap-4 hover:text-[var(--ws-primary)] transition-colors"
               >
-                <span className="h-9 w-9 rounded-[10px] bg-[var(--ws-soft)] text-[var(--ws-primary)] inline-flex items-center justify-center shrink-0">
-                  <Store size={16} aria-hidden="true" />
-                </span>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-[var(--ws-text)]">Profil usaha</p>
-                  <p className="text-xs text-[var(--ws-text-secondary)]">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-[var(--ws-text)] inline-flex items-center gap-2">
+                    <Store size={15} className="text-[var(--ws-text-muted)] shrink-0" aria-hidden="true" />
+                    Profil usaha
+                  </p>
+                  <p className="text-xs text-[var(--ws-text-secondary)] mt-0.5 pl-[23px]">
                     Perbarui nama studio, kota, WhatsApp, dan deskripsi reseller.
                   </p>
                 </div>
@@ -158,16 +159,14 @@ export function AccountSettingsClient({
             {canSwitchWorkspace ? (
               <Link
                 href={isReseller ? "/dashboard" : "/business/dashboard"}
-                className="px-5 py-4 flex items-center gap-3.5 hover:bg-[var(--ws-canvas)] transition-colors"
+                className="py-4 flex items-center justify-between gap-4 hover:text-[var(--ws-primary)] transition-colors"
               >
-                <span className="h-9 w-9 rounded-[10px] bg-[var(--ws-soft)] text-[var(--ws-primary)] inline-flex items-center justify-center shrink-0">
-                  <ArrowLeftRight size={16} aria-hidden="true" />
-                </span>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-[var(--ws-text)]">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-[var(--ws-text)] inline-flex items-center gap-2">
+                    <ArrowLeftRight size={15} className="text-[var(--ws-text-muted)] shrink-0" aria-hidden="true" />
                     {isReseller ? "Beralih ke Personal" : "Beralih ke Reseller"}
                   </p>
-                  <p className="text-xs text-[var(--ws-text-secondary)]">
+                  <p className="text-xs text-[var(--ws-text-secondary)] mt-0.5 pl-[23px]">
                     {isReseller
                       ? "Kelola undangan pribadi di luar ruang kerja reseller."
                       : "Buka Studio Reseller untuk mengelola undangan klien dan poin."}
@@ -180,9 +179,9 @@ export function AccountSettingsClient({
         ) : null}
 
         {/* Account Form */}
-        <section className="ws-card p-5 sm:p-6 space-y-5">
-          <div className="space-y-0.5 border-b border-[var(--ws-border-subtle)] pb-4">
-            <h2 className="text-[15px] font-semibold text-[var(--ws-text)]">Informasi akun</h2>
+        <section className="space-y-5 pb-8 border-b border-[var(--ws-border-subtle)]">
+          <div className="space-y-1">
+            <h2 className="text-base font-semibold text-[var(--ws-text)]">Informasi akun</h2>
             <p className="text-xs text-[var(--ws-text-secondary)]">
               Digunakan untuk konfirmasi transaksi dan dukungan teknis.
             </p>
@@ -205,7 +204,7 @@ export function AccountSettingsClient({
                   onChange={(e) => setDisplayName(e.target.value)}
                   maxLength={80}
                   placeholder="Nama Anda"
-                  className="input-box !text-base sm:!text-sm"
+                  className="ws-input !text-base sm:!text-sm"
                 />
               </div>
 
@@ -224,7 +223,7 @@ export function AccountSettingsClient({
                   onChange={(e) => setPhone(e.target.value)}
                   maxLength={32}
                   placeholder="08xxxxxxxxxx"
-                  className="input-box !text-base sm:!text-sm"
+                  className="ws-input !text-base sm:!text-sm"
                 />
               </div>
             </div>
@@ -242,7 +241,7 @@ export function AccountSettingsClient({
                 type="email"
                 readOnly
                 value={userEmail}
-                className="input-box !text-base sm:!text-sm bg-[var(--ws-canvas)] text-[var(--ws-text-secondary)]"
+                className="ws-input !text-base sm:!text-sm bg-[var(--ws-soft)]/50 text-[var(--ws-text-secondary)]"
               />
             </div>
 
@@ -255,43 +254,42 @@ export function AccountSettingsClient({
           </form>
         </section>
 
-        {/* Security */}
-        <section className="ws-card p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <span className="h-9 w-9 rounded-[10px] bg-[var(--ws-soft)] text-[var(--ws-primary)] inline-flex items-center justify-center shrink-0 mt-0.5">
-              <ShieldCheck size={16} aria-hidden="true" />
-            </span>
-            <div className="space-y-0.5">
-              <h2 className="text-[15px] font-semibold text-[var(--ws-text)]">Keamanan &amp; kata sandi</h2>
-              <p className="text-xs text-[var(--ws-text-secondary)]">
+        {/* Security & Sign out */}
+        <div className="divide-y divide-[var(--ws-border-subtle)]">
+          <section className="py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <h2 className="text-[15px] font-semibold text-[var(--ws-text)] inline-flex items-center gap-2">
+                <ShieldCheck size={15} className="text-[var(--ws-text-muted)] shrink-0" aria-hidden="true" />
+                Keamanan &amp; kata sandi
+              </h2>
+              <p className="text-xs text-[var(--ws-text-secondary)] pl-[23px]">
                 Ubah kata sandi masuk melalui halaman reset aman.
               </p>
             </div>
-          </div>
-          <Link href="/forgot-password" className="ws-btn-secondary shrink-0">
-            <KeyRound size={15} aria-hidden="true" />
-            Ubah kata sandi
-          </Link>
-        </section>
+            <Link href="/forgot-password" className="ws-btn-secondary shrink-0">
+              <KeyRound size={15} aria-hidden="true" />
+              Ubah kata sandi
+            </Link>
+          </section>
 
-        {/* Sign out */}
-        <section className="ws-card p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-0.5">
-            <h2 className="text-[15px] font-semibold text-[var(--ws-text)]">Keluar dari akun</h2>
-            <p className="text-xs text-[var(--ws-text-secondary)]">
-              Akhiri sesi aktif Anda pada perangkat ini.
-            </p>
-          </div>
-          <button
-            type="button"
-            disabled={signingOut}
-            onClick={() => void handleSignOut()}
-            className="btn-editorial-danger rounded-[11px] min-h-[44px] px-5 shrink-0"
-          >
-            <LogOut size={15} aria-hidden="true" />
-            {signingOut ? "Keluar..." : "Keluar"}
-          </button>
-        </section>
+          <section className="py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <h2 className="text-[15px] font-semibold text-[var(--ws-text)]">Keluar dari akun</h2>
+              <p className="text-xs text-[var(--ws-text-secondary)]">
+                Akhiri sesi aktif Anda pada perangkat ini.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={signingOut}
+              onClick={() => void handleSignOut()}
+              className="btn-editorial-danger rounded-[8px] min-h-[44px] px-5 shrink-0"
+            >
+              <LogOut size={15} aria-hidden="true" />
+              {signingOut ? "Keluar..." : "Keluar"}
+            </button>
+          </section>
+        </div>
       </main>
     </WorkspaceShell>
   );

@@ -32,7 +32,7 @@ export function RundownPreview({
       <div className="print:hidden flex items-center justify-between flex-wrap gap-3">
         <div>
           <p className="eyebrow">Preview rundown</p>
-          <p className="text-[11px] font-body text-[var(--text-tertiary)] mt-1">
+          <p className="text-xs font-body text-[var(--text-tertiary)] mt-1">
             Perbesar untuk membaca, lalu Export PDF → pilih “Save as PDF”.
           </p>
         </div>
@@ -48,7 +48,7 @@ export function RundownPreview({
             >
               <ZoomOut size={14} />
             </button>
-            <span className="px-2 text-[11px] font-body text-[var(--text-secondary)] tabular-nums">
+            <span className="px-2 text-xs font-body text-[var(--text-secondary)] tabular-nums">
               {Math.round(zoom * 100)}%
             </span>
             <button
@@ -123,7 +123,7 @@ export function RundownPreview({
                   }
                 >
                   <div className="text-center mb-5">
-                    <p className="eyebrow !text-[11px] sm:!text-xs text-[var(--text-secondary)]">
+                    <p className="eyebrow !text-xs sm:!text-xs text-[var(--text-secondary)]">
                       {RUNDOWN_SIDE_LABELS[side]}
                     </p>
                     <span
@@ -133,7 +133,7 @@ export function RundownPreview({
                   </div>
 
                   {group.length === 0 ? (
-                    <p className="text-center text-[11px] font-body text-[var(--text-tertiary)] py-8">
+                    <p className="text-center text-xs font-body text-[var(--text-tertiary)] py-8">
                       Belum ada item.
                     </p>
                   ) : (

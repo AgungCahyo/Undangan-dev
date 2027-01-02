@@ -480,7 +480,7 @@ export function PublishConfirmationClient({
       setPublishError(msg);
       setFeedback({
         kind: "err",
-        text: `${msg} Pembayaran Anda aman — Anda tidak perlu membayar ulang.`,
+        text: `${msg} Pembayaran Anda aman, Anda tidak perlu membayar ulang.`,
       });
     } finally {
       setPublishing(false);
@@ -709,7 +709,7 @@ export function PublishConfirmationClient({
 
         {/* Readiness checklist summary */}
         {!readiness.ready && !showPublishedCard && (
-          <section className="rounded-2xl border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-4 sm:p-5 space-y-3 text-xs text-[var(--ws-text)]">
+          <section className="rounded-[10px] border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-4 sm:p-5 space-y-3 text-xs text-[var(--ws-text)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="font-semibold inline-flex items-center gap-1.5 text-sm text-[var(--status-warning)] min-w-0">
                 <AlertCircle size={15} className="shrink-0" aria-hidden="true" />
@@ -771,7 +771,7 @@ export function PublishConfirmationClient({
             {publishError ? (
               <InlineFeedback
                 kind="error"
-                message={`${publishError} Pembayaran Anda sudah aman — tidak perlu membayar ulang.`}
+                message={`${publishError} Pembayaran Anda sudah aman, tidak perlu membayar ulang.`}
                 onDismiss={() => setPublishError(null)}
               />
             ) : null}
@@ -803,7 +803,7 @@ export function PublishConfirmationClient({
 
         {/* Pending Payment State */}
         {pendingOrder && !showPublishedCard && (
-          <section className="rounded-2xl border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-5 sm:p-6 space-y-4">
+          <section className="rounded-[10px] border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-5 sm:p-6 space-y-4">
             <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
               <div className="space-y-1 max-w-xl min-w-0">
                 <p className="text-xs font-medium text-[var(--status-warning)] inline-flex items-center gap-1.5">
@@ -978,7 +978,7 @@ export function PublishConfirmationClient({
                         type="button"
                         aria-pressed={wantPhotoBooth}
                         onClick={() => setWantPhotoBooth((v) => !v)}
-                        className={`text-left rounded-[14px] border p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3 min-w-0 transition-colors ${
+                        className={`text-left rounded-[10px] border p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3 min-w-0 transition-colors ${
                           wantPhotoBooth
                             ? "border-[var(--ws-primary)] bg-[var(--ws-accent-soft)]/50"
                             : "border-[var(--ws-border)] bg-[var(--ws-canvas)] hover:border-[var(--ws-text-muted)]"
@@ -1021,7 +1021,7 @@ export function PublishConfirmationClient({
                         type="button"
                         aria-pressed={wantPhotoWall}
                         onClick={() => setWantPhotoWall((v) => !v)}
-                        className={`text-left rounded-[14px] border p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3 min-w-0 transition-colors ${
+                        className={`text-left rounded-[10px] border p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3 min-w-0 transition-colors ${
                           wantPhotoWall
                             ? "border-[var(--ws-primary)] bg-[var(--ws-accent-soft)]/50"
                             : "border-[var(--ws-border)] bg-[var(--ws-canvas)] hover:border-[var(--ws-text-muted)]"
@@ -1072,7 +1072,7 @@ export function PublishConfirmationClient({
                         kind="success"
                         message={
                           bundleSavingsIdr > 0
-                            ? `Harga bundel otomatis diterapkan (${photoBundlePkg.name} ${formatIdr(photoBundlePkg.priceIdr)} — hemat ${formatIdr(bundleSavingsIdr)} dibanding beli terpisah).`
+                            ? `Harga bundel otomatis diterapkan (${photoBundlePkg.name} ${formatIdr(photoBundlePkg.priceIdr)}, hemat ${formatIdr(bundleSavingsIdr)} dibanding beli terpisah).`
                             : `Harga bundel otomatis diterapkan (${photoBundlePkg.name} ${formatIdr(photoBundlePkg.priceIdr)}).`
                         }
                       />
@@ -1187,7 +1187,7 @@ export function PublishConfirmationClient({
                     <span className="text-xs text-[var(--text-tertiary)] line-through">
                       {formatIdr(selectedTotalSavings.compareAtIdr)}
                     </span>
-                    <span className="text-[11px] font-semibold text-[var(--status-success)]">
+                    <span className="text-xs font-semibold text-[var(--status-success)]">
                       Hemat {formatIdr(selectedTotalSavings.savingsIdr)}
                     </span>
                   </div>
@@ -1229,7 +1229,7 @@ export function PublishConfirmationClient({
               <button
                 type="button"
                 onClick={() => setPaymentProgress(null)}
-                className="btn-editorial-sm min-h-[44px] w-full sm:w-auto justify-center"
+                className="ws-btn-secondary min-h-[44px] w-full sm:w-auto justify-center !text-xs"
               >
                 Tutup
               </button>
@@ -1238,7 +1238,7 @@ export function PublishConfirmationClient({
                   type="button"
                   disabled={publishing}
                   onClick={() => void handlePublishNow()}
-                  className="btn-editorial-filled w-full sm:!w-auto !px-5 min-h-[44px] inline-flex items-center justify-center gap-1.5 whitespace-normal text-center"
+                  className="ws-btn-primary w-full sm:!w-auto !px-5 min-h-[44px] inline-flex items-center justify-center gap-1.5 whitespace-normal text-center !text-xs"
                 >
                   {publishing ? (
                     <Loader2 size={14} className="animate-spin shrink-0" aria-hidden="true" />

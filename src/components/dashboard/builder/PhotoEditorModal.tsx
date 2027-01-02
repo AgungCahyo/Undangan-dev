@@ -314,7 +314,7 @@ export function PhotoEditorModal({
                 Geser langsung foto di bawah untuk mengatur posisi
               </p>
 
-              <div className="rounded-2xl bg-[var(--ws-soft)] border border-[var(--ws-border-subtle)] p-3 sm:p-4 flex items-center justify-center">
+              <div className="rounded-[10px] bg-[var(--ws-soft)] border border-[var(--ws-border-subtle)] p-3 sm:p-4 flex items-center justify-center">
                 <div
                   data-testid="photo-editor-canvas"
                   onPointerDown={handlePointerDown}

@@ -120,13 +120,13 @@ export function InspectorCollapsible({
               </span>
             )}
             {badge !== undefined && badge !== 0 && badge !== "" && (
-              <span className="shrink-0 bg-[var(--accent)]/15 text-[var(--accent)] px-1.5 py-0.5 font-body text-[10px] font-medium tabular-nums">
+              <span className="shrink-0 bg-[var(--accent)]/15 text-[var(--accent)] px-1.5 py-0.5 font-body text-xs font-medium tabular-nums">
                 {badge}
               </span>
             )}
           </div>
           {description && !open && (
-            <p className="font-body text-[10px] text-[var(--text-tertiary)] mt-0.5 truncate">
+            <p className="font-body text-xs text-[var(--text-tertiary)] mt-0.5 truncate">
               {description}
             </p>
           )}
@@ -175,7 +175,7 @@ export function PresetPillGroup<T extends string>({
 
   return (
     <div className="space-y-1.5">
-      <span className="block font-body text-[11px] font-medium text-[var(--text-secondary)]">
+      <span className="block font-body text-xs font-medium text-[var(--text-secondary)]">
         {label}
       </span>
       <div className={`grid ${colClass} gap-1`}>
@@ -188,7 +188,7 @@ export function PresetPillGroup<T extends string>({
               disabled={disabled}
               aria-pressed={active}
               onClick={() => onChange(opt.value)}
-              className={`min-h-[38px] px-2 py-1.5 border font-body text-[11px] leading-tight transition-colors disabled:opacity-45 ${
+              className={`min-h-[38px] px-2 py-1.5 border font-body text-xs leading-tight transition-colors disabled:opacity-45 ${
                 active
                   ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)] font-medium"
                   : "border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
@@ -225,14 +225,14 @@ export function BreakpointSwitcherBar({
   return (
     <div className="space-y-2 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-body text-[11px] font-medium text-[var(--text-secondary)]">
+        <span className="font-body text-xs font-medium text-[var(--text-secondary)]">
           Penyesuaian per Layar
         </span>
         {viewport !== "desktop" && currentCount > 0 && canEdit && (
           <button
             type="button"
             onClick={() => onResetViewportOverrides(viewport)}
-            className="inline-flex items-center gap-1 font-body text-[10px] text-amber-800 hover:underline"
+            className="inline-flex items-center gap-1 font-body text-xs text-amber-800 hover:underline"
           >
             <RotateCcw size={10} />
             Reset ({viewport === "tablet" ? "Tablet" : "HP"}) · {currentCount}
@@ -252,7 +252,7 @@ export function BreakpointSwitcherBar({
             type="button"
             aria-pressed={viewport === key}
             onClick={() => onChangeViewport(key)}
-            className={`min-h-[38px] inline-flex items-center justify-center gap-1 py-1.5 font-body text-[11px] transition-colors ${
+            className={`min-h-[38px] inline-flex items-center justify-center gap-1 py-1.5 font-body text-xs transition-colors ${
               idx > 0 ? "border-l border-[var(--border)]" : ""
             } ${
               viewport === key
@@ -273,7 +273,7 @@ export function BreakpointSwitcherBar({
           </button>
         ))}
       </div>
-      <p className="font-body text-[10px] text-[var(--text-tertiary)] leading-relaxed">
+      <p className="font-body text-xs text-[var(--text-tertiary)] leading-relaxed">
         {viewport === "desktop"
           ? "Berlaku untuk semua perangkat, kecuali diubah khusus pada layar Tablet atau HP."
           : `Perubahan di bawah hanya berlaku di layar ${
@@ -302,7 +302,7 @@ function FieldLabel({
   return (
     <div className="flex items-center justify-between gap-2 mb-1">
       <div className="flex items-center gap-1.5 min-w-0">
-        <span className="font-body text-[11px] font-medium text-[var(--text-secondary)] truncate">
+        <span className="font-body text-xs font-medium text-[var(--text-secondary)] truncate">
           {label}
         </span>
         {isOverridden && (
@@ -314,7 +314,7 @@ function FieldLabel({
       </div>
       <div className="flex items-center gap-1.5 shrink-0">
         {valueDisplay !== undefined && valueDisplay !== "" && (
-          <span className="font-body text-[10px] tabular-nums text-[var(--text-tertiary)]">
+          <span className="font-body text-xs tabular-nums text-[var(--text-tertiary)]">
             {valueDisplay}
             {unit ?? ""}
           </span>
@@ -505,7 +505,7 @@ function SliderField({
               onChange(Math.min(max, Math.max(min, parsed)));
             }
           }}
-          className="w-16 min-h-[34px] border border-[var(--border)] bg-[var(--bg-elevated)] px-1.5 py-1 text-right font-body text-[11px] tabular-nums text-[var(--text-primary)]"
+          className="w-16 min-h-[34px] border border-[var(--border)] bg-[var(--bg-elevated)] px-1.5 py-1 text-right font-body text-xs tabular-nums text-[var(--text-primary)]"
         />
       </div>
     </div>
@@ -558,14 +558,14 @@ export function MediaStyleControlGroup({
   return (
     <div className="space-y-3 border-t border-[var(--border-subtle)] pt-3">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-body text-[11px] font-semibold text-[var(--text-primary)]">
+        <span className="font-body text-xs font-semibold text-[var(--text-primary)]">
           {label}
         </span>
         {value && canEdit && (
           <button
             type="button"
             onClick={onReset}
-            className="font-body text-[11px] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] underline"
+            className="font-body text-xs text-[var(--text-tertiary)] hover:text-[var(--text-primary)] underline"
           >
             Reset Foto
           </button>
@@ -575,7 +575,7 @@ export function MediaStyleControlGroup({
       {/* Level 1 — Essential Photo Controls */}
       <div className={`grid gap-2 ${showAspectRatio ? "grid-cols-2" : "grid-cols-1"}`}>
         <div>
-          <label className="font-body text-[11px] font-medium text-[var(--text-secondary)] block mb-1">
+          <label className="font-body text-xs font-medium text-[var(--text-secondary)] block mb-1">
             Tampilan Foto
           </label>
           <select
@@ -594,7 +594,7 @@ export function MediaStyleControlGroup({
 
         {showAspectRatio && (
           <div>
-            <label className="font-body text-[11px] font-medium text-[var(--text-secondary)] block mb-1">
+            <label className="font-body text-xs font-medium text-[var(--text-secondary)] block mb-1">
               Bentuk Foto
             </label>
             <select
@@ -641,7 +641,7 @@ export function MediaStyleControlGroup({
       >
         <div className="grid grid-cols-2 gap-2.5">
           <div>
-            <div className="flex justify-between font-body text-[10px] text-[var(--text-secondary)] mb-1">
+            <div className="flex justify-between font-body text-xs text-[var(--text-secondary)] mb-1">
               <span>Geser Kiri-Kanan</span>
               <span className="tabular-nums">{focalX}%</span>
             </div>
@@ -659,7 +659,7 @@ export function MediaStyleControlGroup({
             />
           </div>
           <div>
-            <div className="flex justify-between font-body text-[10px] text-[var(--text-secondary)] mb-1">
+            <div className="flex justify-between font-body text-xs text-[var(--text-secondary)] mb-1">
               <span>Geser Atas-Bawah</span>
               <span className="tabular-nums">{focalY}%</span>
             </div>
@@ -680,7 +680,7 @@ export function MediaStyleControlGroup({
 
         <div className="grid grid-cols-2 gap-2.5">
           <div>
-            <div className="flex justify-between font-body text-[10px] text-[var(--text-secondary)] mb-1">
+            <div className="flex justify-between font-body text-xs text-[var(--text-secondary)] mb-1">
               <span>Sudut Membulat</span>
               <span className="tabular-nums">{value?.borderRadius ?? 0}px</span>
             </div>
@@ -696,7 +696,7 @@ export function MediaStyleControlGroup({
             />
           </div>
           <div>
-            <div className="flex justify-between font-body text-[10px] text-[var(--text-secondary)] mb-1">
+            <div className="flex justify-between font-body text-xs text-[var(--text-secondary)] mb-1">
               <span>Perbesaran</span>
               <span className="tabular-nums">{Math.round((value?.scale ?? 1) * 100)}%</span>
             </div>
@@ -742,7 +742,7 @@ export function MediaStyleControlGroup({
 
         {(value?.borderWidth ?? 0) > 0 && (
           <div>
-            <label className="font-body text-[11px] font-medium text-[var(--text-secondary)] block mb-1">
+            <label className="font-body text-xs font-medium text-[var(--text-secondary)] block mb-1">
               Warna Bingkai
             </label>
             <ColorInput
@@ -763,7 +763,7 @@ export function MediaStyleControlGroup({
       >
         <div className="grid grid-cols-2 gap-2.5">
           <div>
-            <div className="flex justify-between font-body text-[10px] text-[var(--text-secondary)] mb-1">
+            <div className="flex justify-between font-body text-xs text-[var(--text-secondary)] mb-1">
               <span>Transparansi</span>
               <span className="tabular-nums">{Math.round((value?.opacity ?? 1) * 100)}%</span>
             </div>
@@ -780,7 +780,7 @@ export function MediaStyleControlGroup({
             />
           </div>
           <div>
-            <div className="flex justify-between font-body text-[10px] text-[var(--text-secondary)] mb-1">
+            <div className="flex justify-between font-body text-xs text-[var(--text-secondary)] mb-1">
               <span>Kecerahan</span>
               <span className="tabular-nums">{value?.brightness ?? 1}</span>
             </div>
@@ -800,7 +800,7 @@ export function MediaStyleControlGroup({
 
         <div className="grid grid-cols-2 gap-2.5">
           <div>
-            <div className="flex justify-between font-body text-[10px] text-[var(--text-secondary)] mb-1">
+            <div className="flex justify-between font-body text-xs text-[var(--text-secondary)] mb-1">
               <span>Kontras</span>
               <span className="tabular-nums">{value?.contrast ?? 1}</span>
             </div>
@@ -817,7 +817,7 @@ export function MediaStyleControlGroup({
             />
           </div>
           <div>
-            <div className="flex justify-between font-body text-[10px] text-[var(--text-secondary)] mb-1">
+            <div className="flex justify-between font-body text-xs text-[var(--text-secondary)] mb-1">
               <span>Kejenuhan Warna</span>
               <span className="tabular-nums">{value?.saturate ?? 1}</span>
             </div>
@@ -836,7 +836,7 @@ export function MediaStyleControlGroup({
         </div>
 
         <div>
-          <div className="flex justify-between font-body text-[10px] text-[var(--text-secondary)] mb-1">
+          <div className="flex justify-between font-body text-xs text-[var(--text-secondary)] mb-1">
             <span>Tebal Bingkai Presisi</span>
             <span className="tabular-nums">{value?.borderWidth ?? 0}px</span>
           </div>
@@ -936,14 +936,14 @@ export function SectionStyleTabPanel({
   return (
     <div className="space-y-3.5">
       {viewportBadge && (
-        <div className="border border-[var(--accent)]/40 bg-[var(--accent)]/10 px-2.5 py-2 flex items-center justify-between gap-2 font-body text-[11px] text-[var(--text-primary)]">
+        <div className="border border-[var(--accent)]/40 bg-[var(--accent)]/10 px-2.5 py-2 flex items-center justify-between gap-2 font-body text-xs text-[var(--text-primary)]">
           <span>
             Sedang menyesuaikan khusus layar <strong>{viewportBadge}</strong>
           </span>
           <button
             type="button"
             onClick={() => onChangeViewport("desktop")}
-            className="text-[11px] font-medium text-[var(--accent)] underline shrink-0"
+            className="text-xs font-medium text-[var(--accent)] underline shrink-0"
           >
             Kembali ke Utama
           </button>
@@ -952,7 +952,7 @@ export function SectionStyleTabPanel({
 
       {/* LEVEL 1 — ESSENTIAL STYLE CONTROLS */}
       <div className="space-y-3.5 border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3">
-        <p className="font-body text-[11px] font-semibold text-[var(--text-primary)]">
+        <p className="font-body text-xs font-semibold text-[var(--text-primary)]">
           Tampilan Utama
         </p>
 
@@ -1082,7 +1082,7 @@ export function SectionStyleTabPanel({
 
       {/* LEVEL 1 — SPACING & ORDER */}
       <div className="space-y-3.5 border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3">
-        <p className="font-body text-[11px] font-semibold text-[var(--text-primary)]">
+        <p className="font-body text-xs font-semibold text-[var(--text-primary)]">
           Jarak &amp; Lebar
         </p>
 
@@ -1120,7 +1120,7 @@ export function SectionStyleTabPanel({
             type="button"
             disabled={!canEdit || isFirst || isLocked}
             onClick={() => onMoveSection(-1)}
-            className="btn-editorial-sm min-h-[38px] !text-[11px]"
+            className="btn-editorial-sm min-h-[38px] !text-xs"
           >
             <ArrowUp size={12} />
             Naikkan
@@ -1129,7 +1129,7 @@ export function SectionStyleTabPanel({
             type="button"
             disabled={!canEdit || isLast || isLocked}
             onClick={() => onMoveSection(1)}
-            className="btn-editorial-sm min-h-[38px] !text-[11px]"
+            className="btn-editorial-sm min-h-[38px] !text-xs"
           >
             <ArrowDown size={12} />
             Turunkan
@@ -1138,7 +1138,7 @@ export function SectionStyleTabPanel({
             type="button"
             disabled={!canEdit}
             onClick={onToggleVisibility}
-            className="btn-editorial-sm min-h-[38px] !text-[11px]"
+            className="btn-editorial-sm min-h-[38px] !text-xs"
           >
             {section.visible ? <EyeOff size={12} /> : <Eye size={12} />}
             {section.visible ? "Sembunyikan" : "Tampilkan"}
@@ -1147,7 +1147,7 @@ export function SectionStyleTabPanel({
             type="button"
             disabled={!canEdit}
             onClick={onDuplicateSection}
-            className="btn-editorial-sm min-h-[38px] !text-[11px]"
+            className="btn-editorial-sm min-h-[38px] !text-xs"
           >
             <Copy size={12} />
             Gandakan
@@ -1164,7 +1164,7 @@ export function SectionStyleTabPanel({
       >
         {/* Background Image & Gradient Presets */}
         <div className="space-y-2.5">
-          <p className="font-body text-[11px] font-semibold text-[var(--text-primary)]">
+          <p className="font-body text-xs font-semibold text-[var(--text-primary)]">
             Latar Belakang Tambahan
           </p>
 
@@ -1183,7 +1183,7 @@ export function SectionStyleTabPanel({
                   disabled={!canEdit}
                   onClick={() => onUpdateStyle({ backgroundGradient: preset.value })}
                   title={preset.label}
-                  className={`min-h-[36px] border px-1.5 py-1.5 font-body text-[10px] leading-tight text-center transition-colors ${
+                  className={`min-h-[36px] border px-1.5 py-1.5 font-body text-xs leading-tight text-center transition-colors ${
                     effective.backgroundGradient === preset.value
                       ? "border-[var(--text-primary)] ring-1 ring-[var(--text-primary)]"
                       : "border-[var(--border)] hover:border-[var(--accent)]"
@@ -1215,7 +1215,7 @@ export function SectionStyleTabPanel({
                   referrerPolicy="no-referrer"
                   className="h-10 w-10 object-cover border border-[var(--border-subtle)] shrink-0"
                 />
-                <span className="flex-1 min-w-0 truncate font-body text-[10px] text-[var(--text-tertiary)]">
+                <span className="flex-1 min-w-0 truncate font-body text-xs text-[var(--text-tertiary)]">
                   Gambar latar aktif
                 </span>
                 {canEdit && (
@@ -1238,7 +1238,7 @@ export function SectionStyleTabPanel({
                     onUpdateStyle({ backgroundImage: url })
                   )
                 }
-                className="btn-editorial-sm w-full min-h-[38px] !text-[11px]"
+                className="btn-editorial-sm w-full min-h-[38px] !text-xs"
               >
                 <ImagePlus size={13} />
                 {effective.backgroundImage ? "Ganti Gambar Latar" : "Pilih Gambar Latar"}
@@ -1335,7 +1335,7 @@ export function SectionStyleTabPanel({
 
         {/* Visual Frame & Shadow Presets */}
         <div className="space-y-3 border-t border-[var(--border-subtle)] pt-3">
-          <p className="font-body text-[11px] font-semibold text-[var(--text-primary)]">
+          <p className="font-body text-xs font-semibold text-[var(--text-primary)]">
             Bingkai &amp; Bayangan
           </p>
 
@@ -1419,7 +1419,7 @@ export function SectionStyleTabPanel({
 
         {/* Additional Typography */}
         <div className="space-y-2.5 border-t border-[var(--border-subtle)] pt-3">
-          <p className="font-body text-[11px] font-semibold text-[var(--text-primary)]">
+          <p className="font-body text-xs font-semibold text-[var(--text-primary)]">
             Variasi Huruf
           </p>
           <div className="grid grid-cols-2 gap-2">
@@ -1526,7 +1526,7 @@ export function SectionStyleTabPanel({
 
         {/* Additional Alignment & Spacing */}
         <div className="space-y-2.5 border-t border-[var(--border-subtle)] pt-3">
-          <p className="font-body text-[11px] font-semibold text-[var(--text-primary)]">
+          <p className="font-body text-xs font-semibold text-[var(--text-primary)]">
             Posisi &amp; Ruang Dalam
           </p>
           <div className="grid grid-cols-2 gap-2">
@@ -1645,7 +1645,7 @@ export function SectionStyleTabPanel({
 
         {/* Device Visibility */}
         <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
-          <p className="font-body text-[11px] font-semibold text-[var(--text-primary)]">
+          <p className="font-body text-xs font-semibold text-[var(--text-primary)]">
             Tampilkan di Perangkat
           </p>
           {(
@@ -1695,7 +1695,7 @@ export function SectionStyleTabPanel({
         />
 
         <div className="space-y-3 border-t border-[var(--border-subtle)] pt-3">
-          <p className="font-body text-[11px] font-semibold text-[var(--text-secondary)]">
+          <p className="font-body text-xs font-semibold text-[var(--text-secondary)]">
             Presisi Tipografi
           </p>
           <SliderField
@@ -1745,7 +1745,7 @@ export function SectionStyleTabPanel({
         </div>
 
         <div className="space-y-3 border-t border-[var(--border-subtle)] pt-3">
-          <p className="font-body text-[11px] font-semibold text-[var(--text-secondary)]">
+          <p className="font-body text-xs font-semibold text-[var(--text-secondary)]">
             Dimensi &amp; Margin
           </p>
           <SliderField
@@ -1835,12 +1835,12 @@ export function SectionStyleTabPanel({
 
         {/* Custom Gradient Builder & Raw Border */}
         <div className="space-y-3 border-t border-[var(--border-subtle)] pt-3">
-          <p className="font-body text-[11px] font-semibold text-[var(--text-secondary)]">
+          <p className="font-body text-xs font-semibold text-[var(--text-secondary)]">
             Gradien &amp; Garis Tepi Presisi
           </p>
           {canEdit && (
             <div className="space-y-1.5">
-              <span className="font-body text-[10px] text-[var(--text-tertiary)] block">
+              <span className="font-body text-xs text-[var(--text-tertiary)] block">
                 Racik Gradien Sendiri
               </span>
               <div className="grid grid-cols-[auto_auto_1fr_auto] items-center gap-1.5">
@@ -1862,7 +1862,7 @@ export function SectionStyleTabPanel({
                   value={gradAngle}
                   onChange={(e) => setGradAngle(Number(e.target.value))}
                   aria-label="Sudut gradien"
-                  className="h-8 border border-[var(--border)] bg-[var(--bg-elevated)] px-1.5 font-body text-[11px]"
+                  className="h-8 border border-[var(--border)] bg-[var(--bg-elevated)] px-1.5 font-body text-xs"
                 >
                   <option value={90}>90° →</option>
                   <option value={135}>135° ↘</option>
@@ -1876,7 +1876,7 @@ export function SectionStyleTabPanel({
                       backgroundGradient: `linear-gradient(${gradAngle}deg, ${gradStart} 0%, ${gradEnd} 100%)`,
                     })
                   }
-                  className="h-8 border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 font-body text-[11px] hover:border-[var(--text-primary)]"
+                  className="h-8 border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 font-body text-xs hover:border-[var(--text-primary)]"
                 >
                   Terapkan
                 </button>
@@ -1929,7 +1929,7 @@ export function SectionStyleTabPanel({
 
         {/* Visual Effects / Filters */}
         <div className="space-y-3 border-t border-[var(--border-subtle)] pt-3">
-          <p className="font-body text-[11px] font-semibold text-[var(--text-secondary)]">
+          <p className="font-body text-xs font-semibold text-[var(--text-secondary)]">
             Efek Visual
           </p>
           <SliderField

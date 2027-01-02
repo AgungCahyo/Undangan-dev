@@ -523,7 +523,7 @@ export function GuidedWeddingStudio({
           </span>
           <span className="text-[var(--ws-text-muted)] shrink-0">
             <span className="hidden sm:inline">Bebas loncat atau lewati bagian opsional</span>
-            <span className="sm:hidden">Opsional bisa dilewati</span>
+            <span className="sm:hidden">Bebas dilewati</span>
           </span>
         </div>
 
@@ -573,13 +573,13 @@ export function GuidedWeddingStudio({
       <section
         id={`builder-section-${activeCard.sectionKey}`}
         data-testid={`builder-section-${activeCard.sectionKey}`}
-        className="ws-card p-3.5 sm:p-6 space-y-3.5 sm:space-y-6"
+        className="ws-card-elevated p-4 sm:p-7 space-y-4 sm:space-y-6"
       >
         {/* 1. MEMPELAI */}
         {activeCardKey === "couple" && (
-          <div className="space-y-3.5 sm:space-y-6">
-            <div className="space-y-0.5 sm:space-y-1">
-              <h3 className="text-lg sm:text-2xl font-semibold text-[var(--ws-text)] tracking-[-0.02em]">
+          <div className="space-y-4 sm:space-y-6">
+            <div className="space-y-1">
+              <h3 className="font-display text-2xl sm:text-[28px] font-medium text-[var(--ws-text)] tracking-[-0.02em] leading-tight">
                 Siapa yang akan menikah?
               </h3>
               <p className="hidden sm:block text-sm text-[var(--ws-text-secondary)]">
@@ -588,8 +588,8 @@ export function GuidedWeddingStudio({
             </div>
 
             {/* Compact Live Miniature Cover Preview */}
-            <div className="rounded-xl sm:rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-2.5 sm:p-5 flex items-center gap-3 sm:gap-4">
-              <div className="h-14 w-12 sm:h-24 sm:w-20 rounded-lg sm:rounded-xl overflow-hidden bg-[var(--ws-soft)] border border-[var(--ws-border-subtle)] shrink-0 flex items-center justify-center">
+            <div className="rounded-[16px] border border-[var(--ws-border)] bg-[#faf3e8] p-3.5 sm:p-5 flex items-center gap-3.5 sm:gap-5">
+              <div className="h-16 w-14 sm:h-24 sm:w-20 rounded-[12px] overflow-hidden bg-[var(--ws-soft)] border-2 border-[#fffdf9] kn-print-shadow shrink-0 flex items-center justify-center">
                 {doc.cover.image.trim() ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -603,10 +603,10 @@ export function GuidedWeddingStudio({
                 )}
               </div>
               <div className="text-left min-w-0 flex-1 space-y-0.5 sm:space-y-1">
-                <p className="text-xs font-medium text-[var(--ws-text-muted)] leading-tight">
+                <p className="ws-kicker leading-tight">
                   Pratinjau cepat sampul
                 </p>
-                <p className="font-editorial-specimen text-xl sm:text-3xl text-[var(--ws-text)] leading-tight truncate">
+                <p className="font-display italic text-2xl sm:text-3xl text-[var(--ws-text)] leading-tight truncate">
                   {pairPreview}
                 </p>
                 <p className="text-xs text-[var(--ws-text-secondary)] truncate">
@@ -627,7 +627,7 @@ export function GuidedWeddingStudio({
                 return (
                   <div
                     key={side}
-                    className="rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 space-y-3"
+                    className="rounded-[10px] border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 space-y-3"
                   >
                     <p className="text-xs font-semibold text-[var(--accent-text)]">{label}</p>
                     <div>
@@ -979,7 +979,7 @@ export function GuidedWeddingStudio({
                 return (
                   <div
                     key={side}
-                    className="rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 space-y-4"
+                    className="rounded-[10px] border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 space-y-4"
                   >
                     <p className="text-xs font-semibold text-[var(--accent-text)]">{label}</p>
 
@@ -1131,7 +1131,7 @@ export function GuidedWeddingStudio({
                         );
                         updateEventsItems([...existing, item], undefined, true);
                       }}
-                      className={`min-h-[82px] rounded-2xl border p-3.5 text-left transition-colors flex flex-col justify-between ${
+                      className={`min-h-[82px] rounded-[10px] border p-3.5 text-left transition-colors flex flex-col justify-between ${
                         alreadyAdded
                           ? "border-[var(--ws-accent)]/50 bg-[var(--ws-accent-soft)]/50"
                           : "border-[var(--ws-border)] bg-[var(--ws-canvas)] hover:border-[var(--ws-primary)] hover:bg-[var(--ws-soft)]"
@@ -1161,7 +1161,7 @@ export function GuidedWeddingStudio({
                   return (
                     <div
                       key={item.id}
-                      className="rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 sm:p-5 space-y-4"
+                      className="rounded-[10px] border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 sm:p-5 space-y-4"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="min-w-0">
@@ -1563,7 +1563,7 @@ export function GuidedWeddingStudio({
                 })}
               </div>
             ) : (
-              <div className="rounded-2xl border border-dashed border-[var(--ws-border)] bg-[var(--ws-canvas)] p-6 text-center text-sm text-[var(--ws-text-secondary)]">
+              <div className="rounded-[10px] border border-dashed border-[var(--ws-border)] bg-[var(--ws-canvas)] p-6 text-center text-sm text-[var(--ws-text-secondary)]">
                 Belum ada acara dipilih. Ketuk salah satu kartu di atas seperti{" "}
                 <span className="font-semibold text-[var(--ws-text)]">Akad Nikah</span> atau{" "}
                 <span className="font-semibold text-[var(--ws-text)]">Resepsi</span>.
@@ -1679,7 +1679,7 @@ export function GuidedWeddingStudio({
                   return (
                     <article
                       key={entry.id}
-                      className={`rounded-2xl border p-4 flex flex-col justify-between gap-3 transition-colors ${
+                      className={`rounded-[10px] border p-4 flex flex-col justify-between gap-3 transition-colors ${
                         isUsed
                           ? "border-[var(--ws-primary)] bg-[var(--ws-soft)]"
                           : "border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)]"
@@ -1729,7 +1729,7 @@ export function GuidedWeddingStudio({
             ) : (
               <div className="space-y-3">
                 {confirmPack && (
-                  <div className="rounded-2xl border border-[var(--ws-accent)]/40 bg-[var(--ws-accent-soft)] p-4 space-y-2.5">
+                  <div className="rounded-[10px] border border-[var(--ws-accent)]/40 bg-[var(--ws-accent-soft)] p-4 space-y-2.5">
                     <p className="text-sm font-semibold text-[var(--ws-text)]">
                       Gunakan paket &ldquo;{confirmPack.name}&rdquo;?
                     </p>
@@ -1758,7 +1758,7 @@ export function GuidedWeddingStudio({
                   {COPY_PACKS.map((pack) => (
                     <article
                       key={pack.id}
-                      className="rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 flex flex-col justify-between gap-3"
+                      className="rounded-[10px] border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 flex flex-col justify-between gap-3"
                     >
                       <div className="space-y-1.5">
                         <h4 className="text-base font-semibold text-[var(--ws-text)]">{pack.name}</h4>
@@ -1788,7 +1788,7 @@ export function GuidedWeddingStudio({
             )}
 
             {/* Live Selected Copy Preview + Optional Manual Edit */}
-            <div className="rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-soft)]/70 p-4 space-y-3">
+            <div className="rounded-[10px] border border-[var(--ws-border-subtle)] bg-[var(--ws-soft)]/70 p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs font-semibold text-[var(--ws-text)]">
                   Tulisan yang tampil di undangan Anda
@@ -1821,13 +1821,13 @@ export function GuidedWeddingStudio({
                     )}
                   </div>
                   <p className="text-[var(--ws-text)] leading-relaxed line-clamp-3">
-                    {currentQuoteText || "Belum dipilih — ketuk salah satu kartu di atas."}
+                    {currentQuoteText || "Belum dipilih · ketuk salah satu kartu di atas."}
                   </p>
                 </div>
                 <div className="rounded-xl bg-[var(--ws-surface)] p-3 border border-[var(--ws-border-subtle)] space-y-1">
                   <p className="text-xs font-medium text-[var(--ws-text-muted)]">Ucapan Penutup</p>
                   <p className="text-[var(--ws-text)] leading-relaxed line-clamp-3">
-                    {currentClosingText || "Belum dipilih — pilih dari tab Penutup & Terima Kasih."}
+                    {currentClosingText || "Belum dipilih · pilih dari tab Penutup & Terima Kasih."}
                   </p>
                 </div>
               </div>
@@ -2060,7 +2060,7 @@ export function GuidedWeddingStudio({
 
             <div className="grid gap-4 grid-cols-1 sm:grid-cols-3">
               {/* Cover */}
-              <div className="rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-3.5 space-y-3">
+              <div className="rounded-[10px] border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-3.5 space-y-3">
                 <div className="aspect-[4/5] rounded-xl overflow-hidden bg-[var(--ws-soft)] flex items-center justify-center">
                   {doc.cover.image.trim() ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -2113,7 +2113,7 @@ export function GuidedWeddingStudio({
                 return (
                   <div
                     key={side}
-                    className="rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-3.5 space-y-3"
+                    className="rounded-[10px] border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-3.5 space-y-3"
                   >
                     <div className="aspect-[4/5] rounded-xl overflow-hidden bg-[var(--ws-soft)] flex items-center justify-center">
                       {person.photo.trim() ? (
@@ -2247,7 +2247,7 @@ export function GuidedWeddingStudio({
                 {storySection.props.items.map((st, idx) => (
                   <div
                     key={st.id}
-                    className="rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 space-y-3"
+                    className="rounded-[10px] border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 space-y-3"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-xs font-semibold text-[var(--accent-text)]">
@@ -2384,8 +2384,8 @@ export function GuidedWeddingStudio({
                 ))}
               </div>
             ) : (
-              <div className="rounded-2xl border border-dashed border-[var(--ws-border)] bg-[var(--ws-canvas)] p-6 text-center text-sm text-[var(--ws-text-secondary)]">
-                Belum ada cerita ditambahkan — Anda bisa melewatinya kapan saja.
+              <div className="rounded-[10px] border border-dashed border-[var(--ws-border)] bg-[var(--ws-canvas)] p-6 text-center text-sm text-[var(--ws-text-secondary)]">
+                Belum ada cerita ditambahkan · Anda bisa melewatinya kapan saja.
               </div>
             )}
           </div>
@@ -2405,7 +2405,7 @@ export function GuidedWeddingStudio({
 
             {/* RSVP & Wishes Visual Toggles */}
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 flex items-start justify-between gap-3 cursor-pointer">
+              <label className="rounded-[10px] border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 flex items-start justify-between gap-3 cursor-pointer">
                 <div className="space-y-1">
                   <p className="text-sm font-semibold text-[var(--ws-text)]">
                     Konfirmasi Kehadiran (RSVP)
@@ -2426,7 +2426,7 @@ export function GuidedWeddingStudio({
                 />
               </label>
 
-              <label className="rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 flex items-start justify-between gap-3 cursor-pointer">
+              <label className="rounded-[10px] border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 flex items-start justify-between gap-3 cursor-pointer">
                 <div className="space-y-1">
                   <p className="text-sm font-semibold text-[var(--ws-text)] inline-flex items-center gap-1.5">
                     <MessageSquareHeart size={15} className="text-[var(--accent-text)]" />
@@ -2450,7 +2450,7 @@ export function GuidedWeddingStudio({
             </div>
 
             {rsvpSection?.type === "rsvp" && rsvpSection.visible && (
-              <div className="rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 space-y-3">
+              <div className="rounded-[10px] border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 space-y-3">
                 <p className="text-xs font-semibold text-[var(--ws-text)]">
                   Catatan batas konfirmasi RSVP
                 </p>
@@ -2631,7 +2631,7 @@ export function GuidedWeddingStudio({
                   {giftSection.props.methods.map((m, idx) => (
                     <div
                       key={m.id}
-                      className="rounded-2xl border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 space-y-3"
+                      className="rounded-[10px] border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 space-y-3"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-sm font-semibold text-[var(--ws-text)]">
@@ -2899,7 +2899,7 @@ export function GuidedWeddingStudio({
           ) : (
             <span className="text-xs font-medium text-[var(--accent-text)] ml-auto inline-flex items-center gap-1.5">
               <Check size={14} aria-hidden="true" />
-              Isi selesai — lanjut ke Foto
+              Isi selesai · lanjut ke Foto
             </span>
           )}
         </div>

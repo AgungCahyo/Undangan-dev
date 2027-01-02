@@ -18,6 +18,13 @@ import { resolveTemplateDesignSystem } from "@/src/templates/registry";
 import { resolvePreviewImageUrl } from "@/src/lib/image-optimization";
 import type { PhotoEditorTarget } from "./PhotoEditorModal";
 import { getPhotoAdjustmentSummary } from "./builder-helpers";
+import {
+  AtelierBotanicalSprig,
+  AtelierCornerOrnament,
+  AtelierDivider,
+  AtelierPaperWash,
+  AtelierWreathMedallion,
+} from "@/src/components/atelier/AtelierOrnaments";
 
 interface BuilderPhotosStepProps {
   doc: InvitationDocumentV1;
@@ -85,19 +92,36 @@ export function BuilderPhotosStep({
 
   return (
     <div className="max-w-5xl mx-auto space-y-5 sm:space-y-8" data-testid="builder-photos-step">
-      <div className="space-y-1">
-        <h2 className="text-xl sm:text-3xl font-semibold tracking-[-0.02em] text-[var(--ws-text)]">
-          Foto Undangan
-        </h2>
-        <p className="text-sm text-[var(--ws-text-secondary)] max-w-2xl">
-          Ketuk foto untuk mengganti, memotong, atau mengatur posisi wajah.
-        </p>
+      <div className="ws-folio-panel relative overflow-hidden p-4 sm:p-6">
+        <AtelierPaperWash variant="linen" className="opacity-[0.22] mix-blend-multiply" />
+        <AtelierCornerOrnament
+          variant="fern"
+          position="tr"
+          className="w-16 sm:w-24 opacity-[0.16] pointer-events-none"
+        />
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1.5 max-w-2xl">
+            <p className="ws-kicker text-[var(--accent-text)]">Galeri &amp; Potret Mempelai</p>
+            <h2 className="font-display text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[var(--ws-text)]">
+              Foto Undangan
+            </h2>
+            <p className="text-sm text-[var(--ws-text-secondary)]">
+              Ketuk foto untuk mengganti, memotong, atau mengatur posisi wajah agar bingkai terlihat serasi.
+            </p>
+            <AtelierDivider variant="garland" className="max-w-[160px] opacity-55 -my-1" />
+          </div>
+          <AtelierBotanicalSprig
+            variant="eucalyptus"
+            className="hidden sm:block w-14 opacity-50 shrink-0"
+          />
+        </div>
       </div>
 
       {/* 1. Primary Couple & Cover Photos (3-col thumbnail strip on mobile) */}
-      <section className="space-y-2.5 sm:space-y-3.5">
+      <section className="space-y-2.5 sm:space-y-4">
         <div>
-          <h3 className="text-sm font-semibold text-[var(--ws-text)]">
+          <p className="ws-kicker text-[var(--accent-text)]">Sorotan Utama</p>
+          <h3 className="font-display text-lg sm:text-xl font-medium text-[var(--ws-text)]">
             Foto Utama
           </h3>
           <p className="hidden sm:block text-xs text-[var(--ws-text-muted)] mt-0.5">
@@ -105,10 +129,10 @@ export function BuilderPhotosStep({
           </p>
         </div>
 
-        <div className="grid gap-2 sm:gap-5 grid-cols-3">
+        <div className="grid gap-2.5 sm:gap-5 grid-cols-3">
           {/* Cover Photo */}
-          <div className="ws-card p-1.5 sm:p-4 space-y-1.5 sm:space-y-3 min-w-0">
-            <div className="aspect-[3/4] sm:aspect-[4/5] rounded-lg sm:rounded-xl overflow-hidden bg-[var(--ws-soft)] border border-[var(--ws-border-subtle)] flex items-center justify-center">
+          <div className="rounded-[18px] border border-[#dcc8ad] bg-[#fffcf6] p-1.5 sm:p-4 space-y-1.5 sm:space-y-3 min-w-0 shadow-[0_10px_24px_-20px_rgba(38,24,18,0.4)]">
+            <div className="aspect-[3/4] sm:aspect-[4/5] rounded-xl overflow-hidden bg-[#f4ebdc] border border-[#e6d6be] flex items-center justify-center">
               {doc.cover.image.trim() ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -127,10 +151,10 @@ export function BuilderPhotosStep({
                   className="h-full w-full"
                 />
               ) : (
-                <div className="px-4 text-center space-y-1.5">
-                  <ImagePlus size={22} className="mx-auto text-[var(--ws-text-muted)]" aria-hidden="true" />
-                  <p className="text-xs text-[var(--ws-text-muted)]">
-                    Foto sampul belum diunggah
+                <div className="px-3 text-center space-y-1.5">
+                  <AtelierWreathMedallion variant="crest" className="w-12 sm:w-14 mx-auto opacity-55" />
+                  <p className="text-[11px] sm:text-xs text-[var(--ws-text-muted)]">
+                    Belum diunggah
                   </p>
                 </div>
               )}
@@ -190,9 +214,9 @@ export function BuilderPhotosStep({
             return (
               <div
                 key={side}
-                className="ws-card p-1.5 sm:p-4 space-y-1.5 sm:space-y-3 min-w-0"
+                className="rounded-[18px] border border-[#dcc8ad] bg-[#fffcf6] p-1.5 sm:p-4 space-y-1.5 sm:space-y-3 min-w-0 shadow-[0_10px_24px_-20px_rgba(38,24,18,0.4)]"
               >
-                <div className="aspect-[3/4] sm:aspect-[4/5] rounded-lg sm:rounded-xl overflow-hidden bg-[var(--ws-soft)] border border-[var(--ws-border-subtle)] flex items-center justify-center">
+                <div className="aspect-[3/4] sm:aspect-[4/5] rounded-xl overflow-hidden bg-[#f4ebdc] border border-[#e6d6be] flex items-center justify-center">
                   {person.photo.trim() ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -211,10 +235,10 @@ export function BuilderPhotosStep({
                       className="h-full w-full"
                     />
                   ) : (
-                    <div className="px-4 text-center space-y-1.5">
-                      <ImagePlus size={22} className="mx-auto text-[var(--ws-text-muted)]" aria-hidden="true" />
-                      <p className="text-xs text-[var(--ws-text-muted)]">
-                        Foto belum diunggah
+                    <div className="px-3 text-center space-y-1.5">
+                      <AtelierWreathMedallion variant="crest" className="w-12 sm:w-14 mx-auto opacity-55" />
+                      <p className="text-[11px] sm:text-xs text-[var(--ws-text-muted)]">
+                        Belum diunggah
                       </p>
                     </div>
                   )}
@@ -269,9 +293,10 @@ export function BuilderPhotosStep({
 
       {/* 2. Optional Image Break / Banner Photos */}
       {imageBreakSections.length > 0 && (
-        <section className="space-y-3.5 border-t border-[var(--ws-border-subtle)] pt-6">
+        <section className="space-y-3.5 border-t border-[#dfd0b8] pt-6">
           <div>
-            <h3 className="text-sm font-semibold text-[var(--ws-text)]">
+            <p className="ws-kicker text-[var(--accent-text)]">Jeda Editorial</p>
+            <h3 className="font-display text-lg sm:text-xl font-medium text-[var(--ws-text)]">
               Foto Jeda / Banner
             </h3>
             <p className="text-xs text-[var(--ws-text-muted)] mt-0.5">
@@ -285,9 +310,9 @@ export function BuilderPhotosStep({
               return (
                 <div
                   key={sec.id}
-                  className="ws-card p-2.5 sm:p-4 space-y-2.5 sm:space-y-3 min-w-0"
+                  className="rounded-[18px] border border-[#dcc8ad] bg-[#fffcf6] p-2.5 sm:p-4 space-y-2.5 sm:space-y-3 min-w-0 shadow-[0_10px_24px_-20px_rgba(38,24,18,0.4)]"
                 >
-                  <div className="aspect-[16/9] rounded-lg sm:rounded-xl overflow-hidden bg-[var(--ws-soft)] border border-[var(--ws-border-subtle)] flex items-center justify-center">
+                  <div className="aspect-[16/9] rounded-xl overflow-hidden bg-[#f4ebdc] border border-[#e6d6be] flex items-center justify-center">
                     {sec.props.image.trim() ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
@@ -415,10 +440,11 @@ export function BuilderPhotosStep({
       )}
 
       {/* 3. Gallery Photos (Centralized: enable, add, caption, reorder, adjust, layout, remove) */}
-      <section className="space-y-4 border-t border-[var(--ws-border-subtle)] pt-6">
+      <section className="space-y-4 border-t border-[#dfd0b8] pt-6">
         {!gallerySection || gallerySection.type !== "gallery" ? (
-          <div className="rounded-[10px] border border-dashed border-[var(--ws-border)] bg-[var(--ws-surface)] p-6 text-center space-y-3">
-            <h3 className="text-xl font-semibold text-[var(--ws-text)]">Galeri Foto</h3>
+          <div className="rounded-[20px] border border-dashed border-[#d4bfa2] bg-[#fffcf6] p-6 text-center space-y-3">
+            <AtelierWreathMedallion variant="heritage" className="w-14 mx-auto opacity-60" />
+            <h3 className="font-display text-xl font-medium text-[var(--ws-text)]">Galeri Foto</h3>
             <p className="text-xs text-[var(--ws-text-secondary)] max-w-md mx-auto">
               Template ini belum mengaktifkan bagian galeri. Anda dapat mengaktifkannya kapan saja
               untuk menampilkan foto pre-wedding Anda.
@@ -427,7 +453,7 @@ export function BuilderPhotosStep({
               <button
                 type="button"
                 onClick={activateGallerySection}
-                className="ws-btn-primary !min-h-[44px] !px-5 !text-xs"
+                className="ws-btn-primary !min-h-[44px] !px-5 !text-xs !rounded-full"
               >
                 <ImagePlus size={14} aria-hidden="true" />
                 Aktifkan Galeri Foto
@@ -438,7 +464,8 @@ export function BuilderPhotosStep({
           <>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-semibold text-[var(--ws-text)]">
+                <p className="ws-kicker text-[var(--accent-text)]">Koleksi Kenangan</p>
+                <h3 className="font-display text-lg sm:text-xl font-medium text-[var(--ws-text)]">
                   Galeri Foto ({gallerySection.props.items.length})
                 </h3>
                 <p className="text-xs text-[var(--ws-text-muted)] mt-0.5">
@@ -463,7 +490,7 @@ export function BuilderPhotosStep({
                       ]);
                     })
                   }
-                  className="ws-btn-primary !min-h-[44px] !px-4 !text-xs"
+                  className="ws-btn-primary !min-h-[44px] !px-5 !text-xs !rounded-full"
                 >
                   <ImagePlus size={14} aria-hidden="true" />
                   Tambah Foto
@@ -471,7 +498,7 @@ export function BuilderPhotosStep({
               )}
             </div>
 
-            <label className="rounded-[10px] flex items-start justify-between gap-3 border border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] px-3.5 sm:px-4 py-3 cursor-pointer min-h-[48px]">
+            <label className="rounded-[16px] flex items-start justify-between gap-3 border border-[#dcc8ad] bg-[#fffcf6] px-4 py-3 cursor-pointer min-h-[48px]">
               <div className="min-w-0">
                 <span className="block text-sm sm:text-xs font-semibold text-[var(--ws-text)]">
                   Tampilkan galeri foto
@@ -500,9 +527,9 @@ export function BuilderPhotosStep({
               {gallerySection.props.items.map((item, idx) => (
                 <div
                   key={String(item.id)}
-                  className="ws-card p-2 sm:p-3 space-y-2 sm:space-y-2.5 min-w-0"
+                  className="rounded-[18px] border border-[#dcc8ad] bg-[#fffcf6] p-2 sm:p-3 space-y-2 sm:space-y-2.5 min-w-0 shadow-[0_10px_24px_-20px_rgba(38,24,18,0.4)]"
                 >
-                  <div className="aspect-square rounded-lg sm:rounded-xl overflow-hidden bg-[var(--ws-soft)] border border-[var(--ws-border-subtle)] flex items-center justify-center">
+                  <div className="aspect-square rounded-xl overflow-hidden bg-[#f4ebdc] border border-[#e6d6be] flex items-center justify-center">
                     {item.src.trim() ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
@@ -521,9 +548,9 @@ export function BuilderPhotosStep({
                         className="h-full w-full"
                       />
                     ) : (
-                      <div className="px-4 text-center space-y-1">
-                        <ImagePlus size={20} className="mx-auto text-[var(--text-tertiary)]" aria-hidden="true" />
-                        <p className="font-body text-xs text-[var(--text-tertiary)]">
+                      <div className="px-4 text-center space-y-1.5">
+                        <AtelierWreathMedallion variant="crest" className="w-12 mx-auto opacity-55" />
+                        <p className="font-body text-xs text-[var(--ws-text-muted)]">
                           Foto belum dipilih
                         </p>
                       </div>
@@ -671,8 +698,8 @@ export function BuilderPhotosStep({
             </div>
 
             {!hideLayoutPicker && galleryLayouts.length > 1 && (
-              <div className="space-y-2 border-t border-[var(--ws-border-subtle)] pt-4">
-                <p className="text-xs font-semibold text-[var(--ws-text)]">
+              <div className="space-y-2.5 border-t border-[#dfd0b8] pt-4">
+                <p className="ws-kicker text-[var(--accent-text)]">
                   Susunan Galeri
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -702,10 +729,10 @@ export function BuilderPhotosStep({
                             ),
                           }))
                         }
-                        className={`min-h-[44px] sm:min-h-[40px] px-3.5 py-2 rounded-xl border text-xs transition-colors ${
+                        className={`min-h-[44px] sm:min-h-[40px] px-4 py-2 rounded-full border text-xs transition-colors ${
                           active
-                            ? "border-[var(--ws-primary)] bg-[var(--ws-primary)] text-white font-semibold"
-                            : "border-[var(--ws-border)] bg-[var(--ws-surface)] text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)]"
+                            ? "border-[#5c1f24] bg-[#5c1f24] text-[#fffaf2] font-semibold shadow-sm"
+                            : "border-[#d6c2a5] bg-[#fffcf6] text-[var(--ws-text-secondary)] hover:bg-[#f7efe1]"
                         }`}
                       >
                         {opt.label}

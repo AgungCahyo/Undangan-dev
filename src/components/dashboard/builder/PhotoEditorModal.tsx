@@ -281,7 +281,7 @@ export function PhotoEditorModal({
       presentation="fullscreen"
       enableDrag={false}
       ariaLabel={`Atur foto: ${target.label}`}
-      panelClassName="bg-[var(--ws-surface)] sm:!max-w-3xl"
+      panelClassName="bg-[#fbf5ea] sm:!max-w-3xl"
       bodyClassName="p-4 sm:p-6"
       footer={
         <>

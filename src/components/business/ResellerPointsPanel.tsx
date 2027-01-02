@@ -398,7 +398,7 @@ export function ResellerPointsPanel({
           </p>
           <p className="text-2xl sm:text-[28px] font-semibold tracking-[-0.02em] text-[var(--ws-primary)] tabular-nums">
             {loading && !snapshot ? (
-              <span className="inline-block h-8 w-24 rounded-md bg-[var(--ws-soft)] animate-pulse align-middle" />
+              <span className="inline-block h-8 w-24 rounded-md kn-skeleton bg-[#e6d6be] align-middle" />
             ) : (
               formatPoints(availablePoints)
             )}
@@ -412,7 +412,7 @@ export function ResellerPointsPanel({
           <p className="text-xs font-medium text-[var(--ws-text-muted)]">KalaPoin tertahan</p>
           <p className="text-2xl sm:text-[28px] font-semibold tracking-[-0.02em] text-[var(--ws-text)] tabular-nums">
             {loading && !snapshot ? (
-              <span className="inline-block h-8 w-20 rounded-md bg-[var(--ws-soft)] animate-pulse align-middle" />
+              <span className="inline-block h-8 w-20 rounded-md kn-skeleton bg-[#e6d6be] align-middle" />
             ) : (
               formatPoints(reservedPoints)
             )}

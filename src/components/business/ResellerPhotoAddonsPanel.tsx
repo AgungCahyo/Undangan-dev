@@ -288,7 +288,7 @@ export function ResellerPhotoAddonsPanel({
                   PhotoBooth
                 </p>
                 {loading ? (
-                  <span className="inline-block h-4 w-16 rounded bg-[var(--ws-soft)] animate-pulse" />
+                  <span className="inline-block h-4 w-16 rounded kn-skeleton bg-[#e6d6be]" />
                 ) : (
                   <StatusText
                     tone={entitlements?.photoBooth ? "success" : "neutral"}
@@ -302,7 +302,7 @@ export function ResellerPhotoAddonsPanel({
                   PhotoWall
                 </p>
                 {loading ? (
-                  <span className="inline-block h-4 w-16 rounded bg-[var(--ws-soft)] animate-pulse" />
+                  <span className="inline-block h-4 w-16 rounded kn-skeleton bg-[#e6d6be]" />
                 ) : (
                   <StatusText
                     tone={entitlements?.photoWall ? "success" : "neutral"}

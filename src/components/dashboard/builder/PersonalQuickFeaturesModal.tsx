@@ -76,15 +76,15 @@ function SimpleToggleRow({
   return (
     <div
       data-testid={testId}
-      className="flex items-start justify-between gap-3 rounded-[10px] border border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] p-3.5"
+      className="flex items-start justify-between gap-3 rounded-[16px] border border-[#dcc8ad] bg-[#fffcf6] p-3.5"
     >
       <div className="flex items-start gap-2.5 min-w-0">
         <span
           aria-hidden="true"
-          className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border ${
+          className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border ${
             enabled
-              ? "border-[var(--ws-accent)]/40 bg-[var(--ws-accent-soft)] text-[var(--accent-text)]"
-              : "border-[var(--ws-border-subtle)] bg-[var(--ws-soft)] text-[var(--ws-text-muted)]"
+              ? "border-[#b7cdbf] bg-[#f2f6f3] text-[#193229]"
+              : "border-[#dcc8ad] bg-[#f7efe1] text-[var(--ws-text-muted)]"
           }`}
         >
           {icon}
@@ -107,10 +107,10 @@ function SimpleToggleRow({
         data-testid={`${testId}-toggle`}
         disabled={disabled}
         onClick={() => onToggle(!enabled)}
-        className={`shrink-0 min-h-[44px] sm:min-h-[38px] min-w-[78px] px-3 rounded-xl inline-flex items-center justify-center gap-1 border text-xs font-semibold whitespace-nowrap transition-colors ${
+        className={`shrink-0 min-h-[44px] sm:min-h-[38px] min-w-[78px] px-3 rounded-full inline-flex items-center justify-center gap-1 border text-xs font-semibold whitespace-nowrap transition-colors ${
           enabled
-            ? "border-[var(--ws-primary)] bg-[var(--ws-primary)] text-white"
-            : "border-[var(--ws-border)] bg-[var(--ws-canvas)] text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)]"
+            ? "border-[#193229] bg-[#193229] text-[#f4efe4]"
+            : "border-[#d6c2a5] bg-[#faf4ea] text-[var(--ws-text-secondary)] hover:bg-[#f2e8d8]"
         } disabled:opacity-45`}
       >
         {enabled ? (
@@ -450,7 +450,7 @@ export function PersonalQuickFeaturesModal({
       initialSnap="expanded"
       ariaLabel="Ubah lagu dan fitur undangan"
       testId="personal-quick-features-modal"
-      panelClassName="bg-[var(--ws-canvas)]"
+      panelClassName="bg-[#fbf5ea]"
       bodyClassName="space-y-4 !px-4 sm:!px-5 !py-4"
       footer={
         <button
@@ -464,16 +464,16 @@ export function PersonalQuickFeaturesModal({
     >
           <section
             data-testid="quick-feature-music"
-            className="rounded-[10px] border border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] overflow-hidden"
+            className="rounded-[16px] border border-[#dcc8ad] bg-[#fffcf6] overflow-hidden"
           >
             <div className="p-3.5 flex items-start justify-between gap-3">
               <div className="flex items-start gap-2.5 min-w-0">
                 <span
                   aria-hidden="true"
-                  className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border ${
+                  className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border ${
                     isMusicEnabled
-                      ? "border-[var(--ws-accent)]/40 bg-[var(--ws-accent-soft)] text-[var(--accent-text)]"
-                      : "border-[var(--ws-border-subtle)] bg-[var(--ws-soft)] text-[var(--ws-text-muted)]"
+                      ? "border-[#b7cdbf] bg-[#f2f6f3] text-[#193229]"
+                      : "border-[#dcc8ad] bg-[#f7efe1] text-[var(--ws-text-muted)]"
                   }`}
                 >
                   <Music size={15} />
@@ -497,10 +497,10 @@ export function PersonalQuickFeaturesModal({
                 data-testid="quick-feature-music-toggle"
                 disabled={!canEdit}
                 onClick={() => handleToggleMusic(!isMusicEnabled)}
-                className={`shrink-0 min-h-[44px] sm:min-h-[38px] min-w-[78px] px-3 rounded-xl inline-flex items-center justify-center gap-1 border text-xs font-semibold whitespace-nowrap transition-colors ${
+                className={`shrink-0 min-h-[44px] sm:min-h-[38px] min-w-[78px] px-3 rounded-full inline-flex items-center justify-center gap-1 border text-xs font-semibold whitespace-nowrap transition-colors ${
                   isMusicEnabled
-                    ? "border-[var(--ws-primary)] bg-[var(--ws-primary)] text-white"
-                    : "border-[var(--ws-border)] bg-[var(--ws-canvas)] text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)]"
+                    ? "border-[#193229] bg-[#193229] text-[#f4efe4]"
+                    : "border-[#d6c2a5] bg-[#faf4ea] text-[var(--ws-text-secondary)] hover:bg-[#f2e8d8]"
                 } disabled:opacity-45`}
               >
                 {isMusicEnabled ? (
@@ -515,14 +515,14 @@ export function PersonalQuickFeaturesModal({
             </div>
 
             {isMusicEnabled && (
-              <div className="border-t border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)]/70 p-3.5 space-y-3">
-                <div className="inline-flex rounded-xl bg-[var(--ws-soft)] p-1">
+              <div className="border-t border-[#e5d5bd] bg-[#faf4ea]/75 p-3.5 space-y-3">
+                <div className="inline-flex rounded-full bg-[#efe4d2] p-1">
                   <button
                     type="button"
                     onClick={() => setMusicSourceTab("library")}
-                    className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-lg text-xs transition-colors ${
+                    className={`min-h-[44px] sm:min-h-[34px] px-3.5 rounded-full text-xs transition-colors ${
                       musicSourceTab === "library"
-                        ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
+                        ? "bg-[#5c1f24] text-[#fffaf2] font-semibold shadow-sm"
                         : "text-[var(--ws-text-secondary)]"
                     }`}
                   >
@@ -531,9 +531,9 @@ export function PersonalQuickFeaturesModal({
                   <button
                     type="button"
                     onClick={() => setMusicSourceTab("upload")}
-                    className={`min-h-[44px] sm:min-h-[34px] px-3 rounded-lg text-xs transition-colors ${
+                    className={`min-h-[44px] sm:min-h-[34px] px-3.5 rounded-full text-xs transition-colors ${
                       musicSourceTab === "upload"
-                        ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
+                        ? "bg-[#5c1f24] text-[#fffaf2] font-semibold shadow-sm"
                         : "text-[var(--ws-text-secondary)]"
                     }`}
                   >

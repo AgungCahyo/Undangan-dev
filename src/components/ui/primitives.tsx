@@ -20,7 +20,9 @@ import {
   X,
 } from "lucide-react";
 import {
+  AtelierCornerOrnament,
   AtelierDivider,
+  AtelierPaperWash,
   AtelierWreathMedallion,
 } from "@/src/components/atelier/AtelierOrnaments";
 import {
@@ -883,12 +885,12 @@ export function PaginationBar({
   );
 }
 
-/* ── Subtle Table / List Loading Skeleton with Shimmer ── */
+/* ── Atelier Cotton-Vellum Loading Skeletons ── */
 export function SkeletonBox({ className = "" }: { className?: string }) {
   return (
     <div
       aria-hidden="true"
-      className={`kn-skeleton bg-[var(--bg-secondary)] border border-[var(--border-subtle)] ${className}`}
+      className={`kn-skeleton bg-[#eadcc6] border border-[#dccab0]/60 ${className}`}
     />
   );
 }
@@ -904,13 +906,13 @@ export function SummaryStripSkeleton({ cols = 3 }: { cols?: 2 | 3 | 4 }) {
     <div
       aria-busy="true"
       aria-label="Memuat ringkasan"
-      className={`grid grid-cols-2 ${gridCols} gap-3`}
+      className={`ws-folio-strip p-4 sm:p-5 grid grid-cols-2 ${gridCols} gap-4 divide-y sm:divide-y-0 sm:divide-x divide-[#e5d6c1]`}
     >
       {Array.from({ length: cols }).map((_, i) => (
-        <div key={i} className="ws-card px-4 py-4 space-y-2.5">
-          <div className="h-3 w-20 rounded kn-skeleton bg-[var(--bg-secondary)]" />
-          <div className="h-7 w-16 rounded-md kn-skeleton bg-[var(--muted)]" />
-          <div className="h-2.5 w-28 rounded kn-skeleton bg-[var(--bg-secondary)]" />
+        <div key={i} className={`space-y-2 ${i > 0 ? "pt-3 sm:pt-0 sm:pl-4" : ""}`}>
+          <div className="h-2.5 w-16 rounded-full kn-skeleton bg-[#e6d6be]" />
+          <div className="h-8 w-14 rounded-lg kn-skeleton bg-[#dcc6a6]" />
+          <div className="hidden sm:block h-2.5 w-24 rounded-full kn-skeleton bg-[#ede0cc]" />
         </div>
       ))}
     </div>
@@ -922,18 +924,20 @@ export function ListCardsSkeleton({ cards = 3 }: { cards?: number }) {
     <div
       aria-busy="true"
       aria-label="Memuat daftar"
-      className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
+      className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
     >
       {Array.from({ length: cards }).map((_, i) => (
-        <div key={i} className="ws-card overflow-hidden">
-          <div className="aspect-[16/10] kn-skeleton bg-[var(--bg-secondary)]" />
-          <div className="p-5 space-y-3">
-            <div className="h-3 w-20 rounded kn-skeleton bg-[var(--bg-secondary)]" />
-            <div className="h-5 w-2/3 rounded kn-skeleton bg-[var(--muted)]" />
-            <div className="h-3 w-1/2 rounded kn-skeleton bg-[var(--bg-secondary)]" />
-            <div className="pt-3 border-t border-[var(--border-subtle)] flex gap-2">
-              <div className="h-9 flex-1 rounded-[10px] kn-skeleton bg-[var(--muted)]" />
-              <div className="h-9 w-24 rounded-[10px] kn-skeleton bg-[var(--bg-secondary)]" />
+        <div key={i} className="rounded-[20px] bg-[#fffcf6] border border-[#dccab0] overflow-hidden p-3 space-y-3.5 shadow-[0_12px_28px_-22px_rgba(32,20,18,0.22)]">
+          <div className="rounded-[13px] bg-[#f4ebdc] p-1.5 border border-[#dfd0b8]">
+            <div className="aspect-[16/10] rounded-[9px] kn-skeleton bg-[#e6d6be]" />
+          </div>
+          <div className="px-1.5 pb-1.5 space-y-2.5">
+            <div className="h-2.5 w-20 rounded-full kn-skeleton bg-[#e6d6be]" />
+            <div className="h-5 w-3/4 rounded-md kn-skeleton bg-[#d8c19f]" />
+            <div className="h-3 w-1/2 rounded-full kn-skeleton bg-[#ede0cc]" />
+            <div className="pt-3 border-t border-[#e7d9c4] flex gap-2">
+              <div className="h-10 flex-1 rounded-full kn-skeleton bg-[#d8c19f]" />
+              <div className="h-10 w-24 rounded-full kn-skeleton bg-[#eadcc6]" />
             </div>
           </div>
         </div>
@@ -947,19 +951,19 @@ export function TableSkeleton({ rows = 5, cols = 4 }: { rows?: number; cols?: nu
     <div
       aria-busy="true"
       aria-label="Memuat tabel"
-      className="ws-card overflow-hidden divide-y divide-[var(--border-subtle)]"
+      className="rounded-[20px] bg-[#fffcf6] border border-[#dccab0] overflow-hidden divide-y divide-[#e7d9c4] shadow-[0_12px_28px_-22px_rgba(32,20,18,0.2)]"
     >
-      <div className="px-4 py-3 bg-[var(--bg-secondary)]/60 flex items-center gap-4">
+      <div className="px-5 py-3.5 bg-[#f5ecdd] flex items-center gap-4">
         {Array.from({ length: cols }).map((_, i) => (
-          <div key={i} className="h-3 flex-1 rounded kn-skeleton bg-[var(--muted)]" />
+          <div key={i} className="h-3 flex-1 rounded-full kn-skeleton bg-[#dcc6a6]" />
         ))}
       </div>
       {Array.from({ length: rows }).map((_, rowIdx) => (
-        <div key={rowIdx} className="px-4 py-3.5 flex items-center gap-4">
+        <div key={rowIdx} className="px-5 py-4 flex items-center gap-4">
           {Array.from({ length: cols }).map((_, colIdx) => (
             <div
               key={colIdx}
-              className={`h-3.5 flex-1 rounded kn-skeleton ${colIdx === 0 ? "bg-[var(--muted)]" : "bg-[var(--bg-secondary)]"}`}
+              className={`h-3.5 flex-1 rounded-full kn-skeleton ${colIdx === 0 ? "bg-[#dcc6a6]" : "bg-[#ede0cc]"}`}
             />
           ))}
         </div>
@@ -975,50 +979,112 @@ export function WorkspacePageSkeleton({
 }) {
   return (
     <div
-      className="kn-workspace min-h-screen md:pl-[252px]"
+      className="kn-workspace relative min-h-screen bg-[var(--ws-canvas)] md:pl-[256px]"
       aria-busy="true"
       aria-label="Memuat halaman"
     >
-      <div className="hidden md:flex md:fixed md:inset-y-0 md:left-0 md:w-[252px] flex-col bg-[#193229] border-r border-[#27473b] p-5 gap-6">
-        <div className="space-y-2">
-          <div className="h-7 w-32 rounded-md kn-skeleton bg-white/10" />
-          <div className="h-3 w-20 rounded-md kn-skeleton bg-white/5" />
+      {/* Desktop Atelier Bookbinding Spine Skeleton */}
+      <div className="hidden md:flex md:fixed md:inset-y-0 md:left-0 md:w-[256px] flex-col bg-[#193229] border-r border-[#e8c67c]/20 p-5 gap-6 overflow-hidden">
+        <AtelierCornerOrnament variant="deco" position="tl" className="w-16 opacity-[0.16]" />
+        <div className="relative z-10 space-y-2.5 pt-1">
+          <div className="flex items-center gap-2.5">
+            <div className="h-8 w-8 rounded-lg kn-skeleton bg-[#e8c67c]/25" />
+            <div className="h-6 w-28 rounded-md kn-skeleton bg-white/15" />
+          </div>
+          <div className="h-2.5 w-24 rounded-full kn-skeleton bg-[#e8c67c]/20" />
         </div>
-        <div className="space-y-2.5 flex-1">
-          <div className="h-11 w-full rounded-full kn-skeleton bg-white/15" />
-          <div className="h-11 w-full rounded-full kn-skeleton bg-white/5" />
-          <div className="h-11 w-full rounded-full kn-skeleton bg-white/5" />
-          <div className="h-11 w-full rounded-full kn-skeleton bg-white/5" />
+        <AtelierDivider variant="ribbon" tone="light" widthClass="w-16" className="relative z-10 opacity-45" />
+        <div className="relative z-10 space-y-2.5 flex-1">
+          <div className="h-11 w-full rounded-full kn-skeleton bg-[#e8c67c]/18 border border-[#e8c67c]/20" />
+          <div className="h-11 w-full rounded-full kn-skeleton bg-white/[0.06]" />
+          <div className="h-11 w-full rounded-full kn-skeleton bg-white/[0.06]" />
+          <div className="h-11 w-full rounded-full kn-skeleton bg-white/[0.06]" />
+        </div>
+        <div className="relative z-10 pt-3 border-t border-[#e8c67c]/15 flex items-center gap-3">
+          <div className="h-10 w-10 rounded-full kn-skeleton bg-[#e8c67c]/25 shrink-0" />
+          <div className="space-y-1.5 flex-1 min-w-0">
+            <div className="h-3 w-24 rounded-full kn-skeleton bg-white/15" />
+            <div className="h-2.5 w-32 rounded-full kn-skeleton bg-white/10" />
+          </div>
         </div>
       </div>
-      <div className="md:hidden h-14 border-b border-[#27473b] bg-[#193229] px-4 flex items-center justify-between">
-        <div className="h-5 w-24 rounded-md kn-skeleton bg-white/15" />
-        <div className="h-9 w-14 rounded-full kn-skeleton bg-white/15" />
-      </div>
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
-        <div className="space-y-2">
-          <div className="h-7 w-56 max-w-full rounded-lg kn-skeleton bg-[var(--ws-soft)]" />
-          <div className="h-4 w-80 max-w-full rounded-md kn-skeleton bg-[var(--ws-border-subtle)]" />
+
+      {/* Mobile Slim Top Bar Skeleton */}
+      <div className="md:hidden h-14 border-b border-[#e8c67c]/20 bg-[#193229] px-4 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <div className="h-6 w-6 rounded-md kn-skeleton bg-[#e8c67c]/25" />
+          <div className="h-5 w-24 rounded-md kn-skeleton bg-white/15" />
         </div>
-        <SummaryStripSkeleton cols={4} />
+        <div className="h-9 w-9 rounded-full kn-skeleton bg-[#e8c67c]/25" />
+      </div>
+
+      {/* Main Content Atelier Folio Skeleton */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-28 md:pb-10 space-y-6">
+        {/* Folio Hero Skeleton */}
+        <div className="ws-folio-panel relative overflow-hidden p-5 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <AtelierPaperWash variant="vellum" className="opacity-[0.18] mix-blend-multiply" />
+          <AtelierCornerOrnament variant="ukiran" position="tr" className="w-24 sm:w-28 opacity-[0.12]" />
+          <div className="relative z-10 space-y-3 flex-1 min-w-0">
+            <div className="h-3 w-28 rounded-full kn-skeleton bg-[#dcc6a6]" />
+            <div className="h-9 w-64 max-w-full rounded-lg kn-skeleton bg-[#d5bc98]" />
+            <div className="h-4 w-96 max-w-full rounded-full kn-skeleton bg-[#e6d6be]" />
+            <div className="pt-1 flex flex-wrap gap-2.5">
+              <div className="h-11 w-36 rounded-full kn-skeleton bg-[#5c1f24]/25" />
+              <div className="h-11 w-24 rounded-full kn-skeleton bg-[#e6d6be]" />
+            </div>
+          </div>
+          <div className="hidden lg:flex relative z-10 items-center justify-center w-36 h-36 rounded-[18px] bg-[#faf2e4] border border-[#d6c2a5] shrink-0">
+            <AtelierWreathMedallion variant="crest" className="w-24 opacity-40">
+              <div className="h-8 w-8 rounded-full kn-skeleton bg-[#dcc6a6]" />
+            </AtelierWreathMedallion>
+          </div>
+        </div>
+
+        {variant !== "flow" && (
+          <SummaryStripSkeleton cols={3} />
+        )}
+
+        <AtelierDivider variant="filigree" className="opacity-45" />
+
         {variant === "cards" ? (
           <ListCardsSkeleton cards={3} />
         ) : variant === "table" ? (
           <TableSkeleton rows={5} cols={4} />
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-6">
-            <div className="ws-card h-80 p-6 space-y-4">
-              <div className="h-4 w-40 rounded kn-skeleton bg-[var(--ws-soft)]" />
-              <div className="h-24 w-full rounded-xl kn-skeleton bg-[var(--ws-canvas)]" />
-              <div className="h-24 w-full rounded-xl kn-skeleton bg-[var(--ws-canvas)]" />
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-6">
+            <div className="ws-folio-panel relative overflow-hidden p-5 sm:p-7 space-y-5">
+              <AtelierPaperWash variant="cotton" className="opacity-[0.16] mix-blend-multiply" />
+              <div className="relative z-10 space-y-5">
+                <div className="flex gap-2 overflow-hidden">
+                  <div className="h-10 w-24 rounded-full kn-skeleton bg-[#5c1f24]/20 shrink-0" />
+                  <div className="h-10 w-24 rounded-full kn-skeleton bg-[#eadcc6] shrink-0" />
+                  <div className="h-10 w-20 rounded-full kn-skeleton bg-[#eadcc6] shrink-0" />
+                </div>
+                <div className="h-7 w-52 rounded-lg kn-skeleton bg-[#d8c19f]" />
+                <div className="h-24 w-full rounded-[16px] kn-skeleton bg-[#efe3d0]" />
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div className="h-32 w-full rounded-[14px] kn-skeleton bg-[#f4ebdc]" />
+                  <div className="h-32 w-full rounded-[14px] kn-skeleton bg-[#f4ebdc]" />
+                </div>
+              </div>
             </div>
-            <div className="ws-card h-64 p-6 space-y-4">
-              <div className="h-4 w-32 rounded kn-skeleton bg-[var(--ws-soft)]" />
-              <div className="h-10 w-full rounded-lg kn-skeleton bg-[var(--ws-canvas)]" />
-              <div className="h-10 w-full rounded-lg kn-skeleton bg-[var(--ws-soft)]" />
+            <div className="hidden lg:block ws-folio-panel p-4 space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="h-8 w-28 rounded-full kn-skeleton bg-[#eadcc6]" />
+                <div className="h-4 w-16 rounded-full kn-skeleton bg-[#e6d6be]" />
+              </div>
+              <div className="aspect-[9/15] w-full rounded-[16px] kn-skeleton bg-[#ede0cc]" />
             </div>
           </div>
         )}
+      </div>
+
+      {/* Mobile Bottom Nav Bar Skeleton */}
+      <div className="md:hidden fixed inset-x-3 bottom-2.5 h-14 rounded-[20px] border border-[#d6c2a5] bg-[#faf3e8]/95 px-4 grid grid-cols-4 items-center gap-3 shadow-[0_14px_30px_-14px_rgba(32,20,18,0.28)]">
+        <div className="h-8 rounded-full kn-skeleton bg-[#e6d6be]" />
+        <div className="h-8 rounded-full kn-skeleton bg-[#f2e8d7]" />
+        <div className="h-8 rounded-full kn-skeleton bg-[#f2e8d7]" />
+        <div className="h-8 rounded-full kn-skeleton bg-[#f2e8d7]" />
       </div>
     </div>
   );
@@ -1027,17 +1093,17 @@ export function WorkspacePageSkeleton({
 export function LoadingRows({ rows = 4 }: { rows?: number }) {
   return (
     <div
-      className="rounded-[12px] divide-y divide-[var(--border-subtle)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
+      className="rounded-[18px] divide-y divide-[#e7d9c4] border border-[#dccab0] bg-[#fffcf6] shadow-[0_10px_24px_-20px_rgba(32,20,18,0.2)]"
       aria-busy="true"
       aria-label="Memuat data"
     >
       {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className="px-4 py-3.5 flex items-center justify-between gap-4">
+        <div key={i} className="px-5 py-4 flex items-center justify-between gap-4">
           <div className="space-y-2 flex-1">
-            <div className="h-3.5 w-1/3 rounded kn-skeleton bg-[var(--muted)]" />
-            <div className="h-2.5 w-1/2 rounded kn-skeleton bg-[var(--bg-secondary)]" />
+            <div className="h-3.5 w-1/3 rounded-full kn-skeleton bg-[#dcc6a6]" />
+            <div className="h-2.5 w-1/2 rounded-full kn-skeleton bg-[#ede0cc]" />
           </div>
-          <div className="h-7 w-20 rounded-lg kn-skeleton bg-[var(--muted)] shrink-0" />
+          <div className="h-8 w-20 rounded-full kn-skeleton bg-[#e6d6be] shrink-0" />
         </div>
       ))}
     </div>

@@ -1146,7 +1146,7 @@ body {
     background: linear-gradient(
       90deg,
       transparent 0%,
-      rgba(255, 255, 255, 0.42) 50%,
+      rgba(255, 250, 238, 0.58) 50%,
       transparent 100%
     );
     animation: kn-shimmer 1.6s ease-in-out infinite;

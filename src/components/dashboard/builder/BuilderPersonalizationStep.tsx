@@ -46,6 +46,12 @@ import {
 } from "@/src/lib/media-library-cache";
 import { formatIndonesianDisplayDate } from "./builder-helpers";
 import { BuilderPhotoboothPreview } from "./BuilderPhotoboothPreview";
+import {
+  AtelierCornerOrnament,
+  AtelierDivider,
+  AtelierPaperWash,
+  AtelierSpecimenStamp,
+} from "@/src/components/atelier/AtelierOrnaments";
 
 interface UploadedAudioAsset {
   id: string;
@@ -101,10 +107,10 @@ function LayoutVariantPicker<T extends string>({
               disabled={disabled}
               aria-pressed={active}
               onClick={() => onChange(opt.value)}
-              className={`min-h-[40px] px-3.5 py-2 rounded-xl border text-xs transition-colors ${
+              className={`min-h-[40px] px-4 py-2 rounded-full border text-xs transition-colors ${
                 active
-                  ? "border-[var(--ws-primary)] bg-[var(--ws-primary)] text-white font-semibold"
-                  : "border-[var(--ws-border)] bg-[var(--ws-surface)] text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)]"
+                  ? "border-[#5c1f24] bg-[#5c1f24] text-[#fffaf2] font-semibold shadow-sm"
+                  : "border-[#d6c2a5] bg-[#fffcf6] text-[var(--ws-text-secondary)] hover:bg-[#f7efe1]"
               }`}
             >
               {opt.label}
@@ -152,8 +158,10 @@ function FeatureCardShell({
   return (
     <article
       data-testid={testId}
-      className={`ws-card transition-colors overflow-hidden ${
-        enabled ? "border-[var(--ws-primary)]/40" : ""
+      className={`rounded-[20px] border transition-colors overflow-hidden shadow-[0_12px_28px_-24px_rgba(38,24,18,0.42)] ${
+        enabled
+          ? "border-[#b7cdbf] bg-[#fffcf6]"
+          : "border-[#dcc8ad] bg-[#fffcf6]"
       }`}
     >
       <div className="p-4 sm:p-5 space-y-2.5">
@@ -161,16 +169,16 @@ function FeatureCardShell({
           <div className="flex items-start gap-3 min-w-0">
             <span
               aria-hidden="true"
-              className={`hidden sm:inline-flex mt-0.5 h-10 w-10 rounded-xl shrink-0 items-center justify-center border ${
+              className={`hidden sm:inline-flex mt-0.5 h-10 w-10 rounded-full shrink-0 items-center justify-center border ${
                 enabled
-                  ? "border-[var(--ws-accent)]/40 bg-[var(--ws-accent-soft)] text-[var(--accent-text)]"
-                  : "border-[var(--ws-border-subtle)] bg-[var(--ws-soft)] text-[var(--ws-text-muted)]"
+                  ? "border-[#b7cdbf] bg-[#f2f6f3] text-[#193229]"
+                  : "border-[#dcc8ad] bg-[#f7efe1] text-[var(--ws-text-muted)]"
               }`}
             >
               {icon}
             </span>
             <div className="min-w-0">
-              <h3 className="text-lg sm:text-xl font-semibold text-[var(--ws-text)] leading-snug">
+              <h3 className="font-display text-lg sm:text-xl font-medium text-[var(--ws-text)] leading-snug">
                 {title}
               </h3>
               {tierLabel ? (
@@ -195,10 +203,10 @@ function FeatureCardShell({
             data-testid={`${testId}-toggle`}
             disabled={disabled}
             onClick={() => onToggle(!enabled)}
-            className={`shrink-0 min-h-[44px] min-w-[84px] px-3.5 rounded-xl inline-flex items-center justify-center gap-1.5 border text-xs font-semibold whitespace-nowrap transition-colors ${
+            className={`shrink-0 min-h-[44px] min-w-[90px] px-4 rounded-full inline-flex items-center justify-center gap-1.5 border text-xs font-semibold whitespace-nowrap transition-colors ${
               enabled
-                ? "border-[var(--ws-primary)] bg-[var(--ws-primary)] text-white"
-                : "border-[var(--ws-border)] bg-[var(--ws-surface)] text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)] hover:text-[var(--ws-text)]"
+                ? "border-[#193229] bg-[#193229] text-[#f4efe4]"
+                : "border-[#d6c2a5] bg-[#faf4ea] text-[var(--ws-text-secondary)] hover:bg-[#f2e8d8] hover:text-[var(--ws-text)]"
             } disabled:opacity-45`}
           >
             {enabled ? (
@@ -218,7 +226,7 @@ function FeatureCardShell({
       </div>
 
       {enabled && children && (
-        <div className="border-t border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)]/70 px-4 sm:px-5 py-4 space-y-4 sm:pl-[4.5rem]">
+        <div className="border-t border-[#e5d5bd] bg-[#faf4ea]/75 px-4 sm:px-5 py-4 space-y-4 sm:pl-[4.5rem]">
           {children}
         </div>
       )}
@@ -553,35 +561,48 @@ export function BuilderPersonalizationStep({
 
   return (
     <div className="max-w-4xl mx-auto space-y-6" data-testid="builder-personalization-step">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1 max-w-2xl">
-          <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[var(--ws-text)]">
-            Personalisasi
-          </h2>
-          <p className="text-sm text-[var(--ws-text-secondary)]">
-            Atur musik latar, lirik tersinkron, mini game, hitung mundur, dan layanan tambahan untuk memperkaya pengalaman tamu.
-          </p>
+      <div className="ws-folio-panel relative overflow-hidden p-4 sm:p-6">
+        <AtelierPaperWash variant="vellum" className="opacity-[0.2] mix-blend-multiply" />
+        <AtelierCornerOrnament
+          variant="deco"
+          position="tr"
+          className="w-16 sm:w-20 opacity-[0.14] pointer-events-none"
+        />
+        <div className="relative z-10 flex flex-wrap items-end justify-between gap-4">
+          <div className="space-y-1.5 max-w-2xl">
+            <p className="ws-kicker text-[var(--accent-text)]">Nuansa &amp; Pengalaman Tamu</p>
+            <h2 className="font-display text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[var(--ws-text)]">
+              Personalisasi
+            </h2>
+            <p className="text-sm text-[var(--ws-text-secondary)]">
+              Atur musik latar, lirik tersinkron, mini game, hitung mundur, dan layanan tambahan untuk memperkaya pengalaman tamu.
+            </p>
+            <AtelierDivider variant="ribbon" className="max-w-[160px] opacity-55 -my-1" />
+          </div>
+          <div className="flex items-center gap-3 shrink-0">
+            <AtelierSpecimenStamp variant="specimen" className="hidden sm:block w-14 opacity-50" />
+            <span className="rounded-full border border-[#d6c2a5] bg-[#fffcf6] px-3.5 py-1.5 text-xs font-medium text-[var(--ws-text)] tabular-nums">
+              {activeFeatureSummary.length} fitur aktif
+            </span>
+          </div>
         </div>
-        <p className="text-xs text-[var(--ws-text-muted)] shrink-0 tabular-nums">
-          {activeFeatureSummary.length} fitur tambahan aktif
-        </p>
       </div>
 
       {/* Desain Undangan & Tata Letak */}
-      <section className="ws-card p-4 sm:p-5 space-y-4">
+      <section className="ws-folio-strip p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0">
             <span
               aria-hidden="true"
-              className="hidden sm:inline-flex mt-0.5 h-10 w-10 rounded-xl shrink-0 items-center justify-center border border-[var(--ws-accent)]/40 bg-[var(--ws-accent-soft)] text-[var(--accent-text)]"
+              className="hidden sm:inline-flex mt-0.5 h-10 w-10 rounded-full shrink-0 items-center justify-center border border-[#d6c2a5] bg-[#fffcf6] text-[var(--accent-text)]"
             >
               <LayoutTemplate size={17} />
             </span>
             <div className="min-w-0">
-              <p className="text-xs text-[var(--ws-text-muted)]">
+              <p className="ws-kicker text-[var(--accent-text)]">
                 Desain undangan aktif
               </p>
-              <h3 className="text-lg sm:text-xl font-semibold text-[var(--ws-text)] leading-snug">
+              <h3 className="font-display text-lg sm:text-xl font-medium text-[var(--ws-text)] leading-snug">
                 {activeTemplate.displayName}
               </h3>
               <p className="text-xs text-[var(--ws-text-secondary)]">
@@ -593,7 +614,7 @@ export function BuilderPersonalizationStep({
             <button
               type="button"
               onClick={onOpenTemplateGallery}
-              className="ws-btn-secondary !min-h-[42px] !px-4 !text-xs whitespace-nowrap"
+              className="ws-btn-secondary !min-h-[42px] !px-4 !text-xs !rounded-full whitespace-nowrap"
             >
               <LayoutTemplate size={14} aria-hidden="true" />
               Ganti Template
@@ -709,13 +730,13 @@ export function BuilderPersonalizationStep({
           </div>
 
           {/* Source Switcher */}
-          <div className="inline-flex rounded-xl bg-[var(--ws-soft)] p-1">
+          <div className="inline-flex rounded-full bg-[#efe4d2] p-1">
             <button
               type="button"
               onClick={() => setMusicSourceTab("library")}
-              className={`min-h-[36px] px-3.5 rounded-lg text-xs whitespace-nowrap transition-colors ${
+              className={`min-h-[36px] px-4 rounded-full text-xs whitespace-nowrap transition-colors ${
                 musicSourceTab === "library"
-                  ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
+                  ? "bg-[#5c1f24] text-[#fffaf2] font-semibold shadow-sm"
                   : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
               }`}
             >
@@ -724,9 +745,9 @@ export function BuilderPersonalizationStep({
             <button
               type="button"
               onClick={() => setMusicSourceTab("upload")}
-              className={`min-h-[36px] px-3.5 rounded-lg text-xs whitespace-nowrap transition-colors ${
+              className={`min-h-[36px] px-4 rounded-full text-xs whitespace-nowrap transition-colors ${
                 musicSourceTab === "upload"
-                  ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
+                  ? "bg-[#5c1f24] text-[#fffaf2] font-semibold shadow-sm"
                   : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
               }`}
             >
@@ -745,10 +766,10 @@ export function BuilderPersonalizationStep({
                 return (
                   <div
                     key={track.id}
-                    className={`rounded-[10px] border p-3 flex flex-col justify-between gap-3 bg-[var(--ws-surface)] transition-colors ${
+                    className={`rounded-[16px] border p-3 flex flex-col justify-between gap-3 bg-[#fffcf6] transition-colors ${
                       selected
-                        ? "border-[var(--ws-primary)] ring-2 ring-[var(--ws-primary)]/15"
-                        : "border-[var(--ws-border-subtle)]"
+                        ? "border-[#5c1f24] ring-2 ring-[#5c1f24]/15"
+                        : "border-[#dcc8ad]"
                     }`}
                   >
                     <div className="space-y-1.5">
@@ -757,7 +778,7 @@ export function BuilderPersonalizationStep({
                         <img
                           src={track.coverUrl}
                           alt=""
-                          className="h-20 w-full rounded-xl object-cover border border-[var(--ws-border-subtle)] bg-[var(--ws-soft)]"
+                          className="h-20 w-full rounded-xl object-cover border border-[#e6d6be] bg-[#f4ebdc]"
                         />
                       )}
                       <p className="text-xs font-semibold text-[var(--ws-text)]">
@@ -778,7 +799,7 @@ export function BuilderPersonalizationStep({
                         type="button"
                         aria-label={playing ? `Hentikan ${track.title}` : `Putar ${track.title}`}
                         onClick={() => toggleSamplePreview(track.src)}
-                        className="min-h-[38px] min-w-[38px] rounded-xl inline-flex items-center justify-center border border-[var(--ws-border)] bg-[var(--ws-canvas)] text-[var(--ws-text)] hover:bg-[var(--ws-soft)]"
+                        className="min-h-[38px] min-w-[38px] rounded-full inline-flex items-center justify-center border border-[#d6c2a5] bg-[#faf4ea] text-[var(--ws-text)] hover:bg-[#f2e8d8]"
                       >
                         {playing ? <Pause size={13} /> : <Play size={13} />}
                       </button>
@@ -786,10 +807,10 @@ export function BuilderPersonalizationStep({
                         type="button"
                         disabled={!canEdit}
                         onClick={() => selectCuratedTrack(track)}
-                        className={`min-h-[38px] flex-1 px-2.5 rounded-xl text-xs font-semibold border transition-colors ${
+                        className={`min-h-[38px] flex-1 px-3 rounded-full text-xs font-semibold border transition-colors ${
                           selected
-                            ? "border-[var(--ws-primary)] bg-[var(--ws-primary)] text-white"
-                            : "border-[var(--ws-border)] bg-[var(--ws-canvas)] text-[var(--ws-text)] hover:bg-[var(--ws-soft)]"
+                            ? "border-[#5c1f24] bg-[#5c1f24] text-[#fffaf2]"
+                            : "border-[#d6c2a5] bg-[#faf4ea] text-[var(--ws-text)] hover:bg-[#f2e8d8]"
                         }`}
                       >
                         {selected ? "Terpilih" : "Pilih Lagu"}
@@ -801,7 +822,7 @@ export function BuilderPersonalizationStep({
             </div>
           ) : (
             <div className="space-y-3">
-              <div className="rounded-[10px] border border-dashed border-[var(--ws-border)] bg-[var(--ws-surface)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="rounded-[16px] border border-dashed border-[#d4bfa2] bg-[#fffcf6] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="space-y-0.5">
                   <p className="text-xs font-semibold text-[var(--ws-text)]">
                     Unggah Berkas MP3 / M4A (Maks. 10 MB)
@@ -908,10 +929,10 @@ export function BuilderPersonalizationStep({
                           : undefined,
                       }))
                     }
-                    className={`min-h-[38px] px-3 rounded-xl border text-xs transition-colors ${
+                    className={`min-h-[38px] px-3.5 rounded-full border text-xs transition-colors ${
                       active
-                        ? "border-[var(--ws-primary)] bg-[var(--ws-primary)] text-white font-semibold"
-                        : "border-[var(--ws-border)] bg-[var(--ws-surface)] text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)]"
+                        ? "border-[#5c1f24] bg-[#5c1f24] text-[#fffaf2] font-semibold"
+                        : "border-[#d6c2a5] bg-[#fffcf6] text-[var(--ws-text-secondary)] hover:bg-[#f7efe1]"
                     }`}
                   >
                     {look.label}

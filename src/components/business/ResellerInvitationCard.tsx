@@ -15,6 +15,11 @@ import {
 import { formatIdDateShort } from "@/src/modules/reseller/format-id";
 import { StatusText, type StatusTone } from "@/src/components/ui/primitives";
 import type { SimpleResellerInvitation } from "./ResellerPointsPanel";
+import {
+  AtelierCornerOrnament,
+  AtelierDivider,
+  AtelierPaperWash,
+} from "@/src/components/atelier/AtelierOrnaments";
 
 export interface ResellerInvitationPreview {
   coverImage: string;
@@ -173,13 +178,19 @@ export function ResellerInvitationCard({
   }, [menuOpen]);
 
   return (
-    <article className="ws-card-elevated p-4 sm:p-5 flex flex-col gap-3.5 transition-all duration-200 hover:-translate-y-0.5">
-      {/* Top row: Thumbnail + Title & Inline Metadata + Status */}
-      <div className="flex items-start gap-3.5 min-w-0">
+    <article className="relative overflow-hidden ws-card-elevated p-4 sm:p-5 flex flex-col gap-3.5 transition-all duration-200 hover:-translate-y-0.5 group/card">
+      <AtelierPaperWash variant="vellum" className="opacity-20 mix-blend-multiply" />
+      <AtelierCornerOrnament
+        variant="deco"
+        position="tr"
+        className="w-12 opacity-0 group-hover/card:opacity-35 transition-opacity duration-300"
+      />
+      {/* Top row: Matted specimen thumbnail + Title & Inline Metadata + Status */}
+      <div className="relative z-10 flex items-start gap-3.5 min-w-0">
         <button
           type="button"
           onClick={() => onOpenDetail(inv)}
-          className="shrink-0 p-1 rounded-[14px] bg-[#faf3e8] border border-[var(--ws-border)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ws-accent)]"
+          className="shrink-0 p-1.5 rounded-[14px] bg-[#faf3e8] border border-[#d6c2a5] shadow-[0_6px_14px_-10px_rgba(32,20,18,0.3)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ws-accent)] transition-transform duration-200 group-hover/card:-rotate-1"
           aria-label={`Buka detail ${inv.title}`}
         >
           <InvitationThumbnail title={inv.title} preview={inv.preview} />
@@ -246,8 +257,9 @@ export function ResellerInvitationCard({
         </div>
       </div>
 
-      {/* Bottom row: Direct operational actions */}
-      <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-[var(--ws-border-subtle)]">
+      {/* Bottom row: Filigree separator + Direct operational actions */}
+      <AtelierDivider variant="filigree" widthClass="w-20" className="relative z-10 -my-1 opacity-70" />
+      <div className="relative z-10 flex flex-wrap items-center gap-2 pt-1">
         {isLive ? (
           <>
             <button

@@ -23,6 +23,13 @@ import { PRODUCT_COPY } from "@/src/config/product-copy";
 import { useToast } from "@/src/components/ui/Toast";
 import { MotionPopover } from "@/src/components/ui/motion-primitives";
 import { MOTION_SPRING } from "@/src/lib/motion";
+import {
+  AtelierBotanicalSprig,
+  AtelierCornerOrnament,
+  AtelierDivider,
+  AtelierPaperWash,
+  AtelierWaxSeal,
+} from "@/src/components/atelier/AtelierOrnaments";
 
 export type WorkspaceSection =
   | "invitations"
@@ -203,13 +210,24 @@ export function WorkspaceHeader({
   };
 
   const renderMenuItems = (close: () => void) => (
-    <div className="py-1.5 flex flex-col">
+    <div className="flex flex-col bg-[#fffdf9] rounded-[14px] overflow-hidden">
       {userEmail ? (
-        <div className="px-3.5 py-2 border-b border-[var(--ws-border-subtle)] mb-1">
-          <p className="text-xs font-semibold text-[var(--ws-text)] truncate">{displayName}</p>
-          <p className="text-xs text-[var(--ws-text-muted)] truncate">{userEmail}</p>
+        <div className="relative px-3.5 py-3 bg-[#faf3e8] border-b border-[var(--ws-border-subtle)] overflow-hidden">
+          <AtelierPaperWash variant="vellum" className="opacity-35 mix-blend-multiply" />
+          <div className="relative z-10 flex items-center gap-2.5 min-w-0">
+            <AtelierWaxSeal variant="gold" size="sm" className="scale-90 -ml-1">
+              <span className="text-[10px] font-bold text-[#3b1c12]">{initials}</span>
+            </AtelierWaxSeal>
+            <div className="min-w-0">
+              <p className="font-display text-[15px] font-medium text-[var(--ws-text)] truncate leading-tight">
+                {displayName}
+              </p>
+              <p className="text-xs text-[var(--ws-text-muted)] truncate">{userEmail}</p>
+            </div>
+          </div>
         </div>
       ) : null}
+      <div className="py-1.5 flex flex-col">
 
       <Link
         href={accountHref}
@@ -263,6 +281,7 @@ export function WorkspaceHeader({
         <LogOut size={15} className="shrink-0" aria-hidden="true" />
         {signingOut ? "Keluar..." : PRODUCT_COPY.nav.signOut}
       </button>
+      </div>
     </div>
   );
 
@@ -276,12 +295,23 @@ export function WorkspaceHeader({
 
   return (
     <>
-      {/* Desktop fixed left atelier sidebar (252px) */}
+      {/* Desktop fixed left atelier bookbinding spine (256px) */}
       <aside
         aria-label="Navigasi ruang kerja"
-        className={`hidden md:flex md:fixed md:inset-y-0 md:left-0 md:w-[252px] md:flex-col border-r text-[#f8f2e7] z-30 ${sidebarBg}`}
+        className={`hidden md:flex md:fixed md:inset-y-0 md:left-0 md:w-[252px] md:flex-col border-r text-[#f8f2e7] z-30 overflow-hidden ${sidebarBg}`}
       >
-        <div className="px-5 pt-6 pb-4 flex items-center gap-2.5">
+        <AtelierCornerOrnament
+          variant={isReseller ? "ukiran" : "deco"}
+          position="tr"
+          className={isReseller ? "w-24 opacity-20 mix-blend-screen" : "w-24 opacity-20 mix-blend-screen"}
+        />
+        <AtelierCornerOrnament
+          variant={isReseller ? "ukiran" : "deco"}
+          position="bl"
+          className="w-24 opacity-15 mix-blend-screen"
+        />
+
+        <div className="relative z-10 px-5 pt-6 pb-3 flex items-center gap-2.5">
           <Link
             href={homeHref}
             onClick={(e) => {
@@ -298,15 +328,20 @@ export function WorkspaceHeader({
           </Link>
         </div>
 
-        <div className="px-5 pb-4">
+        <div className="relative z-10 px-5 pb-3 space-y-2.5">
           <span
-            className={`inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] ${kickerColor}`}
+            className={`inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.1em] ${kickerColor}`}
           >
             {isReseller ? "Studio Reseller" : "Ruang Personal"}
           </span>
+          <AtelierDivider
+            variant={isReseller ? "kawung" : "ribbon"}
+            tone="light"
+            widthClass={isReseller ? "w-24" : "w-20"}
+          />
         </div>
 
-        <nav className="flex-1 px-3 space-y-1.5 overflow-y-auto" aria-label="Menu utama">
+        <nav className="relative z-10 flex-1 px-3 space-y-1.5 overflow-y-auto" aria-label="Menu utama">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = item.matchKeys.includes(active);
@@ -342,11 +377,11 @@ export function WorkspaceHeader({
           })}
         </nav>
 
-        <div className="p-3.5 border-t border-white/10 space-y-2">
+        <div className="relative z-10 p-3.5 border-t border-[#e8c67c]/18 space-y-2">
           {canSwitchWorkspace ? (
             <Link
               href={switchHref}
-              className="w-full min-h-[42px] px-3.5 rounded-full inline-flex items-center gap-2.5 text-[12.5px] font-medium text-[#e3dacb] bg-white/[0.06] hover:bg-white/[0.12] transition-colors"
+              className="w-full min-h-[42px] px-3.5 rounded-full inline-flex items-center gap-2.5 text-[12.5px] font-medium text-[#e3dacb] bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 transition-colors"
             >
               <ArrowLeftRight
                 size={15}
@@ -365,14 +400,11 @@ export function WorkspaceHeader({
               aria-expanded={desktopMenuOpen}
               aria-haspopup="menu"
               aria-label="Menu akun"
-              className="w-full min-h-[52px] px-2.5 py-2 rounded-[14px] flex items-center gap-2.5 bg-white/[0.05] hover:bg-white/[0.11] border border-white/10 transition-colors text-left active:scale-[0.99]"
+              className="w-full min-h-[54px] px-2.5 py-2 rounded-[16px] flex items-center gap-2.5 bg-white/[0.05] hover:bg-white/[0.1] border border-[#e8c67c]/20 transition-colors text-left active:scale-[0.99]"
             >
-              <span
-                aria-hidden="true"
-                className="h-9 w-9 shrink-0 rounded-full bg-[#e8c67c] text-[#1c1312] text-xs font-bold inline-flex items-center justify-center"
-              >
-                {initials}
-              </span>
+              <AtelierWaxSeal variant="gold" size="sm" className="-my-1">
+                <span className="text-[11px] font-bold text-[#3a1c12]">{initials}</span>
+              </AtelierWaxSeal>
               <span className="min-w-0 flex-1">
                 <span className="block text-[13px] font-semibold text-[#f9f2e7] truncate">
                   {displayName}
@@ -409,9 +441,9 @@ export function WorkspaceHeader({
         </div>
       </aside>
 
-      {/* Mobile slim atelier top bar (56px) */}
+      {/* Mobile slim atelier top bar (54px) */}
       <header
-        className={`md:hidden sticky top-0 z-30 h-14 border-b px-4 flex items-center justify-between gap-3 text-[#f9f2e7] ${sidebarBg}`}
+        className={`md:hidden sticky top-0 z-30 h-[54px] border-b border-[#e8c67c]/20 px-4 flex items-center justify-between gap-3 text-[#f9f2e7] overflow-visible ${sidebarBg}`}
       >
         <Link
           href={homeHref}
@@ -436,12 +468,14 @@ export function WorkspaceHeader({
             aria-expanded={mobileMenuOpen}
             aria-haspopup="menu"
             aria-label="Buka menu akun"
-            className="h-11 min-w-[44px] px-3 rounded-full inline-flex items-center gap-1.5 bg-[#e8c67c] text-[#1c1312] text-xs font-bold transition-transform active:scale-95"
+            className="min-h-[44px] min-w-[44px] px-1 inline-flex items-center gap-1 transition-transform active:scale-95"
           >
-            <span>{initials}</span>
+            <AtelierWaxSeal variant="gold" size="sm" className="!h-9 !w-9">
+              <span className="text-[10px] font-bold text-[#3a1c12]">{initials}</span>
+            </AtelierWaxSeal>
             <ChevronDown
               size={13}
-              className={`transition-transform duration-200 ${mobileMenuOpen ? "rotate-180" : ""}`}
+              className={`text-[#e8c67c] transition-transform duration-200 ${mobileMenuOpen ? "rotate-180" : ""}`}
               aria-hidden="true"
             />
           </button>
@@ -452,7 +486,7 @@ export function WorkspaceHeader({
             triggerRef={mobileTriggerRef}
             preferredSide="bottom"
             align="end"
-            width={240}
+            width={248}
             role="menu"
             ariaLabel="Menu akun"
             zIndexClassName="z-[70]"
@@ -465,7 +499,7 @@ export function WorkspaceHeader({
       {/* Mobile fixed 4-tab bottom navigation bar (64px + safe-area) */}
       <nav
         aria-label="Navigasi bawah"
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#fffdf9] border-t border-[var(--ws-border)] pb-safe-ws shadow-[0_-8px_24px_-16px_rgba(30,21,18,0.2)]"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#fffdf9]/95 backdrop-blur-md border-t border-[#d8c6ae] rounded-t-[20px] pb-safe-ws shadow-[0_-10px_28px_-16px_rgba(30,21,18,0.22)]"
       >
         <div className="grid grid-cols-4 h-16">
           {navItems.map((item) => {
@@ -514,10 +548,16 @@ export function WorkspaceShell({
   children,
   ...headerProps
 }: WorkspaceHeaderProps & { children: React.ReactNode }) {
+  const isReseller = (headerProps.tenantType ?? "personal") !== "personal";
   return (
-    <div className="kn-workspace min-h-screen flex flex-col md:pl-[252px]">
+    <div className="kn-workspace relative min-h-screen flex flex-col md:pl-[252px] overflow-x-clip">
+      <AtelierPaperWash variant="cotton" className="opacity-[0.14] mix-blend-multiply fixed inset-0 pointer-events-none" />
+      <AtelierBotanicalSprig
+        variant={isReseller ? "olive" : "eucalyptus"}
+        className="hidden xl:block fixed -bottom-8 -right-8 w-44 opacity-[0.16] pointer-events-none z-0"
+      />
       <WorkspaceHeader {...headerProps} />
-      <div className="flex-1 min-w-0 flex flex-col pb-24 md:pb-10">{children}</div>
+      <div className="relative z-10 flex-1 min-w-0 flex flex-col pb-24 md:pb-12">{children}</div>
     </div>
   );
 }

@@ -52,6 +52,11 @@ import {
   MOTION_REDUCED_TRANSITION,
 } from "@/src/lib/motion";
 import { UnifiedGuestWorkspace } from "@/src/components/guests/UnifiedGuestWorkspace";
+import {
+  AtelierBotanicalSprig,
+  AtelierCornerOrnament,
+  AtelierPaperWash,
+} from "@/src/components/atelier/AtelierOrnaments";
 import { GuestMessagePanel } from "@/src/components/guests/GuestMessagePanel";
 import {
   SharePhotoWallModerationPanel,
@@ -813,8 +818,18 @@ export function CustomerAssistedEditorClient({
       style={partnerName ? { borderTop: `3px solid ${accentColor}` } : undefined}
     >
       <div className={`${activeArea === "manage" && manageSubTab === "guests" ? "max-w-5xl" : "max-w-3xl"} w-full mx-auto space-y-3.5 sm:space-y-5 flex-1 min-w-0`}>
-        <header className="ws-card-elevated kn-paper-grain p-5 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6">
-          <div className="space-y-2.5 min-w-0 flex-1">
+        <header className="ws-folio-panel overflow-hidden p-5 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6">
+          <AtelierPaperWash variant="vellum" className="opacity-35 mix-blend-multiply" />
+          <AtelierCornerOrnament
+            variant="deco"
+            position="tl"
+            className="w-16 opacity-25 pointer-events-none"
+          />
+          <AtelierBotanicalSprig
+            variant="rose"
+            className="hidden sm:block absolute -right-4 -bottom-6 w-28 opacity-55 pointer-events-none"
+          />
+          <div className="relative z-10 space-y-2.5 min-w-0 flex-1">
             {partnerName ? (
               <div className="flex items-center gap-2.5 min-w-0">
                 {branding?.logoUrl ? (
@@ -831,25 +846,26 @@ export function CustomerAssistedEditorClient({
                 </span>
               </div>
             ) : null}
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
               <div
-                className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.06em]"
+                className="inline-flex items-center gap-1.5 font-semibold uppercase tracking-[0.08em]"
                 style={{ color: accentColor }}
               >
-                <Lock size={13} aria-hidden="true" />
+                <Lock size={12} aria-hidden="true" />
                 <span>{isPublished ? "Pengelolaan acara" : "Persiapan undangan"}</span>
               </div>
+              <span aria-hidden="true" className="text-[var(--ws-text-muted)]">·</span>
               <span
-                className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
+                className={`font-semibold ${
                   isPublished
-                    ? "bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[var(--status-success-border)]"
-                    : "bg-[var(--ws-soft)] text-[var(--ws-text-secondary)] border border-[var(--ws-border)]"
+                    ? "text-[var(--status-success)]"
+                    : "text-[var(--ws-text-secondary)]"
                 }`}
               >
                 {isPublished ? "Sudah terbit" : "Draft"}
               </span>
             </div>
-            <h1 className="font-display text-2xl sm:text-[32px] font-medium tracking-[-0.022em] text-[var(--ws-text)] leading-tight break-words">
+            <h1 className="font-display text-2xl sm:text-[34px] font-medium tracking-[-0.022em] text-[var(--ws-text)] leading-tight break-words">
               {title}
             </h1>
             <p className="text-xs sm:text-sm text-[var(--ws-text-secondary)] leading-relaxed max-w-[58ch]">

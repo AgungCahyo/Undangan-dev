@@ -19,6 +19,12 @@ import { WorkspaceShell } from "@/src/components/dashboard/WorkspaceHeader";
 import { InlineFeedback } from "@/src/components/ui/primitives";
 import { useToast } from "@/src/components/ui/Toast";
 import { getErrorMessage } from "@/src/lib/errors";
+import {
+  AtelierBotanicalSprig,
+  AtelierCornerOrnament,
+  AtelierDivider,
+  AtelierPaperWash,
+} from "@/src/components/atelier/AtelierOrnaments";
 
 interface AccountSettingsClientProps {
   initialDisplayName: string;
@@ -117,15 +123,29 @@ export function AccountSettingsClient({
       canSwitchWorkspace={canSwitchWorkspace}
     >
       <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-7 sm:py-10 space-y-8">
-        <header className="ws-card-elevated kn-paper-grain p-6 sm:p-7 space-y-1.5">
-          <p className="ws-kicker">Profil &amp; Keamanan</p>
-          <h1 className="font-display text-3xl sm:text-[36px] font-medium leading-tight tracking-[-0.025em] text-[var(--ws-text)]">
-            Pengaturan Akun
-          </h1>
-          <p className="text-sm text-[var(--ws-text-secondary)]">
-            Kelola profil, keamanan kata sandi, ruang kerja aktif, dan sesi masuk Anda.
-          </p>
+        <header className="ws-folio-panel overflow-hidden p-5 sm:p-7 space-y-1.5">
+          <AtelierPaperWash variant="vellum" className="opacity-30 mix-blend-multiply" />
+          <AtelierCornerOrnament
+            variant={isReseller ? "ukiran" : "deco"}
+            position="tl"
+            className="w-16 opacity-20 pointer-events-none"
+          />
+          <AtelierBotanicalSprig
+            variant={isReseller ? "olive" : "berry"}
+            className="hidden sm:block absolute -right-4 -bottom-6 w-24 opacity-50 pointer-events-none"
+          />
+          <div className="relative z-10 space-y-1.5">
+            <p className="ws-kicker">Profil &amp; Keamanan</p>
+            <h1 className="font-display text-3xl sm:text-[38px] font-medium leading-tight tracking-[-0.025em] text-[var(--ws-text)]">
+              Pengaturan <em className="italic text-[var(--ws-primary)]">Akun</em>
+            </h1>
+            <p className="text-sm text-[var(--ws-text-secondary)]">
+              Kelola profil, keamanan kata sandi, ruang kerja aktif, dan sesi masuk Anda.
+            </p>
+          </div>
         </header>
+
+        <AtelierDivider variant="filigree" widthClass="w-28" className="-my-2" />
 
         {feedback ? (
           <InlineFeedback

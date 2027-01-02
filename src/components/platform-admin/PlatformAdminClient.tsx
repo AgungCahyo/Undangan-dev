@@ -23,6 +23,10 @@ import {
   type StatusTone,
 } from "@/src/components/ui/primitives";
 import { useToast } from "@/src/components/ui/Toast";
+import {
+  ATELIER_ASSETS,
+  AtelierCornerOrnament,
+} from "@/src/components/atelier/AtelierOrnaments";
 import { ResellerAdminTab } from "./ResellerAdminTab";
 import { ReconciliationAdminTab } from "./ReconciliationAdminTab";
 import { MusicLibraryAdminTab } from "./MusicLibraryAdminTab";
@@ -291,20 +295,32 @@ export function PlatformAdminClient({
 
   return (
     <div className="kn-workspace min-h-screen bg-[var(--ws-canvas)] text-[var(--ws-text)]">
-      {/* Espresso-ink platform admin header separating operations from customer studios */}
-      <header className="border-b border-[#332421] bg-[#1c1312] text-[#f9f2e7] kn-paper-grain-dark">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+      {/* Espresso-ink heritage platform admin header */}
+      <header className="relative overflow-hidden border-b border-[#e8c67c]/25 bg-[#1c1312] text-[#f9f2e7] kn-paper-grain-dark">
+        <AtelierCornerOrnament
+          variant="ukiran"
+          position="tr"
+          className="hidden sm:block w-28 opacity-20 mix-blend-screen"
+        />
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0">
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-full bg-white/[0.08] px-3.5 min-h-[44px] sm:min-h-[38px] font-body text-xs font-semibold text-[#e3dacb] hover:text-white hover:bg-white/[0.16] transition-colors"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-full bg-white/[0.08] border border-white/15 px-3.5 min-h-[44px] sm:min-h-[38px] font-body text-xs font-semibold text-[#e3dacb] hover:text-white hover:bg-white/[0.16] transition-colors"
             >
               <ArrowLeft size={14} strokeWidth={1.8} aria-hidden="true" />
               Dashboard
             </Link>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={ATELIER_ASSETS.gununganCrest}
+              alt=""
+              aria-hidden="true"
+              className="hidden sm:block h-10 w-auto object-contain opacity-90 drop-shadow-[0_4px_10px_rgba(0,0,0,0.4)] shrink-0"
+            />
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[#e8c67c] leading-none mb-0.5">
-                Operasional
+              <p className="text-[11px] font-semibold uppercase tracking-[0.11em] text-[#e8c67c] leading-none mb-0.5">
+                Operasional · Arsip KalaNikah
               </p>
               <h1 className="font-display text-2xl font-medium truncate text-[#f9f2e7] leading-tight">
                 Konsol Platform Admin

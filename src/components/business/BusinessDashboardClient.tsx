@@ -61,6 +61,14 @@ import {
 } from "@/src/components/ui/primitives";
 import { useToast } from "@/src/components/ui/Toast";
 import { MOTION_SPRING } from "@/src/lib/motion";
+import {
+  AtelierBotanicalSprig,
+  AtelierCornerOrnament,
+  AtelierDivider,
+  AtelierPaperWash,
+  AtelierSpecimenStamp,
+  AtelierWaxSeal,
+} from "@/src/components/atelier/AtelierOrnaments";
 import { ResellerPublishDialog, type ResellerPublishTarget } from "./ResellerPublishDialog";
 import {
   InvitationThumbnail,
@@ -705,62 +713,98 @@ export function BusinessDashboardClient({
           />
         ) : null}
 
-        {/* ── VIEW: BERANDA (Home) ── */}
+        {/* ── VIEW: BERANDA (Atelier Folio Desk) ── */}
         {view === "home" ? (
-          <div className="space-y-6">
-            <header className="relative overflow-hidden rounded-[22px] ws-card-espresso kn-paper-grain-dark p-6 sm:p-8 flex flex-col sm:flex-row sm:items-end justify-between gap-5">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/images/templates/heritage-corner-scroll.png"
-                alt=""
-                aria-hidden="true"
-                className="pointer-events-none hidden sm:block absolute -right-6 -bottom-6 w-40 opacity-15 mix-blend-screen invert"
+          <div className="space-y-6 sm:space-y-8">
+            {/* Asymmetric Editorial Folio Spread + Brass KalaPoin Keepsake Medallion */}
+            <header className="ws-folio-panel overflow-hidden p-5 sm:p-8 lg:p-9">
+              <AtelierPaperWash variant="vellum" className="opacity-35 mix-blend-multiply" />
+              <AtelierCornerOrnament
+                variant="ukiran"
+                position="tl"
+                className="w-16 sm:w-24 opacity-25 pointer-events-none"
               />
-              <div className="relative z-10 space-y-2 min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-[0.09em] text-[#e8c67c]">
-                  Atelier Mitra Reseller
-                </p>
-                <h1 className="font-display text-3xl sm:text-[38px] font-medium leading-[1.08] tracking-[-0.025em] text-[#f9f2e7] truncate">
-                  Beranda <em className="italic text-[#f2d28b]">Studio</em>
-                </h1>
-                <p className="text-sm text-[#d6cabe] max-w-xl leading-relaxed">
-                  Ringkasan undangan klien, saldo KalaPoin, dan hal yang perlu ditindaklanjuti hari ini.
-                </p>
-              </div>
-              <div className="relative z-10 flex items-center gap-2.5 shrink-0">
+              <AtelierBotanicalSprig
+                variant="olive"
+                className="hidden sm:block absolute -right-4 -top-6 w-28 lg:w-36 opacity-65 pointer-events-none"
+              />
+
+              <div className="relative z-10 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] gap-6 lg:gap-8 items-center">
+                <div className="space-y-3 min-w-0">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7a4f1b]">
+                    Atelier Mitra Reseller
+                  </p>
+                  <h1 className="font-display text-3xl sm:text-[42px] font-medium leading-[1.05] tracking-[-0.025em] text-[#1c1312]">
+                    Beranda <em className="italic text-[#5c1f24]">Studio</em>
+                  </h1>
+                  <p className="text-sm text-[#574842] max-w-lg leading-relaxed">
+                    Ringkasan undangan klien, saldo KalaPoin, dan berkas yang perlu ditindaklanjuti hari ini.
+                  </p>
+                  <div className="pt-2 flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      disabled={isSuspended}
+                      onClick={() => {
+                        setFeedback(null);
+                        setView("create");
+                      }}
+                      className="ws-btn-primary"
+                    >
+                      <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
+                      Buat undangan
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void refreshOverview()}
+                      disabled={loading}
+                      aria-label="Segarkan data"
+                      title="Segarkan"
+                      className="ws-btn-secondary !px-3.5"
+                    >
+                      <RefreshCw
+                        size={15}
+                        className={loading ? "animate-spin" : ""}
+                        aria-hidden="true"
+                      />
+                      <span className="hidden sm:inline text-xs font-semibold">Segarkan</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Tactile Velvet Espresso KalaPoin Ledger Plate */}
                 <button
                   type="button"
-                  onClick={() => void refreshOverview()}
-                  disabled={loading}
-                  aria-label="Segarkan data"
-                  title="Segarkan"
-                  className="min-h-[44px] min-w-[44px] px-3 rounded-full bg-white/10 border border-white/20 text-[#f9f2e7] hover:bg-white/20 inline-flex items-center justify-center transition-colors"
+                  onClick={() => setView("points")}
+                  className="ws-ledger-plate overflow-hidden p-5 sm:p-6 text-left flex items-center gap-4 group transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.99] w-full"
                 >
-                  <RefreshCw
-                    size={16}
-                    className={loading ? "animate-spin" : ""}
-                    aria-hidden="true"
+                  <AtelierCornerOrnament
+                    variant="deco"
+                    position="br"
+                    className="w-16 opacity-30 mix-blend-screen"
                   />
-                </button>
-                <button
-                  type="button"
-                  disabled={isSuspended}
-                  onClick={() => {
-                    setFeedback(null);
-                    setView("create");
-                  }}
-                  className="ws-btn-gold"
-                >
-                  <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
-                  Buat undangan
+                  <AtelierWaxSeal variant="gold" size="lg" className="kn-seal-float shrink-0">
+                    <KalaPoinIcon size={22} variant="brand" aria-hidden />
+                  </AtelierWaxSeal>
+                  <div className="relative z-10 min-w-0 flex-1 space-y-1">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#e8c67c]">
+                      Saldo KalaPoin
+                    </p>
+                    <p className="font-display text-3xl sm:text-[34px] font-medium text-[#fdf6e8] tabular-nums leading-none whitespace-nowrap">
+                      {formatPoints(availablePoints)}
+                    </p>
+                    <p className="text-xs text-[#d6cabe] group-hover:text-[#f2d28b] inline-flex items-center gap-1 transition-colors pt-0.5 whitespace-nowrap">
+                      Kelola &amp; top up
+                      <ArrowRight size={12} aria-hidden="true" />
+                    </p>
+                  </div>
                 </button>
               </div>
             </header>
 
-            {/* 4-KPI Atelier Stat Cards */}
+            {/* Unified Cotton-Paper Editorial Ledger Strip (replaces boxy KPI grid) */}
             <section
               aria-label="Ringkasan angka"
-              className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4"
+              className="ws-folio-strip overflow-hidden grid grid-cols-3 divide-x divide-[#e2d3bd]"
             >
               <button
                 type="button"
@@ -768,14 +812,17 @@ export function BusinessDashboardClient({
                   setStatusFilter("active");
                   setView("invitations");
                 }}
-                className="ws-card-elevated p-4 sm:p-5 text-left group space-y-2 transition-transform duration-200 hover:-translate-y-0.5"
+                className="p-4 sm:p-6 text-left group hover:bg-[#faf3e8]/70 transition-colors flex flex-col gap-1.5 min-w-0"
               >
-                <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--ws-text-muted)] group-hover:text-[var(--ws-forest)] transition-colors">
-                  Undangan aktif
-                </p>
-                <p className="font-display text-4xl font-medium text-[var(--ws-forest)] tabular-nums leading-none">
+                <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.06em] text-[var(--ws-text-muted)] group-hover:text-[var(--ws-forest)] transition-colors truncate">
+                  Aktif
+                </span>
+                <span className="font-display text-3xl sm:text-4xl font-medium text-[var(--ws-forest)] tabular-nums leading-none">
                   {activeCount}
-                </p>
+                </span>
+                <span className="text-[11px] text-[var(--ws-text-muted)] hidden sm:inline">
+                  Undangan tayang
+                </span>
               </button>
 
               <button
@@ -784,14 +831,17 @@ export function BusinessDashboardClient({
                   setStatusFilter("draft");
                   setView("invitations");
                 }}
-                className="ws-card-elevated p-4 sm:p-5 text-left group space-y-2 transition-transform duration-200 hover:-translate-y-0.5"
+                className="p-4 sm:p-6 text-left group hover:bg-[#faf3e8]/70 transition-colors flex flex-col gap-1.5 min-w-0"
               >
-                <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--ws-text-muted)] group-hover:text-[var(--ws-primary)] transition-colors">
+                <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.06em] text-[var(--ws-text-muted)] group-hover:text-[var(--ws-primary)] transition-colors truncate">
                   Draft
-                </p>
-                <p className="font-display text-4xl font-medium text-[var(--ws-text)] tabular-nums leading-none">
+                </span>
+                <span className="font-display text-3xl sm:text-4xl font-medium text-[var(--ws-text)] tabular-nums leading-none">
                   {draftCount}
-                </p>
+                </span>
+                <span className="text-[11px] text-[var(--ws-text-muted)] hidden sm:inline">
+                  Sedang disusun
+                </span>
               </button>
 
               <button
@@ -800,63 +850,60 @@ export function BusinessDashboardClient({
                   setStatusFilter(expiredCount > 0 ? "expired" : "all");
                   setView("invitations");
                 }}
-                className="ws-card-elevated p-4 sm:p-5 text-left group space-y-2 transition-transform duration-200 hover:-translate-y-0.5"
+                className="p-4 sm:p-6 text-left group hover:bg-[#faf3e8]/70 transition-colors flex flex-col gap-1.5 min-w-0"
               >
-                <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--ws-text-muted)] group-hover:text-[var(--ws-primary)] transition-colors">
-                  Perlu perhatian
-                </p>
-                <p
-                  className={`font-display text-4xl font-medium tabular-nums leading-none ${
+                <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.06em] text-[var(--ws-text-muted)] group-hover:text-[var(--ws-primary)] transition-colors truncate">
+                  Tinjau
+                </span>
+                <span
+                  className={`font-display text-3xl sm:text-4xl font-medium tabular-nums leading-none ${
                     attentionItems.length > 0 ? "text-[var(--status-warning)]" : "text-[var(--ws-text)]"
                   }`}
                 >
                   {attentionItems.length}
-                </p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setView("points")}
-                className="ws-card-marigold p-4 sm:p-5 text-left group space-y-2 shadow-[0_2px_6px_rgba(30,21,18,0.05)] transition-transform duration-200 hover:-translate-y-0.5"
-              >
-                <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#7a4f1b] inline-flex items-center gap-1.5">
-                  <KalaPoinIcon size={14} variant="brand" aria-hidden />
-                  KalaPoin
-                </p>
-                <p className="font-display text-4xl font-medium text-[#5c1f24] tabular-nums leading-none">
-                  {formatPoints(availablePoints)}
-                </p>
+                </span>
+                <span className="text-[11px] text-[var(--ws-text-muted)] hidden sm:inline">
+                  Perlu tindakan
+                </span>
               </button>
             </section>
 
-            {/* Attention Queue */}
+            <AtelierDivider variant="kawung" widthClass="w-32 sm:w-44" className="opacity-90" />
+
+            {/* Attention Memo Slip */}
             {attentionItems.length > 0 ? (
-              <section className="ws-card overflow-hidden">
-                <div className="px-5 py-4 border-b border-[var(--ws-border-subtle)] flex items-center justify-between gap-3">
-                  <h2 className="text-[15px] font-semibold text-[var(--ws-text)] inline-flex items-center gap-2">
-                    <AlertCircle size={16} className="text-[var(--status-warning)]" aria-hidden="true" />
-                    Perlu perhatian
-                  </h2>
-                  <span className="text-xs font-medium text-[var(--ws-text-muted)] tabular-nums">
-                    {attentionItems.length} item
+              <section className="relative rounded-[20px] bg-[#fdf6e7] border border-[#dec69b] overflow-hidden shadow-[0_12px_28px_-20px_rgba(92,52,20,0.28)]">
+                <AtelierSpecimenStamp
+                  variant="specimen"
+                  className="hidden sm:block absolute right-5 top-3 w-16 opacity-18 -rotate-6 pointer-events-none"
+                />
+                <div className="relative z-10 px-5 py-4 border-b border-[#e5d2ad] flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <AlertCircle size={17} className="text-[#9e5d10] shrink-0" aria-hidden="true" />
+                    <h2 className="font-display text-lg font-medium text-[#3b2116] truncate">
+                      Catatan Perlu Perhatian
+                    </h2>
+                  </div>
+                  <span className="text-xs font-semibold text-[#7a4f1b] tabular-nums shrink-0">
+                    {attentionItems.length} berkas
                   </span>
                 </div>
-                <ul className="divide-y divide-[var(--ws-border-subtle)]">
+                <ul className="relative z-10 divide-y divide-[#ebdcb9]">
                   {attentionItems.map((item) => (
                     <li
                       key={item.id}
-                      className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                     >
                       <div className="min-w-0 space-y-0.5">
-                        <p className="text-sm font-semibold text-[var(--ws-text)] truncate">
+                        <p className="font-display text-[17px] font-medium text-[#1c1312] truncate">
                           {item.title}
                         </p>
-                        <p className="text-xs text-[var(--ws-text-secondary)]">{item.detail}</p>
+                        <p className="text-xs sm:text-[13px] text-[#5e4c41]">{item.detail}</p>
                       </div>
                       <button
                         type="button"
                         onClick={item.onAction}
-                        className="ws-btn-secondary !min-h-[44px] sm:!min-h-[38px] !px-3.5 !text-xs self-start sm:self-auto shrink-0"
+                        className="ws-btn-primary !min-h-[44px] sm:!min-h-[38px] !px-4 !text-xs self-start sm:self-auto shrink-0"
                       >
                         {item.ctaLabel}
                       </button>
@@ -929,30 +976,36 @@ export function BusinessDashboardClient({
         {/* ── VIEW: UNDANGAN (List) ── */}
         {view === "invitations" ? (
           <div className="space-y-5">
-            <header className="relative overflow-hidden rounded-[22px] ws-card-espresso kn-paper-grain-dark p-6 sm:p-7 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-              <div className="space-y-1.5 min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-[0.09em] text-[#e8c67c]">
+            <header className="ws-folio-panel overflow-hidden p-5 sm:p-7 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <AtelierPaperWash variant="vellum" className="opacity-30 mix-blend-multiply" />
+              <AtelierCornerOrnament
+                variant="ukiran"
+                position="tr"
+                className="w-20 sm:w-24 opacity-20 pointer-events-none"
+              />
+              <div className="relative z-10 space-y-1.5 min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.11em] text-[#7a4f1b]">
                   Koleksi Proyek
                 </p>
-                <h1 className="font-display text-3xl sm:text-[36px] font-medium leading-tight tracking-[-0.025em] text-[#f9f2e7]">
-                  Undangan Klien
+                <h1 className="font-display text-3xl sm:text-[38px] font-medium leading-tight tracking-[-0.025em] text-[#1c1312]">
+                  Undangan <em className="italic text-[#5c1f24]">Klien</em>
                 </h1>
-                <p className="text-sm text-[#d6cabe] tabular-nums">
+                <p className="text-sm text-[#574842] tabular-nums">
                   {activeCount} aktif · {draftCount} draft
                   {expiredCount > 0 ? ` · ${expiredCount} kedaluwarsa` : ""}
                 </p>
               </div>
-              <div className="flex items-center gap-2.5 shrink-0">
+              <div className="relative z-10 flex items-center gap-2.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => void refreshOverview()}
                   disabled={loading}
                   aria-label="Segarkan daftar undangan"
                   title="Segarkan"
-                  className="min-h-[44px] min-w-[44px] px-3 rounded-full bg-white/10 border border-white/20 text-[#f9f2e7] hover:bg-white/20 inline-flex items-center justify-center transition-colors"
+                  className="ws-btn-secondary !px-3.5"
                 >
                   <RefreshCw
-                    size={16}
+                    size={15}
                     className={loading ? "animate-spin" : ""}
                     aria-hidden="true"
                   />
@@ -964,7 +1017,7 @@ export function BusinessDashboardClient({
                     setFeedback(null);
                     setView("create");
                   }}
-                  className="ws-btn-gold"
+                  className="ws-btn-primary"
                 >
                   <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
                   Buat undangan

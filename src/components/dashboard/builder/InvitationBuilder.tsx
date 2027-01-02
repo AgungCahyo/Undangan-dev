@@ -54,6 +54,12 @@ import {
 
 export type AutosaveState = "idle" | "pending" | "saving" | "saved" | "error" | "conflict";
 import { GuidedWeddingStudio } from "./GuidedWeddingStudio";
+import {
+  AtelierCornerOrnament,
+  AtelierDivider,
+  AtelierPaperWash,
+  AtelierWaxSeal,
+} from "@/src/components/atelier/AtelierOrnaments";
 import { BuilderPhotosStep } from "./BuilderPhotosStep";
 import { BuilderPersonalizationStep } from "./BuilderPersonalizationStep";
 import type { PhotoEditorTarget } from "./PhotoEditorModal";
@@ -1236,26 +1242,47 @@ export function InvitationBuilder({
               </section>
             )}
 
-            {/* Readiness & Publish Card */}
-            <section className="ws-card-elevated p-5 sm:p-7 space-y-5">
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--ws-border-subtle)] pb-4">
-                <div>
-                  <p className="ws-kicker">
-                    Status Undangan
-                  </p>
-                  <p className="font-display text-2xl sm:text-[28px] font-medium text-[var(--ws-text)] leading-tight mt-0.5">
-                    {isExpired
-                      ? isResellerWorkspace
-                        ? "Kedaluwarsa · Perlu Aktivasi Ulang (1 Poin)"
-                        : "Kedaluwarsa · Perlu Aktivasi Ulang"
-                      : isPublished
-                        ? hasUnpublishedChanges || dirty
-                          ? "Terbit · Ada Perubahan Baru"
-                          : "Aktif (Sudah Terbit)"
-                        : readiness.ready
-                          ? "Siap Diterbitkan"
-                          : `${readiness.missingCount} Hal Perlu Dilengkapi`}
-                  </p>
+            {/* Readiness & Publish Certificate Card */}
+            <section className="ws-folio-panel overflow-hidden p-5 sm:p-7 space-y-5">
+              <AtelierPaperWash variant="vellum" className="opacity-30 mix-blend-multiply" />
+              <AtelierCornerOrnament
+                variant="deco"
+                position="tr"
+                className="w-16 sm:w-20 opacity-25 pointer-events-none"
+              />
+              <div className="relative z-10 flex flex-wrap items-start justify-between gap-4">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <AtelierWaxSeal
+                    variant={isPublished || readiness.ready ? "gold" : "bronze"}
+                    size="md"
+                    className={isPublished || readiness.ready ? "kn-seal-float" : "opacity-80"}
+                  >
+                    {isPublished || readiness.ready ? (
+                      <Check size={18} strokeWidth={2.5} className="text-[#3a1c12]" aria-hidden="true" />
+                    ) : (
+                      <span className="font-display italic text-sm font-semibold text-[#fdf6e8]">
+                        {readiness.missingCount}
+                      </span>
+                    )}
+                  </AtelierWaxSeal>
+                  <div className="min-w-0">
+                    <p className="ws-kicker">
+                      Status Undangan
+                    </p>
+                    <p className="font-display text-2xl sm:text-[28px] font-medium text-[var(--ws-text)] leading-tight mt-0.5">
+                      {isExpired
+                        ? isResellerWorkspace
+                          ? "Kedaluwarsa · Perlu Aktivasi Ulang (1 Poin)"
+                          : "Kedaluwarsa · Perlu Aktivasi Ulang"
+                        : isPublished
+                          ? hasUnpublishedChanges || dirty
+                            ? "Terbit · Ada Perubahan Baru"
+                            : "Aktif (Sudah Terbit)"
+                          : readiness.ready
+                            ? "Siap Diterbitkan"
+                            : `${readiness.missingCount} Hal Perlu Dilengkapi`}
+                    </p>
+                  </div>
                 </div>
                 <div className="text-left sm:text-right space-y-1">
                   <p className="text-xs text-[var(--ws-text-secondary)]">
@@ -1286,7 +1313,9 @@ export function InvitationBuilder({
                 </div>
               </div>
 
-              <ul className="divide-y divide-[var(--ws-border-subtle)]">
+              <AtelierDivider variant="filigree" widthClass="w-28" className="relative z-10 -my-1" />
+
+              <ul className="relative z-10 divide-y divide-[var(--ws-border-subtle)]">
                 {readiness.checks.map((item) => (
                   <li
                     key={item.key}

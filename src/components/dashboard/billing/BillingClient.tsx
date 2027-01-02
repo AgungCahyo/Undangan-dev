@@ -34,6 +34,12 @@ import {
   type StatusTone,
 } from "@/src/components/ui/primitives";
 import { useToast } from "@/src/components/ui/Toast";
+import {
+  AtelierCornerOrnament,
+  AtelierDivider,
+  AtelierPaperWash,
+  AtelierSpecimenStamp,
+} from "@/src/components/atelier/AtelierOrnaments";
 
 interface MidtransClientConfig {
   clientKey: string;
@@ -446,24 +452,46 @@ export function BillingClient({
       canSwitchWorkspace={canSwitchWorkspace}
     >
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-7">
-        {/* Header */}
-        <section
-          className={`relative overflow-hidden rounded-[22px] kn-paper-grain-dark p-6 sm:p-8 space-y-2 ${
-            isReseller ? "ws-card-espresso" : "ws-card-forest"
-          }`}
-        >
-          <p className="text-xs font-semibold uppercase tracking-[0.09em] text-[#e8c67c]">
-            {isReseller ? "KalaPoin & Transaksi" : "Paket & Pembayaran"}
-          </p>
-          <h1 className="font-display text-3xl sm:text-[38px] font-medium leading-[1.08] tracking-[-0.025em] text-[#f9f2e7]">
-            {isReseller ? "Poin & Riwayat Transaksi" : "Ringkasan Pembayaran"}
-          </h1>
-          <p className="text-sm text-[#d6cabe] max-w-2xl leading-relaxed">
-            {isReseller
-              ? "Akun reseller menerbitkan dan mengaktifkan ulang undangan menggunakan saldo poin prabayar. Pelanggan Anda membayar langsung kepada Anda."
-              : "Kelola masa aktif, perpanjangan, add-on terpasang, dan seluruh riwayat transaksi per undangan Anda."}
-          </p>
+        {/* Header: Atelier Invoice Folio */}
+        <section className="ws-folio-panel overflow-hidden p-5 sm:p-8 space-y-2">
+          <AtelierPaperWash variant="vellum" className="opacity-35 mix-blend-multiply" />
+          <AtelierCornerOrnament
+            variant={isReseller ? "ukiran" : "deco"}
+            position="tl"
+            className="w-16 sm:w-20 opacity-22 pointer-events-none"
+          />
+          <AtelierSpecimenStamp
+            variant={isReseller ? "sun" : "postage"}
+            className="hidden sm:block absolute right-7 top-1/2 -translate-y-1/2 w-20 lg:w-24 opacity-60 rotate-3 pointer-events-none"
+          />
+          <div className="relative z-10 space-y-2 max-w-2xl">
+            <p
+              className={`text-[11px] font-semibold uppercase tracking-[0.11em] ${
+                isReseller ? "text-[#7a4f1b]" : "text-[#285143]"
+              }`}
+            >
+              {isReseller ? "KalaPoin & Transaksi" : "Paket & Pembayaran"}
+            </p>
+            <h1 className="font-display text-3xl sm:text-[40px] font-medium leading-[1.06] tracking-[-0.025em] text-[#1c1312]">
+              {isReseller ? (
+                <>
+                  Poin &amp; <em className="italic text-[#5c1f24]">Riwayat Transaksi</em>
+                </>
+              ) : (
+                <>
+                  Ringkasan <em className="italic text-[#1e4336]">Pembayaran</em>
+                </>
+              )}
+            </h1>
+            <p className="text-sm text-[#574842] leading-relaxed">
+              {isReseller
+                ? "Akun reseller menerbitkan dan mengaktifkan ulang undangan menggunakan saldo poin prabayar. Pelanggan Anda membayar langsung kepada Anda."
+                : "Kelola masa aktif, perpanjangan, add-on terpasang, dan seluruh riwayat transaksi per undangan Anda."}
+            </p>
+          </div>
         </section>
+
+        <AtelierDivider variant="ribbon" widthClass="w-32 sm:w-44" />
 
         {isReseller ? (
           <section className="ws-card p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5">

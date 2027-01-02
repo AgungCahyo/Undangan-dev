@@ -20,6 +20,10 @@ import {
   X,
 } from "lucide-react";
 import {
+  AtelierDivider,
+  AtelierWreathMedallion,
+} from "@/src/components/atelier/AtelierOrnaments";
+import {
   BACKDROP_VARIANTS,
   DIALOG_VARIANTS,
   MOTION_DURATION,
@@ -177,16 +181,13 @@ export function EmptyState({
           ? MOTION_REDUCED_TRANSITION
           : { duration: MOTION_DURATION.base, ease: MOTION_EASE.emphasis }
       }
-      className={`rounded-[20px] border border-[var(--border)] bg-[#fffdf9] kn-paper-grain px-6 py-12 sm:px-10 sm:py-16 text-center space-y-3.5 shadow-[0_2px_6px_rgba(30,21,18,0.04),0_16px_38px_-22px_rgba(30,21,18,0.22)] ${className}`}
+      className={`ws-folio-panel overflow-hidden px-6 py-12 sm:px-10 sm:py-16 text-center space-y-3.5 ${className}`}
     >
-      <div
-        aria-hidden="true"
-        className="mx-auto h-12 w-12 rounded-full bg-[var(--ws-soft,#eee1cc)] border border-[var(--border)] flex items-center justify-center"
-      >
-        <span className="font-display italic text-xl leading-none text-[var(--ws-primary,#5c1f24)]">
+      <AtelierWreathMedallion variant="crest" className="mx-auto h-24 w-24">
+        <span className="font-display italic text-3xl leading-none text-[var(--ws-primary,#5c1f24)]">
           K
         </span>
-      </div>
+      </AtelierWreathMedallion>
       {eyebrow ? (
         <p className="font-body text-xs font-semibold tracking-[0.08em] uppercase text-[var(--accent-text)]">
           {eyebrow}
@@ -195,6 +196,7 @@ export function EmptyState({
       <h3 className="font-display text-2xl sm:text-[30px] font-medium tracking-[-0.02em] text-[var(--text-primary)] leading-tight">
         {title}
       </h3>
+      <AtelierDivider variant="filigree" widthClass="w-24" className="max-w-[220px] mx-auto" />
       <p className="font-body text-sm text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed">
         {description}
       </p>

@@ -53,6 +53,13 @@ import {
 import { useToast } from "@/src/components/ui/Toast";
 import { MotionPopover } from "@/src/components/ui/motion-primitives";
 import { MOTION_SPRING } from "@/src/lib/motion";
+import {
+  AtelierBotanicalSprig,
+  AtelierCornerOrnament,
+  AtelierDivider,
+  AtelierPaperWash,
+  AtelierWreathMedallion,
+} from "@/src/components/atelier/AtelierOrnaments";
 import type { DashboardInvitationPreview } from "@/app/dashboard/page";
 
 export type DashboardView = "templates" | "invitations";
@@ -548,63 +555,72 @@ export function DashboardClient({
           />
         ) : (
           <>
-            <header className="relative overflow-hidden rounded-[22px] ws-card-forest kn-paper-grain-dark p-6 sm:p-8 flex flex-col sm:flex-row sm:items-end justify-between gap-5">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/images/templates/garden-fern-corner.webp"
-                alt=""
-                aria-hidden="true"
-                className="pointer-events-none hidden sm:block absolute -right-8 -top-8 w-44 opacity-15 mix-blend-screen rotate-90"
+            <header className="ws-folio-panel overflow-hidden p-5 sm:p-8 lg:p-9">
+              <AtelierPaperWash variant="herbarium" className="opacity-30 mix-blend-multiply" />
+              <AtelierBotanicalSprig
+                variant="eucalyptus"
+                className="hidden sm:block absolute -left-8 -bottom-10 w-36 lg:w-44 opacity-50 pointer-events-none"
               />
-              <div className="relative z-10 space-y-2 min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-[0.09em] text-[#e8c67c]">
-                  {activeView === "templates" ? "Galeri Koleksi" : "Ruang Undangan Personal"}
-                </p>
-                <h1 className="font-display text-3xl sm:text-[38px] font-medium leading-[1.08] tracking-[-0.025em] text-[#f9f2e7]">
-                  {activeView === "templates" ? (
-                    <>
-                      Pilih suasana untuk <em className="italic text-[#f2d28b]">cerita kalian</em>
-                    </>
-                  ) : (
-                    "Undangan Saya"
-                  )}
-                </h1>
-                <p className="text-sm text-[#d2dcd6] max-w-xl leading-relaxed">
-                  {activeView === "templates"
-                    ? `${templates.length} desain siap dicoba gratis sebagai draft sebelum diterbitkan.`
-                    : invitations.length > 0
-                      ? `${publishedCount} aktif · ${draftCount} draft${archivedCount > 0 ? ` · ${archivedCount} arsip` : ""}`
-                      : "Buat draft undangan pertamamu dengan memilih desain favorit."}
-                </p>
-              </div>
+              <AtelierBotanicalSprig
+                variant="berry"
+                className="absolute -right-3 -top-5 w-20 sm:w-28 lg:w-32 opacity-65 pointer-events-none"
+              />
 
-              <div className="relative z-10 flex flex-wrap items-center gap-2.5 shrink-0">
-                {activeView === "invitations" ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActiveView("templates");
-                      setError(null);
-                    }}
-                    className="ws-btn-gold"
-                  >
-                    <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
-                    Buat undangan
-                  </button>
-                ) : invitations.length > 0 ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActiveView("invitations");
-                      setError(null);
-                    }}
-                    className="min-h-[44px] px-4 rounded-full bg-white/10 border border-white/25 text-sm font-semibold text-[#f9f2e7] hover:bg-white/20 transition-colors whitespace-nowrap"
-                  >
-                    Lihat undangan ({invitations.length})
-                  </button>
-                ) : null}
+              <div className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-5 sm:pl-14 lg:pl-20">
+                <div className="space-y-2.5 min-w-0">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#285143]">
+                    {activeView === "templates" ? "Galeri Koleksi · 15 Tema" : "Ruang Undangan Personal"}
+                  </p>
+                  <h1 className="font-display text-3xl sm:text-[42px] font-medium leading-[1.06] tracking-[-0.025em] text-[#1c1312]">
+                    {activeView === "templates" ? (
+                      <>
+                        Pilih suasana untuk <em className="italic text-[#1e4336]">cerita kalian</em>
+                      </>
+                    ) : (
+                      <>
+                        Undangan <em className="italic text-[#1e4336]">Saya</em>
+                      </>
+                    )}
+                  </h1>
+                  <p className="text-sm text-[#564942] max-w-xl leading-relaxed">
+                    {activeView === "templates"
+                      ? `${templates.length} desain siap dicoba gratis sebagai draft sebelum diterbitkan.`
+                      : invitations.length > 0
+                        ? `${publishedCount} aktif · ${draftCount} draft${archivedCount > 0 ? ` · ${archivedCount} arsip` : ""}`
+                        : "Buat draft undangan pertamamu dengan memilih desain favorit."}
+                  </p>
+                </div>
+
+                <div className="relative z-10 flex flex-wrap items-center gap-2.5 shrink-0">
+                  {activeView === "invitations" ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveView("templates");
+                        setError(null);
+                      }}
+                      className="ws-btn-primary"
+                    >
+                      <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
+                      Buat undangan
+                    </button>
+                  ) : invitations.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveView("invitations");
+                        setError(null);
+                      }}
+                      className="ws-btn-secondary"
+                    >
+                      Lihat undangan ({invitations.length})
+                    </button>
+                  ) : null}
+                </div>
               </div>
             </header>
+
+            <AtelierDivider variant="garland" widthClass="w-32 sm:w-44" className="opacity-90" />
 
             {notice && !showCreate ? (
               <InlineFeedback kind="success" message={notice} onDismiss={() => setNotice(null)} />
@@ -930,11 +946,17 @@ export function DashboardClient({
                       return (
                         <article
                           key={inv.id}
-                          className="ws-card-elevated p-4 sm:p-5 overflow-visible flex flex-col sm:flex-row gap-5 sm:gap-6 transition-transform duration-200 hover:-translate-y-0.5"
+                          className="relative overflow-hidden ws-card-elevated p-4 sm:p-5 flex flex-col sm:flex-row gap-5 sm:gap-6 transition-transform duration-200 hover:-translate-y-0.5 group/card"
                         >
+                          <AtelierPaperWash variant="vellum" className="opacity-20 mix-blend-multiply" />
+                          <AtelierCornerOrnament
+                            variant="deco"
+                            position="br"
+                            className="w-16 opacity-0 group-hover/card:opacity-30 transition-opacity duration-300"
+                          />
                           {/* Framed stationery specimen plate */}
-                          <div className="sm:w-52 md:w-60 shrink-0 rounded-[14px] bg-[#faf3e8] p-1.5 border border-[var(--ws-border)] relative aspect-[16/10] sm:aspect-[4/3] overflow-hidden self-start w-full">
-                            <div className="h-full w-full overflow-hidden rounded-[10px] bg-[var(--ws-soft)]">
+                          <div className="relative z-10 sm:w-52 md:w-60 shrink-0 rounded-[14px] bg-[#faf3e8] p-2 border border-[#d6c2a5] shadow-[0_8px_18px_-12px_rgba(32,20,18,0.28)] aspect-[16/10] sm:aspect-[4/3] overflow-hidden self-start w-full transition-transform duration-200 group-hover/card:-rotate-[0.6deg]">
+                            <div className="h-full w-full overflow-hidden rounded-[9px] bg-[var(--ws-soft)]">
                               {preview?.coverImage ? (
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img
@@ -945,14 +967,12 @@ export function DashboardClient({
                                   className="h-full w-full object-cover object-[50%_22%]"
                                 />
                               ) : (
-                                <div className="h-full w-full flex flex-col items-center justify-center p-5 text-center bg-[var(--ws-soft)]">
-                                  <span
-                                    className="h-3 w-3 rounded-full mb-2.5 border border-[var(--ws-border)]"
-                                    style={{ backgroundColor: preview?.accentColor ?? "var(--ws-accent)" }}
-                                  />
-                                  <span className="font-display italic text-xl text-[var(--ws-text)] line-clamp-2">
-                                    {preview?.coupleLabel ?? inv.title}
-                                  </span>
+                                <div className="h-full w-full flex flex-col items-center justify-center p-3 text-center bg-[#f6efe3]">
+                                  <AtelierWreathMedallion variant="crest" className="h-24 w-24">
+                                    <span className="font-display italic text-sm text-[var(--ws-text)] line-clamp-2 px-1">
+                                      {preview?.coupleLabel ?? inv.title}
+                                    </span>
+                                  </AtelierWreathMedallion>
                                 </div>
                               )}
                             </div>

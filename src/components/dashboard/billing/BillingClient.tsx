@@ -640,7 +640,7 @@ export function BillingClient({
                   return (
                     <div
                       key={pending.id}
-                      className="rounded-[10px] border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-5 flex flex-wrap items-center justify-between gap-4"
+                      className="rounded-[16px] border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-5 flex flex-wrap items-center justify-between gap-4"
                     >
                       <div className="space-y-1 max-w-2xl">
                         <p className="text-xs font-medium text-[var(--status-warning)] inline-flex items-center gap-1.5">

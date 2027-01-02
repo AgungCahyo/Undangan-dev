@@ -559,14 +559,14 @@ export function ModalDialog({
                       maxHeight: `${Math.max(320, visualViewportHeight - 32)}px`,
                     }
             }
-            className={`w-full ${
+            className={`kn-workspace-portal w-full ${
               isFullscreen ? "max-w-none h-full rounded-none border-0" : MODAL_WIDTH[size]
             } ${
               isSheet
-                ? "rounded-t-[26px] border-t border-x border-[var(--ws-border,var(--border))] transition-[max-height,height] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                ? "rounded-t-[26px] border-t border-x border-[#d5c0a3] transition-[max-height,height] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
                 : isFullscreen
                   ? ""
-                  : "rounded-[20px] border border-[var(--ws-border,var(--border))]"
+                  : "rounded-[22px] border border-[#d5c0a3]"
             } bg-[#fffdf9] flex flex-col overflow-hidden shadow-[0_28px_72px_-24px_rgba(26,18,16,0.45)] focus:outline-none ${
               draggingHandle ? "!transition-none" : ""
             } ${panelClassName}`}
@@ -609,7 +609,7 @@ export function ModalDialog({
                 isSheet ? "pt-1.5" : isFullscreen ? "pt-[max(1rem,env(safe-area-inset-top))]" : "pt-5 sm:pt-6"
               } sm:px-6 ${
                 children || footer
-                  ? "pb-4 border-b border-[var(--ws-border-subtle,var(--border-subtle))]"
+                  ? "pb-4 border-b border-[#e7d8c3]"
                   : "pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-6"
               }`}
             >

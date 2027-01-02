@@ -183,24 +183,24 @@ export function GuestImportModal({
                 <legend className="font-body text-xs font-medium text-[var(--text-primary)]">
                   Penanganan Nama yang Sama
                 </legend>
-                <div className="flex flex-wrap gap-4 font-body text-xs text-[var(--text-secondary)]">
-                  <label className="inline-flex items-center gap-2 min-h-[44px] sm:min-h-[38px] cursor-pointer">
+                <div className="flex flex-wrap gap-3 font-body text-xs text-[#4a3d35]">
+                  <label className="rounded-[12px] border border-[#dcc8ad] bg-[#faf4ea] px-3.5 py-2 inline-flex items-center gap-2 min-h-[44px] sm:min-h-[38px] cursor-pointer">
                     <input
                       type="radio"
                       name="dup-mode"
                       checked={duplicateMode === "skip"}
                       onChange={() => setDuplicateMode("skip")}
-                      className="accent-[var(--accent)]"
+                      className="accent-[#5c1f24]"
                     />
                     Lewati nama duplikat (disarankan)
                   </label>
-                  <label className="inline-flex items-center gap-2 min-h-[44px] sm:min-h-[38px] cursor-pointer">
+                  <label className="rounded-[12px] border border-[#dcc8ad] bg-[#faf4ea] px-3.5 py-2 inline-flex items-center gap-2 min-h-[44px] sm:min-h-[38px] cursor-pointer">
                     <input
                       type="radio"
                       name="dup-mode"
                       checked={duplicateMode === "allow_duplicate_name"}
                       onChange={() => setDuplicateMode("allow_duplicate_name")}
-                      className="accent-[var(--accent)]"
+                      className="accent-[#5c1f24]"
                     />
                     Tetap buat sebagai tamu terpisah (tautan unik berbeda)
                   </label>
@@ -209,7 +209,7 @@ export function GuestImportModal({
             )}
 
             {preview.issues.length > 0 && (
-              <div className="rounded-xl border border-[var(--status-error-border)] bg-[var(--status-error-bg)] p-3 space-y-1 max-h-32 overflow-y-auto">
+              <div className="rounded-[16px] border border-[var(--status-error-border)] bg-[var(--status-error-bg)] p-3.5 space-y-1 max-h-32 overflow-y-auto">
                 <p className="font-body text-xs font-medium text-[var(--status-error)] inline-flex items-center gap-1.5">
                   <AlertCircle size={13} aria-hidden="true" />
                   Baris bermasalah dilewati otomatis:
@@ -225,9 +225,9 @@ export function GuestImportModal({
             )}
 
             {preview.validRows.length > 0 && (
-              <div className="rounded-xl border border-[var(--border-subtle)] overflow-x-auto max-h-48 overflow-y-auto">
+              <div className="rounded-[16px] border border-[#dcc8ad] overflow-x-auto max-h-48 overflow-y-auto">
                 <table className="w-full text-left font-body text-xs">
-                  <thead className="bg-[var(--bg-secondary)] border-b border-[var(--border-subtle)] text-[var(--text-tertiary)] sticky top-0">
+                  <thead className="bg-[#f5ecdd] border-b border-[#dcc8ad] text-[#6c5b50] sticky top-0">
                     <tr>
                       <th className="px-3 py-2 font-medium">Nama</th>
                       <th className="px-3 py-2 font-medium">WA</th>

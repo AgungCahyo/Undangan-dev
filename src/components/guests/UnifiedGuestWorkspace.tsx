@@ -561,13 +561,13 @@ export function UnifiedGuestWorkspace({
       )}
 
       {showMessageTab && (capabilities.canEditMessage || capabilities.canShareInvitations) && (
-        <div className="flex w-full sm:w-auto sm:inline-flex items-center gap-1 rounded-[12px] bg-[var(--ws-soft)] p-1">
+        <div className="flex w-full sm:w-auto sm:inline-flex items-center gap-1 rounded-full bg-[#eee1cc] p-1">
           <button
             type="button"
             onClick={() => setInnerTab("list")}
-            className={`flex-1 sm:flex-none justify-center inline-flex items-center gap-2 px-3 sm:px-4 min-h-[44px] sm:min-h-[40px] rounded-[9px] text-sm transition-colors ${
+            className={`flex-1 sm:flex-none justify-center inline-flex items-center gap-2 px-4 min-h-[44px] sm:min-h-[40px] rounded-full text-sm font-medium transition-colors ${
               innerTab === "list"
-                ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-medium shadow-[var(--ws-shadow-sm)]"
+                ? "bg-[#5c1f24] text-[#fdf8f1] shadow-sm"
                 : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
             }`}
           >
@@ -577,9 +577,9 @@ export function UnifiedGuestWorkspace({
           <button
             type="button"
             onClick={() => setInnerTab("message")}
-            className={`flex-1 sm:flex-none justify-center inline-flex items-center gap-2 px-3 sm:px-4 min-h-[44px] sm:min-h-[40px] rounded-[9px] text-sm transition-colors ${
+            className={`flex-1 sm:flex-none justify-center inline-flex items-center gap-2 px-4 min-h-[44px] sm:min-h-[40px] rounded-full text-sm font-medium transition-colors ${
               innerTab === "message"
-                ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-medium shadow-[var(--ws-shadow-sm)]"
+                ? "bg-[#5c1f24] text-[#fdf8f1] shadow-sm"
                 : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
             }`}
           >
@@ -824,7 +824,7 @@ export function UnifiedGuestWorkspace({
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Cari nama, nomor WA, grup, atau relasi..."
-                    className="w-full rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-primary)] pl-9 pr-3 py-2 min-h-[44px] sm:min-h-[42px] font-body !text-base sm:!text-sm text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none focus:border-[var(--text-primary)]"
+                    className="ws-input w-full !pl-9 !pr-3 !min-h-[44px] sm:!min-h-[42px] !text-base sm:!text-sm"
                   />
                 </div>
                 {availableGroups.length > 0 && (
@@ -832,7 +832,7 @@ export function UnifiedGuestWorkspace({
                     aria-label="Filter grup tamu"
                     value={groupFilter}
                     onChange={(e) => setGroupFilter(e.target.value)}
-                    className="flex-1 min-w-[140px] max-w-full sm:flex-none sm:w-auto rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 min-h-[44px] sm:min-h-[42px] font-body !text-base sm:!text-xs"
+                    className="ws-input flex-1 min-w-[140px] max-w-full sm:flex-none sm:!w-auto !min-h-[44px] sm:!min-h-[42px] !text-base sm:!text-xs"
                   >
                     <option value="all">Semua Grup</option>
                     {availableGroups.map((grp) => (
@@ -846,7 +846,7 @@ export function UnifiedGuestWorkspace({
                   aria-label="Filter pihak keluarga"
                   value={sideFilter}
                   onChange={(e) => setSideFilter(e.target.value as "all" | "groom" | "bride")}
-                  className="flex-1 min-w-[140px] max-w-full sm:flex-none sm:w-auto rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 min-h-[44px] sm:min-h-[42px] font-body !text-base sm:!text-xs"
+                  className="ws-input flex-1 min-w-[140px] max-w-full sm:flex-none sm:!w-auto !min-h-[44px] sm:!min-h-[42px] !text-base sm:!text-xs"
                 >
                   <option value="all">Semua Pihak</option>
                   <option value="groom">Pihak Pria</option>
@@ -856,7 +856,7 @@ export function UnifiedGuestWorkspace({
                   aria-label="Filter status berbagi"
                   value={shareFilter}
                   onChange={(e) => setShareFilter(e.target.value as "all" | GuestShareState)}
-                  className="flex-1 min-w-[140px] max-w-full sm:flex-none sm:w-auto rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 min-h-[44px] sm:min-h-[42px] font-body !text-base sm:!text-xs"
+                  className="ws-input flex-1 min-w-[140px] max-w-full sm:flex-none sm:!w-auto !min-h-[44px] sm:!min-h-[42px] !text-base sm:!text-xs"
                 >
                   <option value="all">Semua Berbagi</option>
                   <option value="not_shared">Belum dibagikan</option>

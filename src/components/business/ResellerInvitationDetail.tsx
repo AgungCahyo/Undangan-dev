@@ -117,7 +117,7 @@ export function ResellerInvitationDetail({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-2 -ml-2 rounded-[10px] text-sm font-medium text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] hover:bg-[var(--ws-soft)] transition-colors"
+          className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-3 -ml-2 rounded-full text-sm font-medium text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] hover:bg-[#eee1cc] transition-colors"
         >
           <ArrowLeft size={16} aria-hidden="true" />
           Kembali ke daftar undangan
@@ -139,7 +139,7 @@ export function ResellerInvitationDetail({
               ) : null}
             </div>
 
-            <h1 className="text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-[var(--ws-text)] break-words">
+            <h1 className="font-display text-2xl sm:text-[28px] font-medium tracking-[-0.02em] text-[var(--ws-text)] break-words leading-tight">
               {inv.title}
             </h1>
 
@@ -175,7 +175,7 @@ export function ResellerInvitationDetail({
         </div>
 
         {/* Public link copy bar */}
-        <div className="rounded-[12px] bg-[var(--ws-canvas)] border border-[var(--ws-border-subtle)] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-[16px] bg-[#faf4ea] border border-[#dcc8ad] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0 flex-1">
             <p className="text-xs font-medium text-[var(--ws-text-muted)]">Tautan publik</p>
             <p className="font-mono text-xs sm:text-[13px] text-[var(--ws-text)] truncate">
@@ -280,7 +280,7 @@ export function ResellerInvitationDetail({
                 href={`/dashboard/${inv.id}`}
                 className="px-5 py-4 flex items-center gap-3.5 hover:bg-[var(--ws-canvas)] transition-colors"
               >
-                <span className="h-9 w-9 rounded-[10px] bg-[var(--ws-soft)] text-[var(--ws-primary)] inline-flex items-center justify-center shrink-0">
+                <span className="h-10 w-10 rounded-full bg-[#eee1cc] text-[#5c1f24] inline-flex items-center justify-center shrink-0">
                   <Pencil size={16} aria-hidden="true" />
                 </span>
                 <div className="flex-1 min-w-0">
@@ -296,7 +296,7 @@ export function ResellerInvitationDetail({
                 href={`/dashboard/${inv.id}?tab=operations`}
                 className="px-5 py-4 flex items-center gap-3.5 hover:bg-[var(--ws-canvas)] transition-colors"
               >
-                <span className="h-9 w-9 rounded-[10px] bg-[var(--ws-soft)] text-[var(--ws-primary)] inline-flex items-center justify-center shrink-0">
+                <span className="h-10 w-10 rounded-full bg-[#eee1cc] text-[#5c1f24] inline-flex items-center justify-center shrink-0">
                   <Users size={16} aria-hidden="true" />
                 </span>
                 <div className="flex-1 min-w-0">
@@ -312,7 +312,7 @@ export function ResellerInvitationDetail({
                 href={`/dashboard/${inv.id}/publish`}
                 className="px-5 py-4 flex items-center gap-3.5 hover:bg-[var(--ws-canvas)] transition-colors"
               >
-                <span className="h-9 w-9 rounded-[10px] bg-[var(--ws-soft)] text-[var(--ws-primary)] inline-flex items-center justify-center shrink-0">
+                <span className="h-10 w-10 rounded-full bg-[#eee1cc] text-[#5c1f24] inline-flex items-center justify-center shrink-0">
                   <Send size={16} aria-hidden="true" />
                 </span>
                 <div className="flex-1 min-w-0">
@@ -332,7 +332,7 @@ export function ResellerInvitationDetail({
                 href={`/dashboard/${inv.id}/publish#layanan-tambahan`}
                 className="px-5 py-4 flex items-center gap-3.5 hover:bg-[var(--ws-canvas)] transition-colors"
               >
-                <span className="h-9 w-9 rounded-[10px] bg-[var(--ws-soft)] text-[var(--ws-accent)] inline-flex items-center justify-center shrink-0">
+                <span className="h-10 w-10 rounded-full bg-[#f6e7c6] text-[#8c5a2b] inline-flex items-center justify-center shrink-0">
                   <Sparkles size={16} aria-hidden="true" />
                 </span>
                 <div className="flex-1 min-w-0">
@@ -360,25 +360,25 @@ export function ResellerInvitationDetail({
               Aktivitas undangan
             </h2>
             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div className="rounded-[11px] bg-[var(--ws-canvas)] p-3 space-y-0.5">
+              <div className="rounded-[14px] border border-[#e5d6c1] bg-[#faf4ea] p-3.5 space-y-0.5">
                 <dt className="text-[var(--ws-text-muted)]">Pembaruan terakhir</dt>
                 <dd className="font-medium text-[var(--ws-text)] tabular-nums">
                   {updatedLabel ?? "-"}
                 </dd>
               </div>
-              <div className="rounded-[11px] bg-[var(--ws-canvas)] p-3 space-y-0.5">
+              <div className="rounded-[14px] border border-[#e5d6c1] bg-[#faf4ea] p-3.5 space-y-0.5">
                 <dt className="text-[var(--ws-text-muted)]">Pertama diterbitkan</dt>
                 <dd className="font-medium text-[var(--ws-text)] tabular-nums">
                   {publishedLabel ?? "Belum diterbitkan"}
                 </dd>
               </div>
-              <div className="rounded-[11px] bg-[var(--ws-canvas)] p-3 space-y-0.5">
+              <div className="rounded-[14px] border border-[#e5d6c1] bg-[#faf4ea] p-3.5 space-y-0.5">
                 <dt className="text-[var(--ws-text-muted)]">Masa aktif berakhir</dt>
                 <dd className="font-medium text-[var(--ws-text)] tabular-nums">
                   {expiryLabel ?? "-"}
                 </dd>
               </div>
-              <div className="rounded-[11px] bg-[var(--ws-canvas)] p-3 space-y-0.5">
+              <div className="rounded-[14px] border border-[#e5d6c1] bg-[#faf4ea] p-3.5 space-y-0.5">
                 <dt className="text-[var(--ws-text-muted)]">Aktivasi ulang</dt>
                 <dd className="font-medium text-[var(--ws-text)] tabular-nums">
                   {(inv.renewalCount ?? 0) > 0 ? `${inv.renewalCount} kali` : "Belum pernah"}
@@ -412,14 +412,14 @@ export function ResellerInvitationDetail({
           </div>
 
           {projectLinks.length === 0 ? (
-            <div className="rounded-[12px] bg-[var(--ws-canvas)] border border-[var(--ws-border-subtle)] p-4 text-center space-y-2">
+            <div className="rounded-[16px] bg-[#faf4ea] border border-[#dcc8ad] p-4 text-center space-y-2">
               <p className="text-xs text-[var(--ws-text-secondary)]">
                 Belum ada tautan isi data untuk undangan ini.
               </p>
               <button
                 type="button"
                 onClick={() => onOpenCreateLink(inv)}
-                className="inline-flex items-center min-h-[44px] sm:min-h-0 px-2 text-xs font-semibold text-[var(--ws-primary)] underline underline-offset-4"
+                className="inline-flex items-center min-h-[44px] sm:min-h-0 px-2 text-xs font-semibold text-[#5c1f24] underline underline-offset-4"
               >
                 Buat tautan pertama
               </button>
@@ -450,7 +450,7 @@ export function ResellerInvitationDetail({
                     </div>
 
                     {link.active && fullShareUrl ? (
-                      <div className="rounded-[10px] bg-[var(--ws-canvas)] border border-[var(--ws-border-subtle)] p-2.5 space-y-2">
+                      <div className="rounded-[14px] bg-[#faf4ea] border border-[#dcc8ad] p-3 space-y-2.5">
                         <p className="font-mono text-xs text-[var(--ws-text-secondary)] truncate">
                           {fullShareUrl.replace(/^https?:\/\//i, "")}
                         </p>
@@ -498,7 +498,7 @@ export function ResellerInvitationDetail({
                         </div>
                       </div>
                     ) : link.active ? (
-                      <p className="text-xs text-[var(--ws-text-muted)] rounded-[9px] bg-[var(--ws-canvas)] border border-[var(--ws-border-subtle)] px-2.5 py-2">
+                      <p className="text-xs text-[var(--ws-text-muted)] rounded-[14px] bg-[#faf4ea] border border-[#dcc8ad] px-3 py-2.5">
                         Tautan lama dibuat sebelum fitur simpan tautan aktif. Buat tautan baru bila ingin menyalin atau mengirim ulang.
                       </p>
                     ) : null}

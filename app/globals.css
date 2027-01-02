@@ -97,6 +97,34 @@
   --kn-item-gap: 0.5rem;
   --kn-section-gap: clamp(1rem, 4vw, 1.5rem);
   --kn-tap-min: 44px;
+
+  /* Atelier Workspace token defaults so portaled modals/popovers outside .kn-workspace never fall back to transparent */
+  --ws-canvas: #f5ede0;
+  --ws-surface: #fffdf9;
+  --ws-surface-header: #faf3e8;
+  --ws-soft: #eee1cc;
+  --ws-primary: #5c1f24;
+  --ws-primary-hover: #441418;
+  --ws-forest: #193229;
+  --ws-forest-soft: #244538;
+  --ws-forest-fg: #f8f2e7;
+  --ws-forest-muted: #c2d0c7;
+  --ws-espresso: #1c1312;
+  --ws-espresso-soft: #2b1e1c;
+  --ws-marigold: #b87c24;
+  --ws-marigold-bright: #e8c67c;
+  --ws-marigold-soft: #f6e7c6;
+  --ws-blush: #ebd3c5;
+  --ws-accent: #8c5a2b;
+  --ws-accent-soft: #f4e7d2;
+  --ws-text: #1e1512;
+  --ws-text-secondary: #4a3d35;
+  --ws-text-muted: #6c5b50;
+  --ws-border: #d8c6ae;
+  --ws-border-subtle: #e7d8c3;
+  --ws-shadow-sm: 0 1px 2px rgba(30, 21, 18, 0.05), 0 4px 12px -6px rgba(30, 21, 18, 0.08);
+  --ws-shadow-card: 0 2px 5px rgba(30, 21, 18, 0.05), 0 14px 32px -18px rgba(30, 21, 18, 0.22);
+  --ws-shadow-popover: 0 16px 42px -12px rgba(30, 21, 18, 0.26);
 }
 
 @theme inline {
@@ -775,7 +803,8 @@ body {
 }
 
 /* ── KalaNikah Atelier Workspace (rich warm studio UI; never alters /i/[slug] templates) ── */
-.kn-workspace {
+.kn-workspace,
+.kn-workspace-portal {
   --ws-canvas: #f5ede0;
   --ws-surface: #fffdf9;
   --ws-surface-header: #faf3e8;
@@ -825,13 +854,16 @@ body {
   --radius-control: 10px;
   --radius-surface: 16px;
   font-family: var(--font-jakarta), var(--font-dm-sans), system-ui, sans-serif;
+  color: var(--ws-text);
+}
+
+.kn-workspace {
   background-color: var(--ws-canvas);
   background-image:
     radial-gradient(rgba(30, 21, 18, 0.028) 1px, transparent 0),
     radial-gradient(rgba(92, 31, 36, 0.016) 1px, transparent 0);
   background-size: 24px 24px, 39px 39px;
   background-position: 0 0, 12px 17px;
-  color: var(--ws-text);
 }
 
 .kn-workspace h1,
@@ -839,7 +871,13 @@ body {
 .kn-workspace h3,
 .kn-workspace h4,
 .kn-workspace h5,
-.kn-workspace h6 {
+.kn-workspace h6,
+.kn-workspace-portal h1,
+.kn-workspace-portal h2,
+.kn-workspace-portal h3,
+.kn-workspace-portal h4,
+.kn-workspace-portal h5,
+.kn-workspace-portal h6 {
   font-family: var(--font-jakarta), var(--font-dm-sans), system-ui, sans-serif;
   font-weight: 600;
   letter-spacing: -0.02em;
@@ -849,14 +887,20 @@ body {
 .kn-workspace h1.font-display,
 .kn-workspace h2.font-display,
 .kn-workspace h3.font-display,
-.kn-workspace .font-display {
+.kn-workspace .font-display,
+.kn-workspace-portal .font-editorial-specimen,
+.kn-workspace-portal h1.font-display,
+.kn-workspace-portal h2.font-display,
+.kn-workspace-portal h3.font-display,
+.kn-workspace-portal .font-display {
   font-family: var(--font-fraunces), var(--font-cormorant), Georgia, serif;
   font-weight: 500;
   font-variation-settings: "SOFT" 55, "WONK" 0;
   letter-spacing: -0.022em;
 }
 
-.kn-workspace .eyebrow {
+.kn-workspace .eyebrow,
+.kn-workspace-portal .eyebrow {
   font-family: var(--font-jakarta), var(--font-dm-sans), system-ui, sans-serif;
   font-size: 0.75rem;
   font-weight: 600;
@@ -865,19 +909,46 @@ body {
   color: var(--accent-text);
 }
 
-.kn-workspace .input-box {
-  border-radius: 10px;
+.kn-workspace input[type="checkbox"],
+.kn-workspace input[type="radio"],
+.kn-workspace input[type="range"],
+.kn-workspace-portal input[type="checkbox"],
+.kn-workspace-portal input[type="radio"],
+.kn-workspace-portal input[type="range"] {
+  accent-color: #5c1f24;
+}
+
+.kn-workspace .input-box,
+.kn-workspace-portal .input-box {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.875rem;
+  font-size: 1rem;
+  color: var(--ws-text);
+  border-radius: 12px;
   border: 1.5px solid var(--ws-border);
   background-color: #fffdf9;
   font-family: var(--font-jakarta), var(--font-dm-sans), system-ui, sans-serif;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
 }
 
-.kn-workspace .input-box:focus {
+@media (min-width: 640px) {
+  .kn-workspace .input-box,
+  .kn-workspace-portal .input-box {
+    font-size: 0.9375rem;
+  }
+}
+
+.kn-workspace .input-box:focus,
+.kn-workspace-portal .input-box:focus {
+  outline: none;
+  background-color: #ffffff;
   border-color: var(--ws-primary);
   box-shadow: 0 0 0 3px rgba(92, 31, 36, 0.12);
 }
 
-.kn-workspace .btn-editorial-filled {
+.kn-workspace .btn-editorial-filled,
+.kn-workspace-portal .btn-editorial-filled {
   border-radius: 9999px;
   background-color: var(--ws-primary);
   border-color: var(--ws-primary);
@@ -888,12 +959,14 @@ body {
   box-shadow: 0 8px 18px -10px rgba(92, 31, 36, 0.55);
 }
 
-.kn-workspace .btn-editorial-filled:hover:not(:disabled) {
+.kn-workspace .btn-editorial-filled:hover:not(:disabled),
+.kn-workspace-portal .btn-editorial-filled:hover:not(:disabled) {
   background-color: var(--ws-primary-hover);
   border-color: var(--ws-primary-hover);
 }
 
-.kn-workspace .btn-editorial-sm {
+.kn-workspace .btn-editorial-sm,
+.kn-workspace-portal .btn-editorial-sm {
   border-radius: 9999px;
   border: 1.5px solid var(--ws-border);
   background-color: var(--ws-surface);
@@ -902,12 +975,14 @@ body {
   font-weight: 600;
 }
 
-.kn-workspace .btn-editorial-sm:hover:not(:disabled) {
+.kn-workspace .btn-editorial-sm:hover:not(:disabled),
+.kn-workspace-portal .btn-editorial-sm:hover:not(:disabled) {
   background-color: var(--ws-soft);
   border-color: var(--accent-muted);
 }
 
-.kn-workspace .btn-editorial-danger {
+.kn-workspace .btn-editorial-danger,
+.kn-workspace-portal .btn-editorial-danger {
   border-radius: 9999px;
   font-family: var(--font-jakarta), var(--font-dm-sans), system-ui, sans-serif;
   font-weight: 600;

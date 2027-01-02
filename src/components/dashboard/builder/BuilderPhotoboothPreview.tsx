@@ -57,7 +57,7 @@ export function BuilderPhotoboothPreview({
   return (
     <div
       data-testid="builder-photobooth-preview"
-      className="grid gap-4 sm:grid-cols-[190px_minmax(0,1fr)] items-center rounded-[10px] border border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] p-4"
+      className="grid gap-4 sm:grid-cols-[190px_minmax(0,1fr)] items-center rounded-[16px] border border-[#dcc8ad] bg-[#faf4ea] p-4"
     >
       {/* Pure CSS miniature specimen of the invitation's Photobooth print */}
       <div className="mx-auto w-full max-w-[190px]">

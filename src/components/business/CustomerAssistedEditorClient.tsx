@@ -56,6 +56,7 @@ import {
   AtelierBotanicalSprig,
   AtelierCornerOrnament,
   AtelierPaperWash,
+  AtelierWreathMedallion,
 } from "@/src/components/atelier/AtelierOrnaments";
 import { GuestMessagePanel } from "@/src/components/guests/GuestMessagePanel";
 import {
@@ -933,17 +934,17 @@ export function CustomerAssistedEditorClient({
           <div
             role="tablist"
             aria-label="Area kerja tautan"
-            className="grid grid-cols-2 gap-1 rounded-[14px] bg-[var(--ws-soft)] p-1"
+            className="grid grid-cols-2 gap-1.5 rounded-[18px] bg-[#eee1cc] border border-[#dcc8ad]/70 p-1.5"
           >
             <button
               type="button"
               role="tab"
               aria-selected={activeArea === "prepare"}
               onClick={() => setActiveArea("prepare")}
-              className={`min-h-[44px] rounded-[10px] text-sm transition-colors ${
+              className={`min-h-[44px] rounded-[13px] text-sm transition-all ${
                 activeArea === "prepare"
-                  ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
-                  : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] font-medium"
+                  ? "bg-[#fffdf9] text-[#1e1512] font-semibold shadow-sm"
+                  : "text-[#574842] hover:text-[#1e1512] font-medium"
               }`}
             >
               Siapkan
@@ -953,10 +954,10 @@ export function CustomerAssistedEditorClient({
               role="tab"
               aria-selected={activeArea === "manage"}
               onClick={() => setActiveArea("manage")}
-              className={`min-h-[44px] rounded-[10px] text-sm transition-colors ${
+              className={`min-h-[44px] rounded-[13px] text-sm transition-all ${
                 activeArea === "manage"
-                  ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
-                  : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] font-medium"
+                  ? "bg-[#fffdf9] text-[#1e1512] font-semibold shadow-sm"
+                  : "text-[#574842] hover:text-[#1e1512] font-medium"
               }`}
             >
               Kelola Acara
@@ -967,7 +968,7 @@ export function CustomerAssistedEditorClient({
         {activeArea === "prepare" && prepareTabs.length > 1 ? (
           <nav
             aria-label="Menu persiapan undangan"
-            className="flex items-center gap-1 rounded-[12px] bg-[var(--ws-soft)] p-1 overflow-x-auto no-scrollbar max-w-full"
+            className="flex items-center gap-2 overflow-x-auto no-scrollbar max-w-full pb-0.5"
           >
             {prepareTabs.map(({ key, label, Icon }) => {
               const isActive = prepareSubTab === key;
@@ -977,10 +978,10 @@ export function CustomerAssistedEditorClient({
                   type="button"
                   aria-current={isActive ? "page" : undefined}
                   onClick={() => setPrepareSubTab(key)}
-                  className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 flex-1 sm:flex-none px-3.5 min-h-[44px] sm:min-h-[38px] rounded-[9px] text-sm sm:text-[13px] transition-colors ${
+                  className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 flex-1 sm:flex-none px-4 min-h-[44px] sm:min-h-[40px] rounded-full border text-sm sm:text-[13px] transition-all ${
                     isActive
-                      ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
-                      : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] font-medium"
+                      ? "border-[#5c1f24] bg-[#5c1f24] text-[#fdf8f1] font-semibold shadow-[0_6px_14px_-8px_rgba(92,31,36,0.55)]"
+                      : "border-[#d8c6ae] bg-[#fffdf9] text-[#4a3d35] hover:bg-[#f2e8d7] font-medium"
                   }`}
                 >
                   <Icon size={14} strokeWidth={1.7} aria-hidden="true" />
@@ -994,7 +995,7 @@ export function CustomerAssistedEditorClient({
         {activeArea === "manage" && manageTabs.length > 1 ? (
           <nav
             aria-label="Menu kelola acara"
-            className="flex items-center gap-1 rounded-[12px] bg-[var(--ws-soft)] p-1 overflow-x-auto no-scrollbar max-w-full"
+            className="flex items-center gap-2 overflow-x-auto no-scrollbar max-w-full pb-0.5"
           >
             {manageTabs.map(({ key, label, Icon }) => {
               const isActive = manageSubTab === key;
@@ -1004,10 +1005,10 @@ export function CustomerAssistedEditorClient({
                   type="button"
                   aria-current={isActive ? "page" : undefined}
                   onClick={() => setManageSubTab(key)}
-                  className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 px-3.5 min-h-[44px] sm:min-h-[38px] rounded-[9px] text-sm sm:text-[13px] transition-colors ${
+                  className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 px-4 min-h-[44px] sm:min-h-[40px] rounded-full border text-sm sm:text-[13px] transition-all ${
                     isActive
-                      ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
-                      : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] font-medium"
+                      ? "border-[#5c1f24] bg-[#5c1f24] text-[#fdf8f1] font-semibold shadow-[0_6px_14px_-8px_rgba(92,31,36,0.55)]"
+                      : "border-[#d8c6ae] bg-[#fffdf9] text-[#4a3d35] hover:bg-[#f2e8d7] font-medium"
                   }`}
                 >
                   <Icon size={14} strokeWidth={1.7} aria-hidden="true" />
@@ -1019,7 +1020,7 @@ export function CustomerAssistedEditorClient({
         ) : null}
 
         {activeArea === "prepare" && isPublished && (canEditContent || canUploadMedia) ? (
-          <div className="rounded-xl border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] px-4 py-3 text-xs text-[var(--ws-text-secondary)] leading-relaxed">
+          <div className="rounded-[16px] border border-[#dcc8ad] bg-[#faf4ea] px-4 py-3 text-xs text-[#4a3d35] leading-relaxed">
             Undangan Anda sudah tayang. Perubahan data atau foto di bagian <strong>Siapkan</strong>{" "}
             disimpan sebagai draft dan akan ditinjau oleh {partnerLabel} sebelum tampil ke tamu.
           </div>
@@ -1162,7 +1163,7 @@ export function CustomerAssistedEditorClient({
           className="ws-card p-4 sm:p-7 space-y-6 sm:space-y-7 min-w-0"
         >
           {/* Miniature live cover summary so clients see immediate context */}
-          <div className="rounded-[10px] border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="rounded-[18px] border border-[#dcc8ad] bg-[#faf4ea] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="min-w-0 space-y-0.5">
               <p className="text-xs font-medium text-[var(--ws-text-muted)]">
                 Ringkasan undangan Anda
@@ -1411,7 +1412,7 @@ export function CustomerAssistedEditorClient({
                 {fields.events.map((ev, idx) => (
                   <div
                     key={ev.id}
-                    className="rounded-[10px] border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 space-y-3.5"
+                    className="rounded-[16px] border border-[#dcc8ad] bg-[#faf4ea] p-4 space-y-3.5"
                   >
                     <p className="text-xs font-semibold text-[var(--accent-text)]">
                       Acara {idx + 1}: {ev.title || "Detail Acara"}
@@ -1705,7 +1706,7 @@ export function CustomerAssistedEditorClient({
           {conflictDetected && (
             <div
               role="alert"
-              className="rounded-[10px] border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              className="rounded-[16px] border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
             >
               <div className="flex items-start gap-2.5 text-sm text-[var(--ws-text)]">
                 <AlertTriangle size={18} className="shrink-0 mt-0.5 text-[var(--status-warning)]" aria-hidden="true" />
@@ -1727,7 +1728,7 @@ export function CustomerAssistedEditorClient({
           {submittedAt && !isDirty && (
             <div
               role="status"
-              className={`rounded-[10px] border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+              className={`rounded-[16px] border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                 updatedAfterSubmit
                   ? "border-[var(--status-warning-border)] bg-[var(--status-warning-bg)]"
                   : "border-[var(--status-success-border)] bg-[var(--status-success-bg)]"
@@ -1865,14 +1866,14 @@ export function CustomerAssistedEditorClient({
               ).map((item) => (
                 <div
                   key={item.slot}
-                  className="rounded-[14px] border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-3.5 space-y-3 flex flex-col justify-between"
+                  className="rounded-[16px] border border-[#dcc8ad] bg-[#faf4ea] p-3.5 space-y-3 flex flex-col justify-between"
                 >
                   <div className="space-y-2">
                     <p className="text-xs font-semibold text-[var(--ws-text)]">
                       {item.label}
                     </p>
                     {item.url ? (
-                      <div className="aspect-[4/3] overflow-hidden rounded-[10px] bg-[var(--ws-soft)]">
+                      <div className="aspect-[4/3] overflow-hidden rounded-[12px] border border-[#e5d6c1] bg-[#f4ebdc]">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={item.url}
@@ -1882,8 +1883,9 @@ export function CustomerAssistedEditorClient({
                         />
                       </div>
                     ) : (
-                      <div className="aspect-[4/3] rounded-[10px] border border-dashed border-[var(--ws-border)] bg-[var(--ws-surface)] flex items-center justify-center text-xs text-[var(--ws-text-muted)]">
-                        Belum ada foto
+                      <div className="aspect-[4/3] rounded-[12px] border border-dashed border-[#cbb495] bg-[#f4ebdc]/65 flex flex-col items-center justify-center gap-1.5 text-xs text-[var(--ws-text-muted)]">
+                        <AtelierWreathMedallion className="w-8 h-8 text-[#8c5a2b]/65" />
+                        <span>Belum ada foto</span>
                       </div>
                     )}
                   </div>
@@ -1961,7 +1963,7 @@ export function CustomerAssistedEditorClient({
                     {galleryItems.map((photo, idx) => (
                       <div
                         key={`${photo.id}-${idx}`}
-                        className="aspect-square overflow-hidden rounded-[10px] border border-[var(--ws-border-subtle)] bg-[var(--ws-soft)]"
+                        className="aspect-square overflow-hidden rounded-[12px] border border-[#e5d6c1] bg-[#f4ebdc]"
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
@@ -1987,15 +1989,15 @@ export function CustomerAssistedEditorClient({
         {activeArea === "prepare" && prepareSubTab === "preview" && previewDocument ? (
           <section className="ws-card overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2.5 sm:py-3 border-b border-[var(--ws-border-subtle)] bg-[var(--ws-surface)]">
-              <div className="inline-flex rounded-[10px] bg-[var(--ws-soft)] p-0.5">
+              <div className="inline-flex rounded-full bg-[#eee1cc] p-1">
                 <button
                   type="button"
                   aria-pressed={previewScreen === "cover"}
                   onClick={() => setPreviewScreen("cover")}
-                  className={`min-h-[44px] sm:min-h-0 px-3 py-1.5 rounded-[8px] text-xs font-medium transition-colors inline-flex items-center ${
+                  className={`min-h-[40px] sm:min-h-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors inline-flex items-center ${
                     previewScreen === "cover"
-                      ? "bg-[var(--ws-surface)] text-[var(--ws-text)] shadow-sm"
-                      : "text-[var(--ws-text-secondary)]"
+                      ? "bg-[#5c1f24] text-[#fdf8f1] shadow-sm"
+                      : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
                   }`}
                 >
                   Sampul
@@ -2004,10 +2006,10 @@ export function CustomerAssistedEditorClient({
                   type="button"
                   aria-pressed={previewScreen === "content"}
                   onClick={() => setPreviewScreen("content")}
-                  className={`min-h-[44px] sm:min-h-0 px-3 py-1.5 rounded-[8px] text-xs font-medium transition-colors inline-flex items-center ${
+                  className={`min-h-[40px] sm:min-h-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors inline-flex items-center ${
                     previewScreen === "content"
-                      ? "bg-[var(--ws-surface)] text-[var(--ws-text)] shadow-sm"
-                      : "text-[var(--ws-text-secondary)]"
+                      ? "bg-[#5c1f24] text-[#fdf8f1] shadow-sm"
+                      : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
                   }`}
                 >
                   Isi Undangan
@@ -2094,18 +2096,18 @@ export function CustomerAssistedEditorClient({
                   ? MOTION_REDUCED_TRANSITION
                   : { duration: MOTION_DURATION.fast, ease: MOTION_EASE.exit },
               }}
-              className="mx-auto w-full max-w-md flex-1 min-h-0 flex flex-col rounded-[12px] bg-[var(--ws-surface)] overflow-hidden shadow-2xl focus:outline-none"
+              className="kn-workspace-portal mx-auto w-full max-w-md flex-1 min-h-0 flex flex-col rounded-[22px] border border-[#d5c0a3] bg-[#fffdf9] overflow-hidden shadow-2xl focus:outline-none"
             >
-              <div className="shrink-0 flex items-center justify-between gap-2 px-4 py-3 border-b border-[var(--ws-border-subtle)] bg-[var(--ws-surface)]">
-                <div className="inline-flex rounded-[10px] bg-[var(--ws-soft)] p-0.5">
+              <div className="shrink-0 flex items-center justify-between gap-2 px-4 py-3 border-b border-[#e5d6c1] bg-[#faf3e8]">
+                <div className="inline-flex rounded-full bg-[#eee1cc] p-1">
                   <button
                     type="button"
                     aria-pressed={previewScreen === "cover"}
                     onClick={() => setPreviewScreen("cover")}
-                    className={`min-h-[44px] sm:min-h-0 px-3 py-1.5 rounded-[8px] text-xs font-medium transition-colors ${
+                    className={`min-h-[44px] sm:min-h-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
                       previewScreen === "cover"
-                        ? "bg-[var(--ws-surface)] text-[var(--ws-text)] shadow-sm"
-                        : "text-[var(--ws-text-secondary)]"
+                        ? "bg-[#5c1f24] text-[#fdf8f1] shadow-sm"
+                        : "text-[#4a3d35] hover:text-[#1e1512]"
                     }`}
                   >
                     Sampul
@@ -2114,10 +2116,10 @@ export function CustomerAssistedEditorClient({
                     type="button"
                     aria-pressed={previewScreen === "content"}
                     onClick={() => setPreviewScreen("content")}
-                    className={`min-h-[44px] sm:min-h-0 px-3 py-1.5 rounded-[8px] text-xs font-medium transition-colors ${
+                    className={`min-h-[44px] sm:min-h-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
                       previewScreen === "content"
-                        ? "bg-[var(--ws-surface)] text-[var(--ws-text)] shadow-sm"
-                        : "text-[var(--ws-text-secondary)]"
+                        ? "bg-[#5c1f24] text-[#fdf8f1] shadow-sm"
+                        : "text-[#4a3d35] hover:text-[#1e1512]"
                     }`}
                   >
                     Isi Undangan
@@ -2127,7 +2129,7 @@ export function CustomerAssistedEditorClient({
                   type="button"
                   onClick={() => setPreviewOpen(false)}
                   aria-label="Tutup pratinjau"
-                  className="inline-flex items-center justify-center h-11 w-11 rounded-lg text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)] hover:text-[var(--ws-text)] transition-transform active:scale-95"
+                  className="inline-flex items-center justify-center h-11 w-11 rounded-full border border-[#d8c6ae] bg-[#fffdf9] text-[#4a3d35] hover:bg-[#eee1cc] hover:text-[#1e1512] transition-all active:scale-95"
                 >
                   <X size={18} aria-hidden="true" />
                 </button>

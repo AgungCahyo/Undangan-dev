@@ -210,77 +210,78 @@ export function WorkspaceHeader({
   };
 
   const renderMenuItems = (close: () => void) => (
-    <div className="flex flex-col bg-[#fffdf9] rounded-[14px] overflow-hidden">
+    <div className="flex flex-col bg-[#fffdf9] rounded-[18px] overflow-hidden">
       {userEmail ? (
-        <div className="relative px-3.5 py-3 bg-[#faf3e8] border-b border-[var(--ws-border-subtle)] overflow-hidden">
+        <div className="relative px-4 py-3.5 bg-[#faf3e8] border-b border-[#e5d5be] overflow-hidden">
           <AtelierPaperWash variant="vellum" className="opacity-35 mix-blend-multiply" />
           <div className="relative z-10 flex items-center gap-2.5 min-w-0">
-            <AtelierWaxSeal variant="gold" size="sm" className="scale-90 -ml-1">
+            <AtelierWaxSeal variant="gold" size="sm" className="scale-90 -ml-1 shrink-0">
               <span className="text-[10px] font-bold text-[#3b1c12]">{initials}</span>
             </AtelierWaxSeal>
             <div className="min-w-0">
-              <p className="font-display text-[15px] font-medium text-[var(--ws-text)] truncate leading-tight">
+              <p className="font-display text-[15px] font-medium text-[#1e1512] truncate leading-tight">
                 {displayName}
               </p>
-              <p className="text-xs text-[var(--ws-text-muted)] truncate">{userEmail}</p>
+              <p className="text-xs text-[#6c5b50] truncate mt-0.5">{userEmail}</p>
             </div>
           </div>
         </div>
       ) : null}
-      <div className="py-1.5 flex flex-col">
-
-      <Link
-        href={accountHref}
-        onClick={close}
-        className="px-3.5 min-h-[44px] inline-flex items-center gap-2.5 text-sm sm:text-[13px] font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] transition-colors"
-      >
-        <Settings size={15} className="text-[var(--ws-text-muted)] shrink-0" aria-hidden="true" />
-        {PRODUCT_COPY.nav.accountSettings}
-      </Link>
-
-      {isReseller ? (
+      <div className="p-1.5 flex flex-col gap-0.5">
         <Link
-          href={businessProfileHref}
-          onClick={(e) => {
-            close();
-            if (onNavigate && onNavigate("business")) {
-              e.preventDefault();
-            }
-          }}
-          className="px-3.5 min-h-[44px] inline-flex items-center gap-2.5 text-sm sm:text-[13px] font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] transition-colors"
-        >
-          <Store size={15} className="text-[var(--ws-text-muted)] shrink-0" aria-hidden="true" />
-          {PRODUCT_COPY.nav.businessProfile}
-        </Link>
-      ) : null}
-
-      {canSwitchWorkspace ? (
-        <Link
-          href={switchHref}
+          href={accountHref}
           onClick={close}
-          className="px-3.5 min-h-[44px] inline-flex items-center gap-2.5 text-sm sm:text-[13px] font-medium text-[var(--ws-text)] hover:bg-[var(--ws-soft)] transition-colors"
+          className="px-3 min-h-[44px] rounded-[12px] inline-flex items-center gap-2.5 text-sm sm:text-[13px] font-medium text-[#1e1512] hover:bg-[#f4ebdc] transition-colors"
         >
-          <ArrowLeftRight
-            size={15}
-            className="text-[var(--ws-text-muted)] shrink-0"
-            aria-hidden="true"
-          />
-          {switchLabel}
+          <Settings size={15} className="text-[#6c5b50] shrink-0" aria-hidden="true" />
+          {PRODUCT_COPY.nav.accountSettings}
         </Link>
-      ) : null}
 
-      <button
-        type="button"
-        disabled={signingOut}
-        onClick={() => {
-          close();
-          void handleSignOut();
-        }}
-        className="mt-1 pt-1 border-t border-[var(--ws-border-subtle)] px-3.5 min-h-[44px] text-left inline-flex items-center gap-2.5 text-sm sm:text-[13px] font-medium text-[var(--status-error)] hover:bg-[var(--status-error-bg)] transition-colors disabled:opacity-50"
-      >
-        <LogOut size={15} className="shrink-0" aria-hidden="true" />
-        {signingOut ? "Keluar..." : PRODUCT_COPY.nav.signOut}
-      </button>
+        {isReseller ? (
+          <Link
+            href={businessProfileHref}
+            onClick={(e) => {
+              close();
+              if (onNavigate && onNavigate("business")) {
+                e.preventDefault();
+              }
+            }}
+            className="px-3 min-h-[44px] rounded-[12px] inline-flex items-center gap-2.5 text-sm sm:text-[13px] font-medium text-[#1e1512] hover:bg-[#f4ebdc] transition-colors"
+          >
+            <Store size={15} className="text-[#6c5b50] shrink-0" aria-hidden="true" />
+            {PRODUCT_COPY.nav.businessProfile}
+          </Link>
+        ) : null}
+
+        {canSwitchWorkspace ? (
+          <Link
+            href={switchHref}
+            onClick={close}
+            className="px-3 min-h-[44px] rounded-[12px] inline-flex items-center gap-2.5 text-sm sm:text-[13px] font-medium text-[#1e1512] hover:bg-[#f4ebdc] transition-colors"
+          >
+            <ArrowLeftRight
+              size={15}
+              className="text-[#6c5b50] shrink-0"
+              aria-hidden="true"
+            />
+            {switchLabel}
+          </Link>
+        ) : null}
+
+        <div className="my-1 border-t border-[#e7d8c3]" aria-hidden="true" />
+
+        <button
+          type="button"
+          disabled={signingOut}
+          onClick={() => {
+            close();
+            void handleSignOut();
+          }}
+          className="px-3 min-h-[44px] rounded-[12px] text-left inline-flex items-center gap-2.5 text-sm sm:text-[13px] font-medium text-[#991b1b] hover:bg-[#fef2f2] transition-colors disabled:opacity-50"
+        >
+          <LogOut size={15} className="shrink-0" aria-hidden="true" />
+          {signingOut ? "Keluar..." : PRODUCT_COPY.nav.signOut}
+        </button>
       </div>
     </div>
   );

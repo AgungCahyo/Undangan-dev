@@ -461,10 +461,10 @@ export function InvitationOperationsPanel({
             key={key}
             type="button"
             onClick={() => handleSelectTab(key)}
-            className={`inline-flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 min-h-[40px] px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-[10px] font-body text-xs font-medium border transition-colors ${
+            className={`inline-flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 min-h-[44px] sm:min-h-[40px] px-3.5 py-2 rounded-full font-body text-xs border transition-all ${
               tab === key
-                ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border)]"
+                ? "border-[#5c1f24] bg-[#5c1f24] text-[#fdf8f1] font-semibold shadow-[0_6px_14px_-8px_rgba(92,31,36,0.55)]"
+                : "border-[#d8c6ae] bg-[#fffdf9] text-[#4a3d35] hover:bg-[#f2e8d7] font-medium"
             }`}
           >
             <Icon size={14} strokeWidth={1.7} />
@@ -534,10 +534,10 @@ export function InvitationOperationsPanel({
                     key={key}
                     type="button"
                     onClick={() => setRsvpFilter(key)}
-                    className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg font-body text-xs font-medium border whitespace-nowrap shrink-0 transition-colors ${
+                    className={`min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-full font-body text-xs border whitespace-nowrap shrink-0 transition-all ${
                       rsvpFilter === key
-                        ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                        : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border)]"
+                        ? "border-[#5c1f24] bg-[#5c1f24] text-[#fdf8f1] font-semibold shadow-[0_6px_14px_-8px_rgba(92,31,36,0.55)]"
+                        : "border-[#d8c6ae] bg-[#fffdf9] text-[#4a3d35] hover:bg-[#f2e8d7] font-medium"
                     }`}
                   >
                     {label}
@@ -548,14 +548,14 @@ export function InvitationOperationsPanel({
                 <div className="relative flex-1 min-w-0 w-full sm:min-w-[200px] sm:max-w-xs">
                   <Search
                     size={14}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)]"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-[#6c5b50]"
                   />
                   <input
                     type="search"
                     value={rsvpSearch}
                     onChange={(e) => setRsvpSearch(e.target.value)}
                     placeholder="Cari nama atau pesan..."
-                    className="w-full min-h-[44px] rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-primary)] pl-9 pr-3 py-2 font-body !text-base sm:!text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
+                    className="ws-input !pl-9"
                   />
                 </div>
                 {canEdit && rsvps.length > 0 && (
@@ -676,10 +676,10 @@ export function InvitationOperationsPanel({
                     key={key}
                     type="button"
                     onClick={() => setWishFilter(key)}
-                    className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg font-body text-xs font-medium tabular-nums border whitespace-nowrap shrink-0 transition-colors ${
+                    className={`min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-full font-body text-xs tabular-nums border whitespace-nowrap shrink-0 transition-all ${
                       wishFilter === key
-                        ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                        : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border)]"
+                        ? "border-[#5c1f24] bg-[#5c1f24] text-[#fdf8f1] font-semibold shadow-[0_6px_14px_-8px_rgba(92,31,36,0.55)]"
+                        : "border-[#d8c6ae] bg-[#fffdf9] text-[#4a3d35] hover:bg-[#f2e8d7] font-medium"
                     }`}
                   >
                     {label}
@@ -689,14 +689,14 @@ export function InvitationOperationsPanel({
               <div className="relative flex-1 min-w-0 w-full sm:min-w-[200px] sm:max-w-xs">
                 <Search
                   size={14}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)]"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-[#6c5b50]"
                 />
                 <input
                   type="search"
                   value={wishSearch}
                   onChange={(e) => setWishSearch(e.target.value)}
                   placeholder="Cari pengirim atau isi ucapan..."
-                  className="w-full min-h-[44px] rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-primary)] pl-9 pr-3 py-2 font-body !text-base sm:!text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--text-primary)]"
+                  className="ws-input !pl-9"
                 />
               </div>
             </div>

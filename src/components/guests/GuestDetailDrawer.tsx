@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Save } from "lucide-react";
+import { Check, Save } from "lucide-react";
 import type { GuestShareState, UnifiedGuestRow } from "@/src/modules/guests/types";
 import { getErrorMessage } from "@/src/lib/errors";
 import { MotionDrawer } from "@/src/components/ui/motion-primitives";
@@ -243,13 +243,23 @@ export function GuestDetailDrawer({
           </label>
 
           {canWrite && (
-            <label className="inline-flex items-center gap-2.5 min-h-[44px] font-body text-sm text-[var(--text-primary)] cursor-pointer">
+            <label className="rounded-[14px] border border-[#dcc8ad] bg-[#faf4ea] px-3.5 py-2.5 min-h-[44px] flex items-center gap-3 font-body text-sm text-[#1e1512] cursor-pointer">
               <input
                 type="checkbox"
                 checked={isFeatured}
                 onChange={(e) => setIsFeatured(e.target.checked)}
-                className="h-4 w-4 accent-[var(--accent)]"
+                className="sr-only"
               />
+              <span
+                aria-hidden="true"
+                className={`h-5 w-5 rounded-[6px] border shrink-0 inline-flex items-center justify-center transition-colors ${
+                  isFeatured
+                    ? "border-[#5c1f24] bg-[#5c1f24] text-[#fdf8f1]"
+                    : "border-[#cbb495] bg-[#fffdf9] text-transparent"
+                }`}
+              >
+                <Check size={12} strokeWidth={2.7} />
+              </span>
               Tandai sebagai tamu khusus
             </label>
           )}
@@ -270,13 +280,23 @@ export function GuestDetailDrawer({
           )}
 
           {canManageAttendance && schemaSupportsExtended && (
-            <label className="inline-flex items-center gap-2.5 min-h-[44px] font-body text-sm text-[var(--text-primary)] cursor-pointer">
+            <label className="rounded-[14px] border border-[#dcc8ad] bg-[#faf4ea] px-3.5 py-2.5 min-h-[44px] flex items-center gap-3 font-body text-sm text-[#1e1512] cursor-pointer">
               <input
                 type="checkbox"
                 checked={attended}
                 onChange={(e) => setAttended(e.target.checked)}
-                className="h-4 w-4 accent-[var(--accent)]"
+                className="sr-only"
               />
+              <span
+                aria-hidden="true"
+                className={`h-5 w-5 rounded-[6px] border shrink-0 inline-flex items-center justify-center transition-colors ${
+                  attended
+                    ? "border-[#5c1f24] bg-[#5c1f24] text-[#fdf8f1]"
+                    : "border-[#cbb495] bg-[#fffdf9] text-transparent"
+                }`}
+              >
+                <Check size={12} strokeWidth={2.7} />
+              </span>
               Sudah check-in hadir di lokasi acara
             </label>
           )}

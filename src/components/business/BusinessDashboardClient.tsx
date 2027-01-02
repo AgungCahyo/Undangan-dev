@@ -1758,12 +1758,12 @@ export function BusinessDashboardClient({
             </div>
           </div>
         ) : (
-          <form onSubmit={(e) => void handleCreateEditLink(e)} className="space-y-4">
+          <form onSubmit={(e) => void handleCreateEditLink(e)} className="space-y-5">
             {!whatsapp.trim() ? (
-              <div className="rounded-[11px] border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[var(--status-warning)]">
+              <div className="rounded-[16px] border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[var(--status-warning)]">
                 <div className="flex items-start gap-2 min-w-0">
                   <AlertCircle size={14} className="shrink-0 mt-0.5" aria-hidden="true" />
-                  <span>
+                  <span className="leading-relaxed">
                     Nomor WhatsApp usaha belum diisi. Lengkapi agar tombol &ldquo;Kabari lewat
                     WhatsApp&rdquo; tersedia untuk klien saat selesai mengisi atau tautan kedaluwarsa.
                   </span>
@@ -1775,7 +1775,7 @@ export function BusinessDashboardClient({
                     setGeneratedSharePath(null);
                     setView("profile");
                   }}
-                  className="font-semibold underline underline-offset-4 whitespace-nowrap shrink-0 text-left sm:text-right"
+                  className="font-semibold underline underline-offset-4 whitespace-nowrap shrink-0 text-left sm:text-right min-h-[36px] inline-flex items-center"
                 >
                   Isi di Profil Usaha
                 </button>
@@ -1783,10 +1783,10 @@ export function BusinessDashboardClient({
             ) : null}
 
             <div className="space-y-2">
-              <p className="text-xs font-medium text-[var(--ws-text-secondary)]">
+              <p className="text-xs font-semibold text-[#4a3d35]">
                 Pilih jenis tautan cepat
               </p>
-              <div className="grid sm:grid-cols-2 gap-2">
+              <div className="grid sm:grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   onClick={() => {
@@ -1794,12 +1794,16 @@ export function BusinessDashboardClient({
                     setLinkExpiryMode("event_plus_30");
                     setLinkScopes([...COUPLE_MAIN_LINK_SCOPES]);
                   }}
-                  className="rounded-[11px] border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] hover:border-[var(--ws-primary)] p-3 text-left transition-colors space-y-0.5"
+                  className={`rounded-[16px] border p-3.5 text-left transition-all space-y-1 ${
+                    linkLabel === "Tautan Utama Pasangan"
+                      ? "border-[#5c1f24] bg-[#f9efe0] shadow-[0_6px_16px_-12px_rgba(92,31,36,0.35)]"
+                      : "border-[#d8c6ae] bg-[#faf4ea] hover:border-[#5c1f24]"
+                  }`}
                 >
-                  <span className="block text-xs font-semibold text-[var(--ws-text)]">
+                  <span className="block text-xs font-semibold text-[#1e1512]">
                     Link Utama Pasangan
                   </span>
-                  <span className="block text-xs text-[var(--ws-text-muted)]">
+                  <span className="block text-xs text-[#6c5b50] leading-relaxed">
                     Siapkan data, kelola tamu, RSVP, ucapan, dan PhotoWall (acara + 30 hari).
                   </span>
                 </button>
@@ -1811,12 +1815,16 @@ export function BusinessDashboardClient({
                     setLinkDays("14");
                     setLinkScopes([...COMMITTEE_LINK_SCOPES]);
                   }}
-                  className="rounded-[11px] border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] hover:border-[var(--ws-primary)] p-3 text-left transition-colors space-y-0.5"
+                  className={`rounded-[16px] border p-3.5 text-left transition-all space-y-1 ${
+                    linkLabel === "Tautan Panitia Acara"
+                      ? "border-[#5c1f24] bg-[#f9efe0] shadow-[0_6px_16px_-12px_rgba(92,31,36,0.35)]"
+                      : "border-[#d8c6ae] bg-[#faf4ea] hover:border-[#5c1f24]"
+                  }`}
                 >
-                  <span className="block text-xs font-semibold text-[var(--ws-text)]">
+                  <span className="block text-xs font-semibold text-[#1e1512]">
                     Link Panitia
                   </span>
-                  <span className="block text-xs text-[var(--ws-text-muted)]">
+                  <span className="block text-xs text-[#6c5b50] leading-relaxed">
                     Akses terbatas: lihat tamu, bagikan, RSVP, ucapan, dan PhotoWall.
                   </span>
                 </button>
@@ -1824,7 +1832,7 @@ export function BusinessDashboardClient({
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="el-label" className="text-xs font-medium text-[var(--ws-text-secondary)]">
+              <label htmlFor="el-label" className="text-xs font-semibold text-[#4a3d35]">
                 Label tautan
               </label>
               <input
@@ -1837,15 +1845,15 @@ export function BusinessDashboardClient({
             </div>
 
             <div className="space-y-2">
-              <p className="text-xs font-medium text-[var(--ws-text-secondary)]">
+              <p className="text-xs font-semibold text-[#4a3d35]">
                 Masa berlaku tautan
               </p>
-              <div className="grid sm:grid-cols-2 gap-2">
+              <div className="grid sm:grid-cols-2 gap-2.5">
                 <label
-                  className={`rounded-[11px] border p-3 flex items-start gap-2.5 cursor-pointer transition-colors ${
+                  className={`rounded-[16px] border p-3.5 flex items-start gap-3 cursor-pointer transition-all ${
                     linkExpiryMode === "event_plus_30"
-                      ? "border-[var(--ws-primary)] bg-[var(--ws-soft)]/50"
-                      : "border-[var(--ws-border-subtle)] hover:border-[var(--ws-border)]"
+                      ? "border-[#5c1f24] bg-[#f9efe0] shadow-[0_6px_16px_-12px_rgba(92,31,36,0.32)]"
+                      : "border-[#d8c6ae] bg-[#fffdf9] hover:border-[#b99e7d]"
                   }`}
                 >
                   <input
@@ -1853,22 +1861,34 @@ export function BusinessDashboardClient({
                     name="el-expiry-mode"
                     checked={linkExpiryMode === "event_plus_30"}
                     onChange={() => setLinkExpiryMode("event_plus_30")}
-                    className="mt-0.5 accent-[var(--ws-primary)]"
+                    className="sr-only"
                   />
-                  <span className="space-y-0.5">
-                    <span className="block text-xs font-semibold text-[var(--ws-text)]">
+                  <span
+                    aria-hidden="true"
+                    className={`mt-0.5 h-5 w-5 rounded-full border-2 shrink-0 inline-flex items-center justify-center transition-colors ${
+                      linkExpiryMode === "event_plus_30"
+                        ? "border-[#5c1f24] bg-[#fffdf9]"
+                        : "border-[#c7b49b] bg-[#fffdf9]"
+                    }`}
+                  >
+                    {linkExpiryMode === "event_plus_30" ? (
+                      <span className="h-2.5 w-2.5 rounded-full bg-[#5c1f24]" />
+                    ) : null}
+                  </span>
+                  <span className="space-y-0.5 min-w-0">
+                    <span className="block text-xs font-semibold text-[#1e1512]">
                       Ikuti tanggal acara (+30 hari)
                     </span>
-                    <span className="block text-xs text-[var(--ws-text-muted)]">
+                    <span className="block text-xs text-[#6c5b50] leading-relaxed">
                       Otomatis ikut berubah bila tanggal berubah. Tanpa tanggal: 14 hari.
                     </span>
                   </span>
                 </label>
                 <label
-                  className={`rounded-[11px] border p-3 flex items-start gap-2.5 cursor-pointer transition-colors ${
+                  className={`rounded-[16px] border p-3.5 flex items-start gap-3 cursor-pointer transition-all ${
                     linkExpiryMode === "fixed"
-                      ? "border-[var(--ws-primary)] bg-[var(--ws-soft)]/50"
-                      : "border-[var(--ws-border-subtle)] hover:border-[var(--ws-border)]"
+                      ? "border-[#5c1f24] bg-[#f9efe0] shadow-[0_6px_16px_-12px_rgba(92,31,36,0.32)]"
+                      : "border-[#d8c6ae] bg-[#fffdf9] hover:border-[#b99e7d]"
                   }`}
                 >
                   <input
@@ -1876,13 +1896,25 @@ export function BusinessDashboardClient({
                     name="el-expiry-mode"
                     checked={linkExpiryMode === "fixed"}
                     onChange={() => setLinkExpiryMode("fixed")}
-                    className="mt-0.5 accent-[var(--ws-primary)]"
+                    className="sr-only"
                   />
-                  <span className="space-y-0.5">
-                    <span className="block text-xs font-semibold text-[var(--ws-text)]">
+                  <span
+                    aria-hidden="true"
+                    className={`mt-0.5 h-5 w-5 rounded-full border-2 shrink-0 inline-flex items-center justify-center transition-colors ${
+                      linkExpiryMode === "fixed"
+                        ? "border-[#5c1f24] bg-[#fffdf9]"
+                        : "border-[#c7b49b] bg-[#fffdf9]"
+                    }`}
+                  >
+                    {linkExpiryMode === "fixed" ? (
+                      <span className="h-2.5 w-2.5 rounded-full bg-[#5c1f24]" />
+                    ) : null}
+                  </span>
+                  <span className="space-y-0.5 min-w-0">
+                    <span className="block text-xs font-semibold text-[#1e1512]">
                       Jumlah hari tetap
                     </span>
-                    <span className="block text-xs text-[var(--ws-text-muted)]">
+                    <span className="block text-xs text-[#6c5b50] leading-relaxed">
                       Cocok untuk link panitia sementara (1–90 hari).
                     </span>
                   </span>
@@ -1890,7 +1922,7 @@ export function BusinessDashboardClient({
               </div>
               {linkExpiryMode === "fixed" ? (
                 <div className="space-y-1.5 sm:max-w-[180px] pt-1">
-                  <label htmlFor="el-days" className="text-xs font-medium text-[var(--ws-text-secondary)]">
+                  <label htmlFor="el-days" className="text-xs font-semibold text-[#4a3d35]">
                     Berlaku (hari)
                   </label>
                   <input
@@ -1907,10 +1939,10 @@ export function BusinessDashboardClient({
             </div>
 
             <div className="space-y-2">
-              <p className="text-xs font-medium text-[var(--ws-text-secondary)]">
+              <p className="text-xs font-semibold text-[#4a3d35]">
                 Izin yang diberikan pada tautan ini
               </p>
-              <div className="grid sm:grid-cols-2 gap-2">
+              <div className="grid sm:grid-cols-2 gap-2.5">
                 {ALLOWED_EDIT_LINK_SCOPES.map((scope) => {
                   const checked = linkScopes.includes(scope);
                   const photoWallOff =
@@ -1918,23 +1950,33 @@ export function BusinessDashboardClient({
                   return (
                     <label
                       key={scope}
-                      className={`rounded-[11px] border p-3 flex items-start gap-2.5 cursor-pointer transition-colors ${
+                      className={`rounded-[16px] border p-3.5 flex items-start gap-3 cursor-pointer transition-all ${
                         checked
-                          ? "border-[var(--ws-primary)] bg-[var(--ws-soft)]/50"
-                          : "border-[var(--ws-border-subtle)] hover:border-[var(--ws-border)]"
+                          ? "border-[#5c1f24] bg-[#f9efe0] shadow-[0_6px_16px_-12px_rgba(92,31,36,0.28)]"
+                          : "border-[#d8c6ae] bg-[#fffdf9] hover:border-[#b99e7d]"
                       }`}
                     >
                       <input
                         type="checkbox"
                         checked={checked}
                         onChange={() => toggleScope(scope)}
-                        className="mt-0.5 accent-[var(--ws-primary)]"
+                        className="sr-only"
                       />
-                      <span className="space-y-0.5">
-                        <span className="block text-xs font-semibold text-[var(--ws-text)]">
+                      <span
+                        aria-hidden="true"
+                        className={`mt-0.5 h-5 w-5 rounded-[6px] border shrink-0 inline-flex items-center justify-center transition-colors ${
+                          checked
+                            ? "border-[#5c1f24] bg-[#5c1f24] text-[#fdf8f1]"
+                            : "border-[#cbb495] bg-[#fffdf9] text-transparent"
+                        }`}
+                      >
+                        <Check size={12} strokeWidth={2.7} />
+                      </span>
+                      <span className="space-y-0.5 min-w-0">
+                        <span className="block text-xs font-semibold text-[#1e1512]">
                           {EDIT_LINK_SCOPE_LABELS[scope]}
                         </span>
-                        <span className="block text-xs text-[var(--ws-text-muted)]">
+                        <span className="block text-xs text-[#6c5b50] leading-relaxed">
                           {EDIT_LINK_SCOPE_HINTS[scope]}
                           {photoWallOff
                             ? " (Belum aktif pada undangan ini; otomatis tampil setelah PhotoWall aktif.)"
@@ -1947,18 +1989,18 @@ export function BusinessDashboardClient({
               </div>
             </div>
 
-            <div className="flex flex-wrap justify-end gap-2 pt-3 border-t border-[var(--ws-border-subtle)]">
+            <div className="flex flex-col-reverse sm:flex-row sm:flex-wrap justify-end gap-2.5 pt-3 border-t border-[#e5d6c1]">
               <button
                 type="button"
                 onClick={() => setLinkTargetInv(null)}
-                className="ws-btn-secondary"
+                className="ws-btn-secondary w-full sm:w-auto"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={creatingLink || linkScopes.length === 0 || isSuspended}
-                className="ws-btn-primary"
+                className="ws-btn-primary w-full sm:w-auto"
               >
                 <Link2 size={15} aria-hidden="true" />
                 {creatingLink ? "Membuat..." : "Buat tautan"}

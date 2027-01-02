@@ -682,7 +682,7 @@ export function PublishConfirmationClient({
                 href={waShareUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[44px] w-full sm:w-auto px-5 rounded-[11px] inline-flex items-center justify-center gap-2 bg-[#1f7a4c] text-white text-sm font-medium hover:bg-[#19663f] transition-colors whitespace-nowrap"
+                className="min-h-[44px] w-full sm:w-auto px-5 rounded-full inline-flex items-center justify-center gap-2 bg-[#1f7a4c] text-white text-sm font-semibold hover:bg-[#19663f] transition-colors whitespace-nowrap"
               >
                 <MessageCircle size={15} aria-hidden="true" className="shrink-0" />
                 Bagikan ke WhatsApp
@@ -709,7 +709,7 @@ export function PublishConfirmationClient({
 
         {/* Readiness checklist summary */}
         {!readiness.ready && !showPublishedCard && (
-          <section className="rounded-[10px] border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-4 sm:p-5 space-y-3 text-xs text-[var(--ws-text)]">
+          <section className="rounded-[18px] border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-4 sm:p-5 space-y-3 text-xs text-[var(--ws-text)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="font-semibold inline-flex items-center gap-1.5 text-sm text-[var(--status-warning)] min-w-0">
                 <AlertCircle size={15} className="shrink-0" aria-hidden="true" />
@@ -803,7 +803,7 @@ export function PublishConfirmationClient({
 
         {/* Pending Payment State */}
         {pendingOrder && !showPublishedCard && (
-          <section className="rounded-[10px] border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-5 sm:p-6 space-y-4">
+          <section className="rounded-[18px] border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-5 sm:p-6 space-y-4">
             <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
               <div className="space-y-1 max-w-xl min-w-0">
                 <p className="text-xs font-medium text-[var(--status-warning)] inline-flex items-center gap-1.5">
@@ -978,10 +978,10 @@ export function PublishConfirmationClient({
                         type="button"
                         aria-pressed={wantPhotoBooth}
                         onClick={() => setWantPhotoBooth((v) => !v)}
-                        className={`text-left rounded-[10px] border p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3 min-w-0 transition-colors ${
+                        className={`text-left rounded-[16px] border p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3 min-w-0 transition-all ${
                           wantPhotoBooth
-                            ? "border-[var(--ws-primary)] bg-[var(--ws-accent-soft)]/50"
-                            : "border-[var(--ws-border)] bg-[var(--ws-canvas)] hover:border-[var(--ws-text-muted)]"
+                            ? "border-[#5c1f24] bg-[#f9efe0] shadow-[0_6px_16px_-12px_rgba(92,31,36,0.3)]"
+                            : "border-[#d8c6ae] bg-[#fffdf9] hover:border-[#b99e7d]"
                         }`}
                       >
                         <div className="space-y-1 min-w-0">
@@ -1021,10 +1021,10 @@ export function PublishConfirmationClient({
                         type="button"
                         aria-pressed={wantPhotoWall}
                         onClick={() => setWantPhotoWall((v) => !v)}
-                        className={`text-left rounded-[10px] border p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3 min-w-0 transition-colors ${
+                        className={`text-left rounded-[16px] border p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3 min-w-0 transition-all ${
                           wantPhotoWall
-                            ? "border-[var(--ws-primary)] bg-[var(--ws-accent-soft)]/50"
-                            : "border-[var(--ws-border)] bg-[var(--ws-canvas)] hover:border-[var(--ws-text-muted)]"
+                            ? "border-[#5c1f24] bg-[#f9efe0] shadow-[0_6px_16px_-12px_rgba(92,31,36,0.3)]"
+                            : "border-[#d8c6ae] bg-[#fffdf9] hover:border-[#b99e7d]"
                         }`}
                       >
                         <div className="space-y-1 min-w-0">

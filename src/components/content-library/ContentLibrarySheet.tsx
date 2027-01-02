@@ -139,17 +139,17 @@ function ContentLibrarySheetBody({
         {/* Mode switch */}
         {showCopyPacks && onSelectCopyPack && (
           <div className="px-4 sm:px-5 pt-3 shrink-0">
-            <div className="grid grid-cols-2 gap-1 rounded-[12px] bg-[var(--ws-soft)] p-1">
+            <div className="grid grid-cols-2 gap-1.5 rounded-[16px] bg-[#eee1cc] p-1 border border-[#dcc8ad]/70">
               <button
                 type="button"
                 onClick={() => {
                   setActiveTab("entries");
                   setPendingApplyPack(null);
                 }}
-                className={`min-h-[44px] sm:min-h-[40px] rounded-[9px] text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-colors ${
+                className={`min-h-[44px] sm:min-h-[40px] rounded-[12px] text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-all ${
                   activeTab === "entries"
-                    ? "bg-[var(--ws-surface)] text-[var(--ws-text)] shadow-[var(--ws-shadow-sm)]"
-                    : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
+                    ? "bg-[#fffdf9] text-[#1e1512] font-semibold shadow-sm"
+                    : "text-[#574842] hover:text-[#1e1512]"
                 }`}
               >
                 <Sparkles size={14} aria-hidden="true" />
@@ -158,10 +158,10 @@ function ContentLibrarySheetBody({
               <button
                 type="button"
                 onClick={() => setActiveTab("packs")}
-                className={`min-h-[44px] sm:min-h-[40px] rounded-[9px] text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-colors ${
+                className={`min-h-[44px] sm:min-h-[40px] rounded-[12px] text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-all ${
                   activeTab === "packs"
-                    ? "bg-[var(--ws-surface)] text-[var(--ws-text)] shadow-[var(--ws-shadow-sm)]"
-                    : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
+                    ? "bg-[#fffdf9] text-[#1e1512] font-semibold shadow-sm"
+                    : "text-[#574842] hover:text-[#1e1512]"
                 }`}
               >
                 <Layers size={14} aria-hidden="true" />
@@ -174,13 +174,13 @@ function ContentLibrarySheetBody({
         {/* Body */}
         {activeTab === "entries" ? (
           <>
-            <div className="px-5 pt-3 pb-2 space-y-3 shrink-0 border-b border-[var(--ws-border-subtle)]">
+            <div className="px-5 pt-3 pb-2.5 space-y-3 shrink-0 border-b border-[#e5d6c1]">
               <div className="flex items-center gap-2">
                 <div className="relative flex-1 min-w-0">
                   <Search
                     size={16}
                     aria-hidden="true"
-                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ws-text-muted)]"
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#6c5b50]"
                   />
                   <input
                     type="search"
@@ -194,10 +194,10 @@ function ContentLibrarySheetBody({
                   type="button"
                   onClick={() => setOnlyFavorites((v) => !v)}
                   aria-pressed={onlyFavorites}
-                  className={`min-h-[44px] px-3 rounded-[11px] border text-sm font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
+                  className={`min-h-[44px] px-3.5 rounded-full border text-sm font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all ${
                     onlyFavorites
-                      ? "bg-[var(--ws-accent-soft)] border-[var(--ws-accent)] text-[var(--accent-text)]"
-                      : "bg-[var(--ws-surface)] border-[var(--ws-border)] text-[var(--ws-text-secondary)] hover:bg-[var(--ws-soft)]"
+                      ? "bg-[#f6e7c6] border-[#b87c24] text-[#7a4f1b]"
+                      : "bg-[#fffdf9] border-[#d8c6ae] text-[#4a3d35] hover:bg-[#f2e8d7]"
                   }`}
                 >
                   <Heart
@@ -213,10 +213,10 @@ function ContentLibrarySheetBody({
                 <button
                   type="button"
                   onClick={() => setCategory("all")}
-                  className={`min-h-[44px] sm:min-h-[36px] px-3 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+                  className={`min-h-[44px] sm:min-h-[36px] px-3.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 transition-all ${
                     category === "all"
-                      ? "bg-[var(--ws-primary)] text-white"
-                      : "bg-[var(--ws-soft)] text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
+                      ? "bg-[#5c1f24] text-[#fdf8f1] font-semibold shadow-[0_6px_14px_-8px_rgba(92,31,36,0.55)]"
+                      : "bg-[#eee1cc] text-[#4a3d35] hover:text-[#1e1512]"
                   }`}
                 >
                   Semua
@@ -226,10 +226,10 @@ function ContentLibrarySheetBody({
                     key={cat.id}
                     type="button"
                     onClick={() => setCategory(cat.id)}
-                    className={`min-h-[44px] sm:min-h-[36px] px-3 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+                    className={`min-h-[44px] sm:min-h-[36px] px-3.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 transition-all ${
                       category === cat.id
-                        ? "bg-[var(--ws-primary)] text-white"
-                        : "bg-[var(--ws-soft)] text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
+                        ? "bg-[#5c1f24] text-[#fdf8f1] font-semibold shadow-[0_6px_14px_-8px_rgba(92,31,36,0.55)]"
+                        : "bg-[#eee1cc] text-[#4a3d35] hover:text-[#1e1512]"
                     }`}
                   >
                     {cat.shortLabel}

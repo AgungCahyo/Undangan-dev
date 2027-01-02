@@ -1027,7 +1027,7 @@ export function InvitationWorkspaceClient({
                   void requestInternalNavigate(dashboardHomeHref);
                 }}
                 aria-label="Kembali ke Dashboard"
-                className="min-h-[40px] min-w-[40px] shrink-0 rounded-[10px] inline-flex items-center justify-center text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] hover:bg-[var(--ws-soft)] transition-colors"
+                className="min-h-[44px] min-w-[44px] shrink-0 rounded-full inline-flex items-center justify-center text-[#4a3d35] hover:text-[#1e1512] hover:bg-[#eee1cc] transition-colors"
               >
                 <ArrowLeft size={18} strokeWidth={1.8} />
               </Link>
@@ -1126,11 +1126,11 @@ export function InvitationWorkspaceClient({
               </div>
 
               <div className="flex items-center gap-2.5 shrink-0">
-                <div className="inline-flex rounded-[8px] bg-[var(--ws-soft)] p-0.5">
+                <div className="inline-flex rounded-full bg-[#eee1cc] border border-[#dcc8ad]/70 p-1">
                   <button
                     type="button"
                     onClick={() => setViewMode("builder")}
-                    className="inline-flex items-center gap-1.5 min-h-[36px] rounded-lg whitespace-nowrap shrink-0 px-3 py-1.5 text-xs font-medium text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] hover:bg-[var(--ws-surface)]"
+                    className="inline-flex items-center gap-1.5 min-h-[36px] rounded-full whitespace-nowrap shrink-0 px-3.5 py-1.5 text-xs font-medium text-[#4a3d35] hover:text-[#1e1512] hover:bg-[#fffdf9]"
                   >
                     <Pencil size={13} />
                     Edit Undangan
@@ -1138,10 +1138,10 @@ export function InvitationWorkspaceClient({
                   <button
                     type="button"
                     onClick={() => setViewMode("operations")}
-                    className={`inline-flex items-center gap-1.5 min-h-[36px] rounded-lg whitespace-nowrap shrink-0 px-3 py-1.5 text-xs font-medium transition-colors ${
+                    className={`inline-flex items-center gap-1.5 min-h-[36px] rounded-full whitespace-nowrap shrink-0 px-3.5 py-1.5 text-xs font-medium transition-all ${
                       viewMode === "operations"
-                        ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
-                        : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
+                        ? "bg-[#5c1f24] text-[#fdf8f1] font-semibold shadow-sm"
+                        : "text-[#4a3d35] hover:text-[#1e1512]"
                     }`}
                   >
                     <Users size={13} />
@@ -1205,12 +1205,12 @@ export function InvitationWorkspaceClient({
 
           {/* Mobile non-sticky single-row controls strip (scrolls away cleanly so full viewport is usable) */}
           {viewMode !== "preview" && (
-            <div className="lg:hidden shrink-0 border-b border-[var(--ws-border-subtle)] bg-[var(--ws-surface)] px-3 py-1.5 flex items-center gap-1.5">
-              <div className="grid grid-cols-2 flex-1 min-w-0 gap-1 rounded-[10px] bg-[var(--ws-soft)] p-0.5">
+            <div className="lg:hidden shrink-0 border-b border-[#e5d6c1] bg-[#fffdf9] px-3 py-2 flex items-center gap-2">
+              <div className="grid grid-cols-2 flex-1 min-w-0 gap-1 rounded-full bg-[#eee1cc] border border-[#dcc8ad]/70 p-1">
                 <button
                   type="button"
                   onClick={() => setViewMode("builder")}
-                  className="inline-flex items-center justify-center gap-1 min-h-[40px] rounded-[8px] whitespace-nowrap px-2 text-xs font-medium text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] hover:bg-[var(--ws-surface)]"
+                  className="inline-flex items-center justify-center gap-1 min-h-[38px] rounded-full whitespace-nowrap px-2 text-xs font-medium text-[#4a3d35] hover:text-[#1e1512] hover:bg-[#fffdf9]"
                 >
                   <Pencil size={12} />
                   Edit
@@ -1218,10 +1218,10 @@ export function InvitationWorkspaceClient({
                 <button
                   type="button"
                   onClick={() => setViewMode("operations")}
-                  className={`inline-flex items-center justify-center gap-1 min-h-[40px] rounded-[8px] whitespace-nowrap px-2 text-xs font-medium transition-colors ${
+                  className={`inline-flex items-center justify-center gap-1 min-h-[38px] rounded-full whitespace-nowrap px-2 text-xs font-medium transition-all ${
                     viewMode === "operations"
-                      ? "bg-[var(--ws-surface)] text-[var(--ws-text)] font-semibold shadow-[var(--ws-shadow-sm)]"
-                      : "text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)]"
+                      ? "bg-[#5c1f24] text-[#fdf8f1] font-semibold shadow-sm"
+                      : "text-[#4a3d35] hover:text-[#1e1512]"
                   }`}
                 >
                   <Users size={12} />
@@ -2021,7 +2021,7 @@ export function InvitationWorkspaceClient({
                   router.push(target);
                 }
               }}
-              className="px-3.5 py-2 rounded-[11px] text-xs border border-[var(--status-error)]/50 text-[var(--status-error)] hover:bg-[var(--status-error-bg)] disabled:opacity-50 min-h-[44px] sm:min-h-[40px] whitespace-nowrap"
+              className="px-4 py-2 rounded-full text-xs font-semibold border border-[var(--status-error)]/50 text-[var(--status-error)] hover:bg-[var(--status-error-bg)] disabled:opacity-50 min-h-[44px] sm:min-h-[40px] whitespace-nowrap"
             >
               Tinggalkan Tanpa Menyimpan
             </button>

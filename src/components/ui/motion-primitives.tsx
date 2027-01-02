@@ -168,7 +168,7 @@ export function MotionPopover({
             transformOrigin: position?.transformOrigin ?? "top left",
             visibility: position ? "visible" : "hidden",
           }}
-          className={`${zIndexClassName} overflow-y-auto overscroll-contain rounded-[14px] border border-[var(--ws-border,var(--border))] bg-[#fffdf9] shadow-[0_18px_46px_-14px_rgba(30,21,18,0.28)] focus:outline-none ${className}`}
+          className={`kn-workspace-portal ${zIndexClassName} overflow-y-auto overscroll-contain rounded-[18px] border border-[#d5c0a3] bg-[#fffdf9] shadow-[0_22px_52px_-16px_rgba(30,21,18,0.32)] focus:outline-none ${className}`}
         >
           {children}
         </motion.div>
@@ -525,7 +525,7 @@ export function MotionDrawer({
                 (side === "top" && (info.offset.y < -88 || info.velocity.y < -460));
               if (shouldClose) onClose();
             }}
-            className={`kn-workspace relative flex flex-col bg-[#fffdf9] border-[var(--ws-border,var(--border))] shadow-[0_24px_64px_-20px_rgba(26,18,16,0.42)] overflow-hidden focus:outline-none ${borderClass} ${
+            className={`kn-workspace-portal relative flex flex-col bg-[#fffdf9] border-[#d5c0a3] shadow-[0_24px_64px_-20px_rgba(26,18,16,0.42)] overflow-hidden focus:outline-none ${borderClass} ${
               isHorizontal ? widthClassName : ""
             }`}
           >

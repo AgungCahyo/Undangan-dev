@@ -775,7 +775,7 @@ export function BuilderStepForms({
                   {meta.key === "events" && (
                     <div className="space-y-4">
                       {!eventsSection ? (
-                        <div className="rounded-[10px] border border-dashed border-[var(--ws-border)] bg-[var(--ws-canvas)] p-5 text-center space-y-3">
+                        <div className="rounded-[16px] border border-dashed border-[#cbb495] bg-[#faf4ea] p-5 text-center space-y-3">
                           <p className="text-xs text-[var(--ws-text-secondary)]">
                             Bagian jadwal acara belum ditambahkan pada undangan ini.
                           </p>
@@ -805,7 +805,7 @@ export function BuilderStepForms({
                               {eventsSection.props.items.map((item, idx) => (
                                 <div
                                   key={item.id}
-                                  className="rounded-[10px] border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 space-y-3.5"
+                                  className="rounded-[16px] border border-[#dcc8ad] bg-[#faf4ea] p-4 space-y-3.5"
                                 >
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                       <p className="text-base font-semibold text-[var(--ws-text)] min-w-0">
@@ -1171,7 +1171,7 @@ export function BuilderStepForms({
                   {meta.key === "story" && (
                     <div className="space-y-4">
                       {!storySection ? (
-                        <div className="rounded-[10px] border border-dashed border-[var(--ws-border)] bg-[var(--ws-canvas)] p-5 text-center space-y-3">
+                        <div className="rounded-[16px] border border-dashed border-[#cbb495] bg-[#faf4ea] p-5 text-center space-y-3">
                           <p className="text-xs text-[var(--ws-text-secondary)]">
                             Tambahkan cerita perjalanan cinta Anda untuk membuatnya lebih personal.
                           </p>
@@ -1201,7 +1201,7 @@ export function BuilderStepForms({
                               {storySection.props.items.map((item, idx) => (
                                 <div
                                   key={item.id}
-                                  className="rounded-[10px] border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 space-y-3"
+                                  className="rounded-[16px] border border-[#dcc8ad] bg-[#faf4ea] p-4 space-y-3"
                                 >
                                   <div className="flex flex-wrap items-center justify-between gap-2">
                                     <span className="text-xs font-semibold text-[var(--ws-text-secondary)] tabular-nums">
@@ -1412,7 +1412,7 @@ export function BuilderStepForms({
                   {meta.key === "gift" && (
                     <div className="space-y-4">
                       {!giftSection ? (
-                        <div className="rounded-[10px] border border-dashed border-[var(--ws-border)] bg-[var(--ws-canvas)] p-5 text-center space-y-3">
+                        <div className="rounded-[16px] border border-dashed border-[#cbb495] bg-[#faf4ea] p-5 text-center space-y-3">
                           <p className="text-xs text-[var(--ws-text-secondary)]">
                             Tampilkan nomor rekening atau e-wallet bagi tamu yang ingin mengirimkan
                             tanda kasih.
@@ -1466,7 +1466,7 @@ export function BuilderStepForms({
                               {giftSection.props.methods.map((m, idx) => (
                                 <div
                                   key={m.id}
-                                  className="rounded-[10px] border border-[var(--ws-border-subtle)] bg-[var(--ws-canvas)] p-4 space-y-3"
+                                  className="rounded-[16px] border border-[#dcc8ad] bg-[#faf4ea] p-4 space-y-3"
                                 >
                                   <div className="flex flex-wrap items-center justify-between gap-2">
                                     <span className="text-xs font-semibold text-[var(--ws-text-secondary)]">

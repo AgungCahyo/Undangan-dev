@@ -281,9 +281,9 @@ export function PhotoboothQrModal({
 
         <div className="grid gap-5 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] items-start">
           {/* Live Preview */}
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] p-3 sm:p-4 flex flex-col items-center gap-2.5">
+          <div className="rounded-[20px] border border-[#dcc8ad] bg-[#f4ebdc] p-3.5 sm:p-4 flex flex-col items-center gap-2.5">
             <div
-              className={`relative w-full overflow-hidden rounded-lg shadow-sm border border-[var(--border-subtle)] bg-white ${
+              className={`relative w-full overflow-hidden rounded-[14px] shadow-sm border border-[#cbb495] bg-[#fffdf9] ${
                 format === "poster-a5" ? "max-w-[260px] sm:max-w-[280px]" : "max-w-[280px]"
               }`}
             >
@@ -293,14 +293,14 @@ export function PhotoboothQrModal({
                 aria-label={`Pratinjau kartu QR PhotoBooth tema ${theme.themeName}`}
               />
               {rendering ? (
-                <div className="absolute inset-0 flex items-center justify-center bg-black/15 ">
-                  <span className="rounded-md bg-[var(--bg-primary)]/95 px-3 py-1.5 font-body text-xs font-medium text-[var(--text-primary)] shadow-sm">
+                <div className="absolute inset-0 flex items-center justify-center bg-black/15">
+                  <span className="rounded-full bg-[#fffdf9]/95 border border-[#d8c6ae] px-3.5 py-1.5 font-body text-xs font-medium text-[#1e1512] shadow-sm">
                     Menyesuaikan desain...
                   </span>
                 </div>
               ) : null}
             </div>
-            <p className="font-body text-xs text-[var(--text-tertiary)] text-center tabular-nums">
+            <p className="font-body text-xs text-[#6c5b50] text-center tabular-nums">
               {formatMeta.label} · {formatMeta.width}×{formatMeta.height} px · {formatMeta.printSizeLabel}
             </p>
             {renderError ? (
@@ -313,10 +313,10 @@ export function PhotoboothQrModal({
           {/* Controls */}
           <div className="space-y-4">
             <div className="space-y-2">
-              <p className="font-body text-xs font-semibold text-[var(--text-primary)]">
+              <p className="font-body text-xs font-semibold text-[#1e1512]">
                 Ukuran Cetak
               </p>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2.5">
                 {(Object.values(QR_CARD_FORMATS)).map((item) => {
                   const active = format === item.id;
                   return (
@@ -324,10 +324,10 @@ export function PhotoboothQrModal({
                       key={item.id}
                       type="button"
                       onClick={() => setFormat(item.id)}
-                      className={`min-h-[44px] rounded-lg border px-3 py-2 text-left transition-colors ${
+                      className={`min-h-[44px] rounded-[14px] border px-3 py-2 text-left transition-all ${
                         active
-                          ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-primary)]"
-                          : "border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-primary)] hover:border-[var(--border)]"
+                          ? "border-[#5c1f24] bg-[#5c1f24] text-[#fdf8f1] shadow-[0_6px_14px_-8px_rgba(92,31,36,0.55)]"
+                          : "border-[#d8c6ae] bg-[#fffdf9] text-[#1e1512] hover:bg-[#f2e8d7]"
                       }`}
                     >
                       <span className="block font-body text-xs font-semibold leading-tight">
@@ -335,7 +335,7 @@ export function PhotoboothQrModal({
                       </span>
                       <span
                         className={`block font-body text-xs mt-0.5 tabular-nums ${
-                          active ? "opacity-80" : "text-[var(--text-tertiary)]"
+                          active ? "text-[#f2dec5]" : "text-[#6c5b50]"
                         }`}
                       >
                         {item.printSizeLabel}
@@ -348,7 +348,7 @@ export function PhotoboothQrModal({
 
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <p className="font-body text-xs font-semibold text-[var(--text-primary)]">
+                <p className="font-body text-xs font-semibold text-[#1e1512]">
                   Teks Kartu
                 </p>
                 {hasCustomText ? (
@@ -358,7 +358,7 @@ export function PhotoboothQrModal({
                       setHeadline(DEFAULT_QR_HEADLINE);
                       setInstruction(DEFAULT_QR_INSTRUCTION);
                     }}
-                    className="inline-flex items-center gap-1 font-body text-xs font-medium text-[var(--accent-text)] hover:underline"
+                    className="inline-flex items-center gap-1 font-body text-xs font-semibold text-[#7a4f1b] hover:underline"
                   >
                     <RotateCcw size={11} />
                     Reset default
@@ -369,7 +369,7 @@ export function PhotoboothQrModal({
               <div className="space-y-1">
                 <label
                   htmlFor="pb-qr-headline"
-                  className="block font-body text-xs text-[var(--text-secondary)]"
+                  className="block font-body text-xs text-[#4a3d35]"
                 >
                   Judul Utama
                 </label>
@@ -380,14 +380,14 @@ export function PhotoboothQrModal({
                   value={headline}
                   onChange={(e) => setHeadline(e.target.value)}
                   placeholder={DEFAULT_QR_HEADLINE}
-                  className="w-full min-h-[42px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-text)]/30"
+                  className="ws-input"
                 />
               </div>
 
               <div className="space-y-1">
                 <label
                   htmlFor="pb-qr-instruction"
-                  className="block font-body text-xs text-[var(--text-secondary)]"
+                  className="block font-body text-xs text-[#4a3d35]"
                 >
                   Petunjuk untuk Tamu
                 </label>
@@ -398,24 +398,24 @@ export function PhotoboothQrModal({
                   value={instruction}
                   onChange={(e) => setInstruction(e.target.value)}
                   placeholder={DEFAULT_QR_INSTRUCTION}
-                  className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 font-body text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-text)]/30 resize-none"
+                  className="ws-input !min-h-[68px] resize-none"
                 />
               </div>
             </div>
 
-            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2.5 flex items-center justify-between gap-2">
+            <div className="rounded-[14px] border border-[#dcc8ad] bg-[#faf4ea] px-3.5 py-2.5 flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <p className="font-body text-xs text-[var(--text-tertiary)]">
+                <p className="font-body text-xs text-[#6c5b50]">
                   Tujuan QR PhotoBooth
                 </p>
-                <p className="font-body text-xs font-medium text-[var(--text-primary)] truncate">
+                <p className="font-body text-xs font-medium text-[#1e1512] truncate">
                   {shortUrl}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => void handleCopyLink()}
-                className="min-h-[36px] shrink-0 inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 font-body text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border)]"
+                className="ws-btn-secondary !min-h-[38px] !px-3 !text-xs shrink-0"
               >
                 {copied ? <Check size={13} /> : <Copy size={13} />}
                 {copied ? "Tersalin" : "Salin"}
